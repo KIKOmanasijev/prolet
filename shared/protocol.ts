@@ -9,6 +9,7 @@ export interface Player {
   table: number | null; seat: number | null;
   mic: boolean;
   /** a laptop is open on the table in front of them */ laptop?: boolean;
+  /** has Emil's power bank, see bank.ts */ bank?: boolean;
   /** see drinks.ts; while not at a table, a coffee to go from Кафе станица */ drink: number | null;
   /** walking Serdzho on his leash; only one person at a time */ leash?: boolean;
   /** the car they sit in, and where: seat 0 drives */ car?: number | null; carSeat?: number | null;
@@ -25,7 +26,7 @@ export type Signal =
   | { k: 'retry' };
 
 export type ClientMsg =
-  | { t: 'hello'; /** the MAP this page was built with; positions only mean something on the same one */ map: number; /** 2: understands `moves`, 3: keeps the microphone on when getting up */ v?: number; key: string; name: string; look: Look; x: number; y: number; dir: Dir; table: number | null; seat: number | null; mic: boolean; drink: number | null; laptop?: boolean; /** what was playing before we reconnected */ radio?: Tuned; car?: number | null; carSeat?: number | null }
+  | { t: 'hello'; /** the MAP this page was built with; positions only mean something on the same one */ map: number; /** 2: understands `moves`, 3: keeps the microphone on when getting up */ v?: number; key: string; name: string; look: Look; x: number; y: number; dir: Dir; table: number | null; seat: number | null; mic: boolean; drink: number | null; laptop?: boolean; bank?: boolean; /** what was playing before we reconnected */ radio?: Tuned; car?: number | null; carSeat?: number | null }
   | { t: 'move'; x: number; y: number; d: Dir; m: boolean }
   | { t: 'sit'; table: number; mic: boolean }
   | { t: 'stand' }
@@ -41,6 +42,8 @@ export type ClientMsg =
   | { t: 'takeaway'; drink: number }
   /** take Serdzho on the leash, or let him go */
   | { t: 'leash'; on: boolean }
+  /** take Emil's power bank, or give it back */
+  | { t: 'bank'; on: boolean }
   /** at Serdzho */
   | { t: 'yell' }
   | { t: 'radio'; s: number }
@@ -67,7 +70,7 @@ export type ServerMsg =
   | { t: 'reload' };
 
 /** Raise this whenever the map or the tables change. */
-export const MAP = 3;
+export const MAP = 4;
 
 /** Close code: the same player connected somewhere else. */
 export const REPLACED = 4001;

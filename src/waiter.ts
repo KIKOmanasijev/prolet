@@ -3,7 +3,7 @@ import { BAR, blocked, OX, OY, type World } from '../shared/world.js';
 import { Motion } from './motion.js';
 import type { AnimName } from './sprites.js';
 
-export interface Guest { id: string; name: string; table: number | null; x: number; y: number; drink: number | null }
+export interface Guest { id: string; name: string; table: number | null; x: number; y: number; drink: number | null; /** not a real person, so everybody else comes first */ regular?: boolean }
 type Task =
   | { k: 'idle' } | { k: 'ask'; id: string; since: number }
   | { k: 'fetch'; id: string; drink: number; since: number } | { k: 'bring'; id: string; drink: number; since: number };
@@ -100,6 +100,8 @@ export class Waiter {
     const arrived = this.step(dt);
 
     if (t.k !== 'idle' && !guest) { this.carry = null; this.speech = undefined; this.bartender.cancel(); return this.next(now, seated, me); }
+    // Whatever he was doing for a regular can wait
+    if (guest?.regular && [...seated.values()].some((g) => !g.regular && this.waits(g, me))) { this.carry = null; this.speech = undefined; this.bartender.cancel(); return this.next(now, seated, me); }
     switch (t.k) {
       case 'idle': return this.next(now, seated, me);
       case 'ask': {
@@ -138,9 +140,15 @@ export class Waiter {
     }
   }
 
+  /** Wants to be asked, or to get what they ordered. */
+  private waits(g: Guest, me: string) {
+    if (g.drink !== null && g.drink !== NOTHING && this.served.get(g.id) !== g.drink) return true;
+    return (g.id === me && this.called) || (g.drink === null && !this.asked.has(g.id));
+  }
   private next(now: number, seated: Map<string, Guest>, me: string) {
     const mine = seated.get(me);
-    const order = [...(mine ? [mine] : []), ...[...seated.values()].filter((g) => g.id !== me)];
+    const real = [...seated.values()].some((g) => !g.regular && this.waits(g, me));
+    const order = [...(mine ? [mine] : []), ...[...seated.values()].filter((g) => g.id !== me && !(real && g.regular))];
     if (!mine) this.called = false;
     for (const g of order) if (g.drink !== null && g.drink !== NOTHING && this.served.get(g.id) !== g.drink) { this.asked.add(g.id); return this.fetch(now, g); }
     for (const g of order) {

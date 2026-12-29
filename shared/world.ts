@@ -22,7 +22,7 @@ export interface Table { id: number; name: string; x: number; y: number; w: numb
 export type PropKind =
   | 'tree' | 'pine' | 'bush' | 'bench' | 'lamp' | 'bin' | 'monument' | 'swing' | 'slide' | 'car' | 'kiosk'
   | 'counter' | 'espresso' | 'plant' | 'jukebox' | 'barista' | 'board' | 'fountain'
-  | 'side' | 'panel' | 'sign' | 'postbox' | 'stall' | 'xmas';
+  | 'side' | 'wall' | 'toilet' | 'sink' | 'sign' | 'postbox' | 'stall' | 'xmas';
 export interface Prop { kind: PropKind; x: number; y: number; v: number }
 export type BuildingStyle = 'house' | 'apartment' | 'shop' | 'public';
 export interface Building { style: BuildingStyle; tone: number; tiles: Set<number> }
@@ -136,7 +136,7 @@ const BENCHES: Pt[] = [
 ];
 const LAMPS: Pt[] = [
   [44, -39], [52, -3], [31, -62], [9, -24], [-9, -22], [-15, -44], [-20, -60], [14, -47], [36, -23], [24, -8],
-  [-9, -7], [18, -8], [-13, 16], [-3, 34], [-17, 38], [-10, 62], [20, 62], [45, 62], [-33, 10], [-34, 32], [-40, -45],
+  [-9, -7], [18, -11], [-13, 16], [-3, 34], [-17, 38], [-10, 62], [20, 62], [45, 62], [-33, 10], [-34, 32], [-40, -45],
   [-34, -18], [10, -63], [-18, -76], [30, -80], [4, -14], [-2, -9],
   [-59, -92], [-66, -128], [-72, -156], [-62, -124], [-30, -120], [-36, -148], [27, -122], [2, -160], [62, -115], [90, -115], [89, -90], [94, -60],
   [-95, -50], [-117, -30], [-108, 25], [-90, 63], [-118, 63], [-138, 63], [-100, 84], [-58, 110], [-27, 104], [-8, 100], [-9, 116], [50, 104], [88, 64], [108, 88], [-103, 118], [-52, -26], [-55, -8],
@@ -272,10 +272,10 @@ export function buildWorld(): World {
     makeTable(1, 'Corner Table', OX + 25, OY - 1, 2),
     // The four in the south of the hall
     makeTable(2, 'Bar Table', OX + 7, OY + 10, 3),
-    makeTable(3, 'Middle Table', OX + 15, OY + 10, 3),
+    makeTable(3, 'Middle Table', OX + 14, OY + 10, 3),
     makeTable(4, 'Back Table', OX + 7, OY + 13, 3),
-    makeTable(5, 'The Big Table', OX + 14, OY + 13, 4),
-    // Tall ones: three behind the partition, three in the middle
+    makeTable(5, 'The Big Table', OX + 13, OY + 13, 4),
+    // Tall ones: three along the north wall, three in the middle
     makeTable(6, 'Tall Table 1', OX + 8, OY - 1, 1),
     makeTable(7, 'Tall Table 2', OX + 11, OY - 1, 1),
     makeTable(8, 'Tall Table 3', OX + 14, OY - 1, 1),
@@ -304,14 +304,20 @@ export function buildWorld(): World {
   add('counter', 4, 9, 6); add('counter', 5, 9, 3); add('counter', 6, 9, 5);
   add('barista', 5, 6);
   block(COUNTER.x0, COUNTER.y0, 3, 8);
-  // v of a partition: which sides of the tile it runs to (1 west, 2 east, 4 north, 8 south).
-  // Partitions, waist high: an L around the first tall tables and three sides of a square
-  for (let x = 10; x <= 16; x++) add('panel', x, 1, 3, 1);
-  for (const y of [-1, 0, 1]) add('panel', 17, y, y === 1 ? 5 : 12, 1);
-  for (let y = 3; y <= 6; y++) for (const x of [20, 23]) add('panel', x, y, y > 3 ? 12 : x === 20 ? 10 : 9, 1);
-  for (const x of [21, 22]) add('panel', x, 3, 3, 1);
-  add('jukebox', 12, 2, 0, 1);
-  add('plant', 6, -2, 0, 1); add('plant', 20, -2, 1, 1); add('plant', 27, 15, 0, 1); add('plant', 27, 3, 1, 1); add('plant', 21, 4, 0, 1); add('plant', 22, 4, 1, 1);
+  // v of a wall: which sides of the tile it runs to (1 west, 2 east, 4 north, 8 south); 16 has the WC sign.
+  const wall = (x: number, y: number, v: number) => add('wall', x, y, v, 1);
+  // The corridor: in from the south, and through a door in its east side to the WC
+  wall(20, 2, 10); wall(21, 2, 3); wall(22, 2, 19); wall(23, 2, 9);
+  wall(20, 3, 12); wall(20, 4, 12); wall(20, 5, 4);
+  wall(23, 3, 12); wall(23, 4, 14); wall(23, 5, 4);
+  for (let x = 24; x <= 28; x++) wall(x, 4, x < 28 ? 3 : 1);
+  add('toilet', 26, 5, 0, 1); add('sink', 24, 5, 0, 1);
+  // Closed to guests
+  wall(19, 8, 10); for (let x = 20; x <= 28; x++) wall(x, 8, x === 23 ? 7 : x < 28 ? 3 : 1);
+  for (let y = 9; y <= 15; y++) wall(19, y, 12);
+  for (let y = 9; y <= 15; y++) block(OX + 20, OY + y, 8);
+  add('jukebox', 16, -2, 0, 1);
+  add('plant', 6, -2, 0, 1); add('plant', 20, -2, 1, 1); add('plant', 18, 15, 0, 1);
   add('plant', 4, -2, 1, 1); add('plant', 4, 11, 0, 1); add('plant', 6, 15, 1, 1);
   add('plant', 17, -5, 0, 1); add('plant', 21, -5, 1, 1); add('board', 22, -5, 0, 1);
 
@@ -356,6 +362,7 @@ export function buildWorld(): World {
   const places = [
     place('Пролет', 'Smoking area', -4, -4, 5, 17),
     place('Пролет', 'Prolet Bar', 5, -4, 29, 17),
+    place('WC', 'Prolet', 23, 5, 28, 8),
     place('La Cucina', 'Pizzeria', 29, -5, 39, 4),
     place('Новогодишен базар', 'Christmas market', -15, -90, 25, -71),
     place('Пред Пролет', 'In front of Prolet', -6, -12, 31, -4),

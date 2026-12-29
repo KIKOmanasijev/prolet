@@ -4,6 +4,7 @@ import { door, parkedCars, REACH, SEATS, TOP, type Car, type CarStep } from '../
 import { unpack } from '../shared/audio.js';
 import { apart, loudness, mates, RANGE, WORTH } from '../shared/hearing.js';
 import { cleanDrink, TO_GO } from '../shared/drinks.js';
+import { inReach, isOwner, keepsBank } from '../shared/bank.js';
 import { cleanLook } from '../shared/look.js';
 import { cleanStation, MAD_CHANCE, type Mad, type Tuned } from '../shared/radio.js';
 import { YELL_PAUSE, YELLS } from '../shared/yell.js';
@@ -129,6 +130,18 @@ export class Room {
         if (p.table === null || on === !!p.laptop || l.chatTokens < 1) return;
         l.chatTokens--;
         p.laptop = on;
+        if (!on && isOwner(p)) p.bank = false; // nothing left to charge
+        return this.changed(l);
+      }
+      case 'bank': {
+        const on = m.on === true;
+        if (on === !!p.bank || l.chatTokens < 1) return;
+        if (on && isOwner(p)) {
+          if (!p.laptop) return;
+          for (const q of this.players()) if (q.bank) this.dropBank(q); // it is his, so he may take it back
+        } else if (on && (this.players().some((q) => q.bank) || !this.players().some((q) => isOwner(q) && inReach(p, q, 1)))) return;
+        l.chatTokens--;
+        p.bank = on;
         return this.changed(l);
       }
       case 'board': {
@@ -267,6 +280,7 @@ export class Room {
       if (c && Number.isInteger(m.carSeat) && m.carSeat >= 0 && m.carSeat < SEATS && !this.players().some((q) => q.id !== id && q.car === c.id && q.carSeat === m.carSeat)) this.board(p, c, m.carSeat);
       else if (cleanDrink(m.drink) !== null && m.table == null) p.drink = cleanDrink(m.drink); // still holding a coffee to go
     }
+    p.bank = m.bank === true && (!isOwner(p) || !!p.laptop) && !this.players().some((q) => q.id !== id && q.bank);
 
     const l: Local = { fresh: p.carSeat === 0, v: Number(m.v) || 1, p, conn, goneAt: 0, tokens: 120, chatTokens: 5, at: this.now(), soundTokens: 40, soundAt: this.now() };
     this.locals.set(id, l);
@@ -305,6 +319,10 @@ export class Room {
         if (r && r.p.since > m.p.since) return;
         this.forget(m.p.id);
         this.remotes.set(m.p.id, { p: m.p, from: m.from });
+        if (m.p.bank) for (const q of this.players()) {
+          if (q.id === m.p.id || !q.bank) continue;
+          if (keepsBank(q, m.p)) m.p.bank = false; else this.dropBank(q);
+        }
         this.toAll({ t: 'player', p: m.p });
         // Two instances gave away the same chair: the lower id keeps it
         if (m.p.table !== null) for (const x of this.locals.values()) {
@@ -328,7 +346,8 @@ export class Room {
         const r = this.remotes.get(m.id);
         if (!r || r.p.since !== m.since) return;
         this.remotes.delete(m.id);
-        return this.toAll({ t: 'left', id: m.id });
+        this.toAll({ t: 'left', id: m.id });
+        return this.ownerLeft(r.p);
       }
       case 'move': {
         const r = this.remotes.get(m.id);
@@ -380,7 +399,7 @@ export class Room {
     for (const [from, at] of this.peers) {
       if (t - at < BEAT * 3) continue;
       this.peers.delete(from);
-      for (const [id, r] of this.remotes) if (r.from === from) { this.remotes.delete(id); this.toAll({ t: 'left', id }); }
+      for (const [id, r] of this.remotes) if (r.from === from) { this.remotes.delete(id); this.toAll({ t: 'left', id }); this.ownerLeft(r.p); }
     }
     if (t - this.lastBeat >= BEAT) { this.lastBeat = t; this.emit({ k: 'beat' }); }
   }
@@ -416,9 +435,9 @@ export class Room {
     Object.assign(p, { car: null, carSeat: null, x: round(out.x), y: round(out.y), moving: false });
     if (blocked(world, p.x, p.y)) Object.assign(p, standPoint(world, world.tables[0], 0));
   }
-  /** Passengers here go along, and everyone hears about it in the next batch. */
+  /** Everybody in it goes along, also those on other instances, and everyone hears about it in the next batch. */
   private carMoved(c: Car, local: boolean) {
-    for (const l of this.locals.values()) if (l.p.car === c.id) { l.p.x = c.x; l.p.y = c.y; this.forget(l.p.id); }
+    for (const p of this.players()) if (p.car === c.id) { p.x = c.x; p.y = c.y; this.forget(p.id); }
     this.carSteps.set(c.id, step(c));
     if (local && this.peers.size) this.myCars.set(c.id, step(c));
     if (this.pacing) return;
@@ -436,6 +455,18 @@ export class Room {
   private stand(p: Player) {
     if (p.table === null || p.seat === null) return;
     Object.assign(p, standPoint(world, world.tables[p.table], p.seat), { table: null, seat: null, drink: null, laptop: false });
+    if (isOwner(p)) p.bank = false;
+  }
+
+  private dropBank(p: Player) {
+    p.bank = false;
+    const l = this.locals.get(p.id);
+    if (l) this.changed(l); else this.toAll({ t: 'player', p });
+  }
+  /** The power bank goes home with Emil. Every instance takes it from its own people. */
+  private ownerLeft(gone: Player) {
+    if (!isOwner(gone) || this.players().some(isOwner)) return;
+    for (const l of [...this.locals.values()]) if (l.p.bank) this.dropBank(l.p);
   }
 
   private place(p: Player, x: number, y: number, d: unknown) {
@@ -486,6 +517,7 @@ export class Room {
     this.locals.delete(l.p.id);
     this.toAll({ t: 'left', id: l.p.id });
     this.emit({ k: 'left', id: l.p.id, since: l.p.since });
+    this.ownerLeft(l.p);
   }
 
   private changed(l: Local) {

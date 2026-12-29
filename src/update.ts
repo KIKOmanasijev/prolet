@@ -3,10 +3,12 @@
  * changes, the page waits for a quiet moment, notes where I am, reloads and puts me back in my chair.
  */
 declare const __BUILD__: string;
+declare const __VERSION__: string;
 export const BUILD = typeof __BUILD__ === 'string' ? __BUILD__ : 'dev';
+export const VERSION = typeof __VERSION__ === 'string' ? __VERSION__ : '';
 const KEY = 'prolet-resume', FRESH = 90_000, EVERY = 45_000, PATIENCE = 180_000;
 
-export interface Resume { map: number; x: number; y: number; dir: number; table: number | null; seat: number | null; drink: number | null; laptop: boolean; wantMic: boolean; car?: number | null; carSeat?: number | null }
+export interface Resume { map: number; x: number; y: number; dir: number; table: number | null; seat: number | null; drink: number | null; laptop: boolean; bank: boolean; wantMic: boolean; car?: number | null; carSeat?: number | null }
 
 /** What was noted before the reload; only once, and only when it just happened. */
 export function resume(now = Date.now()): Resume | null {

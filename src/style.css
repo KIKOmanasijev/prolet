@@ -52,7 +52,7 @@ body, button, input { text-shadow: 2px 0 var(--ink), -2px 0 var(--ink), 0 2px va
 .slot kbd { position: absolute; left: 6px; top: 3px; font: inherit; font-size: 13px; }
 .slot:focus-visible { background: #6478d8; }
 .slot.on { background: #e0b52e; --edge: #fff0a0; --deep: #8f6a12; }
-#s-yell { background: #c4562f; --edge: #ffb287; --deep: #7a2c14; animation: pop .25s steps(3); } @keyframes pop { from { transform: scale(.4); } }
+#s-yell { background: #c4562f; --edge: #ffb287; --deep: #7a2c14; } #s-yell, #s-bank { animation: pop .25s steps(3); } @keyframes pop { from { transform: scale(.4); } }
 .slot.idle { opacity: .65; }
 #slot-name { position: absolute; top: -24px; left: 4px; width: max-content; font-size: 18px; }
 
@@ -93,6 +93,7 @@ dialog::backdrop { background: rgba(10, 8, 24, .45); }
 #ask-people { display: flex; justify-content: center; flex-wrap: wrap; gap: 4px; min-height: 0; } #ask-people canvas { width: 72px; height: 72px; }
 #ask-text { font-size: 18px; line-height: 1.35; } #ask-note { font-size: 15px; color: #c9d2ff; } #ask:focus { outline: 0; }
 #blocker { background: rgba(10, 8, 24, .6); z-index: 9; } #blocker .panel { max-width: 430px; text-align: center; display: grid; gap: 14px; font-size: 18px; line-height: 1.35; }
+#version { position: fixed; z-index: 4; right: max(4px, env(safe-area-inset-right)); bottom: 1px; font-size: 10px; line-height: 1; color: #fff; opacity: .35; text-shadow: 0 1px 0 var(--ink); pointer-events: none; user-select: none; -webkit-user-select: none; }
 #toast { position: fixed; z-index: 10; left: 50%; top: 24%; transform: translateX(-50%); width: max-content; max-width: 88vw; text-align: center; font-size: 21px; color: var(--gold); pointer-events: none; opacity: 0; transition: opacity .3s; } #toast.show { opacity: 1; }
 #stick { position: fixed; width: 120px; height: 120px; margin: -60px 0 0 -60px; border: 4px solid rgba(255, 255, 255, .5); background: rgba(18, 16, 31, .3); }
 #stick i { position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px; background: rgba(255, 255, 255, .75); box-shadow: 0 0 0 3px var(--ink); }
@@ -100,7 +101,7 @@ dialog::backdrop { background: rgba(10, 8, 24, .45); }
 /* Phones and tablets. The same condition is in main.ts */
 @media (max-width: 720px), (pointer: coarse) {
   :root { --px: 2px; }
-  #hotbar { gap: 0; } .slot { width: 44px; height: 44px; } .slot kbd { display: none; } .slot canvas { width: 28px; height: 28px; }
+  #hotbar { gap: 0; flex-wrap: wrap; max-width: calc(100vw - 150px); } .slot { width: 44px; height: 44px; } .slot kbd { display: none; } .slot canvas { width: 28px; height: 28px; }
   #mini { width: 112px; height: 84px; } #online { font-size: 14px; } #online .who:not(.live, .muted) { display: none; }
   #place { top: 130px; } #place b { font-size: 28px; }
   #hud { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; --low: calc(12px + env(safe-area-inset-bottom)); }
@@ -109,7 +110,8 @@ dialog::backdrop { background: rgba(10, 8, 24, .45); }
   #talk { display: grid; position: absolute; right: max(12px, env(safe-area-inset-right)); bottom: calc(var(--low) + var(--under, 0px)); width: 68px; height: 68px; touch-action: none; } #talk canvas { width: 44px; height: 44px; }
   #toast { top: 38%; }
   #s-yell { position: fixed; right: calc(max(12px, env(safe-area-inset-right)) + 76px); bottom: calc(var(--low) + var(--under, 0px)); width: 68px; height: 68px; } #s-yell canvas { width: 44px; height: 44px; }
-  #hud:has(#chat.open) #s-yell { display: none; } #hud:has(#s-yell:not([hidden])) #chat:not(.open) #log { width: calc(100% - 160px); }
+  #s-bank { position: fixed; right: max(12px, env(safe-area-inset-right)); bottom: calc(var(--low) + var(--under, 0px) + 76px); width: 68px; height: 68px; } #s-bank canvas { width: 44px; height: 44px; }
+  #hud:has(#chat.open) :is(#s-yell, #s-bank) { display: none; } #hud:has(#s-yell:not([hidden])) #chat:not(.open) #log { width: calc(100% - 160px); }
   #chat.open ~ #talk { display: none; }
   #mini { pointer-events: auto; touch-action: manipulation; }
   #corner.open #online { max-height: 45dvh; overflow-y: auto; pointer-events: auto; background: rgba(18, 16, 31, .7); padding: 6px 8px; margin-top: 4px; } #corner.open #online .who { display: block; font-size: 17px; min-height: 36px; }
@@ -124,7 +126,7 @@ dialog::backdrop { background: rgba(10, 8, 24, .45); }
 /* On its side: menus stay between the buttons and the map */
 @media (min-width: 600px) and (max-width: 720px), (min-width: 600px) and (pointer: coarse) {
   .choices, #table-panel { left: 0; right: 0; margin: 0 auto; width: min(560px, 100vw - 270px - 2 * max(env(safe-area-inset-left), env(safe-area-inset-right))); max-height: calc(100dvh - 104px); }
-  #talk { bottom: var(--low); } #s-yell { right: max(12px, env(safe-area-inset-right)); bottom: calc(var(--low) + 76px); } #chat { width: min(430px, calc(100vw - 110px)); bottom: calc(var(--low) + var(--keys, 0px)); } #hud.sheet #chat:not(.open) { display: none; }
+  #talk { bottom: var(--low); } #s-yell { right: max(12px, env(safe-area-inset-right)); bottom: calc(var(--low) + 76px); } #s-bank { bottom: calc(var(--low) + 152px); } #chat { width: min(430px, calc(100vw - 110px)); bottom: calc(var(--low) + var(--keys, 0px)); } #hud.sheet #chat:not(.open) { display: none; }
 }
 @media (max-height: 480px) { #ask { gap: 8px; } #ask .btn { min-height: 38px; padding: 4px 12px; } #ask-note { display: none; } #ask-people canvas { width: 48px; height: 48px; } #chat.open #log { max-height: 80px; } #log { max-height: 90px; } }
 @media (max-height: 720px) { .tag { display: none; } #logo { width: 300px; } .panel { padding: 14px; } #preview { width: 112px; height: 128px; } }

@@ -30,8 +30,18 @@ reloads and sits down in the same chair (`src/update.ts`, checked by `scripts/up
 The radio plays live streams listed in `shared/radio.ts`; a station must use HTTPS and allow CORS, or it stays silent.
 `scripts/radio-e2e.ts <url>` and `scripts/dog-e2e.ts <url>` check the radio and Serdzho's visits in Chromium.
 
-Who hears whom is decided in `shared/hearing.ts`, by the browser and by the server: half as loud at twice the distance,
-less through a wall, your own table always at full volume. `scripts/near-e2e.ts <url>` checks it in Chromium;
+Cars (`shared/cars.ts`): the driver's browser moves the car, the server passes it on, up to four others ride along.
+E uses whatever is closest: a table, the bar, a car, the coffee kiosk, Serdzho's leash; add new things to `usable()` in `src/main.ts`.
+`scripts/drive-e2e.ts <url>` checks all of that in Chrome, on a freshly started town.
+
+The number in the bottom right corner is `version` from `package.json` and the commit; raise it with every change.
+
+Emil's Anker 90W power bank (`shared/bank.ts`): there is one, and it is in town while somebody named Emil is. Anyone beside him or
+at his table can borrow it with B and give it back with B; Emil plugs it into his open laptop, also when it was lent out.
+`scripts/bank-e2e.ts <url>` checks it in Chrome.
+
+Who hears whom is decided in `shared/hearing.ts`, by the browser and by the server: clear within 2 metres,
+gone at 13, less through a wall, your own table always at full volume. `scripts/near-e2e.ts <url>` checks it in Chromium;
 `scripts/crowd.ts <url> 95 20` sends a crowd (use it on a local server, the crowd is visible to everyone).
 
 Map data © OpenStreetMap contributors, ODbL. Mr Black, Буре, Аптека Зегин and Два Другара stand where https://zk.mk lists them.

@@ -2,7 +2,7 @@ import { BAR, fromBar, H, OX, OY, ROOF, T, W, idx, inMap, type Prop, type World 
 import { facing, HALF } from '../shared/cars.js';
 import { chunk, CHUNK, DOG, pics } from './art.js';
 import { sprite, type Canvas, type Ctx } from './canvas.js';
-import { dogSprite, FOOT_X, FOOT_Y, handAt, micIcon, mutedIcon, person, silhouette, thing, type AnimName, type DogAnim, type Heading, type Outfit } from './sprites.js';
+import { bankIcon, bankThing, dogSprite, FOOT_X, FOOT_Y, handAt, micIcon, mutedIcon, person, silhouette, thing, type AnimName, type DogAnim, type Heading, type Outfit } from './sprites.js';
 import { THINGS } from './art.js';
 
 export const TILE = 32;
@@ -18,6 +18,7 @@ export interface Actor {
   atTable: boolean; mic: boolean; muted?: boolean; talking: boolean; bubble?: string;
   /** drink on the table in front of them */ cup?: number | null;
   /** on the table in front of them */ laptop?: 'open' | 'half' | null;
+  /** has Emil's power bank */ bank?: boolean;
   /** drink in a hand, on a tray for the waiter */ holds?: { drink: number; tray: boolean } | null; npc?: boolean;
 }
 export interface Scene {
@@ -131,11 +132,22 @@ export class Renderer {
       if (a.x < x0 || a.x > x1 || a.y < y0 || a.y > y1) continue;
       if (!a.seat) this.castShadow(c, cx, cy, a.x, a.y, silhouette(a.outfit.apron ? 'staff' : 'guest', a.anim, a.heading, a.frame), FOOT_X, FOOT_Y, 8, s.night);
       items.push({ x: a.x, y: a.seat && a.seat.dir !== 0 && a.seat.dir !== 3 ? a.y + 0.005 : a.y, draw: () => this.actor(c, a) });
-      if (!a.seat || (a.cup == null && !a.laptop)) continue;
+      if (!a.seat || (a.cup == null && !a.laptop && !a.bank)) continue;
       const t = this.world.tables[a.seat.table], d = a.seat.dir, seat = a.seat, top = (t.tall ? 1.05 : 0.75) * RISE;
       if (a.laptop) {
         const lx = d === 2 ? t.x + 0.27 : d === 1 ? t.x + t.w - 0.27 : a.x, ly = t.y + (d === 0 ? 0.28 : d === 3 ? 0.73 : 0.5), name = `${a.laptop === 'open' ? 'laptop' : 'lapshut'}${seat.dir}`;
         items.push({ x: lx, y: t.y + 0.508, draw: () => this.put(c, name, lx, ly - top) });
+      }
+      if (a.bank) {
+        // Further in than the drink, with a cable when there is a laptop to charge
+        const side = a.x < t.x + t.w / 2 - 0.1 ? 1 : -1, im = bankThing();
+        const bx = d === 2 ? t.x + 0.3 : d === 1 ? t.x + t.w - 0.3 : a.x + side * 0.42, by = t.y + (d === 0 ? 0.62 : d === 3 ? 0.5 : 0.14);
+        items.push({ x: bx, y: t.y + 0.509, draw: () => {
+          const x = Math.round(bx * TILE), y = Math.round((by - top) * TILE);
+          c.fillStyle = '#1c1420';
+          if (a.laptop && (d === 0 || d === 3)) c.fillRect(side > 0 ? x - 8 : x + 3, y, 6, 1);
+          c.drawImage(im, x - (im.width >> 1), y - (im.height >> 1));
+        } });
       }
       if (a.cup == null) continue;
       // Beside the laptop, on the side with more room
@@ -323,6 +335,7 @@ export class Renderer {
       text(a.name, x, nameY, size, a.id === s.me ? '#ffe57a' : a.npc ? '#9fe3ff' : '#ffffff');
       const half = c.measureText(a.name).width / 2;
       if (a.atTable) { const im = a.muted ? mutedIcon() : micIcon(a.mic); c.drawImage(im, Math.round(x + half + 2 * k), Math.round(nameY - 6.5 * k), im.width * k * 0.75, im.height * k * 0.75); }
+      if (a.bank) { const im = bankIcon(), h = 9 * k, w = (im.width / im.height) * h; c.drawImage(im, Math.round(x + half + (a.atTable ? 11 : 2) * k), Math.round(nameY - 7.5 * k), w, h); }
       if (a.talking) for (let i = 0; i < 3; i++) {
         const bar = (2 + Math.abs(Math.sin(s.time / 90 + i * 1.7)) * 6) * k;
         c.fillStyle = '#16101c'; c.fillRect(x - half - (11 - i * 3) * k - k * 0.5, nameY - bar - k * 0.5, 3 * k, bar + k);

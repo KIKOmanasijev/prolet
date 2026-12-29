@@ -52,3 +52,15 @@ test('people leaving mid-order and people who were here first', () => {
   w.update(0.03, 1e6, guests, 'me');
   expect(w.served.get('b')).toBe(1); expect(w.moving).toBe(false);
 });
+
+test('a guest never waits for the regulars, whatever he is doing for them', () => {
+  for (const busy of ['fetch', 'carry'] as const) {
+    const { w, sit, run } = scene();
+    for (const i of [0, 1, 2]) Object.assign(sit(`r${i}`, 4 + i), { drink: 1, regular: true });
+    run(() => (busy === 'carry' ? w.carry === 1 : w.moving));
+    const g = sit('me', 0);
+    expect(run(() => w.asking('me')), busy).toBeLessThan(11);
+    g.drink = 2; run(() => w.served.get('me') === 2);
+    run(() => ['r0', 'r1', 'r2'].every((id) => w.served.get(id) === 1), 120); // and then they get theirs after all
+  }
+});

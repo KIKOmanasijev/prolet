@@ -43,6 +43,7 @@ const full: Actor[] = [sit(0, 5, 0, { talking: true, anim: 'talk', frame: 1, bub
 const dog: Scene['dog'] = { x: OX + 12.5, y: OY + 12.4, anim: 'bark', heading: 2, frame: 2, bubble: 'Ав! Ав!' }, ready: Scene['ready'] = { drink: 5, x: OX + 6.62, y: OY + 4.62 };
 shot('hall', { actors: full, camX: OX + 14, camY: OY + 7, dog, ready });
 shot('smoking', { actors: full, camX: OX + 3, camY: OY + 6, dog, ready });
+shot('wc', { actors: [...full, walk(1, OX + 25.4, OY + 7.4, 6), walk(5, OX + 21.9, OY + 6.2, 4)], camX: OX + 20, camY: OY + 6, dog, ready });
 shot('whole', { actors: full, camX: OX + 12, camY: OY + 5.5, dog, ready }, 1440, 860);
 shot('night', { actors: full, camX: OX + 9, camY: OY + 5, night: 1, dog, ready });
 shot('roof', { actors: [walk(0, OX - 12, OY - 4, 2)], camX: OX + 6, camY: OY + 4 });
@@ -51,4 +52,4 @@ place('monument', 14, -28); place('street', -12, 40); place('post', -58, -2); pl
 place('bure', -131, -132); place('market', 3, -80); place('market-night', 3, -80, 1); place('cucina', 33, 5); place('parking', -12, 30); place('parking-night', -12, 30, 1); place('gsp', 100, 86); place('iris', -50, 45); place('station', -17, -36); place('pitch', -118, 105); place('north', 96, -100); place('west', -110, -52); place('post-night', -58, -2, 1);
 shot('phone', { actors: full, camX: OX + 9, camY: OY + 6 }, 1170, 2200);
 const lap = (i: number, seat: number, extra: Partial<Actor> = {}) => sit(i, 3, seat, { anim: 'type', frame: i % 4, laptop: 'open', ...extra }), t3 = world.tables[3];
-shot('laptops', { actors: [lap(0, 0), lap(1, 1, { laptop: 'half', anim: 'sit' }), lap(2, 2), lap(3, 3), lap(4, 4), lap(5, 5, { talking: true, anim: 'talk', bubble: 'Марш!' })], camX: t3.x + 1.5, camY: t3.y + 1, dog: { x: t3.x + 4.6, y: t3.y + 2, anim: 'sad', heading: 6, frame: 1, bubble: 'Цвииии…' } }, 1000, 700);
+shot('laptops', { actors: [lap(0, 0), lap(1, 1, { laptop: 'half', anim: 'sit' }), lap(2, 2), lap(3, 3), lap(4, 4, { bank: true }), lap(5, 5, { talking: true, anim: 'talk', bubble: 'Марш!' })], camX: t3.x + 1.5, camY: t3.y + 1, dog: { x: t3.x + 4.6, y: t3.y + 2, anim: 'sad', heading: 6, frame: 1, bubble: 'Цвииии…' } }, 1000, 700);
