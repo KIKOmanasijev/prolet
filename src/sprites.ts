@@ -108,6 +108,16 @@ export const yellIcon = () => memo('yell', () => outlined(sprite(13, 12, (r) => 
   r(9, 5, 3, 1, '#ffe57a'); r(9, 2, 1, 1, '#ffe57a'); r(10, 1, 1, 1, '#ffe57a'); r(9, 8, 1, 1, '#ffe57a'); r(10, 9, 1, 1, '#ffe57a'); r(1, 8, 2, 3, '#c9672f');
 })));
 
+/** Emil's power bank: a battery with a lightning bolt. */
+export const bankIcon = () => memo('bankicon', () => outlined(sprite(8, 12, (r) => {
+  r(2, 0, 4, 1, '#c9ccd8'); r(0, 1, 8, 11, '#3a4152'); r(0, 1, 1, 11, '#5b6580');
+  r(4, 3, 2, 2, '#ffe57a'); r(3, 5, 2, 1, '#ffe57a'); r(2, 6, 4, 1, '#ffe57a'); r(3, 7, 2, 1, '#ffe57a'); r(2, 8, 2, 2, '#ffe57a');
+})));
+/** The same one lying on a table. */
+export const bankThing = () => memo('bankthing', () => outlined(sprite(6, 8, (r) => {
+  r(0, 0, 6, 6, '#3a4152'); r(0, 0, 6, 1, '#5b6580'); r(0, 6, 6, 2, '#232838'); r(1, 2, 3, 1, '#6ff08a');
+})));
+
 /** Shown beside people you muted: a speaker with a cross. */
 export const mutedIcon = () => memo('muted', () => outlined(sprite(11, 10, (r) => {
   r(0, 3, 3, 4, '#ff8a7a'); r(3, 2, 1, 6, '#ff8a7a'); r(4, 1, 1, 8, '#ff8a7a'); for (let i = 0; i < 4; i++) { r(7 + i, 3 + i, 1, 1, '#ff5f52'); r(10 - i, 3 + i, 1, 1, '#ff5f52'); }
