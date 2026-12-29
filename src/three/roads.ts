@@ -2,8 +2,9 @@
 import * as THREE from 'three';
 import { parkedCars } from '../../shared/cars.js';
 import { ALLEY, CROSSINGS } from '../../shared/looks.js';
-import { PARKINGS, STREETS } from '../../shared/town.js';
-import { H, OX, OY, ROADS, T, W, type Pt } from '../../shared/world.js';
+import { stripes } from '../../shared/stripes.js';
+import { PARKINGS } from '../../shared/town.js';
+import { H, OX, OY, T, W, type Pt } from '../../shared/world.js';
 import { outline, simple } from './ground.js';
 import { Shape } from './shape.js';
 
@@ -44,12 +45,7 @@ export function makeRoads(id: Uint8Array, Z: number) {
     }
   }
   const paint = new Shape(), bar = (x0: number, z0: number, x1: number, z1: number, wide: number) => { const l = Math.hypot(x1 - x0, z1 - z0) || 1, nx = (-(z1 - z0) / l) * wide / 2, nz = ((x1 - x0) / l) * wide / 2; paint.quad([x0 + nx, 0.014, z0 + nz], [x1 + nx, 0.014, z1 + nz], [x1 - nx, 0.014, z1 - nz], [x0 - nx, 0.014, z0 - nz]); };
-  for (const [cx, cz] of cross) {
-    let best = { d: 1e9, x: 0, z: 0, ux: 0, uz: 0, w: 6 };
-    for (const [wide, p] of [...ROADS, ...STREETS]) for (let i = 1; i < p.length; i++) { const ax = p[i - 1][0] + OX, az = p[i - 1][1] + OY, bx = p[i][0] + OX, bz = p[i][1] + OY, l = Math.hypot(bx - ax, bz - az), t = Math.max(0, Math.min(1, ((cx - ax) * (bx - ax) + (cz - az) * (bz - az)) / (l * l))), x = ax + (bx - ax) * t, z = az + (bz - az) * t, d = Math.hypot(x - cx, z - cz); if (d < best.d) best = { d, x, z, ux: (bx - ax) / l, uz: (bz - az) / l, w: wide }; }
-    if (best.d > 5) continue;
-    for (let s = -best.w / 2 - 1; s <= best.w / 2 + 1; s += 0.95) { const x = best.x - best.uz * s, z = best.z + best.ux * s, e = 1.5; if ([-e, 0, e].every((q) => road(x + best.ux * q, z + best.uz * q))) bar(x - best.ux * e, z - best.uz * e, x + best.ux * e, z + best.uz * e, 0.48); }
-  }
+  for (const [a, b, c, d] of stripes((x, y) => road(x + OX, y + OY))) bar(a + OX, b + OY, c + OX, d + OY, 0.48);
   for (const p of PARKINGS) { // bays along the long sides
     const mx = p.reduce((s, q) => s + q[0], 0) / p.length, my = p.reduce((s, q) => s + q[1], 0) / p.length;
     p.forEach((a, i) => { const b = p[(i + 1) % p.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l < 14) return; const ux = (b[0] - a[0]) / l, uy = (b[1] - a[1]) / l, s = (mx - a[0]) * -uy + (my - a[1]) * ux > 0 ? 1 : -1; for (let t = 2; t < l - 1; t += 2.6) { const x = a[0] + ux * t + OX, z = a[1] + uy * t + OY, X = x - uy * s * 4.8, Z = z + ux * s * 4.8; if (road(x, z) && road(X, Z)) bar(x, z, X, Z, 0.1); } });

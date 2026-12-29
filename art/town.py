@@ -47,12 +47,12 @@ def ground_material():
         ROAD: worn(ramp(noise(16, 4), (0.3, '#4a4c52'), (0.7, '#63656b'))),
         WATER: ramp(noise(1, 4, vec((1.1, 0.35, 1))), (0.3, '#2c5d6b'), (0.5, '#3f7c89'), (0.7, '#6ba3a8')),
         BANK: mix(ramp(noise(0.3, 4), (0.32, '#467a34'), (0.52, '#578a3c'), (0.72, '#6f9446')), ramp(noise(10, 4), (0.35, '#6a6a6a'), (0.65, '#cccccc')), 0.45, 'OVERLAY'),
-        PLAZA: worn(brick('#b9ab9b', '#c6baa9', '#7f7d7c', 5.2, 5.2, 0.55, 0.0, vec((1, 1, 1), (1.3, 0.6, 0)))),
+        PLAZA: worn(brick('#cbbda6', '#d4c7b1', '#75777c', 7.4, 7.4, 0.5, 0.0, vec((1, 1, 1), (1.3, 0.6, 0), -0.1745))),
         COURT: worn(ramp(noise(12, 3), (0.35, '#9c4238'), (0.65, '#ad5144'))),
         SAND: ramp(noise(7, 5), (0.3, '#c8a96c'), (0.7, '#e3cb93')),
         BRIDGE: brick('#8f6238', '#a87a4a', '#54371f', 0.2, 3.2, 0.012, 0.0), DECK: brick('#9a6b40', '#b08050', '#5e3f25', 2.4, 0.16, 0.007),
         FLOOR: brick('#80502e', '#96623b', '#4e2f1a', 2.0, 0.15, 0.006), WALL: ramp(noise(3), (0, '#3a2a20'), (1, '#3a2a20')), BUILDING: ramp(noise(3), (0, '#55524e'), (1, '#6a665f'))}
-    C[BASIN] = C[WATER]; C[WALL] = C[CONCRETE]; C[PITCH] = worn(ramp(noise(12, 3), (0.35, '#2f7a4c'), (0.65, '#3c8c59')))
+    C[BASIN] = worn(brick('#8a4f3c', '#98604a', '#6a3a2c', 0.8, 0.8, 0.02, 0.0)); C[WALL] = C[CONCRETE]; C[PITCH] = worn(ramp(noise(12, 3), (0.35, '#2f7a4c'), (0.65, '#3c8c59')))
     im = bpy.data.images.new('types', W * S, H * S, alpha=False, float_buffer=True); im.colorspace_settings.name = 'Non-Color'
     a = np.ones((H * S, W * S, 4), np.float32); a[:, :, :3] = G[::-1, :, None] / 16.0; im.pixels.foreach_set(a.ravel()); im.update(); im.pack()
     wob = N.new('ShaderNodeVectorMath'); wob.operation = 'MULTIPLY_ADD'; L.new(noise(2.5, 3, None, True), wob.inputs[0]); wob.inputs[1].default_value = (0.30, 0.30, 0); wob.inputs[2].default_value = (-0.15, -0.15 + H, 0)
@@ -88,17 +88,16 @@ def grass():
     F.object('flowers', mats)
 
 # ---------------------------------------------------------------- houses
-WALLS = dict(house=['#dcc79c', '#cfae93', '#bfcab5'], shop=['#cbb493'], apartment=['#c4b8a2', '#adb8c0', '#ccae86'], public=['#d8cfb8', '#c9b79a', '#c7a58a']); ROOFS = dict(house=['#9c4a34', '#8c4035', '#a35d36'], shop=['#74777c'], apartment=['#7d756e', '#6d757e', '#84695a'], public=['#a5483a', '#6f8788', '#7c4436'])
 def area(q): return sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(q, q[1:] + q[:1])) / 2
 def house(b, n):
-    st, tone, h = b['style'], b['tone'], b['h']; c = WALLS[st][tone % len(WALLS[st])]; r = ROOFS[st][tone % len(ROOFS[st])]
+    st, tone, h = b['style'], b['tone'], b['h']; c, r, tiled = b['wall'], b['tiles'], b['roof'] != 'flat'
     M = Mesh(); m = [grain(f'w{n}', c, c, (2, 2, 2), 0.9)] + mats; bs = next(x for x in m[0].node_tree.nodes if x.type == 'VALTORGB').color_ramp.elements; bs[0].color = [k * 0.86 for k in bs[0].color[:3]] + [1]
-    m += [grain(f'r{n}', r, '#5c3226' if st == 'house' else '#5f6064', (1, 1, 1) if st != 'house' else (9, 3, 3), 0.9), flat(f'trim{n}', '#e4ddcc'), flat(f'pane{n}', '#33495c', 0.12, spec=0.9), flat(f'base{n}', '#77726a'), flat(f'curtain{n}', '#d8cdb4')]; RF, TR, PA, BS, CU = range(len(mats) + 1, len(mats) + 6); p = lambda k: P[k] + 1
+    m += [grain(f'r{n}', r, '#5c3226' if tiled else r, (9, 3, 3) if tiled else (1, 1, 1), 0.9), flat(f'trim{n}', b.get('trim') or '#e4ddcc'), flat(f'pane{n}', '#33495c', 0.12, spec=0.9), flat(f'base{n}', b.get('plinth') or '#77726a'), flat(f'curtain{n}', '#d8cdb4'), flat(f'low{n}', b['low']), flat(f'awn{n}', b.get('awning') or '#c9c3b6')]; RF, TR, PA, BS, CU, LO, AW = range(len(mats) + 1, len(mats) + 8); p = lambda k: P[k] + 1
     for poly in b['base']:
         q = [(x, -y) for x, y in poly]; q = q if area(q) > 0 else q[::-1]; k = len(q)
         M.add([(x, y, z) for z in (0, h) for x, y in q], [(i, (i + 1) % k, k + (i + 1) % k, k + i) for i in range(k)], 0, False); top = [(x, y, h) for x, y in q]
         cx, cy = np.mean(q, 0)
-        if st == 'house':
+        if tiled:
             rid = [(cx + (x - cx) * 0.45, cy + (y - cy) * 0.12, h + 1.1) for x, y in q]; eav = [(cx + (x - cx) * 1.03, cy + (y - cy) * 1.05, h - 0.05) for x, y in q]; M.add(eav + rid, [(i, (i + 1) % k, k + (i + 1) % k, k + i) for i in range(k)] + [tuple(range(k, 2 * k))], RF, False)
             for t in np.linspace(0.08, 0.92, 9):
                 a = [(e[0] + (g[0] - e[0]) * t, e[1] + (g[1] - e[1]) * t, e[2] + (g[2] - e[2]) * t + 0.02) for e, g in zip(eav, rid)]
@@ -121,19 +120,20 @@ def house(b, n):
             if nn[1] > -0.15 or ln < 1.6: continue
             at = lambda s, o, z: V(*(a + d * s + nn * o), z)
             def slab(s0, s1, z0, z1, o, th, mm): M.add([at(u, w, z) for z in (z0, z1) for u, w in ((s0, o + th / 2), (s1, o + th / 2), (s1, o - th / 2), (s0, o - th / 2))], [(0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7), (4, 5, 6, 7), (3, 2, 1, 0)], mm, False)
-            slab(0, ln, 0, 0.45, 0.02, 0.08, BS); cnt = max(1, int((ln - 0.6) / 2.3)); gap = ln / cnt; fl = 1 if st == 'shop' else round(h / 2.6)
+            slab(0, ln, 0, 0.45, 0.02, 0.08, BS); cnt = max(1, int((ln - 0.6) / 2.3)); gap = ln / cnt; fl = b['floors']; u1 = min(1, h / fl / 2.6); shop = b['shop'] and ln > 5
+            if b['low'] != b['wall']: slab(0, ln, 0.4, h / fl, 0.01, 0.05, LO)
             for f in range(fl):
                 z = f * h / fl
-                if f and st == 'apartment': slab(0, ln, z - 0.06, z + 0.06, 0.02, 0.10, TR)
+                if f and fl > 3: slab(0, ln, z - 0.06, z + 0.06, 0.02, 0.10, TR)
                 for j in range(cnt):
                     s = gap * (j + 0.5)
-                    if st == 'shop':
-                        slab(s - gap / 2 + 0.12, s + gap / 2 - 0.12, 0.45, 2.35, 0.03, 0.05, PA); slab(s - 0.03, s + 0.03, 0.45, 2.35, 0.05, 0.05, TR); slab(s - gap / 2, s + gap / 2, 2.40, 2.95, 0.10, 0.12, p(['blue', 'red', 'green', 'yellow'][(j // 3) % 4])); continue
+                    if f == 0 and shop and j % 5 != 2:
+                        slab(s - gap / 2 + 0.12, s + gap / 2 - 0.12, 0.45, 2.35 * u1, 0.03, 0.05, PA); slab(s - 0.03, s + 0.03, 0.45, 2.35 * u1, 0.05, 0.05, TR); slab(s - gap / 2, s + gap / 2, 2.38 * u1, 2.62 * u1, 0.25 if b.get('awning') else 0.10, 0.5 if b.get('awning') else 0.12, AW); continue
                     if f == 0 and j % 5 == 2: slab(s - 0.62, s + 0.62, 0, 2.2, 0.03, 0.06, TR); slab(s - 0.5, s + 0.5, 0.05, 2.1, 0.06, 0.06, p('dark')); slab(s - 0.35, s + 0.35, 1.2, 1.95, 0.08, 0.06, PA); slab(s - 0.85, s + 0.85, 2.3, 2.38, 0.4, 0.8, p('gray')); continue
-                    slab(s - 0.62, s + 0.62, z + 0.85, z + 2.1, 0.02, 0.06, TR); slab(s - 0.54, s + 0.54, z + 0.93, z + 2.02, 0.04, 0.06, PA); slab(s - 0.02, s + 0.02, z + 0.93, z + 2.02, 0.06, 0.06, TR)
-                    if rs.rand() < 0.55: slab(s - 0.52, s - 0.16, z + 0.93, z + 2.0, 0.05, 0.055, CU); slab(s + 0.16, s + 0.52, z + 0.93, z + 2.0, 0.05, 0.055, CU)
-                    slab(s - 0.7, s + 0.7, z + 0.78, z + 0.86, 0.10, 0.2, TR)
-                    if st == 'apartment' and f and (j + tone) % 2 == 0:
+                    slab(s - 0.62, s + 0.62, z + 0.85 * u1, z + 2.1 * u1, 0.02, 0.06, TR); slab(s - 0.54, s + 0.54, z + 0.93 * u1, z + 2.02 * u1, 0.04, 0.06, PA); slab(s - 0.02, s + 0.02, z + 0.93 * u1, z + 2.02 * u1, 0.06, 0.06, TR)
+                    if rs.rand() < 0.55: slab(s - 0.52, s - 0.16, z + 0.93 * u1, z + 2.0 * u1, 0.05, 0.055, CU); slab(s + 0.16, s + 0.52, z + 0.93 * u1, z + 2.0 * u1, 0.05, 0.055, CU)
+                    slab(s - 0.7, s + 0.7, z + 0.78 * u1, z + 0.86 * u1, 0.10, 0.2, TR)
+                    if b['rail'] and f and (j + tone) % 2 == 0:
                         slab(s - 1.0, s + 1.0, z - 0.02, z + 0.10, 0.5, 1.0, TR); slab(s - 1.0, s + 1.0, z + 0.86, z + 0.93, 0.97, 0.06, p('iron'))
                         for u in np.linspace(s - 0.97, s + 0.97, 9): M.limb(at(u, 0.97, z + 0.1), at(u, 0.97, z + 0.88), 0.022, 0.022, p('iron'))
                         if rs.rand() < 0.6: slab(s - 0.6, s + 0.1, z + 0.12, z + 0.34, 0.85, 0.16, p('clay')); leaves(M, rs, at(s - 0.25, 0.85, z + 0.42), (0.38, 0.12, 0.13), 70, p('leaf0'), 0.05, 0.9)
@@ -230,12 +230,11 @@ UP = V(0, 0, 1)
 
 def extras():
     M = Mesh()
-    for cx, cy, n in ((-3, 67, 6), (-3, 76, 6), (-47, 66, 6)):
-        for i in range(n): M.box((OX + cx, by(cy + i + 0.78), -0.11), (OX + cx + 2, by(cy + i + 0.3), -0.092), P['white'])
-    # fountain basin
-    x0, x1, y0, y1 = bx(-2), bx(5), by(-75), by(-80)
-    for a, b in (((x0, y0), (x1, y0 + 0.35)), ((x0, y1 - 0.35), (x1, y1)), ((x0, y0), (x0 + 0.35, y1)), ((x1 - 0.35, y0), (x1, y1))): M.box((*a, 0), (*b, 0.42), P['stone'], 0, 0.03)
-    M.box((x0 + .3, y0 + .3, 0.2), (x1 - .3, y1 - .3, 0.24), P['pool'])
+    # zebra crossings
+    for a, b, c, d in T['stripes']: M.beam((bx(a), by(b), -0.09), (bx(c), by(d), -0.09), 0.48, 0.02, P['white'])
+    # stairs of the culture centre
+    q = [np.array((bx(x), by(y))) for x, y in T['steps']]
+    for k in range(5): t = k / 6; a, b, c, d = q[0], q[1], q[2] + (q[1] - q[2]) * t, q[3] + (q[0] - q[3]) * t; v = [(*r, z) for z in (0, 0.18 * (k + 1)) for r in (a, d, c, b)]; M.add(v, [(4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)], P['stone'], False)
     # railings of the bridge
     for pts in ([(-42.5, -63.4), (-38, -64), (-20.5, -65.7)],):
         for s in (-3.2, 3.2):
@@ -275,7 +274,7 @@ for k, a, b, sc_ in (('floor', '#7d4e2d', '#94613a', 0), ('smokefloor', '#6d6a68
     if k != 'floor': br.offset = 0; br.inputs['Brick Width'].default_value = br.inputs['Row Height'].default_value = 0.5
     for i, c in zip(('Color1', 'Color2', 'Mortar'), (a, b, '#4a2d19' if k == 'floor' else '#4c4a49')): br.inputs[i].default_value = (*lin(c), 1)
     t.links.new(g.outputs['Position'], br.inputs[0]); t.links.new(br.outputs[0], next(x for x in t.nodes if x.type == 'BSDF_PRINCIPLED').inputs['Base Color']); add(k, m)
-add('rug1', grain('rug1', '#742a2e', '#8c373a', (14, 14, 14), 0.95)); add('rug2', grain('rug2', '#a8494a', '#b8595a', (14, 14, 14), 0.95)); add('pool', grain('pool', '#3d7f93', '#6db0bd', (1.5, 1.5, 1.5), 0.2)); add('letter', flat('letter', '#ffc14d', emit=0.35))
+add('rug1', grain('rug1', '#742a2e', '#8c373a', (14, 14, 14), 0.95)); add('rug2', grain('rug2', '#a8494a', '#b8595a', (14, 14, 14), 0.95)); add('letter', flat('letter', '#ffc14d', emit=0.35))
 for i, c in enumerate(('#96412e', '#a84c35', '#8a3a2b')): add(f'tile{i}', flat(f'tile{i}', c, 0.85))
 
 ground(); grass(); extras(); bar()
