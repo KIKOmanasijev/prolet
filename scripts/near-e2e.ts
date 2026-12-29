@@ -30,10 +30,8 @@ async function person(name: string) {
 }
 const [a, b] = await Promise.all([person(`Talk${tag}`), person(`Walk${tag}`)]);
 await toWindowTable(a.page, a.at);
-const asked = await a.page.waitForSelector('#ask[open]', { timeout: 3000 }).then(() => true, () => false);
-check(asked, 'stopping at a table asks by itself, no E'); if (!asked) await a.page.screenshot({ path: 'snapshots/near-fail.png' });
-await a.page.screenshot({ path: 'snapshots/near-1-ask.png' });
-await a.page.click('#ask-mic'); await a.page.waitForSelector('#table-panel:not([hidden])');
+await a.page.waitForTimeout(1200); check(!(await a.page.isVisible('#table-panel')) && !(await a.page.isVisible('#sit')), 'stopping at a table offers nothing by itself');
+await a.page.keyboard.press('KeyE'); await a.page.waitForSelector('#table-panel:not([hidden])');
 await b.page.waitForTimeout(3500);
 const heard: [number, number][] = [], note = async () => { await b.page.waitForTimeout(700); heard.push([Math.round(Math.hypot(b.at.x - 20.5, b.at.y + 0.5) * 10) / 10, Math.round((await b.vol()) * 100) / 100]); };
 await note(); await walk(b.page, 'KeyD', () => b.at.x > 18.7); await walk(b.page, 'KeyS', () => b.at.y > -4.6); await note(); await walk(b.page, 'KeyS', () => b.at.y > -1.4); await note();
@@ -42,8 +40,5 @@ console.log('     metres from the talker, volume:', JSON.stringify(heard));
 check(heard[0][1] > 0 && heard[0][1] < heard[1][1] && heard[1][1] < heard[2][1] + 0.001 && heard[2][1] > 0.9, 'a walker hears the table, louder when closer');
 const talks = await b.page.waitForFunction((n) => [...document.querySelectorAll('#online .who.live')].some((x) => x.textContent!.startsWith(n)), `Talk${tag}`, { timeout: 3000 }).then(() => true, () => false);
 check(talks, 'the talker is first in the list, marked live');
-await b.page.keyboard.press('KeyM'); await b.page.waitForTimeout(3000);
 const back = await a.vol(); check(back > 0.3, `somebody at a table hears the walker at ${back}`);
-await a.page.click('#t-leave'); await a.page.waitForTimeout(2500);
-check(!(await a.page.isVisible('#ask')), 'getting up does not ask again at once');
 console.log(bad ? `PROBLEMS: ${bad}` : 'PASS'); await browser.close(); process.exit(bad ? 1 : 0);

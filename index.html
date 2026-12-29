@@ -72,25 +72,20 @@
     <section id="stations" class="panel choices" aria-labelledby="stations-title" hidden>
       <div class="menu-head"><span id="stations-face"></span><div><h2 id="stations-title">Radio at the bar</h2><p id="stations-now"></p></div></div>
       <div id="stations-list"></div>
-      <label id="volume-row" for="volume">Volume <input type="range" id="volume" min="0" max="100" step="5" /><output id="volume-val" for="volume"></output></label>
+      <label id="volume-row" class="volume-row" for="volume">Volume <input type="range" id="volume" min="0" max="100" step="5" /><output id="volume-val" for="volume"></output></label>
       <button type="button" class="btn small" id="stations-close">Leave it</button>
     </section>
     <section id="voice" class="panel choices" aria-labelledby="voice-title" hidden>
-      <div class="menu-head"><div><h2 id="voice-title">Microphone</h2><p id="voice-now"></p></div></div>
+      <div class="menu-head"><div><h2 id="voice-title">Voice and sound</h2><p id="voice-now"></p></div></div>
       <div id="voice-list"><button type="button" class="btn" id="v-all"><kbd>1</kbd><span><b></b><small></small></span></button><button type="button" class="btn" id="v-near"><kbd>2</kbd><span><b></b><small></small></span></button><button type="button" class="btn" id="v-mic"><kbd>3</kbd><span><b></b><small></small></span></button></div>
+      <label class="volume-row" for="around">Café and town sounds <input type="range" id="around" min="0" max="100" step="5" /><output id="around-val" for="around"></output></label>
       <button type="button" class="btn small" id="voice-close">Close</button>
     </section>
+    <button type="button" id="sit" class="btn" hidden>Sit down</button>
     <button id="talk" class="slot" aria-label="Microphone"><canvas width="16" height="16"></canvas></button>
     <div id="stick" hidden><i></i></div>
   </div>
 
-  <dialog id="ask" class="panel" tabindex="-1" aria-labelledby="ask-title">
-    <h2 id="ask-title"></h2>
-    <div id="ask-people"></div>
-    <p id="ask-text"></p>
-    <p id="ask-note">People walking by can hear your table too.</p>
-    <div class="col"><button class="btn" id="ask-mic">Sit down and talk</button><button class="btn" id="ask-quiet">Sit down with mic off</button><button class="btn" id="ask-no">Not now</button></div>
-  </dialog>
   <div id="version" aria-hidden="true"></div>
   <div id="toast" role="status"></div>
   <div id="blocker" class="screen" hidden><div class="panel"><h2></h2><p></p><button class="btn big"></button></div></div>

@@ -42,8 +42,7 @@ async function player(name: string) {
 const tag = `${blocked ? 'B' : 'O'}${process.pid % 1000}`, names = [`Ana-${tag}`, `Bojan-${tag}`];
 const a = await player(names[0]), b = await player(names[1]);
 async function sit(p: typeof a) {
-  await toWindowTable(p, places.get(p)!); await p.waitForSelector('#ask[open]', { timeout: 5000 });
-  await p.click('#ask-mic');
+  await toWindowTable(p, places.get(p)!); await p.keyboard.press('KeyE');
   await p.waitForSelector('#table-panel:not([hidden])');
 }
 await sit(a); await sit(b);

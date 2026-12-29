@@ -31,8 +31,7 @@ async function visitor(name: string, opts: object) {
   await page.waitForTimeout(1200);
   const mic = () => page.evaluate(() => document.querySelector('#talk')!.classList.contains('on'));
   check(await mic(), `${name}: the microphone is on after entering`);
-  await toWindowTable(page, at); await page.waitForSelector('#ask[open]');
-  await page.click('#ask-mic');
+  await toWindowTable(page, at); await page.keyboard.press('KeyE');
   return { page, mic, log: () => page.evaluate(() => document.querySelector('#log')!.textContent!), sounds: () => page.evaluate('window.sounds.join()') as Promise<string>, shot: (n: string) => page.screenshot({ path: `snapshots/yell-${name}-${n}.png` }) };
 }
 const [d, m] = await Promise.all([visitor('Desk', { viewport: { width: 1280, height: 800 } }), visitor('Phone', { viewport: { width: 390, height: 700 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 })]);

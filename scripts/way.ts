@@ -17,7 +17,7 @@ export async function hold(page: Page, key: string, done: () => boolean) {
 }
 /** From the starting place through the front door. */
 export async function inside(page: Page, at: At) { await hold(page, 'KeyD', () => at.x > 18.7); await hold(page, 'KeyS', () => at.y > 0.9); }
-/** Beside the Window Table (number 0), where it asks to sit down. */
+/** Beside the Window Table (number 0), where E sits down. */
 export async function toWindowTable(page: Page, at: At) { await inside(page, at); await hold(page, 'KeyD', () => at.x > 20); }
 /** At the counter, on the hall side. */
 export async function toBar(page: Page, at: At) { await inside(page, at); await hold(page, 'KeyS', () => at.y > 3.1); await hold(page, 'KeyA', () => at.x < 7.9); }

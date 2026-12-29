@@ -29,8 +29,8 @@ body, button, input { text-shadow: 2px 0 var(--ink), -2px 0 var(--ink), 0 2px va
 .btn:active { transform: translateY(2px); }
 .btn.small { font-size: 16px; padding: 6px 12px; min-height: 38px; }
 .btn.big { font-size: 24px; padding: 12px 20px; }
-#enter, #ask-mic { background: #3d8f4a; --edge: #8fdc85; --deep: #1f5a34; }
-#enter:hover, #enter:focus-visible, #ask-mic:hover, #ask-mic:focus-visible { background: #4eae5b; }
+#enter, #sit { background: #3d8f4a; --edge: #8fdc85; --deep: #1f5a34; }
+#enter:hover, #enter:focus-visible { background: #4eae5b; }
 .panel input { font: inherit; font-size: 20px; color: #fff; background: #1d2450; --edge: #141a3d; --deep: #5262b0; padding: 10px 14px; min-width: 0; }
 .panel input::placeholder { color: #a9b3e6; }
 
@@ -86,14 +86,12 @@ body, button, input { text-shadow: 2px 0 var(--ink), -2px 0 var(--ink), 0 2px va
 #menu-list, :is(#stations-list, #voice-list) { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; } #menu-list .btn, :is(#stations-list, #voice-list) .btn { display: flex; align-items: center; gap: 10px; text-align: left; font-size: 17px; padding: 6px 10px; }
 #menu-list kbd, :is(#stations-list, #voice-list) kbd { font: inherit; color: var(--gold); min-width: 12px; } #menu-list canvas { width: 32px; height: 32px; } #menu-list .none { grid-column: 1 / -1; justify-content: center; }
 :is(#stations-list, #voice-list) span { display: grid; line-height: 1.15; } :is(#stations-list, #voice-list) b { font-weight: 600; } :is(#stations-list, #voice-list) small { font-size: 14px; color: #c9d2ff; }
-#volume-row { display: flex; align-items: center; gap: 10px; font-size: 17px; } #volume { flex: 1; accent-color: #8fdc85; min-width: 0; } #volume-val { min-width: 3.5ch; text-align: right; color: #c9d2ff; }
+.volume-row { display: flex; align-items: center; gap: 10px; font-size: 17px; } :is(#volume, #around) { flex: 1; accent-color: #8fdc85; min-width: 0; } :is(#volume-val, #around-val) { min-width: 3.5ch; text-align: right; color: #c9d2ff; }
 :is(#stations-list, #voice-list) [aria-pressed='true'] { background: #3d8f4a; --edge: #8fdc85; --deep: #1f5a34; } :is(#stations-list, #voice-list) [aria-pressed='true'] small { color: #dff7dc; }
 .row { display: flex; gap: 4px; } .row .btn { flex: 1; padding: 6px; } .col { display: grid; gap: 6px; }
 
 dialog.panel { width: min(430px, calc(100vw - 30px)); margin: auto; text-align: center; } dialog[open] { display: grid; gap: 14px; }
 dialog::backdrop { background: rgba(10, 8, 24, .45); }
-#ask-people { display: flex; justify-content: center; flex-wrap: wrap; gap: 4px; min-height: 0; } #ask-people canvas { width: 72px; height: 72px; }
-#ask-text { font-size: 18px; line-height: 1.35; } #ask-note { font-size: 15px; color: #c9d2ff; } #ask:focus { outline: 0; }
 #blocker { background: rgba(10, 8, 24, .6); z-index: 9; } #blocker .panel { max-width: 430px; text-align: center; display: grid; gap: 14px; font-size: 18px; line-height: 1.35; }
 #version { position: fixed; z-index: 4; right: max(4px, env(safe-area-inset-right)); bottom: 1px; font-size: 10px; line-height: 1; color: #fff; opacity: .35; text-shadow: 0 1px 0 var(--ink); pointer-events: none; user-select: none; -webkit-user-select: none; }
 #toast { position: fixed; z-index: 10; left: 50%; top: 24%; transform: translateX(-50%); width: max-content; max-width: 88vw; text-align: center; font-size: 21px; color: var(--gold); pointer-events: none; opacity: 0; transition: opacity .3s; } #toast.show { opacity: 1; }
@@ -130,7 +128,7 @@ dialog::backdrop { background: rgba(10, 8, 24, .45); }
   .choices, #table-panel { left: 0; right: 0; margin: 0 auto; width: min(560px, 100vw - 270px - 2 * max(env(safe-area-inset-left), env(safe-area-inset-right))); max-height: calc(100dvh - 104px); }
   #talk { bottom: var(--low); } #s-yell { right: max(12px, env(safe-area-inset-right)); bottom: calc(var(--low) + 76px); } #s-bank { bottom: calc(var(--low) + 152px); } #chat { width: min(430px, calc(100vw - 110px)); bottom: calc(var(--low) + var(--keys, 0px)); } #hud.sheet #chat:not(.open) { display: none; }
 }
-@media (max-height: 480px) { #ask { gap: 8px; } #ask .btn { min-height: 38px; padding: 4px 12px; } #ask-note { display: none; } #ask-people canvas { width: 48px; height: 48px; } #chat.open #log { max-height: 80px; } #log { max-height: 90px; } }
+@media (max-height: 480px) { #chat.open #log { max-height: 80px; } #log { max-height: 90px; } }
 @media (max-height: 720px) { .tag { display: none; } #logo { width: 300px; } .panel { padding: 14px; } #preview { width: 112px; height: 128px; } }
 /* A phone on its side is very low */
 @media (max-height: 480px) and (min-width: 560px) {
@@ -141,3 +139,5 @@ dialog::backdrop { background: rgba(10, 8, 24, .45); }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 #voice-list #v-mic { grid-column: 1 / -1; }
+#sit { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(var(--low, 90px) + 84px); min-width: 132px; min-height: 48px; font-size: 20px; z-index: 2; touch-action: manipulation; }
+#sit[hidden] { display: none; }

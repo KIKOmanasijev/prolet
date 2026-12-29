@@ -54,5 +54,7 @@ gone at 13, less through a wall. Your own table and car are always at full volum
 `scripts/car-voice-e2e.ts <dev url>` check this, `scripts/near-e2e.ts <url>` checks it in Chromium;
 `scripts/crowd.ts <url> 95 20` sends a crowd (use it on a local server, the crowd is visible to everyone).
 
+`src/ambient.ts` makes the sounds around you (café, river, fountain, birds, market, engine) in code; the microphone button has their volume.
+
 Map data © OpenStreetMap contributors, ODbL. Mr Black, Буре, Аптека Зегин and Два Другара stand where https://zk.mk lists them.
 Surfaces, sky and furniture of the 3D view: Poly Haven (CC0). Bodies, clothes and hair: MakeHuman (CC0).

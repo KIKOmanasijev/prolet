@@ -2,6 +2,7 @@ import '@fontsource/pixelify-sans/latin-600.css';
 import '@fontsource/pixelify-sans/latin-ext-600.css';
 import '@fontsource/pixelify-sans/cyrillic-600.css';
 import './style.css';
+import { Ambient, around } from './ambient.js';
 import { atBar, atStation, blocked, buildWorld, COUNTER, fromBar, H, OX, OY, ROOF, SPAWN, STATION, W, type Dir } from '../shared/world.js';
 import { assist, drive, inCar, parkedCars, REACH, roll, type Car, type CarStep } from '../shared/cars.js';
 import { cleanLook, HAIR_STYLES, LOOK_SIZES, randomLook, type Look } from '../shared/look.js';
@@ -90,6 +91,7 @@ const regulars = new Regulars(world);
 type CarView = Car & { seen: { t: number; x: number; y: number; a: number }[] };
 const cars = new Map<number, CarView>(parkedCars().map((c) => [c.id, { ...c, seen: [] }]));
 const radio = new Radio(() => sound.context, () => { drawHotbar(); drawStations(); });
+const ambient = new Ambient(() => sound.context);
 let tuned: Tuned = { s: 0, at: 0 }, music = true;
 const fromDog = (): [number, number] => [Math.max(0, 1 - Math.hypot(dog.x - me.x, dog.y - me.y) / 11) ** 1.5, (dog.x - me.x) / 9];
 const dog = new Dog(world, Date.now(), () => sound.bark(...fromDog()), () => sound.whine(...fromDog()));
@@ -107,12 +109,13 @@ function saved() { try { return JSON.parse(localStorage.getItem('prolet') ?? '{}
   music = s.music !== false;
   if (typeof s.volume === 'number' && s.volume >= 0 && s.volume <= 1) radio.volume = s.volume;
   me.near = s.near === true;
+  if (typeof s.around === 'number' && s.around >= 0 && s.around <= 1) ambient.volume = s.around;
   if (s.view === 'map') wantSolid = false;
   if (s.back > 1 && s.back < 10) back = s.back;
   if (Number.isInteger(s.closer) && Math.abs(s.closer) < 10) renderer.zoom = s.closer;
 }
 function save() {
-  try { localStorage.setItem('prolet', JSON.stringify({ near: me.near, name: me.name, look: me.look, music, volume: radio.volume, closer: renderer.zoom, view: wantSolid ? '3d' : 'map', back: solid?.dist ?? back })); } catch { /* storage blocked */ }
+  try { localStorage.setItem('prolet', JSON.stringify({ near: me.near, name: me.name, look: me.look, music, volume: radio.volume, around: ambient.volume, closer: renderer.zoom, view: wantSolid ? '3d' : 'map', back: solid?.dist ?? back })); } catch { /* storage blocked */ }
 }
 /** One secret per tab: it lets a reconnect continue as the same person. */
 const key = (() => {
@@ -138,7 +141,7 @@ const updater = new Updater(
   () => {
     if (!playing) return !typing();
     const now = performance.now();
-    return !typing() && stations.hidden && voiceMenu.hidden && !ask.open && !me.moving && $('#blocker').hidden && ![...others.values()].some((p) => p.mic && (p.id === myId ? sound.talking('me', now) : loudness(me, p) > 0.1 && sound.talking(p.id, now)));
+    return !typing() && stations.hidden && voiceMenu.hidden && !me.moving && $('#blocker').hidden && ![...others.values()].some((p) => p.mic && (p.id === myId ? sound.talking('me', now) : loudness(me, p) > 0.1 && sound.talking(p.id, now)));
   },
   () => ({ map: MAP, x: me.x, y: me.y, dir: me.dir, table: me.table, seat: me.seat, drink: me.drink, laptop: me.laptop, bank: me.bank, wantMic, car: me.car, carSeat: me.carSeat }),
   () => { if (playing) toast('A new version is here. The game refreshes by itself in a moment.'); },
@@ -294,7 +297,7 @@ function gossip(what: string, name: string) {
   setTimeout(() => {
     const all = news.get(what)!;
     news.delete(what);
-    info(all.length > 3 ? `${all[0]}, ${all[1]} and ${all.length - 2} others ${what}` : `${list(all)} ${what}`);
+    info(all.length > 3 ? `${all[0]}, ${all[1]} and ${all.length - 2} others ${what}` : `${all.join(' and ')} ${what}`);
   }, 700);
 }
 
@@ -356,42 +359,14 @@ function refresh() {
 
 /* ---------- tables and microphone ---------- */
 
-const ask = $<HTMLDialogElement>('#ask');
-/** `passed`: the table where I said not now, or just got up from; it asks again once I have been away */
-let asking = 0, passed: number | null = null, stillFor = 0;
-ask.addEventListener('close', () => { passed = asking; });
-
-function list(names: string[]) {
-  return names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
-}
-
-function openAsk(table: number, byItself = false) {
-  if (me.table !== null || ask.open) return;
-  asking = table;
-  stopWalking();
-  const t = world.tables[table], here: { name: string; look: Look }[] = [...[...others.values()].filter((p) => p.table === table), ...regulars.list.filter((r) => r.table === table)];
-  $('#ask-title').textContent = t.name;
-  const people = $('#ask-people');
-  people.textContent = '';
-  for (const p of here) people.append(face({ look: p.look }));
-  $('#ask-text').textContent = here.length
-    ? `${list(here.map((p) => p.name))} ${here.length === 1 ? 'is' : 'are'} having coffee here. Do you want to join the conversation?`
-    : 'Nobody is sitting here yet. Do you want to sit down and wait for your friends?';
-  ask.showModal();
-  // When it opens by itself, a key meant for something else must not switch on the microphone
-  if (byItself) ask.focus(); else $('#ask-mic').focus();
-}
-
-async function sit(withMic: boolean) {
-  wantMic = withMic;
-  ask.close();
-  sound.unlock();
-  let mic = false;
-  if (withMic) mic = await getMic(); else if (me.mic || sound.track) { me.mic = false; dropMic(); }
+const sitButton = $('#sit');
+sitButton.addEventListener('click', () => { sitButton.blur(); if (near !== null) sit(near); });
+/** Sitting down takes the microphone along as it is. */
+function sit(table: number) {
   if (!playing || me.table !== null) return;
-  net.send({ t: 'sit', table: asking, mic });
-  // No answer means no chair: do not leave the microphone open
-  if (mic) setTimeout(() => { if (me.table === null && !ask.open && !me.mic) sound.closeMic(); }, 5000);
+  stopWalking();
+  sound.unlock();
+  net.send({ t: 'sit', table, mic: me.mic });
 }
 
 async function getMic() {
@@ -402,7 +377,7 @@ async function getMic() {
   }
 }
 
-function stand() { if (me.table !== null) { passed = me.table; net.send({ t: 'stand' }); } }
+function stand() { if (me.table !== null) net.send({ t: 'stand' }); }
 /** People I do not want to hear, remembered for this tab. */
 const muted = new Set<string>((() => { try { const v = JSON.parse(sessionStorage.getItem('prolet-muted') ?? '[]'); return Array.isArray(v) ? v.filter((x) => typeof x === 'string') : []; } catch { return []; } })());
 for (const id of muted) sound.mute(id, true);
@@ -440,10 +415,15 @@ function setNear(near: boolean) {
   refresh();
 }
 VOICE.forEach(([sel], i) => $(sel).addEventListener('click', () => { $(sel).blur(); pickVoice(i); }));
+const aroundRow = $<HTMLInputElement>('#around');
+function drawAround() { aroundRow.value = String(Math.round(ambient.volume * 100)); $('#around-val').textContent = `${aroundRow.value}%`; }
+aroundRow.addEventListener('input', () => { ambient.volume = Number(aroundRow.value) / 100; drawAround(); });
+aroundRow.addEventListener('change', save);
+aroundRow.addEventListener('pointerup', () => aroundRow.blur());
+drawAround();
 $('#voice-close').addEventListener('click', () => { voiceMenu.hidden = true; });
 function drawTalkNotes() {
-  $('#ask-note').textContent = me.near ? 'People walking by can hear your table too.' : 'Everyone in town can hear you.';
-  $('#mic-note').textContent = `Your mic is on when you enter, and ${me.near ? 'people near you' : 'everyone in town'} can hear you. ${touch ? 'The mic button' : 'M'} turns it off.`;
+   $('#mic-note').textContent = `Your mic is on when you enter, and ${me.near ? 'people near you' : 'everyone in town'} can hear you. ${touch ? 'The mic button' : 'M'} turns it off.`;
 }
 
 let toldNear = false;
@@ -788,7 +768,7 @@ function usable(): Use | null {
   const serdzho: Use = { label: 'Take Serdzho on the leash', tap: 'Tap E to walk Serdzho', x: dog.x, y: dog.y - 1.2, hint: true, run: () => net.send({ t: 'leash', on: true }) };
   // He is always around the tables, so there the closer of the two counts
   if (canLeash && near !== null) { const t = world.tables[near]; if (far < Math.hypot(t.x + t.w / 2 - me.x, t.y + 0.5 - me.y)) return serdzho; }
-  if (near !== null) { const t = world.tables[near]; return { label: 'Join table', tap: 'Tap the table to join', x: t.x + t.w / 2, y: t.y, hint: true, run: () => openAsk(t.id) }; }
+  if (near !== null) { const t = world.tables[near]; return { label: 'Sit down', tap: '', x: t.x + t.w / 2, y: t.y, hint: true, run: () => sit(t.id) }; }
   if (bar) return { label: 'Change the music', tap: 'Tap the bar to change the music', x: me.x, y: me.y - 1.15, hint: true, run: () => { if (stations.hidden) openStations(); else stations.hidden = true; } };
   if (atStation(me.x, me.y)) return { label: 'Get a coffee to go', tap: 'Tap E for a coffee to go', x: STATION.x, y: STATION.y - 0.6, hint: true, run: openKiosk };
   if (canLeash) return serdzho;
@@ -826,9 +806,6 @@ for (const [sel, name, run] of actions) {
 $('#t-mic').addEventListener('click', () => { $('#t-mic').blur(); void toggleMic(); });
 $('#talk').addEventListener('click', () => { $('#talk').blur(); toggleVoice(); });
 $('#t-leave').addEventListener('click', stand);
-$('#ask-mic').addEventListener('click', () => void sit(true));
-$('#ask-quiet').addEventListener('click', () => void sit(false));
-$('#ask-no').addEventListener('click', () => ask.close());
 
 function face(o: Outfit) {
   const cv = Object.assign(document.createElement('canvas'), { width: 24, height: 24 });
@@ -875,8 +852,7 @@ window.addEventListener('keydown', (e) => {
   lastInput = Date.now();
   if (!playing || e.ctrlKey || e.metaKey || e.altKey) return;
   if (typing()) { if (e.code === 'Escape') closeChat(); return; }
-  if (ask.open && MOVES[e.code] && !e.repeat) ask.close(); // walking on means: not now
-  if (ask.open || !$('#blocker').hidden) return;
+  if (!$('#blocker').hidden) return;
   if (!menu.hidden && /^Digit[1-9]$/.test(e.code)) return order(Number(e.code.slice(5)) - 1);
   if (kiosk && e.code === 'Escape') { kiosk = false; return; }
   if (e.code === 'Space' && me.car !== null) { e.preventDefault(); held.add('Space'); return; }
@@ -960,7 +936,7 @@ function tap(x: number, y: number, lift = 0) {
   if (bar && x > COUNTER.x0 && x < COUNTER.x1 + 1 && y > COUNTER.y0 - 1.5 && y < COUNTER.y1 + 1) { openStations(); return true; }
   if (near !== null) {
     const t = world.tables[near];
-    if (x > t.x - 1 && x < t.x + t.w + 1 && y > t.y - 2.2 && y < t.y + 2.2) { openAsk(near); return true; }
+    if (x > t.x - 1 && x < t.x + t.w + 1 && y > t.y - 2.2 && y < t.y + 2.2) { sit(near); return true; }
   }
   return false;
 }
@@ -1071,14 +1047,12 @@ function walk(dt: number, now: number, body?: Motion) {
   }
 }
 
-let nearBy = Infinity; // metres to that table
 function findNear() {
   if (me.table !== null || me.car !== null) return null;
   let best: number | null = null, dist = 1.9;
-  nearBy = Infinity;
   for (const t of world.tables) {
     const d = Math.hypot(Math.max(t.x - me.x, 0, me.x - t.x - t.w), Math.max(t.y - me.y, 0, me.y - t.y - 1));
-    if (d < dist) { dist = nearBy = d; best = t.id; }
+    if (d < dist) { dist = d; best = t.id; }
   }
   return best;
 }
@@ -1098,10 +1072,8 @@ function frame(now: number) {
     walk(dt, now, mine);
     const b = me.table === null && me.car === null && !mine?.busy && atBar(me.x, me.y), n = mine?.busy || b ? null : findNear();
     if (n !== near || b !== bar) { near = n; bar = b; if (!b) stations.hidden = true; drawHotbar(); }
-    // Stop beside a table and it asks by itself
-    if (me.table === null && !mine?.busy && n !== passed) passed = null;
-    stillFor = n !== null && n !== passed && nearBy < 1.5 && !me.moving && !held.size && !stick && !typing() && !ask.open && $('#blocker').hidden ? stillFor + dt : 0;
-    if (stillFor > 0.4) { stillFor = 0; openAsk(n!, true); }
+    // On phones a button offers the chair; with a keyboard it is E
+    sitButton.hidden = !touch || near === null || me.table !== null || me.car !== null || !menu.hidden || !stations.hidden || !voiceMenu.hidden || !chatForm.hidden;
     for (const p of others.values()) {
       if (p.id === myId) Object.assign(p, { x: me.x, y: me.y, dir: me.dir, moving: me.moving, mic: me.mic, table: me.table, car: me.car, carSeat: me.carSeat });
       else if (p.car != null) { const c = cars.get(p.car); if (c) { const at = carAt(c, now); p.x = at.x; p.y = at.y; p.track.reset(at.x, at.y, now); } /* heard from where the car is */ }
@@ -1171,7 +1143,9 @@ function frame(now: number) {
     slowAt = now;
     if (playing) {
       drawMini();
-      radio.mix(fromBar(me.x, me.y), [...others.values()].some((p) => p.talking && (p.id === myId || loudness(me, p) > 0.1)));
+      const talking = [...others.values()].some((p) => p.talking && (p.id === myId || loudness(me, p) > 0.1));
+      radio.mix(fromBar(me.x, me.y), talking);
+      ambient.mix(around(me.x, me.y, night, me.car === null ? null : cars.get(me.car)?.v ?? 0), talking);
       if (++beats % 3 === 0) syncVoice(); else setLevels(sound.known());
       for (const li of document.querySelectorAll<HTMLElement>('#table-panel li')) li.classList.toggle('talking', !!others.get(li.dataset.id === 'me' ? myId : li.dataset.id!)?.talking);
       const p = world.places.find((q) => me.x >= q.x0 && me.x < q.x1 && me.y >= q.y0 && me.y < q.y1);
@@ -1187,7 +1161,7 @@ function frame(now: number) {
     leash: playing && dog.leashed ? (() => { const w = [...others.values()].find((p) => p.leash); return w ? { x: w.body.x, y: w.body.y, dx: dog.x, dy: dog.y } : null; })() : null,
     actors, me: playing ? myId : null, camX, camY, time: now, night,
     ready: playing && waiter.bartender.ready !== null ? { drink: waiter.bartender.ready, ...READY } : null,
-    hint: !playing || ask.open || !use || !use.hint || !menu.hidden || !stations.hidden || !voiceMenu.hidden ? null : { x: use.x, y: use.y, label: touch ? use.tap : `[E] ${use.label}` },
+    hint: !playing || !use || !use.hint || !menu.hidden || !stations.hidden || !voiceMenu.hidden ? null : { x: use.x, y: use.y, label: touch ? use.tap : `[E] ${use.label}` },
     cars: [...cars.values()].map((c) => {
       const at = carAt(c, now), in_ = playing ? riders(c.id) : [];
       return { id: c.id, x: at.x, y: at.y, a: at.a, color: c.color, names: in_.map((p) => p.name).join(', '), mine: c.id === me.car, talking: in_.some((p) => p.talking), lights: in_.some((p) => (p.id === myId ? me.carSeat : p.carSeat) === 0) };
@@ -1227,7 +1201,6 @@ setInterval(() => { if (playing && hiddenAt) nap(); }, 30_000); // frames stop i
 function leaveLocally() {
   radio.stop();
   stations.hidden = true;
-  if (ask.open) ask.close();
   dropMic();
   Object.assign(me, { table: null, seat: null, mic: false, drink: null, laptop: false, bank: false, car: null, carSeat: null });
   kiosk = false;
@@ -1312,7 +1285,7 @@ function enter() {
   $('#join').hidden = true;
   $('#hud').hidden = false;
   drawHotbar();
-  info(touch ? 'Left thumb walks, right thumb looks around, two fingers zoom. Stop at a table to sit down.' : 'Walk with WASD, drag the mouse to look around, hold Shift to run. Stop at a table to sit down. M: microphone on or off (its button chooses who hears you), Enter: chat, L: laptop, V: map view, scroll: zoom.');
+  info(touch ? 'Left thumb walks, right thumb looks around, two fingers zoom. Walk up to a table to sit down.' : 'Walk with WASD, drag the mouse to look around, hold Shift to run. E sits down at a table and uses other things. M: microphone on or off (its button chooses who hears you), Enter: chat, L: laptop, V: map view, scroll: zoom.');
   net.start();
   void defaultMic();
 }
