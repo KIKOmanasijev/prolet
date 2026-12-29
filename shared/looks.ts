@@ -100,7 +100,7 @@ export const LOOKS: Record<string, Look> = {
   'row-10': { floors: 1, low: 3.5, wall: '#e4dfd2', plinth: '#8a8378', trim: '#d9d1bf', frame: '#efece5', front: [270, 225], up: '.', ground: '=ES', side: 'w.', roof: 'flat', tiles: '#b9b2a4', terrace: '#6b4630', shops: '=oc' },
 
   // Across from the culture centre, from ул. АСНОМ north. Here the first letter of a wall is its northern end, too
-  'kej-1': HOUSE('#cdb48c', 4, '=BwBB', '=SESS', { low: 3.5, front: [240, 150], trim: '#e6dcc6', rail: 'stone', railing: '#e9e0cc', tiles: '#8a4a38', shops: '=ccee', awning: '#c98a3a', side: 'wBwB', ac: 0.4 }),
+  'kej-1': HOUSE('#cdb48c', 4, '=BwBB', '=SESS', { low: 3.5, front: [240, 150], trim: '#e6dcc6', rail: 'stone', railing: '#e9e0cc', tiles: '#8a4a38', shops: '=ccee', awning: '#ecebe4', side: 'wBwB', ac: 0.4 }),
   'kej-2': { floors: 1, low: 3.7, wall: '#efeee9', plinth: '#8a8378', trim: '#d9d5ca', frame: '#e8e8e6', front: [240], up: '.', ground: '=SEES', side: '.', roof: 'flat', tiles: '#b9b2a4', terrace: '#4a4d52', shops: '=oocc' },
   'kej-3': HOUSE('#f0eee8', 2, '=WBW', '=SES', { low: 3.4, front: [240], shops: '=ccc', awning: '#e6dcc0', ac: 0.4 }),
   'kej-4': HOUSE('#a08a72', 3, '=BBBB', '=ADAA', { low: 3.8, front: [240], trim: '#e6e0d2', rail: 'stone', railing: '#efeae0', shops: '=excc', tiles: '#7a4a3a' }),
@@ -212,8 +212,8 @@ export const NAMES: Name[] = [
   { text: 'ВИВАДЕНТ', x: 41.5, y: -87.2, w: 1.8, z: 3.5, h: 0.45, bg: '#f4f5f6', fg: '#1f7a9a' },
   { text: 'ESSENCE', x: 42.9, y: -79.3, w: 3.2, z: 2.6, h: 0.6, bg: '#f1edf2', fg: '#7a3f86' },
   { text: 'SWISS SILVER', x: 44.6, y: -70.8, w: 2.8, z: 2.6, h: 0.6, bg: '#17181b', fg: '#d9dde2' },
-  { text: 'СТРУЖАНКА', x: 46, y: -64.6, w: 1.5, z: 2.6, h: 1.5, bg: '#f7f5f0', fg: '#c62a26', round: true },
-  { text: 'JOBANA', x: 47.2, y: -59.9, w: 3.6, z: 2.6, h: 0.65, bg: '#f0f1f2', fg: '#1f4fa6' },
+  { text: 'СТРУЖАНКА', x: 46, y: -64.6, w: 0.95, z: 2.42, h: 0.95, bg: '#f7f5f0', fg: '#c62a26', round: true },
+  { text: 'БУТИК JOBANA', x: 47.2, y: -59.9, w: 3.2, z: 2.6, h: 0.5, bg: '#e9ecee', fg: '#2a78b8' },
   { text: 'IVANS HOME', x: 49.7, y: -49, w: 4.6, z: 2.7, h: 0.6, bg: '#1c1d22', fg: '#d9c48c' }, // a household shop was seen, the name is listed
   { text: 'АПТЕКА ГАЛЕНИУМ', x: 50.7, y: -44.5, w: 4.2, z: 2.7, h: 0.65, bg: '#1f9a8a', fg: '#ffffff' },
   { text: 'FIORRI', x: 51.9, y: -39.1, w: 2.8, z: 2.7, h: 0.65, bg: '#f4e6ea', fg: '#c2557a' },
@@ -221,12 +221,13 @@ export const NAMES: Name[] = [
   { text: 'REBOOT', x: 55.1, y: -24, w: 2.7, z: 2.6, h: 0.65, bg: '#1d1f24', fg: '#5fc24a' },
   { text: 'LOLLIPOP', x: 56, y: -20.3, w: 2.8, z: 2.6, h: 0.65, bg: '#f7f7f4', fg: '#e0352f,#f0a01e,#2f9e52,#2f6fd0,#c2479a' },
   { text: 'LOLLIPOP', x: 56.7, y: -16.8, w: 2.7, z: 2.6, h: 0.65, bg: '#f7f7f4', fg: '#e0352f,#f0a01e,#2f9e52,#2f6fd0,#c2479a' },
+  { text: 'Цеца креација', x: 57.6, y: -13, w: 2.6, z: 2.6, h: 0.6, bg: '#59655f', fg: '#eef0ea', script: true },
   { text: 'GSP PRO AUDIO', x: 58.4, y: -9.4, w: 2.4, z: 2.6, h: 0.6, bg: '#1f4fa6', fg: '#ffffff' },
   { text: 'RED HOT', x: 59.5, y: -5.4, w: 3.6, z: 2.6, h: 0.75, bg: '#151515', fg: '#ffffff,#ffffff,#ffffff,#ffffff,#e23b2e' },
   { text: 'EXCHANGE ЦОНЕ ЧАВДАР', x: 61.3, y: -0.4, w: 5, z: 2.6, h: 0.75, bg: '#1f4fa6', fg: '#ffffff' },
   { text: 'LOLLIPOP', x: 63.7, y: 9, w: 3.2, z: 2.6, h: 0.65, bg: '#f7f7f4', fg: '#e0352f,#f0a01e,#2f9e52,#2f6fd0,#c2479a' },
   { text: 'S STYLE', x: 65.3, y: 14.1, w: 4.6, z: 2.6, h: 0.65, bg: '#f4f3ef', fg: '#1d1d20' },
-  { text: 'ELEGANT', x: 69, y: 27, w: 5.4, z: 2.6, h: 0.65, bg: '#eef0ea', fg: '#5f7a6c', script: true },
+  { text: 'Elegant', x: 69, y: 27, w: 5.4, z: 2.6, h: 0.65, bg: '#eef0ea', fg: '#5f7a6c', script: true },
   { text: 'АДВОКАТ', x: 72.2, y: 34, w: 1.6, z: 2.6, h: 0.45, bg: '#f0ede6', fg: '#26282c' },
   { text: 'BOUTIQUE INDIGO', x: 76.6, y: 43, w: 4.2, z: 2.6, h: 0.65, bg: '#f4f3ef', fg: '#c62a26' },
   { text: 'УЈП КОЧАНИ', x: 50, y: 25, w: 3.4, z: 2.85, h: 0.5, bg: '#e9ecef', fg: '#1f3f77' }, // listed
