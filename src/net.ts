@@ -3,7 +3,7 @@ import { REPLACED, type ClientMsg, type ServerMsg } from '../shared/protocol.js'
 type Hello = Extract<ClientMsg, { t: 'hello' }>;
 export type Status = 'connecting' | 'online' | 'offline' | 'replaced' | 'full' | 'old';
 
-/** Vercel ends a socket after five minutes, so we move to a fresh one before that. */
+/** Some hosts and proxies end a socket after five minutes, so we move to a fresh one before that. */
 const HANDOVER = 235_000;
 
 export class Net {

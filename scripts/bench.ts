@@ -1,6 +1,6 @@
 /**
  * How heavy is the page? Numbers that can be repeated, from a finished build, served the way Vercel does it
- * (HTTP/2, brotli, the headers of vercel.json). A town must be running: TOWN=3301 npx tsx server/dev.ts
+ * (HTTP/2, brotli, the headers of deploy/Caddyfile). A town must be running: TOWN=3301 npx tsx server/dev.ts
  *   npx tsx scripts/bench.ts load  [dist]          time, bytes and requests until Enter works and until the 3D view shows
  *   npx tsx scripts/bench.ts run   [dist]          draw calls, triangles, memory and frame time in a few spots
  *   npx tsx scripts/bench.ts why   [dist]          what the main thread does until the 3D view shows (build with --minify false to read the names)
@@ -19,18 +19,16 @@ import { OX, OY } from '../shared/world.js';
 
 const [what = 'load', dist = 'dist', folder = 'snapshots/bench'] = process.argv.slice(2), PORT = Number(process.env.PORT ?? 5301), TOWN = Number(process.env.TOWN ?? 3301), soft = !!process.env.SOFT, phone = !!process.env.PHONE;
 
-/* ---------- a small Vercel ---------- */
+/* ---------- a small web server ---------- */
 const tls = mkdtempSync(`${tmpdir()}/prolet-bench-`);
 execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '2', '-subj', '/CN=localhost', '-keyout', `${tls}/key`, '-out', `${tls}/cert`], { stdio: 'ignore' });
-const rules = (JSON.parse(readFileSync('vercel.json', 'utf8')).headers ?? []) as { source: string; headers: { key: string; value: string }[] }[];
 const TYPES: Record<string, string> = { html: 'text/html; charset=utf-8', js: 'text/javascript', css: 'text/css', json: 'application/json', svg: 'image/svg+xml', webp: 'image/webp', png: 'image/png', woff2: 'font/woff2', woff: 'font/woff', glb: 'model/gltf-binary', bin: 'application/octet-stream' };
 const packed = new Map<string, Buffer>();
 const server = http2.createSecureServer({ key: readFileSync(`${tls}/key`), cert: readFileSync(`${tls}/cert`), allowHTTP1: true }, (req, res) => {
   const path = req.url.split('?')[0], file = `${dist}${path === '/' ? '/index.html' : path}`, end = file.split('.').pop()!;
   if (path.includes('..') || !existsSync(file)) { res.statusCode = 404; return res.end('nothing here'); }
   let body: Buffer = readFileSync(file);
-  res.setHeader('content-type', TYPES[end] ?? 'application/octet-stream'); res.setHeader('cache-control', 'public, max-age=0, must-revalidate');
-  for (const r of rules) if (new RegExp(`^${r.source}$`).test(path)) for (const h of r.headers) res.setHeader(h.key, h.value);
+  res.setHeader('content-type', TYPES[end] ?? 'application/octet-stream'); res.setHeader('cache-control', path.startsWith('/assets/') ? 'public, max-age=31536000, immutable' : 'no-cache');
   if (/^(html|js|css|json|svg)$/.test(end)) { if (!packed.has(file)) packed.set(file, brotliCompressSync(body, { params: { [constants.BROTLI_PARAM_QUALITY]: 6 } })); body = packed.get(file)!; res.setHeader('content-encoding', 'br'); }
   res.end(body);
 });

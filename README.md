@@ -3,7 +3,7 @@
 A small multiplayer town: walk around central Kočani, sit at a table in Prolet, talk by voice or text.
 
 - `shared/`: the map (real OpenStreetMap geometry, 1 tile = 1 metre), looks and message types
-- `server/`, `api/ws.ts`: WebSocket server on Vercel Functions; instances stay in step over Postgres `LISTEN/NOTIFY`, nothing is stored
+- `server/`: the WebSocket town server, one process for everybody; nothing is stored
 - `src/three/`: the 3D view (three.js) from behind your own back; `src/render.ts` is the map view. V or the eye button switches
 - `src/`: movement, waiter and bartender, voice (browser to browser WebRTC), interface
 - `art/`: Blender scripts that render every picture in `src/art/` for the map view (ground, furniture, people, drinks), all with the same camera and sun,
@@ -16,7 +16,7 @@ npm test
 npm run snapshot   # draws the town to snapshots/*.png
 ```
 
-Every push to `main` goes live by itself: Vercel builds it and open pages reload when it suits the player.
+Every push to `main` goes live by itself: our own server builds it (see below) and open pages reload when it suits the player.
 
 ### Movement and graphics
 
@@ -38,6 +38,9 @@ In a big crowd everyone hears the nearest voices only, and the 3D view draws the
 Things that move or can be used get a model in `src/three/` and a place in `View3D.draw()`. A new `PropKind` needs one in both views.
 The people come from `art/humans.py` (Blender with the MPFB add-on; set `BLENDER_USER_RESOURCES` if it lives elsewhere),
 surfaces and furniture from `art/surfaces.sh`.
+
+The browser gets small copies of the art from `src/packed/`: after any change in `src/art/` or `src/art3d/` run `npm run pack` (a minute) and commit what it writes; a test reminds you.
+`npx tsx scripts/bench.ts load` and `run` measure loading and drawing, `scripts/weak-e2e.ts` tries browsers where something is missing.
 
 To change the art, run the scripts with Blender (`blender -b -P art/people.py`, `art/dog.py`, `art/things.py`, `art/town.py`).
 After a map change run `npx tsx art/export.ts` before `art/town.py`. That also needs a higher `MAP` in
