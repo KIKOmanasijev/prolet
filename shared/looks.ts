@@ -192,19 +192,19 @@ export const NAMES: Name[] = [
   { text: 'ПЗУ ДР ЛЕНЧЕ', x: 89, y: 62.6, w: 2.4, z: 3.5, h: 0.5, bg: '#f0ece0', fg: '#a83228' }, // listed
   { text: 'АПТЕКА ЗЕГИН', x: 107, y: 82.2, w: 4, z: 2.55, h: 0.7, bg: '#f2c51d', fg: '#1f3f96' },
   { text: 'СУЗАНА', x: 110.6, y: 86.2, w: 3.4, z: 2.55, h: 0.65, bg: '#a82636', fg: '#ffffff' },
-  { text: 'UNI KONZUM', x: 68, y: 111, w: 7, z: 2.35, h: 0.6, bg: '#1f4f9c', fg: '#f4f2ea' },
+  { text: 'UNI KONZUM', x: 68, y: 111, w: 7, z: 2.35, h: 0.6, bg: '#1f4f9c', fg: '#f4f2ea' }, // listed
   { text: 'MR BLACK', x: -5, y: 119, w: 5, z: 3.0, h: 0.75, bg: '#121113', fg: '#f0ece0' },
   { text: 'ПЕКАРА', x: -5, y: 106, w: 3, z: 3.0, h: 0.65, bg: '#e9c98a', fg: '#6b3a1a' }, // a bakery with a striped awning, no name to be read
   { text: 'MR BLACK', x: 3, y: 124, w: 7, z: 3.0, h: 0.75, bg: '#121113', fg: '#f0ece0' },
   // Beyond the edge of the map; TianDe, MM Style, Нова 99, Иднина-С and Tobacco as on the photos of June 2022
   { text: 'TianDe', x: 141, y: 120, w: 3.4, z: 2.5, h: 0.7, bg: '#1f3f96', fg: '#dfe9ff' },
-  { text: 'S STYLE BUTIK', x: 149, y: 128, w: 4.4, z: 2.5, h: 0.6, bg: '#1d1d20', fg: '#f0ede6' },
+  { text: 'S STYLE BUTIK', x: 149, y: 128, w: 4.4, z: 2.5, h: 0.6, bg: '#1d1d20', fg: '#f0ede6' }, // listed
   { text: 'MM STYLE', x: 172, y: 150.4, w: 4, z: 2.5, h: 0.7, bg: '#a82636', fg: '#ffffff' },
   { text: 'НОВА 99', x: 182.4, y: 162.6, w: 5, z: 2.5, h: 0.75, bg: '#d3261f', fg: '#ffffff' },
   { text: 'ИДНИНА-С', x: 188.8, y: 169.3, w: 6.4, z: 2.95, h: 1.1, bg: '#eef0ec', fg: '#2a4f86' },
   { text: 'TOBACCO', x: 171, y: 189, w: 5, z: 2.6, h: 0.75, bg: '#5a6a78', fg: '#eef1f2' },
   { text: 'ПОЛИЦИЈА', x: 103, y: 125.5, w: 4, z: 3.3, h: 0.6, bg: '#1d3f86', fg: '#ffffff' },
-  { text: 'ЛОВЕН ДОМ', x: 98.5, y: 31, w: 4.6, z: 2.75, h: 0.55, bg: '#2e5a3c', fg: '#f3e6cb' },
+  { text: 'ЛОВЕН ДОМ', x: 98.5, y: 31, w: 4.6, z: 2.75, h: 0.55, bg: '#2e5a3c', fg: '#f3e6cb' }, // listed
   // Across from the park, from ул. АСНОМ south; every one of these was seen
   { text: 'ENTER SOLAR', x: 38.3, y: -105.2, w: 2.6, z: 2.6, h: 0.75, bg: '#e8862a', fg: '#ffffff' },
   { text: 'ШАНЕЛ', x: 39.1, y: -101, w: 4.2, z: 2.6, h: 0.6, bg: '#b98a5c', fg: '#1b1b1d' },
@@ -239,8 +239,8 @@ export const NAMES: Name[] = [
   { text: 'DISNEYLAND', x: 11, y: -160.2, w: 3.4, z: 3.05, h: 0.6, bg: '#f7f7f4', fg: '#e0352f,#f0a01e,#2f9e52,#2f6fd0,#c2479a' },
   { text: 'ЖИКИ ТЕКСТИЛ', x: 5.4, y: -170.3, w: 4, z: 2.75, h: 0.65, bg: '#2f8a3f', fg: '#ffffff' },
   { text: 'ЖИКИ ТЕКСТИЛ KIDS', x: -0.6, y: -181, w: 4.4, z: 2.6, h: 0.65, bg: '#2f8a3f', fg: '#ffffff' },
-  { text: 'PHYRMATA BAZATA', x: 87.5, y: -91.5, w: 4.4, z: 2.5, h: 0.6, bg: '#6d5038', fg: '#f3e6cb' },
-  { text: 'БУРЕ', x: -131.5, y: -136, w: 4.2, z: 2.4, bg: '#4c2f1c', fg: '#ffc14d' },
+  { text: 'PHYRMATA BAZATA', x: 87.5, y: -91.5, w: 4.4, z: 2.5, h: 0.6, bg: '#6d5038', fg: '#f3e6cb' }, // listed
+  { text: 'БУРЕ', x: -131.5, y: -136, w: 4.2, z: 2.4, bg: '#4c2f1c', fg: '#ffc14d' }, // listed
 ];
 
 /** Zebra crossings, from OpenStreetMap: the middle of each. */
