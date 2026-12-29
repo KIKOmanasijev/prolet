@@ -53,26 +53,11 @@ export function rng(seed: number) {
   };
 }
 
-function inPoly(x: number, y: number, p: Pt[]) {
-  let hit = false;
-  for (let i = 0, j = p.length - 1; i < p.length; j = i++) {
-    const [xi, yi] = p[i], [xj, yj] = p[j];
-    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) hit = !hit;
-  }
-  return hit;
-}
-
 /** Where a shape begins and ends on the line at this y. */
 export function across(p: Pt[], y: number) {
   const xs: number[] = [];
   for (let i = 0, j = p.length - 1; i < p.length; j = i++) if (p[i][1] > y !== p[j][1] > y) xs.push(((p[j][0] - p[i][0]) * (y - p[i][1])) / (p[j][1] - p[i][1]) + p[i][0]);
   return [Math.min(...xs), Math.max(...xs)];
-}
-
-function segDist(x: number, y: number, [ax, ay]: Pt, [bx, by]: Pt) {
-  const dx = bx - ax, dy = by - ay;
-  const t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1)));
-  return Math.hypot(x - ax - t * dx, y - ay - t * dy);
 }
 
 const PARK: Pt[] = [[26, -115], [32, -80], [34, -74], [43, -44], [51, -7], [-11, -3], [-21, -54], [-36, -140], [-48, -191], [-20, -191], [6, -148]];
@@ -179,13 +164,34 @@ export function layGround(S = 1) {
     const x1 = cap(Math.ceil((Math.max(...xs) + r + OX) * S), W * S), y1 = cap(Math.ceil((Math.max(...ys) + r + OY) * S), H * S), x0 = cap(Math.floor((Math.min(...xs) - r + OX) * S), W * S);
     for (let ty = cap(Math.floor((Math.min(...ys) - r + OY) * S), H * S); ty < y1; ty++) for (let tx = x0; tx < x1; tx++) fn(tx, ty, (tx + 0.5) / S - OX, (ty + 0.5) / S - OY);
   };
-  const poly = (p: Pt[], t: T) => near(p, 0, (tx, ty, x, y) => { if (inPoly(x, y, p)) tiles[idx(tx, ty)] = t; });
-  const line = (p: Pt[], width: number, t: T, only?: T) => near(p, width / 2, (tx, ty, x, y) => {
-    if (only !== undefined && tiles[idx(tx, ty)] !== only) return;
-    for (let i = 1; i < p.length; i++) {
-      if (segDist(x, y, p[i - 1], p[i]) <= width / 2) { tiles[idx(tx, ty)] = t; return; }
+  /** Row by row between the edges: at 8 cells per metre asking every cell took more than a second. */
+  const fill = (p: Pt[], fn: (tx: number, ty: number) => void) => {
+    const ys = p.map((q) => q[1]), cut: number[] = [];
+    for (let ty = Math.max(0, Math.floor((Math.min(...ys) + OY) * S)), y1 = Math.min(H * S, Math.ceil((Math.max(...ys) + OY) * S)); ty < y1; ty++) {
+      const y = (ty + 0.5) / S - OY; cut.length = 0;
+      for (let i = 0, j = p.length - 1; i < p.length; j = i++) { const [xi, yi] = p[i], [xj, yj] = p[j]; if (yi > y !== yj > y) cut.push(((xj - xi) * (y - yi)) / (yj - yi) + xi); }
+      cut.sort((a, b) => a - b);
+      for (let k = 0; k + 1 < cut.length; k += 2) for (let tx = Math.max(0, Math.ceil((cut[k] + OX) * S - 0.5)), x1 = Math.min(W * S, Math.ceil((cut[k + 1] + OX) * S - 0.5)); tx < x1; tx++) fn(tx, ty);
     }
-  });
+  };
+  const poly = (p: Pt[], t: T) => fill(p, (tx, ty) => { tiles[idx(tx, ty)] = t; });
+  const line = (p: Pt[], width: number, t: T, only?: T) => {
+    const r = width / 2;
+    for (let i = 1; i < p.length; i++) {
+      const a = p[i - 1], b = p[i], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy), wide = Math.abs(dy) > 0.01 ? (r * l) / Math.abs(dy) : 1e9;
+      const x0 = Math.min(a[0], b[0]) - r, x1 = Math.max(a[0], b[0]) + r;
+      for (let ty = Math.max(0, Math.floor((Math.min(a[1], b[1]) - r + OY) * S)), y1 = Math.min(H * S, Math.ceil((Math.max(a[1], b[1]) + r + OY) * S)); ty < y1; ty++) {
+        // Only the part of the row that the line can reach
+        const y = (ty + 0.5) / S - OY, mid = wide < 1e9 ? a[0] + (dx * (y - a[1])) / dy : 0, from = Math.max(x0, mid - wide), to = Math.min(x1, mid + wide);
+        for (let tx = Math.max(0, Math.floor((from + OX) * S) - 1), end = Math.min(W * S, Math.ceil((to + OX) * S) + 1); tx < end; tx++) {
+          const k = idx(tx, ty);
+          if (tiles[k] === t || (only !== undefined && tiles[k] !== only)) continue;
+          const x = (tx + 0.5) / S - OX - a[0], v = y - a[1], q = Math.max(0, Math.min(1, (x * dx + v * dy) / (l * l || 1))), ex = x - q * dx, ey = v - q * dy;
+          if (ex * ex + ey * ey <= r * r) tiles[k] = t;
+        }
+      }
+    }
+  };
   const rect = (x0: number, y0: number, x1: number, y1: number, t: T) => {
     for (let y = (y0 + OY) * S; y < (y1 + 1 + OY) * S; y++) for (let x = (x0 + OX) * S; x < (x1 + 1 + OX) * S; x++) if (inMap(x, y)) tiles[idx(x, y)] = t;
   };
@@ -238,10 +244,7 @@ export function layGround(S = 1) {
   // Buildings
   const buildings: Building[] = BUILDINGS.map(([style, tone, p]) => {
     const set = new Set<number>();
-    near(p, 0, (tx, ty, x, y) => {
-      const i = idx(tx, ty);
-      if (tiles[i] !== T.Building && inPoly(x, y, p)) { set.add(i); tiles[i] = T.Building; }
-    });
+    fill(p, (tx, ty) => { const i = idx(tx, ty); if (tiles[i] !== T.Building) { set.add(i); tiles[i] = T.Building; } });
     return { style, tone, tiles: set };
   });
 
