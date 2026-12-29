@@ -5,5 +5,5 @@
     "strict": true, "noUncheckedIndexedAccess": false, "noUnusedLocals": true,
     "skipLibCheck": true, "noEmit": true, "esModuleInterop": true
   },
-  "include": ["src", "shared", "server", "api", "tests", "scripts"]
+  "include": ["src", "shared", "server", "tests", "scripts"]
 }
