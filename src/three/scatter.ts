@@ -14,7 +14,8 @@ export class Scatter {
   constructor(parts: Part[], simple: Part[], private at: Spots, private full: number, private end = 1e9) {
     let r = 0; const c = new THREE.Vector3();
     for (const p of parts) { p.geo.computeBoundingSphere(); const s = p.geo.boundingSphere!; c.y = Math.max(c.y, s.center.y); r = Math.max(r, s.radius + 0.4); }
-    this.r = r * 1.25; this.mid = new Float32Array(at.n * 3); const v = new THREE.Vector3();
+    let big = 1; for (let i = 0; i < at.n * 16; i += 16) big = Math.max(big, Math.hypot(at.m[i], at.m[i + 1], at.m[i + 2]), at.m[i + 5]);
+    this.r = r * big; this.mid = new Float32Array(at.n * 3); const v = new THREE.Vector3();
     for (let i = 0; i < at.n; i++) { v.copy(c).applyMatrix4(M.fromArray(at.m, i * 16)); this.mid.set([v.x, v.y, v.z], i * 3); }
     const make = (list: Part[], shade: boolean) => list.map((p) => {
       const m = new THREE.InstancedMesh(p.geo, p.mat, Math.max(1, at.n)); m.count = 0; m.frustumCulled = false; m.castShadow = shade && p.cast !== false; m.receiveShadow = true; m.matrixAutoUpdate = false;

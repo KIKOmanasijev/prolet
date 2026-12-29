@@ -1,6 +1,6 @@
 /** Trees, bushes and the grass around your feet. */
 import * as THREE from 'three';
-import { idx, inMap, rng, T, type Prop, type World } from '../../shared/world.js';
+import { idx, inMap, OX, OY, rng, T, type Prop, type World } from '../../shared/world.js';
 import { breath, drawn, surface } from './assets.js';
 import { Scatter, type Part, type Spots } from './scatter.js';
 import { Shape, type V3 } from './shape.js';
@@ -44,9 +44,25 @@ function card(s: Shape, x: number, y: number, z: number, size: number, r: () => 
   s.color = [shade, shade, shade]; s.quad(P(-1, -1), P(1, -1), P(1, 1), P(-1, 1));
   for (let i = 0; i < 4; i++) { s.nor[n + i * 3] = out[0]; s.nor[n + i * 3 + 1] = out[1]; s.nor[n + i * 3 + 2] = out[2]; }
 }
-/** `big`: fewer and bigger cards, for far away. */
+/** A birch: white bark, and thin twigs that hang down like curtains. */
+function birch(cards: number, big = 1): Crown {
+  const r = rng(41), wood = new Shape(), leaf = new Shape(), H = 9.4, hang: [number, number, number][] = [];
+  wood.color = [2.3, 2.35, 2.4]; wood.pipe([0, -0.1, 0], [0.08, H * 0.55, 0.05], 0.17, 0.11, 9); wood.pipe([0.08, H * 0.55, 0.05], [0.02, H * 0.96, 0], 0.11, 0.02, 7); for (let k = 0; k < 9; k++) { const y = 0.5 + k * 0.55 + r() * 0.3; wood.color = [0.25, 0.22, 0.2]; wood.pipe([0.005 * y, y, 0], [0.005 * y, y + 0.07, 0], 0.172 - y * 0.009, 0.172 - y * 0.009, 9); }
+  for (let i = 0; i < 13; i++) { const a = i * 2.4, y = H * (0.42 + (i / 13) * 0.5), d = H * (0.21 - (i / 13) * 0.13), e: [number, number, number] = [Math.cos(a) * d, y + 0.7, Math.sin(a) * d]; wood.color = [1.5, 1.45, 1.4]; wood.pipe([0.05, y - 0.3, 0.03], e, 0.045, 0.012, 5); hang.push(e, [e[0] * 0.6, e[1] + 0.1, e[2] * 0.6], [e[0] * 1.15, e[1] - 0.2, e[2] * 1.15]); }
+  for (let i = 0; i < cards; i++) { const [x, y, z] = hang[i % hang.length], t = r(), a = r() * 6.3, k = 0.3 * (1 - t * 0.4), X = x + Math.cos(a) * k, Z = z + Math.sin(a) * k, Y = y + 0.3 - t * H * 0.36, w = (0.34 + r() * 0.16) * big, h = (0.62 + r() * 0.3) * big, c = Math.cos(a * 3), s = Math.sin(a * 3), n = leaf.nor.length, q = 0.72 + r() * 0.5; leaf.color = [q * 1.25, q * 1.12, q * 0.7]; leaf.quad([X - c * w, Y - h, Z - s * w], [X + c * w, Y - h, Z + s * w], [X + c * w, Y + h, Z + s * w], [X - c * w, Y + h, Z - s * w]); const o = new THREE.Vector3(X, 0.9, Z).normalize(); for (let q2 = 0; q2 < 4; q2++) { leaf.nor[n + q2 * 3] = o.x; leaf.nor[n + q2 * 3 + 1] = o.y; leaf.nor[n + q2 * 3 + 2] = o.z; } }
+  return { wood: wood.geometry(), leaf: leaf.geometry() };
+}
+/** A deodar cedar: wide, flat layers that droop at the ends. */
+function cedar(cards: number, big = 1): Crown {
+  const r = rng(63), wood = new Shape(), leaf = new Shape(), H = 10.5, L = 11; wood.pipe([0, -0.1, 0], [0.05, H * 0.95, 0], 0.27, 0.03, 9);
+  for (let i = 0; i < cards; i++) { const j = Math.floor((i / cards) ** 0.85 * L), t = j / L, R = (1 - t) ** 0.8 * H * 0.36 + 0.25, arm = Math.floor(r() * 7), a = (arm / 7) * 6.283 + j * 0.9 + (r() - 0.5) * 0.35, d = R * (0.25 + 0.75 * Math.sqrt(r())), c = Math.cos(a), s = Math.sin(a), y = 1.5 + t * (H - 1.9) - d * d * 0.045 + (r() - 0.5) * 0.16, w = (0.5 + R * 0.13) * big, k = 0.6 + r() * 0.5, n = leaf.nor.length; leaf.color = [k * 0.82, k * 1.02, k * 1.08]; leaf.quad([c * (d + w) - s * w, y - 0.22, s * (d + w) + c * w], [c * (d + w) + s * w, y - 0.22, s * (d + w) - c * w], [c * (d - w) + s * w * 0.7, y + 0.12, s * (d - w) - c * w * 0.7], [c * (d - w) - s * w * 0.7, y + 0.12, s * (d - w) + c * w * 0.7]); for (let q = 0; q < 4; q++) { leaf.nor[n + q * 3] = c * 0.35; leaf.nor[n + q * 3 + 1] = 0.93; leaf.nor[n + q * 3 + 2] = s * 0.35; } }
+  for (let j = 0; j < L; j++) for (let q = 0; q < 4; q++) { const t = j / L, R = (1 - t) ** 0.8 * H * 0.3, a = (q / 4) * 6.283 + j * 0.9, y = 1.5 + t * (H - 1.9); wood.pipe([0, y - 0.1, 0], [Math.cos(a) * R, y - R * R * 0.045, Math.sin(a) * R], 0.05, 0.012, 4); }
+  return { wood: wood.geometry(), leaf: leaf.geometry() };
+}
+/** `big`: fewer and bigger cards, for far away. 0 a linden, 1 a birch, 2 a big maple, 3 a young round tree. */
 function tree(v: number, cards: number, big = 1): Crown {
-  const r = rng(77 + v * 13), wood = new Shape(), leaf = new Shape(), H = [7.4, 6.2, 8.6, 5.6][v], low = H * 0.32, blobs: [number, number, number, number][] = [];
+  if (v === 1) return birch(cards, big);
+  const r = rng(77 + v * 13), wood = new Shape(), leaf = new Shape(), H = [7.2, 0, 9.6, 4.6][v], low = H * 0.32, blobs: [number, number, number, number][] = [];
   wood.pipe([0, -0.1, 0], [0.05, low, 0.03], 0.2 + H * 0.012, 0.13 + H * 0.008, 10); wood.pipe([0, -0.15, 0], [0, 0.35, 0], 0.36 + H * 0.01, 0.21 + H * 0.011, 10);
   const n = 7;
   for (let i = 0; i < n; i++) {
@@ -63,6 +79,7 @@ function tree(v: number, cards: number, big = 1): Crown {
   return { wood: wood.geometry(), leaf: leaf.geometry() };
 }
 function pine(v: number, cards: number, big = 1): Crown {
+  if (v === 0) return cedar(cards, big);
   const r = rng(31 + v), wood = new Shape(), leaf = new Shape(), H = [7.6, 9.5, 5.6][v];
   wood.pipe([0, -0.1, 0], [0, H * 0.95, 0], 0.2, 0.03, 8);
   for (let i = 0; i < cards; i++) {
@@ -78,10 +95,15 @@ function bush(v: number, cards: number, big = 1): THREE.BufferGeometry {
   return leaf.geometry();
 }
 
+/** The trees of the park and the rows along the streets are old and tall; returns size and turn. */
+export function stature(p: Prop): [number, number] {
+  const q = Math.abs(Math.sin(p.x * 12.9 + p.y * 78.2)) % 1, x = p.x - OX, y = p.y - OY, old = (p.kind === 'tree' || p.kind === 'pine') && ((y < -8 && y > -118 && x > -34 && x < 46) || (x > -62 && x < -30 && y < 60) || (x > -24 && x < 0 && y > 0 && y < 66));
+  return [(0.84 + q * 0.34) * (old && !(p.kind === 'tree' && p.v % 4 === 3) ? 1.38 : 1), q * 40];
+}
 /** Where they stand, each a little different in size, turn and colour. */
 function standing(at: Prop[]): Spots {
   const m = new Float32Array(at.length * 16), color = new Float32Array(at.length * 3), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), P = new THREE.Vector3(), S = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), C = new THREE.Color();
-  at.forEach((p, i) => { const q = Math.abs(Math.sin(p.x * 12.9 + p.y * 78.2)) % 1, s = 0.84 + q * 0.34; M.compose(P.set(p.x, 0, p.y - 0.45), Q.setFromAxisAngle(up, q * 40), S.set(s, s * (0.92 + ((q * 7) % 1) * 0.2), s)).toArray(m, i * 16); C.setHSL(0.2 + ((q * 13) % 1) * 0.12, 0.25, 0.68 + ((q * 5) % 1) * 0.24).toArray(color, i * 3); });
+  at.forEach((p, i) => { const q = Math.abs(Math.sin(p.x * 12.9 + p.y * 78.2)) % 1, [s] = stature(p); M.compose(P.set(p.x, 0, p.y - 0.45), Q.setFromAxisAngle(up, q * 40), S.set(s, s * (0.92 + ((q * 7) % 1) * 0.2), s)).toArray(m, i * 16); C.setHSL(0.2 + ((q * 13) % 1) * 0.12, 0.25, 0.68 + ((q * 5) % 1) * 0.24).toArray(color, i * 3); });
   return { m, color, n: at.length };
 }
 

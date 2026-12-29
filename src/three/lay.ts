@@ -1,9 +1,31 @@
 /** The slow part of the ground, without anything of three.js in it: runs in a worker (lay.worker.ts), or here when there is none. */
-import { H, layGround, T, W } from '../../shared/world.js';
+import { ALLEY } from '../../shared/looks.js';
+import { H, layGround, OX, OY, T, W, type Pt } from '../../shared/world.js';
+
+/** The dark slabs on the square: one more kind of ground. */
+export const SLATE = 17;
+const TURN = (10 * Math.PI) / 180, C = Math.cos(TURN), S = Math.sin(TURN);
+function along(p: Pt[], x: number, y: number) {
+  let best = { d: 1e9, at: 0 }, run = 0;
+  for (let i = 1; i < p.length; i++) { const [ax, ay] = p[i - 1], [bx, by] = p[i], l = Math.hypot(bx - ax, by - ay), t = Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / (l * l))), d = Math.hypot(ax + (bx - ax) * t - x, ay + (by - ay) * t - y); if (d < best.d) best = { d, at: run + t * l }; run += l; }
+  return best;
+}
+/** Is there a dark slab here? The square is a grid, in line with the culture centre; the alley has borders and cross bands. */
+export function slate(x: number, y: number) {
+  if (y < -62 && y > -104 && x > -26 && x < 33) {
+    const dx = x - 0.5, dy = y + 78.9, u = dx * C + dy * S, v = -dx * S + dy * C, a = Math.abs(u), b = Math.abs(v);
+    if (a < 6.6 && b < 6.5) return a > 5.5 || b > 5.4; // a frame around the fountain
+    const m = (q: number, n: number) => ((q % n) + n) % n; return m(u + 0.55, 7.4) < 1.1 || m(v + 0.55, 7.4) < 1.1;
+  }
+  if (x < -4 || x > 24 || y > -26 || y < -74) return false;
+  const { d, at } = along(ALLEY, x, y); if (d < 3) return d > 2.1 || at % 7 < 1;
+  const r = Math.hypot(x - 17, y + 34); return r < 7.2 && (r > 6.3 || (r > 2.6 && r < 3.3));
+}
+
 
 /** Never exactly a value of the field, or a line would break there. */
 const EDGE = 0.5037;
-function outline(field: Float32Array, w: number, h: number) {
+export function outline(field: Float32Array, w: number, h: number) {
   // Marching squares, with the lines joined into long ones
   const next = new Map<string, [number, number][]>(), key = (p: number[]) => `${Math.round(p[0] * 100)},${Math.round(p[1] * 100)}`;
   const cut = (a: number, b: number) => (EDGE - a) / (b - a);
@@ -27,7 +49,7 @@ export function lay(S: number): Laid {
   const { tiles } = layGround(S), F = S / 2, w = W * S, h = H * S;
   // Where the river is, slightly blurred so its edge is a smooth line
   const fw = W * 2, fh = H * 2, raw = new Float32Array(fw * fh), field = new Float32Array(fw * fh), id = new Uint8Array(w * h);
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = y * w + x, t = tiles[i], wet = t === T.Bank || t === T.Water; id[i] = wet ? T.Paver : t; if (wet) raw[Math.floor(y / F) * fw + Math.floor(x / F)] += 1 / (F * F); }
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = y * w + x, t = tiles[i], wet = t === T.Bank || t === T.Water; id[i] = wet ? T.Paver : t === T.Plaza && slate((x + 0.5) / S - OX, (y + 0.5) / S - OY) ? SLATE : t; if (wet) raw[Math.floor(y / F) * fw + Math.floor(x / F)] += 1 / (F * F); }
   for (let y = 0; y < fh; y++) for (let x = 0; x < fw; x++) {
     let s = 0;
     for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) s += raw[Math.max(0, Math.min(fh - 1, y + j)) * fw + Math.max(0, Math.min(fw - 1, x + i))];
