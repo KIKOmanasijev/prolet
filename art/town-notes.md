@@ -155,3 +155,75 @@ Seen on photos: Sport Reality, Апидент, SmartPrint, Megasport, Cool & Cut
 - Real parked cars fill both banks; the game has only the ones that can be driven.
 - The fountain is behind the stalls of the Christmas market. The jets are thin.
 - The sky and the light are those of the game.
+
+## ул. Тодосија Паунов, building by building
+
+Looked up on 29 December 2026. **seen**: on a photo from the street. **listed**: the name and the street come from a map or a directory, the front itself is a guess.
+**guessed**: nothing was found. A house can be seen while its shop is only listed; both are said then. Colours of what was seen are read off photos in summer light.
+
+Sources:
+- **M22** Mapillary, drive of 9 June 2022, northbound from ул. 9-ти Мај to the roundabout, e.g. <https://www.mapillary.com/app/?pKey=689704318761539&focus=photo>; the other keys are in the table.
+- **M21** Mapillary, drives of 6, 15 and 23 July 2021: <https://www.mapillary.com/app/?pKey=413638203195164&focus=photo>, <https://www.mapillary.com/app/?pKey=571215517220763&focus=photo>
+- **C23** Wikimedia Commons, 24 August 2023: [police 01](https://commons.wikimedia.org/wiki/File:Полициска_станица_Кочани_01.jpg), [police 02](https://commons.wikimedia.org/wiki/File:Полициска_станица_Кочани_02.jpg)
+- **O** OpenStreetMap, shops added on 12 July 2026: <https://www.openstreetmap.org/#map=19/41.91452/22.41403>
+- **G** Google Maps labels and satellite view, only looked at, nothing traced: <https://www.google.com/maps/@41.915887,22.413312,111m/data=!3m1!1e3>
+- Directory zk.mk, for house numbers.
+
+The name: OpenStreetMap calls everything north of the roundabout Кеј на Револуцијата, Google calls the stretch along the park Тодосија Паунов. Both agree that it is Кеј на Револуцијата north of ул. АСНОМ, so the game says that there and Тодосија Паунов along the park.
+
+### Along the culture centre and the park, east side, from north to south
+
+OpenStreetMap has no building at all between y -190 and -10 on this side. The satellite view shows a closed row on the pavement there. The outlines (`row-*`, `kej-*`) are therefore a guess: set out along the pavement, as deep as the mapped houses beside them.
+
+| Building | What is there | Source | House | Shop |
+| --- | --- | --- | --- | --- |
+| kej-4 | Go Prom, sports goods | G | guessed | listed |
+| kej-3 | Butik MILA, clothes; light flat roof | G | guessed | listed |
+| kej-2 | plain house with a garage | G (roof only) | guessed | guessed |
+| kej-1 | Toso Komerc, paint; corner of ул. АСНОМ | G | guessed | listed |
+| row-1 | Butik Aura, clothes; grey flat roof | G | guessed | listed |
+| row-2 | Esens Kozmetik, Swiss Silver | G | guessed | listed |
+| row-3 | Little Baby. The street is listed, which house is not | listing | guessed | listed |
+| row-4 | Ivans Home (listed at no. 9), Аптека Галениум; tiled roof | G, zk.mk | guessed | listed |
+| row-5 | Butik Lollipop; dark green flat roof | G | guessed | listed |
+| row-6 | plain, white flat roof | G (roof only) | guessed | guessed |
+| w853817517 | Enter Solar; outline from OpenStreetMap | O, G | guessed | listed |
+| w853817516 | S Style butik | G | guessed | listed |
+| w851883873 | Елегант, shoes | G | guessed | listed |
+| w851883872 | Boutique Indigo, Butik Fiorri round the corner | G | guessed | listed |
+| w1046622820 to 825 | second row, belongs to ул. 4-ти Јули: now plain houses facing that street | O | guessed | none |
+
+West side: the culture centre and the park; УЈП (tax office, G) in the annex of the villa; UNIQA, two floors, blue sign, and Два Другара, white with a red roof, brown plinth, red awnings (M21, both seen). Butik Anita Kompani and Butik New York are on Google about (49, 6) and (50, 16), where no building of ours fits, so they are left out.
+
+### From the roundabout south, east side
+
+| Building | What is there | Source | House | Shop |
+| --- | --- | --- | --- | --- |
+| w852095556 | three floors, white, balconies with solid parapets, red awning; Filipov Exchange, ПЗУ Др Ленче | M21, G | seen | listed |
+| w853817514 | grey, wide shop windows; Мик | M22 [key](https://www.mapillary.com/app/?pKey=2053782068157467&focus=photo), G | seen, behind trees | listed |
+| w853817513 | old beige render, deep eaves; Аптека Зегин 3 | M21, G | seen, behind trees | listed |
+| w853817512 | grey, old tiles; GSP Audio | M22 [key](https://www.mapillary.com/app/?pKey=5483251195038852&focus=photo) | seen, behind trees | listed |
+| w853817511 | white, two floors, gable, white awnings | M22 [key](https://www.mapillary.com/app/?pKey=409218434488279&focus=photo) | seen | no name found |
+| w853817515 | white, three floors, round balconies, yellow shop sign that cannot be read | M22 [key](https://www.mapillary.com/app/?pKey=711394956765198&focus=photo) | seen | seen, no name |
+| w853817509 | white, smooth parapets; TianDe, blue sign | M22 [key](https://www.mapillary.com/app/?pKey=689704318761539&focus=photo) | seen | seen |
+| w853817510 | cream, tiled hip roof, balcony with ochre panels, long grey awning; S Style | M22 [key](https://www.mapillary.com/app/?pKey=435904797964786&focus=photo), O | seen | listed |
+| w853817507 | white, balcony, grey plinth, pale awning; a shoe shop at no. 37 (O) | M22, same photo | seen | listed, no name |
+| w853817508 | white, three floors, brown blinds, dark shop | M22 [key](https://www.mapillary.com/app/?pKey=893004472094071&focus=photo) | seen | seen, sign cut off |
+| w853817506 | never plastered, flat concrete roof; MM Style, red front | M22 [key](https://www.mapillary.com/app/?pKey=769712890830196&focus=photo) | seen | seen |
+| w853817505 | light render, tiled hip roof, pale green ground floor; Нова 99 | M22 [key](https://www.mapillary.com/app/?pKey=547314333511910&focus=photo) | seen | seen |
+| idnina | low yellow building materials shop Иднина-С on the corner of ул. 9-ти Мај; not in OpenStreetMap, outline guessed | M22 [key](https://www.mapillary.com/app/?pKey=1445186912598402&focus=photo) | seen | seen |
+
+### From the roundabout south, west side
+
+| Building | What is there | Source | House | Shop |
+| --- | --- | --- | --- | --- |
+| w863355117 | east end of the long block: bare beige wall, green sheet roof | M22 [key](https://www.mapillary.com/app/?pKey=435904797964786&focus=photo) | seen | none |
+| w849618789 | police station, no. 12 | C23, M22 | seen | seen |
+| w849618792 | hidden behind maples | none | guessed | none |
+| w849618790 | raw brick, unfinished, reinforcement bars on the roof | M22 [key](https://www.mapillary.com/app/?pKey=547314333511910&focus=photo) | seen in part | none |
+| w849618791 | four floors, beige, corner balconies; Tobacco | M22 [key](https://www.mapillary.com/app/?pKey=1445186912598402&focus=photo) | seen | seen |
+
+### The street itself
+
+Seen on M21 and M22: two one-way carriageways; between them a raised bed behind a wall of stacked concrete, with white pebbles, young conifers and shrubs, and tall blue-grey lamps with two heads; one row of cars along the shops, more beyond the southbound lane; lindens and maples close to the eastern kerb; a zebra at the roundabout and one at ул. 9-ти Мај. The exact place of each tree, shrub, pole and parked car is guessed.
+The houses from w853817511 and w849618792 on stand beyond the edge of the map: they can be seen, not reached.

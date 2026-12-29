@@ -1,6 +1,7 @@
 /** Trees, bushes and the grass around your feet. */
 import * as THREE from 'three';
 import { idx, inMap, OX, OY, rng, T, type Prop, type World } from '../../shared/world.js';
+import { GREEN } from '../../shared/paunov.js';
 import { drawn, surface } from './assets.js';
 import { Shape, type V3 } from './shape.js';
 
@@ -133,7 +134,7 @@ export async function makeNature(world: World, quick: boolean, bed: (x: number, 
   // Both sides of a leaf card have the same light, or the crown looks like confetti
   const one = (m: THREE.Material) => { const old = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { old.call(m, s, r); s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', 'vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;'); }; return m; };
   const A = one(leafy(green)), B = one(leafy(needle, 0.2)), dA = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: green, alphaTest: 0.42 }), dB = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: needle, alphaTest: 0.2 });
-  const of = (k: string, v?: number, m = 4) => world.props.filter((p) => p.kind === k && (v === undefined || p.v % m === v));
+  const of = (k: string, v?: number, m = 4) => [...world.props, ...GREEN].filter((p) => p.kind === k && (v === undefined || p.v % m === v));
   const n = quick ? 0.48 : 1, plant = (t: Crown[], at: Prop[], leaf: THREE.Material, d: THREE.Material) => all.push(new Kind(group, at, t.map((q) => q.leaf), leaf, d, t[0].wood, wood));
   for (let v = 0; v < 4; v++) { plant([tree(v, 230 * n), tree(v, 90 * n, 1.38), tree(v, 40 * n, 1.9)], of('tree', v), A, dA); all.push(new Kind(group, of('bush', v), [bush(v, 30 * n), bush(v, 13 * n, 1.4), bush(v, 7 * n, 1.8)], A, dA)); }
   for (let v = 0; v < 2; v++) plant([pine(v, 260 * n), pine(v, 120 * n, 1.4), pine(v, 60 * n, 1.9)], of('pine', v, 2), B, dB);
