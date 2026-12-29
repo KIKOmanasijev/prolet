@@ -2,6 +2,7 @@ import { MAP } from '../shared/protocol.js';
 import { expect, test } from 'vitest';
 import { Room, type BusMsg } from '../server/room.js';
 import { ID_LEN, pack } from '../shared/audio.js';
+import { parkedCars } from '../shared/cars.js';
 import { loudness, RANGE } from '../shared/hearing.js';
 import { OX, OY } from '../shared/world.js';
 
@@ -61,4 +62,16 @@ for (const n of [1, 2]) test(`${n} instance(s): the server carries voices only t
   expect(near.c.heard[0].length).toBe(ID_LEN + 960);
   voice(sat, z);
   expect([walk, near, far].map((p) => p.c.heard.length)).toEqual([1, 2, 0]);
+});
+
+test('people in one car hear each other however fast it goes, also through the server', () => {
+  const { rooms, later } = town(2), c = parkedCars()[0], by = { x: c.x + 1.6, y: c.y };
+  const a = enter(rooms[0], 'Ana', by.x, by.y), b = enter(rooms[1], 'Bojan', by.x, by.y), walker = enter(rooms[1], 'Vesna', by.x, by.y);
+  a.say({ t: 'board', c: 0 }); b.say({ t: 'board', c: 0 }); a.say({ t: 'mic', on: true });
+  for (let i = 1; i <= 12; i++) { clock += 700; a.say({ t: 'drive', c: 0, x: c.x, y: c.y + i * 9, a: Math.PI, v: 14 }); later(); }
+  rooms[0].sound(a.c, pack([b.id, walker.id], new Uint8Array([1, 2, 3])));
+  expect(b.c.heard).toHaveLength(1);
+  expect(walker.c.heard).toHaveLength(0); // left behind long ago
+  expect(loudness({ x: 0, y: 0, table: null, car: 3 }, { x: 40, y: 0, table: null, car: 3 })).toBe(1);
+  expect(loudness({ x: 0, y: 0, table: null, car: null }, { x: 40, y: 0, table: null, car: null })).toBe(0);
 });

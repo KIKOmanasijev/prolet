@@ -296,7 +296,8 @@ function gossip(what: string, name: string) {
   }, 700);
 }
 
-const mates = () => (me.table === null ? [] : [...others.values()].filter((p) => p.id !== myId && p.table === me.table));
+/** Everybody at my table, or in my car. */
+const mates = () => [...others.values()].filter((p) => p.id !== myId && together(me, p));
 
 /** Voice connections: my table always, and the nearest people around as long as one of us has a microphone on. */
 let tableTalks = 0; // until when somebody at my table counts as speaking
@@ -1085,7 +1086,7 @@ function frame(now: number) {
     if (stillFor > 0.4) { stillFor = 0; openAsk(n!, true); }
     for (const p of others.values()) {
       if (p.id === myId) Object.assign(p, { x: me.x, y: me.y, dir: me.dir, moving: me.moving, mic: me.mic, table: me.table, car: me.car, carSeat: me.carSeat });
-      else if (p.car != null) { const c = cars.get(p.car); if (c) { const at = carAt(c, now); p.track.reset(at.x, at.y, now); } }
+      else if (p.car != null) { const c = cars.get(p.car); if (c) { const at = carAt(c, now); p.x = at.x; p.y = at.y; p.track.reset(at.x, at.y, now); } /* heard from where the car is */ }
       const b = p.body;
       b.update(dt, p.id === myId ? me : p.track.at(now));
       if (p.bubble && now > p.bubbleUntil) p.bubble = undefined;
@@ -1317,4 +1318,4 @@ if (before && me.name) {
 void document.fonts.load('600 20px "Pixelify Sans"', 'AБ').catch(() => {});
 requestAnimationFrame(frame);
 if (wantSolid) void loadSolid();
-if (import.meta.env.DEV) Object.assign(window, { town: { me, world, others, dog, view: () => solid, night: (n: number) => { night = n; } } });
+if (import.meta.env.DEV) Object.assign(window, { town: { me, world, others, cars, dog, view: () => solid, night: (n: number) => { night = n; } } });
