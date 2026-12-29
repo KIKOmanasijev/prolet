@@ -286,7 +286,7 @@ export function buildWorld(): World {
     makeTable(5, 'The Big Table', OX + 16, OY + 5, 4),
     // Tall ones
     makeTable(6, 'Tall Table 1', OX + 8, OY - 1, 1),
-    makeTable(7, 'Tall Table 2', OX + 11, OY + 2, 1),
+    makeTable(7, 'Tall Table 2', OX + 9, OY + 2, 1),
     makeTable(8, 'Tall Table 3', OX + 14, OY + 2, 1),
     makeTable(9, 'Tall Table 4', OX + 17, OY + 2, 1),
     makeTable(10, 'Tall Table 5', OX + 20, OY + 2, 1),

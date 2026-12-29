@@ -1,0 +1,15 @@
+[Unit]
+Description=Build and publish the newest version of Prolet
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=prolet
+Environment=HOME=/srv/prolet
+ExecStart=/srv/prolet/bin/update.sh
+TimeoutStartSec=600
+# The game goes first
+Nice=15
+CPUWeight=20
+IOSchedulingClass=idle
+MemoryMax=4G

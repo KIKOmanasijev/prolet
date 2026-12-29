@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { cleanSay, FIVE_REACH, FIVE_WAIT, type Say } from '../shared/greet.js';
 import { atBar, atStation, blocked, buildWorld, H, SPAWN, standPoint, W, type Dir } from '../shared/world.js';
 import { door, parkedCars, REACH, SEATS, TOP, type Car, type CarStep } from '../shared/cars.js';
-import { unpack } from '../shared/audio.js';
+import { decode, unpack } from '../shared/audio.js';
 import { apart, loudness, mates, RANGE, townwide, WORTH } from '../shared/hearing.js';
 import { cleanHand, cleanWear, DEEDS, FLIGHT, GIFT, GUITAR, handsFull, indoors, isFood, UMBRELLA, type Deed } from '../shared/bag.js';
 import { cleanDrink, TO_GO } from '../shared/drinks.js';
@@ -12,7 +12,7 @@ import { cleanStation, MAD_CHANCE, type Mad, type Tuned } from '../shared/radio.
 import { YELL_PAUSE, YELLS } from '../shared/yell.js';
 import { cleanText, MAP, MAX_CHAT, MAX_NAME, MAX_PLAYERS, REPLACED, type Player, type ServerMsg, type Signal, type Step } from '../shared/protocol.js';
 
-export interface Conn { send(text: string): void; sound(data: Uint8Array): void; close(code: number, reason: string): void }
+export interface Conn { send(text: string): void; /** the same text for many people */ toMany?(text: string): void; sound(data: Uint8Array): void; close(code: number, reason: string): void }
 
 /** What server instances tell each other. */
 export type BusMsg = { from: string } & (
@@ -39,10 +39,15 @@ interface Local { /** the next drive may put the car anywhere: it was just taken
 const GRACE = 6_000; // a dropped connection may come back without anyone noticing
 const BEAT = 15_000;
 const PACE = 80; // walking people are announced together, at most this often (ms)
+const BUSY = 100, SLOWER = 60; // with this many people walking, that much more; browsers play steps back 190 ms late, so nobody sees it
 const LINK = RANGE + 8; // how far apart two people may set up a direct voice connection
 const world = buildWorld();
 const round = (n: number) => Math.round(n * 100) / 100;
 const isObj = (v: unknown): v is Record<string, any> => typeof v === 'object' && v !== null && !Array.isArray(v);
+
+/** What one server can carry. Without `voices` everybody who should hear a voice gets it. */
+export interface Limits { players: number; /** voices sent through the server to all listeners together; shared out evenly, never fewer than 3 each */ voices?: number }
+const HOLD = 1000; // a voice keeps its place this long after its last loud word (ms)
 
 /**
  * One town. Every instance holds its own sockets (`locals`) and a copy of the
@@ -58,6 +63,8 @@ export class Room {
   private steps = new Map<string, Step>();
   private mine = new Map<string, Step>();
   private lastSteps = -Infinity;
+  /** how many walked in the last batch */
+  private crowd = 0;
   private pacing = false;
   private radio: Tuned = { s: 0, at: 0 };
   private yelledAt = -Infinity;
@@ -75,6 +82,7 @@ export class Room {
     private now: () => number = Date.now,
     private dice: () => number = Math.random,
     private later: (fn: () => void, ms: number) => void = (fn, ms) => { setTimeout(fn, ms); },
+    private limits: Limits = { players: MAX_PLAYERS },
   ) {}
 
   get size() { return this.locals.size; }
@@ -296,16 +304,48 @@ export class Room {
     const m = unpack(data);
     if (!m || l.soundTokens < 1) return;
     l.soundTokens--;
+    const pass = this.crowded(l.p, m.sound, t);
+    const packet = Buffer.concat([Buffer.from(id), m.sound]);
     const far: string[] = [];
     const skip = new Set(m.except);
     for (const to of m.to ? new Set(m.to) : this.players().map((q) => q.id)) {
       if (skip.has(to)) continue;
       const ear = this.find(to);
-      if (to === id || !ear || loudness(ear, l.p) < WORTH) continue;
+      if (to === id || !ear || loudness(ear, l.p) < WORTH || !pass(ear)) continue;
       const near = this.locals.get(to);
-      if (near) near.conn?.sound(Buffer.concat([Buffer.from(id), m.sound])); else far.push(to);
+      if (near) near.conn?.sound(packet); else far.push(to);
     }
     if (far.length) this.emit({ k: 'aud', id, to: far, b: Buffer.from(m.sound).toString('base64') });
+  }
+
+  /** Who talks right now: when they were last loud, and since when they have been talking. */
+  private speakers = new Map<string, { p: Player; loud: number; since: number }>();
+  /**
+   * When many talk at once nobody could follow them all, nor could the line carry it. Then a listener gets
+   * their own table first, after that the nearest voices, and whoever began first from the rest of the town.
+   */
+  private crowded(p: Player, sound: Uint8Array, t: number): (ear: Player) => boolean {
+    if (!this.limits.voices) return () => true;
+    for (const [id, q] of this.speakers) if (t - q.loud > HOLD || q.p !== this.find(id)) this.speakers.delete(id);
+    const most = Math.max(3, Math.min(16, Math.floor(this.limits.voices / Math.max(1, this.players().length)))), known = this.speakers.get(p.id);
+    let sum = 0;
+    for (const v of decode(sound)) sum += v * v;
+    if (!known) { if (this.speakers.size < 64) this.speakers.set(p.id, { p, loud: t, since: t }); } else if (Math.sqrt(sum / sound.length) > 0.012) known.loud = t; // a humming fan gives its place away
+    if (this.speakers.size <= most) return () => true;
+    const me = this.speakers.get(p.id);
+    if (!me) return (ear) => mates(ear, p);
+    const all = [...this.speakers.values()].filter((q) => q !== me);
+    return (ear) => {
+      if (mates(ear, p)) return true;
+      const d = apart(ear, p), close = d < RANGE;
+      let before = 0;
+      for (const q of all) {
+        if (q.p === ear) continue;
+        const e = apart(ear, q.p);
+        if (mates(ear, q.p) || (close ? e < d || (e === d && q.p.id < p.id) : e < RANGE || (townwide(ear, q.p) && (q.since < me.since || (q.since === me.since && q.p.id < p.id))))) if (++before >= most) return false;
+      }
+      return true;
+    };
   }
 
   /** Every instance sees both asks, in whatever order, and comes to the same end. */
@@ -338,7 +378,7 @@ export class Room {
     // The key stays secret between one browser and the server; everyone else sees only the id.
     const id = createHash('sha256').update(m.key).digest('base64url').slice(0, 12);
     const old = this.locals.get(id), before = old?.p ?? this.remotes.get(id)?.p;
-    if (!before && this.players().length >= MAX_PLAYERS) { this.tell(conn, { t: 'full', what: 'town' }); return conn.close(1013, 'full'); }
+    if (!before && this.players().length >= this.limits.players) { this.tell(conn, { t: 'full', what: 'town' }); return conn.close(1013, 'full'); }
 
     const p: Player = {
       id, name: cleanText(m.name, MAX_NAME) || 'Guest', look: cleanLook(m.look),
@@ -523,7 +563,7 @@ export class Room {
     this.carSteps.set(c.id, step(c));
     if (local && this.peers.size) this.myCars.set(c.id, step(c));
     if (this.pacing) return;
-    const wait = PACE - (this.now() - this.lastSteps);
+    const wait = PACE + (this.crowd >= BUSY ? SLOWER : 0) - (this.now() - this.lastSteps);
     if (wait <= 0) return this.tellSteps();
     this.pacing = true;
     this.later(() => { this.pacing = false; this.tellSteps(); }, wait);
@@ -563,20 +603,21 @@ export class Room {
     this.steps.set(p.id, s);
     if (local && this.peers.size) this.mine.set(p.id, s);
     if (this.pacing) return;
-    const wait = PACE - (this.now() - this.lastSteps);
+    const wait = PACE + (this.crowd >= BUSY ? SLOWER : 0) - (this.now() - this.lastSteps);
     if (wait <= 0) return this.tellSteps();
     this.pacing = true;
     this.later(() => { this.pacing = false; this.tellSteps(); }, wait);
   }
   private tellSteps() {
     this.lastSteps = this.now();
+    this.crowd = this.steps.size;
     if (this.steps.size) {
       const m = [...this.steps.values()], text = JSON.stringify({ t: 'moves', m } satisfies ServerMsg);
       this.steps.clear();
       let single: ServerMsg[] | undefined;
       for (const l of this.locals.values()) {
         if (!l.conn || (m.length === 1 && m[0][0] === l.p.id)) continue;
-        if (l.v >= 2) { l.conn.send(text); continue; }
+        if (l.v >= 2) { all(l.conn, text); continue; }
         // Pages opened before the last update only know one step per message
         single ??= m.map(([id, x, y, d, on]) => ({ t: 'move', id, x, y, d, m: on === 1 }));
         for (const s of single) if (s.t === 'move' && s.id !== l.p.id) this.tell(l.conn, s);
@@ -586,7 +627,7 @@ export class Room {
     if (this.carSteps.size) {
       const text = JSON.stringify({ t: 'cars', c: [...this.carSteps.values()] } satisfies ServerMsg);
       this.carSteps.clear();
-      for (const l of this.locals.values()) if (l.conn && l.v >= 5) l.conn.send(text);
+      for (const l of this.locals.values()) if (l.conn && l.v >= 5) all(l.conn, text);
     }
     if (this.myCars.size) { this.emit({ k: 'cars', c: [...this.myCars.values()] }); this.myCars.clear(); }
   }
@@ -624,11 +665,12 @@ export class Room {
   private tell(conn: Conn, m: ServerMsg) { conn.send(JSON.stringify(m)); }
   private toAll(m: ServerMsg, except?: string) {
     const text = JSON.stringify(m);
-    for (const l of this.locals.values()) if (l.conn && l.p.id !== except) l.conn.send(text);
+    for (const l of this.locals.values()) if (l.conn && l.p.id !== except) all(l.conn, text);
   }
   private emit(m: Unsent) { this.publish({ ...m, from: this.instance } as BusMsg); }
 }
 
+const all = (c: Conn, text: string) => (c.toMany ? c.toMany(text) : c.send(text));
 const step = (c: Car): CarStep => [c.id, c.x, c.y, c.a, c.v, c.at];
 
 function validSignal(d: unknown): d is Signal {

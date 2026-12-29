@@ -83,17 +83,17 @@ function dogComes(x: number, y: number) {
   throw new Error('he never comes here');
 }
 async function leash() {
-  const when = dogComes(10.5, 8);
+  const when = dogComes(11, 8);
   const v = await visitor('Dana', `const real = Date.now, shift = ${when} - real(); Date.now = () => real() + shift;`);
-  await inside(v.page, v.at); await hold(v.page, 'KeyA', () => v.at.x < 10.7); await hold(v.page, 'KeyS', () => v.at.y > 7.8);
+  await inside(v.page, v.at); await hold(v.page, 'KeyS', () => v.at.y > 3.6); await hold(v.page, 'KeyA', () => v.at.x < 10.8); await hold(v.page, 'KeyS', () => v.at.y > 7.8);
   await v.page.hover('#s-table'); // the slot says what E does right now
   for (let i = 0; i < 250 && !(await v.page.textContent('#slot-name'))!.includes('Serdzho'); i++) { await v.page.waitForTimeout(80); await v.page.dispatchEvent('#s-table', 'pointerenter'); }
   await v.page.keyboard.press('KeyE'); await v.page.waitForTimeout(500);
   check(self(v)?.leash === true, 'Dana has Serdzho on the leash');
-  await hold(v.page, 'KeyW', () => v.at.y < 1.2); await hold(v.page, 'KeyD', () => v.at.x > 11.7); await hold(v.page, 'KeyW', () => v.at.y < -5.5); await v.page.waitForTimeout(500); await v.shot('10-leash');
+  await hold(v.page, 'KeyW', () => v.at.y < 1.2, v.at); await hold(v.page, 'KeyD', () => v.at.x > 11.4, v.at); await hold(v.page, 'KeyW', () => v.at.y < -5.5, v.at); await v.page.waitForTimeout(500); await v.shot('10-leash');
   await v.page.keyboard.press('KeyE'); await v.page.waitForTimeout(500); check(!self(v)?.leash, 'and lets him go');
   check(/^v\d+\.\d+\.\d+/.test(await v.page.textContent('#version') ?? ''), 'the version is in the corner');
 }
 // They do not need each other, so they go at the same time
-await Promise.all([driving, coffee, music, leash].map((part) => part().catch((e) => check(false, `${part.name}: ${e.message}`))));
+await Promise.all([driving, coffee, music, leash].filter((p) => !process.argv[3] || p.name === process.argv[3]).map((part) => part().catch((e) => check(false, `${part.name}: ${e.message}`))));
 console.log(bad ? `PROBLEMS: ${bad}` : 'PASS'); await browser.close(); process.exit(bad ? 1 : 0);

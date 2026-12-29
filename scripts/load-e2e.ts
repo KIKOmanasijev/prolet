@@ -26,7 +26,7 @@ await Promise.all(Array.from({ length: Number(at) }, async (_, w) => {
   }
 }));
 // Files of the page vanish for the first tries, as in the middle of a deploy
-for (const [what, pattern, fails] of [['the program', /assets\/index-.*\.js/, 2], ['a picture', /assets\/things.*\.png/, 2]] as const) {
+for (const [what, pattern, fails] of [['the program', /assets\/index-.*\.js/, 2], ['a picture', /assets\/ui-.*\.webp/, 2]] as const) {
   const page = await (await browser.newContext()).newPage(); let n = 0;
   await page.route(pattern, (r) => (n++ < fails ? r.fulfill({ status: 404, body: 'gone' }) : r.continue()));
   await page.goto(url).catch(() => {});

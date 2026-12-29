@@ -1,0 +1,10 @@
+[Unit]
+Description=Look for a new version of Prolet
+
+[Timer]
+OnBootSec=20
+OnUnitInactiveSec=300
+AccuracySec=5
+
+[Install]
+WantedBy=timers.target

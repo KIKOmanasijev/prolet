@@ -6,7 +6,7 @@ type P = { x: number; y: number };
 /** Ground covered by one cycle of his legs in art/dog.py. */
 const STRIDE = { walk: 0.74, trot: 1.16 }, WALK = 1.35, TROT = 3.1;
 /** Where he likes to hang around, all near the bar. */
-export const HAUNTS: P[] = [[2, -5.6], [8, -5.6], [16.5, -7], [14.5, -10.4], [20, -9.5], [18.5, -13.5], [11.8, 0.8], [9.4, 3.4], [15, 4.6], [9.4, 8.2], [12.8, 8.2], [16.6, 11.2]].map(([x, y]) => ({ x: OX + x, y: OY + y }));
+export const HAUNTS: P[] = [[2, -5.6], [8, -5.6], [16.5, -7], [14.5, -10.4], [20, -9.5], [18.5, -13.5], [11.8, 0.8], [10.4, 3.6], [15, 4.6], [9.4, 8.2], [12.8, 8.2], [16.6, 11.2]].map(([x, y]) => ({ x: OX + x, y: OY + y }));
 /** One round: three strolls, then maybe a visit to a table. */
 const YUM = 'Мљац, мљац! Ав!';
 export const ROUND = 80_000;

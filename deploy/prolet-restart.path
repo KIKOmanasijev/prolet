@@ -1,0 +1,8 @@
+[Unit]
+Description=Restart the town when its program changes
+
+[Path]
+PathChanged=/srv/prolet/app/town.cjs
+
+[Install]
+WantedBy=multi-user.target

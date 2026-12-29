@@ -1,0 +1,25 @@
+[Unit]
+Description=Prolet town server
+After=network-online.target
+Wants=network-online.target
+StartLimitIntervalSec=0
+
+[Service]
+User=prolet
+# PLAYERS: how many fit in; VOICES: voices sent through this server to all listeners together, 17 KB/s each
+Environment=NODE_ENV=production TOWN=3101 PLAYERS=350 VOICES=900
+# TURN_URLS, TURN_USERNAME and TURN_CREDENTIAL can go here
+EnvironmentFile=-/etc/prolet.env
+ExecStart=/usr/bin/node --max-old-space-size=3072 /srv/prolet/app/town.cjs
+Restart=always
+RestartSec=1
+LimitNOFILE=262144
+OOMScoreAdjust=-500
+CPUWeight=1000
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target

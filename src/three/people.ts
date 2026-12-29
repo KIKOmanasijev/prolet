@@ -6,7 +6,6 @@ import { HAIR_COLOR, jacketOf, PANTS, SHIRT, SKIN } from '../../shared/look.js';
 import type { Actor } from '../render.js';
 import type { Outfit } from '../sprites.js';
 import { FIRST, texture, there, whole } from './assets.js';
-import { Shape } from './shape.js';
 import * as P from './pose.js';
 import { santa, shades, type Fit } from './carry.js';
 
@@ -32,16 +31,6 @@ export function dressed(o: Outfit) {
   if (!bodies[body] && !coming.has(body)) { coming.add(body); void whole(`m/${body}${light ? '-light' : ''}.glb`, FIRST).then((m) => { bodies[body] = m; }, () => coming.delete(body)); }
   return all;
 }
-const doll = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 });
-/** Stands in for somebody until then: the right size and colours. */
-export function figure(o: Outfit) {
-  const [s, , hc, sh, pa] = o.look, d = new Shape();
-  d.tint(worn(PANTS[pa]).getHex()); for (const x of [-0.09, 0.09]) d.pipe([x, 0.03, 0], [x, 0.86, 0], 0.065, 0.085, 10, true);
-  d.tint(worn(o.apron ? '#1b1c20' : SHIRT[sh]).getHex()); d.lathe(0, 0.82, 0, [[0, 0], [0.16, 0], [0.17, 0.3], [0.19, 0.55], [0.08, 0.64], [0, 0.65]], 14); for (const x of [-1, 1]) d.pipe([x * 0.2, 1.38, 0], [x * 0.25, 0.92, 0.04], 0.05, 0.038, 8, true);
-  d.tint(SKIN[s]).lathe(0, 1.46, 0.01, [[0.045, 0], [0.05, 0.06], [0.09, 0.12], [0.095, 0.22], [0.06, 0.3], [0, 0.32]], 14); d.tint(HAIR_COLOR[hc]).lathe(0, 1.63, -0.012, [[0.1, 0], [0.108, 0.07], [0.07, 0.16], [0, 0.175]], 14);
-  const g = new THREE.Group(); g.add(d.mesh(doll)); return g;
-}
-
 /** Cloth is never as bright as paint. */
 const worn = (c: string) => { const q = new THREE.Color(c), h = { h: 0, s: 0, l: 0 }; q.getHSL(h); return q.setHSL(h.h, h.s * 0.62, h.l * 0.92); };
 const made = new Map<string, THREE.Material>();

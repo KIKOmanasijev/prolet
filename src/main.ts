@@ -76,6 +76,7 @@ async function loadSolid(anyway = false, tries = 0) {
     solid = await View3D.create(world, gl, { touch, night, anyway: anyway || navigator.webdriver }, (p) => { note.textContent = `Building Kočani… ${Math.round(p * 100)}%`; });
     solid.dist = back; if (!navigator.webdriver) solid.onStruggle = () => flat('The 3D view is too much for this device, so here is the map. V tries it again.');
     gl.hidden = !wantSolid;
+    solid.onLost = () => toast('The graphics card took a break: here is the map until it is back');
     if (me.seat !== null) faceTable(); else if (playing && !navigator.webdriver) solid.behind([0, -Math.PI / 2, Math.PI / 2, Math.PI][me.dir]);
   } catch (e) {
     console.warn('3D', e);
@@ -1202,7 +1203,7 @@ for (const ev of ['pointerup', 'pointercancel'] as const) canvas.addEventListene
 let dpr = 1, view = [0, 0], last = performance.now(), sentAt = 0, sentMoving = false, slowAt = 0, placeName = '';
 
 function resize() {
-  dpr = Math.min(3, window.devicePixelRatio || 1);
+  dpr = Math.min(2, window.devicePixelRatio || 1);
   canvas.width = Math.round(canvas.clientWidth * dpr);
   canvas.height = Math.round(canvas.clientHeight * dpr);
 }
@@ -1496,7 +1497,7 @@ function drawPreview() {
   for (const r of rows) r();
 }
 drawPreview();
-setInterval(() => { if (!playing) { turn++; drawPreview(); } }, 95);
+setInterval(() => { if (!playing && !document.hidden) { turn++; drawPreview(); } }, 95);
 $('#random').addEventListener('click', () => { me.look = randomLook(); drawPreview(); });
 
 $('#join-form').addEventListener('submit', (e) => {

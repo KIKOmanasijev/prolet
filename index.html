@@ -14,6 +14,7 @@
     window.again = function () {
       var n = 9;
       try { n = +(sessionStorage.getItem('prolet-again') || 0); sessionStorage.setItem('prolet-again', n + 1); } catch (e) {}
+      if (n >= 4) { var b = document.getElementById('enter'); if (b && b.disabled) b.textContent = 'Could not load. Please refresh'; }
       if (n < 4) setTimeout(function () { location.replace(location.pathname + '?v=' + Date.now()); }, 1500 * (n + 1));
     };
     addEventListener('error', function (e) { var t = e.target; if (t && (t.tagName === 'SCRIPT' || (t.tagName === 'LINK' && t.rel === 'stylesheet'))) window.again(); }, true);
@@ -108,5 +109,6 @@
   <div id="toast" role="status"></div>
   <div id="blocker" class="screen" hidden><div class="panel"><h2></h2><p></p><button class="btn big"></button></div></div>
   <script type="module" src="/src/main.ts"></script>
+  <script nomodule>document.getElementById('enter').textContent = 'Please update your browser';</script>
 </body>
 </html>
