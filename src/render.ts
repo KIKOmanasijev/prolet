@@ -2,7 +2,7 @@ import { drawBursts, type Burst } from './bursts.js';
 import { heldThing } from './items.js';
 import { BAR, fromBar, H, OX, OY, ROOF, T, W, idx, inMap, type Prop, type World } from '../shared/world.js';
 import { facing, HALF } from '../shared/cars.js';
-import { chunk, CHUNK, DOG, pics } from './art.js';
+import { chunk, CHUNK, DOG, have, pic } from './art.js';
 import { sprite, type Canvas, type Ctx } from './canvas.js';
 import { bubble, label, nameTag } from './labels.js';
 import { bankThing, dogSprite, FOOT_X, FOOT_Y, handAt, person, silhouette, thing, type AnimName, type DogAnim, type Heading, type Outfit } from './sprites.js';
@@ -48,6 +48,7 @@ export class Renderer {
   private roofAlpha = 1;
   private still: Item[] = [];
   scale = 2;
+  /** Only until the 3D view is ready: the ground as a blur and people on it, so that nothing big is fetched for it. */ rough = false;
   /** steps closer (+) or further away (-) than what suits the screen */ zoom = 0;
   /** top left corner of the last frame, in tiles */
   view = [0, 0];
@@ -124,16 +125,18 @@ export class Renderer {
     c.fillRect(0, 0, w, h);
     c.translate(-cx, -cy);
     // One piece beyond the screen is fetched early, so walking never uncovers an empty spot
+    const mini = pic('map'); c.imageSmoothingEnabled = true; // soft, not in big squares, while the real ones are on their way
     const M = 420, i0 = Math.floor((cx - M) / CHUNK.w), i1 = Math.floor((cx + w + M) / CHUNK.w), j0 = Math.floor((cy - M) / CHUNK.h), j1 = Math.floor((cy + h + M) / CHUNK.h);
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
-      const im = chunk(i, j);
+      const im = this.rough ? null : chunk(i, j);
       if (im) c.drawImage(im, i * CHUNK.w, j * CHUNK.h);
-      else if (i >= 0 && j >= 0 && i < CHUNK.cols && j < CHUNK.rows) c.drawImage(pics.mini, (i * CHUNK.w) / 16, (j * CHUNK.h) / 16, CHUNK.w / 16, CHUNK.h / 16, i * CHUNK.w, j * CHUNK.h, CHUNK.w, CHUNK.h);
+      else if (mini && i >= 0 && j >= 0 && i < CHUNK.cols && j < CHUNK.rows) c.drawImage(mini, (i * CHUNK.w) / 16, (j * CHUNK.h) / 16, CHUNK.w / 16, CHUNK.h / 16, i * CHUNK.w, j * CHUNK.h, CHUNK.w, CHUNK.h);
     }
+    c.imageSmoothingEnabled = false;
     this.ripples(c, cx, cy, w, h, s.time);
 
     const x0 = cx / TILE - 3, x1 = (cx + w) / TILE + 3, y0 = cy / TILE - 1, y1 = (cy + h) / TILE + 6;
-    const items: Item[] = this.still.filter((i) => i.x > x0 && i.x < x1 && i.y > y0 && i.y < y1);
+    const items: Item[] = this.rough && !have('things') ? [] : this.still.filter((i) => i.x > x0 && i.x < x1 && i.y > y0 && i.y < y1);
     for (const a of s.actors) {
       if (a.x < x0 || a.x > x1 || a.y < y0 || a.y > y1) continue;
       if (!a.seat) this.castShadow(c, cx, cy, a.x, a.y, silhouette(a.outfit.apron ? 'staff' : 'guest', a.anim, a.heading, a.frame), FOOT_X, FOOT_Y, 8, s.night);
@@ -167,6 +170,7 @@ export class Renderer {
       items.push({ x: g.x, y: g.y, draw: () => c.drawImage(dogSprite(g.anim, g.heading, g.frame), Math.round(g.x * TILE) - DOG.ax, Math.round(g.y * TILE) - DOG.ay) });
     }
     for (const car of s.cars ?? []) {
+      if (this.rough && !have('autos')) break;
       if (car.x < x0 - 2 || car.x > x1 + 2 || car.y < y0 - 2 || car.y > y1 + 3) continue;
       this.carShadow(c, car.x, car.y, car.a, s.night);
       // Sorted by the corner nearest the bottom of the screen
@@ -190,9 +194,8 @@ export class Renderer {
     const target = d > 5 ? 1 : 0;
     this.roofAlpha += Math.sign(target - this.roofAlpha) * Math.min(0.06, Math.abs(target - this.roofAlpha));
     if (this.roofAlpha > 0.01) {
-      c.globalAlpha = this.roofAlpha;
-      c.drawImage(pics.roof, ROOF.x * TILE, ROOF.y * TILE);
-      c.globalAlpha = 1;
+      const roof = this.rough ? null : pic('roof');
+      if (roof) { c.globalAlpha = this.roofAlpha; c.drawImage(roof, ROOF.x * TILE, ROOF.y * TILE); c.globalAlpha = 1; }
     }
 
     if (s.night > 0.02) this.darkness(c, cx, cy, w, h, s);

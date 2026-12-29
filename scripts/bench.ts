@@ -28,7 +28,7 @@ const packed = new Map<string, Buffer>();
 const server = http2.createSecureServer({ key: readFileSync(`${tls}/key`), cert: readFileSync(`${tls}/cert`), allowHTTP1: true }, (req, res) => {
   const path = req.url.split('?')[0], file = `${dist}${path === '/' ? '/index.html' : path}`, end = file.split('.').pop()!;
   if (path.includes('..') || !existsSync(file)) { res.statusCode = 404; return res.end('nothing here'); }
-  let body = readFileSync(file);
+  let body: Buffer = readFileSync(file);
   res.setHeader('content-type', TYPES[end] ?? 'application/octet-stream'); res.setHeader('cache-control', 'public, max-age=0, must-revalidate');
   for (const r of rules) if (new RegExp(`^${r.source}$`).test(path)) for (const h of r.headers) res.setHeader(h.key, h.value);
   if (/^(html|js|css|json|svg)$/.test(end)) { if (!packed.has(file)) packed.set(file, brotliCompressSync(body, { params: { [constants.BROTLI_PARAM_QUALITY]: 6 } })); body = packed.get(file)!; res.setHeader('content-encoding', 'br'); }

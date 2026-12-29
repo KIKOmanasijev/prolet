@@ -11,7 +11,8 @@
     "build": "tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "snapshot": "tsx scripts/snapshot.ts"
+    "snapshot": "tsx scripts/snapshot.ts",
+    "pack": "tsx art/pack.ts"
   },
   "dependencies": {
     "@fontsource/pixelify-sans": "^6.0.0",

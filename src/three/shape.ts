@@ -1,5 +1,6 @@
 /** Collects quads and boxes into one mesh per material. */
 import * as THREE from 'three';
+import { prepared } from './assets.js';
 export type V3 = [number, number, number];
 
 export class Shape {
@@ -94,17 +95,21 @@ function normal(a: V3, b: V3, c: V3, d: V3): V3 {
   return [n[0] / l, n[1] / l, n[2] / l];
 }
 
-/** The same model at many spots. at: x, y, z, turn, size, and a tint. */
+/** The same model at many spots; appears when the model is here. */
 export function many(root: THREE.Object3D, at: { x: number; y?: number; z: number; turn?: number; size?: number }[], cast = true) {
-  const g = new THREE.Group(), m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
-  root.updateMatrixWorld(true);
-  root.traverse((o) => {
-    const mesh = o as THREE.Mesh;
-    if (!mesh.isMesh || !at.length) return;
-    const all = new THREE.InstancedMesh(mesh.geometry, mesh.material, at.length);
-    at.forEach((p, i) => { m.compose(new THREE.Vector3(p.x, p.y ?? 0, p.z), q.setFromAxisAngle(up, p.turn ?? 0), new THREE.Vector3().setScalar(p.size ?? 1)); all.setMatrixAt(i, m.multiply(mesh.matrixWorld)); });
-    all.castShadow = cast; all.receiveShadow = true; all.computeBoundingSphere();
-    g.add(all);
-  });
+  const g = new THREE.Group(), fill = () => {
+    const m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), P = new THREE.Vector3(), S = new THREE.Vector3(), all = new THREE.Group();
+    root.updateMatrixWorld(true);
+    root.traverse((o) => {
+      const mesh = o as THREE.Mesh;
+      if (!mesh.isMesh || !at.length) return;
+      const copy = new THREE.InstancedMesh(mesh.geometry, mesh.material, at.length);
+      at.forEach((p, i) => { m.compose(P.set(p.x, p.y ?? 0, p.z), q.setFromAxisAngle(up, p.turn ?? 0), S.setScalar(p.size ?? 1)); copy.setMatrixAt(i, m.multiply(mesh.matrixWorld)); });
+      copy.castShadow = cast; copy.receiveShadow = true; copy.computeBoundingSphere();
+      all.add(copy);
+    });
+    return all;
+  }, later = root.userData.later as Promise<void> | undefined;
+  if (later) void later.then(async () => { const all = fill(); await prepared(all); g.add(all); }).catch(() => {}); else g.add(fill());
   return g;
 }

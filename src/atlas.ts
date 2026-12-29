@@ -53,12 +53,12 @@ export class Atlas {
   }
   private fit() { const r = this.canvas.getBoundingClientRect(), q = Math.min(2, devicePixelRatio || 1), w = Math.round(r.width * q), h = Math.round(r.height * q); if (w && (this.canvas.width !== w || this.canvas.height !== h)) { this.canvas.width = w; this.canvas.height = h; if (this.k) this.keep(); } }
 
-  draw(rough: CanvasImageSource, roof: CanvasImageSource, pins: Pin[], time: number) {
+  draw(rough: CanvasImageSource, roof: CanvasImageSource | null, pins: Pin[], time: number) {
     this.fit();
     const c = this.canvas.getContext('2d') as Ctx, { width: w, height: h } = this.canvas, q = Math.min(2, devicePixelRatio || 1), k = this.k, [x0, y0] = this.spot(0, 0);
     c.imageSmoothingEnabled = true; c.fillStyle = '#12101f'; c.fillRect(0, 0, w, h);
     c.drawImage(this.pic ?? rough, x0, y0, W * k, H * k);
-    if (this.pic) c.drawImage(roof, x0 + ROOF.x * k, y0 + ROOF.y * k, ROOF.w * k, ROOF.h * k);
+    if (this.pic && roof) c.drawImage(roof, x0 + ROOF.x * k, y0 + ROOF.y * k, ROOF.w * k, ROOF.h * k);
     c.fillStyle = 'rgba(18,16,31,.18)'; c.fillRect(0, 0, w, h); // so that names stand out
     const taken: [number, number, number, number][] = [], hits = (r: [number, number, number, number]) => taken.some((t) => r[0] < t[2] && t[0] < r[2] && r[1] < t[3] && t[1] < r[3]);
     const wide = (s: string, size: number) => { c.font = `600 ${size}px ${FONT}`; return c.measureText(s).width; };
