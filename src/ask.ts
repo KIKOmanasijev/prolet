@@ -1,4 +1,4 @@
-/** A small panel with choices: talking to Jovana, or the counter of a market stall. */
+/** A small panel with choices: talking to the bartender, or the counter of a market stall. */
 import type { Canvas } from './canvas.js';
 export interface Choice { text: string; note?: string; icon?: Canvas; run: () => void; /** leave the panel open afterwards */ stay?: boolean }
 const $ = <E extends HTMLElement>(s: string) => document.querySelector(s) as E;

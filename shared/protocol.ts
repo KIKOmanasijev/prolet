@@ -54,7 +54,7 @@ export type ClientMsg =
   | { t: 'deed'; what: Deed; /** a rocket: how far away it bursts */ dx?: number; dy?: number }
   /** hold up a hand for somebody, or clap theirs when they hold one up */
   | { t: 'five'; to: string }
-  /** to Jovana, standing at the bar */
+  /** to the bartender, standing at the bar */
   | { t: 'say'; what: Say }
   /** at Serdzho */
   | { t: 'yell' }
@@ -79,7 +79,7 @@ export type ServerMsg =
   | { t: 'yell'; id: string; line: number }
   /** one asks another for a high five; `hit` when the other one had asked already */
   | { t: 'five'; from: string; to: string; hit: boolean }
-  /** somebody talks to Jovana; `line` picks her answer from greet.ts */
+  /** somebody talks to the bartender; `line` picks her answer from greet.ts */
   | { t: 'say'; id: string; what: Say; line: number }
   /** somebody did something from the bag at x, y; a rocket bursts over tx, ty */
   | { t: 'deed'; id: string; what: Deed; x: number; y: number; tx: number; ty: number }
