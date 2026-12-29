@@ -185,6 +185,46 @@ for (const n of [1, 2]) test(`${n} instance(s): laptops, yelling at the dog and 
   expect(yells()).toHaveLength(2); expect(a.c.last('yell')).toMatchObject({ id: b.id });
 });
 
+for (const n of [1, 2]) test(`${n} instance(s): everyone can borrow the power bank from Emil, one at a time, and he can charge his laptop`, () => {
+  const rooms = town(n), far = { x: 20, y: 20 }, near = { x: 60, y: 70 };
+  const emil = enter(rooms[0], 'Emil', near), ana = enter(rooms[n - 1], 'Ana', far), ivan = enter(rooms[0], 'Ivan', near);
+  const holders = () => { const all = rooms.map((r) => r.players().filter((p) => p.bank).map((p) => p.name)); for (const h of all) expect(h).toEqual(all[0]); return all[0]; };
+  ana.say({ t: 'bank', on: true }); expect(holders()).toEqual([]); // too far from him
+  ana.say({ t: 'move', ...near, d: 0, m: false }); clock += 100;
+  ana.say({ t: 'bank', on: true }); expect(holders()).toEqual(['Ana']);
+  ivan.say({ t: 'bank', on: true }); expect(holders()).toEqual(['Ana']);
+  ana.say({ t: 'move', ...far, d: 0, m: false }); clock += 100;
+  ana.say({ t: 'sit', table: 1, mic: false }); ana.say({ t: 'stand' }); expect(holders()).toEqual(['Ana']); // she may walk off with it
+  clock += 1000; const again = enter(rooms[0], 'Ana', { ...far, bank: true }); expect(holders()).toEqual(['Ana']); // reconnected
+  again.say({ t: 'bank', on: false }); expect(holders()).toEqual([]);
+  ivan.say({ t: 'bank', on: true }); expect(holders()).toEqual(['Ivan']);
+
+  emil.say({ t: 'bank', on: true }); expect(holders()).toEqual(['Ivan']); // no laptop open
+  emil.say({ t: 'sit', table: 0, mic: false }); emil.say({ t: 'laptop', on: true });
+  emil.say({ t: 'bank', on: true }); expect(holders()).toEqual(['Emil']);
+  ivan.say({ t: 'sit', table: 0, mic: false }); ivan.say({ t: 'bank', on: true }); expect(holders()).toEqual(['Emil']);
+  emil.say({ t: 'laptop', on: false }); expect(holders()).toEqual([]);
+  clock += 5000; ivan.say({ t: 'bank', on: true }); expect(holders()).toEqual(['Ivan']); // at his table
+  emil.say({ t: 'bye' }); expect(holders()).toEqual([]); // it goes home with him
+  ivan.say({ t: 'bank', on: true }); expect(holders()).toEqual([]);
+});
+
+test('two instances lending the power bank at once end up agreeing, and Emil can take it from another instance', () => {
+  const queue: BusMsg[] = [], rooms: Room[] = [];
+  for (const i of [0, 1]) rooms.push(new Room(`i${i}`, (m) => queue.push(structuredClone(m)), () => [], () => clock));
+  const flush = () => { while (queue.length) { const m = queue.shift()!; for (const r of rooms) r.onBus(structuredClone(m)); } };
+  const holders = () => rooms.map((r) => r.players().filter((p) => p.bank).map((p) => p.name));
+  rooms.forEach((r) => r.announce()); flush();
+  const emil = enter(rooms[0], 'emil'), a = enter(rooms[0], 'Ana'), b = enter(rooms[1], 'Bojan'); flush();
+  a.say({ t: 'bank', on: true }); b.say({ t: 'bank', on: true }); flush();
+  const winner = a.id < b.id ? 'Ana' : 'Bojan';
+  expect(holders()).toEqual([[winner], [winner]]);
+  (winner === 'Ana' ? a : b).say({ t: 'bank', on: false }); flush(); b.say({ t: 'bank', on: true }); flush();
+  emil.say({ t: 'sit', table: 0, mic: false }); emil.say({ t: 'laptop', on: true }); emil.say({ t: 'bank', on: true }); flush();
+  expect(holders()).toEqual([['emil'], ['emil']]);
+  expect((b.c.got.filter((m) => m.t === 'player' && m.p.id === b.id).at(-1) as any).p.bank).toBe(false);
+});
+
 test('pages with the old map are sent away, each in words they know', () => {
   const [r] = town(1);
   for (const [v, want] of [[3, ['chat', 'full']], [4, ['reload']]] as const) {

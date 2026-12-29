@@ -8,6 +8,7 @@ export interface Player {
   table: number | null; seat: number | null;
   mic: boolean;
   /** a laptop is open on the table in front of them */ laptop?: boolean;
+  /** has Emil's power bank, see bank.ts */ bank?: boolean;
   /** see drinks.ts */ drink: number | null;
   /** when this connection began; the newest connection for an id wins */ since: number;
 }
@@ -22,13 +23,15 @@ export type Signal =
   | { k: 'retry' };
 
 export type ClientMsg =
-  | { t: 'hello'; /** the MAP this page was built with; positions only mean something on the same one */ map: number; /** 2: understands `moves`, 3: keeps the microphone on when getting up */ v?: number; key: string; name: string; look: Look; x: number; y: number; dir: Dir; table: number | null; seat: number | null; mic: boolean; drink: number | null; laptop?: boolean; /** what was playing before we reconnected */ radio?: Tuned }
+  | { t: 'hello'; /** the MAP this page was built with; positions only mean something on the same one */ map: number; /** 2: understands `moves`, 3: keeps the microphone on when getting up */ v?: number; key: string; name: string; look: Look; x: number; y: number; dir: Dir; table: number | null; seat: number | null; mic: boolean; drink: number | null; laptop?: boolean; bank?: boolean; /** what was playing before we reconnected */ radio?: Tuned }
   | { t: 'move'; x: number; y: number; d: Dir; m: boolean }
   | { t: 'sit'; table: number; mic: boolean }
   | { t: 'stand' }
   | { t: 'order'; drink: number }
   | { t: 'mic'; on: boolean }
   | { t: 'laptop'; on: boolean }
+  /** take Emil's power bank, or give it back */
+  | { t: 'bank'; on: boolean }
   /** at Serdzho */
   | { t: 'yell' }
   | { t: 'radio'; s: number }

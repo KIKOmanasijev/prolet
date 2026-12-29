@@ -49,4 +49,4 @@ place('monument', 14, -28); place('street', -12, 40); place('post', -58, -2); pl
 place('bure', -131, -132); place('pitch', -118, 105); place('north', 96, -100); place('west', -110, -52); place('post-night', -58, -2, 1);
 shot('phone', { actors: full, camX: OX + 9, camY: OY + 6 }, 1170, 2200);
 const lap = (i: number, seat: number, extra: Partial<Actor> = {}) => sit(i, 3, seat, { anim: 'type', frame: i % 4, laptop: 'open', ...extra }), t3 = world.tables[3];
-shot('laptops', { actors: [lap(0, 0), lap(1, 1, { laptop: 'half', anim: 'sit' }), lap(2, 2), lap(3, 3), lap(4, 4), lap(5, 5, { talking: true, anim: 'talk', bubble: 'Марш!' })], camX: t3.x + 1.5, camY: t3.y + 1, dog: { x: t3.x + 4.6, y: t3.y + 2, anim: 'sad', heading: 6, frame: 1, bubble: 'Цвииии…' } }, 1000, 700);
+shot('laptops', { actors: [lap(0, 0), lap(1, 1, { laptop: 'half', anim: 'sit' }), lap(2, 2), lap(3, 3), lap(4, 4, { bank: true }), lap(5, 5, { talking: true, anim: 'talk', bubble: 'Марш!' })], camX: t3.x + 1.5, camY: t3.y + 1, dog: { x: t3.x + 4.6, y: t3.y + 2, anim: 'sad', heading: 6, frame: 1, bubble: 'Цвииии…' } }, 1000, 700);

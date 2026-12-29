@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { atBar, buildWorld, H, SPAWN, standPoint, W, type Dir } from '../shared/world.js';
 import { unpack } from '../shared/audio.js';
 import { apart, loudness, mates, RANGE, WORTH } from '../shared/hearing.js';
+import { inReach, isOwner, keepsBank } from '../shared/bank.js';
 import { cleanDrink } from '../shared/drinks.js';
 import { cleanLook } from '../shared/look.js';
 import { cleanStation, MAD_CHANCE, type Mad, type Tuned } from '../shared/radio.js';
@@ -123,6 +124,18 @@ export class Room {
         if (p.table === null || on === !!p.laptop || l.chatTokens < 1) return;
         l.chatTokens--;
         p.laptop = on;
+        if (!on && isOwner(p)) p.bank = false; // nothing left to charge
+        return this.changed(l);
+      }
+      case 'bank': {
+        const on = m.on === true;
+        if (on === !!p.bank || l.chatTokens < 1) return;
+        if (on && isOwner(p)) {
+          if (!p.laptop) return;
+          for (const q of this.players()) if (q.bank) this.dropBank(q); // it is his, so he may take it back
+        } else if (on && (this.players().some((q) => q.bank) || !this.players().some((q) => isOwner(q) && inReach(p, q, 1)))) return;
+        l.chatTokens--;
+        p.bank = on;
         return this.changed(l);
       }
       case 'yell': {
@@ -219,6 +232,7 @@ export class Room {
       const seat = world.tables[m.table].seats[m.seat] && !taken ? m.seat : this.freeSeat(m.table, p);
       if (seat >= 0) { this.seat(p, m.table, seat); p.mic = m.mic === true; p.drink = cleanDrink(m.drink); p.laptop = m.laptop === true; }
     } else p.mic = m.mic === true;
+    p.bank = m.bank === true && (!isOwner(p) || !!p.laptop) && !this.players().some((q) => q.id !== id && q.bank);
 
     const l: Local = { v: Number(m.v) || 1, p, conn, goneAt: 0, tokens: 120, chatTokens: 5, at: this.now(), soundTokens: 40, soundAt: this.now() };
     this.locals.set(id, l);
@@ -255,6 +269,10 @@ export class Room {
         if (r && r.p.since > m.p.since) return;
         this.forget(m.p.id);
         this.remotes.set(m.p.id, { p: m.p, from: m.from });
+        if (m.p.bank) for (const q of this.players()) {
+          if (q.id === m.p.id || !q.bank) continue;
+          if (keepsBank(q, m.p)) m.p.bank = false; else this.dropBank(q);
+        }
         this.toAll({ t: 'player', p: m.p });
         // Two instances gave away the same chair: the lower id keeps it
         if (m.p.table !== null) for (const x of this.locals.values()) {
@@ -269,7 +287,8 @@ export class Room {
         const r = this.remotes.get(m.id);
         if (!r || r.p.since !== m.since) return;
         this.remotes.delete(m.id);
-        return this.toAll({ t: 'left', id: m.id });
+        this.toAll({ t: 'left', id: m.id });
+        return this.ownerLeft(r.p);
       }
       case 'move': {
         const r = this.remotes.get(m.id);
@@ -313,7 +332,7 @@ export class Room {
     for (const [from, at] of this.peers) {
       if (t - at < BEAT * 3) continue;
       this.peers.delete(from);
-      for (const [id, r] of this.remotes) if (r.from === from) { this.remotes.delete(id); this.toAll({ t: 'left', id }); }
+      for (const [id, r] of this.remotes) if (r.from === from) { this.remotes.delete(id); this.toAll({ t: 'left', id }); this.ownerLeft(r.p); }
     }
     if (t - this.lastBeat >= BEAT) { this.lastBeat = t; this.emit({ k: 'beat' }); }
   }
@@ -340,6 +359,18 @@ export class Room {
   private stand(p: Player) {
     if (p.table === null || p.seat === null) return;
     Object.assign(p, standPoint(world, world.tables[p.table], p.seat), { table: null, seat: null, drink: null, laptop: false });
+    if (isOwner(p)) p.bank = false;
+  }
+
+  private dropBank(p: Player) {
+    p.bank = false;
+    const l = this.locals.get(p.id);
+    if (l) this.changed(l); else this.toAll({ t: 'player', p });
+  }
+  /** The power bank goes home with Emil. Every instance takes it from its own people. */
+  private ownerLeft(gone: Player) {
+    if (!isOwner(gone) || this.players().some(isOwner)) return;
+    for (const l of [...this.locals.values()]) if (l.p.bank) this.dropBank(l.p);
   }
 
   private place(p: Player, x: number, y: number, d: unknown) {
@@ -382,6 +413,7 @@ export class Room {
     this.locals.delete(l.p.id);
     this.toAll({ t: 'left', id: l.p.id });
     this.emit({ k: 'left', id: l.p.id, since: l.p.since });
+    this.ownerLeft(l.p);
   }
 
   private changed(l: Local) {

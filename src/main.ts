@@ -7,6 +7,7 @@ import { cleanLook, HAIR_STYLES, LOOK_SIZES, randomLook, type Look } from '../sh
 import { ID_LEN, MAX_TARGETS, pack } from '../shared/audio.js';
 import { resume, Updater } from './update.js';
 import { apart, DUCK, loudness, mates as together, RANGE, WORTH } from '../shared/hearing.js';
+import { BANK, inReach, isOwner, OWNER } from '../shared/bank.js';
 import { DRINKS, NOTHING } from '../shared/drinks.js';
 import { cleanStation, STATIONS, type Tuned } from '../shared/radio.js';
 import { YELLS } from '../shared/yell.js';
@@ -16,7 +17,7 @@ import { loadArt, pics } from './art.js';
 import { fromWeb } from './art-web.js';
 import { blinking, hash, Motion, RUN, sipping, Track, WALK } from './motion.js';
 import { nightAt, Renderer, TILE, type Actor } from './render.js';
-import { cup, micIcon, noteIcon, person, portrait, sign, tableIcon, thing, yellIcon, type Outfit } from './sprites.js';
+import { bankIcon, cup, micIcon, noteIcon, person, portrait, sign, tableIcon, thing, yellIcon, type Outfit } from './sprites.js';
 import { Net, type Status } from './net.js';
 import { READY, Waiter } from './waiter.js';
 import { Voice } from './voice.js';
@@ -45,7 +46,7 @@ const ctx = canvas.getContext('2d', { alpha: false }) as Ctx;
 interface Body extends Player { track: Track; body: Motion; talking: boolean; bubble?: string; bubbleUntil: number; /** when the laptop was last opened or closed */ lidAt: number; yellUntil: number }
 const others = new Map<string, Body>(); // everyone, including me once welcomed
 let myId = '';
-const me = { name: '', look: randomLook() as Look, x: SPAWN.x, y: SPAWN.y, dir: 0 as Dir, moving: false, vx: 0, vy: 0, table: null as number | null, seat: null as number | null, mic: false, drink: null as number | null, laptop: false };
+const me = { name: '', look: randomLook() as Look, x: SPAWN.x, y: SPAWN.y, dir: 0 as Dir, moving: false, vx: 0, vy: 0, table: null as number | null, seat: null as number | null, mic: false, drink: null as number | null, laptop: false, bank: false };
 const waiter = new Waiter(world);
 const radio = new Radio(() => sound.context, () => { drawHotbar(); drawStations(); });
 let tuned: Tuned = { s: 0, at: 0 }, music = true;
@@ -80,7 +81,7 @@ const key = (() => {
 /* ---------- network and voice ---------- */
 
 const net = new Net(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/api/ws`,
-  () => ({ t: 'hello', map: MAP, v: 4, key, name: me.name, look: me.look, x: me.x, y: me.y, dir: me.dir, table: me.table, seat: me.seat, mic: me.mic, drink: me.drink, laptop: me.laptop, radio: tuned }), onMessage, onStatus, undefined, (data) => {
+  () => ({ t: 'hello', map: MAP, v: 4, key, name: me.name, look: me.look, x: me.x, y: me.y, dir: me.dir, table: me.table, seat: me.seat, mic: me.mic, drink: me.drink, laptop: me.laptop, bank: me.bank, radio: tuned }), onMessage, onStatus, undefined, (data) => {
     const from = new TextDecoder().decode(data.subarray(0, ID_LEN));
     const p = others.get(from);
     if (p && loudness(me, p) >= WORTH / 2 && voice.state(from) !== 'connected') void sound.hear(from, data.subarray(ID_LEN));
@@ -95,7 +96,7 @@ const updater = new Updater(
     const now = performance.now();
     return !typing() && menu.hidden && stations.hidden && !ask.open && !me.moving && $('#blocker').hidden && ![...others.values()].some((p) => p.mic && (p.id === myId ? sound.talking('me', now) : loudness(me, p) > 0.1 && sound.talking(p.id, now)));
   },
-  () => ({ map: MAP, x: me.x, y: me.y, dir: me.dir, table: me.table, seat: me.seat, drink: me.drink, laptop: me.laptop, wantMic }),
+  () => ({ map: MAP, x: me.x, y: me.y, dir: me.dir, table: me.table, seat: me.seat, drink: me.drink, laptop: me.laptop, bank: me.bank, wantMic }),
   () => { if (playing) toast('A new version is here. The game refreshes by itself in a moment.'); },
 );
 
@@ -174,6 +175,7 @@ function upsert(p: Player, quiet = false) {
   if (p.id === myId) {
     me.drink = p.drink ?? null;
     me.laptop = !!p.laptop;
+    me.bank = !!p.bank;
     if (p.table !== me.table || p.seat !== me.seat) {
       const sat = p.table !== null && me.table === null;
       Object.assign(me, { x: p.x, y: p.y, dir: p.dir, table: p.table, seat: p.seat, moving: false });
@@ -182,6 +184,7 @@ function upsert(p: Player, quiet = false) {
     }
   } else if (!quiet && !old) gossip('came to town', p.name);
   else if (!quiet && old && p.table !== null && p.table === me.table && old.table !== p.table) info(`${p.name} joined the table`);
+  if (!quiet && old && !!old.bank !== !!p.bank) bankNews(p);
   const now = performance.now(), track = old?.track ?? new Track(), body = old?.body ?? new Motion(world, p.x, p.y, p.dir);
   if (!old || old.table !== p.table || old.seat !== p.seat || Math.hypot(old.x - p.x, old.y - p.y) > 6) {
     track.reset(p.x, p.y, now);
@@ -404,6 +407,33 @@ function toggleLaptop() {
 }
 $('#t-laptop').addEventListener('click', () => { $('#t-laptop').blur(); toggleLaptop(); });
 
+/* ---------- Emil's power bank ---------- */
+
+/** What B does now: take it, give it back, wait for somebody else, or nothing. */
+type BankUse = 'take' | 'give' | 'busy' | null;
+let bankUse: BankUse = null, toldBank = false;
+function findBank(): BankUse {
+  if (me.bank) return 'give';
+  if (isOwner(me)) return me.laptop ? 'take' : null;
+  const rest = [...others.values()].filter((p) => p.id !== myId);
+  if (!rest.some((p) => isOwner(p) && inReach(me, p))) return null;
+  return rest.some((p) => p.bank) ? 'busy' : 'take';
+}
+function toggleBank() {
+  if (bankUse === 'busy') { const p = [...others.values()].find((q) => q.bank); return toast(p && isOwner(p) ? `${OWNER} is charging a laptop with it` : `${p?.name ?? 'Somebody'} has the power bank now`); }
+  if (bankUse) return net.send({ t: 'bank', on: bankUse === 'take' });
+  toast(isOwner(me) ? 'Open your laptop first, then plug in the power bank' : `Find ${OWNER} to borrow the power bank`);
+}
+function bankLabel() {
+  if (isOwner(me)) return me.bank ? 'Unplug the power bank' : 'Charge your laptop';
+  return me.bank ? 'Give the power bank back' : bankUse === 'busy' ? 'Power bank: taken' : `Borrow ${OWNER}'s ${BANK}`;
+}
+function bankNews(p: Player) {
+  const mine = p.id === myId, who = mine ? 'You' : p.name;
+  if (isOwner(p)) info(p.bank ? `${who} plugged the ${BANK} into ${mine ? 'your' : 'a'} laptop` : `${who} unplugged the power bank`);
+  else info(p.bank ? `${who} borrowed ${OWNER}'s ${BANK}` : `${OWNER} has the power bank back from ${mine ? 'you' : p.name}`);
+}
+
 /* ---------- yelling at Serdzho ---------- */
 
 function yell() { if (dogNear) net.send({ t: 'yell' }); }
@@ -603,6 +633,11 @@ function drawHotbar() {
   $('#s-laptop').hidden = me.table === null;
   $('#s-laptop').classList.toggle('on', me.laptop);
   $('#s-laptop').setAttribute('aria-pressed', String(me.laptop));
+  icon('#s-bank', bankIcon());
+  $('#s-bank').hidden = bankUse === null;
+  $('#s-bank').classList.toggle('on', me.bank);
+  $('#s-bank').classList.toggle('idle', bankUse === 'busy');
+  $('#s-bank').setAttribute('aria-pressed', String(me.bank));
   icon('#s-link', linkIcon);
   icon('#s-radio', noteIcon(music));
   $('#s-radio').classList.toggle('idle', !music);
@@ -625,12 +660,12 @@ async function invite() {
 const actions: [string, string, () => void][] = [
   ['#s-mic', 'Microphone', () => void toggleMic()], ['#s-table', 'Table', () => { if (phone.matches && me.table !== null) showSheet(!sheet); else tableAction(); }],
   ['#s-chat', 'Chat', () => (chatForm.hidden ? openChat() : closeChat())], ['#s-link', 'Copy invite link', () => void invite()],
-  ['#s-radio', 'Radio', toggleMusic], ['#s-laptop', 'Laptop', toggleLaptop], ['#s-yell', 'Yell at Serdzho', yell],
+  ['#s-radio', 'Radio', toggleMusic], ['#s-laptop', 'Laptop', toggleLaptop], ['#s-bank', 'Power bank', toggleBank], ['#s-yell', 'Yell at Serdzho', yell],
 ];
 for (const [sel, name, run] of actions) {
   const b = $(sel);
   b.addEventListener('click', () => { b.blur(); run(); });
-  b.addEventListener('pointerenter', () => { $('#slot-name').textContent = sel === '#s-table' && me.table !== null ? 'Leave table' : sel === '#s-laptop' ? (me.laptop ? 'Put the laptop away' : 'Put your laptop on the table') : sel === '#s-table' && bar ? 'Change the music' : sel === '#s-radio' ? `Radio: ${!music ? 'off' : radio.state === 'silent' ? `${STATIONS[tuned.s].name}, no signal` : STATIONS[tuned.s].name}` : name; });
+  b.addEventListener('pointerenter', () => { $('#slot-name').textContent = sel === '#s-table' && me.table !== null ? 'Leave table' : sel === '#s-laptop' ? (me.laptop ? 'Put the laptop away' : 'Put your laptop on the table') : sel === '#s-bank' ? bankLabel() : sel === '#s-table' && bar ? 'Change the music' : sel === '#s-radio' ? `Radio: ${!music ? 'off' : radio.state === 'silent' ? `${STATIONS[tuned.s].name}, no signal` : STATIONS[tuned.s].name}` : name; });
   b.addEventListener('pointerleave', () => { $('#slot-name').textContent = ''; });
 }
 for (const sel of ['#t-mic', '#talk']) $(sel).addEventListener('click', () => { $(sel).blur(); void toggleMic(); });
@@ -700,6 +735,7 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'KeyR') toggleMusic();
   if (e.code === 'KeyL') toggleLaptop();
   if (e.code === 'KeyY') yell();
+  if (e.code === 'KeyB') toggleBank();
   if (e.code === 'Enter' || e.code === 'KeyT') { e.preventDefault(); openChat(); }
 });
 window.addEventListener('keyup', (e) => { held.delete(e.code); if (e.code.startsWith('Shift')) held.delete('Shift'); });
@@ -842,13 +878,18 @@ function frame(now: number) {
       actors.push({
         id: p.id, name: p.name, outfit: { look: p.look }, x: b.x, y: b.y, anim, frame, heading: b.heading, blink: blinking(p.id, clock),
         seat: b.seated && p.table !== null ? { table: p.table, dir: world.tables[p.table].seats[p.seat ?? 0].dir } : null,
-        atTable: p.table !== null || p.mic, mic: p.mic, muted: muted.has(p.id), talking: p.talking, bubble: p.bubble,
+        atTable: p.table !== null || p.mic, mic: p.mic, bank: p.bank, muted: muted.has(p.id), talking: p.talking, bubble: p.bubble,
         laptop: seated ? lid : null, cup: sip === null ? served : null, holds: sip === null ? null : { drink: served!, tray: false },
       });
     }
     if (mine) { camX = mine.x; camY = mine.y; }
     const seated = [...others.values()].filter((p) => p.table !== null && p.body.down >= 1);
     dog.update(dt, now, clock, seated.map((p) => ({ id: p.id, table: p.table!, x: p.x, y: p.y })));
+    const use = mine ? findBank() : null;
+    if (use !== bankUse) {
+      bankUse = use; drawHotbar();
+      if (use === 'take' && !toldBank) { toldBank = true; toast(`${isOwner(me) ? 'Charge your laptop with your' : `${OWNER} lends a`} ${BANK}. ${touch ? 'Tap the battery.' : 'Press B.'}`); }
+    }
     const close = !!mine && !dog.sad && Math.hypot(dog.x - mine.x, dog.y - mine.y) < 2.8;
     if (close !== dogNear) { dogNear = close; $('#s-yell').hidden = !close; }
     waiter.update(dt, now, [...others.values()].filter((p) => p.table === null || p.body.down >= 1).map((p) => ({ id: p.id, name: p.name, table: p.table, x: p.x, y: p.y, drink: p.drink })), myId);
@@ -925,7 +966,8 @@ function leaveLocally() {
   stations.hidden = true;
   if (ask.open) ask.close();
   dropMic();
-  Object.assign(me, { table: null, seat: null, mic: false, drink: null, laptop: false });
+  Object.assign(me, { table: null, seat: null, mic: false, drink: null, laptop: false, bank: false });
+  bankUse = null; $('#s-bank').hidden = true;
   dogNear = false; $('#s-yell').hidden = true;
   menu.hidden = true;
   if (blocked(world, me.x, me.y)) Object.assign(me, SPAWN);
