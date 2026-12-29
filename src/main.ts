@@ -165,7 +165,7 @@ const updater = new Updater(
 );
 
 function onStatus(s: Status) {
-  if (s === 'online') { if (music) radio.play(tuned.s); return block(null); }
+  if (s === 'online') { hum(); return block(null); }
   if (s === 'connecting') return;
   if (s === 'offline') return toast('Connection lost. Coming back…');
   leaveLocally();
@@ -1515,10 +1515,12 @@ $('#join-form').addEventListener('submit', (e) => {
   enter();
 });
 
+/** Coming back by itself, the radio waits for the page: a stream has no end, and the browser would show the page as loading for ever. */
+function hum() { if (before && document.readyState !== 'complete') window.addEventListener('load', hum, { once: true }); else if (music) radio.play(tuned.s); }
 function enter() {
   if (!navigator.webdriver) solid?.behind(0); // looking at Prolet
   sound.unlock();
-  if (music) radio.play(tuned.s);
+  hum();
   playing = true; document.body.classList.add('in-town');
   $('#join').hidden = true;
   $('#hud').hidden = false;
