@@ -1,0 +1,17 @@
+[Unit]
+Description=Listens for pushes from GitHub
+After=network-online.target
+
+[Service]
+DynamicUser=yes
+RuntimeDirectory=prolet-hook
+RuntimeDirectoryPreserve=yes
+EnvironmentFile=/etc/prolet-hook.env
+ExecStart=/usr/bin/node /srv/prolet/bin/hook.mjs
+Restart=always
+RestartSec=2
+MemoryMax=200M
+ProtectHome=yes
+
+[Install]
+WantedBy=multi-user.target

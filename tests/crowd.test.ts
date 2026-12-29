@@ -94,3 +94,25 @@ for (const n of [1, 2]) test(`${n} instance(s): everyone in town hears everyone,
   rooms[0].sound(ana.c, packAll([], sound)); rooms[0].sound(ana.c, pack([far.id], sound));
   expect(far.c.heard).toHaveLength(2);
 });
+test('when too many talk at once, a listener gets the own table and the nearest voices; a quiet microphone gives way', () => {
+  const r = new Room('i', () => {}, () => [], () => clock, () => 0.5, () => {}, { players: 40, voices: 1 }); // the least there is: 3 voices each
+  const loud = new Uint8Array(960).map((_, i) => (i % 2 ? 200 : 56)), hum = new Uint8Array(960).fill(128);
+  const ear = enter(r, 'Ear', 60, 70), talk = [30, 25, 20, 4, 2].map((d, i) => { const p = enter(r, `Talk${i}`, 60 + d, 70); p.say({ t: 'mic', on: true }); return p; });
+  const round = (sounds: Uint8Array[]) => talk.forEach((p, i) => { clock += 12; r.sound(p.c, pack([ear.id], sounds[i])); });
+  const heard = () => talk.map((p) => ear.c.heard.filter((d) => new TextDecoder().decode(d.subarray(0, ID_LEN)) === p.id).length);
+  for (let i = 0; i < 5; i++) round(talk.map(() => loud));
+  ear.c.heard.length = 0;
+  for (let i = 0; i < 10; i++) round(talk.map(() => loud));
+  expect(heard()).toEqual([10, 0, 0, 10, 10]); // both nearby, and the first of the others
+  for (let i = 0; i < 20; i++) round([hum, loud, loud, loud, loud]);
+  ear.c.heard.length = 0;
+  for (let i = 0; i < 10; i++) round([hum, loud, loud, loud, loud]);
+  expect(heard()[1]).toBeGreaterThan(6);
+  expect(heard()[0]).toBeLessThan(4);
+});
+test('the town takes as many people as this server allows', () => {
+  const r = new Room('i', () => {}, () => [], () => clock, () => 0.5, () => {}, { players: 2 });
+  enter(r, 'A', 60, 70); enter(r, 'B', 60, 70);
+  const c = new Fake(); r.message(c, JSON.stringify({ t: 'hello', map: MAP, v: 2, key: 'third'.padEnd(20, 'x'), name: 'C', look: [], x: 60, y: 70 }));
+  expect(c.got).toEqual([{ t: 'full', what: 'town' }]);
+});

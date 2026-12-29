@@ -18,6 +18,15 @@ npm run snapshot   # draws the town to snapshots/*.png
 
 Every push to `main` goes live by itself: Vercel builds it and open pages reload when it suits the player.
 
+### Own server
+
+`deploy/` runs the same town on one Ubuntu server: Caddy in front, one Node process (`deploy/town.ts`), no database.
+Copy the folder there and run `setup.sh` as root; running it again is safe. After every push to `main` GitHub calls
+`/deploy`, and `update.sh` builds the commit, starts it once as a trial and only then puts it online. A commit that does not
+build leaves the old version running. Changes in `deploy/` itself, apart from `town.ts`, need `setup.sh` again.
+In a big crowd everyone hears the nearest voices only, and the 3D view draws the nearest people in full and the rest simply.
+`npx tsx scripts/crowd.ts` fills a town with walking people to measure it.
+
 3D view: walk with WASD, drag to look around, scroll to zoom; on a phone the left thumb walks and the right thumb looks.
 Things that move or can be used get a model in `src/three/` and a place in `View3D.draw()`. A new `PropKind` needs one in both views.
 The people come from `art/humans.py` (Blender with the MPFB add-on; set `BLENDER_USER_RESOURCES` if it lives elsewhere),

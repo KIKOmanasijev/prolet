@@ -1,0 +1,9 @@
+[Unit]
+Description=Start the update when GitHub called
+
+[Path]
+PathChanged=/run/prolet-hook/push
+Unit=prolet-update.service
+
+[Install]
+WantedBy=multi-user.target

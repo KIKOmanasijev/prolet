@@ -11,6 +11,7 @@ import type { Actor, Scene } from '../render.js';
 import { texture } from './assets.js';
 import { CEILING, makeBar } from './bar.js';
 import { Cars3D } from './cars.js';
+import { Crowd } from './crowd.js';
 import { Dog3D } from './dog.js';
 import { makeGround } from './ground.js';
 import { makeNature, wind } from './nature.js';
@@ -30,7 +31,7 @@ export class View3D {
   private lamps: THREE.PointLight[] = []; private outdoor: THREE.Vector3[] = []; private indoor: THREE.Vector3[] = [];
   private lit: Lit[] = []; private sky!: THREE.ShaderMaterial; private env: THREE.PMREMGenerator; private envNight = -1; private envScene = new THREE.Scene(); private envMap: THREE.WebGLRenderTarget | null = null;
   private people = new Map<string, Person>(); private dog!: Dog3D; private grow: (x: number, z: number) => void = () => {}; private flow: (t: number) => void = () => {};
-  private cars = new Cars3D(); private rope = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshStandardMaterial({ color: '#7a2a1c', roughness: 0.7 }));
+  private cars = new Cars3D(); private crowd = new Crowd(); private rope = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshStandardMaterial({ color: '#7a2a1c', roughness: 0.7 }));
   private onTables = new THREE.Group(); private placed = new Map<string, THREE.Object3D>();
   private near = 3.6; private eye = new THREE.Vector3(); private look = new THREE.Vector3(); private fresh = true; private last = 0; private inside = 0; private quality = 1; private slow = 0; private frames = 0;
   private smoke!: THREE.Points; private cable = new THREE.Vector3();
@@ -49,7 +50,7 @@ export class View3D {
     const floor = count(makeGround(quick));
     const [picture, ground, town, bar, street, nature] = await Promise.all([count(texture('sky.webp', { repeat: false })), floor, count(makeTown(v.lit)), count(makeBar(world, v.lit)), count(makeStreet(world, v.lit)), count(floor.then((f) => makeNature(world, quick, f.bed))), count(loadPeople())]);
     v.flow = ground.tick; v.grow = nature.grow; v.outdoor = street.lamps; v.indoor = bar.lamps;
-    s.add(ground.group, town, bar.group, street.group, nature.group, v.onTables, v.cars.root, v.rope); v.rope.frustumCulled = false; v.rope.castShadow = true;
+    s.add(ground.group, town, bar.group, street.group, nature.group, v.onTables, v.cars.root, v.crowd.root, v.rope); v.rope.frustumCulled = false; v.rope.castShadow = true;
     v.dog = new Dog3D(quick); s.add(v.dog.root);
     // Sky: the photo by day, stars by night
     picture.wrapS = THREE.RepeatWrapping;
@@ -168,15 +169,24 @@ export class View3D {
     const me = s.actors.find((a) => a.id === s.me), ride = s.me ? s.cars?.find((q) => q.mine) : undefined, x = ride?.x ?? me?.x ?? s.camX, z = ride?.y ?? me?.y ?? s.camY;
     this.place(s, me, ride, dt, time); this.cars.update(s.cars ?? [], dt, s.night); this.light(s, x, z); this.grow(x, z); this.flow(time); wind.value = time / 1000; drops.uniforms.time.value = time / 1000;
 
-    // Everybody: close by they move, far away they are left out
-    const seen = new Set<string>(), eye = this.camera.position;
+    // The nearest people are drawn in full; in a crowd the others are simple figures. Whoever is behind the camera costs nothing
+    const seen = new Set<string>(), eye = this.camera.position, ahead = this.camera.getWorldDirection(new THREE.Vector3()), near: { a: Actor; d: number }[] = [], back: Actor[] = [];
     for (const a of s.actors) {
-      const d = Math.hypot(a.x - eye.x, a.y - eye.z); if (d > 75) continue;
-      seen.add(a.id); let p = this.people.get(a.id);
-      if (!p || !p.same(a.outfit)) { if (p) this.scene.remove(p.root); p = new Person(a.outfit); this.people.set(a.id, p); this.scene.add(p.root); }
+      const dx = a.x - eye.x, dz = a.y - eye.z, d = Math.hypot(dx, dz); if (d > 75 || (a.id !== s.me && dx * ahead.x + dz * ahead.z < -2.5)) continue;
+      near.push({ a, d: a.id === s.me ? -1 : this.people.get(a.id)?.root.visible ? d * 0.85 : d }); // no changing back and forth at the edge
+    }
+    near.sort((a, b) => a.d - b.d);
+    const most = Math.round((this.quick ? 14 : 34) * Math.max(0.5, this.quality)); let made = 0;
+    near.forEach(({ a }, i) => {
+      let p = this.people.get(a.id);
+      const strange = !p || !p.same(a.outfit);
+      if (i >= most || (strange && a.id !== s.me && made >= 3)) { back.push(a); return; }
+      seen.add(a.id);
+      if (!p || strange) { made++; if (p) this.scene.remove(p.root); p = new Person(a.outfit); this.people.set(a.id, p); this.scene.add(p.root); }
       p.used = time; p.root.visible = !(a.id === s.me && this.near < 0.75);
       p.update(a, dt, time, this.lift(a));
-    }
+    });
+    this.crowd.draw(back, (a) => this.lift(a));
     for (const [id, p] of this.people) if (!seen.has(id)) { p.root.visible = false; if (time - p.used > 20_000) { this.scene.remove(p.root); this.people.delete(id); } }
     this.dog.root.visible = !!s.dog; if (s.dog) this.dog.update(s.dog, dt, time);
     this.tables(s); this.leash(s);

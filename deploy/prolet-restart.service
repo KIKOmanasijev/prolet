@@ -1,0 +1,6 @@
+[Unit]
+Description=Restart the town
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/systemctl restart prolet.service
