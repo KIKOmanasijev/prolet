@@ -43,6 +43,7 @@ class Rant {
  * You always come first in your own browser, so nobody else can keep him from you.
  */
 export class Waiter {
+  readonly name = 'Andrej';
   readonly body: Motion;
   readonly bartender = new Bartender();
   moving = false;
@@ -222,6 +223,7 @@ const REST = { x: LANE, y: OY + 6.4, heading: 0 }, HANDOVER = { x: OX + 5.6, y: 
 
 /** The bartender. Makes what the waiter asks for and puts it on the bar; polishes glasses in between. */
 export class Bartender {
+  readonly name = 'Jovana';
   x = REST.x; y = REST.y;
   private speech: string | undefined;
   private now = 0;

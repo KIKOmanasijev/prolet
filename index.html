@@ -64,9 +64,9 @@
       </form>
     </section>
     <section id="table-panel" class="panel" hidden><h2></h2><button type="button" class="btn small" id="t-close" aria-label="Close the table panel">X</button><ul></ul><div class="row"><button class="btn small" id="t-mic"></button><button class="btn small" id="t-leave">Leave table</button></div>
-      <div class="row"><button class="btn small" id="t-laptop"></button><button class="btn small" id="t-order">Call the waiter</button></div></section>
+      <div class="row"><button class="btn small" id="t-laptop"></button><button class="btn small" id="t-order">Call Andrej</button></div></section>
     <section id="menu" class="panel choices" aria-labelledby="menu-title" hidden>
-      <div class="menu-head"><span id="menu-face"></span><div><h2 id="menu-title">Waiter</h2><p></p></div></div>
+      <div class="menu-head"><span id="menu-face"></span><div><h2 id="menu-title">Andrej</h2><p></p></div></div>
       <div id="menu-list"></div>
     </section>
     <section id="stations" class="panel choices" aria-labelledby="stations-title" hidden>
@@ -80,6 +80,10 @@
       <div id="voice-list"><button type="button" class="btn" id="v-all"><kbd>1</kbd><span><b></b><small></small></span></button><button type="button" class="btn" id="v-near"><kbd>2</kbd><span><b></b><small></small></span></button><button type="button" class="btn" id="v-mic"><kbd>3</kbd><span><b></b><small></small></span></button></div>
       <label class="volume-row" for="around">Café and town sounds <input type="range" id="around" min="0" max="100" step="5" /><output id="around-val" for="around"></output></label>
       <button type="button" class="btn small" id="voice-close">Close</button>
+    </section>
+    <section id="atlas" aria-label="Map of the town" hidden>
+      <canvas id="atlas-map" width="900" height="700"></canvas>
+      <div id="atlas-bar"><button type="button" class="btn small" id="atlas-out" aria-label="Zoom out">−</button><button type="button" class="btn small" id="atlas-in" aria-label="Zoom in">+</button><button type="button" class="btn small" id="atlas-me">Find me</button><button type="button" class="btn small" id="atlas-people">People</button><button type="button" class="btn small" id="atlas-close">Close</button></div>
     </section>
     <button type="button" id="sit" class="btn" hidden>Sit down</button>
     <button id="talk" class="slot" aria-label="Microphone"><canvas width="16" height="16"></canvas></button>

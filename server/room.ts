@@ -3,6 +3,7 @@ import { atBar, atStation, blocked, buildWorld, H, SPAWN, standPoint, W, type Di
 import { door, parkedCars, REACH, SEATS, TOP, type Car, type CarStep } from '../shared/cars.js';
 import { unpack } from '../shared/audio.js';
 import { apart, loudness, mates, RANGE, townwide, WORTH } from '../shared/hearing.js';
+import { cleanHand, cleanWear, DEEDS, FLIGHT, GUITAR, handsFull, indoors, UMBRELLA, type Deed } from '../shared/bag.js';
 import { cleanDrink, TO_GO } from '../shared/drinks.js';
 import { inReach, isOwner, keepsBank } from '../shared/bank.js';
 import { cleanLook } from '../shared/look.js';
@@ -25,6 +26,7 @@ export type BusMsg = { from: string } & (
   | ({ k: 'radio'; by?: string; mad?: Mad | null } & Tuned)
   | { k: 'yell'; id: string; line: number }
   | { k: 'cars'; c: CarStep[] }
+  | { k: 'deed'; id: string; what: Deed; x: number; y: number; tx: number; ty: number }
   | { k: 'aud'; id: string; to: string[]; b: string }
 );
 type Unsent = BusMsg extends infer M ? (M extends unknown ? Omit<M, 'from'> : never) : never;
@@ -137,6 +139,7 @@ export class Room {
         if (p.table === null || on === !!p.laptop || l.chatTokens < 1) return;
         l.chatTokens--;
         p.laptop = on;
+        if (on && p.hand === GUITAR) p.hand = 0;
         if (!on && isOwner(p)) p.bank = false; // nothing left to charge
         return this.changed(l);
       }
@@ -179,6 +182,7 @@ export class Room {
         const on = m.on === true;
         if (on === !!p.leash || (on && (p.table !== null || p.car != null || this.players().some((q) => q.leash && q.id !== p.id)))) return;
         p.leash = on;
+        if (on) p.hand = 0;
         return this.changed(l);
       }
       case 'takeaway': {
@@ -187,6 +191,34 @@ export class Room {
         l.chatTokens--;
         p.drink = drink;
         return this.changed(l);
+      }
+      case 'wear': {
+        const wear = cleanWear(m.wear);
+        if (wear === (p.wear ?? 0) || l.chatTokens < 1) return;
+        l.chatTokens--;
+        p.wear = wear;
+        return this.changed(l);
+      }
+      case 'hand': {
+        const hand = cleanHand(m.hand);
+        if (hand === (p.hand ?? 0) || handsFull(p, hand) || l.chatTokens < 1) return;
+        l.chatTokens--;
+        p.hand = hand;
+        return this.changed(l);
+      }
+      case 'deed': {
+        const what = DEEDS.find((d) => d === m.what), price = what === 'firework' ? 2 : 1;
+        if (!what || p.car != null || l.chatTokens < price) return;
+        let tx = p.x, ty = p.y;
+        if (what === 'firework') {
+          if (p.table !== null || indoors(p.x, p.y) || !Number.isFinite(m.dx) || !Number.isFinite(m.dy)) return;
+          const far = Math.hypot(m.dx, m.dy), k = far > FLIGHT ? FLIGHT / far : 1;
+          tx = round(Math.max(0, Math.min(W, p.x + m.dx * k))); ty = round(Math.max(0, Math.min(H, p.y + m.dy * k)));
+        }
+        l.chatTokens -= price;
+        const did = { id, what, x: p.x, y: p.y, tx, ty };
+        this.toAll({ t: 'deed', ...did });
+        return this.emit({ k: 'deed', ...did });
       }
       case 'yell': {
         // Every browser plays the dog by itself, so only the browser knows whether he is close
@@ -291,6 +323,8 @@ export class Room {
       else if (cleanDrink(m.drink) !== null && m.table == null) p.drink = cleanDrink(m.drink); // still holding a coffee to go
     }
     p.near = m.near === true;
+    p.wear = cleanWear(m.wear);
+    p.hand = handsFull(p, cleanHand(m.hand)) ? 0 : cleanHand(m.hand);
     p.bank = m.bank === true && (!isOwner(p) || !!p.laptop) && !this.players().some((q) => q.id !== id && q.bank);
 
     const l: Local = { fresh: p.carSeat === 0, v: Number(m.v) || 1, p, conn, goneAt: 0, tokens: 120, chatTokens: 5, at: this.now(), soundTokens: 40, soundAt: this.now() };
@@ -384,6 +418,7 @@ export class Room {
         return;
       case 'radio': if (m.at > this.radio.at) this.tune({ s: m.s, at: m.at, by: m.by, mad: m.mad }); return;
       case 'yell': return this.yelled(m.id, m.line);
+      case 'deed': return this.toAll({ t: 'deed', id: m.id, what: m.what, x: m.x, y: m.y, tx: m.tx, ty: m.ty });
       case 'chat': return this.chat(m.id, m.name, m.table, m.text);
       case 'aud': {
         const data = Buffer.concat([Buffer.from(m.id), Buffer.from(m.b, 'base64')]), who = this.find(m.id);
@@ -435,7 +470,7 @@ export class Room {
     return -1;
   }
   private board(p: Player, c: Car, seat: number) {
-    Object.assign(p, { car: c.id, carSeat: seat, x: c.x, y: c.y, moving: false, table: null, seat: null, laptop: false, leash: false });
+    Object.assign(p, { car: c.id, carSeat: seat, x: c.x, y: c.y, moving: false, table: null, seat: null, laptop: false, leash: false, hand: 0 });
   }
   private alight(p: Player) {
     const c = p.car == null ? undefined : this.cars[p.car];
@@ -460,7 +495,7 @@ export class Room {
 
   private seat(p: Player, table: number, seat: number) {
     const s = world.tables[table].seats[seat];
-    Object.assign(p, { table, seat, x: s.x, y: s.y, dir: s.dir, moving: false, leash: false });
+    Object.assign(p, { table, seat, x: s.x, y: s.y, dir: s.dir, moving: false, leash: false, hand: p.hand === UMBRELLA ? 0 : p.hand });
   }
 
   private stand(p: Player) {

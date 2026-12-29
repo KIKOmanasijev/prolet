@@ -308,3 +308,4 @@ if not crop:
     for j in range(H * PPM // CH):
         for i in range(W * PPM // CW): subprocess.run(['cwebp', '-quiet', '-q', '84', '-m', '6', '-sharp_yuv', '-noalpha', '-crop', str(i * CW), str(j * CH), str(CW), str(CH), f'{TMP}/town.png', '-o', f'{ROOT}/src/art/ground-{i}-{j}.webp'], check=True)
     subprocess.run(['cwebp', '-quiet', '-q', '90', '-resize', str(W * 2), str(H * 2), '-noalpha', f'{TMP}/town.png', '-o', f'{ROOT}/src/art/mini.webp'], check=True)
+    subprocess.run(['cwebp', '-quiet', '-q', '80', '-m', '6', '-resize', str(W * 5), str(H * 5), '-noalpha', f'{TMP}/town.png', '-o', f'{ROOT}/src/art/atlas.webp'], check=True)   # the big map

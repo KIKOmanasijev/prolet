@@ -2,6 +2,7 @@ import '@fontsource/pixelify-sans/latin-600.css';
 import '@fontsource/pixelify-sans/latin-ext-600.css';
 import '@fontsource/pixelify-sans/cyrillic-600.css';
 import './style.css';
+import { Atlas, type Pin } from './atlas.js';
 import { Ambient, around } from './ambient.js';
 import { atBar, atStation, blocked, buildWorld, COUNTER, fromBar, H, OX, OY, ROOF, SPAWN, STATION, W, type Dir } from '../shared/world.js';
 import { assist, drive, inCar, parkedCars, REACH, roll, type Car, type CarStep } from '../shared/cars.js';
@@ -478,7 +479,7 @@ $('#menu-face').append(face(WAITER));
 let kiosk = false;
 function openKiosk() { stopWalking(); kiosk = true; }
 function drawMenu() {
-  $('#menu-title').textContent = kiosk ? 'Кафе станица' : 'Waiter';
+  $('#menu-title').textContent = kiosk ? 'Кафе станица' : waiter.name;
   menu.querySelector('p')!.textContent = kiosk ? `Hi ${me.name}! Something hot to go?` : `Hi ${me.name}! What will you drink?`;
   $('#menu-face').replaceChildren(face(kiosk ? STATION_MAN : WAITER));
   menu.querySelectorAll<HTMLElement>('#menu-list .btn').forEach((b, i) => { b.hidden = kiosk && i >= TO_GO && i < DRINKS.length; });
@@ -499,7 +500,7 @@ function order(i: number) {
   net.send({ t: 'order', drink: me.drink });
   menu.hidden = true;
 }
-$('#t-order').addEventListener('click', () => { $('#t-order').blur(); waiter.call(); toast('The waiter is on the way'); });
+$('#t-order').addEventListener('click', () => { $('#t-order').blur(); waiter.call(); toast(`${waiter.name} is on the way`); });
 
 /* ---------- laptop ---------- */
 
@@ -597,7 +598,28 @@ function showSheet(on: boolean) {
 }
 phone.addEventListener('change', () => drawTable());
 $('#t-close').addEventListener('click', () => showSheet(false));
-$('#mini').addEventListener('click', () => { if (!phone.matches) return; const open = $('#corner').classList.toggle('open'); if (open && sheet) showSheet(false); });
+/* The big map: a click on the small one, or as long as Tab is held */
+const atlasBox = $('#atlas'), atlas = new Atlas($<HTMLCanvasElement>('#atlas-map'), () => fromWeb('atlas.webp'));
+let atlasHeld = false;
+function openAtlas(byKey = false) {
+  if (!playing || !atlasBox.hidden) return;
+  if (!byKey) stopWalking();
+  $('#corner').classList.remove('open'); if (sheet) showSheet(false);
+  atlasHeld = byKey; atlasBox.classList.toggle('held', byKey); atlasBox.hidden = false; atlas.show(me.x, me.y);
+}
+function closeAtlas() { atlasBox.hidden = true; atlasHeld = false; }
+$('#mini').addEventListener('click', () => openAtlas());
+$('#atlas-close').addEventListener('click', closeAtlas);
+$('#atlas-me').addEventListener('click', () => atlas.show(me.x, me.y));
+$('#atlas-in').addEventListener('click', () => atlas.zoom(1.5)); $('#atlas-out').addEventListener('click', () => atlas.zoom(1 / 1.5));
+$('#atlas-people').addEventListener('click', () => { closeAtlas(); $('#corner').classList.add('open'); });
+function pins(): Pin[] {
+  const list: Pin[] = [{ name: waiter.name, x: waiter.x, y: waiter.y, kind: 'staff' }, { name: waiter.bartender.name, x: waiter.bartender.x, y: waiter.bartender.y, kind: 'staff' }, { name: 'Serdzho', x: dog.x, y: dog.y, kind: 'dog' }];
+  for (const r of regulars.list) list.push({ name: r.name, x: r.body.x, y: r.body.y, kind: 'regular' });
+  for (const p of others.values()) if (p.id !== myId) list.push({ name: p.name, x: p.body.x, y: p.body.y, kind: 'player', talking: p.talking });
+  // The first ones get the best places for their names
+  return [{ name: `${me.name} (you)`, x: me.x, y: me.y, kind: 'me' as const, talking: others.get(myId)?.talking }, ...list.reverse()];
+}
 // Whatever is open at the bottom pushes the microphone and the chat up
 const sheets = ['#table-panel', '#menu', '#stations', '#voice'].map((s) => $(s));
 const measure = new ResizeObserver(() => {
@@ -853,6 +875,8 @@ window.addEventListener('keydown', (e) => {
   if (!playing || e.ctrlKey || e.metaKey || e.altKey) return;
   if (typing()) { if (e.code === 'Escape') closeChat(); return; }
   if (!$('#blocker').hidden) return;
+  if (e.code === 'Tab') { e.preventDefault(); if (e.repeat) return; if (atlasBox.hidden) openAtlas(true); else closeAtlas(); return; }
+  if (!atlasBox.hidden) { if (e.code === 'Escape') return closeAtlas(); if (/^(Equal|NumpadAdd)$/.test(e.code)) return atlas.zoom(1.3); if (/^(Minus|NumpadSubtract)$/.test(e.code)) return atlas.zoom(1 / 1.3); }
   if (!menu.hidden && /^Digit[1-9]$/.test(e.code)) return order(Number(e.code.slice(5)) - 1);
   if (kiosk && e.code === 'Escape') { kiosk = false; return; }
   if (e.code === 'Space' && me.car !== null) { e.preventDefault(); held.add('Space'); return; }
@@ -880,8 +904,8 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'KeyV') toggleView();
   if (e.code === 'Enter' || e.code === 'KeyT') { e.preventDefault(); openChat(); }
 });
-window.addEventListener('keyup', (e) => { held.delete(e.code); if (e.code.startsWith('Shift')) held.delete('Shift'); });
-window.addEventListener('blur', () => { fingers.clear(); pinch = null; stopWalking(); });
+window.addEventListener('keyup', (e) => { if (e.code === 'Tab' && atlasHeld) closeAtlas(); held.delete(e.code); if (e.code.startsWith('Shift')) held.delete('Shift'); });
+window.addEventListener('blur', () => { if (atlasHeld) closeAtlas(); fingers.clear(); pinch = null; stopWalking(); });
 
 function zoomBy(step: number) {
   const v = deep(); if (v) { v.zoom(step > 0 ? 0.87 : 1.15); return save(); }
@@ -1123,8 +1147,8 @@ function frame(now: number) {
     if (close !== dogNear) { dogNear = close; $('#s-yell').hidden = !close; }
     waiter.update(dt, now, [...[...others.values()].filter((p) => p.table === null || p.body.down >= 1).map((p) => ({ id: p.id, name: p.name, table: p.table, x: p.x, y: p.y, drink: p.drink })), ...regulars.list.filter((r) => r.table === null || r.body.down >= 1).map((r) => ({ id: r.id, name: r.name, table: r.table, x: r.body.x, y: r.body.y, drink: r.table === null ? null : r.drink, regular: true }))], myId);
     const staff = { seat: null, atTable: false, mic: false, talking: false, npc: true }, j = waiter.bartender;
-    actors.push({ ...staff, id: 'waiter', name: 'Waiter', outfit: WAITER, x: waiter.x, y: waiter.y, ...waiter.pose(now), heading: waiter.body.heading, phase: waiter.body.phase, blink: blinking('waiter', clock), bubble: waiter.bubble, holds: waiter.carry === null ? null : { drink: waiter.carry, tray: true } });
-    actors.push({ ...staff, id: 'bartender', name: 'Bartender', outfit: BARTENDER, x: j.x, y: j.y, ...j.pose(now, now), heading: j.heading, blink: blinking('bartender', clock), bubble: j.bubble, holds: j.holding === null ? null : { drink: j.holding, tray: false } });
+    actors.push({ ...staff, id: 'waiter', name: waiter.name, outfit: WAITER, x: waiter.x, y: waiter.y, ...waiter.pose(now), heading: waiter.body.heading, phase: waiter.body.phase, blink: blinking('waiter', clock), bubble: waiter.bubble, holds: waiter.carry === null ? null : { drink: waiter.carry, tray: true } });
+    actors.push({ ...staff, id: 'bartender', name: j.name, outfit: BARTENDER, x: j.x, y: j.y, ...j.pose(now, now), heading: j.heading, blink: blinking('bartender', clock), bubble: j.bubble, holds: j.holding === null ? null : { drink: j.holding, tray: false } });
     if (kiosk && !atStation(me.x, me.y, 1)) kiosk = false;
     const wanted = kiosk || (me.table !== null && waiter.asking(myId));
     if (menu.hidden === wanted) {
@@ -1153,6 +1177,7 @@ function frame(now: number) {
       nap();
     }
   }
+  if (!atlasBox.hidden) atlas.draw(small, pics.roof, pins(), now);
   const w = canvas.width, h = canvas.height;
   const picture = deep() ?? renderer;
   if (picture === renderer) camY += (lift * h * 0.17) / renderer.scale / TILE;
