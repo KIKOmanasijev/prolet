@@ -1,21 +1,23 @@
 /** Lamps, benches, the Christmas market, the monument, the fountain and the playground. */
 import * as THREE from 'three';
 import { OX, OY, type Prop, type World } from '../../shared/world.js';
-import { drawn, model, surface } from './assets.js';
-import { many, Shape, type V3 } from './shape.js';
+import { breath, drawn, prepared, surface, whole } from './assets.js';
+import { Shape, type V3 } from './shape.js';
+import { partsOf, Scatter, spots } from './scatter.js';
 import { soften } from './cars.js';
 import type { Lit } from './town.js';
 
-export async function makeStreet(world: World, lit: Lit[]) {
+export async function makeStreet(world: World, lit: Lit[], quick: boolean) {
   const g = new THREE.Group(), of = (k: string) => world.props.filter((p) => p.kind === k), spot = (p: Prop, turn = 0) => ({ x: p.x, z: p.y - 0.45, turn });
-  const [lamp, bench, stone, concrete, planks] = await Promise.all([model('m/street_lamp_01.glb'), model('m/painted_wooden_bench.glb'), surface('concrete_wall_008'), surface('concrete_pavers_02'), surface('wood_planks')]);
+  const stone = surface('concrete_wall_008'), planks = surface('wood_planks');
+  const stands = (f: string, at: Parameters<typeof spots>[0], end: number) => void whole(f).then(async (m) => { const p = partsOf(m), show = new Scatter(p, [], spots(at), end, end).group; await prepared(show); g.add(show); }).catch(() => {});
   const bulbs = of('lamp');
-  g.add(many(lamp.scene, bulbs.map((p) => ({ ...spot(p, p.x * 1.3), size: 1.06 }))));
+  stands('m/street_lamp_01.glb', bulbs.map((p) => ({ ...spot(p, p.x * 1.3), size: 1.06 })), quick ? 110 : 220);
   // A bright glass at night
   const glow = new THREE.MeshStandardMaterial({ color: '#fff3dc', emissive: '#ffb45e', emissiveIntensity: 0 }); lit.push({ material: glow, day: 0, night: 5 });
-  const ball = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.09, 0.28, 10).translate(0, 3.52, 0), glow); g.add(many(ball, bulbs.map((p) => spot(p)), false));
+  const ball = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.09, 0.28, 10).translate(0, 3.52, 0), glow); g.add(new Scatter(partsOf(ball, false), [], spots(bulbs.map((p) => spot(p))), 400).group);
   // Benches look at the nearest path: towards the middle of the park is good enough
-  g.add(many(bench.scene, of('bench').map((p) => ({ ...spot(p, Math.round(Math.atan2(OX + 10 - p.x, OY - 42 - p.y) / (Math.PI / 2)) * (Math.PI / 2)), size: 1.05 }))));
+  stands('m/painted_wooden_bench.glb', of('bench').map((p) => ({ ...spot(p, Math.round(Math.atan2(OX + 10 - p.x, OY - 42 - p.y) / (Math.PI / 2)) * (Math.PI / 2)), size: 1.05 })), quick ? 60 : 110);
 
   const metal = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45, metalness: 0.7 }), matte = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75 }), wood = new THREE.MeshStandardMaterial({ ...planks, vertexColors: true, roughness: 0.8 }), block = new THREE.MeshStandardMaterial({ ...stone, vertexColors: true, roughness: 0.9 });
   const steel = new Shape(), plain = new Shape(), boards = new Shape(), blocks = new Shape();
@@ -55,6 +57,7 @@ export async function makeStreet(world: World, lit: Lit[]) {
   const nameBoard = new THREE.MeshStandardMaterial({ map: names, emissiveMap: names, emissive: '#fff', emissiveIntensity: 0, roughness: 0.7 }); lit.push({ material: nameBoard, day: 0, night: 0.55 });
   g.add(string.mesh(warm, false), goods.mesh(bulbsDay), cloth.mesh(new THREE.MeshStandardMaterial({ ...planks, vertexColors: true, roughness: 0.85, side: THREE.DoubleSide })), boardsOf.mesh(nameBoard), ...bright.filter((b) => !b.s.empty).map((b) => b.s.mesh(b.m)));
 
+  await breath();
   /* ---- a waste container by the bridge, bins and a post box ---- */
   for (const [x, z] of [[-9.6, 58], [44, 60], [-47.6, -6], [21, 101.6]]) {
     const X = OX + x, Z = OY + z; steel.tint('#a9adb0');
@@ -102,7 +105,7 @@ export async function makeStreet(world: World, lit: Lit[]) {
   }
   for (const p of of('swing')) { const x = p.x, z = p.y - 0.45; steel.tint(p.v ? '#b5402f' : '#2f6fa8'); for (const s of [-1.6, 1.6]) for (const d of [-0.7, 0.7]) steel.pipe([x + s, 0, z + d], [x + s, 2.2, z], 0.045, 0.045, 8); steel.pipe([x - 1.7, 2.2, z], [x + 1.7, 2.2, z], 0.05); steel.tint('#77797d'); for (const s of [-0.75, 0.75]) { for (const d of [-0.2, 0.2]) steel.pipe([x + s + d, 2.2, z], [x + s + d, 0.5, z], 0.01, 0.01, 4); boards.tint('#7a5230').box(x + s - 0.25, 0.46, z - 0.1, x + s + 0.25, 0.5, z + 0.1); } }
   for (const p of of('slide')) { const x = p.x, z = p.y - 0.6; steel.tint('#d0a32c'); for (const s of [-0.3, 0.3]) { steel.pipe([x + s, 0, z - 1.3], [x + s, 2.2, z - 0.9], 0.035); for (let k = 1; k < 6; k++) steel.pipe([x - 0.3, k * 0.27, z - 1.3 + k * 0.066], [x + 0.3, k * 0.27, z - 1.3 + k * 0.066], 0.02); } steel.tint('#c8ccd0'); steel.quad([x - 0.3, 0.22, z + 1.3], [x + 0.3, 0.22, z + 1.3], [x + 0.3, 1.6, z - 0.9], [x - 0.3, 1.6, z - 0.9]); steel.tint('#b5402f'); for (const s of [-0.32, 0.32]) steel.beam(x + s, z - 0.9, x + s, z - 0.88, 0.02, 1.6, 1.8); for (const s of [-0.32, 0.32]) steel.pipe([x + s, 1.72, z - 0.9], [x + s, 0.34, z + 1.3], 0.05); }
-  g.add(steel.mesh(metal), plain.mesh(matte), boards.mesh(wood), blocks.mesh(block)); void concrete;
+  g.add(steel.mesh(metal), plain.mesh(matte), boards.mesh(wood), blocks.mesh(block));
   return { group: g, lamps: [...bulbs.map((p) => new THREE.Vector3(p.x, 3.3, p.y - 0.45)), ...market] };
 }
 

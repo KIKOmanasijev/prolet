@@ -2,18 +2,19 @@
 import * as THREE from 'three';
 import { BUILDINGS, OX, OY, type Pt } from '../../shared/world.js';
 import { SIGNS } from '../../shared/town.js';
-import { drawn, surface } from './assets.js';
+import { breath, drawn, surface } from './assets.js';
 import { Shape, type V3 } from './shape.js';
 
 const N = 4, CELL = 512; // the facade atlas: 4 x 4 pieces of wall, one bay wide and one floor high
 type Piece = 'window' | 'double' | 'door' | 'plain' | 'glass' | 'shop' | 'shop2' | 'entry' | 'big' | 'blind' | 'small' | 'roofwin' | 'dark' | 'garage' | 'shutter' | 'ac';
 const PIECES: Piece[] = ['window', 'double', 'door', 'plain', 'glass', 'shop', 'shop2', 'entry', 'big', 'blind', 'small', 'roofwin', 'dark', 'garage', 'shutter', 'ac'];
 
-/** Draws the atlas three times: colours, how shiny, and what glows at night. */
-function facades() {
+/** Draws the atlas three times: colours; how shiny (green) and how high (red) in one; and what glows at night. */
+async function facades(quick: boolean) {
   const rand = (() => { let s = 7; return () => { s = (s * 16807) % 2147483647; return s / 2147483647; }; })();
-  const paint = (mode: 'color' | 'gloss' | 'glow' | 'bump') => (c: CanvasRenderingContext2D) => {
-    const z = CELL, pick = (color: string, gloss: string, glow = '#000', bump = '#808080') => ({ color, gloss, glow, bump })[mode];
+  const paint = (mode: 'color' | 'relief' | 'glow', scale: number) => (c: CanvasRenderingContext2D) => {
+    c.scale(scale, scale);
+    const z = CELL, pick = (color: string, gloss: string, glow = '#000', bump = '#808080') => (mode === 'relief' ? `#${bump.slice(1, 3)}${gloss.length < 7 ? '00' : gloss.slice(3, 5)}00` : mode === 'color' ? color : glow);
     PIECES.forEach((p, i) => {
       c.save(); c.translate((i % N) * z, Math.floor(i / N) * z); c.beginPath(); c.rect(0, 0, z, z); c.clip();
       const r = (x: number, y: number, w: number, h: number, f: string | CanvasGradient) => { c.fillStyle = f; c.fillRect(x, y, w, h); };
@@ -71,8 +72,9 @@ function facades() {
       c.restore();
     });
   };
-  const s = N * CELL;
-  return { map: drawn(s, s, paint('color')), roughnessMap: drawn(s, s, paint('gloss'), false), emissiveMap: drawn(s, s, paint('glow')), bumpMap: drawn(s, s, paint('bump'), false) };
+  const s = N * CELL, big = quick ? 0.5 : 1, half = quick ? 0.25 : 0.5;
+  const map = drawn(s * big, s * big, paint('color', big)); await breath(); const relief = drawn(s * half, s * half, paint('relief', half), false); await breath();
+  return { map, roughnessMap: relief, bumpMap: relief, emissiveMap: drawn(s * half, s * half, paint('glow', half)) };
 }
 const cell = (p: Piece): [number, number, number, number] => { const i = PIECES.indexOf(p), e = 0.004, x = (i % N) / N, y = 1 - (Math.floor(i / N) + 1) / N; return [x + e, y + e, x + 1 / N - e, y + 1 / N - e]; };
 
@@ -90,20 +92,24 @@ const PAINT = { house: ['#f1ede2', '#ecd9b0', '#dfe3e2', '#e9c9a4'], apartment: 
 
 export interface Lit { material: THREE.MeshStandardMaterial; day: number; night: number }
 
-export async function makeTown(lit: Lit[]) {
-  const group = new THREE.Group(), [tiles, slate, plaster] = await Promise.all([surface('clay_roof_tiles_02'), surface('grey_roof_01'), surface('painted_plaster_wall')]);
-  const face = new THREE.MeshStandardMaterial({ ...facades(), vertexColors: true, roughness: 1, metalness: 0, emissive: '#ffffff', emissiveIntensity: 0, bumpScale: 2.5 });
+export async function makeTown(lit: Lit[], quick: boolean) {
+  const group = new THREE.Group(), tiles = surface('clay_roof_tiles_02'), slate = surface('grey_roof_01'), plaster = surface('painted_plaster_wall');
+  const face = new THREE.MeshStandardMaterial({ ...await facades(quick), vertexColors: true, roughness: 1, metalness: 0, emissive: '#ffffff', emissiveIntensity: 0, bumpScale: 2.5 });
   lit.push({ material: face, day: 0, night: 0.55 });
   // Only some of the windows are lit: every bay gets its own number
   face.onBeforeCompile = (s) => {
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float on; varying float vOn;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvOn = on;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vOn;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance *= vOn;');
   };
-  const walls = new Shape(), on: number[] = [], roof = new Shape(), flat = new Shape(), trim = new Shape(), rails = new Shape(), names = new Shape();
+  const walls = new Shape(), on: number[] = [], roof = new Shape(), flat = new Shape(), trim = new Shape(), names = new Shape(), fences = new Map<string, Shape>();
   let seed = 11; const rand = () => { seed = (seed * 48271) % 2147483647; return seed / 2147483647; };
   const bay = (a: V3, b: V3, y0: number, y1: number, p: Piece, bright = rand() < 0.42 ? 0.5 + rand() * 0.6 : 0) => { walls.quad([a[0], y0, a[2]], [b[0], y0, b[2]], [b[0], y1, b[2]], [a[0], y1, a[2]], cell(p)); on.push(bright, bright, bright, bright); };
 
+  let k0 = 0;
   for (const [style, tone, outline] of BUILDINGS) {
+    if (++k0 % 40 === 0) await breath();
+    // Balcony rails are thin and many: kept by neighbourhood, so that far ones are left out
+    const key = `${Math.floor((outline[0][0] + OX) / 32)},${Math.floor((outline[0][1] + OY) / 32)}`, rails = fences.get(key) ?? fences.set(key, new Shape()).get(key)!;
     // Seen from above with y down, walls then have the house on their left when going round
     const p: Pt[] = (area(outline) > 0 ? outline : [...outline].reverse()).map(([x, y]) => [x + OX, y + OY]), colors = PAINT[style], paint = new THREE.Color(colors[tone % colors.length]);
     paint.offsetHSL((rand() - 0.5) * 0.02, 0, (rand() - 0.5) * 0.05);
@@ -170,7 +176,9 @@ export async function makeTown(lit: Lit[]) {
   const geo = walls.geometry(); geo.setAttribute('on', new THREE.Float32BufferAttribute(on, 1));
   const body = new THREE.Mesh(geo, face); body.castShadow = body.receiveShadow = true;
   const smooth = new THREE.MeshStandardMaterial({ ...plaster, vertexColors: true, roughness: 0.9 });
-  group.add(body, roof.mesh(new THREE.MeshStandardMaterial({ ...tiles, vertexColors: true, roughness: 0.85, side: THREE.DoubleSide })), flat.mesh(new THREE.MeshStandardMaterial({ ...slate, vertexColors: true, roughness: 1, side: THREE.DoubleSide })), trim.mesh(smooth), rails.mesh(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0.6 })));
+  group.add(body, roof.mesh(new THREE.MeshStandardMaterial({ ...tiles, vertexColors: true, roughness: 0.85, side: THREE.DoubleSide })), flat.mesh(new THREE.MeshStandardMaterial({ ...slate, vertexColors: true, roughness: 1, side: THREE.DoubleSide })), trim.mesh(smooth));
+  const iron = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0.6 });
+  for (const f of fences.values()) if (!f.empty) { const m = f.mesh(iron); m.userData.far = quick ? 45 : 80; group.add(m); }
 
   /* ---- names on the walls and boards on the pavement ---- */
   const extra = [{ text: 'АВТОШКОЛА СТАР', x: 17, y: 20.2, w: 3.4, z: 2.7, bg: '#1d1b1c', fg: '#e8402c' }, { text: 'АДВОКАТ', x: 31, y: 20.1, w: 2.6, z: 2.6, bg: '#20262c', fg: '#d9d4c6' }, { text: 'СЕТЕК', x: -50.9, y: 29, w: 0, z: 3, bg: '#1f4fa6', fg: '#ffffff' }].filter((s) => s.w);

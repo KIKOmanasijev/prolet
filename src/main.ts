@@ -60,33 +60,36 @@ const ctx = canvas.getContext('2d') as Ctx;
 
 /* ---------- the view from behind: loaded while the title screen shows, the map from above is there until then ---------- */
 let solid: View3D | null = null, wantSolid = true, loadingSolid = false;
-const deep = () => (wantSolid ? solid : null);
+const deep = () => (wantSolid && !solid?.lost ? solid : null);
 /** The map stands in with little until the 3D view is there; when that takes long, with everything. */
 let patience = 6000;
-async function loadSolid(tries = 0) {
+/** Not my choice but this device's: the map shows, and next time 3D is tried again. */
+let gaveUp = false, sorry = '';
+function flat(why: string) { wantSolid = false; gaveUp = true; $('#world').hidden = true; ctx.clearRect(0, 0, canvas.width, canvas.height); drawHotbar(); if (playing) toast(why); else sorry = why; }
+async function loadSolid(anyway = false, tries = 0) {
   if (solid || loadingSolid) return;
   loadingSolid = true;
   const note = $('#loading'), slow = setTimeout(() => { patience = 0; }, patience); note.hidden = false;
   try {
     const { View3D } = await import('./three/view.js');
     const gl = $<HTMLCanvasElement>('#world');
-    solid = await View3D.create(world, gl, touch || (navigator.hardwareConcurrency || 8) <= 4, (p) => { note.textContent = `Building Kočani… ${Math.round(p * 100)}%`; });
-    solid.dist = back;
+    solid = await View3D.create(world, gl, { touch, night, anyway: anyway || navigator.webdriver }, (p) => { note.textContent = `Building Kočani… ${Math.round(p * 100)}%`; });
+    solid.dist = back; if (!navigator.webdriver) solid.onStruggle = () => flat('The 3D view is too much for this device, so here is the map. V tries it again.');
     gl.hidden = !wantSolid;
     if (me.seat !== null) faceTable(); else if (playing && !navigator.webdriver) solid.behind([0, -Math.PI / 2, Math.PI / 2, Math.PI][me.dir]);
   } catch (e) {
     console.warn('3D', e);
-    if (tries < 1) { loadingSolid = false; await new Promise((ok) => setTimeout(ok, 1500)); return loadSolid(tries + 1); }
-    wantSolid = false;
-    if (playing) toast('This device cannot show the 3D view, so here is the map');
+    const soft = (e as Error).name === 'NoCard' || /WebGL/i.test(String((e as Error).message));
+    if (tries < 1 && !soft) { clearTimeout(slow); loadingSolid = false; await new Promise((ok) => setTimeout(ok, 1500)); return loadSolid(anyway, tries + 1); }
+    flat('This device cannot show the 3D view well, so here is the map');
   }
   clearTimeout(slow); loadingSolid = false; note.hidden = true;
 }
 function toggleView() {
-  wantSolid = !wantSolid; save(); stopWalking(); drawHotbar();
+  wantSolid = !wantSolid; gaveUp = false; save(); stopWalking(); drawHotbar();
   $('#world').hidden = !wantSolid || !solid;
   toast(wantSolid ? 'Behind your shoulder' : 'From above');
-  if (wantSolid) void loadSolid(); else ctx.clearRect(0, 0, canvas.width, canvas.height);
+  if (wantSolid) void loadSolid(true); else ctx.clearRect(0, 0, canvas.width, canvas.height);
 }
 /** Sitting down: look over your own shoulder at the table. */
 function faceTable() { if (solid && me.table !== null && !navigator.webdriver) solid.behind([0, -Math.PI / 2, Math.PI / 2, Math.PI][world.tables[me.table].seats[me.seat ?? 0].dir]); }
@@ -128,7 +131,7 @@ function saved() { try { return JSON.parse(localStorage.getItem('prolet') ?? '{}
   if (Number.isInteger(s.closer) && Math.abs(s.closer) < 10) renderer.zoom = s.closer;
 }
 function save() {
-  try { localStorage.setItem('prolet', JSON.stringify({ near: me.near, bag: bag.keep(), wear: me.wear, name: me.name, look: me.look, music, volume: radio.volume, around: ambient.volume, closer: renderer.zoom, view: wantSolid ? '3d' : 'map', back: solid?.dist ?? back })); } catch { /* storage blocked */ }
+  try { localStorage.setItem('prolet', JSON.stringify({ near: me.near, bag: bag.keep(), wear: me.wear, name: me.name, look: me.look, music, volume: radio.volume, around: ambient.volume, closer: renderer.zoom, view: wantSolid || gaveUp ? '3d' : 'map', back: solid?.dist ?? back })); } catch { /* storage blocked */ }
 }
 /** One secret per tab: it lets a reconnect continue as the same person. */
 const key = (() => {
@@ -1520,6 +1523,7 @@ function enter() {
   $('#hud').hidden = false;
   drawHotbar();
   info(touch ? 'Left thumb walks, right thumb looks around, two fingers zoom. Walk up to a table to sit down. The bag is at the top.' : 'Walk with WASD, drag the mouse to look around, hold Shift to run. E sits down, talks to the bartender and uses things, Q: your bag, H: high five, hold Tab: map. M: microphone on or off (its button chooses who hears you), Enter: chat, L: laptop, V: map view, scroll: zoom.');
+  if (sorry) toast(sorry);
   net.start();
   void defaultMic();
 }

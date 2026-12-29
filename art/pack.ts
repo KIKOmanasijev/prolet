@@ -2,7 +2,7 @@
  * Makes the small files the browser really fetches from the pictures in src/art and src/art3d: npm run pack
  * Run it after every change there (tests/pack.test.ts notices when somebody forgot). Needs cwebp, and npx for the models.
  */
-import { createCanvas, loadImage } from '@napi-rs/canvas';
+import { createCanvas, loadImage, type Canvas } from '@napi-rs/canvas';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -13,7 +13,7 @@ import { H, ROOF, W } from '../shared/world.js';
 const A = 'src/art', D = 'src/art3d', O = 'src/packed';
 /** Everything the files are made from, in one short number. Ground pieces, the big map and people are used as they are. */
 export function stamp() {
-  const h = createHash('sha1'), list = [...readdirSync(A).filter((f) => /\.(png|json)$|^(roof|mini)\.webp$/.test(f)).map((f) => `${A}/${f}`), ...['t', 'm'].flatMap((d) => readdirSync(`${D}/${d}`).map((f) => `${D}/${d}/${f}`)), 'art/pack.ts'].sort();
+  const h = createHash('sha1'), list = [...readdirSync(A).filter((f) => /\.(png|json)$|^(roof|mini)\.webp$/.test(f)).map((f) => `${A}/${f}`), ...readdirSync(D).filter((f) => f.endsWith('.glb')).map((f) => `${D}/${f}`), ...['t', 'm'].flatMap((d) => readdirSync(`${D}/${d}`).map((f) => `${D}/${d}/${f}`)), 'art/pack.ts'].sort();
   for (const f of list) h.update(f).update(readFileSync(f));
   return h.digest('hex').slice(0, 16);
 }
@@ -21,7 +21,7 @@ export function stamp() {
 const UI = /^(menu\d+|menutray|drink\d+|table3|laptop3|lapshut3)$/;
 
 async function run() {
-  const tmp = mkdtempSync(`${tmpdir()}/prolet-pack-`), webp = (name: string, cv: ReturnType<typeof createCanvas> | string, ...how: string[]) => {
+  const tmp = mkdtempSync(`${tmpdir()}/prolet-pack-`), webp = (name: string, cv: Canvas | string, ...how: string[]) => {
     const src = typeof cv === 'string' ? cv : `${tmp}/${name}.png`; if (typeof cv !== 'string') writeFileSync(src, cv.toBuffer('image/png'));
     execFileSync('cwebp', ['-quiet', '-metadata', 'none', ...how, src, '-o', `${O}/${name}.webp`]);
   };
@@ -51,13 +51,18 @@ async function run() {
   for (const [i, n] of names.entries()) f.drawImage(await loadImage(`${D}/t/${n}.webp`), (i % 4) * S, Math.floor(i / 4) * S, S, S);
   webp('first', first, '-q', '60', '-m', '6'); writeFileSync(`${O}/first.json`, JSON.stringify(names));
 
-  /* ---- furniture: bumps and shine in half the size, triangles nobody can see left out ---- */
+  /* ---- furniture: bumps and shine in half the size; and everywhere, triangles nobody can see left out ---- */
+  const gltf = (...a: string[]) => execFileSync('npx', ['-y', '@gltf-transform/cli@4', ...a], { stdio: 'ignore' }), step = (n: number, f: string) => `${tmp}/${n}-${f}`;
   for (const file of readdirSync(`${D}/m`)) {
-    const step = (n: number) => `${tmp}/${n}-${file}`, gltf = (...a: string[]) => execFileSync('npx', ['-y', '@gltf-transform/cli@4', ...a], { stdio: 'ignore' });
-    gltf('resize', `${D}/m/${file}`, step(1), '--pattern', '*{nor,rough,emissive}*', '--width', '256', '--height', '256');
-    gltf('simplify', step(1), step(2), '--ratio', '0', '--error', '0.003');
-    gltf('webp', step(2), step(3), '--quality', '78');
-    gltf('meshopt', step(3), `${O}/m/${file}`, '--level', 'high');
+    gltf('resize', `${D}/m/${file}`, step(1, file), '--pattern', '*{nor,rough,emissive}*', '--width', '256', '--height', '256');
+    gltf('simplify', step(1, file), step(2, file), '--ratio', '0', '--error', '0.003');
+    gltf('webp', step(2, file), step(3, file), '--quality', '78');
+    gltf('meshopt', step(3, file), `${O}/m/${file}`, '--level', 'high');
+  }
+  // People twice: as good as they were (2 mm), and light ones for phones and weak graphics (7 mm)
+  for (const file of readdirSync(D).filter((f) => f.endsWith('.glb'))) for (const [end, off] of [['', '0.001'], ['-light', '0.004']]) {
+    gltf('simplify', `${D}/${file}`, step(4, file), '--ratio', '0', '--error', off);
+    gltf('meshopt', step(4, file), `${O}/m/${file.replace('.glb', `${end}.glb`)}`, '--level', 'high');
   }
   rmSync(tmp, { recursive: true });
   writeFileSync(`${O}/stamp.json`, JSON.stringify({ from: stamp() }));

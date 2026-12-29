@@ -1,8 +1,9 @@
 /** The ground, the deep river channel with its walls, and the hills around the town. */
 import * as THREE from 'three';
-import { across, H, layGround, OX, OY, RIVER, ROADS, T, W } from '../../shared/world.js';
+import { across, H, OX, OY, RIVER, ROADS, T, W } from '../../shared/world.js';
 import { STREETS } from '../../shared/town.js';
-import { layers, surface, texture, drawn } from './assets.js';
+import { breath, layers, surface, texture } from './assets.js';
+import { lay, type Laid } from './lay.js';
 import { Shape, type V3 } from './shape.js';
 
 export const DEPTH = 3.6;
@@ -16,27 +17,6 @@ const LOOK: Record<number, [number, number, V3, number]> = {
 };
 const other = LOOK[T.Concrete];
 
-/** Never exactly a value of the field, or a line would break there. */
-const EDGE = 0.5037;
-function outline(field: Float32Array, w: number, h: number) {
-  // Marching squares, with the lines joined into long ones
-  const next = new Map<string, [number, number][]>(), key = (p: number[]) => `${Math.round(p[0] * 100)},${Math.round(p[1] * 100)}`;
-  const cut = (a: number, b: number) => (EDGE - a) / (b - a);
-  for (let y = 0; y < h - 1; y++) for (let x = 0; x < w - 1; x++) {
-    const a = field[y * w + x], b = field[y * w + x + 1], c = field[(y + 1) * w + x + 1], d = field[(y + 1) * w + x], m = (a > EDGE ? 1 : 0) | (b > EDGE ? 2 : 0) | (c > EDGE ? 4 : 0) | (d > EDGE ? 8 : 0);
-    if (!m || m === 15) continue;
-    const n: [number, number] = [x + cut(a, b), y], e: [number, number] = [x + 1, y + cut(b, c)], s: [number, number] = [x + cut(d, c), y + 1], q: [number, number] = [x, y + cut(a, d)];
-    // the river on the right hand side when walking along
-    const way: Record<number, [number, number][]> = { 1: [q, n], 2: [n, e], 3: [q, e], 4: [e, s], 5: [q, n, e, s], 6: [n, s], 7: [q, s], 8: [s, q], 9: [s, n], 10: [n, e, s, q], 11: [s, e], 12: [e, q], 13: [e, n], 14: [n, q] };
-    const l = way[m];
-    for (let i = 0; i < l.length; i += 2) { const k = key(l[i]); next.set(k, [l[i], l[i + 1]]); }
-  }
-  const lines: [number, number][][] = [], heads = new Set([...next.values()].map((v) => key(v[1])));
-  const follow = (k: string) => { const p: [number, number][] = []; let v = next.get(k); while (v) { if (!p.length) p.push(v[0]); p.push(v[1]); next.delete(k); k = key(v[1]); v = next.get(k); } return p; };
-  for (const k of [...next.keys()]) if (!heads.has(k) && next.has(k)) lines.push(follow(k));
-  while (next.size) lines.push(follow(next.keys().next().value!));
-  return lines;
-}
 /** Fewer points on a line, never more than `off` away from it. */
 function simple(p: [number, number][], off: number): [number, number][] {
   if (p.length < 3) return p;
@@ -50,21 +30,23 @@ export const NOISE = /* glsl */`
 float h21(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float vnoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h21(i), h21(i + vec2(1,0)), f.x), mix(h21(i + vec2(0,1)), h21(i + vec2(1,1)), f.x), f.y); }`;
 
-export async function makeGround(quick: boolean) {
-  const S = quick ? 4 : 8, F = S / 2, group = new THREE.Group(), { tiles } = layGround(S), w = W * S, h = H * S;
-  const [diff, nor, wall, grass, stone] = await Promise.all([layers(NAMES, true), layers(NAMES.map((n) => `${n}-n`), false), surface('concrete_wall_008'), surface('leafy_grass'), surface('stone_wall_04')]);
-  // Where the river is, slightly blurred so its edge is a smooth line
-  const fw = W * 2, fh = H * 2, raw = new Float32Array(fw * fh), field = new Float32Array(fw * fh);
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const t = tiles[y * w + x]; if (t === T.Bank || t === T.Water) raw[Math.floor(y / F) * fw + Math.floor(x / F)] += 1 / (F * F); }
-  for (let y = 0; y < fh; y++) for (let x = 0; x < fw; x++) {
-    let s = 0, n = 0;
-    for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) { const a = Math.max(0, Math.min(fw - 1, x + i)), b = Math.max(0, Math.min(fh - 1, y + j)); s += raw[b * fw + a]; n++; }
-    field[y * fw + x] = s / n;
-  }
-  const id = new Uint8Array(w * h);
-  for (let i = 0; i < id.length; i++) id[i] = tiles[i] === T.Bank || tiles[i] === T.Water ? T.Paver : tiles[i];
+const fine = (quick: boolean) => (quick ? 4 : 8);
+/** Beside the page, so nothing stops for it. Without workers, or when it does not answer, right here. */
+export const laying = (quick: boolean) => new Promise<Laid>((ok) => {
+  const S = fine(quick); let done = false; const self = () => { if (!done) { done = true; ok(lay(S)); } };
+  try {
+    const w = new Worker(new URL('./lay.worker.ts', import.meta.url), { type: 'module' });
+    w.onmessage = (e: MessageEvent<Laid>) => { if (!done) { done = true; ok(e.data); } w.terminate(); };
+    w.onerror = () => { w.terminate(); self(); }; setTimeout(self, 4000); w.postMessage(S);
+  } catch { self(); }
+});
+
+export async function makeGround(quick: boolean, laid: Promise<Laid>) {
+  const S = fine(quick), group = new THREE.Group(), w = W * S, h = H * S, fw = W * 2, fh = H * 2;
+  const diff = layers(NAMES, true), nor = layers(NAMES.map((n) => `${n}-n`), false), wall = surface('concrete_wall_008'), grass = surface('leafy_grass'), stone = surface('stone_wall_04');
+  const { id, hole: river, lines, waves: ripples } = await laid;
   const tileMap = new THREE.DataTexture(id, w, h, THREE.RedFormat); tileMap.needsUpdate = true;
-  const hole = new THREE.DataTexture(Uint8Array.from(field, (v) => Math.round(v * 255)), fw, fh, THREE.RedFormat); hole.minFilter = hole.magFilter = THREE.LinearFilter; hole.needsUpdate = true;
+  const hole = new THREE.DataTexture(river, fw, fh, THREE.RedFormat); hole.minFilter = hole.magFilter = THREE.LinearFilter; hole.needsUpdate = true;
   tileMap.unpackAlignment = hole.unpackAlignment = 1;
   const kinds = Array.from({ length: 17 }, (_, t) => LOOK[t] ?? other);
   const mat = new THREE.MeshStandardMaterial({ roughness: 1 });
@@ -106,7 +88,7 @@ export async function makeGround(quick: boolean) {
   };
   const steel = new THREE.MeshStandardMaterial({ color: '#8b9096', roughness: 0.42, metalness: 0.75 });
   const walls = new Shape(), rail = new Shape(); walls.color = [1.18, 1.22, 1.42];
-  for (const l of outline(field, fw, fh)) {
+  for (const l of lines) {
     if (l.length < 6) continue;
     const p = simple(l, 0.16).map(([x, y]) => [(x + 0.5) / 2, (y + 0.5) / 2]);
     let run = 0;
@@ -131,6 +113,7 @@ export async function makeGround(quick: boolean) {
   }
   group.add(walls.mesh(conc), rail.mesh(steel));
 
+  await breath();
   /* ---- the bottom: grass, with the stream winding through it ---- */
   const floor = new Shape(), water = new Shape(), grid: V3[][] = [], n = 16, mid = (y: number, a: number, b: number) => (a + b) / 2 + Math.sin(y / 13) * 2.4, half = (y: number) => 1.9 + 0.5 * Math.sin(y / 6);
   for (let y = -OY; y <= H - OY; y += 1) {
@@ -155,11 +138,7 @@ export async function makeGround(quick: boolean) {
   }
   /** How high the grass at the bottom is. */
   const bed_ = (x: number, z: number) => { const y = z - OY, [a, b] = across(RIVER, Math.min(129, y)), X = x - OX, d = Math.abs(X - mid(y, a, b)) - half(y); return X < a + 0.4 || X > b - 0.4 || d < 0.35 ? null : -DEPTH + 0.1 + Math.sin(X * 1.7 + y * 0.6) * 0.07 + Math.sin(X * 0.7 - y * 0.35) * 0.1 + Math.min(0.5, d * 0.35); };
-  const waves = drawn(256, 256, (c) => { // bumps that tile
-    const im = c.createImageData(256, 256), ripples = Array.from({ length: 26 }, (_, i) => { const n = 2 + i * 0.8, t = i * 2.399; return [Math.round(Math.cos(t) * n), Math.round(Math.sin(t) * n * 0.7), i * 1.9, 1.5 / n]; }), hgt = (x: number, y: number) => { let s = 0; for (const [a, b, p, k] of ripples) s += Math.sin(((x * a + y * b) / 256) * Math.PI * 2 + p) * k; return s; };
-    for (let y = 0; y < 256; y++) for (let x = 0; x < 256; x++) { const dx = hgt(x + 1, y) - hgt(x - 1, y), dy = hgt(x, y + 1) - hgt(x, y - 1); im.data.set([128 - dx * 170, 128 - dy * 170, 230, 255], (y * 256 + x) * 4); }
-    c.putImageData(im, 0, 0);
-  }, false);
+  const waves = new THREE.DataTexture(ripples, 256, 256); waves.minFilter = THREE.LinearMipmapLinearFilter; waves.magFilter = THREE.LinearFilter; waves.generateMipmaps = true; waves.anisotropy = 4; waves.needsUpdate = true; // bumps that tile
   waves.wrapS = waves.wrapT = THREE.RepeatWrapping;
   const wet = new THREE.MeshStandardMaterial({ color: '#4b5a48', roughness: 0.08, metalness: 0.1, normalMap: waves, normalScale: new THREE.Vector2(0.12, 0.12), transparent: true, opacity: 0.86 });
   const flow = { value: 0 };
@@ -170,6 +149,7 @@ export async function makeGround(quick: boolean) {
   for (let i = 0; i < stones.count; i++) { const f = (k: number) => { const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return v - Math.floor(v); }, y = -140 + f(1) * 205, [a, b] = across(RIVER, y), side = f(2) > 0.5 ? 1 : -1, r = 0.12 + f(3) * 0.28; stones.setMatrixAt(i, M.compose(new THREE.Vector3(OX + mid(y, a, b) + side * (half(y) + 0.2 + f(4) * 0.7), -DEPTH - 0.05, OY + y), Q.setFromEuler(E.set(f(5) * 6, f(6) * 6, 0)), new THREE.Vector3(r, r * 0.6, r * 0.85))); }
   stones.receiveShadow = true; stones.computeBoundingSphere(); group.add(stones);
 
+  await breath();
   /* ---- lines on the roads ---- */
   const paint = new Shape();
   for (const [width, p] of [...ROADS, ...STREETS]) if (width > 4) for (let i = 1, off = 0; i < p.length; i++) {
@@ -184,8 +164,9 @@ export async function makeGround(quick: boolean) {
   group.add(paint.mesh(new THREE.MeshStandardMaterial({ color: '#d8d6cc', roughness: 0.8, transparent: true, opacity: 0.75, side: THREE.DoubleSide, depthWrite: false }), false));
 
   /* ---- beyond the map: meadows, then the hills around Kočani ---- */
-  const far = new THREE.PlaneGeometry(2400, 2400, 1, 1).rotateX(-Math.PI / 2).translate(W / 2, -0.35, H / 2), meadow = new THREE.MeshStandardMaterial({ map: (await texture('t/leafy_grass.webp')).clone(), color: new THREE.Color(0.6, 0.85, 0.42), roughness: 1 });
-  meadow.map!.repeat.set(500, 500); meadow.onBeforeCompile = (s) => { // not under the map, where it would fill the river
+  const far = new THREE.PlaneGeometry(2400, 2400, 1, 1).rotateX(-Math.PI / 2).translate(W / 2, -0.35, H / 2), meadow = new THREE.MeshStandardMaterial({ map: texture('t/leafy_grass.webp'), color: new THREE.Color(0.6, 0.85, 0.42), roughness: 1 });
+  { const u = far.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i) * 500, u.getY(i) * 500); }
+  meadow.onBeforeCompile = (s) => { // not under the map, where it would fill the river
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vAt;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvAt = position.xz;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vAt;').replace('#include <map_fragment>', `if (vAt.x > 0. && vAt.y > 0. && vAt.x < ${W}. && vAt.y < ${H}.) discard;\n#include <map_fragment>`);
   };

@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import stamps from '../packed/first.json' with { type: 'json' };
 
-const urls = { ...import.meta.glob<string>(['../art3d/*.{webp,glb}', '../art3d/t/*.webp'], { query: '?url', import: 'default', eager: true }), ...import.meta.glob<string>(['../packed/m/*.glb', '../packed/first.webp'], { query: '?url', import: 'default', eager: true }) };
+const urls = { ...import.meta.glob<string>(['../art3d/*.webp', '../art3d/t/*.webp'], { query: '?url', import: 'default', eager: true }), ...import.meta.glob<string>(['../packed/m/*.glb', '../packed/first.webp'], { query: '?url', import: 'default', eager: true }) };
 const url = (f: string) => { const u = urls[`../packed/${f}`] ?? urls[`../art3d/${f}`]; if (!u) throw new Error(`no ${f}`); return u; };
 const wait = (ms: number) => new Promise<void>((ok) => setTimeout(ok, ms));
 /** Lets the browser draw and listen between two pieces of work. */
