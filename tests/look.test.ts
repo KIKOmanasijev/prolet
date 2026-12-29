@@ -1,10 +1,18 @@
 import { expect, test } from 'vitest';
-import { cleanLook, isGirl, LOOK_SIZES, randomLook } from '../shared/look.js';
-import { girlName } from '../shared/names.js';
+import { cleanLook, isGirl, isPig, LOOK_SIZES, PIG, randomLook } from '../shared/look.js';
+import { girlName, pigName } from '../shared/names.js';
 
 test('names of girls are recognised, in both alphabets', () => {
   for (const n of ['Bojana', 'bojana', 'Бојана', 'Ана', 'Ana Marija', 'Билјана', 'Весна', 'Ќерка', 'Živka', 'Meri', 'Ines', 'BOJANA_99']) expect(girlName(n), n).toBe(true);
   for (const n of ['Emil', 'Bojan', 'Бојан', 'Никола', 'Nikola', 'Luka', 'Илија', 'Tomica', 'Goce', 'Kiko', 'Saša', 'Саша', 'Ѓорѓи', '', 'a', '123', '☕']) expect(girlName(n), n).toBe(false);
+});
+
+test('one name is a pig', () => {
+  for (const n of ['Martin Dimitrov', ' martin  dimitrov ', 'Мартин Димитров']) expect(pigName(n), n).toBe(true);
+  for (const n of ['Martin', 'Dimitrov', 'Martina Dimitrova', 'Martin Dimitrovski', '']) expect(pigName(n), n).toBe(false);
+  const pig = cleanLook([0, 1, 2, 3, 4, 1, 1, PIG]);
+  expect(isPig(pig)).toBe(true); expect(isGirl(pig)).toBe(false); expect(pig[5]).toBe(0);
+  expect(Array.from({ length: 300 }, randomLook).some(isPig)).toBe(false);
 });
 
 test('looks: old ones keep the body they had, girls have no beard, nonsense becomes a valid look', () => {

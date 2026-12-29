@@ -1,12 +1,12 @@
 /** Everybody in town: real bodies with clothes, hair and a face, dressed from eight numbers. */
 import * as THREE from 'three';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
-import { DRESS, HAIR_COLOR, isGirl, PANTS, SHIRT, SKIN, SKIRT, TIGHTS } from '../../shared/look.js';
+import { DRESS, HAIR_COLOR, isGirl, isPig, PANTS, PIG_SKIN, SHIRT, SKIN, SKIRT, TIGHTS } from '../../shared/look.js';
 import type { Actor } from '../render.js';
 import type { Outfit } from '../sprites.js';
 import { model, texture } from './assets.js';
 import * as P from './pose.js';
-import { borrowed, prepare, skirt } from './wear.js';
+import { borrowed, pigParts, prepare, skirt } from './wear.js';
 
 type Body = 'man' | 'tee' | 'woman';
 const bodies = {} as Record<Body, THREE.Object3D>, tex: Record<string, THREE.Texture> = {};
@@ -32,8 +32,8 @@ const grey = (m: THREE.MeshStandardMaterial, gain: number, flat = 0) => { m.onBe
 
 function material(name: string, body: Body, o: Outfit): THREE.Material | null {
   const [s, , hc, sh, pa, beard] = o.look, hair = HAIR_COLOR[hc], sex = body === 'woman' ? 'woman' : 'man';
-  if (name === 'skin') return memo(`skin${sex}${s}${beard}${hc}`, () => {
-    const c = new THREE.Color(SKIN[s]), base = new THREE.Color(SKIN[0]), m = new THREE.MeshStandardMaterial({ map: tex[`skin-${sex}`], roughness: 0.52, color: new THREE.Color(c.r / base.r, c.g / base.g, c.b / base.b), vertexColors: true });
+  if (name === 'skin') return memo(`skin${sex}${isPig(o.look) ? 'pig' : s}${beard}${hc}`, () => {
+    const c = new THREE.Color(isPig(o.look) ? PIG_SKIN : SKIN[s]), base = new THREE.Color(SKIN[0]), m = new THREE.MeshStandardMaterial({ map: tex[`skin-${sex}`], roughness: 0.52, color: new THREE.Color(c.r / base.r, c.g / base.g, c.b / base.b), vertexColors: true });
     const dark = new THREE.Color(hair).multiplyScalar(0.55), grows = beard && sex === 'man' ? 0.92 : 0;
     m.onBeforeCompile = (q) => { q.uniforms.beard = { value: dark }; q.fragmentShader = q.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 beard; float hsh(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }').replace('#include <color_fragment>', `{ vec2 u = vMapUv * vec2(900., 260.); float n = mix(hsh(floor(u)), hsh(floor(u * 1.7)), .5); float b = smoothstep(.12, .5, vColor.r) * ${grows.toFixed(2)}; diffuseColor.rgb = mix(diffuseColor.rgb, beard * (.55 + n * .9), b * (.72 + .28 * n)); }`); };
     m.customProgramCacheKey = () => `skin${grows}`;
@@ -41,7 +41,7 @@ function material(name: string, body: Body, o: Outfit): THREE.Material | null {
   });
   const suit = { normalMap: tex[`suit-${body}-normal`], roughness: 0.88 };
   if (name === 'shirt') return memo(`shirt${body}${o.apron ? 'staff' : sh}`, () => grey(new THREE.MeshStandardMaterial({ ...suit, map: tex[`suit-${body}-ao`], color: o.apron ? '#1b1c20' : worn(SHIRT[sh]), side: THREE.DoubleSide }), 1));
-  const legs = !o.apron && o.look[7] >= SKIRT ? TIGHTS : PANTS[pa];
+  const legs = !o.apron && skirted(o) ? TIGHTS : PANTS[pa];
   if (name === 'skirt') { const c = o.look[7] === DRESS ? SHIRT[sh] : PANTS[pa]; return memo(`skirt${c}`, () => new THREE.MeshStandardMaterial({ color: worn(c), roughness: 0.9, side: THREE.DoubleSide })); }
   if (name === 'pants') return memo(`pants${body}${legs}`, () => grey(new THREE.MeshStandardMaterial({ ...suit, map: tex[`suit-${body}-diffuse`], color: worn(legs), side: THREE.DoubleSide }), body === 'man' ? 7 : 6, legs === TIGHTS ? 1 : 0.12));
   if (name === 'shoes') return memo(`shoes${body}`, () => new THREE.MeshStandardMaterial({ map: tex[body === 'man' ? 'shoes04' : 'shoes02'], roughness: 0.6, color: body === 'man' ? '#d8c4b4' : '#ffffff' }));
@@ -53,6 +53,7 @@ function material(name: string, body: Body, o: Outfit): THREE.Material | null {
   if (name === 'apron') return memo(`apron${o.apron}`, () => new THREE.MeshStandardMaterial({ color: o.apron ?? '#333', roughness: 0.9, side: THREE.DoubleSide }));
   return null;
 }
+const skirted = (o: Outfit) => isGirl(o.look) && o.look[7] >= SKIRT;
 /** Which parts of the model this person wears. */
 const PARTS = [['hair0'], ['hair1'], ['hair2'], [], ['hair4', 'cap'], ['hair5'], ['hair4', 'beanie'], ['hair7']];
 const GIRL_PARTS = PARTS.map((p) => (p[1] === 'cap' ? ['hair5', 'cap'] : p[1] === 'beanie' ? ['hair1', 'beanie'] : p));
@@ -64,14 +65,14 @@ export class Person {
   private key = ''; private angle = 0; private fresh = true; private now: P.Pose | null = null; private lids: THREE.Mesh[] = []; private mouth = 0;
   used = 0;
   constructor(public outfit: Outfit) {
-    const body = bodyOf(outfit), model = clone(bodies[body]), wear = new Set([...((isGirl(outfit.look) ? GIRL_PARTS : PARTS)[outfit.look[1]] ?? []), ...(outfit.look[6] ? ['glasses'] : []), ...(outfit.apron ? ['apron'] : [])]);
+    const body = bodyOf(outfit), model = clone(bodies[body]), pig = isPig(outfit.look), wear = new Set(pig ? (outfit.apron ? ['apron'] : []) : [...((isGirl(outfit.look) ? GIRL_PARTS : PARTS)[outfit.look[1]] ?? []), ...(outfit.look[6] ? ['glasses'] : []), ...(outfit.apron ? ['apron'] : [])]);
     this.rig = new P.Rig(model); this.key = JSON.stringify(outfit);
     const drop: THREE.Object3D[] = [];
     model.traverse((o) => {
       const m = o as THREE.SkinnedMesh; if (!m.isMesh) return;
       // The clothes are one thing with two parts: the shirt, then the trousers
       const suit = m.parent?.name === 'suit', name = suit ? (m.parent!.children.indexOf(m) ? 'pants' : 'shirt') : m.name, optional = /^(hair|cap|beanie|glasses|apron)/.test(name);
-      if (optional && !wear.has(name)) { drop.push(m); return; }
+      if ((optional && !wear.has(name)) || (pig && /^(eyes|brows|lashes)/.test(name))) { drop.push(m); return; }
       const mat = material(name === 'body' ? 'skin' : name === 'cap' || name === 'beanie' ? 'hat' : name, body, outfit); if (mat) m.material = mat;
       m.castShadow = !/^(eyes|brows|lashes)/.test(name); m.receiveShadow = true; m.frustumCulled = false;
       if (/^eyes/.test(name)) this.lids.push(m);
@@ -80,7 +81,8 @@ export class Person {
     const add = (m: THREE.Mesh, name: string) => { m.name = name; m.material = material(name, body, outfit)!; m.castShadow = m.receiveShadow = true; m.frustumCulled = false; };
     // Hair that this body does not have by itself comes from another one
     for (const n of wear) if (n.startsWith('hair') && !model.getObjectByName(n)) { const m = borrowed(n, body, model); if (m) add(m, n); }
-    if (!outfit.apron && outfit.look[7] >= SKIRT) add(skirt(model, outfit.look[7] === DRESS), 'skirt');
+    if (pig) pigParts(body, model);
+    if (!outfit.apron && skirted(outfit)) add(skirt(model, outfit.look[7] === DRESS), 'skirt');
     this.root.add(model);
   }
   same(o: Outfit) { return JSON.stringify(o) === this.key; }

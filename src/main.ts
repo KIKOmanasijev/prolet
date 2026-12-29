@@ -4,8 +4,8 @@ import '@fontsource/pixelify-sans/cyrillic-600.css';
 import './style.css';
 import { atBar, atStation, blocked, buildWorld, COUNTER, fromBar, H, OX, OY, ROOF, SPAWN, STATION, W, type Dir } from '../shared/world.js';
 import { crashes, drive, inCar, parkedCars, REACH, type Car, type CarStep } from '../shared/cars.js';
-import { BODIES, cleanLook, HAIR_STYLES, isGirl, LOOK_SIZES, randomLook, type Look } from '../shared/look.js';
-import { girlName } from '../shared/names.js';
+import { BODIES, cleanLook, HAIR_STYLES, isGirl, isPig, LOOK_SIZES, PIG, randomGirl, randomLook, type Look } from '../shared/look.js';
+import { girlName, pigName } from '../shared/names.js';
 import { ID_LEN, MAX_TARGETS, pack, packAll } from '../shared/audio.js';
 import { resume, Updater, VERSION } from './update.js';
 import { apart, loudness, mates as together, RANGE, townwide, WORTH } from '../shared/hearing.js';
@@ -1282,7 +1282,7 @@ const rows = [7, 0, 1, 2, 3, 4, 5, 6].map((i) => {
   };
   row.append(button('<', -1, 'Previous'), text, button('>', 1, 'Next'));
   $('#looks').append(row);
-  return () => { row.hidden = i === 5 && isGirl(me.look); text.textContent = i === 7 ? BODIES[me.look[7]] : i === 1 ? HAIR_STYLES[me.look[1]] : i > 4 ? `${label}: ${me.look[i] ? 'yes' : 'no'}` : label; };
+  return () => { row.hidden = isPig(me.look) ? [0, 1, 2, 5, 6].includes(i) : i === 5 && isGirl(me.look); text.textContent = i === 7 ? BODIES[me.look[7]] : i === 1 ? HAIR_STYLES[me.look[1]] : i > 4 ? `${label}: ${me.look[i] ? 'yes' : 'no'}` : label; };
 });
 let turn = 0;
 function drawPreview() {
@@ -1296,20 +1296,17 @@ drawPreview();
 setInterval(() => { if (!playing) { turn++; drawPreview(); } }, 95);
 $('#random').addEventListener('click', () => { me.look = randomLook(); byName = null; bodyFromName(); drawPreview(); });
 
-/** The look from before the name made it a girl, to go back to when it is typed on (Bojana, then Bojanko). */
+/** The look from before the name changed the body, to go back to when it is typed on (Bojana, then Bojanko). */
 let byName: Look | null = null;
 function bodyFromName(typed = false) {
   if (bodyPicked) return;
-  const girl = girlName(nameInput.value);
-  if (girl && !isGirl(me.look)) {
-    byName = [...me.look];
-    me.look[7] = 1 + Math.floor(Math.random() * (BODIES.length - 1));
-    if ([0, 2, 3].includes(me.look[1])) me.look[1] = Math.random() < 0.6 ? 1 : 5; // short, spiky, bald
-    me.look = cleanLook(me.look);
-  } else if (typed && !girl && isGirl(me.look)) {
-    if (byName) { me.look[1] = byName[1]; me.look[5] = byName[5]; }
-    me.look[7] = 0; byName = null;
-  }
+  const want = pigName(nameInput.value) ? PIG : girlName(nameInput.value) ? 1 : 0, now = isGirl(me.look) ? 1 : me.look[7];
+  if (want === now || (!want && !typed)) return;
+  const [, hair, , , , beard] = (byName ??= [...me.look]);
+  me.look[1] = hair; me.look[5] = beard; me.look[7] = want;
+  if (want === 1) { me.look[7] = randomGirl(); if ([0, 2, 3].includes(hair)) me.look[1] = Math.random() < 0.6 ? 1 : 5; } // short, spiky, bald
+  if (!want) byName = null;
+  me.look = cleanLook(me.look);
   drawPreview();
 }
 nameInput.addEventListener('input', () => bodyFromName(true));

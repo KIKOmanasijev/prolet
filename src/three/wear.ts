@@ -1,5 +1,7 @@
-/** Things the models from Blender do not have: hair borrowed from another body, skirts and dresses. */
+/** Things the models from Blender do not have: hair borrowed from another body, skirts and dresses, and a pig. */
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { PIG_SKIN } from '../../shared/look.js';
 
 type V3 = THREE.Vector3;
 const hairs = new Map<string, THREE.BufferGeometry>(); // `${body}/${hair}`, in the space of that body's head bone
@@ -46,6 +48,7 @@ export function prepare(bodies: Record<string, THREE.Object3D>) {
     for (let k = 0; k < i.count; k += 3) { const t = [i.getX(k), i.getX(k + 1), i.getX(k + 2)]; if (Math.max(...t.map((v) => y.getY(v))) < 0.115) keep.push(...t); }
     m.geometry.setIndex(keep);
   }
+  for (const [n, root] of Object.entries(bodies)) pigs.set(n, sculpt(root));
   skirts.push(sew(bodies.woman, 0.3, 0.05), sew(bodies.woman, 0.38, 0.07));
 }
 
@@ -54,6 +57,33 @@ export function borrowed(name: string, body: string, model: THREE.Object3D) {
   if (!g) return null;
   const m = new THREE.Mesh(g); bone(model, 'head').add(m);
   return m;
+}
+
+interface Part { at: string; g: THREE.BufferGeometry; m: THREE.Material }
+const pigs = new Map<string, Part[]>();
+const matt = (color: string, roughness = 0.6) => new THREE.MeshStandardMaterial({ color, roughness });
+const PINK = matt(PIG_SKIN), ROSE = matt('#d97f8c'), BLACK = matt('#1d1418', 0.2), WHITE = matt('#f5f0ea', 0.3);
+/** The head of a pig over the head of this body, and a tail; in the space of the bones that carry them. */
+function sculpt(root: THREE.Object3D): Part[] {
+  const inv = root.matrixWorld.clone().invert(), at = (n: string) => new THREE.Vector3().setFromMatrixPosition(bone(root, n).matrixWorld).applyMatrix4(inv), into = (n: string) => inv.clone().multiply(bone(root, n).matrixWorld).invert();
+  const chin = at('head').y - 0.075, box = new THREE.Box3(), v = new THREE.Vector3();
+  for (const m of meshes(root)) if (m.name === 'body') { const p = still(root, m).attributes.position; for (let i = 0; i < p.count; i++) if (v.fromBufferAttribute(p, i).y > chin && Math.abs(v.x) < 0.11) box.expandByPoint(v); }
+  const c = box.getCenter(new THREE.Vector3()), r = box.getSize(new THREE.Vector3()).multiplyScalar(0.5); r.set(r.x * 1.25, r.y * 1.12, r.z * 1.1);
+  // Everything in sizes of the head: x to its left, y up, z forward
+  const put = (g: THREE.BufferGeometry, x: number, y: number, z: number, sx = 1, sy = 1, sz = 1, rx = 0, rz = 0) => g.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(c.x + x * r.x, c.y + y * r.y, c.z + z * r.z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, 0, rz)), new THREE.Vector3(sx, sy, sz)));
+  const ball = (q = 1) => new THREE.SphereGeometry(q, 28, 20), both = (f: (s: number) => THREE.BufferGeometry) => [f(-1), f(1)], k = r.x, turn = Math.PI / 2;
+  const pink = [put(ball(), 0, 0, 0, r.x, r.y, r.z), put(ball(), 0, -0.3, 0.35, r.x * 0.88, r.y * 0.55, r.z * 0.72), put(new THREE.CylinderGeometry(k * 0.42, k * 0.52, k * 0.55, 28), 0, -0.2, 1.1, 1, 1, 0.8, turn), ...both((s) => put(new THREE.ConeGeometry(k * 0.36, k * 0.85, 20), s * 0.62, 0.98, 0.1, 1, 1, 0.35, 0.35, -s * 0.5))];
+  const rose = [put(new THREE.CylinderGeometry(k * 0.42, k * 0.42, k * 0.05, 28), 0, -0.2, 1.1 + (k * 0.29) / r.z, 1, 1, 0.8, turn), ...both((s) => put(new THREE.ConeGeometry(k * 0.24, k * 0.6, 20), s * 0.62, 0.95, 0.19, 1, 1, 0.3, 0.35, -s * 0.5))];
+  const black = [...both((s) => put(ball(), s * 0.15, -0.2, 1.1 + (k * 0.31) / r.z, k * 0.06, k * 0.1, k * 0.03)), ...both((s) => put(ball(), s * 0.41, 0.24, 0.93, k * 0.09, k * 0.11, k * 0.06)), put(new THREE.TorusGeometry(k * 0.34, k * 0.025, 8, 24, Math.PI * 0.8), 0, -0.42, 1, 1, 0.7, 1, 0, Math.PI * 1.1)];
+  const white = both((s) => put(ball(), s * 0.4, 0.24, 0.84, k * 0.17, k * 0.19, k * 0.1));
+  // The tail sits where the trousers are furthest back
+  const hip = at('thigh_l').y + 0.06; let back = 0; for (const m of meshes(root.getObjectByName('suit')!)) { const p = still(root, m).attributes.position; for (let i = 0; i < p.count; i++) if (Math.abs(p.getY(i) - hip) < 0.03 && Math.abs(p.getX(i)) < 0.05) back = Math.min(back, p.getZ(i)); }
+  const curl = new THREE.CatmullRomCurve3(Array.from({ length: 26 }, (_, i) => { const t = i / 25, a = t * Math.PI * 3.6; return new THREE.Vector3(Math.sin(a) * 0.028 * Math.min(1, t * 4), hip + 0.028 * (1 - Math.cos(a)) * Math.min(1, t * 4), back + 0.01 - t * 0.1); }));
+  const join = (at: string, l: THREE.BufferGeometry[], m: THREE.Material): Part => ({ at, g: mergeGeometries(l).applyMatrix4(into(at)), m });
+  return [join('head', pink, PINK), join('head', rose, ROSE), join('head', black, BLACK), join('head', white, WHITE), join('pelvis', [new THREE.TubeGeometry(curl, 50, 0.009, 8)], PINK)];
+}
+export function pigParts(body: string, model: THREE.Object3D) {
+  for (const p of pigs.get(body)!) { const m = new THREE.Mesh(p.g, p.m); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; bone(model, p.at).add(m); }
 }
 
 /** Measures the clothes around the hips and lays cloth over them: `long` metres below the hips, `flare` wider at the hem. */

@@ -5,7 +5,12 @@ const MEN = new Set('nikola luka ilija sava kosta toma andrija matija aleksa sas
 /** Women whose names do not. */
 const WOMEN = new Set('ines karmen carmen elizabet elizabeth beti betty meri mery mary suzi susi keti kety kate katie emily emili amy lucy lily lili zoe zoi chloe nicole nikol michelle miseli rachel sarah hannah leah noemi naomi grace alice charlotte claire sophie natalie stephanie jennifer megan lauren ingrid astrid iris doris beatris ruth judith margaret helen ellen karen kristin kirsten nives merjem fatime ajse dzejn jane anne marie julie valerie melani melanie stefani dolores mercedes nur ajnur'.split(' '));
 
+/** The words of a name in plain Latin letters. */
+const words = (name: string) => name.normalize('NFC').toLowerCase().split(/[^\p{L}\p{M}]+/u).filter(Boolean).map((w) => [...w].map((c) => LATIN[c] ?? c).join('').normalize('NFD').replace(/\p{M}/gu, ''));
+
+export const pigName = (name: string) => words(name).join(' ') === 'martin dimitrov';
+
 export function girlName(name: string) {
-  const first = [...(name.normalize('NFC').toLowerCase().split(/[^\p{L}\p{M}]+/u).find(Boolean) ?? '')].map((c) => LATIN[c] ?? c).join('').normalize('NFD').replace(/\p{M}/gu, '');
+  const first = words(name)[0] ?? '';
   return WOMEN.has(first) || (first.length > 2 && first.endsWith('a') && !MEN.has(first));
 }
