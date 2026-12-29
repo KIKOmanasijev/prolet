@@ -68,23 +68,23 @@ async function music() {
   await mus.page.fill('#volume', '35'); await mus.shot('9-volume');
   check(await mus.page.evaluate(() => Object.values(localStorage).some((v) => /"volume":0\.35/.test(v))), 'the volume is remembered');
 }
-/** When does Serdzho next linger at this spot in the hall? He goes by the clock, so the page's clock is moved to just before. */
+/** From which moment on does Serdzho linger at this spot in the hall some 12 to 22 seconds later? He goes by the clock and by where he was when the page opened. */
 function dogComes(x: number, y: number) {
   const world = buildWorld(), from = Math.floor(Date.now() / ROUND) * ROUND;
-  for (let r = 0; r < 40; r++) {
-    const t0 = from + r * ROUND, dog = new Dog(world, t0), regulars = new Regulars(world, t0);
-    for (let t = 0, close = 0; t < ROUND; t += 50) {
+  for (let k = 0; k < 1200; k++) {
+    const t0 = from + k * 4000, dog = new Dog(world, t0), regulars = new Regulars(world, t0);
+    for (let t = 0, close = 0; t < 26_000; t += 50) {
       regulars.update(0.05, t, t0 + t, new Set());
       dog.update(0.05, t, t0 + t, regulars.list.filter((q) => q.table !== null && q.body.down >= 1).map((q) => ({ id: q.id, table: q.table!, x: q.body.x, y: q.body.y })));
-      close = Math.hypot(dog.x - OX - x, dog.y - OY - y) < 1.6 ? close + 50 : 0;
-      if (close > 1500 && t > 20_000) return t0 + t - 1500;
+      close = t > 12_000 && Math.hypot(dog.x - OX - x, dog.y - OY - y) < 1.4 ? close + 50 : 0;
+      if (close > 6000) return t0;
     }
   }
   throw new Error('he never comes here');
 }
 async function leash() {
   const when = dogComes(18.8, 6);
-  const v = await visitor('Dana', `const real = Date.now, shift = ${when - 14_000} - real(); Date.now = () => real() + shift;`);
+  const v = await visitor('Dana', `const real = Date.now, shift = ${when} - real(); Date.now = () => real() + shift;`);
   await inside(v.page, v.at); await hold(v.page, 'KeyS', () => v.at.y > 5.8);
   await v.page.hover('#s-table'); // the slot says what E does right now
   for (let i = 0; i < 250 && !(await v.page.textContent('#slot-name'))!.includes('Serdzho'); i++) { await v.page.waitForTimeout(80); await v.page.dispatchEvent('#s-table', 'pointerenter'); }

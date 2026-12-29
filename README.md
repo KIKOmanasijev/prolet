@@ -56,5 +56,7 @@ gone at 13, less through a wall. Your own table and car are always at full volum
 
 `src/ambient.ts` makes the sounds around you (café, river, fountain, birds, market, engine) in code; the microphone button has their volume.
 
+A click on the small map, or holding Tab, opens the big one (`src/atlas.ts`): places, and everybody in town by name.
+
 Map data © OpenStreetMap contributors, ODbL. Mr Black, Буре, Аптека Зегин and Два Другара stand where https://zk.mk lists them.
 Surfaces, sky and furniture of the 3D view: Poly Haven (CC0). Bodies, clothes and hair: MakeHuman (CC0).

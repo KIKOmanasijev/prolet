@@ -8,6 +8,7 @@ const STRIDE = { walk: 0.74, trot: 1.16 }, WALK = 1.35, TROT = 3.1;
 /** Where he likes to hang around, all near the bar. */
 export const HAUNTS: P[] = [[2, -5.6], [10, -5.6], [23.5, -7], [14.5, -10.4], [27, -9.5], [18.5, -13.5], [18.8, 2.6], [12.5, 6.4], [18.4, 6.4], [11.8, 9.6], [11.8, 12.2], [12, 2.4]].map(([x, y]) => ({ x: OX + x, y: OY + y }));
 /** One round: three strolls, then maybe a visit to a table. */
+const YUM = 'Мљац, мљац! Ав!';
 export const ROUND = 80_000;
 const VISIT = 48_000, STAY = 7400;
 const BARK_LEN = 340;
@@ -48,6 +49,7 @@ export class Dog {
   /** whoever walks him on the leash */
   private lead: P | null = null;
   private lostAt = 0;
+  private happyUntil = -1e9;
 
   /** On the leash he follows this spot; null lets him go back to his own business. */
   leash(to: P | null) {
@@ -66,6 +68,10 @@ export class Dog {
     if (this.ashamed) return;
     this.ashamed = true; this.whined = false; this.sadAt = now; this.barkAt = -1e9; this.bubble = undefined;
     this.from = { ...from }; this.path = []; this.speed = 0;
+  }
+  /** Something tasty: all is forgiven. */
+  treat(now: number) {
+    this.ashamed = this.slinking = false; this.path = []; this.happyUntil = now + 3800; this.barkAt = now; this.onBark();
   }
   /** Still upset, so nobody shouts at him again. */
   get sad() { return this.ashamed; }
@@ -147,13 +153,13 @@ export class Dog {
       if (this.barked < BARKS.length && now - this.there >= BARKS[this.barked]) { this.barked++; this.barkAt = now; this.onBark(); }
     }
     if (this.slinking && !this.path.length) this.slinking = this.ashamed = false;
-    this.bubble = now - this.barkAt < 900 ? (this.barked > 2 ? 'Ав! Ав! Ав!' : 'Ав! Ав!') : undefined;
+    this.bubble = now < this.happyUntil ? YUM : now - this.barkAt < 900 ? (this.barked > 2 ? 'Ав! Ав! Ав!' : 'Ав! Ав!') : undefined;
   }
 
   /** On the leash: a step behind whoever holds it, never further than the leash allows. */
   private heel(dt: number, now: number) {
     const to = this.lead!, dx = to.x - this.x, dy = to.y - this.y, d = Math.hypot(dx, dy);
-    this.guest = null; this.bubble = now - this.barkAt < 900 ? 'Ав!' : undefined;
+    this.guest = null; this.bubble = now < this.happyUntil ? YUM : now - this.barkAt < 900 ? 'Ав!' : undefined;
     if (d > 7) { this.x = to.x - (dx / d) * 1.2; this.y = to.y - (dy / d) * 1.2; return; }
     const ox = this.x, oy = this.y, want = d > 1.3 ? Math.min(10, (d - 1.1) * 4) : 0;
     if (want > 0) {
