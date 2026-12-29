@@ -1,7 +1,7 @@
 import type { Dir } from '../shared/world.js';
 import { SANTA, JACKET, SHADES } from '../shared/bag.js';
 import { HAIR_COLOR, jacketOf, PANTS, SHIRT, SKIN, type Look } from '../shared/look.js';
-import { DOG, PEOPLE, pics, sheets, THINGS } from './art.js';
+import { DOG, gaps, PEOPLE, pic, sheet, SHEETS, THINGS } from './art.js';
 import { outlined, shade, sprite, type Canvas } from './canvas.js';
 import { paintCell, ramp, rim, type Rgb } from './tint.js';
 
@@ -11,10 +11,20 @@ const memo = (key: string, make: () => Canvas) => {
   let v = fresh.get(key);
   if (!v) {
     if (fresh.size > 2500) { old = fresh; fresh = new Map(); }
-    fresh.set(key, (v = old.get(key) ?? make()));
+    // Drawn with pictures that are still on their way: shown, but not kept
+    const before = gaps(); v = old.get(key) ?? make();
+    if (gaps() === before) fresh.set(key, v);
   }
   return v;
 };
+const stand = new Map<string, Canvas>();
+const blank = (w: number, h: number) => { const k = `${w},${h}`; let v = stand.get(k); if (!v) stand.set(k, (v = sprite(w, h, () => {}))); return v; };
+/** Stands in for somebody whose picture is still on its way. */
+function figure(skin: string, shirt: string, pants: string, hair: string) {
+  const k = `f${skin}${shirt}${pants}${hair}`; let v = stand.get(k);
+  if (!v) stand.set(k, (v = outlined(sprite(PERSON_W - 2, PERSON_H - 2, (r) => { const x = FOOT_X - 1, y = FOOT_Y; r(x - 5, y - 16, 4, 15, pants); r(x + 1, y - 16, 4, 15, pants); r(x - 6, y - 33, 12, 18, shirt); r(x - 9, y - 32, 3, 15, shirt); r(x + 6, y - 32, 3, 15, shirt); r(x - 5, y - 46, 10, 12, skin); r(x - 6, y - 48, 12, 6, hair); }))));
+  return v;
+}
 
 /* ---------- people ---------- */
 
@@ -39,14 +49,15 @@ export function cell(set: 'guest' | 'staff', anim: AnimName, heading: Heading, f
 export function person(o: Outfit, anim: AnimName, heading: Heading, frame: number, face: { blink?: boolean; open?: boolean } = {}): Canvas {
   const set = o.apron ? 'staff' : 'guest', n = cell(set, anim, heading, frame);
   return memo(`p${o.look.join()}${o.apron ?? ''}w${o.wear ?? 0}|${n}|${face.blink ? 1 : 0}${face.open ? 1 : 0}`, () => {
-    const [s, hair, hc, sh, pa, beard, glasses] = o.look, skin = SKIN[s], hairC = HAIR_COLOR[hc], wear = o.wear ?? 0, santa = !!(wear & SANTA), hat = santa ? '#c8202c' : SHIRT[(sh + 3) % SHIRT.length], top = santa ? 6 : hair;
+    const [s, hair, hc, sh, pa, beard, glasses] = o.look, before = gaps(), skin = SKIN[s], hairC = HAIR_COLOR[hc], wear = o.wear ?? 0, santa = !!(wear & SANTA), hat = santa ? '#c8202c' : SHIRT[(sh + 3) % SHIRT.length], top = santa ? 6 : hair;
     const x = (n % PEOPLE[set].cols) * PERSON_W, y = Math.floor(n / PEOPLE[set].cols) * PERSON_H, px = new Uint8ClampedArray(PERSON_W * PERSON_H * 4);
-    const put = (layer: string, ...colors: string[]) => { const sheet = sheets.get(`${set}-${layer}`); if (sheet) paintCell(px, sheet, x, y, PERSON_W, PERSON_H, [undefined, ...colors.map(R)]); };
+    const put = (layer: string, ...colors: string[]) => { const q = sheet(`${set}-${layer}`); if (q) paintCell(px, q, x, y, PERSON_W, PERSON_H, [undefined, ...colors.map(R)]); };
     put('body', skin, wear & JACKET ? jacketOf(o.look) : SHIRT[sh], PANTS[pa], '#3a2a24', face.blink ? shade(skin, -0.25) : '#2c2430', face.open ? '#5a1f24' : shade(skin, -0.3));
     if (o.apron) put('apron', o.apron);
     if (beard) put('beard', hairC);
     if (top !== 3) put(`hair${top}`, hairC, hat, santa ? '#f6f1e6' : shade(hat, -0.25));
     if (glasses || wear & SHADES) put('glasses', wear & SHADES ? '#08070c' : '#2a2630');
+    if (gaps() !== before) return figure(skin, o.apron ? '#1b1c20' : wear & JACKET ? jacketOf(o.look) : SHIRT[sh], PANTS[pa], hairC);
     rim(px, PERSON_W, PERSON_H, 0.48);
     return sprite(PERSON_W, PERSON_H, (_, c) => { const im = c.createImageData(PERSON_W, PERSON_H); im.data.set(px); c.putImageData(im, 0, 0); });
   });
@@ -54,18 +65,20 @@ export function person(o: Outfit, anim: AnimName, heading: Heading, frame: numbe
 
 /** Black outline of a body, laid on the ground as its shadow. */
 export function silhouette(set: 'guest' | 'staff', anim: AnimName, heading: Heading, frame: number): Canvas {
-  const n = cell(set, anim, heading, frame);
+  const n = cell(set, anim, heading, frame), s = sheet(`${set}-body`);
+  if (!s) return blank(PERSON_W, PERSON_H);
   return memo(`s${set}${n}`, () => sprite(PERSON_W, PERSON_H, (_, c) => {
-    const s = sheets.get(`${set}-body`)!, x0 = (n % PEOPLE[set].cols) * PERSON_W, y0 = Math.floor(n / PEOPLE[set].cols) * PERSON_H, im = c.createImageData(PERSON_W, PERSON_H);
+    const x0 = (n % PEOPLE[set].cols) * PERSON_W, y0 = Math.floor(n / PEOPLE[set].cols) * PERSON_H, im = c.createImageData(PERSON_W, PERSON_H);
     for (let y = 0; y < PERSON_H; y++) for (let x = 0; x < PERSON_W; x++) if (s.data[(y0 + y) * s.width + x0 + x]) im.data.set([18, 14, 34, 255], (y * PERSON_W + x) * 4);
     c.putImageData(im, 0, 0);
   }));
 }
 export type DogAnim = keyof typeof DOG.anims;
 export function dogSprite(anim: DogAnim, heading: Heading, frame: number, shadow = false): Canvas {
-  const a = DOG.anims[anim], n = a.at + heading * a.frames + (frame % a.frames);
+  const a = DOG.anims[anim], n = a.at + heading * a.frames + (frame % a.frames), im = pic('dog');
+  if (!im) return blank(DOG.cw, DOG.ch);
   return memo(`dog${n}${shadow}`, () => sprite(DOG.cw, DOG.ch, (_, c) => {
-    c.drawImage(pics.dog, (n % DOG.cols) * DOG.cw, Math.floor(n / DOG.cols) * DOG.ch, DOG.cw, DOG.ch, 0, 0, DOG.cw, DOG.ch);
+    c.drawImage(im, (n % DOG.cols) * DOG.cw, Math.floor(n / DOG.cols) * DOG.ch, DOG.cw, DOG.ch, 0, 0, DOG.cw, DOG.ch);
     if (shadow) { c.globalCompositeOperation = 'source-in'; c.fillStyle = '#120e22'; c.fillRect(0, 0, DOG.cw, DOG.ch); }
   }));
 }
@@ -82,10 +95,10 @@ export function portrait(o: Outfit): Canvas {
 
 /* ---------- things ---------- */
 
-export const thing = (name: string): Canvas => memo(`t${name}`, () => {
-  const [x, y, w, h] = THINGS[name];
-  return sprite(w, h, (_, c) => c.drawImage(pics.things, x, y, w, h, 0, 0, w, h));
-});
+export function thing(name: string): Canvas {
+  const [x, y, w, h, , , i] = THINGS[name], im = pic(SHEETS[i]);
+  return im ? memo(`t${name}`, () => sprite(w, h, (_, c) => c.drawImage(im, x, y, w, h, 0, 0, w, h))) : blank(w, h);
+}
 
 /* ---------- interface icons ---------- */
 

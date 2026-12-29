@@ -20,7 +20,7 @@ export class Sound {
   private faint = new Map<string, GainNode>();
   private gains = new Map<string, GainNode>();
   /** iPhones ignore the volume of an element; there, faint voices go through the mixer instead. */
-  private readonly fixed = (() => { const a = new Audio(); a.volume = 0.5; return a.volume !== 0.5; })();
+  private readonly fixed = (() => { try { const a = new Audio(); a.volume = 0.5; return a.volume !== 0.5; } catch { return false; } })();
 
   /** `onFrame` gets 60 ms pieces of my voice, for people reached through the server. */
   constructor(private onFrame: (bytes: Uint8Array) => void) {}
@@ -63,8 +63,8 @@ export class Sound {
 
   /** Must run inside a click so the browser lets us play sound. */
   unlock() {
-    this.ctx ??= new AudioContext();
-    void this.ctx.resume();
+    try { this.ctx ??= new AudioContext(); } catch (e) { return console.warn('no sound', e); } // the town is fine without
+    void this.ctx.resume().catch(() => {});
     void this.load().catch((e) => console.warn('voice worklet', e));
     for (const p of this.players.values()) void p.play().catch(() => {});
   }

@@ -6,14 +6,15 @@ import { parkedCars } from '../shared/cars.js';
 import type { Look } from '../shared/look.js';
 import { setCanvasFactory, sprite, type Canvas } from '../src/canvas.js';
 import { Renderer, type Actor, type Scene } from '../src/render.js';
-import { loadArt, loadGround, type Pic } from '../src/art.js';
+import { loadArt, loadGround, setArt, type Pic } from '../src/art.js';
 import type { AnimName } from '../src/sprites.js';
 
 setCanvasFactory((w, h) => createCanvas(w, h) as unknown as Canvas);
 for (const s of ['latin', 'cyrillic']) GlobalFonts.register(readFileSync(`node_modules/@fontsource/pixelify-sans/files/pixelify-sans-${s}-600-normal.woff2`), 'Pixelify Sans');
 mkdirSync('snapshots', { recursive: true });
 const save = (name: string, cv: Canvas) => writeFileSync(`snapshots/${name}.png`, (cv as any).toBuffer('image/png'));
-await loadArt(async (f) => (await loadImage(`src/art/${f}`)) as unknown as Pic);
+setArt(async (f) => (await loadImage(`src/${/^(ground|roof)/.test(f) ? 'art' : 'packed'}/${f}`)) as unknown as Pic);
+await loadArt();
 await loadGround();
 
 const world = buildWorld();

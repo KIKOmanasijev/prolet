@@ -4,7 +4,7 @@ import { BUILDINGS, OX, OY, type Pt } from '../../shared/world.js';
 import { lookOf, NAMES } from '../../shared/looks.js';
 import { BEYOND } from '../../shared/paunov.js';
 import { SIGNS } from '../../shared/town.js';
-import { drawn, surface } from './assets.js';
+import { breath, drawn, surface } from './assets.js';
 import { Builder, Side, sides } from './facade.js';
 import { culture, mast } from './landmarks.js';
 import { paunov } from './paunov.js';
@@ -13,10 +13,12 @@ import { Shape, type V3 } from './shape.js';
 export interface Lit { material: THREE.MeshStandardMaterial; day: number; night: number }
 const CULTURE = 'w37879846';
 
-export async function makeTown(lit: Lit[]) {
-  const group = new THREE.Group(), [tiles, slate, plaster] = await Promise.all([surface('clay_roof_tiles_02'), surface('grey_roof_01'), surface('painted_plaster_wall')]);
+export async function makeTown(lit: Lit[], quick: boolean) {
+  const group = new THREE.Group(), [tiles, slate, plaster] = [surface('clay_roof_tiles_02'), surface('grey_roof_01'), surface('painted_plaster_wall')];
   const b = new Builder(), walls: Side[] = [];
+  let n = 0;
   for (const [style, , outline, id] of BUILDINGS) {
+    if (n++ % 12 === 11) await breath();
     const p = outline.map(([x, y]): Pt => [x + OX, y + OY]); walls.push(...sides(p));
     if (id === CULTURE) culture(b, p); else b.house(p, lookOf(id, style, outline));
   }
@@ -44,7 +46,8 @@ export async function makeTown(lit: Lit[]) {
   });
   const board = new THREE.MeshStandardMaterial({ map: cv, roughness: 0.5, emissive: '#ffffff', emissiveMap: cv, emissiveIntensity: 0 });
 
-  const done = b.finish({ tiles, slate, plaster }); lit.push({ material: done.face, day: 0.16, night: 0.62 }, { material: board, day: 0.04, night: 0.75 });
+  await breath();
+  const done = b.finish(quick, { tiles, slate, plaster }); lit.push({ material: done.face, day: 0.16, night: 0.62 }, { material: board, day: 0.04, night: 0.75 });
   group.add(...done.meshes, names.mesh(board, false), back.mesh(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, metalness: 0.3, side: THREE.DoubleSide })));
   group.add(paunov());
   return group;

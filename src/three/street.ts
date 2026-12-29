@@ -1,14 +1,14 @@
 /** The Christmas market, containers, kiosks and the playground; lamps, benches and the like come from furniture.ts. */
 import * as THREE from 'three';
 import { OX, OY, type World } from '../../shared/world.js';
-import { drawn, surface } from './assets.js';
+import { breath, drawn, surface } from './assets.js';
 import { makeFurniture, makeJets } from './furniture.js';
 import { Shape, type V3 } from './shape.js';
 import type { Lit } from './town.js';
 
-export async function makeStreet(world: World, lit: Lit[]) {
+export async function makeStreet(world: World, lit: Lit[], quick: boolean) {
   const g = new THREE.Group(), of = (k: string) => world.props.filter((p) => p.kind === k);
-  const planks = await surface('wood_planks');
+  const planks = surface('wood_planks');
   const furniture = makeFurniture(world, lit), jets = makeJets(drops); g.add(furniture.group, jets);
 
   const metal = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45, metalness: 0.7 }), matte = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75 }), wood = new THREE.MeshStandardMaterial({ ...planks, vertexColors: true, roughness: 0.8 });
@@ -49,6 +49,7 @@ export async function makeStreet(world: World, lit: Lit[]) {
   const nameBoard = new THREE.MeshStandardMaterial({ map: names, emissiveMap: names, emissive: '#fff', emissiveIntensity: 0, roughness: 0.7 }); lit.push({ material: nameBoard, day: 0, night: 0.55 });
   g.add(string.mesh(warm, false), goods.mesh(bulbsDay), cloth.mesh(new THREE.MeshStandardMaterial({ ...planks, vertexColors: true, roughness: 0.85, side: THREE.DoubleSide })), boardsOf.mesh(nameBoard), ...bright.filter((b) => !b.s.empty).map((b) => b.s.mesh(b.m)));
 
+  await breath();
   /* ---- a waste container by the bridge, bins and a post box ---- */
   for (const [x, z] of [[-9.6, 58], [44, 60], [-47.6, -6], [21, 101.6]]) {
     const X = OX + x, Z = OY + z; steel.tint('#a9adb0');

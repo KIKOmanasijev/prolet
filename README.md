@@ -39,6 +39,9 @@ Things that move or can be used get a model in `src/three/` and a place in `View
 The people come from `art/humans.py` (Blender with the MPFB add-on; set `BLENDER_USER_RESOURCES` if it lives elsewhere),
 surfaces and furniture from `art/surfaces.sh`.
 
+The browser gets small copies of the art from `src/packed/`: after any change in `src/art/` or `src/art3d/` run `npm run pack` (a minute) and commit what it writes; a test reminds you.
+`npx tsx scripts/bench.ts load` and `run` measure loading and drawing, `scripts/weak-e2e.ts` tries browsers where something is missing.
+
 To change the art, run the scripts with Blender (`blender -b -P art/people.py`, `art/dog.py`, `art/things.py`, `art/town.py`).
 After a map change run `npx tsx art/export.ts` before `art/town.py`. That also needs a higher `MAP` in
 `shared/protocol.ts`: pages that still have the old map are then told to reload, and the two never share a town.

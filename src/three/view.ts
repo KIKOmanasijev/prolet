@@ -8,14 +8,15 @@ import { BAR, H, idx, inMap, OX, OY, T, W, type World } from '../../shared/world
 import type { Ctx } from '../canvas.js';
 import { bubble, label, nameTag } from '../labels.js';
 import type { Actor, Scene } from '../render.js';
-import { texture } from './assets.js';
+import { arrive, breath, go, loadStamps, modest, picture, prepared, setPrepare } from './assets.js';
+import { gpuName, isSoft, judge, type Quality } from './quality.js';
 import { CEILING, makeBar } from './bar.js';
 import { Cars3D } from './cars.js';
 import { Crowd } from './crowd.js';
 import { Dog3D } from './dog.js';
-import { makeGround } from './ground.js';
+import { laying, makeGround } from './ground.js';
 import { makeNature, wind } from './nature.js';
-import { loadPeople, Person } from './people.js';
+import { dressed, lightBodies, Person } from './people.js';
 import { drops, makeStreet } from './street.js';
 import { makeTown, type Lit } from './town.js';
 import { drink, table as things } from './things.js';
@@ -23,7 +24,10 @@ import { cells, Meter, still } from './tune.js';
 
 type Ride = NonNullable<Scene['cars']>[number];
 
-const STOOL = 0.27, LAMPS = 7, SUN = new THREE.Vector3(0.46, 0.78, 0.43).normalize();
+const STOOL = 0.27, SUN = new THREE.Vector3(0.46, 0.78, 0.43).normalize();
+
+/** Thrown when there is no real graphics card: the map is far nicer then. */
+export class NoCard extends Error { name = 'NoCard'; }
 
 export class View3D {
   yaw = 0; pitch = 0.2; /** metres behind the player */ dist = 3.6;
@@ -31,31 +35,44 @@ export class View3D {
   private sun = new THREE.DirectionalLight('#fff1dc', 4.2); private fill = new THREE.HemisphereLight('#cfe0f2', '#6b6a52', 0.35);
   private lamps: THREE.PointLight[] = []; private outdoor: THREE.Vector3[] = []; private indoor: THREE.Vector3[] = [];
   private lit: Lit[] = []; private sky!: THREE.ShaderMaterial; private env: THREE.PMREMGenerator; private envNight = -1; private envScene = new THREE.Scene(); private envMap: THREE.WebGLRenderTarget | null = null;
-  private people = new Map<string, Person>(); private dog!: Dog3D; private grow: (x: number, z: number) => void = () => {}; private flow: (t: number) => void = () => {};
+  private people = new Map<string, Person>(); private dog: Dog3D | null = null; private grow: (x: number, z: number) => void = () => {}; private flow: (t: number) => void = () => {};
   private cars = new Cars3D(); private crowd = new Crowd(); private rope = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshStandardMaterial({ color: '#7a2a1c', roughness: 0.7 }));
   private onTables = new THREE.Group(); private placed = new Map<string, THREE.Object3D>();
-  private near = 3.6; private eye = new THREE.Vector3(); private look = new THREE.Vector3(); private fresh = true; private last = 0; private inside = 0; private quality = 1; private slow = 0; private frames = 0;
+  private near = 3.6; private eye = new THREE.Vector3(); private look = new THREE.Vector3(); private fresh = true; private last = 0; private inside = 0;
+  private quality = 1; private slow = 0; private frames = 0; private bad = 0; private count = 0;
+  /** the browser took the graphics card away */ lost = false; private losses = 0;
+  /** Runs when that happens. */ onLost = () => {};
+  /** Runs when it is too slow even with everything turned down. */ onStruggle = () => {};
   private smoke!: THREE.Points; private beat = 0; private trees: (x: number, z: number, fx: number, fz: number, wide: number) => void = () => {}; private indoors: THREE.Object3D[] = []; private meter: Meter; private cable = new THREE.Vector3();
 
-  private constructor(private world: World, private canvas: HTMLCanvasElement, private quick: boolean) {
-    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  private q: Quality;
+  private constructor(private world: World, private canvas: HTMLCanvasElement, touch: boolean, anyway: boolean) {
+    const gl = canvas.getContext('webgl2', { antialias: true, alpha: false, depth: true, stencil: false, powerPreference: 'high-performance' }); if (!gl) throw new Error('no WebGL 2');
+    const gpu = gpuName(gl), mem = (navigator as { deviceMemory?: number }).deviceMemory ?? 8;
+    if (isSoft(gpu) && !anyway) throw new NoCard(gpu);
+    this.q = judge(gpu, navigator.hardwareConcurrency || 8, mem, touch); modest(this.q.quick); lightBodies(this.q.quick);
+    this.renderer = new THREE.WebGLRenderer({ canvas, context: gl, antialias: true });
+    this.renderer.debug.checkShaderErrors = import.meta.env.DEV; // asking whether a program is fine makes the browser wait for it
+    canvas.addEventListener('webglcontextlost', () => { this.lost = true; this.losses++; this.onLost(); });
+    canvas.addEventListener('webglcontextrestored', () => { if (this.losses > 3) return; this.envNight = -1; this.envMap = null; this.env = new THREE.PMREMGenerator(this.renderer); this.lost = false; });
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping; this.renderer.toneMappingExposure = 0.78;
-    this.renderer.shadowMap.enabled = true; this.renderer.shadowMap.type = THREE.PCFShadowMap;
-    this.env = new THREE.PMREMGenerator(this.renderer); this.meter = new Meter(this.renderer.getContext() as WebGL2RenderingContext);
+    this.renderer.shadowMap.enabled = this.q.shadow > 0; this.renderer.shadowMap.type = THREE.PCFShadowMap; this.renderer.shadowMap.autoUpdate = false;
+    this.env = new THREE.PMREMGenerator(this.renderer); this.meter = new Meter(gl);
   }
 
-  /** Everything is fetched and built before the first frame. progress: 0 to 1. */
-  static async create(world: World, canvas: HTMLCanvasElement, quick: boolean, progress: (p: number) => void = () => {}) {
-    const v = new View3D(world, canvas, quick), s = v.scene, steps = 7; let done = 0;
-    const count = async <R>(p: Promise<R>) => { const r = await p; progress(++done / steps); return r; };
-    const floor = count(makeGround(quick));
-    const [picture, ground, town, bar, street, nature] = await Promise.all([count(texture('sky.webp', { repeat: false })), floor, count(makeTown(v.lit)), count(makeBar(world, v.lit)), count(makeStreet(world, v.lit)), count(floor.then((f) => makeNature(world, quick, f.bed))), count(loadPeople())]);
-    v.flow = ground.tick; v.grow = nature.grow; v.trees = nature.look; cells(town); cells(street.group); still(ground.group); still(bar.group); v.indoors = bar.group.children.filter((o) => (o as THREE.Group).isGroup); v.outdoor = street.lamps; v.indoor = bar.lamps;
-    s.add(ground.group, town, bar.group, street.group, nature.group, v.onTables, v.cars.root, v.crowd.root, v.rope); v.rope.frustumCulled = false; v.rope.castShadow = true;
-    v.dog = new Dog3D(quick); s.add(v.dog.root);
+  /** The whole town is built before the first frame, with stamps for pictures; people, furniture and sharp pictures follow. night: 0 to 1. anyway: also without a graphics card. */
+  static async create(world: World, canvas: HTMLCanvasElement, o: { touch: boolean; night: number; anyway: boolean }, progress: (p: number) => void = () => {}) {
+    const v = new View3D(world, canvas, o.touch, o.anyway), s = v.scene, quick = v.q.quick, steps = 7; let done = 0;
+    const count = async <R>(p: Promise<R>) => { const r = await p; progress(++done / steps); await breath(); return r; };
+    setPrepare((x) => v.renderer.compileAsync(x, v.camera, s));
+    const laid = laying(quick), sky = picture('sky.webp').catch(() => { const c = document.createElement('canvas'); c.width = c.height = 4; const g = c.getContext('2d')!; g.fillStyle = '#9db8d2'; g.fillRect(0, 0, 4, 4); return new THREE.CanvasTexture(c) as THREE.Texture; });
+    await count(loadStamps());
+    const town = await count(makeTown(v.lit, quick)), bar = await count(makeBar(world, v.lit)), ground = await count(makeGround(quick, laid)), street = await count(makeStreet(world, v.lit, quick)), nature = await count(makeNature(world, quick, ground.bed)), picture_ = await count(sky);
+    v.flow = ground.tick; v.grow = nature.grow; v.trees = nature.look; cells(town); cells(street.group); still(ground.group); v.indoors = bar.group.children.filter((o) => (o as THREE.Group).isGroup); v.outdoor = street.lamps; v.indoor = bar.lamps;
+    s.add(ground.group, town, bar.group, street.group, nature.group, v.onTables, v.cars.root, v.crowd.root, v.rope); v.rope.frustumCulled = false; v.rope.castShadow = true; v.rope.visible = false;
     // Sky: the photo by day, stars by night
-    picture.wrapS = THREE.RepeatWrapping;
-    v.sky = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { map: { value: picture }, night: { value: 0 }, turn: { value: 0.24 }, boost: { value: 1 } },
+    picture_.wrapS = THREE.RepeatWrapping;
+    v.sky = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { map: { value: picture_ }, night: { value: 0 }, turn: { value: 0.24 }, boost: { value: 1 } },
       vertexShader: 'varying vec3 d; void main(){ d = position; vec4 p = projectionMatrix * mat4(mat3(modelViewMatrix)) * vec4(position, 1.); gl_Position = p.xyww; }',
       fragmentShader: `varying vec3 d; uniform sampler2D map; uniform float night, turn, boost; float h(vec3 p){ return fract(sin(dot(p, vec3(12.9, 78.2, 37.7))) * 43758.5); }
         void main(){ vec3 n = normalize(d); float up = max(n.y, .004); vec2 u = vec2(atan(n.z, n.x) / 6.28318 + turn, .5 + asin(up) / 3.14159);
@@ -68,14 +85,17 @@ export class View3D {
     const dome = new THREE.Mesh(new THREE.SphereGeometry(900, 40, 24), v.sky); dome.frustumCulled = false; dome.renderOrder = 50; /* only where nothing else is */ s.add(dome);
     v.envScene.add(new THREE.Mesh(new THREE.SphereGeometry(50, 32, 20), v.sky));
     s.fog = new THREE.FogExp2('#b9cbdb', 0.0021);
-    v.sun.castShadow = true; v.sun.shadow.mapSize.setScalar(quick ? 1024 : 2048); const c = v.sun.shadow.camera, r = quick ? 18 : 27; c.left = c.bottom = -r; c.right = c.top = r; c.near = 1; c.far = 130; v.sun.shadow.bias = -0.0004; v.sun.shadow.normalBias = 0.035; v.sun.shadow.radius = 2.5;
+    v.sun.castShadow = v.q.shadow > 0; v.sun.shadow.mapSize.setScalar(v.q.shadow || 16); const c = v.sun.shadow.camera, r = quick ? 18 : 27; c.left = c.bottom = -r; c.right = c.top = r; c.near = 1; c.far = 130; v.sun.shadow.bias = -0.0004; v.sun.shadow.normalBias = 0.035; v.sun.shadow.radius = 2.5;
     s.add(v.sun, v.sun.target, v.fill);
-    for (let i = 0; i < (quick ? 4 : LAMPS); i++) { const l = new THREE.PointLight('#ffcf9c', 0, 13, 1.7); v.lamps.push(l); s.add(l); }
+    for (let i = 0; i < v.q.lamps; i++) { const l = new THREE.PointLight('#ffcf9c', 0, 13, 1.7); v.lamps.push(l); s.add(l); }
     // Smoke over the ashtrays
     const n = 9 * world.tables.filter((t) => t.smoke).length, g = new THREE.BufferGeometry(), at = new Float32Array(n * 3), id = new Float32Array(n * 2); world.tables.filter((t) => t.smoke).forEach((t, i) => { for (let k = 0; k < 9; k++) { at.set([t.x + t.w / 2 + 0.16, 0.8, t.y + 0.56], (i * 9 + k) * 3); id.set([k / 9 + i * 0.13, t.id], (i * 9 + k) * 2); } });
     g.setAttribute('position', new THREE.BufferAttribute(at, 3)); g.setAttribute('seed', new THREE.BufferAttribute(id, 2));
     v.smoke = new THREE.Points(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { time: { value: 0 }, busy: { value: new Float32Array(32) } }, vertexShader: 'attribute vec2 seed; uniform float time; uniform float busy[32]; varying float a; void main(){ float t = fract(time * .22 + seed.x); vec3 p = position + vec3(sin(t * 7. + seed.y + time * .4) * .09 * t, t * 1.1, cos(t * 5. + seed.y) * .07 * t); a = (1. - t) * smoothstep(0., .1, t) * .16 * busy[int(seed.y + .5)]; vec4 v = modelViewMatrix * vec4(p, 1.); gl_PointSize = (30. + 260. * t) / -v.z; gl_Position = projectionMatrix * v; }', fragmentShader: 'varying float a; void main(){ float d = length(gl_PointCoord - .5) * 2.; gl_FragColor = vec4(vec3(.82), a * smoothstep(1., 0., d)); }' })); v.smoke.frustumCulled = false; s.add(v.smoke);
     s.traverse((o) => { if (!(o as THREE.Bone).isBone && !(o as THREE.Light).isLight && o !== v.onTables) { o.updateMatrix(); } });
+    // The graphics card gets its programs ready beside the page
+    v.surround(o.night); v.size(canvas.clientWidth || 800, canvas.clientHeight || 600);
+    await Promise.race([prepared(s), new Promise((ok) => setTimeout(ok, 8000))]);
     progress(1);
     return v;
   }
@@ -110,16 +130,20 @@ export class View3D {
     const p = ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.75), new THREE.Vector3()); return p ? [p.x, p.z] : null;
   }
 
+  private wide = [0, 0];
   private size(w: number, h: number) {
-    // With smoothed edges nobody sees more than one and a half points per point; huge screens share four million
-    const css = this.canvas, W0 = css.clientWidth || w, H0 = css.clientHeight || h, own = window.devicePixelRatio || 1, dpr = Math.min(this.quick ? 1.4 : 1.5, own, Math.max(Math.min(1, own), Math.sqrt(4e6 / (W0 * H0)))) * this.quality, a = Math.round(W0 * dpr), b = Math.round(H0 * dpr);
+    const css = this.canvas; if (this.count % 15 === 0 || !this.wide[0]) this.wide = [css.clientWidth || w, css.clientHeight || h];
+    const [W0, H0] = this.wide, dpr = Math.min(this.q.dpr, window.devicePixelRatio || 1, Math.sqrt(this.q.pixels / (W0 * H0))) * this.quality, a = Math.round(W0 * dpr), b = Math.round(H0 * dpr);
     if (css.width !== a || css.height !== b) { this.renderer.setPixelRatio(1); this.renderer.setSize(a, b, false); this.camera.aspect = W0 / H0; this.camera.fov = W0 < H0 ? 72 : 58; this.camera.updateProjectionMatrix(); }
   }
-  /** Fewer pixels when the computer has to work hard for them, more again when it does not. */
-  private pace(dt: number) {
-    this.slow += dt; if (++this.frames < 45) return;
-    const late = (this.slow / this.frames) * 1000 > (this.calm ? 44 : 27), gpu = this.meter.ms; this.frames = 0; this.slow = 0;
-    if ((late || gpu > 12.5) && this.quality > 0.55) this.quality = Math.max(0.55, this.quality * 0.88); else if (!late && gpu < 8 && this.quality < 1) this.quality = Math.min(1, this.quality * 1.06);
+  /** Fewer pixels when the computer has to work hard for them, more again when it does not. When that is not enough: no shadows, then the map. */
+  private pace(ms: number) {
+    if (ms > 1500) return; // the tab was away
+    this.slow += ms; if (++this.frames < 45 && this.slow < 2500) return;
+    const mean = this.slow / this.frames, late = mean > (this.calm || !document.hasFocus() ? 44 : 27), gpu = this.meter.ms; this.frames = 0; this.slow = 0;
+    if ((late || gpu > 12.5) && this.quality > 0.55) this.quality = Math.max(0.55, this.quality * (mean > 60 ? 0.7 : 0.88)); else if (!late && gpu < 8 && this.quality < 1) this.quality = Math.min(1, this.quality * 1.06);
+    this.bad = mean > 50 && this.quality <= 0.55 && this.count > 100 ? this.bad + 1 : 0; if (this.bad < 3) return;
+    this.bad = 0; if (this.sun.castShadow) this.sun.castShadow = false; else if (mean > 80) this.onStruggle();
   }
   /** Nothing nearby moves and nobody looks around: half as many pictures do. */
   calm = false; private seenAt = new THREE.Matrix4(); private restless = 0;
@@ -129,20 +153,27 @@ export class View3D {
     this.seenAt.copy(this.camera.matrixWorld); this.calm = s.time - this.restless > 700;
   }
 
+  private surround(n: number) {
+    this.envNight = n; this.sky.uniforms.night.value = n; this.sky.uniforms.boost.value = 1; const old = this.envMap; this.envMap = this.env.fromScene(this.envScene, 0.02); this.scene.environment = this.envMap.texture; old?.dispose();
+    for (const l of this.lit) l.material.emissiveIntensity = l.day + (l.night - l.day) * n;
+  }
+  private lampsAt = new THREE.Vector3(1e9, 0, 0); private _c = new THREE.Color();
   private light(s: Scene, x: number, z: number) {
     const n = s.night, day = 1 - n;
-    if (Math.abs(n - this.envNight) > 0.06 || this.envNight < 0) {
-      this.envNight = n; this.sky.uniforms.night.value = n; this.sky.uniforms.boost.value = 1; const old = this.envMap; this.envMap = this.env.fromScene(this.envScene, 0.02); this.scene.environment = this.envMap.texture; old?.dispose();
-      for (const l of this.lit) l.material.emissiveIntensity = l.day + (l.night - l.day) * n;
-    }
+    if (Math.abs(n - this.envNight) > 0.06 || this.envNight < 0) this.surround(n);
     const k = this.inside; this.scene.environmentIntensity = (0.85 - 0.3 * k) * (0.35 + 0.65 * day) + n * 0.9;
-    this.sun.intensity = 4.4 * day + 0.4 * n; this.sun.color.set(n > 0.5 ? '#8ea6d8' : '#fff0da').lerp(new THREE.Color('#ff9a54'), n > 0 && n < 1 ? 0.7 * (1 - Math.abs(n - 0.4)) : 0);
+    this.sun.intensity = 4.4 * day + 0.4 * n; this.sun.color.set(n > 0.5 ? '#8ea6d8' : '#fff0da').lerp(this._c.set('#ff9a54'), n > 0 && n < 1 ? 0.7 * (1 - Math.abs(n - 0.4)) : 0);
     this.fill.intensity = 0.3 + 0.75 * k + 0.12 * n; this.fill.color.set(k > 0.5 ? '#ffe9cd' : '#cfe0f2');
-    const fog = this.scene.fog as THREE.FogExp2; fog.color.set('#b7c9d9').lerp(new THREE.Color('#0b101c'), n); drops.uniforms.light.value = 0.25 + 0.75 * day;
+    const fog = this.scene.fog as THREE.FogExp2; fog.color.set('#b7c9d9').lerp(this._c.set('#0b101c'), n); drops.uniforms.light.value = 0.25 + 0.75 * day;
     this.renderer.toneMappingExposure = 0.82 + 0.33 * k;
     // The nearest lamps really shine
-    const want = [...this.indoor.map((p) => ({ p, i: 11 })), ...(n > 0.05 ? this.outdoor.map((p) => ({ p, i: 26 * n })) : [])].map((l) => ({ ...l, d: Math.hypot(l.p.x - x, l.p.z - z) })).filter((l) => l.d < 26).sort((a, b) => a.d - b.d);
-    this.lamps.forEach((l, i) => { const q = want[i]; if (!q) { l.intensity = 0; return; } l.position.copy(q.p); const edge = want[this.lamps.length]?.d ?? 26; l.intensity = q.i * Math.min(1, (edge - q.d) / 2.5 + 0.15); });
+    if (Math.hypot(this.lampsAt.x - x, this.lampsAt.z - z) > 0.12 || this.lampsAt.y !== n) {
+      this.lampsAt.set(x, n, z);
+      const want: { p: THREE.Vector3; i: number; d: number }[] = [], add = (p: THREE.Vector3, i: number) => { const d = Math.hypot(p.x - x, p.z - z); if (d < 26) want.push({ p, i, d }); };
+      for (const p of this.indoor) add(p, 11); if (n > 0.05) for (const p of this.outdoor) add(p, 26 * n);
+      want.sort((a, b) => a.d - b.d);
+      this.lamps.forEach((l, i) => { const q = want[i]; if (!q) { l.intensity = 0; return; } l.position.copy(q.p); const edge = want[this.lamps.length]?.d ?? 26; l.intensity = q.i * Math.min(1, (edge - q.d) / 2.5 + 0.15); });
+    }
     // Shadows only around the player, in whole texels so they do not shimmer
     const r = this.sun.shadow.camera.right, tex = (2 * r) / this.sun.shadow.mapSize.x, f = 0.35 * r, cx = Math.round((x - Math.sin(this.yaw) * f) / tex) * tex, cz = Math.round((z - Math.cos(this.yaw) * f) / tex) * tex;
     this.sun.target.position.set(cx, 0, cz); this.sun.position.set(cx, 0, cz).addScaledVector(SUN, 60);
@@ -172,41 +203,49 @@ export class View3D {
   private lift(a: Actor) { return a.seat && this.world.tables[a.seat.table].tall ? STOOL : 0; }
 
   draw(c: Ctx, width: number, height: number, s: Scene) {
-    const dt = Math.min(0.1, (s.time - this.last) / 1000 || 0.016), time = s.time; this.last = time;
-    this.pace(dt); this.size(width, height);
+    try { this.paint(c, width, height, s); } catch (e) { console.error('3D', e); this.lost = true; this.losses = 9; this.onStruggle(); } // the map still works
+  }
+  private paint(c: Ctx, width: number, height: number, s: Scene) {
+    const dt = Math.min(0.1, (s.time - this.last) / 1000 || 0.016), time = s.time; this.pace(time - this.last); this.last = time;
+    if (++this.count === 3) { go(); void Dog3D.make(this.q.quick).then(async (d) => { await prepared(d.root); this.dog = d; this.scene.add(d.root); }); }
+    arrive(); this.size(width, height);
     const me = s.actors.find((a) => a.id === s.me), ride = s.me ? s.cars?.find((q) => q.mine) : undefined, x = ride?.x ?? me?.x ?? s.camX, z = ride?.y ?? me?.y ?? s.camY;
     this.place(s, me, ride, dt, time); this.cars.update(s.cars ?? [], dt, s.night); this.light(s, x, z); this.grow(x, z); this.flow(time); wind.value = time / 1000; drops.uniforms.time.value = time / 1000;
 
-    // The nearest people are drawn in full; in a crowd the others are simple figures. Whoever is behind the camera costs nothing
-    const seen = new Set<string>(), eye = this.camera.position, ahead = this.camera.getWorldDirection(new THREE.Vector3()), near: { a: Actor; d: number }[] = [], back: Actor[] = [];
+    const cam = this.camera, eye = cam.position, shade = this.sun.castShadow ? this.sun.shadow.camera.right : 0, sx = this.sun.target.position.x, sz = this.sun.target.position.z;
+
+    // The nearest people are drawn in full; in a crowd, and until their clothes have arrived, the others are simple figures. Whoever is behind the camera costs nothing
+    const seen = this.seen, back = this.back, near = this.nearby, ahead = cam.getWorldDirection(this._d); seen.clear(); back.length = near.length = 0;
     for (const a of s.actors) {
       const dx = a.x - eye.x, dz = a.y - eye.z, d = Math.hypot(dx, dz); if (d > 75 || (a.id !== s.me && dx * ahead.x + dz * ahead.z < -2.5)) continue;
       near.push({ a, d: a.id === s.me ? -1 : this.people.get(a.id)?.root.visible ? d * 0.85 : d }); // no changing back and forth at the edge
     }
     near.sort((a, b) => a.d - b.d);
-    const most = Math.round((this.quick ? 14 : 34) * Math.max(0.5, this.quality)); let made = 0;
+    const most = Math.round((this.q.quick ? 14 : 34) * Math.max(0.5, this.quality)); let made = 0;
     near.forEach(({ a }, i) => {
-      let p = this.people.get(a.id);
-      const strange = !p || !p.same(a.outfit);
-      if (i >= most || (strange && a.id !== s.me && made >= 3)) { back.push(a); return; }
-      seen.add(a.id);
-      if (!p || strange) { made++; if (p) this.scene.remove(p.root); p = new Person(a.outfit); this.people.set(a.id, p); this.scene.add(p.root); }
-      p.used = time; p.root.visible = !(a.id === s.me && this.near < 0.75);
-      p.update(a, dt, time, this.lift(a), p.every(Math.hypot(a.x - eye.x, a.y - eye.z)));
+      let p = this.people.get(a.id); const me = a.id === s.me, hide = me && this.near < 0.75;
+      if ((!p || !p.same(a.outfit)) && (i < most || me) && (made < 3 || me) && dressed(a.outfit)) {
+        made++; if (p) this.scene.remove(p.root); const q = p = new Person(a.outfit); this.people.set(a.id, q); q.root.visible = false; this.scene.add(q.root); void prepared(q.root).then(() => { q.ready = true; });
+      }
+      if (!p?.ready || (i >= most && !me)) { if (!hide) back.push(a); return; }
+      seen.add(a.id); p.used = time; const d = Math.hypot(a.x - eye.x, a.y - eye.z), cast = shade > 0 && Math.hypot(a.x - sx, a.y - sz) < shade + 3;
+      p.root.visible = !hide; p.update(a, dt, time, this.lift(a), p.every(d)); p.detail(d < 13, cast);
     });
-    this.crowd.draw(back, (a) => this.lift(a));
+    this.crowd.draw(back, this.lifts);
     for (const [id, p] of this.people) if (!seen.has(id)) { p.root.visible = false; if (time - p.used > 20_000) { this.scene.remove(p.root); this.people.delete(id); } }
-    this.dog.root.visible = !!s.dog; if (s.dog) this.dog.update(s.dog, dt, time);
+    if (this.dog) { this.dog.root.visible = !!s.dog; if (s.dog) this.dog.update(s.dog, dt, time); }
     this.tables(s); this.leash(s);
     // Far away: simpler trees, less fur, and no chairs behind windows you cannot make out
-    { const f = Math.hypot(ahead.x, ahead.z) || 1; this.trees(eye.x, eye.z, ahead.x / f, ahead.z / f, Math.abs(ahead.y) > 0.55 ? 3 : Math.atan(Math.tan((this.camera.fov * Math.PI) / 360) * this.camera.aspect) + (Math.abs(ahead.y) > 0.3 ? 0.35 : 0.1)); } if (s.dog) { const dx = s.dog.x - eye.x, dz = s.dog.y - eye.z, d = Math.hypot(dx, dz); this.dog.look(d); if (d > 90 || (d > 4 && dx * ahead.x + dz * ahead.z < -2)) this.dog.root.visible = false; }
+    { const f = Math.hypot(ahead.x, ahead.z) || 1; this.trees(eye.x, eye.z, ahead.x / f, ahead.z / f, Math.abs(ahead.y) > 0.55 ? 3 : Math.atan(Math.tan((this.camera.fov * Math.PI) / 360) * this.camera.aspect) + (Math.abs(ahead.y) > 0.3 ? 0.35 : 0.1)); } if (s.dog && this.dog) { const dx = s.dog.x - eye.x, dz = s.dog.y - eye.z, d = Math.hypot(dx, dz); this.dog.look(d); if (d > 90 || (d > 4 && dx * ahead.x + dz * ahead.z < -2)) this.dog.root.visible = false; }
     const away = Math.hypot(eye.x - (BAR.x0 + BAR.x1) / 2, eye.z - (BAR.y0 + BAR.y1) / 2) > 75; for (const o of this.indoors) o.visible = !away;
     const u = (this.smoke.material as THREE.ShaderMaterial).uniforms; u.time.value = time / 1000; (u.busy.value as Float32Array).fill(0); for (const a of s.actors) if (a.seat && a.seat.table < 32) (u.busy.value as Float32Array)[a.seat.table] = 1;
     // Shadows move every second picture, under a roof or by moonlight every third; nobody sees the difference
-    this.renderer.shadowMap.autoUpdate = false; if (this.beat++ % (this.inside > 0.9 || s.night > 0.9 ? 3 : 2) === 0) this.renderer.shadowMap.needsUpdate = true;
+    if (this.count < 5 || this.beat++ % (this.inside > 0.9 || s.night > 0.9 ? 3 : 2) === 0) this.renderer.shadowMap.needsUpdate = true;
     this.meter.begin(); this.renderer.render(this.scene, this.camera); this.meter.end();
     this.labels(c, s, width, height, dt); this.rest(s);
   }
+
+  private seen = new Set<string>(); private back: Actor[] = []; private nearby: { a: Actor; d: number }[] = []; private lifts = (a: Actor) => this.lift(a); private _d = new THREE.Vector3();
 
   /** From the hand of whoever walks Serdzho to his collar, hanging lower when it is slack. */
   private leash(s: Scene) {
@@ -237,17 +276,20 @@ export class View3D {
 
   private hidden = new Map<string, number>();
   /** Is there a wall between the camera and this spot? */
+  private walls = new Map<string, boolean>(); private turnOf = 0;
+  /** The same, asked only now and then for each of them. */
+  private behindWall(id: string, x: number, y: number, z: number) { let v = this.walls.get(id); if (v === undefined || (this.count + this.turnOf++) % 6 === 0) this.walls.set(id, (v = this.covered(x, y, z))); return v; }
   private covered(x: number, y: number, z: number) { const e = this.camera.position, d = Math.hypot(x - e.x, z - e.z), n = Math.ceil(d / 0.4); for (let i = 1; i < n; i++) { const t = i / n, px = e.x + (x - e.x) * t, py = e.y + (y - e.y) * t, pz = e.z + (z - e.z) * t; if (this.high(px, pz) > py && !this.door(px, py, pz)) { if (this.window(px, py, pz)) continue; return true; } } return false; }
   private window(x: number, y: number, z: number) { const a = x - OX, b = z - OY; return y > 0.7 && y < 2.6 && (b < -1.9 || a < -2.9 || a > 21.9 || (a > 4.8 && a < 6.2 && b > 2)); }
 
   private labels(c: Ctx, s: Scene, width: number, height: number, dt: number) {
-    c.clearRect(0, 0, width, height);
+    c.clearRect(0, 0, width, height); this.turnOf = 0;
     const p = new THREE.Vector3(), base = Math.max(1, Math.min(height / 430, width / (width < height ? 330 : 640))), at = (x: number, y: number, z: number): [number, number, number] | null => { p.set(x, y, z).applyMatrix4(this.camera.matrixWorldInverse); const d = -p.z; if (d < 0.2) return null; p.applyMatrix4(this.camera.projectionMatrix); return [((p.x + 1) / 2) * width, ((1 - p.y) / 2) * height, d]; };
     const fade = (id: string, on: boolean) => { const v = this.hidden.get(id) ?? 0, n = v + ((on ? 1 : 0) - v) * (1 - Math.exp(-dt * 10)); this.hidden.set(id, n); return n; };
     const list: { d: number; draw: () => void }[] = [];
     for (const a of s.actors) {
       const y = (a.seat ? 1.42 + this.lift(a) : 1.92), q = at(a.x, y, a.y); if (!q || q[2] > 32 || q[0] < -200 || q[0] > width + 200 || q[1] < -100 || q[1] > height + 200) continue;
-      const mine = a.id === s.me, o = mine ? 1 : fade(a.id, !this.covered(a.x, y, a.y)); if (o < 0.03) continue;
+      const mine = a.id === s.me, o = mine ? 1 : fade(a.id, !this.behindWall(a.id, a.x, y, a.y)); if (o < 0.03) continue;
       const k = base * (mine ? 1.35 : Math.max(0.95, Math.min(1.75, 5.5 / q[2]))), size = Math.round(7.4 * k);
       list.push({ d: q[2], draw: () => { c.globalAlpha = o * Math.min(1, (32 - q[2]) / 6); if (!mine || a.talking || a.bubble || a.atTable) nameTag(c, a, q[0], q[1], size, k, mine, s.time); if (a.bubble) bubble(c, a.bubble, q[0], q[1] - 10 * k, size, k); c.globalAlpha = 1; } });
     }
@@ -256,7 +298,7 @@ export class View3D {
       const k = base * Math.max(0.95, Math.min(1.6, 8 / q[2])); list.push({ d: q[2], draw: () => nameTag(c, { name: r.names, talking: r.talking } as Actor, q[0], q[1], Math.round(7.4 * k), k, r.mine, s.time) });
     }
     if (s.bursts?.length) { const far = (height / 2) / Math.tan((this.camera.fov * Math.PI) / 360); drawBursts(c, s.bursts.filter((b) => { const [x, h, y] = b.kind === 'rocket' ? [b.tx, HIGH, b.ty] : [b.x, b.h, b.y]; return !this.covered(x, h, y) && !(b.kind === 'rocket' && this.inside > 0.5); }), s.time, (x, h, y) => { const q = at(x, h, y); return q && q[2] < 120 ? [q[0], q[1], far / q[2]] : null; }); }
-    if (s.dog) { const g = s.dog, q = at(g.x, 1.12, g.y); if (q && q[2] < 26) { const o = fade('dog', !this.covered(g.x, 0.8, g.y)), k = base * Math.max(0.95, Math.min(1.6, 5 / q[2])), size = Math.round(7.4 * k); if (o > 0.03) list.push({ d: q[2], draw: () => { c.globalAlpha = o; label(c, 'Serdzho', q[0], q[1], size, '#ffc98a'); if (g.hint && !g.bubble) label(c, g.hint, q[0], q[1] - 10 * k, size, '#ffe57a'); if (g.bubble) bubble(c, g.bubble, q[0], q[1] - 10 * k, size, k); c.globalAlpha = 1; } }); } }
+    if (s.dog) { const g = s.dog, q = at(g.x, 1.12, g.y); if (q && q[2] < 26) { const o = fade('dog', !this.behindWall('dog', g.x, 0.8, g.y)), k = base * Math.max(0.95, Math.min(1.6, 5 / q[2])), size = Math.round(7.4 * k); if (o > 0.03) list.push({ d: q[2], draw: () => { c.globalAlpha = o; label(c, 'Serdzho', q[0], q[1], size, '#ffc98a'); if (g.hint && !g.bubble) label(c, g.hint, q[0], q[1] - 10 * k, size, '#ffe57a'); if (g.bubble) bubble(c, g.bubble, q[0], q[1] - 10 * k, size, k); c.globalAlpha = 1; } }); } }
     list.sort((a, b) => b.d - a.d).forEach((l) => l.draw());
     if (s.hint) { const q = at(s.hint.x, (s.cars?.some((r) => r.mine) ? 2.35 : 1.5) + Math.sin(s.time / 260) * 0.03, s.hint.y + 0.5); if (q) label(c, s.hint.label, q[0], q[1], Math.round(9 * base * 1.2), '#ffe57a'); }
   }

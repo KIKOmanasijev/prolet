@@ -1,30 +1,13 @@
 /** What lies on the ground: the dark bands between the granite slabs, kerbs, crossings and parking bays. */
 import * as THREE from 'three';
 import { parkedCars } from '../../shared/cars.js';
-import { ALLEY, CROSSINGS } from '../../shared/looks.js';
+import { CROSSINGS } from '../../shared/looks.js';
 import { stripes } from '../../shared/stripes.js';
 import { PARKINGS } from '../../shared/town.js';
 import { H, OX, OY, T, W, type Pt } from '../../shared/world.js';
-import { outline, simple } from './ground.js';
+import { simple } from './ground.js';
+import { outline } from './lay.js';
 import { Shape } from './shape.js';
-
-const TURN = (10 * Math.PI) / 180, C = Math.cos(TURN), S = Math.sin(TURN);
-function along(p: Pt[], x: number, y: number) {
-  let best = { d: 1e9, at: 0 }, run = 0;
-  for (let i = 1; i < p.length; i++) { const [ax, ay] = p[i - 1], [bx, by] = p[i], l = Math.hypot(bx - ax, by - ay), t = Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / (l * l))), d = Math.hypot(ax + (bx - ax) * t - x, ay + (by - ay) * t - y); if (d < best.d) best = { d, at: run + t * l }; run += l; }
-  return best;
-}
-/** Is there a dark slab here? The square is a grid, in line with the culture centre; the alley has borders and cross bands. */
-export function slate(x: number, y: number) {
-  if (y < -62 && y > -104 && x > -26 && x < 33) {
-    const dx = x - 0.5, dy = y + 78.9, u = dx * C + dy * S, v = -dx * S + dy * C, a = Math.abs(u), b = Math.abs(v);
-    if (a < 6.6 && b < 6.5) return a > 5.5 || b > 5.4; // a frame around the fountain
-    const m = (q: number, n: number) => ((q % n) + n) % n; return m(u + 0.55, 7.4) < 1.1 || m(v + 0.55, 7.4) < 1.1;
-  }
-  if (x < -4 || x > 24 || y > -26 || y < -74) return false;
-  const { d, at } = along(ALLEY, x, y); if (d < 3) return d > 2.1 || at % 7 < 1;
-  const r = Math.hypot(x - 17, y + 34); return r < 7.2 && (r > 6.3 || (r > 2.6 && r < 3.3));
-}
 
 /** Kerbs, zebra crossings, parking bays. id: the ground with Z cells per metre. */
 export function makeRoads(id: Uint8Array, Z: number) {

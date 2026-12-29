@@ -15,8 +15,10 @@ const at = (x: number, y: number, z: number): UV => { const e = 1.5 / SIZE; retu
 export const pane = (p: Pane): UV => { const i = PANES.indexOf(p); return at((i % 8) * 256, 1024 + Math.floor(i / 8) * 256, 256); };
 const shop = (k: string): UV => { const i = Math.max(0, SHOPS.indexOf(k as 'c')); return at((i % 4) * 512, Math.floor(i / 4) * 512, 512); };
 
-function atlas() {
+/** px: how sharp the pictures get. */
+function atlas(px: number) {
   const paint = (glow: boolean) => (c: CanvasRenderingContext2D) => {
+    c.scale(c.canvas.width / SIZE, c.canvas.width / SIZE);
     let s = 7; const rand = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
     const r = (x: number, y: number, w: number, h: number, f: string | CanvasGradient) => { c.fillStyle = f; c.fillRect(x, y, w, h); };
     const down = (y0: number, y1: number, ...stops: string[]) => { const g = c.createLinearGradient(0, y0, 0, y1); stops.forEach((q, i) => g.addColorStop(i / (stops.length - 1), q)); return g; };
@@ -73,7 +75,7 @@ function atlas() {
       if (!['shut', 'ac', 'pierced', 'garage'].includes(p)) shade();
     }));
   };
-  return { map: drawn(SIZE, SIZE, paint(false)), emissiveMap: drawn(SIZE, SIZE, paint(true)) };
+  return { map: drawn(px, px, paint(false)), emissiveMap: drawn(px / 2, px / 2, paint(true)) };
 }
 
 /* ---------- outlines ---------- */
@@ -254,8 +256,8 @@ export class Builder {
   }
 
   /** The finished meshes. The first material glows at night. */
-  finish({ tiles, slate, plaster }: Materials) {
-    const face = new THREE.MeshStandardMaterial({ ...atlas(), vertexColors: true, roughness: 0.16, metalness: 0.05, emissive: '#ffffff', emissiveIntensity: 0, envMapIntensity: 1.25 });
+  finish(quick: boolean, { tiles, slate, plaster }: Materials) {
+    const face = new THREE.MeshStandardMaterial({ ...atlas(quick ? SIZE / 2 : SIZE), vertexColors: true, roughness: 0.16, metalness: 0.05, emissive: '#ffffff', emissiveIntensity: 0, envMapIntensity: 1.25 });
     face.onBeforeCompile = (s) => { // only some of the windows are lit, and shops (2 and more) also by day
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float on; varying float vOn;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvOn = on;');
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vOn;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance *= vOn > 1.5 ? vOn - 2. : vOn * smoothstep(.2, .5, emissive.r);');

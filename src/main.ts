@@ -4,7 +4,7 @@ import '@fontsource/pixelify-sans/cyrillic-600.css';
 import './style.css';
 import { Atlas, type Pin } from './atlas.js';
 import { Ambient, around } from './ambient.js';
-import { atBar, atStation, blocked, buildWorld, COUNTER, fromBar, H, OX, OY, ROOF, SPAWN, stallAt, STATION, W, type Dir } from '../shared/world.js';
+import { atBar, atStation, blocked, buildWorld, COUNTER, fromBar, H, OX, OY, SPAWN, stallAt, STATION, W, type Dir } from '../shared/world.js';
 import { assist, drive, inCar, parkedCars, REACH, roll, type Car, type CarStep } from '../shared/cars.js';
 import { cleanLook, HAIR_STYLES, LOOK_SIZES, randomLook, type Look } from '../shared/look.js';
 import { ID_LEN, MAX_TARGETS, pack, packAll } from '../shared/audio.js';
@@ -25,7 +25,7 @@ import { boom, notes, pluck } from './guitar.js';
 import { bagIcon, handIcon, itemIcon } from './items.js';
 import { MAP, cleanText, MAX_CHAT, MAX_NAME, type Player, type ServerMsg } from '../shared/protocol.js';
 import { sprite, type Canvas, type Ctx } from './canvas.js';
-import { loadArt, pics } from './art.js';
+import { gaps, nextArt, pic, setArt, want, whenArt } from './art.js';
 import { fromWeb } from './art-web.js';
 import { blinking, hash, Motion, RUN, sipping, Track, WALK } from './motion.js';
 import type { View3D } from './three/view.js';
@@ -42,10 +42,10 @@ import { Regulars } from './bots.js';
 const $ = <E extends HTMLElement>(sel: string) => document.querySelector(sel) as E;
 const world = buildWorld();
 $<HTMLCanvasElement>('#logo').getContext('2d')!.drawImage(sign(), 0, 0);
-for (;;) { // nothing can be drawn without the pictures
-  try { await loadArt(fromWeb); break; } catch (e) { console.warn('art', e); (window as unknown as { again?: () => void }).again?.(); $('#enter').textContent = 'Slow connection, trying again…'; await new Promise((ok) => setTimeout(ok, 2500)); }
-}
-try { sessionStorage.removeItem('prolet-again'); } catch { /* storage blocked */ }
+// Pictures arrive while you already walk around. When one is gone, a new version is online: get that page, unless somebody is playing
+setArt(fromWeb, () => { if (!playing && !typing()) (window as unknown as { again?: () => void }).again?.(); });
+want('ui', 'map');
+nextArt(() => { try { sessionStorage.removeItem('prolet-again'); } catch { /* storage blocked */ } });
 const renderer = new Renderer(world);
 const sound = new Sound((bytes) => {
   // Through the server only for those who would really hear it, my table first
@@ -60,36 +60,42 @@ const ctx = canvas.getContext('2d') as Ctx;
 
 /* ---------- the view from behind: loaded while the title screen shows, the map from above is there until then ---------- */
 let solid: View3D | null = null, wantSolid = true, loadingSolid = false;
-const deep = () => (wantSolid ? solid : null);
+const deep = () => (wantSolid && !solid?.lost ? solid : null);
+/** The map stands in with little until the 3D view is there; when that takes long, with everything. */
+let patience = 6000;
+/** Not my choice but this device's: the map shows, and next time 3D is tried again. */
+let gaveUp = false, sorry = '';
+function flat(why: string) { wantSolid = false; gaveUp = true; $('#world').hidden = true; ctx.clearRect(0, 0, canvas.width, canvas.height); drawHotbar(); if (playing) toast(why); else sorry = why; }
 /** The bar on the screen: the pictures are its first tenth, the town in 3D the rest. */
 function building(p: number) {
   const bar = $('#loading'), n = Math.round(10 + p * 90); bar.hidden = false; bar.setAttribute('aria-valuenow', String(n));
   bar.querySelector('b')!.textContent = `${n}%`; bar.querySelector('i')!.style.transform = `scaleX(${n / 100})`;
 }
-async function loadSolid(tries = 0) {
+async function loadSolid(anyway = false, tries = 0) {
   if (solid || loadingSolid) return;
   loadingSolid = true;
-  building(0);
+  const slow = setTimeout(() => { patience = 0; }, patience); building(0);
   try {
     const { View3D } = await import('./three/view.js');
     const gl = $<HTMLCanvasElement>('#world');
-    solid = await View3D.create(world, gl, touch || (navigator.hardwareConcurrency || 8) <= 4, building);
-    solid.dist = back;
+    solid = await View3D.create(world, gl, { touch, night, anyway: anyway || navigator.webdriver }, building);
+    solid.dist = back; if (!navigator.webdriver) solid.onStruggle = () => flat('The 3D view is too much for this device, so here is the map. V tries it again.');
     gl.hidden = !wantSolid;
+    solid.onLost = () => toast('The graphics card took a break: here is the map until it is back');
     if (me.seat !== null) faceTable(); else if (playing && !navigator.webdriver) solid.behind([0, -Math.PI / 2, Math.PI / 2, Math.PI][me.dir]);
   } catch (e) {
     console.warn('3D', e);
-    if (tries < 1) { loadingSolid = false; await new Promise((ok) => setTimeout(ok, 1500)); return loadSolid(tries + 1); }
-    wantSolid = false;
-    if (playing) toast('This device cannot show the 3D view, so here is the map');
+    const soft = (e as Error).name === 'NoCard' || /WebGL/i.test(String((e as Error).message));
+    if (tries < 1 && !soft) { clearTimeout(slow); loadingSolid = false; await new Promise((ok) => setTimeout(ok, 1500)); return loadSolid(anyway, tries + 1); }
+    flat('This device cannot show the 3D view well, so here is the map');
   }
-  loadingSolid = false; $('#loading').hidden = true;
+  clearTimeout(slow); loadingSolid = false; $('#loading').hidden = true;
 }
 function toggleView() {
-  wantSolid = !wantSolid; save(); stopWalking(); drawHotbar();
+  wantSolid = !wantSolid; gaveUp = false; save(); stopWalking(); drawHotbar();
   $('#world').hidden = !wantSolid || !solid;
   toast(wantSolid ? 'Behind your shoulder' : 'From above');
-  if (wantSolid) void loadSolid(); else ctx.clearRect(0, 0, canvas.width, canvas.height);
+  if (wantSolid) void loadSolid(true); else ctx.clearRect(0, 0, canvas.width, canvas.height);
 }
 /** Sitting down: look over your own shoulder at the table. */
 function faceTable() { if (solid && me.table !== null && !navigator.webdriver) solid.behind([0, -Math.PI / 2, Math.PI / 2, Math.PI][world.tables[me.table].seats[me.seat ?? 0].dir]); }
@@ -131,7 +137,7 @@ function saved() { try { return JSON.parse(localStorage.getItem('prolet') ?? '{}
   if (Number.isInteger(s.closer) && Math.abs(s.closer) < 10) renderer.zoom = s.closer;
 }
 function save() {
-  try { localStorage.setItem('prolet', JSON.stringify({ near: me.near, bag: bag.keep(), wear: me.wear, name: me.name, look: me.look, music, volume: radio.volume, around: ambient.volume, closer: renderer.zoom, view: wantSolid ? '3d' : 'map', back: solid?.dist ?? back })); } catch { /* storage blocked */ }
+  try { localStorage.setItem('prolet', JSON.stringify({ near: me.near, bag: bag.keep(), wear: me.wear, name: me.name, look: me.look, music, volume: radio.volume, around: ambient.volume, closer: renderer.zoom, view: wantSolid || gaveUp ? '3d' : 'map', back: solid?.dist ?? back })); } catch { /* storage blocked */ }
 }
 /** One secret per tab: it lets a reconnect continue as the same person. */
 const key = (() => {
@@ -164,7 +170,7 @@ const updater = new Updater(
 );
 
 function onStatus(s: Status) {
-  if (s === 'online') { if (music) radio.play(tuned.s); return block(null); }
+  if (s === 'online') { hum(); return block(null); }
   if (s === 'connecting') return;
   if (s === 'offline') return toast('Connection lost. Coming back…');
   leaveLocally();
@@ -481,15 +487,14 @@ async function toggleMic() {
 /* ---------- ordering from the waiter ---------- */
 
 const menu = $('#menu');
-$('#menu-face').append(face(WAITER));
 [...DRINKS, 'Nothing for now'].forEach((name, i) => {
   const b = document.createElement('button'), k = document.createElement('kbd');
   b.className = 'btn';
   k.textContent = `${i + 1}`;
   b.append(k);
   if (i < DRINKS.length) {
-    const cv = Object.assign(document.createElement('canvas'), { width: 32, height: 32 }), im = thing(`menu${i}`);
-    cv.getContext('2d')!.drawImage(im, (32 - im.width) >> 1, (32 - im.height) >> 1);
+    const cv = Object.assign(document.createElement('canvas'), { width: 32, height: 32 }), c = cv.getContext('2d')!;
+    whenArt(() => { const im = thing(`menu${i}`); c.drawImage(im, (32 - im.width) >> 1, (32 - im.height) >> 1); });
     b.append(cv);
   } else b.classList.add('none');
   b.append(name);
@@ -562,7 +567,7 @@ function bankNews(p: Player) {
 
 const ask = new Ask();
 const isOn = (id: ItemId) => { const i = ITEMS[id] as Item; return id === 'laptop' ? me.laptop : id === 'bank' ? me.bank : i.wear ? !!(me.wear & i.wear) : !!i.hand && me.hand === i.hand; };
-const bag = new Bag(saved().bag, () => save(), useItem, isOn, () => person({ look: me.look, wear: me.wear }, 'idle', 0, 0));
+const bag = new Bag(saved().bag, () => save(), useItem, isOn, () => { const before = gaps(), im = person({ look: me.look, wear: me.wear }, 'idle', 0, 0); if (gaps() !== before) nextArt(() => bag.draw()); return im; });
 const busyPanel = () => !stations.hidden || !voiceMenu.hidden || ask.open || bag.open;
 function closePanels() { stations.hidden = voiceMenu.hidden = true; ask.close(); if (bag.open) { bag.show(false); drawHotbar(); } }
 function toggleBag() {
@@ -742,7 +747,6 @@ function yell() { if (dogNear) net.send({ t: 'yell' }); }
 /* ---------- radio ---------- */
 
 const stations = $('#stations');
-$('#stations-face').append(face(BARTENDER));
 STATIONS.forEach((s, i) => {
   const b = document.createElement('button'), k = document.createElement('kbd'), name = document.createElement('b'), plays = document.createElement('small'), text = document.createElement('span');
   b.className = 'btn'; b.type = 'button';
@@ -765,7 +769,7 @@ function drawStations() {
   $('#stations-now').textContent = !music ? 'Your radio is off. Press R to hear it.' : radio.state === 'silent' ? `${STATIONS[tuned.s].name} is not answering. Try another one?` : 'What shall we listen to?';
   stations.querySelectorAll('#stations-list .btn').forEach((b, i) => b.setAttribute('aria-pressed', String(i === tuned.s)));
 }
-function openStations() { stopWalking(); closePanels(); drawStations(); stations.hidden = false; }
+function openStations() { stopWalking(); closePanels(); drawStations(); $('#stations-face').replaceChildren(face(BARTENDER)); stations.hidden = false; }
 function choose(i: number) {
   if (stations.hidden || i >= STATIONS.length) return;
   stations.hidden = true;
@@ -944,7 +948,8 @@ const linkIcon = sprite(16, 16, (r) => { r(1, 3, 14, 10, '#1c1420'); r(2, 4, 12,
 
 const eyeIcon = sprite(16, 16, (r) => { r(3, 4, 10, 8, '#1c1420'); r(1, 6, 14, 4, '#1c1420'); r(4, 5, 8, 6, '#fdf8ea'); r(2, 7, 12, 2, '#fdf8ea'); r(6, 5, 4, 6, '#4a90c0'); r(7, 6, 2, 3, '#1c1420'); });
 
-function drawHotbar() {
+function drawHotbar() { whenArt(hotbar); }
+function hotbar() {
   icon('#s-mic', micIcon(me.mic));
   icon('#talk', micIcon(me.mic));
   $('#talk').classList.toggle('on', me.mic);
@@ -1036,23 +1041,19 @@ $('#t-leave').addEventListener('click', stand);
 
 function face(o: Outfit) {
   const cv = Object.assign(document.createElement('canvas'), { width: 24, height: 24 });
-  cv.getContext('2d')!.drawImage(portrait(o), 0, 0);
+  whenArt(() => { const c = cv.getContext('2d')!; c.clearRect(0, 0, 24, 24); c.drawImage(portrait(o), 0, 0); });
   return cv;
 }
 
 /* minimap: a shrunken copy of the painted ground */
 const MINI = 2;
 const mini = $<HTMLCanvasElement>('#mini'), mc = mini.getContext('2d')!;
-const small = sprite(W * MINI, H * MINI, (_, c) => {
-  c.drawImage(pics.mini, 0, 0, W * MINI, H * MINI);
-  c.imageSmoothingEnabled = true;
-  c.drawImage(pics.roof, ROOF.x * MINI, ROOF.y * MINI, ROOF.w * MINI, ROOF.h * MINI);
-});
+const lawn = sprite(W * MINI, H * MINI, (r) => r(0, 0, W * MINI, H * MINI, '#5f8c3e')), small = () => pic('map') ?? lawn;
 function drawMini() {
   const w = mini.width, h = mini.height;
   const x = Math.round(Math.max(0, Math.min(W * MINI - w, me.x * MINI - w / 2))), y = Math.round(Math.max(0, Math.min(H * MINI - h, me.y * MINI - h / 2)));
   mc.imageSmoothingEnabled = false;
-  mc.drawImage(small, -x, -y);
+  mc.drawImage(small(), -x, -y);
   mc.drawImage(cup(), Math.round((OX + 9) * MINI - x - 6), Math.round((OY + 5) * MINI - y - 6));
   const dot = (px: number, py: number, color: string) => { const a = Math.round(px * MINI - x), b = Math.round(py * MINI - y); mc.fillStyle = '#12101f'; mc.fillRect(a - 3, b - 3, 6, 6); mc.fillStyle = color; mc.fillRect(a - 2, b - 2, 4, 4); };
   for (const p of others.values()) if (p.id !== myId) dot(p.x, p.y, '#ffffff');
@@ -1207,7 +1208,7 @@ for (const ev of ['pointerup', 'pointercancel'] as const) canvas.addEventListene
 let dpr = 1, view = [0, 0], last = performance.now(), sentAt = 0, sentMoving = false, slowAt = 0, placeName = '';
 
 function resize() {
-  dpr = Math.min(3, window.devicePixelRatio || 1);
+  dpr = Math.min(2, window.devicePixelRatio || 1);
   canvas.width = Math.round(canvas.clientWidth * dpr);
   canvas.height = Math.round(canvas.clientHeight * dpr);
 }
@@ -1396,9 +1397,9 @@ function frame(now: number) {
       nap();
     }
   }
-  if (!atlasBox.hidden) atlas.draw(small, pics.roof, pins(), now);
+  if (!atlasBox.hidden) atlas.draw(small(), pic('roof'), pins(), now);
   const w = canvas.width, h = canvas.height;
-  const picture = deep() ?? renderer;
+  const picture = deep() ?? renderer; renderer.rough = wantSolid && !solid && patience > 0;
   if (picture === renderer) camY += (lift * h * 0.17) / renderer.scale / TILE;
   picture.draw(ctx, w, h, {
     dog: playing ? { x: dog.x, y: dog.y, heading: dog.heading, bubble: dog.bubble, hint: dogNear && !touch && !dog.leashed ? '[Y] Yell' : undefined, ...dog.pose(now), phase: dog.phase } : null,
@@ -1505,7 +1506,7 @@ function drawPreview() {
   for (const r of rows) r();
 }
 drawPreview();
-setInterval(() => { if (!playing) { turn++; drawPreview(); } }, 95);
+setInterval(() => { if (!playing && !document.hidden) { turn++; drawPreview(); } }, 95);
 $('#random').addEventListener('click', () => { me.look = randomLook(); drawPreview(); });
 
 $('#join-form').addEventListener('submit', (e) => {
@@ -1523,15 +1524,18 @@ $('#join-form').addEventListener('submit', (e) => {
   enter();
 });
 
+/** Coming back by itself, the radio waits for the page: a stream has no end, and the browser would show the page as loading for ever. */
+function hum() { if (before && document.readyState !== 'complete') window.addEventListener('load', hum, { once: true }); else if (music) radio.play(tuned.s); }
 function enter() {
   if (!navigator.webdriver) solid?.behind(0); // looking at Prolet
   sound.unlock();
-  if (music) radio.play(tuned.s);
+  hum();
   playing = true; document.body.classList.add('in-town');
   $('#join').hidden = true;
   $('#hud').hidden = false;
   drawHotbar();
   info(touch ? 'Left thumb walks, right thumb looks around, two fingers zoom. Walk up to a table to sit down. The bag is at the top.' : 'Walk with WASD, drag the mouse to look around, hold Shift to run. E sits down, talks to the bartender and uses things, Q: your bag, H: high five, hold Tab: map. M: microphone on or off (its button chooses who hears you), Enter: chat, L: laptop, V: map view, scroll: zoom.');
+  if (sorry) setTimeout(() => toast(sorry), 3500); // after what the microphone has to say
   net.start();
   void defaultMic();
 }

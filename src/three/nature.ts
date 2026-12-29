@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { idx, inMap, OX, OY, rng, T, type Prop, type World } from '../../shared/world.js';
 import { GREEN } from '../../shared/paunov.js';
-import { drawn, surface } from './assets.js';
+import { breath, drawn, surface } from './assets.js';
 import { Shape, type V3 } from './shape.js';
 
 export const wind = { value: 0 };
@@ -128,7 +128,7 @@ class Kind {
 }
 
 export async function makeNature(world: World, quick: boolean, bed: (x: number, z: number) => number | null) {
-  const all: Kind[] = [], group = new THREE.Group(), bark = await surface('bark_brown_02'), green = leaves(false, 92), needle = leaves(true, 105);
+  const all: Kind[] = [], group = new THREE.Group(), bark = surface('bark_brown_02'), green = leaves(false, 92), needle = leaves(true, 105);
   const wood = new THREE.MeshStandardMaterial({ ...bark, vertexColors: true, roughness: 1, color: '#cfc4b4' });
   const leafy = (map: THREE.Texture, cut = 0.42) => { const m = new THREE.MeshStandardMaterial({ map, vertexColors: true, roughness: 0.75, side: THREE.DoubleSide, alphaTest: cut, alphaToCoverage: true }); return sway(m, 0.006); };
   // Both sides of a leaf card have the same light, or the crown looks like confetti
@@ -136,7 +136,7 @@ export async function makeNature(world: World, quick: boolean, bed: (x: number, 
   const A = one(leafy(green)), B = one(leafy(needle, 0.2)), dA = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: green, alphaTest: 0.42 }), dB = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: needle, alphaTest: 0.2 });
   const of = (k: string, v?: number, m = 4) => [...world.props, ...GREEN].filter((p) => p.kind === k && (v === undefined || p.v % m === v));
   const n = quick ? 0.48 : 1, plant = (t: Crown[], at: Prop[], leaf: THREE.Material, d: THREE.Material) => all.push(new Kind(group, at, t.map((q) => q.leaf), leaf, d, t[0].wood, wood));
-  for (let v = 0; v < 4; v++) { plant([tree(v, 230 * n), tree(v, 90 * n, 1.38), tree(v, 40 * n, 1.9)], of('tree', v), A, dA); all.push(new Kind(group, of('bush', v), [bush(v, 30 * n), bush(v, 13 * n, 1.4), bush(v, 7 * n, 1.8)], A, dA)); }
+  for (let v = 0; v < 4; v++) { plant([tree(v, 230 * n), tree(v, 90 * n, 1.38), tree(v, 40 * n, 1.9)], of('tree', v), A, dA); all.push(new Kind(group, of('bush', v), [bush(v, 30 * n), bush(v, 13 * n, 1.4), bush(v, 7 * n, 1.8)], A, dA)); await breath(); }
   for (let v = 0; v < 2; v++) plant([pine(v, 260 * n), pine(v, 120 * n, 1.4), pine(v, 60 * n, 1.9)], of('pine', v, 2), B, dB);
   // The Christmas tree on the market
   plant([pine(2, 300 * (quick ? 0.5 : 1))], of('xmas'), B, dB);
