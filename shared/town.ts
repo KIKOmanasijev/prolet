@@ -59,19 +59,29 @@ export const OUTER: [BuildingStyle, number, Pt[], string?][] = [
   ['shop', 0, [[-100, -73], [-99, -66], [-95, -67], [-91, -67], [-91, -74]], 'w1046998502'],
   ['shop', 1, [[-95, -67], [-94, -60], [-101, -59], [-102, -66], [-99, -66]], 'w1046998503'],
   ['house', 2, [[-135, -48], [-142, -64], [-138, -66], [-134, -55], [-129, -56], [-127, -51]], 'w1046999497'],
-  // Not in OpenStreetMap: the row between ул. Тодосија Паунов and the yards of ул. 4-ти Јули. That it is there is certain (satellite
-  // view, shop listings); the outlines are a guess, set out along the pavement with the depth of the mapped houses next to them.
-  ['house', 1, [[39, -103], [41.5, -88.5], [54.3, -90.7], [51.9, -105.2]], 'row-1'],
-  ['house', 2, [[41.8, -86.5], [44.4, -72.5], [56.2, -74.7], [53.6, -88.7]], 'row-2'],
-  ['house', 0, [[44.8, -71], [48, -57.5], [60.1, -60.4], [56.9, -73.9]], 'row-3'],
-  ['house', 1, [[48, -57.5], [51.5, -42.5], [64.1, -45.5], [60.1, -60.4]], 'row-4'],
-  ['house', 2, [[51.8, -41], [54.7, -27.5], [66.5, -30], [63.5, -43.5]], 'row-5'],
-  ['house', 0, [[55, -26], [58.1, -11.8], [70.3, -14.4], [67.3, -28.6]], 'row-6'],
+  // Not in OpenStreetMap: the row between ул. Тодосија Паунов and the yards of ул. 4-ти Јули. Order, number and widths as seen on
+  // the walk of 29 December 2026; how deep the houses go is an estimate.
+  ['shop', 0, [[37.8, -110], [38.2, -107.3], [42.2, -108], [41.7, -110.7]], 'row-1'],
+  ['house', 1, [[38.3, -107], [39.7, -98.7], [52.5, -100.9], [51.1, -109.2]], 'row-2'],
+  ['house', 2, [[39.7, -98.7], [42, -85.9], [54.8, -88.1], [52.5, -100.9]], 'row-3'],
+  ['house', 1, [[42.8, -81.2], [45.2, -69.2], [57, -71.5], [54.6, -83.5]], 'row-4'],
+  ['house', 1, [[45.9, -66.4], [47.9, -57.8], [60.1, -60.7], [58, -69.3]], 'row-5'],
+  ['house', 2, [[47.9, -57.8], [49.3, -52], [61.5, -54.8], [60.1, -60.6]], 'row-6'],
+  ['house', 0, [[49.3, -52], [52.6, -37.4], [64.8, -40.2], [61.5, -54.8]], 'row-7'],
+  ['house', 0, [[52.6, -37.4], [55.8, -22.4], [68, -25], [64.8, -40]], 'row-8'],
+  ['house', 0, [[55.8, -22.4], [59, -8], [71.2, -10.7], [68, -25.1]], 'row-9'],
+  // One floor with a terrace on its roof, south of Boutique Indigo
+  ['shop', 0, [[78, 46.2], [80.8, 53], [90, 49], [87.5, 42.2]], 'row-10'],
   // The same on Кеј на Револуцијата, across from the culture centre
-  ['house', 1, [[35.5, -124.7], [28.8, -135.9], [39.1, -142], [45.8, -130.9]], 'kej-1'],
-  ['house', 0, [[28, -137.2], [21.6, -147.9], [31.1, -153.5], [37.5, -142.8]], 'kej-2'],
-  ['house', 2, [[20.6, -149.6], [13.9, -160.8], [24.2, -166.9], [30.9, -155.8]], 'kej-3'],
-  ['house', 0, [[13.9, -160.8], [6.7, -172.8], [17.9, -179.4], [24.2, -166.9]], 'kej-4'],
+  ['house', 1, [[32.9, -122.9], [26.9, -133.3], [39.1, -140.3], [45.1, -129.9]], 'kej-1'],
+  ['shop', 0, [[24, -138.4], [19.3, -146.6], [27.9, -151.6], [32.7, -143.4]], 'kej-2'],
+  ['house', 0, [[19.2, -146.7], [14.6, -154.7], [25, -160.7], [29.6, -152.7]], 'kej-3'],
+  ['house', 1, [[14.5, -154.8], [6.9, -168], [18.2, -174.5], [25.8, -161.3]], 'kej-4'],
+  ['shop', 0, [[6.8, -168.1], [4.3, -172.6], [12.9, -177.6], [15.5, -173.1]], 'kej-5'],
+  ['house', 2, [[4.2, -172.6], [1.4, -177.5], [11.8, -183.5], [14.6, -178.6]], 'kej-6'],
+  ['house', 0, [[1.3, -177.7], [-2.6, -184.4], [7.8, -190.4], [11.7, -183.7]], 'kej-7'],
+  // The low optician between the two houses on ул. Маршал Тито
+  ['shop', 0, [[-68.1, -117.4], [-69.3, -123.2], [-77.5, -121.6], [-76.3, -115.8]], 'optika'],
 ];
 
 /** Streets further out: width and middle line. */
@@ -104,25 +114,28 @@ export const PARKINGS: Pt[][] = [
 ];
 export const PITCHES: [number, number, number, number][] = [[-132, 97, -104, 113], [-150, 122, -108, 142]];
 
-/** Names on walls, or on a board that stands on the pavement. x, y: middle of the lower edge, z: metres up. */
-export interface Sign { text: string; x: number; y: number; w: number; z: number; bg: string; fg: string; stand?: boolean }
+/**
+ * Names on walls, or on a board that stands on the pavement. x, y: middle of the lower edge, z: metres up.
+ * gone: not there any more. Such a board keeps its place in the list, because the drawn boards of the map go by number.
+ */
+export interface Sign { text: string; x: number; y: number; w: number; z: number; bg: string; fg: string; stand?: boolean; gone?: boolean }
 export const SIGNS: Sign[] = [
   { text: 'ПОШТА', x: -55.6, y: -28, w: 2.6, z: 1.5, bg: '#e8b820', fg: '#1d2f5c', stand: true },
   { text: 'MR BLACK', x: -7.2, y: 113, w: 2.6, z: 1.5, bg: '#17161a', fg: '#f0ece0', stand: true },
-  { text: 'СЕТЕК', x: -49.8, y: 28, w: 2.4, z: 1.5, bg: '#f0ece0', fg: '#2f5fa8', stand: true },
+  { text: 'СЕТЕК', x: -53, y: 37, w: 2.4, z: 1.5, bg: '#f0ece0', fg: '#2f5fa8', stand: true },
   { text: 'UNI KONZUM', x: 64, y: 109.2, w: 3, z: 1.5, bg: '#2f5fa8', fg: '#f0ece0', stand: true },
   { text: 'ДР ЛЕНЧЕ', x: 81.5, y: 57.5, w: 2.8, z: 1.5, bg: '#f0ece0', fg: '#a83228', stand: true },
-  { text: 'GSP AUDIO', x: 100.5, y: 82.5, w: 2.8, z: 1.5, bg: '#151515', fg: '#e23b2e', stand: true },
-  { text: 'АПТЕКА ИРИС', x: -50.5, y: 42, w: 3.2, z: 1.5, bg: '#e9efe9', fg: '#1c8a4a', stand: true },
-  { text: 'NLB БАНКА', x: -48.9, y: -16, w: 2.8, z: 1.5, bg: '#14365f', fg: '#f0ece0', stand: true },
-  { text: 'ПЕКАРА', x: -59.5, y: -66, w: 2.4, z: 1.5, bg: '#e9c98a', fg: '#6b3a1a', stand: true },
-  { text: 'МАРКЕТ', x: -59.5, y: -58, w: 2.4, z: 1.5, bg: '#c0392b', fg: '#f0ece0', stand: true },
+  { text: 'GSP AUDIO', x: 57.4, y: -9, w: 2.8, z: 1.5, bg: '#151515', fg: '#e23b2e', stand: true },
+  { text: 'АПТЕКА ИРИС', x: -50.5, y: 42, w: 3.2, z: 1.5, bg: '#e9efe9', fg: '#1c8a4a', stand: true, gone: true },
+  { text: 'NLB БАНКА', x: -48.9, y: -16, w: 2.8, z: 1.5, bg: '#14365f', fg: '#f0ece0', stand: true, gone: true },
+  { text: 'ПЕКАРА', x: -59.5, y: -66, w: 2.4, z: 1.5, bg: '#e9c98a', fg: '#6b3a1a', stand: true, gone: true },
+  { text: 'МАРКЕТ', x: -59.5, y: -58, w: 2.4, z: 1.5, bg: '#c0392b', fg: '#f0ece0', stand: true, gone: true },
   { text: 'PHYRMATA BAZATA', x: 92.8, y: -80, w: 3.8, z: 1.5, bg: '#6d5038', fg: '#f3e6cb', stand: true },
   { text: 'МАКЕДОНСКА ПОШТА', x: -69.5, y: -3, w: 11, z: 2.75, bg: '#e8b820', fg: '#1d2f5c' },
   { text: 'БЕЛИ МУГРИ', x: -7, y: -101, w: 11, z: 3.6, bg: '#7a2630', fg: '#f3e6cb' },
   { text: 'ЛОВЕН ДОМ', x: 98.5, y: 31.2, w: 5.4, z: 3.2, bg: '#2e5a3c', fg: '#f3e6cb' },
   { text: 'MR BLACK', x: 3, y: 124, w: 7, z: 2.7, bg: '#17161a', fg: '#f0ece0' },
   { text: 'ДВА ДРУГАРА', x: 53, y: 57, w: 6.5, z: 2.7, bg: '#8a3a2b', fg: '#ffe2a0' },
-  { text: 'АПТЕКА', x: 101.6, y: 75.6, w: 4, z: 2.7, bg: '#e9efe9', fg: '#1c8a4a' },
+  { text: 'АПТЕКА', x: 107, y: 82, w: 4, z: 2.7, bg: '#e9efe9', fg: '#1c8a4a' },
   { text: 'БУРЕ', x: -131.5, y: -136, w: 4.2, z: 2.5, bg: '#4c2f1c', fg: '#ffc14d' },
 ];

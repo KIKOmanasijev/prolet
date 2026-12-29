@@ -143,6 +143,14 @@ export class Builder {
   railing(side: Side, s0: number, s1: number, y: number, o: number, look: Look, ends = true) {
     const kind = look.rail ?? 'bars', c = look.railing ?? '#55585c', paths: [V3, V3][] = [[side.p(s0, y, o), side.p(s1, y, o)], ...(ends ? [[side.p(s0, y, 0), side.p(s0, y, o)], [side.p(s1, y, 0), side.p(s1, y, o)]] as [V3, V3][] : [])];
     if (kind === 'solid') { for (const [a, b] of paths) this.trim.tint(c).beam(a[0], a[2], b[0], b[2], 0.1, y - 0.02, y + 0.92, 3); return; }
+    if (kind === 'stone') { // round balusters under a heavy rail
+      for (const [a, b] of paths) { const l = Math.hypot(b[0] - a[0], b[2] - a[2]), n = Math.max(1, Math.round(l / 0.27)); this.trim.tint(c).beam(a[0], a[2], b[0], b[2], 0.16, y + 0.84, y + 0.96, 3); this.trim.beam(a[0], a[2], b[0], b[2], 0.14, y, y + 0.1, 3); for (let k = 0; k < n; k++) { const t = (k + 0.5) / n; this.trim.lathe(a[0] + (b[0] - a[0]) * t, y + 0.1, a[2] + (b[2] - a[2]) * t, [[0.035, 0], [0.075, 0.24], [0.035, 0.52], [0.05, 0.74]], 5); } }
+      return;
+    }
+    if (kind === 'glass') { // milky panes between posts
+      for (const [a, b] of paths) { const l = Math.hypot(b[0] - a[0], b[2] - a[2]), n = Math.max(1, Math.round(l / 1.1)); this.metal.tint(c); for (const h of [0.06, 0.96]) this.metal.beam(a[0], a[2], b[0], b[2], 0.05, y + h - 0.03, y + h + 0.03); for (let k = 0; k <= n; k++) { const x = a[0] + ((b[0] - a[0]) * k) / n, z = a[2] + ((b[2] - a[2]) * k) / n; this.metal.box(x - 0.025, y, z - 0.025, x + 0.025, y + 0.96, z + 0.025, 1, 'nsew'); } this.trim.tint('#c9d8d2').beam(a[0], a[2], b[0], b[2], 0.02, y + 0.12, y + 0.9, 3); }
+      return;
+    }
     this.metal.tint(c);
     for (const [a, b] of paths) {
       const l = Math.hypot(b[0] - a[0], b[2] - a[2]), n = Math.max(2, Math.round(l / (kind === 'curly' ? 0.34 : 0.16))), P = (t: number, h: number): V3 => [a[0] + (b[0] - a[0]) * t, y + h, a[2] + (b[2] - a[2]) * t];
@@ -157,7 +165,7 @@ export class Builder {
   floor(side: Side, look: Look, letters: string, y0: number, y1: number, ground: boolean) {
     const exact = letters[0] === '=', L = exact ? letters.slice(1) : letters, l = side.l, bay = look.bay ?? 3.1, n = exact ? L.length : Math.max(1, Math.round(l / bay)), w = l / n, wall = (ground && look.base) || look.wall, frame = look.frame ?? '#f0ede6', trim = look.trim ?? '#ddd6c6', holes: Hole[] = [], pick = <V>(q: V[]) => q[Math.floor(this.rand() * q.length)], tight = w < 2;
     for (let k = 0; k < n; k++) {
-      let c = L[(k + (exact ? 0 : Math.floor((L.length - (n % L.length)) / 2))) % L.length]; if (tight && !'.sD'.includes(c)) c = w < 1.2 ? '.' : 's';
+      let c = L[(k + (exact ? 0 : Math.floor((L.length - (n % L.length)) / 2))) % L.length]; if (tight && !'.sDCSEAPg'.includes(c)) c = w < 1.2 ? '.' : 's';
       const m = (k + 0.5) * w, a = k * w, b = a + w; this.walls.tint(wall);
       const open = (s0: number, y: number, s1: number, t: number) => { const h = { s0, y0: y, s1, y1: t }; holes.push(h); return h; }, win = (wide: number, y: number, h: number, p: Pane) => this.window(side, open(m - wide / 2, y0 + y, m + wide / 2, y0 + y + h), p, frame, trim);
       if (c === 'w') win(Math.min(1.35, w - 0.6), 0.95, Math.min(1.42, y1 - y0 - 1.3), pick(['curtain', 'curtain', 'dark', 'half', 'half', 'shut']));
@@ -167,13 +175,20 @@ export class Builder {
       if (c === 'R') this.window(side, open(a + 0.12, y0 + 0.95, b - 0.12, y1 - 0.62), pick(['office', 'office', 'office2', 'widedark']), frame, trim, { depth: 0.14 });
       if (c === 'O') this.window(side, open(a + 0.22, y0 + 0.35, b - 0.22, y1 - 0.4), pick(['big', 'big', 'office2']), '#c9ccd0', trim, { depth: 0.12, sill: false });
       if (c === 'd') { this.window(side, open(m - 0.75, y0 + 0.06, m + 0.75, y0 + 2.25), pick(['balcony', 'balcony2']), frame, trim, { sill: false }); this.railing(side, m - 0.85, m + 0.85, y0 + 0.02, 0.14, { ...look, rail: 'bars' }); }
-      if (c === 'B' || c === 'G') {
-        const s0 = a + w * 0.05, s1 = b - w * 0.05, o = 1.15; this.window(side, open(m - Math.min(1.15, w * 0.36), y0 + 0.08, m + Math.min(1.15, w * 0.36), y0 + 2.3), pick(['balcony', 'balcony2']), frame, trim, { sill: false });
+      if (c === 'B' || c === 'G' || c === 'C') {
+        const s0 = c === 'C' ? a + (k ? 0 : 0.1) : a + w * 0.05, s1 = c === 'C' ? b - (k === n - 1 ? 0.1 : 0) : b - w * 0.05, o = 1.15; this.window(side, open(m - Math.min(1.15, w * 0.36), y0 + 0.08, m + Math.min(1.15, w * 0.36), y0 + 2.3), pick(['balcony', 'balcony2']), frame, trim, { sill: false });
         side.box(this.trim.tint(look.rail === 'curly' ? '#8d9096' : trim), s0, y0 - 0.16, s1, y0 + 0.02, 0, o); this.railing(side, s0, s1, y0, o - 0.05, look);
-        if (c === 'G') { const on = this.light(); this.put(side, s0, y0 + 0.92, s1, y1 - 0.18, o - 0.06, pane(pick(['big', 'office2', 'widedark'])), frame, on); const L2 = new Side(this.xy(side.p(s0, 0, 0)), this.xy(side.p(s0, 0, o - 0.06))), R2 = new Side(this.xy(side.p(s1, 0, o - 0.06)), this.xy(side.p(s1, 0, 0))); for (const e of [L2, R2]) this.put(e, 0, y0 + 0.92, e.l, y1 - 0.18, 0, pane('dark'), frame, on); side.box(this.trim.tint(trim), s0, y1 - 0.2, s1, y1 - 0.14, 0, o); }
+        if (c !== 'B') { const on = this.light(); this.put(side, s0, y0 + 0.92, s1, y1 - 0.18, o - 0.06, pane(pick(['big', 'office2', 'widedark'])), frame, on); const L2 = new Side(this.xy(side.p(s0, 0, 0)), this.xy(side.p(s0, 0, o - 0.06))), R2 = new Side(this.xy(side.p(s1, 0, o - 0.06)), this.xy(side.p(s1, 0, 0))); for (const e of [L2, R2]) this.put(e, 0, y0 + 0.92, e.l, y1 - 0.18, 0, pane('dark'), frame, on); side.box(this.trim.tint(trim), s0, y1 - 0.2, s1, y1 - 0.14, 0, o); }
         else if (this.rand() < 0.3) this.laundry(side, s0 + 0.3, s1 - 0.3, y0 + 1.75, o * 0.8);
         if (c === 'B' && this.rand() < 0.28) this.dish(side, s1 - 0.25, y0 + 1.25, o);
       }
+      if (c === 'U') { // a dark room behind bare columns, bricked up to the height of the knee
+        const t = y1 - 0.3, h = open(a + 0.16, y0 + 0.02, b - 0.16, t), brick = this.rand() < 0.45; this.walls.tint('#8f8a80'); this.walls.sheet(side.p(h.s0, y0, 0), side.p(h.s0, y0, -0.9), side.p(h.s0, t, -0.9), side.p(h.s0, t, 0), 3); this.walls.sheet(side.p(h.s1, y0, -0.9), side.p(h.s1, y0, 0), side.p(h.s1, t, 0), side.p(h.s1, t, -0.9), 3); this.walls.sheet(side.p(h.s0, t, -0.9), side.p(h.s1, t, -0.9), side.p(h.s1, t, 0), side.p(h.s0, t, 0), 3);
+        this.walls.tint(brick ? '#a5583e' : '#5a4a42'); side.rect(this.walls, h.s0, y0, h.s1, t, -0.9); this.walls.tint('#a5583e'); if (this.rand() < 0.6) side.rect(this.walls, h.s0, y0, h.s1, y0 + 0.95, -0.08);
+        side.box(this.trim.tint('#a29d92'), a, y0 - 0.16, b, y0 + 0.06, 0, 0.35, 'ftb'); for (const e of [a, b]) side.box(this.trim, Math.max(0, e - 0.16), y0, Math.min(l, e + 0.16), y1, 0, 0.04, 'fs');
+      }
+      if (c === 'V') { this.window(side, open(a + 0.2, y0 + 0.1, b - 0.2, Math.min(y0 + 2.85, y1 - 0.75)), 'shut', '#c9ccd0', trim, { sill: false, bright: 0 }); side.box(this.trim.tint('#b9bcc0'), a + 0.15, Math.min(y0 + 2.85, y1 - 0.75), b - 0.15, Math.min(y0 + 2.85, y1 - 0.75) + 0.28, 0, 0.16); }
+      if (c === 'P') { const t = y0 + 2.6, h = open(m - 0.8, y0 + 0.02, m + 0.8, t); this.walls.tint('#8f8a80'); for (const [x, q] of [[h.s0, 1], [h.s1, -1]] as const) this.walls.sheet(side.p(x, y0, q > 0 ? 0 : -2), side.p(x, y0, q > 0 ? -2 : 0), side.p(x, t, q > 0 ? -2 : 0), side.p(x, t, q > 0 ? 0 : -2), 3); this.walls.tint('#3a3733'); side.rect(this.walls, h.s0, y0, h.s1, t, -2); this.walls.sheet(side.p(h.s0, t, -2), side.p(h.s1, t, -2), side.p(h.s1, t, 0), side.p(h.s0, t, 0), 3); for (let q = 0; q < 6; q++) side.box(this.trim.tint('#b9b4a8'), h.s0, y0, h.s1, y0 + 0.17 * (q + 1), -2, -0.3 - q * 0.28, 'ft'); }
       if (c === 'L' || c === 'a') {
         const o = -1.25, s0 = a + 0.2, s1 = b - 0.2, t = c === 'a' ? y1 - 0.35 : y1 - 0.3; open(s0, y0 + 0.02, s1, t);
         this.walls.tint(c === 'a' ? wall : '#cfc5ae'); this.walls.sheet(side.p(s0, y0, 0), side.p(s0, y0, o), side.p(s0, t, o), side.p(s0, t, 0), 3); this.walls.sheet(side.p(s1, y0, o), side.p(s1, y0, 0), side.p(s1, t, 0), side.p(s1, t, o), 3); this.walls.sheet(side.p(s0, t, o), side.p(s1, t, o), side.p(s1, t, 0), side.p(s0, t, 0), 3); this.trim.tint(trim).sheet(side.p(s0, y0 + 0.02, 0), side.p(s1, y0 + 0.02, 0), side.p(s1, y0 + 0.02, o), side.p(s0, y0 + 0.02, o), 3);
@@ -184,13 +199,14 @@ export class Builder {
           side.box(this.trim.tint(trim), s0, y0, s1, y0 + 0.75, -0.2, 0.02, 'ftb'); for (const e of [a, b]) side.box(this.trim, Math.max(0, e - 0.2), y0, Math.min(l, e + 0.2), y - 0.05, 0, 0.05, 'fs');
         }
       }
-      if (c === 'S' || c === 'E') {
-        const top = Math.min(y0 + 2.85, y1 - 0.75), s0 = a + (look.pillars ? 0.28 : 0.14), s1 = b - (look.pillars ? 0.28 : 0.14), kinds = look.shops ?? 'cx', kind = kinds[Math.floor((k / Math.max(1, n)) * kinds.length + side.l) % kinds.length], y = y0 + (c === 'E' ? 0.05 : 0.38), on = kind === 'x' ? 0 : 2.8 + this.rand() * 0.3, h = open(s0, y, s1, top), d = 0.22;
+      if (c === 'S' || c === 'E' || c === 'A') {
+        const top = Math.min(y0 + 2.85, y1 - 0.75), s0 = a + (look.pillars ? 0.28 : 0.14), s1 = b - (look.pillars ? 0.28 : 0.14), kinds = look.shops ?? 'cx', kind = kinds[0] === '=' ? kinds[1 + (k % (kinds.length - 1))] : kinds[Math.floor((k / Math.max(1, n)) * kinds.length + side.l) % kinds.length], y = y0 + (c === 'E' ? 0.05 : 0.38), on = kind === 'x' ? 0 : 2.8 + this.rand() * 0.3, h = open(s0, y, s1, top), d = 0.22;
         this.walls.sheet(side.p(s0, y, 0), side.p(s0, y, -d), side.p(s0, top, -d), side.p(s0, top, 0), 3); this.walls.sheet(side.p(s1, y, -d), side.p(s1, y, 0), side.p(s1, top, 0), side.p(s1, top, -d), 3); this.walls.sheet(side.p(s0, top, -d), side.p(s1, top, -d), side.p(s1, top, 0), side.p(s0, top, 0), 3); this.trim.tint(trim).sheet(side.p(s0, y, 0), side.p(s1, y, 0), side.p(s1, y, -d), side.p(s0, y, -d), 3);
         const dark = pick(['#d9dadb', '#8b8f95', '#6b6e74']); void h;
         if (c === 'E') { const e = Math.min(s1, s0 + 1.7); this.put(side, s0, y, e, y + 2.2, -d + 0.05, pane('glassdoor'), dark, on && on - 0.3); this.put(side, s0, y + 2.2, e, top, -d + 0.05, pane('dark'), dark, on && on - 0.3); if (e < s1) this.put(side, e, y, s1, top, -d + 0.02, shop(kind), dark, on); }
         else this.put(side, s0, y, s1, top, -d + 0.02, shop(kind), dark, on);
-        if (look.awning && kind !== 'x' && this.rand() < 0.65) { const q = this.trim.tint(this.rand() < 0.7 ? look.awning : '#d9d2c0'), o = 1.15, f = top - 0.32, B = top + 0.12; q.sheet(side.p(a + 0.1, f, o), side.p(b - 0.1, f, o), side.p(b - 0.1, B, 0.03), side.p(a + 0.1, B, 0.03), 3); q.sheet(side.p(b - 0.1, f, o), side.p(a + 0.1, f, o), side.p(a + 0.1, B - 0.02, 0.03), side.p(b - 0.1, B - 0.02, 0.03), 3); q.sheet(side.p(a + 0.1, f - 0.2, o), side.p(b - 0.1, f - 0.2, o), side.p(b - 0.1, f, o), side.p(a + 0.1, f, o), 3); }
+        if (c === 'A') { const r = (s1 - s0) / 2, f = Math.min(1, 1.1 / r), z = top - r * f, N = 10; this.walls.tint(wall); for (let q = 0; q < N; q++) { const P = (i: number): [number, number] => { const v = (i / N) * Math.PI; return [m - Math.cos(v) * r, z + Math.sin(v) * r * f]; }, [u0, v0] = P(q), [u1, v1] = P(q + 1); this.walls.sheet(side.p(u0, v0, 0.01), side.p(u1, v1, 0.01), side.p(u1, top + 0.02, 0.01), side.p(u0, top + 0.02, 0.01), 3); this.trim.tint(trim).sheet(side.p(u0, v0, 0.06), side.p(u1, v1, 0.06), side.p(u1 * 1.0, v1 + 0.16, 0.06), side.p(u0, v0 + 0.16, 0.06), 3); } }
+        if (look.awning && c !== 'A' && kind !== 'x' && this.rand() < 0.65) { const q = this.trim.tint(this.rand() < 0.7 ? look.awning : '#d9d2c0'), o = 1.15, f = top - 0.32, B = top + 0.12; q.sheet(side.p(a + 0.1, f, o), side.p(b - 0.1, f, o), side.p(b - 0.1, B, 0.03), side.p(a + 0.1, B, 0.03), 3); q.sheet(side.p(b - 0.1, f, o), side.p(a + 0.1, f, o), side.p(a + 0.1, B - 0.02, 0.03), side.p(b - 0.1, B - 0.02, 0.03), 3); q.sheet(side.p(a + 0.1, f - 0.2, o), side.p(b - 0.1, f - 0.2, o), side.p(b - 0.1, f, o), side.p(a + 0.1, f, o), 3); }
       }
       if (c === 'D') { this.window(side, open(m - 0.62, y0 + 0.12, m + 0.62, y0 + 2.35), 'door', pick(['#ffffff', '#c9d2cc', '#e8c9a8']), trim, { sill: false, depth: 0.24, bright: 0.6 }); side.box(this.trim.tint('#a8a294'), m - 0.85, y0, m + 0.85, y0 + 0.13, 0, 0.45, 'fts'); side.box(this.trim.tint(trim), m - 0.95, y0 + 2.55, m + 0.95, y0 + 2.65, 0, 0.75); }
       if (c === 'g') this.window(side, open(m - Math.min(1.25, w * 0.42), y0 + 0.03, m + Math.min(1.25, w * 0.42), y0 + 2.3), 'garage', pick(['#ffffff', '#b98a5c', '#9aa8a0', '#c9c4b8']), trim, { sill: false, bright: 0 });
@@ -223,7 +239,7 @@ export class Builder {
       const t = look.top, q = inset(p, t.back); this.lid(p, H + 0.02, this.slab('#a39f95')); this.edge(p, H, 0.18, 0.75, look.railing ?? trim);
       this.house(q, { ...look, floors: 1, low: 2.75, wall: t.wall, base: undefined, plinth: undefined, pillars: undefined, ground: t.up, side: 'w.w', roof: t.roof, tiles: t.tiles, rise: 2, top: undefined, chimneys: look.chimneys, ac: 0.3 }, H); return;
     }
-    const slope = look.roof !== 'flat' && p.length >= 4; if (!slope) { this.lid(inset(p, 0.18), H + 0.1, this.slab(look.tiles)); this.edge(p, H, 0.2, 0.42, trim); }
+    const slope = look.roof !== 'flat' && p.length >= 4; if (!slope) { this.lid(inset(p, 0.18), H + 0.1, this.slab(look.tiles)); this.edge(p, H, 0.2, look.terrace ? 0.12 : 0.42, trim); if (look.terrace) for (const s of sides(p)) this.railing(s, 0.1, s.l - 0.1, H + 0.12, -0.1, { ...look, rail: 'bars', railing: look.terrace }, false); }
     else this.pitched(p, H, look, trim);
     this.chimneys(p, H, look);
   }
