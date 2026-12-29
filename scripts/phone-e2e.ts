@@ -47,7 +47,7 @@ async function phone(name: string, width: number, height: number) {
 await Promise.all(([['tall', 390, 700], ['small', 360, 600], ['wide', 844, 390]] as const).map(async ([name, w, h], i) => {
   const p = await phone(name, w, h);
   await p.shot('1-walk'); await p.tidy('walking');
-  await p.walk(1, 0, () => p.at.x > OX + 18.6); await p.walk(0, 1, () => p.at.y > OY + 0.8); await p.walk(1, 0, () => p.at.x > OX + 19.9);
+  await p.walk(1, 0, () => p.at.x > OX + 18.6); await p.walk(0, 1, () => p.at.y > OY + 0.2); await p.walk(1, 0, () => p.at.x > OX + 19.9);
   const asked = await p.page.waitForSelector('#ask[open]', { timeout: 4000 }).then(() => true, () => false);
   check(asked, `${name}: stopping at a table asks`); await p.shot('2-ask');
   const fits = await p.page.evaluate(() => { const r = document.querySelector('#ask')!.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }); check(fits, `${name}: the question fits`);

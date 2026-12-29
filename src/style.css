@@ -99,7 +99,7 @@ dialog::backdrop { background: rgba(10, 8, 24, .45); }
 /* Phones and tablets. The same condition is in main.ts */
 @media (max-width: 720px), (pointer: coarse) {
   :root { --px: 2px; }
-  #hotbar { gap: 0; } .slot { width: 44px; height: 44px; } .slot kbd { display: none; } .slot canvas { width: 28px; height: 28px; }
+  #hotbar { gap: 0; flex-wrap: wrap; max-width: calc(100vw - 150px); } .slot { width: 44px; height: 44px; } .slot kbd { display: none; } .slot canvas { width: 28px; height: 28px; }
   #mini { width: 112px; height: 84px; } #online { font-size: 14px; } #online .who:not(.live, .muted) { display: none; }
   #place { top: 130px; } #place b { font-size: 28px; }
   #hud { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; --low: calc(12px + env(safe-area-inset-bottom)); }

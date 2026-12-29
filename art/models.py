@@ -163,20 +163,23 @@ def build(M, P, kind, v=0, w=3):
             for i, m in enumerate(('orange', 'yellow', 'dark', 'orange', 'yellow', 'orange')): E(-0.14 + (i % 2) * 0.28, 0.24 + (i // 2) * 0.23, 1.12, 0.08, 0.07, 0.05, m)
         if v == 5:
             for i in range(8): C(-0.16 + (i % 3) * 0.15, 0.2 + (i // 3) * 0.2, 1.05, 0.035, 0.12, 'steel', 0.045, 10)
-    elif kind == 'panel':               # waist high partition; v says which sides of the tile it runs to
-        y = 0.45
-        def run(x0, y0, x1, y1):
-            B(x0, y0, 0, x1, y1, 0.72, 'woodx', 0); B(x0 - (0.02 if y1 - y0 > x1 - x0 else 0), y0 - (0.02 if x1 - x0 > y1 - y0 else 0), 0.72, x1 + (0.02 if y1 - y0 > x1 - x0 else 0), y1 + (0.02 if x1 - x0 > y1 - y0 else 0), 0.78, 'pale', 0)
-            B(x0, y0, 1.12, x1, y1, 1.18, 'dark', 0)
-        if v & 1: run(-0.5, y - 0.04, 0, y + 0.04)
-        if v & 2: run(0, y - 0.04, 0.5, y + 0.04)
-        if v & 4: run(-0.04, y, 0.04, 0.95)
-        if v & 8: run(-0.04, -0.05, 0.04, y)
-        if v & 3:
-            for x in ((-0.375, -0.125) if v & 1 else ()) + ((0.125, 0.375) if v & 2 else ()): B(x - 0.015, y - 0.02, 0.78, x + 0.015, y + 0.02, 1.12, 'dark', 0)
-        if v & 12:
-            for q in ((0.6, 0.85) if v & 4 else ()) + ((0.07, 0.3) if v & 8 else ()): B(-0.02, q - 0.015, 0.78, 0.02, q + 0.015, 1.12, 'dark', 0)
-        if v not in (3, 12): B(-0.07, y - 0.07, 0, 0.07, y + 0.07, 1.24, 'dark', 0.01)
+    elif kind == 'wall':                # inside wall, cut low; v says which sides of the tile it runs to
+        y = 0.45; h = 1.25
+        def run(x0, y0, x1, y1): B(x0, y0, 0, x1, y1, h, 'cream', 0); B(x0, y0, 0, x1, y1 + 0.001, 0.14, 'dark', 0); B(x0 - 0.02, y0 - 0.02, h, x1 + 0.02, y1 + 0.02, h + 0.06, 'dark', 0)
+        if v & 1: run(-0.5, y - 0.1, 0.1, y + 0.1)
+        if v & 2: run(-0.1, y - 0.1, 0.5, y + 0.1)
+        if v & 4: run(-0.1, y - 0.1, 0.1, 0.95)
+        if v & 8: run(-0.1, -0.05, 0.1, y + 0.1)
+        if v & 3: B(-0.5 if v & 1 else -0.1, y - 0.12, 0, 0.5 if v & 2 else 0.1, y - 0.1, 0.14, 'dark', 0)
+        if v == 4: B(-0.13, y - 0.15, 0, 0.13, y - 0.08, h + 0.08, 'pale', 0.01)
+        if v & 16: B(-0.36, y - 0.14, 0.45, 0.36, y - 0.1, 1.05, 'blue', 0.01); text(M, 'WC', 0, y - 0.14, 0.55, 0.56, 0.4, P['white'])
+    elif kind == 'toilet':
+        B(-0.26, 0.62, 0.35, 0.26, 0.85, 0.85, 'white', 0.03); B(-0.05, 0.66, 0.85, 0.05, 0.74, 0.88, 'steel')
+        C(0, 0.35, 0, 0.15, 0.36, 'white', 0.22, 20); M.ellipsoid((0, 0.35, 0.38), (0.25, 0.31, 0.06), P['white']); M.ellipsoid((0, 0.35, 0.42), (0.16, 0.21, 0.03), P['water'])
+        C(0.42, 0.75, 0, 0.09, 0.2, 'steel'); C(-0.42, 0.72, 0.55, 0.08, 0.14, 'paper')
+    elif kind == 'sink':
+        C(0, 0.6, 0, 0.09, 0.75, 'white'); B(-0.34, 0.35, 0.72, 0.34, 0.85, 0.88, 'white', 0.04); M.ellipsoid((0, 0.56, 0.88), (0.24, 0.16, 0.02), P['water']); L((0, 0.78, 0.88), (0, 0.78, 1.06), 0.025, 0.025, 'steel'); L((0, 0.78, 1.06), (0, 0.62, 1.04), 0.025, 0.02, 'steel')
+        B(-0.3, 0.88, 1.15, 0.3, 0.91, 1.75, 'dark'); B(-0.26, 0.87, 1.19, 0.26, 0.885, 1.71, 'glass')
     elif kind == 'sign':
         g = SIGNS[v]
         for x in (-g['w'] / 2 + 0.2, g['w'] / 2 - 0.2): B(x - 0.05, 0, 0, x + 0.05, 0.1, g['z'] + 0.1, 'iron')

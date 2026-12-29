@@ -7,8 +7,8 @@ import json
 
 SIGNS = json.load(open(f'{TMP}/town.json'))['signs']; models.SIGNS = SIGNS
 
-LIST = [('tree', v) for v in range(4)] + [('pine', v) for v in range(2)] + [('bush', v) for v in range(4)] + [('car', v) for v in range(6)] + [('counter', v) for v in range(7)] + [('plant', 0), ('plant', 1), ('swing', 0), ('swing', 1), ('espresso', 1), ('kiosk', 1)] + [('side', v) for v in range(6)] + [('panel', v) for v in (3, 5, 9, 10, 12)] + [('sign', i) for i, g in enumerate(SIGNS) if g.get('stand')] \
-     + [(k, 0) for k in ('bench', 'lamp', 'bin', 'monument', 'slide', 'kiosk', 'jukebox', 'board', 'fountain', 'postbox', 'ashtray', 'tall', 'stool')] + [('table', 2), ('table', 3), ('table', 4)] + [(k, v) for v in range(4) for k in ('seat', 'back')] + [(k, v) for v in range(4) for k in ('laptop', 'lapshut')]
+LIST = [('tree', v) for v in range(4)] + [('pine', v) for v in range(2)] + [('bush', v) for v in range(4)] + [('car', v) for v in range(6)] + [('counter', v) for v in range(7)] + [('plant', 0), ('plant', 1), ('swing', 0), ('swing', 1), ('espresso', 1), ('kiosk', 1)] + [('side', v) for v in range(6)] + [('wall', v) for v in (1, 3, 4, 7, 9, 10, 12, 14, 19)] + [('sign', i) for i, g in enumerate(SIGNS) if g.get('stand')] \
+     + [(k, 0) for k in ('bench', 'lamp', 'bin', 'monument', 'slide', 'kiosk', 'jukebox', 'board', 'fountain', 'postbox', 'toilet', 'sink', 'ashtray', 'tall', 'stool')] + [('table', 2), ('table', 3), ('table', 4)] + [(k, v) for v in range(4) for k in ('seat', 'back')] + [(k, v) for v in range(4) for k in ('laptop', 'lapshut')]
 
 def drinks(M, P, i, o):
     x, y, _ = o; C = lambda z, r, h, m, r2=None, dx=0, dy=0, n=20: M.cyl((x + dx, y + dy, z), r, h, P[m], r2, n)
