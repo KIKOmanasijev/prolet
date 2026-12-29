@@ -1,0 +1,38 @@
+/** Girls: chosen by name, by hand, and what others get to see: npx tsx scripts/girl-e2e.ts <url> (uses the installed Chrome) */
+import { mkdirSync } from 'node:fs';
+import { chromium, type Page } from 'playwright-core';
+
+mkdirSync('snapshots', { recursive: true });
+const browser = await chromium.launch({ channel: 'chrome', args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--mute-audio', '--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] });
+let bad = 0;
+const check = (ok: boolean, what: string) => { if (!ok) bad++; console.log(ok ? 'ok  ' : 'FAIL', what); };
+const body = (p: Page) => p.textContent('#looks .look:first-child span');
+async function open(size: { width: number; height: number }) {
+  const page = await (await browser.newContext({ permissions: ['microphone'], viewport: size })).newPage(), looks = new Map<string, number[]>();
+  page.on('pageerror', (e) => check(false, e.message));
+  page.on('websocket', (ws) => ws.on('framereceived', (f) => { try { const m = JSON.parse(String(f.payload)); for (const p of m.players ?? (m.p ? [m.p] : [])) looks.set(p.name, p.look); } catch { /* sound */ } }));
+  await page.goto(process.argv[2]); await page.waitForSelector('#enter:not([disabled])', { timeout: 60_000 });
+  return { page, looks };
+}
+const [a, b] = await Promise.all([open({ width: 1280, height: 800 }), open({ width: 740, height: 360 })]), { page } = a;
+await page.fill('#name', 'Bojan'); check((await body(page)) === 'Boy', 'Bojan starts as a boy');
+await page.fill('#name', 'Bojana'); check((await body(page))!.startsWith('Girl'), 'Bojana becomes a girl');
+check(!(await page.isVisible('[aria-label="Next beard"]')), 'girls are not asked about a beard');
+await page.fill('#name', 'Bojanko'); check((await body(page)) === 'Boy', 'typing on goes back to a boy');
+await page.fill('#name', 'Бојана'); check((await body(page))!.startsWith('Girl'), 'the same in Cyrillic');
+await page.screenshot({ path: 'snapshots/girl-1-picker.png' });
+while ((await body(page)) !== 'Boy') await page.click('[aria-label="Next body"]');
+await page.fill('#name', 'Bojana'); check((await body(page)) === 'Boy', 'what was picked by hand stays');
+while ((await body(page)) !== 'Girl in a dress') await page.click('[aria-label="Next body"]');
+await page.click('#enter'); await b.page.fill('#name', 'Emil'); await b.page.click('#enter');
+for (let i = 0; i < 60 && !(b.looks.has('Bojana') && a.looks.has('Emil')); i++) await b.page.waitForTimeout(250);
+await page.waitForTimeout(1500);
+check(b.looks.get('Bojana')?.[7] === 3, `Emil sees Bojana in a dress: ${b.looks.get('Bojana')}`); check(a.looks.get('Emil')?.[7] === 0, `Bojana sees Emil as a boy: ${a.looks.get('Emil')}`);
+await page.screenshot({ path: 'snapshots/girl-3-town.png' });
+await page.reload(); await page.waitForSelector('#enter:not([disabled])', { timeout: 60_000 }); check((await body(page)) === 'Girl in a dress', 'remembered next time');
+const c = await open({ width: 740, height: 360 }); await c.page.fill('#name', 'Bojana'); await c.page.click('#enter'); await c.page.waitForTimeout(500);
+await c.page.reload(); await c.page.waitForSelector('#enter:not([disabled])', { timeout: 60_000 }); check((await body(c.page))!.startsWith('Girl'), 'a girl by name is remembered');
+await c.page.fill('#name', 'Emil'); check((await body(c.page)) === 'Boy', 'another name after a reload is a boy again');
+const last = await c.page.locator('#looks .look').last().boundingBox(); check(!!last && last.y + last.height <= 360, `all rows fit a phone on its side: ${last && last.y + last.height}`);
+await c.page.screenshot({ path: 'snapshots/girl-2-phone.png' });
+console.log(bad ? `PROBLEMS: ${bad}` : 'PASS'); await browser.close(); process.exit(bad ? 1 : 0);

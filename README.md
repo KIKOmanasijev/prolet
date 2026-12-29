@@ -20,6 +20,8 @@ Every push to `main` goes live by itself: Vercel builds it and open pages reload
 
 3D view: walk with WASD, drag to look around, scroll to zoom; on a phone the left thumb walks and the right thumb looks.
 Things that move or can be used get a model in `src/three/` and a place in `View3D.draw()`. A new `PropKind` needs one in both views.
+A name like Bojana starts with a girl (`shared/names.ts`), until the player picks a body.
+Hair for every body, skirts and dresses are fitted in `src/three/wear.ts`; the map view paints them in `girlCell()` of `src/tint.ts`.
 The people come from `art/humans.py` (Blender with the MPFB add-on; set `BLENDER_USER_RESOURCES` if it lives elsewhere),
 surfaces and furniture from `art/surfaces.sh`.
 

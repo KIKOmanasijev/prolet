@@ -1,19 +1,33 @@
-/** A look is seven small numbers: skin, hair, hairColor, shirt, pants, beard, glasses. */
-export type Look = [number, number, number, number, number, number, number];
+/** A look is eight small numbers: skin, hair, hairColor, shirt, pants, beard, glasses, body. */
+export type Look = [number, number, number, number, number, number, number, number];
 
 export const SKIN = ['#f6c9a0', '#eab58a', '#d99a6c', '#b87749', '#8a5433', '#5f3822'];
 export const HAIR_COLOR = ['#2b2230', '#5a3620', '#8f5a2b', '#d9a441', '#c4532d', '#8d8f99', '#e9e4d8', '#4a6fd0'];
 export const SHIRT = ['#c0392b', '#2e6fbf', '#3f8f4a', '#d98e2b', '#7a4fb0', '#33364a', '#e4dfd2', '#1f9a9a', '#b8487c', '#6b4a2f'];
 export const PANTS = ['#2f4270', '#3a3a44', '#6a5238', '#4d5b3a', '#7a7f8c', '#7b2f36'];
 export const HAIR_STYLES = ['Short', 'Long', 'Spiky', 'Bald', 'Cap', 'Bun', 'Beanie', 'Curly'];
+export const BODIES = ['Boy', 'Girl', 'Girl in a skirt', 'Girl in a dress'];
+export const SKIRT = 2, DRESS = 3;
+export const isGirl = (l: Look) => l[7] > 0;
+/** Under a skirt or a dress. */
+export const TIGHTS = '#3b3644';
 
 export const LOOK_SIZES: Look = [
-  SKIN.length, HAIR_STYLES.length, HAIR_COLOR.length, SHIRT.length, PANTS.length, 2, 2,
+  SKIN.length, HAIR_STYLES.length, HAIR_COLOR.length, SHIRT.length, PANTS.length, 2, 2, BODIES.length,
 ];
 
 export function cleanLook(v: unknown): Look {
   const a = Array.isArray(v) ? v : [];
-  return LOOK_SIZES.map((n, i) => (Number.isInteger(a[i]) && a[i] >= 0 && a[i] < n ? a[i] : 0)) as Look;
+  const l = LOOK_SIZES.map((n, i) => (Number.isInteger(a[i]) && a[i] >= 0 && a[i] < n ? a[i] : 0)) as Look;
+  // Looks from before there was a choice: long hair and a bun were women
+  if (a.length === 7 && (l[1] === 1 || l[1] === 5)) l[7] = 1;
+  if (isGirl(l)) l[5] = 0;
+  return l;
 }
 
-export const randomLook = (): Look => LOOK_SIZES.map((n, i) => Math.floor(Math.random() ** (i > 4 ? 2 : 1) * n)) as Look;
+export function randomLook(): Look {
+  const l = LOOK_SIZES.map((n, i) => Math.floor(Math.random() ** (i === 5 || i === 6 ? 2 : 1) * n)) as Look;
+  l[7] = Math.random() < 0.5 ? 0 : 1 + Math.floor(Math.random() * (BODIES.length - 1)); // as many boys as girls
+  if (isGirl(l) && l[1] === 3) l[1] = 1;
+  return cleanLook(l);
+}

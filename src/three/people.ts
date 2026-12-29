@@ -1,11 +1,12 @@
-/** Everybody in town: real bodies with clothes, hair and a face, dressed from seven numbers. */
+/** Everybody in town: real bodies with clothes, hair and a face, dressed from eight numbers. */
 import * as THREE from 'three';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
-import { HAIR_COLOR, PANTS, SHIRT, SKIN } from '../../shared/look.js';
+import { DRESS, HAIR_COLOR, isGirl, PANTS, SHIRT, SKIN, SKIRT, TIGHTS } from '../../shared/look.js';
 import type { Actor } from '../render.js';
 import type { Outfit } from '../sprites.js';
 import { model, texture } from './assets.js';
 import * as P from './pose.js';
+import { borrowed, prepare, skirt } from './wear.js';
 
 type Body = 'man' | 'tee' | 'woman';
 const bodies = {} as Record<Body, THREE.Object3D>, tex: Record<string, THREE.Texture> = {};
@@ -19,6 +20,7 @@ export async function loadPeople() {
     ...['skin-man', 'skin-woman', 'hair0', 'hair1', 'hair2', 'hair4', 'hair5', 'hair7', 'brows', 'eyes', 'lashes', 'shoes02', 'shoes04'].map((n) => pic(n)),
     ...(['man', 'tee', 'woman'] as Body[]).flatMap((b) => [pic(`suit-${b}-diffuse`), pic(`suit-${b}-normal`, false), pic(`suit-${b}-ao`, false)]),
   ]);
+  prepare(bodies);
 }
 
 /** Cloth is never as bright as paint. */
@@ -39,7 +41,9 @@ function material(name: string, body: Body, o: Outfit): THREE.Material | null {
   });
   const suit = { normalMap: tex[`suit-${body}-normal`], roughness: 0.88 };
   if (name === 'shirt') return memo(`shirt${body}${o.apron ? 'staff' : sh}`, () => grey(new THREE.MeshStandardMaterial({ ...suit, map: tex[`suit-${body}-ao`], color: o.apron ? '#1b1c20' : worn(SHIRT[sh]), side: THREE.DoubleSide }), 1));
-  if (name === 'pants') return memo(`pants${body}${pa}`, () => grey(new THREE.MeshStandardMaterial({ ...suit, map: tex[`suit-${body}-diffuse`], color: worn(PANTS[pa]), side: THREE.DoubleSide }), body === 'man' ? 7 : 6, 0.12));
+  const legs = !o.apron && o.look[7] >= SKIRT ? TIGHTS : PANTS[pa];
+  if (name === 'skirt') { const c = o.look[7] === DRESS ? SHIRT[sh] : PANTS[pa]; return memo(`skirt${c}`, () => new THREE.MeshStandardMaterial({ color: worn(c), roughness: 0.9, side: THREE.DoubleSide })); }
+  if (name === 'pants') return memo(`pants${body}${legs}`, () => grey(new THREE.MeshStandardMaterial({ ...suit, map: tex[`suit-${body}-diffuse`], color: worn(legs), side: THREE.DoubleSide }), body === 'man' ? 7 : 6, legs === TIGHTS ? 1 : 0.12));
   if (name === 'shoes') return memo(`shoes${body}`, () => new THREE.MeshStandardMaterial({ map: tex[body === 'man' ? 'shoes04' : 'shoes02'], roughness: 0.6, color: body === 'man' ? '#d8c4b4' : '#ffffff' }));
   if (name === 'eyes') return memo('eyes', () => new THREE.MeshStandardMaterial({ map: tex.eyes, roughness: 0.12, color: '#d9d3cc' }));
   if (name === 'brows' || name === 'lashes') return memo(name + (name === 'brows' ? hc : ''), () => new THREE.MeshStandardMaterial({ map: tex[name], color: name === 'brows' ? new THREE.Color(hair).multiplyScalar(0.7) : '#120c0a', transparent: true, depthWrite: false, roughness: 1, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2 }));
@@ -51,7 +55,8 @@ function material(name: string, body: Body, o: Outfit): THREE.Material | null {
 }
 /** Which parts of the model this person wears. */
 const PARTS = [['hair0'], ['hair1'], ['hair2'], [], ['hair4', 'cap'], ['hair5'], ['hair4', 'beanie'], ['hair7']];
-export const bodyOf = (o: Outfit): Body => (o.look[1] === 1 || o.look[1] === 5 ? 'woman' : o.apron || o.look[3] % 2 ? 'man' : 'tee');
+const GIRL_PARTS = PARTS.map((p) => (p[1] === 'cap' ? ['hair5', 'cap'] : p[1] === 'beanie' ? ['hair1', 'beanie'] : p));
+export const bodyOf = (o: Outfit): Body => (isGirl(o.look) ? 'woman' : o.apron || o.look[3] % 2 ? 'man' : 'tee');
 
 export class Person {
   readonly root = new THREE.Group();
@@ -59,7 +64,7 @@ export class Person {
   private key = ''; private angle = 0; private fresh = true; private now: P.Pose | null = null; private lids: THREE.Mesh[] = []; private mouth = 0;
   used = 0;
   constructor(public outfit: Outfit) {
-    const body = bodyOf(outfit), model = clone(bodies[body]), wear = new Set([...(PARTS[outfit.look[1]] ?? []), ...(outfit.look[6] ? ['glasses'] : []), ...(outfit.apron ? ['apron'] : [])]);
+    const body = bodyOf(outfit), model = clone(bodies[body]), wear = new Set([...((isGirl(outfit.look) ? GIRL_PARTS : PARTS)[outfit.look[1]] ?? []), ...(outfit.look[6] ? ['glasses'] : []), ...(outfit.apron ? ['apron'] : [])]);
     this.rig = new P.Rig(model); this.key = JSON.stringify(outfit);
     const drop: THREE.Object3D[] = [];
     model.traverse((o) => {
@@ -72,6 +77,10 @@ export class Person {
       if (/^eyes/.test(name)) this.lids.push(m);
     });
     for (const d of drop) d.removeFromParent();
+    const add = (m: THREE.Mesh, name: string) => { m.name = name; m.material = material(name, body, outfit)!; m.castShadow = m.receiveShadow = true; m.frustumCulled = false; };
+    // Hair that this body does not have by itself comes from another one
+    for (const n of wear) if (n.startsWith('hair') && !model.getObjectByName(n)) { const m = borrowed(n, body, model); if (m) add(m, n); }
+    if (!outfit.apron && outfit.look[7] >= SKIRT) add(skirt(model, outfit.look[7] === DRESS), 'skirt');
     this.root.add(model);
   }
   same(o: Outfit) { return JSON.stringify(o) === this.key; }

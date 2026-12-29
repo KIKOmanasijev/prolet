@@ -1,8 +1,8 @@
 import type { Dir } from '../shared/world.js';
-import { HAIR_COLOR, PANTS, SHIRT, SKIN, type Look } from '../shared/look.js';
+import { DRESS, HAIR_COLOR, isGirl, PANTS, SHIRT, SKIN, SKIRT, TIGHTS, type Look } from '../shared/look.js';
 import { DOG, PEOPLE, pics, sheets, THINGS } from './art.js';
-import { outlined, shade, sprite, type Canvas } from './canvas.js';
-import { paintCell, ramp, rim, type Rgb } from './tint.js';
+import { mix, outlined, shade, sprite, type Canvas } from './canvas.js';
+import { girlCell, paintCell, ramp, rim, type Rgb } from './tint.js';
 
 // Two halves: what was not used since the last swap is forgotten, so a crowd never repaints everybody at once
 let fresh = new Map<string, Canvas>(), old = new Map<string, Canvas>();
@@ -38,10 +38,12 @@ export function cell(set: 'guest' | 'staff', anim: AnimName, heading: Heading, f
 export function person(o: Outfit, anim: AnimName, heading: Heading, frame: number, face: { blink?: boolean; open?: boolean } = {}): Canvas {
   const set = o.apron ? 'staff' : 'guest', n = cell(set, anim, heading, frame);
   return memo(`p${o.look.join()}${o.apron ?? ''}|${n}|${face.blink ? 1 : 0}${face.open ? 1 : 0}`, () => {
-    const [s, hair, hc, sh, pa, beard, glasses] = o.look, skin = SKIN[s], hairC = HAIR_COLOR[hc], hat = SHIRT[(sh + 3) % SHIRT.length];
+    const [s, hair, hc, sh, pa, beard, glasses, body] = o.look, girl = isGirl(o.look), skirt = !o.apron && body >= SKIRT, skin = SKIN[s], hairC = HAIR_COLOR[hc], hat = SHIRT[(sh + 3) % SHIRT.length];
     const x = (n % PEOPLE[set].cols) * PERSON_W, y = Math.floor(n / PEOPLE[set].cols) * PERSON_H, px = new Uint8ClampedArray(PERSON_W * PERSON_H * 4);
     const put = (layer: string, ...colors: string[]) => { const sheet = sheets.get(`${set}-${layer}`); if (sheet) paintCell(px, sheet, x, y, PERSON_W, PERSON_H, [undefined, ...colors.map(R)]); };
-    put('body', skin, SHIRT[sh], PANTS[pa], '#3a2a24', face.blink ? shade(skin, -0.25) : '#2c2430', face.open ? '#5a1f24' : shade(skin, -0.3));
+    const colors = [skin, SHIRT[sh], skirt ? TIGHTS : PANTS[pa], '#3a2a24', face.blink ? shade(skin, -0.25) : '#2c2430', face.open ? '#5a1f24' : girl ? mix(skin, '#c2304f', 0.65) : shade(skin, -0.3), body === DRESS ? SHIRT[sh] : PANTS[pa]];
+    if (girl) paintCell(px, girlCell(sheets.get(`${set}-body`)!, x, y, PERSON_W, PERSON_H, skirt ? (body === DRESS ? 12 : 9) : 0), 0, 0, PERSON_W, PERSON_H, [undefined, ...colors.map(R)]);
+    else put('body', ...colors);
     if (o.apron) put('apron', o.apron);
     if (beard) put('beard', hairC);
     if (hair !== 3) put(`hair${hair}`, hairC, hat, shade(hat, -0.25));

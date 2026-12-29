@@ -25,6 +25,38 @@ export function paintCell(out: Uint8ClampedArray, s: Sheet, x0: number, y0: numb
   }
 }
 
+const PANTS = 3, EYE = 5, CLOTH = 7;
+/** One body cell made into a girl's: lashes, and a skirt of this many pixels (0 for trousers) in part 7. */
+export function girlCell(s: Sheet, x0: number, y0: number, w: number, h: number, skirt: number): Sheet {
+  const src = new Uint8Array(w * h), part = (x: number, y: number) => (x < 0 || y < 0 || x >= w || y >= h ? 0 : src[y * w + x] >> 5);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) src[y * w + x] = s.data[((y0 + y) * s.width + x0 + x) * s.step];
+  const data = src.slice();
+  // Lashes: one pixel up and outwards from the top of each eye
+  const eyes: [number, number][] = [];
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (part(x, y) === EYE && part(x, y - 1) !== EYE) eyes.push([x, y]);
+  if (eyes.length) {
+    const xs = eyes.map((e) => e[0]), lo = Math.min(...xs), hi = Math.max(...xs), two = hi - lo > 3;
+    for (const [x, d] of two ? [[lo, -1], [hi, 1]] : []) { const y = eyes.find((e) => e[0] === x)![1]; if (part(x + d, y) === 1) data[y * w + x + d] = src[y * w + x]; }
+  }
+  let top = -1;
+  for (let y = 0; y < h && top < 0; y++) for (let x = 0; x < w; x++) if (part(x, y) === PANTS) { top = y; break; }
+  if (skirt && top >= 0) {
+    let l = w, r = -1;
+    for (let y = top; y < Math.min(h, top + skirt); y++) {
+      let a = w, b = -1;
+      for (let x = 0; x < w; x++) if (part(x, y) === PANTS) { a = Math.min(a, x); b = Math.max(b, x); }
+      const k = (y - top) / skirt, flare = k > 0.6 ? 2 : k > 0.25 ? 1 : 0;
+      if (b >= 0) { l = Math.min(l, a); r = Math.max(r, b); }
+      for (let x = Math.max(0, l - flare); x <= Math.min(w - 1, r + flare); x++) {
+        const p = part(x, y); if (p !== 0 && p !== PANTS) continue; // hands and sleeves stay in front
+        const light = p ? src[y * w + x] & 31 : 13;
+        data[y * w + x] = CLOTH * 32 + Math.max(1, Math.min(31, light + ((x - l) % 4 === 3 ? -3 : 1))); // folds
+      }
+    }
+  }
+  return { width: w, height: h, data, step: 1 };
+}
+
 /** Darkens the pixels on the silhouette, so people stand out from any floor. */
 export function rim(d: Uint8ClampedArray, w: number, h: number, k = 0.5) {
   const on = (x: number, y: number) => x >= 0 && y >= 0 && x < w && y < h && d[(y * w + x) * 4 + 3] > 0;

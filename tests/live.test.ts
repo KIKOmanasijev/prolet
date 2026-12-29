@@ -31,7 +31,7 @@ class Person {
   voice = new Voice(() => this.id, (to, data) => this.net.send({ t: 'sig', to, data }), (id, t) => { if (t) this.heard.set(id, t); else this.heard.delete(id); }, undefined, (c) => new wrtc.RTCPeerConnection(c) as unknown as RTCPeerConnection);
   net: Net;
   constructor(readonly name: string, handover?: number) {
-    this.net = new Net(`ws://127.0.0.1:${port}/api/ws`, () => ({ t: 'hello', map: MAP, key: name.padEnd(20, 'k'), name, look: [0, 0, 0, 0, 0, 0, 0], x: 64, y: 72, dir: 0, table: this.table, seat: this.seat, mic: true, drink: null }), (m) => this.on(m), (s) => this.status.push(s), handover);
+    this.net = new Net(`ws://127.0.0.1:${port}/api/ws`, () => ({ t: 'hello', map: MAP, key: name.padEnd(20, 'k'), name, look: [0, 0, 0, 0, 0, 0, 0, 0], x: 64, y: 72, dir: 0, table: this.table, seat: this.seat, mic: true, drink: null }), (m) => this.on(m), (s) => this.status.push(s), handover);
     this.net.start();
   }
   on(m: ServerMsg) {
