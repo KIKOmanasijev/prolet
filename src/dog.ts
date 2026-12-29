@@ -45,6 +45,16 @@ export class Dog {
   private whined = true;
   private slinking = false;
   private ashamed = false;
+  /** whoever walks him on the leash */
+  private lead: P | null = null;
+  private lostAt = 0;
+
+  /** On the leash he follows this spot; null lets him go back to his own business. */
+  leash(to: P | null) {
+    if (!to && this.lead) { this.plan = ''; this.path = []; this.lostAt = 0; }
+    this.lead = to ? { ...to } : null;
+  }
+  get leashed() { return this.lead !== null; }
 
   constructor(private world: World, clock = Date.now(), private onBark: () => void = () => {}, private onWhine: () => void = () => {}) {
     const at = this.haunt(Math.floor(clock / ROUND), 0);
@@ -92,6 +102,7 @@ export class Dog {
 
   update(dt: number, now: number, clock: number, seated: (P & { id: string; table: number })[]) {
     const round = Math.floor(clock / ROUND), t = clock % ROUND;
+    if (this.lead) return this.heel(dt, now);
     if (this.ashamed && !this.slinking) {
       const t = now - this.sadAt;
       this.speed = 0;
@@ -115,6 +126,11 @@ export class Dog {
       } else { this.there = 0; this.go(this.haunt(round, plan.endsWith('done') || plan.endsWith('home') ? 3 : Number(plan.slice(-1))), dice(round, 7) < 0.3 ? TROT : WALK); }
     }
 
+    // Let go far from home with no way back on foot: after a while he finds his own way
+    if (!this.path.length && !this.guest && Math.min(...HAUNTS.map((h) => Math.hypot(h.x - this.x, h.y - this.y))) > 12) {
+      this.lostAt ||= now;
+      if (now - this.lostAt > 9000) { const h = this.haunt(round, 0); this.x = h.x; this.y = h.y; this.lostAt = 0; this.plan = ''; }
+    } else this.lostAt = 0;
     const ox = this.x, oy = this.y;
     let left = this.pace * dt;
     while (this.path.length && left > 0) {
@@ -132,6 +148,25 @@ export class Dog {
     }
     if (this.slinking && !this.path.length) this.slinking = this.ashamed = false;
     this.bubble = now - this.barkAt < 900 ? (this.barked > 2 ? 'Ав! Ав! Ав!' : 'Ав! Ав!') : undefined;
+  }
+
+  /** On the leash: a step behind whoever holds it, never further than the leash allows. */
+  private heel(dt: number, now: number) {
+    const to = this.lead!, dx = to.x - this.x, dy = to.y - this.y, d = Math.hypot(dx, dy);
+    this.guest = null; this.bubble = now - this.barkAt < 900 ? 'Ав!' : undefined;
+    if (d > 7) { this.x = to.x - (dx / d) * 1.2; this.y = to.y - (dy / d) * 1.2; return; }
+    const ox = this.x, oy = this.y, want = d > 1.3 ? Math.min(10, (d - 1.1) * 4) : 0;
+    if (want > 0) {
+      const step = Math.min(want * dt, d - 1.1), nx = this.x + (dx / d) * step, ny = this.y + (dy / d) * step;
+      if (!blocked(this.world, nx, this.y)) this.x = nx;
+      if (!blocked(this.world, this.x, ny)) this.y = ny;
+      if (d > 2.6) { this.x = to.x - (dx / d) * 2.6; this.y = to.y - (dy / d) * 2.6; } // the leash pulls him along
+    }
+    const mx = this.x - ox, my = this.y - oy, moved = Math.hypot(mx, my);
+    this.speed = dt > 0 ? moved / dt : 0;
+    this.pace = this.speed > 2.2 ? TROT : WALK;
+    if (moved > 0) { this.phase = (this.phase + moved / (this.pace === TROT ? STRIDE.trot : STRIDE.walk)) % 1; this.turn(mx, my, dt); }
+    else this.turn(dx, dy, dt);
   }
 
   private turn(dx: number, dy: number, dt: number) {

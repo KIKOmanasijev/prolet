@@ -1,4 +1,5 @@
 import { BAR, fromBar, H, OX, OY, ROOF, T, W, idx, inMap, type Prop, type World } from '../shared/world.js';
+import { facing, HALF } from '../shared/cars.js';
 import { chunk, CHUNK, DOG, pics } from './art.js';
 import { sprite, type Canvas, type Ctx } from './canvas.js';
 import { dogSprite, FOOT_X, FOOT_Y, handAt, micIcon, mutedIcon, person, silhouette, thing, type AnimName, type DogAnim, type Heading, type Outfit } from './sprites.js';
@@ -24,6 +25,10 @@ export interface Scene {
   /** what E does here, and the spot it floats above */ hint: { x: number; y: number; label: string } | null;
   dog?: { x: number; y: number; anim: DogAnim; heading: Heading; frame: number; bubble?: string; hint?: string } | null;
   /** drink waiting on the bar */ ready?: { drink: number; x: number; y: number } | null;
+  /** a leash from a hand to Serdzho's collar */
+  leash?: { x: number; y: number; dx: number; dy: number } | null;
+  /** who sits inside is in `names`; `lights` while somebody is at the wheel */
+  cars?: { id: number; x: number; y: number; a: number; color: number; names: string; mine: boolean; talking: boolean; lights: boolean }[];
 }
 
 export const FONT = '"Pixelify Sans", monospace';
@@ -65,7 +70,7 @@ export class Renderer {
 
   private propItem(p: Prop): Item {
     const name = `${p.kind}${p.kind === 'pine' ? p.v % 2 : p.v}`;
-    const tall = p.kind === 'tree' || p.kind === 'pine' || p.kind === 'sign';
+    const tall = p.kind === 'tree' || p.kind === 'pine' || p.kind === 'sign' || p.kind === 'xmas' || p.kind === 'stall';
     return {
       x: p.x, y: p.kind === 'espresso' ? p.y + 0.01 : p.y,
       draw: (c, s) => {
@@ -143,10 +148,22 @@ export class Renderer {
       this.castShadow(c, cx, cy, g.x, g.y, dogSprite(g.anim, g.heading, g.frame, true), DOG.ax, DOG.ay, 7, s.night);
       items.push({ x: g.x, y: g.y, draw: () => c.drawImage(dogSprite(g.anim, g.heading, g.frame), Math.round(g.x * TILE) - DOG.ax, Math.round(g.y * TILE) - DOG.ay) });
     }
+    for (const car of s.cars ?? []) {
+      if (car.x < x0 - 2 || car.x > x1 + 2 || car.y < y0 - 2 || car.y > y1 + 3) continue;
+      this.carShadow(c, car.x, car.y, car.a, s.night);
+      // Sorted by the corner nearest the bottom of the screen
+      const low = car.y + (Math.abs(Math.cos(car.a)) * HALF.l + Math.abs(Math.sin(car.a)) * HALF.w) * 0.55;
+      items.push({ x: car.x, y: low, draw: () => this.put(c, `auto${car.color * 16 + facing(car.a)}`, car.x, car.y) });
+    }
     if (s.ready) { const r = s.ready; items.push({ x: r.x, y: r.y + 0.6, draw: () => this.put(c, `drink${r.drink}`, r.x, r.y - 1.05 * RISE) }); }
     this.smoke(items, s, x0, x1, y0, y1);
     items.sort((a, b) => a.y - b.y);
     for (const i of items) i.draw(c, s);
+    if (s.leash) {
+      const l = s.leash, hx = (l.x + 0.28) * TILE, hy = (l.y - 0.62) * TILE, dx = l.dx * TILE, dy = (l.dy - 0.42) * TILE, sag = Math.max(0, 1.6 - Math.hypot(l.x - l.dx, l.y - l.dy)) * 10;
+      c.strokeStyle = '#5a2a1c'; c.lineWidth = 1.5;
+      c.beginPath(); c.moveTo(hx, hy); c.quadraticCurveTo((hx + dx) / 2, Math.max(hy, dy) + sag, dx, dy); c.stroke();
+    }
 
     // Roof
     const me = s.actors.find((a) => a.id === s.me);
@@ -178,6 +195,15 @@ export class Renderer {
     c.fillStyle = 'rgba(18,14,34,.22)';
     const X = x + cx, Y = y + cy;
     c.fillRect(X - half, Y - 2, half * 2, 4); c.fillRect(X - half + 2, Y - 3, half * 2 - 4, 6);
+  }
+
+  /** A car's shadow: its footprint, pushed away from the sun. */
+  private carShadow(c: Ctx, x: number, y: number, a: number, night: number) {
+    const fx = Math.sin(a), fy = -Math.cos(a), sx = Math.cos(a), sy = Math.sin(a), l = HALF.l * 0.98, w = HALF.w * 1.05, ox = 0.32, oy = -0.1;
+    c.fillStyle = `rgba(18,14,34,${0.3 * (1 - night * 0.7)})`;
+    c.beginPath();
+    for (const [i, j] of [[1, 1], [1, -1], [-1, -1], [-1, 1]]) c.lineTo((x + fx * l * i + sx * w * j + ox) * TILE, (y + fy * l * i + sy * w * j + oy) * TILE);
+    c.fill();
   }
 
   /** Thin smoke over the ashtrays of tables where somebody sits. */
@@ -231,10 +257,15 @@ export class Renderer {
   private darkness(c: Ctx, cx: number, cy: number, w: number, h: number, s: Scene) {
     const d = this.shadow.getContext('2d') as Ctx, lamps: [number, number, number][] = [];
     const flicker = Math.sin(s.time / 170) + Math.sin(s.time / 61) > 1.6 ? 2 : 0;
-    for (const p of this.world.props) if (p.kind === 'lamp') lamps.push([p.x, p.y - 1.6, 150]);
+    for (const p of this.world.props) {
+      if (p.kind === 'lamp') lamps.push([p.x, p.y - 1.6, 150]);
+      else if (p.kind === 'stall') lamps.push([p.x, p.y - 1.4, 120]);
+      else if (p.kind === 'xmas') lamps.push([p.x, p.y - 2.6, 190]);
+    }
     for (const [x, y] of [[-1, 1], [-1, 6], [0, 13], [5, 3], [5, 8], [12, 0], [9, 12], [16, 5], [16, 12], [22, 0], [26, 1], [24, 10]]) lamps.push([OX + x + 0.5, OY + y, 184 + flicker]);
     for (const [x, y] of [[-70, -4], [-7, -103], [3, 122], [53, 55], [-131, -138]]) lamps.push([OX + x, OY + y, 150]); // lit names on the walls
     lamps.push([OX - 17, OY - 41, 130]);
+    for (const car of s.cars ?? []) if (car.lights) lamps.push([car.x + Math.sin(car.a) * 3.4, car.y - Math.cos(car.a) * 3.4, 110]); // headlights
     d.setTransform(1, 0, 0, 1, 0, 0);
     d.globalCompositeOperation = 'source-over';
     d.clearRect(0, 0, w, h);
@@ -298,6 +329,21 @@ export class Renderer {
         c.fillStyle = '#6ff08a'; c.fillRect(x - half - (11 - i * 3) * k, nameY - bar, 2 * k, bar);
       }
       if (a.bubble) this.bubble(c, a.bubble, x, (nameY === top ? top - 10 * k : top), size, k);
+    }
+    for (const car of s.cars ?? []) {
+      if (!car.names) continue;
+      const [x, y] = at(car.x, car.y);
+      if (x < -200 || y < -50 || x > width + 200 || y > height + 200) continue;
+      const top = y - 46 * z;
+      text(car.names, x, top, size, car.mine ? '#ffe57a' : '#ffffff');
+      if (car.talking) {
+        const half = c.measureText(car.names).width / 2;
+        for (let i = 0; i < 3; i++) {
+          const bar = (2 + Math.abs(Math.sin(s.time / 90 + i * 1.7)) * 6) * k;
+          c.fillStyle = '#16101c'; c.fillRect(x - half - (11 - i * 3) * k - k * 0.5, top - bar - k * 0.5, 3 * k, bar + k);
+          c.fillStyle = '#6ff08a'; c.fillRect(x - half - (11 - i * 3) * k, top - bar, 2 * k, bar);
+        }
+      }
     }
     if (s.hint) {
       const [x, y] = at(s.hint.x, s.hint.y);

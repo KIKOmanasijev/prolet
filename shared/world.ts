@@ -22,7 +22,7 @@ export interface Table { id: number; name: string; x: number; y: number; w: numb
 export type PropKind =
   | 'tree' | 'pine' | 'bush' | 'bench' | 'lamp' | 'bin' | 'monument' | 'swing' | 'slide' | 'car' | 'kiosk'
   | 'counter' | 'espresso' | 'plant' | 'jukebox' | 'barista' | 'board' | 'fountain'
-  | 'side' | 'panel' | 'sign' | 'postbox';
+  | 'side' | 'panel' | 'sign' | 'postbox' | 'stall' | 'xmas';
 export interface Prop { kind: PropKind; x: number; y: number; v: number }
 export type BuildingStyle = 'house' | 'apartment' | 'shop' | 'public';
 export interface Building { style: BuildingStyle; tone: number; tiles: Set<number> }
@@ -141,10 +141,9 @@ const LAMPS: Pt[] = [
   [-59, -92], [-66, -128], [-72, -156], [-62, -124], [-30, -120], [-36, -148], [27, -122], [2, -160], [62, -115], [90, -115], [89, -90], [94, -60],
   [-95, -50], [-117, -30], [-108, 25], [-90, 63], [-118, 63], [-138, 63], [-100, 84], [-58, 110], [-27, 104], [-8, 100], [-9, 116], [50, 104], [88, 64], [108, 88], [-103, 118], [-52, -26], [-55, -8],
 ];
+/** Market stalls around the fountain, facing south. v: what they sell. */
+const MARKET: [number, number, number][] = [[-9, -84, 0], [-4, -84, 1], [6, -84, 2], [11, -84, 3], [-12, -78, 2], [-12, -73, 3], [22, -85, 1], [22, -79, 0]];
 const BINS: Pt[] = [[36, -43], [15, -29], [12, -40], [8, -16], [-10, -10]];
-const CARS: [number, number, number][] = [[-39, 36, 0], [-38, 20, 1], [-43, -30, 2], [48, -44, 3], [43, -66, 4], [58, 0, 5],
-  [-46, 106, 0], [-42, 106, 1], [-36, 106, 3], [-32, 106, 2], [-44, 117, 4], [-40, 117, 5], [-54, 126, 0], [-78, 96, 1], [-86, 91, 2], [-92, 91, 3], [-104, 90, 1],
-  [-74, -132, 5], [-66, -100, 1], [98, -70, 2], [95, -100, 0], [-60, -60, 4]];
 
 export interface World {
   tiles: Uint8Array;
@@ -221,8 +220,9 @@ export function layGround(S = 1) {
     const d = Math.hypot(x - cx, y - cy);
     if (d < r + 5 && d > r) tiles[idx(tx, ty)] = T.Road; else if (d <= r) tiles[idx(tx, ty)] = T.Grass;
   });
-  line([[-18, 69], [-15, 62], [-13, 51], [-10, 32], [-7.5, 13], [-7.5, -5]], 6.5, T.Paver, T.Concrete);
-  line([[-14, 64], [-12, 51], [-9.5, 32], [-7.5, 13], [-7.5, -4]], 5, T.Paver);
+  // Никола Карев south of Prolet is one long car park
+  line([[-18, 69], [-15, 62], [-13, 51], [-10, 32], [-7.5, 13], [-7.5, -5]], 6.5, T.Road, T.Concrete);
+  line([[-14, 64], [-12, 51], [-9.5, 32], [-7.5, 13], [-7.5, -4]], 5, T.Road);
   rect(1, 72, 42, 74, T.Grass);
   rect(-7, 72, 0, 74, T.Concrete);
   // Park fountain
@@ -241,7 +241,7 @@ export function layGround(S = 1) {
 
   // Prolet: the pavement in front, both rooms, walls and doors
   rect(-6, -11, 30, -5, T.Paver);
-  rect(1, -16, 7, -12, T.Paver);
+  rect(30, -3, 38, 3, T.Paver);
   rect(-4, -4, 28, 16, T.Wall);
   rect(-3, -2, 27, 15, T.Floor);
   rect(5, -2, 5, 15, T.Wall);
@@ -319,12 +319,14 @@ export function buildWorld(): World {
   SIGNS.forEach((g, i) => { if (g.stand) { props.push({ kind: 'sign', x: OX + g.x, y: OY + g.y, v: i }); block(Math.floor(OX + g.x - 0.5), Math.floor(OY + g.y - 0.2), 1); } });
   add('postbox', -55, -26, 0, 1);
   add('kiosk', -17, -40, 0, 0); block(OX - 19, OY - 42, 4, 3);
-  add('kiosk', 4, -14, 1, 0); block(OX + 2, OY - 16, 4, 3);
+  add('kiosk', 34, 1, 1, 0); block(OX + 32, OY - 1, 4, 3); // La Cucina, east of Prolet
+  // The Christmas market around the fountain: wooden stalls and a tree
+  for (const [x, y, v] of MARKET) { add('stall', x, y, v, 0); block(OX + x - 1, OY + y - 1, 3, 2); }
+  add('xmas', 1, -86, 0, 1);
   add('swing', -9, -36, 0, 3); add('swing', -8, -28, 1, 3); add('slide', -7, -20, 0, 2);
   for (const [x, y] of BENCHES) add('bench', x, y, 0, 0);
   for (const [x, y] of LAMPS) if (!solid[idx(x + OX, y + OY)]) add('lamp', x, y, 0, 1);
   for (const [x, y] of BINS) add('bin', x, y, 0, 1);
-  for (const [x, y, v] of CARS) { if (solid[idx(OX + x, OY + y)]) continue; add('car', x, y, v); block(OX + x - 1, OY + y - 3, 2, 4); }
 
   [...PLANTERS, ...STREET_TREES].forEach(([x, y], i) => add('tree', x, y, i % 4, 1));
 
@@ -354,7 +356,8 @@ export function buildWorld(): World {
   const places = [
     place('Пролет', 'Smoking area', -4, -4, 5, 17),
     place('Пролет', 'Prolet Bar', 5, -4, 29, 17),
-    place('La Cucina', 'Pizzeria in the park', -1, -18, 9, -11),
+    place('La Cucina', 'Pizzeria', 29, -5, 39, 4),
+    place('Новогодишен базар', 'Christmas market', -15, -90, 25, -71),
     place('Пред Пролет', 'In front of Prolet', -6, -12, 31, -4),
     place('Никола Карев', 'Monument to Nikola Karev', 9, -42, 25, -26),
     place('Кафе станица', 'Coffee Station', -20, -47, -10, -36),
@@ -374,7 +377,7 @@ export function buildWorld(): World {
     place('Војни Отсек', 'Apartments', 14, 84, 54, 106),
     place('Полициска станица', 'Police station', 92, 116, 112, 130),
     place('Спортски терени', 'Sports pitches', -144, 92, -100, 130),
-    place('ул. Никола Карев', 'Nikola Karev Street', -20, 11, -5, 66),
+    place('Паркинг', 'Car park on Nikola Karev', -20, 11, -5, 66),
     place('ул. Никола Карев', 'Nikola Karev Street', -30, 72, -4, 130),
     place('ул. Маршал Тито', 'Marshal Tito Street', -58, -62, -38, 66),
     place('ул. Маршал Тито', 'Marshal Tito Street', -80, -170, -54, -62),
@@ -406,6 +409,10 @@ export function atBar(x: number, y: number, slack = 0) {
   const r = 1.1 + slack;
   return x > COUNTER.x0 - r && x < COUNTER.x1 + 1 + r && y > COUNTER.y0 - r && y < COUNTER.y1 + 1 + r + 0.2;
 }
+/** The window of Кафе станица, the coffee kiosk in the park. */
+export const STATION = { x: OX - 17, y: OY - 39 };
+/** Standing at that window, close enough to get a coffee to go. */
+export const atStation = (x: number, y: number, slack = 0) => Math.abs(x - STATION.x) < 2.4 + slack && y > STATION.y - 0.2 && y < STATION.y + 2.2 + slack;
 /** How far a spot is from the bar's walls; 0 inside. */
 export const fromBar = (x: number, y: number) => Math.hypot(Math.max(BAR.x0 - x, 0, x - BAR.x1 - 1), Math.max(BAR.y0 - y, 0, y - BAR.y1 - 1));
 

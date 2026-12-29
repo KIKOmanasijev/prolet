@@ -1,8 +1,9 @@
 import { createHash } from 'node:crypto';
-import { atBar, buildWorld, H, SPAWN, standPoint, W, type Dir } from '../shared/world.js';
+import { atBar, atStation, blocked, buildWorld, H, SPAWN, standPoint, W, type Dir } from '../shared/world.js';
+import { door, parkedCars, REACH, SEATS, TOP, type Car, type CarStep } from '../shared/cars.js';
 import { unpack } from '../shared/audio.js';
 import { apart, loudness, mates, RANGE, WORTH } from '../shared/hearing.js';
-import { cleanDrink } from '../shared/drinks.js';
+import { cleanDrink, TO_GO } from '../shared/drinks.js';
 import { cleanLook } from '../shared/look.js';
 import { cleanStation, MAD_CHANCE, type Mad, type Tuned } from '../shared/radio.js';
 import { YELL_PAUSE, YELLS } from '../shared/yell.js';
@@ -22,11 +23,12 @@ export type BusMsg = { from: string } & (
   | { k: 'sig'; from_: string; to: string; data: Signal }
   | ({ k: 'radio'; by?: string; mad?: Mad | null } & Tuned)
   | { k: 'yell'; id: string; line: number }
+  | { k: 'cars'; c: CarStep[] }
   | { k: 'aud'; id: string; to: string[]; b: string }
 );
 type Unsent = BusMsg extends infer M ? (M extends unknown ? Omit<M, 'from'> : never) : never;
 
-interface Local { v: number; p: Player; conn: Conn | null; goneAt: number; tokens: number; chatTokens: number; at: number; soundTokens: number; soundAt: number }
+interface Local { /** the next drive may put the car anywhere: it was just taken */ fresh?: boolean; v: number; p: Player; conn: Conn | null; goneAt: number; tokens: number; chatTokens: number; at: number; soundTokens: number; soundAt: number }
 
 const GRACE = 6_000; // a dropped connection may come back without anyone noticing
 const BEAT = 15_000;
@@ -53,6 +55,10 @@ export class Room {
   private pacing = false;
   private radio: Tuned = { s: 0, at: 0 };
   private yelledAt = -Infinity;
+  private cars: Car[] = parkedCars();
+  /** cars that moved since the last batch, and the ones other instances need */
+  private carSteps = new Map<number, CarStep>();
+  private myCars = new Map<number, CarStep>();
 
   constructor(
     readonly instance: string,
@@ -88,14 +94,14 @@ export class Room {
     const p = l.p;
     switch (m.t) {
       case 'move': {
-        if (p.table !== null || !Number.isFinite(m.x) || !Number.isFinite(m.y)) return;
+        if (p.table !== null || p.car != null || !Number.isFinite(m.x) || !Number.isFinite(m.y)) return;
         this.place(p, m.x, m.y, m.d);
         p.moving = m.m === true;
         return this.stepped(p, true);
       }
       case 'sit': {
         const table = world.tables[m.table];
-        if (!Number.isInteger(m.table) || !table || p.table !== null) return;
+        if (!Number.isInteger(m.table) || !table || p.table !== null || p.car != null) return;
         const seat = this.freeSeat(m.table, p);
         if (seat < 0) return this.tell(conn, { t: 'full', what: 'table' });
         this.seat(p, m.table, seat);
@@ -123,6 +129,43 @@ export class Room {
         if (p.table === null || on === !!p.laptop || l.chatTokens < 1) return;
         l.chatTokens--;
         p.laptop = on;
+        return this.changed(l);
+      }
+      case 'board': {
+        const c = this.cars[m.c];
+        if (!Number.isInteger(m.c) || !c || p.table !== null || p.car != null || Math.hypot(c.x - p.x, c.y - p.y) > REACH + 1.5) return;
+        const seat = this.freeCarSeat(c.id, p.id);
+        if (seat < 0) return this.tell(conn, { t: 'full', what: 'car' });
+        this.board(p, c, seat);
+        if (seat === 0) l.fresh = true;
+        return this.changed(l);
+      }
+      case 'alight': {
+        if (p.car == null) return;
+        this.alight(p);
+        return this.changed(l);
+      }
+      case 'drive': {
+        const c = this.cars[m.c];
+        if (!c || p.car !== m.c || p.carSeat !== 0 || ![m.x, m.y, m.a, m.v].every(Number.isFinite)) return;
+        if (m.x < 0 || m.y < 0 || m.x > W || m.y > H) return;
+        if (!l.fresh && Math.hypot(m.x - c.x, m.y - c.y) > 10) return; // no jumping across town
+        l.fresh = false;
+        Object.assign(c, { x: round(m.x), y: round(m.y), a: Math.round(m.a * 1000) / 1000, v: round(Math.max(-TOP, Math.min(TOP, m.v))), at: Math.max(this.now(), c.at + 1) });
+        this.carMoved(c, true);
+        return;
+      }
+      case 'leash': {
+        const on = m.on === true;
+        if (on === !!p.leash || (on && (p.table !== null || p.car != null || this.players().some((q) => q.leash && q.id !== p.id)))) return;
+        p.leash = on;
+        return this.changed(l);
+      }
+      case 'takeaway': {
+        const drink = cleanDrink(m.drink);
+        if (p.table !== null || p.car != null || drink === null || drink < 0 || drink >= TO_GO || !atStation(p.x, p.y, 1.5) || l.chatTokens < 1) return;
+        l.chatTokens--;
+        p.drink = drink;
         return this.changed(l);
       }
       case 'yell': {
@@ -218,9 +261,14 @@ export class Room {
       const taken = this.players().some((q) => q.id !== id && q.table === m.table && q.seat === m.seat);
       const seat = world.tables[m.table].seats[m.seat] && !taken ? m.seat : this.freeSeat(m.table, p);
       if (seat >= 0) { this.seat(p, m.table, seat); p.mic = m.mic === true; p.drink = cleanDrink(m.drink); p.laptop = m.laptop === true; }
-    } else p.mic = m.mic === true;
+    } else {
+      p.mic = m.mic === true;
+      const c = Number.isInteger(m.car) ? this.cars[m.car] : undefined;
+      if (c && Number.isInteger(m.carSeat) && m.carSeat >= 0 && m.carSeat < SEATS && !this.players().some((q) => q.id !== id && q.car === c.id && q.carSeat === m.carSeat)) this.board(p, c, m.carSeat);
+      else if (cleanDrink(m.drink) !== null && m.table == null) p.drink = cleanDrink(m.drink); // still holding a coffee to go
+    }
 
-    const l: Local = { v: Number(m.v) || 1, p, conn, goneAt: 0, tokens: 120, chatTokens: 5, at: this.now(), soundTokens: 40, soundAt: this.now() };
+    const l: Local = { fresh: p.carSeat === 0, v: Number(m.v) || 1, p, conn, goneAt: 0, tokens: 120, chatTokens: 5, at: this.now(), soundTokens: 40, soundAt: this.now() };
     this.locals.set(id, l);
     this.remotes.delete(id);
     this.byConn.set(conn, id);
@@ -228,7 +276,7 @@ export class Room {
     // Servers come and go every few minutes; the people in the bar remember what was on
     const on = m.radio, s = isObj(on) ? cleanStation(on.s) : null;
     if (isObj(on) && s !== null && Number.isFinite(on.at) && on.at > this.radio.at && on.at <= this.now() + 5000) { this.tune({ s, at: on.at }, id); this.emit({ k: 'radio', ...this.radio }); }
-    this.tell(conn, { t: 'welcome', id, players: this.players(), ice: this.ice(), radio: this.radio });
+    this.tell(conn, { t: 'welcome', id, players: this.players(), ice: this.ice(), radio: this.radio, cars: this.cars.map(step) });
     this.changed(l);
   }
 
@@ -242,6 +290,8 @@ export class Room {
       if (m.k !== 'hi') this.emit({ k: 'beat' });
       for (const l of this.locals.values()) this.emit({ k: 'up', p: l.p });
       if (this.radio.at) this.emit({ k: 'radio', ...this.radio });
+      const moved = this.cars.filter((c) => c.at > 0).map(step);
+      if (moved.length) this.emit({ k: 'cars', c: moved });
     }
     switch (m.k) {
       case 'up': {
@@ -261,6 +311,15 @@ export class Room {
           if (x.p.table !== m.p.table || x.p.seat !== m.p.seat || x.p.id < m.p.id) continue;
           const seat = this.freeSeat(m.p.table, x.p);
           if (seat >= 0) this.seat(x.p, m.p.table, seat); else this.stand(x.p);
+          this.changed(x);
+        }
+        // Only one hand on the leash: the lower id keeps it
+        if (m.p.leash) for (const x of this.locals.values()) if (x.p.leash && x.p.id > m.p.id) { x.p.leash = false; this.changed(x); }
+        // ... and the same seat in a car
+        if (m.p.car != null) for (const x of this.locals.values()) {
+          if (x.p.car !== m.p.car || x.p.carSeat !== m.p.carSeat || x.p.id < m.p.id) continue;
+          const seat = this.freeCarSeat(m.p.car, x.p.id);
+          if (seat >= 0) this.board(x.p, this.cars[m.p.car], seat); else this.alight(x.p);
           this.changed(x);
         }
         return;
@@ -283,6 +342,14 @@ export class Room {
           if (!r || r.from !== m.from) continue;
           Object.assign(r.p, { x, y, dir: d, moving: on === 1 });
           this.stepped(r.p, false);
+        }
+        return;
+      case 'cars':
+        for (const [i, x, y, a, v, at] of m.c) {
+          const c = this.cars[i];
+          if (!c || at <= c.at) continue;
+          Object.assign(c, { x, y, a, v, at });
+          this.carMoved(c, false);
         }
         return;
       case 'radio': if (m.at > this.radio.at) this.tune({ s: m.s, at: m.at, by: m.by, mad: m.mad }); return;
@@ -332,9 +399,38 @@ export class Room {
     return best;
   }
 
+  private freeCarSeat(car: number, id: string) {
+    const taken = new Set(this.players().filter((q) => q.id !== id && q.car === car).map((q) => q.carSeat));
+    for (let i = 0; i < SEATS; i++) if (!taken.has(i)) return i;
+    return -1;
+  }
+  private board(p: Player, c: Car, seat: number) {
+    Object.assign(p, { car: c.id, carSeat: seat, x: c.x, y: c.y, moving: false, table: null, seat: null, laptop: false, leash: false });
+  }
+  private alight(p: Player) {
+    const c = p.car == null ? undefined : this.cars[p.car];
+    if (!c) { p.car = p.carSeat = null; return; }
+    const others = this.players().filter((q) => q.id !== p.id && q.car == null);
+    const out = door(world, c, this.cars, p.carSeat ?? 0, (x, y) => !others.some((q) => Math.hypot(q.x - x, q.y - y) < 0.5));
+    if (p.carSeat === 0 && c.v !== 0) { c.v = 0; c.at = Math.max(this.now(), c.at + 1); this.carMoved(c, true); }
+    Object.assign(p, { car: null, carSeat: null, x: round(out.x), y: round(out.y), moving: false });
+    if (blocked(world, p.x, p.y)) Object.assign(p, standPoint(world, world.tables[0], 0));
+  }
+  /** Passengers here go along, and everyone hears about it in the next batch. */
+  private carMoved(c: Car, local: boolean) {
+    for (const l of this.locals.values()) if (l.p.car === c.id) { l.p.x = c.x; l.p.y = c.y; this.forget(l.p.id); }
+    this.carSteps.set(c.id, step(c));
+    if (local && this.peers.size) this.myCars.set(c.id, step(c));
+    if (this.pacing) return;
+    const wait = PACE - (this.now() - this.lastSteps);
+    if (wait <= 0) return this.tellSteps();
+    this.pacing = true;
+    this.later(() => { this.pacing = false; this.tellSteps(); }, wait);
+  }
+
   private seat(p: Player, table: number, seat: number) {
     const s = world.tables[table].seats[seat];
-    Object.assign(p, { table, seat, x: s.x, y: s.y, dir: s.dir, moving: false });
+    Object.assign(p, { table, seat, x: s.x, y: s.y, dir: s.dir, moving: false, leash: false });
   }
 
   private stand(p: Player) {
@@ -374,10 +470,18 @@ export class Room {
       }
     }
     if (this.mine.size) { this.emit({ k: 'moves', m: [...this.mine.values()] }); this.mine.clear(); }
+    if (this.carSteps.size) {
+      const text = JSON.stringify({ t: 'cars', c: [...this.carSteps.values()] } satisfies ServerMsg);
+      this.carSteps.clear();
+      for (const l of this.locals.values()) if (l.conn && l.v >= 5) l.conn.send(text);
+    }
+    if (this.myCars.size) { this.emit({ k: 'cars', c: [...this.myCars.values()] }); this.myCars.clear(); }
   }
   private forget(id: string) { this.steps.delete(id); this.mine.delete(id); }
 
   private remove(l: Local) {
+    const c = l.p.carSeat === 0 && l.p.car != null ? this.cars[l.p.car] : undefined;
+    if (c && c.v !== 0) { c.v = 0; c.at = Math.max(this.now(), c.at + 1); this.carMoved(c, true); } // nobody drives it now
     this.forget(l.p.id);
     this.locals.delete(l.p.id);
     this.toAll({ t: 'left', id: l.p.id });
@@ -410,6 +514,8 @@ export class Room {
   }
   private emit(m: Unsent) { this.publish({ ...m, from: this.instance } as BusMsg); }
 }
+
+const step = (c: Car): CarStep => [c.id, c.x, c.y, c.a, c.v, c.at];
 
 function validSignal(d: unknown): d is Signal {
   if (!isObj(d)) return false;

@@ -1,7 +1,7 @@
 import { blocked, type Dir, type World } from '../shared/world.js';
 import { HEADING, type AnimName, type Heading } from './sprites.js';
 
-export const WALK = 3.1, RUN = 6.3; // metres per second
+export const WALK = 3.1, RUN = 9; // metres per second
 /** Ground covered by one full cycle (two steps) of the walk and run in art/people.py; feet slide if these are wrong. */
 export const STRIDE = { walk: 1.2, run: 1.94 };
 
@@ -65,6 +65,8 @@ export class Motion {
   private chasing = false;
   private turnWait = 0;
   private flow = { x: 0, y: 0 };
+  /** where to walk once up from the chair */
+  private after: P | null = null;
 
   constructor(private world: World, public x: number, public y: number, dir: Dir) { this.heading = HEADING[dir]; }
 
@@ -79,6 +81,11 @@ export class Motion {
     this.path = []; this.x = seat.x; this.y = seat.y; this.down = 1; this.heading = HEADING[seat.dir];
   }
   stand() { this.path = []; if (this.seat) this.chasing = true; }
+  /** Gets up if needed, then walks around things to a spot. For people nobody steers, like the regulars. */
+  walkTo(p: P) {
+    if (this.seat || this.down > 0) { this.after = p; this.stand(); return; }
+    this.path = findPath(this.world, this, p, 30) ?? [];
+  }
   place(x: number, y: number) { this.x = x; this.y = y; this.path = []; this.chasing = false; this.seat = null; this.down = 0; this.flow = { x: 0, y: 0 }; }
 
   /** goal: where the owner really is (ignored on the way to a chair). */
@@ -101,6 +108,9 @@ export class Motion {
       if (d < 0.12) { this.chasing = false; this.x = goal.x; this.y = goal.y; }
       else if (d > 8) this.place(goal.x, goal.y);
       else { this.path = [{ ...goal }]; this.go(dt, d > 2.5 ? RUN * 1.2 : WALK * 1.3); this.path = []; }
+    } else if (this.after || this.path.length) {
+      if (this.after) { this.path = findPath(this.world, this, this.after, 30) ?? []; this.after = null; }
+      this.go(dt, WALK * 0.8);
     } else { this.x = goal.x; this.y = goal.y; }
     this.gait(dt, this.x - ox, this.y - oy);
   }

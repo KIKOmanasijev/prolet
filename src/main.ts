@@ -2,12 +2,13 @@ import '@fontsource/pixelify-sans/latin-600.css';
 import '@fontsource/pixelify-sans/latin-ext-600.css';
 import '@fontsource/pixelify-sans/cyrillic-600.css';
 import './style.css';
-import { atBar, blocked, buildWorld, COUNTER, fromBar, H, OX, OY, ROOF, SPAWN, W, type Dir } from '../shared/world.js';
+import { atBar, atStation, blocked, buildWorld, COUNTER, fromBar, H, OX, OY, ROOF, SPAWN, STATION, W, type Dir } from '../shared/world.js';
+import { crashes, drive, inCar, parkedCars, REACH, type Car, type CarStep } from '../shared/cars.js';
 import { cleanLook, HAIR_STYLES, LOOK_SIZES, randomLook, type Look } from '../shared/look.js';
 import { ID_LEN, MAX_TARGETS, pack } from '../shared/audio.js';
 import { resume, Updater } from './update.js';
 import { apart, DUCK, loudness, mates as together, RANGE, WORTH } from '../shared/hearing.js';
-import { DRINKS, NOTHING } from '../shared/drinks.js';
+import { DRINKS, NOTHING, TO_GO } from '../shared/drinks.js';
 import { cleanStation, STATIONS, type Tuned } from '../shared/radio.js';
 import { YELLS } from '../shared/yell.js';
 import { MAP, cleanText, MAX_CHAT, MAX_NAME, type Player, type Scope, type ServerMsg } from '../shared/protocol.js';
@@ -23,6 +24,7 @@ import { Voice } from './voice.js';
 import { Sound } from './audio.js';
 import { Radio } from './radio.js';
 import { Dog } from './dog.js';
+import { Regulars } from './bots.js';
 
 const $ = <E extends HTMLElement>(sel: string) => document.querySelector(sel) as E;
 const world = buildWorld();
@@ -45,14 +47,18 @@ const ctx = canvas.getContext('2d', { alpha: false }) as Ctx;
 interface Body extends Player { track: Track; body: Motion; talking: boolean; bubble?: string; bubbleUntil: number; /** when the laptop was last opened or closed */ lidAt: number; yellUntil: number }
 const others = new Map<string, Body>(); // everyone, including me once welcomed
 let myId = '';
-const me = { name: '', look: randomLook() as Look, x: SPAWN.x, y: SPAWN.y, dir: 0 as Dir, moving: false, vx: 0, vy: 0, table: null as number | null, seat: null as number | null, mic: false, drink: null as number | null, laptop: false };
+const me = { name: '', look: randomLook() as Look, x: SPAWN.x, y: SPAWN.y, dir: 0 as Dir, moving: false, vx: 0, vy: 0, table: null as number | null, seat: null as number | null, mic: false, drink: null as number | null, laptop: false, car: null as number | null, carSeat: null as number | null };
 const waiter = new Waiter(world);
+const regulars = new Regulars(world);
+/** Every car in town. Other people's cars play back slightly late, like their walking. */
+type CarView = Car & { seen: { t: number; x: number; y: number; a: number }[] };
+const cars = new Map<number, CarView>(parkedCars().map((c) => [c.id, { ...c, seen: [] }]));
 const radio = new Radio(() => sound.context, () => { drawHotbar(); drawStations(); });
 let tuned: Tuned = { s: 0, at: 0 }, music = true;
 const fromDog = (): [number, number] => [1 - Math.hypot(dog.x - me.x, dog.y - me.y) / 15, (dog.x - me.x) / 9];
 const dog = new Dog(world, Date.now(), () => sound.bark(...fromDog()), () => sound.whine(...fromDog()));
 let dogNear = false;
-const WAITER: Outfit = { look: [1, 0, 0, 6, 1, 0, 0], apron: '#33323c' }, BARTENDER: Outfit = { look: [0, 1, 1, 8, 0, 0, 0], apron: '#2f5a48' };
+const STATION_MAN: Outfit = { look: [2, 3, 1, 4, 2, 0, 0], apron: '#7a4a2a' }, WAITER: Outfit = { look: [1, 0, 0, 6, 1, 0, 0], apron: '#33323c' }, BARTENDER: Outfit = { look: [0, 1, 1, 8, 0, 0, 0], apron: '#2f5a48' };
 let playing = false, night = 0, lastInput = Date.now(), hiddenAt = 0;
 let near: number | null = null, bar = false;
 let scope: Scope = 'all';
@@ -63,10 +69,11 @@ function saved() { try { return JSON.parse(localStorage.getItem('prolet') ?? '{}
   if (typeof s.name === 'string') me.name = cleanText(s.name, MAX_NAME);
   if (Array.isArray(s.look)) me.look = cleanLook(s.look);
   music = s.music !== false;
+  if (typeof s.volume === 'number' && s.volume >= 0 && s.volume <= 1) radio.volume = s.volume;
   if (Number.isInteger(s.closer) && Math.abs(s.closer) < 10) renderer.zoom = s.closer;
 }
 function save() {
-  try { localStorage.setItem('prolet', JSON.stringify({ name: me.name, look: me.look, music, closer: renderer.zoom })); } catch { /* storage blocked */ }
+  try { localStorage.setItem('prolet', JSON.stringify({ name: me.name, look: me.look, music, volume: radio.volume, closer: renderer.zoom })); } catch { /* storage blocked */ }
 }
 const touch = matchMedia('(pointer: coarse)').matches;
 /** One secret per tab: it lets a reconnect continue as the same person. */
@@ -80,7 +87,7 @@ const key = (() => {
 /* ---------- network and voice ---------- */
 
 const net = new Net(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/api/ws`,
-  () => ({ t: 'hello', map: MAP, v: 4, key, name: me.name, look: me.look, x: me.x, y: me.y, dir: me.dir, table: me.table, seat: me.seat, mic: me.mic, drink: me.drink, laptop: me.laptop, radio: tuned }), onMessage, onStatus, undefined, (data) => {
+  () => ({ t: 'hello', map: MAP, v: 5, key, name: me.name, look: me.look, x: me.x, y: me.y, dir: me.dir, table: me.table, seat: me.seat, mic: me.mic, drink: me.drink, laptop: me.laptop, radio: tuned, car: me.car, carSeat: me.carSeat }), onMessage, onStatus, undefined, (data) => {
     const from = new TextDecoder().decode(data.subarray(0, ID_LEN));
     const p = others.get(from);
     if (p && loudness(me, p) >= WORTH / 2 && voice.state(from) !== 'connected') void sound.hear(from, data.subarray(ID_LEN));
@@ -95,7 +102,7 @@ const updater = new Updater(
     const now = performance.now();
     return !typing() && menu.hidden && stations.hidden && !ask.open && !me.moving && $('#blocker').hidden && ![...others.values()].some((p) => p.mic && (p.id === myId ? sound.talking('me', now) : loudness(me, p) > 0.1 && sound.talking(p.id, now)));
   },
-  () => ({ map: MAP, x: me.x, y: me.y, dir: me.dir, table: me.table, seat: me.seat, drink: me.drink, laptop: me.laptop, wantMic }),
+  () => ({ map: MAP, x: me.x, y: me.y, dir: me.dir, table: me.table, seat: me.seat, drink: me.drink, laptop: me.laptop, wantMic, car: me.car, carSeat: me.carSeat }),
   () => { if (playing) toast('A new version is here. The game refreshes by itself in a moment.'); },
 );
 
@@ -126,6 +133,7 @@ function onMessage(m: ServerMsg) {
       heard = cameBack;
       if (missing.length) setTimeout(() => { for (const id of missing) if (!cameBack.has(id) && heard === cameBack) removePlayer(id); }, 5000);
       for (const p of m.players) { if (!others.has(p.id)) waiter.known(p); upsert(p, true); }
+      if (m.cars) carSteps(m.cars, true);
       break;
     }
     case 'radio': {
@@ -142,6 +150,7 @@ function onMessage(m: ServerMsg) {
     case 'left': removePlayer(m.id); break;
     case 'move': stepped(m.id, m.x, m.y, m.d, m.m); return;
     case 'moves': for (const [id, x, y, d, on] of m.m) stepped(id, x, y, d, on === 1); return;
+    case 'cars': carSteps(m.c); return;
     case 'chat': {
       say(m.name, m.text, m.scope);
       const b = others.get(m.id);
@@ -157,7 +166,9 @@ function onMessage(m: ServerMsg) {
       return;
     }
     case 'sig': void voice.receive(m.from, m.data); return;
-    case 'full': toast('Every chair at this table is taken'); if (me.table === null && !me.mic) sound.closeMic();
+    case 'full':
+      if (m.what === 'car') return toast('This car is full');
+      toast('Every chair at this table is taken'); if (me.table === null && !me.mic) sound.closeMic();
   }
   if (m.t === 'welcome' || (m.t === 'player' && m.p.id === myId)) refresh(); else refreshSoon();
 }
@@ -168,12 +179,42 @@ function stepped(id: string, x: number, y: number, dir: Dir, moving: boolean) {
   b.track.add(x, y, performance.now());
 }
 let heard = new Set<string>();
+function carSteps(list: CarStep[], jump = false) {
+  const now = performance.now();
+  for (const [id, x, y, a, v, at] of list) {
+    const c = cars.get(id);
+    if (!c || (me.car === id && me.carSeat === 0 && !jump)) continue; // my own car goes where I drive it
+    Object.assign(c, { x, y, a, v, at });
+    if (jump) c.seen = [];
+    c.seen.push({ t: now, x, y, a });
+    if (c.seen.length > 20) c.seen.shift();
+  }
+}
+/** Where a car is drawn right now. */
+function carAt(c: CarView, now: number) {
+  if (me.car === c.id && me.carSeat === 0) return c;
+  const t = now - 150, q = c.seen;
+  while (q.length > 1 && q[1].t <= t) q.shift();
+  const [a, b] = q;
+  if (!a) return c;
+  if (!b || t <= a.t) return a;
+  const k = (t - a.t) / (b.t - a.t), turn = ((b.a - a.a + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+  return { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k, a: a.a + turn * k };
+}
+const riders = (car: number) => [...others.values()].filter((p) => (p.id === myId ? me.car : p.car) === car).sort((a, b) => (a.carSeat ?? 0) - (b.carSeat ?? 0));
 
 function upsert(p: Player, quiet = false) {
   const old = others.get(p.id);
   if (p.id === myId) {
     me.drink = p.drink ?? null;
     me.laptop = !!p.laptop;
+    if ((p.car ?? null) !== me.car || (p.carSeat ?? null) !== me.carSeat) {
+      const got = me.car === null;
+      me.car = p.car ?? null; me.carSeat = p.carSeat ?? null;
+      stopWalking();
+      if (me.car === null) { Object.assign(me, { x: p.x, y: p.y, moving: false }); others.get(myId)?.body.place(p.x, p.y); }
+      else if (got) toast(me.carSeat !== 0 ? 'You are a passenger. E gets out.' : touch ? 'You drive: push the stick up to go, down to reverse, sideways to steer. The E button gets out.' : 'You drive: W gas, S brake and reverse, A and D steer, Space handbrake, E gets out.');
+    }
     if (p.table !== me.table || p.seat !== me.seat) {
       const sat = p.table !== null && me.table === null;
       Object.assign(me, { x: p.x, y: p.y, dir: p.dir, table: p.table, seat: p.seat, moving: false });
@@ -182,8 +223,9 @@ function upsert(p: Player, quiet = false) {
     }
   } else if (!quiet && !old) gossip('came to town', p.name);
   else if (!quiet && old && p.table !== null && p.table === me.table && old.table !== p.table) info(`${p.name} joined the table`);
+  if (!quiet && old && !!old.leash !== !!p.leash) info(p.leash ? `${p.id === myId ? 'You take' : `${p.name} takes`} Serdzho for a walk` : `${p.id === myId ? 'You let' : `${p.name} lets`} Serdzho go`);
   const now = performance.now(), track = old?.track ?? new Track(), body = old?.body ?? new Motion(world, p.x, p.y, p.dir);
-  if (!old || old.table !== p.table || old.seat !== p.seat || Math.hypot(old.x - p.x, old.y - p.y) > 6) {
+  if (!old || old.table !== p.table || old.seat !== p.seat || (old.car ?? null) !== (p.car ?? null) || Math.hypot(old.x - p.x, old.y - p.y) > 6) {
     track.reset(p.x, p.y, now);
     // Walk to the chair, unless they already sat there when we came
     if (p.table !== null) body.sit(world.tables[p.table].seats[p.seat ?? 0], !old || quiet);
@@ -287,7 +329,7 @@ function openAsk(table: number, byItself = false) {
   if (me.table !== null || ask.open) return;
   asking = table;
   stopWalking();
-  const t = world.tables[table], here = [...others.values()].filter((p) => p.table === table);
+  const t = world.tables[table], here: { name: string; look: Look }[] = [...[...others.values()].filter((p) => p.table === table), ...regulars.list.filter((r) => r.table === table)];
   $('#ask-title').textContent = t.name;
   const people = $('#ask-people');
   people.textContent = '';
@@ -384,8 +426,23 @@ $('#menu-face').append(face(WAITER));
   b.addEventListener('click', () => { b.blur(); order(i); });
   $('#menu-list').append(b);
 });
+/** The coffee kiosk in the park uses the same menu, without the cold drinks. */
+let kiosk = false;
+function openKiosk() { stopWalking(); kiosk = true; }
+function drawMenu() {
+  $('#menu-title').textContent = kiosk ? 'Кафе станица' : 'Waiter';
+  menu.querySelector('p')!.textContent = kiosk ? `Hi ${me.name}! Something hot to go?` : `Hi ${me.name}! What will you drink?`;
+  $('#menu-face').replaceChildren(face(kiosk ? STATION_MAN : WAITER));
+  menu.querySelectorAll<HTMLElement>('#menu-list .btn').forEach((b, i) => { b.hidden = kiosk && i >= TO_GO && i < DRINKS.length; });
+}
 function order(i: number) {
   if (menu.hidden) return;
+  if (kiosk) {
+    kiosk = false; menu.hidden = true;
+    if (i >= TO_GO) return;
+    net.send({ t: 'takeaway', drink: i });
+    return info(`Кафе станица: one ${DRINKS[i].toLowerCase()} to go`);
+  }
   // Ordering the same again still sends him to the bar
   waiter.served.delete(myId);
   me.drink = i < DRINKS.length ? i : NOTHING;
@@ -422,6 +479,13 @@ STATIONS.forEach((s, i) => {
   $('#stations-list').append(b);
 });
 $('#stations-close').addEventListener('click', () => { stations.hidden = true; });
+/* Only this player's own loudness: the station is shared, the volume is not */
+const volume = $<HTMLInputElement>('#volume');
+function drawVolume() { volume.value = String(Math.round(radio.volume * 100)); $('#volume-val').textContent = `${volume.value}%`; }
+volume.addEventListener('input', () => { radio.volume = Number(volume.value) / 100; drawVolume(); });
+volume.addEventListener('change', save);
+volume.addEventListener('pointerup', () => volume.blur()); // keys walk and choose stations again
+drawVolume();
 function drawStations() {
   $('#stations-now').textContent = !music ? 'Your radio is off. Press R to hear it.' : radio.state === 'silent' ? `${STATIONS[tuned.s].name} is not answering. Try another one?` : 'What shall we listen to?';
   stations.querySelectorAll('#stations-list .btn').forEach((b, i) => b.setAttribute('aria-pressed', String(i === tuned.s)));
@@ -608,29 +672,56 @@ function drawHotbar() {
   $('#s-radio').classList.toggle('idle', !music);
   $('#s-radio').setAttribute('aria-pressed', String(music));
   $('#s-mic').classList.toggle('on', me.mic);
-  $('#s-table').classList.toggle('on', me.table !== null || near !== null || bar);
-  $('#s-table').classList.toggle('idle', me.table === null && near === null && !bar);
+  $('#s-table').classList.toggle('on', !!use);
+  $('#s-table').classList.toggle('idle', !use);
   $('#s-chat').classList.toggle('on', !chatForm.hidden);
 }
 
+/* ---------- E: use whatever is closest ---------- */
+
+/** What E (or the E button) does here, and where its hint floats. Add new things to this list. */
+interface Use { label: string; tap: string; x: number; y: number; hint: boolean; run: () => void }
+let use: Use | null = null;
+function usable(): Use | null {
+  if (me.car !== null) {
+    const c = cars.get(me.car);
+    return { label: 'Get out', tap: 'Tap E to get out', x: me.x, y: me.y - 1.6, hint: !!c && c.v === 0, run: () => net.send({ t: 'alight' }) };
+  }
+  if (me.table !== null) return { label: 'Leave table', tap: '', x: me.x, y: me.y, hint: false, run: stand };
+  if (near !== null) { const t = world.tables[near]; return { label: 'Join table', tap: 'Tap to join', x: t.x + t.w / 2, y: t.y, hint: true, run: () => openAsk(t.id) }; }
+  if (bar) return { label: 'Change the music', tap: 'Tap the bar to change the music', x: me.x, y: me.y - 1.15, hint: true, run: () => { if (stations.hidden) openStations(); else stations.hidden = true; } };
+  if (atStation(me.x, me.y)) return { label: 'Get a coffee to go', tap: 'Tap E for a coffee to go', x: STATION.x, y: STATION.y - 0.6, hint: true, run: openKiosk };
+  const holding = !!others.get(myId)?.leash;
+  if (!holding && !dog.sad && Math.hypot(dog.x - me.x, dog.y - me.y) < 2.2 && ![...others.values()].some((p) => p.leash)) return { label: 'Take Serdzho on the leash', tap: 'Tap E to walk Serdzho', x: dog.x, y: dog.y - 1.2, hint: true, run: () => net.send({ t: 'leash', on: true }) };
+  const c = nearCar();
+  if (c) {
+    const free = !riders(c.id).some((p) => p.carSeat === 0);
+    return { label: free ? 'Drive' : 'Get in', tap: free ? 'Tap the car to drive' : 'Tap the car to get in', x: c.x, y: c.y - 1.4, hint: true, run: () => net.send({ t: 'board', c: c.id }) };
+  }
+  if (holding) return { label: 'Let Serdzho go', tap: '', x: me.x, y: me.y, hint: false, run: () => net.send({ t: 'leash', on: false }) };
+  return null;
+}
+function nearCar() {
+  let best: CarView | null = null, d = REACH;
+  for (const c of cars.values()) { const e = Math.hypot(c.x - me.x, c.y - me.y); if (e < d && inCar(c, me.x, me.y, 1.3)) { best = c; d = e; } }
+  return best;
+}
 function tableAction() {
-  if (me.table !== null) stand();
-  else if (bar) { if (stations.hidden) openStations(); else stations.hidden = true; }
-  else if (near !== null) openAsk(near);
-  else toast('Walk up to a table first');
+  const u = usable();
+  if (u) u.run(); else toast('Nothing to use here. Walk up to a table, a car or the coffee kiosk.');
 }
 async function invite() {
   try { await navigator.clipboard.writeText(location.origin); toast('Invite link copied'); } catch { toast(location.origin); }
 }
 const actions: [string, string, () => void][] = [
-  ['#s-mic', 'Microphone', () => void toggleMic()], ['#s-table', 'Table', () => { if (phone.matches && me.table !== null) showSheet(!sheet); else tableAction(); }],
+  ['#s-mic', 'Microphone', () => void toggleMic()], ['#s-table', 'Use', () => { if (phone.matches && me.table !== null) showSheet(!sheet); else tableAction(); }],
   ['#s-chat', 'Chat', () => (chatForm.hidden ? openChat() : closeChat())], ['#s-link', 'Copy invite link', () => void invite()],
   ['#s-radio', 'Radio', toggleMusic], ['#s-laptop', 'Laptop', toggleLaptop], ['#s-yell', 'Yell at Serdzho', yell],
 ];
 for (const [sel, name, run] of actions) {
   const b = $(sel);
   b.addEventListener('click', () => { b.blur(); run(); });
-  b.addEventListener('pointerenter', () => { $('#slot-name').textContent = sel === '#s-table' && me.table !== null ? 'Leave table' : sel === '#s-laptop' ? (me.laptop ? 'Put the laptop away' : 'Put your laptop on the table') : sel === '#s-table' && bar ? 'Change the music' : sel === '#s-radio' ? `Radio: ${!music ? 'off' : radio.state === 'silent' ? `${STATIONS[tuned.s].name}, no signal` : STATIONS[tuned.s].name}` : name; });
+  b.addEventListener('pointerenter', () => { $('#slot-name').textContent = sel === '#s-table' ? use?.label ?? 'Use' : sel === '#s-laptop' ? (me.laptop ? 'Put the laptop away' : 'Put your laptop on the table') : sel === '#s-table' && bar ? 'Change the music' : sel === '#s-radio' ? `Radio: ${!music ? 'off' : radio.state === 'silent' ? `${STATIONS[tuned.s].name}, no signal` : STATIONS[tuned.s].name}` : name; });
   b.addEventListener('pointerleave', () => { $('#slot-name').textContent = ''; });
 }
 for (const sel of ['#t-mic', '#talk']) $(sel).addEventListener('click', () => { $(sel).blur(); void toggleMic(); });
@@ -661,6 +752,7 @@ function drawMini() {
   mc.drawImage(cup(), Math.round((OX + 12) * MINI - x - 6), Math.round((OY + 6) * MINI - y - 6));
   const dot = (px: number, py: number, color: string) => { const a = Math.round(px * MINI - x), b = Math.round(py * MINI - y); mc.fillStyle = '#12101f'; mc.fillRect(a - 3, b - 3, 6, 6); mc.fillStyle = color; mc.fillRect(a - 2, b - 2, 4, 4); };
   for (const p of others.values()) if (p.id !== myId) dot(p.x, p.y, '#ffffff');
+  for (const r of regulars.list) dot(r.body.x, r.body.y, '#9fe3ff');
   dot(me.x, me.y, '#ffe57a');
 }
 
@@ -682,6 +774,8 @@ window.addEventListener('keydown', (e) => {
   if (ask.open && MOVES[e.code] && !e.repeat) ask.close(); // walking on means: not now
   if (ask.open || !$('#blocker').hidden) return;
   if (!menu.hidden && /^Digit[1-9]$/.test(e.code)) return order(Number(e.code.slice(5)) - 1);
+  if (kiosk && e.code === 'Escape') { kiosk = false; return; }
+  if (e.code === 'Space' && me.car !== null) { e.preventDefault(); held.add('Space'); return; }
   if (!stations.hidden) { if (/^Digit[1-8]$/.test(e.code)) return choose(Number(e.code.slice(5)) - 1); if (e.code === 'Escape') { stations.hidden = true; return; } }
   if (/^(Equal|NumpadAdd)$/.test(e.code)) return zoomBy(1);
   if (/^(Minus|NumpadSubtract)$/.test(e.code)) return zoomBy(-1);
@@ -689,6 +783,7 @@ window.addEventListener('keydown', (e) => {
   if (MOVES[e.code]) {
     e.preventDefault();
     if (me.table !== null) { if (!e.repeat) toast('Press E to leave the table'); return; }
+    if (me.car !== null && me.carSeat !== 0) { if (!e.repeat) toast('Only the driver steers. E gets out.'); return; }
     held.add(e.code);
     return;
   }
@@ -736,6 +831,11 @@ canvas.addEventListener('pointerdown', (e) => {
     if (fingers.size > 1) return;
   }
   if (me.table !== null) return;
+  // Click a nearby car to get in
+  {
+    const [vx, vy] = view, x = (e.clientX * dpr) / renderer.scale / TILE + vx, y = (e.clientY * dpr) / renderer.scale / TILE + vy, c = me.car === null ? nearCar() : null;
+    if (c && inCar(c, x, y + 0.8, 0.6)) return net.send({ t: 'board', c: c.id });
+  }
   // Click a nearby table to join it, or the bar to change the music
   const [vx, vy] = view, x = (e.clientX * dpr) / renderer.scale / TILE + vx, y = (e.clientY * dpr) / renderer.scale / TILE + vy;
   if (bar && x > COUNTER.x0 && x < COUNTER.x1 + 1 && y > COUNTER.y0 - 1.5 && y < COUNTER.y1 + 1) return openStations();
@@ -773,7 +873,38 @@ function resize() {
 window.addEventListener('resize', resize);
 resize();
 
+let carSentAt = 0, carSentV = 0;
+/** At the wheel: the car moves here and the server is told; as a passenger: ride along. */
+function ride(dt: number, now: number) {
+  me.moving = false; me.vx = me.vy = 0;
+  const c = cars.get(me.car!);
+  if (!c) return;
+  if (me.carSeat !== 0) { const at = carAt(c, now); me.x = at.x; me.y = at.y; return; }
+  let gas = -(stick?.dy ?? 0), steer = stick?.dx ?? 0;
+  for (const k of held) if (MOVES[k]) { steer += MOVES[k][0]; gas -= MOVES[k][1]; }
+  gas = Math.max(-1, Math.min(1, gas)); steer = Math.max(-1, Math.min(1, steer));
+  const a = c.a;
+  drive(c, dt, gas, steer, held.has('Space'));
+  const nx = c.x + Math.sin(c.a) * c.v * dt, ny = c.y - Math.cos(c.a) * c.v * dt;
+  if (crashes(world, cars.values(), c.id, nx, ny, c.a)) {
+    if (Math.abs(c.v) > 5) toast('Bump!');
+    c.a = a; c.v *= -0.25;
+  } else { c.x = nx; c.y = ny; }
+  me.x = c.x; me.y = c.y;
+  if ((c.v !== 0 && now - carSentAt > 70) || (c.v === 0 && carSentV !== 0)) {
+    carSentAt = now; carSentV = c.v;
+    net.send({ t: 'drive', c: c.id, x: c.x, y: c.y, a: c.a, v: c.v });
+  }
+}
+/** Walls, and parked cars unless I am standing inside one already. */
+function solidFor(x: number, y: number) {
+  if (blocked(world, x, y)) return true;
+  for (const c of cars.values()) if (Math.abs(c.x - x) < 3 && Math.abs(c.y - y) < 3 && inCar(c, x, y, 0.25) && !inCar(c, me.x, me.y, 0.25)) return true;
+  return false;
+}
+
 function walk(dt: number, now: number, body?: Motion) {
+  if (me.car !== null) return ride(dt, now);
   let dx = stick?.dx ?? 0, dy = stick?.dy ?? 0;
   for (const k of held) if (MOVES[k]) { dx += MOVES[k][0]; dy += MOVES[k][1]; }
   const len = Math.hypot(dx, dy), free = me.table === null && !body?.busy;
@@ -786,8 +917,8 @@ function walk(dt: number, now: number, body?: Motion) {
   me.moving = free && (speed > 0 || Math.hypot(me.vx, me.vy) > 0.25);
   if (me.moving) {
     const nx = me.x + me.vx * dt, ny = me.y + me.vy * dt;
-    if (!blocked(world, nx, me.y)) me.x = nx; else me.vx = 0;
-    if (!blocked(world, me.x, ny)) me.y = ny; else me.vy = 0;
+    if (!solidFor(nx, me.y)) me.x = nx; else me.vx = 0;
+    if (!solidFor(me.x, ny)) me.y = ny; else me.vy = 0;
     if (speed) me.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 2 : 1) : dy > 0 ? 0 : 3;
   } else me.vx = me.vy = 0;
   if ((me.moving && now - sentAt > 90) || me.moving !== sentMoving) {
@@ -798,7 +929,7 @@ function walk(dt: number, now: number, body?: Motion) {
 
 let nearBy = Infinity; // metres to that table
 function findNear() {
-  if (me.table !== null) return null;
+  if (me.table !== null || me.car !== null) return null;
   let best: number | null = null, dist = 1.9;
   nearBy = Infinity;
   for (const t of world.tables) {
@@ -821,14 +952,15 @@ function frame(now: number) {
   if (playing) {
     const mine = others.get(myId)?.body, clock = Date.now();
     walk(dt, now, mine);
-    const b = me.table === null && !mine?.busy && atBar(me.x, me.y), n = mine?.busy || b ? null : findNear();
+    const b = me.table === null && me.car === null && !mine?.busy && atBar(me.x, me.y), n = mine?.busy || b ? null : findNear();
     if (n !== near || b !== bar) { near = n; bar = b; if (!b) stations.hidden = true; drawHotbar(); }
     // Stop beside a table and it asks by itself
     if (me.table === null && !mine?.busy && n !== passed) passed = null;
     stillFor = n !== null && n !== passed && nearBy < 1.5 && !me.moving && !held.size && !stick && !typing() && !ask.open && $('#blocker').hidden ? stillFor + dt : 0;
     if (stillFor > 0.4) { stillFor = 0; openAsk(n!, true); }
     for (const p of others.values()) {
-      if (p.id === myId) Object.assign(p, { x: me.x, y: me.y, dir: me.dir, moving: me.moving, mic: me.mic, table: me.table });
+      if (p.id === myId) Object.assign(p, { x: me.x, y: me.y, dir: me.dir, moving: me.moving, mic: me.mic, table: me.table, car: me.car, carSeat: me.carSeat });
+      else if (p.car != null) { const c = cars.get(p.car); if (c) { const at = carAt(c, now); p.track.reset(at.x, at.y, now); } }
       const b = p.body;
       b.update(dt, p.id === myId ? me : p.track.at(now));
       if (p.bubble && now > p.bubbleUntil) p.bubble = undefined;
@@ -839,28 +971,46 @@ function frame(now: number) {
       if (seated && (p.talking || now < p.yellUntil)) { anim = 'talk'; frame = Math.floor(now / 340) % 4; }
       else if (served !== null && (sip = sipping(p.id, clock)) !== null) { anim = 'sip'; frame = sip; }
       else if (seated && lid === 'open') { anim = 'type'; const t = (clock + hash(p.id)) % 7000; frame = t < 5000 ? Math.floor(t / 125) % 4 : 0; } // stops to think now and then
+      if (p.car != null) continue; // inside, behind the glass
+      const togo = p.table === null && p.drink !== null && p.drink >= 0 ? p.drink : null;
       actors.push({
         id: p.id, name: p.name, outfit: { look: p.look }, x: b.x, y: b.y, anim, frame, heading: b.heading, blink: blinking(p.id, clock),
         seat: b.seated && p.table !== null ? { table: p.table, dir: world.tables[p.table].seats[p.seat ?? 0].dir } : null,
         atTable: p.table !== null || p.mic, mic: p.mic, muted: muted.has(p.id), talking: p.talking, bubble: p.bubble,
-        laptop: seated ? lid : null, cup: sip === null ? served : null, holds: sip === null ? null : { drink: served!, tray: false },
+        laptop: seated ? lid : null, cup: sip === null ? served : null, holds: sip !== null ? { drink: served!, tray: false } : togo !== null ? { drink: togo, tray: false } : null,
       });
     }
     if (mine) { camX = mine.x; camY = mine.y; }
+    regulars.update(dt, now, clock, new Set([...others.values()].filter((p) => p.table !== null).map((p) => `${p.table}:${p.seat}`)));
+    for (const r of regulars.list) {
+      const b = r.body, seated = b.down >= 1 && r.table !== null, served = seated ? waiter.served.get(r.id) ?? null : null;
+      let { anim, frame } = b.pose(now), sip = null as number | null;
+      if (seated && r.bubble) { anim = 'talk'; frame = Math.floor(now / 340) % 4; }
+      else if (served !== null && (sip = sipping(r.id, clock)) !== null) { anim = 'sip'; frame = sip; }
+      actors.push({
+        id: r.id, name: r.name, outfit: { look: r.look }, x: b.x, y: b.y, anim, frame, heading: b.heading, blink: blinking(r.id, clock),
+        seat: b.seated && r.table !== null ? { table: r.table, dir: world.tables[r.table].seats[r.seat ?? 0].dir } : null,
+        atTable: false, mic: false, talking: false, bubble: r.bubble, cup: sip === null ? served : null, holds: sip === null ? null : { drink: served!, tray: false },
+      });
+    }
     const seated = [...others.values()].filter((p) => p.table !== null && p.body.down >= 1);
-    dog.update(dt, now, clock, seated.map((p) => ({ id: p.id, table: p.table!, x: p.x, y: p.y })));
+    const walker = [...others.values()].find((p) => p.leash && p.car == null);
+    dog.leash(walker ? { x: walker.body.x, y: walker.body.y } : null);
+    dog.update(dt, now, clock, [...seated.map((p) => ({ id: p.id, table: p.table!, x: p.x, y: p.y })), ...regulars.list.filter((r) => r.table !== null && r.body.down >= 1).map((r) => ({ id: r.id, table: r.table!, x: r.body.x, y: r.body.y }))]);
     const close = !!mine && !dog.sad && Math.hypot(dog.x - mine.x, dog.y - mine.y) < 2.8;
     if (close !== dogNear) { dogNear = close; $('#s-yell').hidden = !close; }
-    waiter.update(dt, now, [...others.values()].filter((p) => p.table === null || p.body.down >= 1).map((p) => ({ id: p.id, name: p.name, table: p.table, x: p.x, y: p.y, drink: p.drink })), myId);
+    waiter.update(dt, now, [...[...others.values()].filter((p) => p.table === null || p.body.down >= 1).map((p) => ({ id: p.id, name: p.name, table: p.table, x: p.x, y: p.y, drink: p.drink })), ...regulars.list.filter((r) => r.table === null || r.body.down >= 1).map((r) => ({ id: r.id, name: r.name, table: r.table, x: r.body.x, y: r.body.y, drink: r.table === null ? null : r.drink }))], myId);
     const staff = { seat: null, atTable: false, mic: false, talking: false, npc: true }, j = waiter.bartender;
     actors.push({ ...staff, id: 'waiter', name: 'Waiter', outfit: WAITER, x: waiter.x, y: waiter.y, ...waiter.pose(now), heading: waiter.body.heading, blink: blinking('waiter', clock), bubble: waiter.bubble, holds: waiter.carry === null ? null : { drink: waiter.carry, tray: true } });
     actors.push({ ...staff, id: 'bartender', name: 'Bartender', outfit: BARTENDER, x: j.x, y: j.y, ...j.pose(now, now), heading: j.heading, blink: blinking('bartender', clock), bubble: j.bubble, holds: j.holding === null ? null : { drink: j.holding, tray: false } });
-    const wanted = me.table !== null && waiter.asking(myId);
+    if (kiosk && !atStation(me.x, me.y, 1)) kiosk = false;
+    const wanted = kiosk || (me.table !== null && waiter.asking(myId));
     if (menu.hidden === wanted) {
       menu.hidden = !wanted;
       if (wanted && sheet) showSheet(false);
-      menu.querySelector('p')!.textContent = `Hi ${me.name}! What will you drink?`;
+      if (wanted) drawMenu();
     }
+    use = usable();
   } else {
     // Title screen: drift around the bar
     camX = OX + 12 + Math.sin(now / 9000) * 16;
@@ -881,13 +1031,16 @@ function frame(now: number) {
   }
   const w = canvas.width, h = canvas.height;
   camY += (lift * h * 0.17) / renderer.scale / TILE;
-  const table = near === null ? null : world.tables[near];
   renderer.draw(ctx, w, h, {
-    dog: playing ? { x: dog.x, y: dog.y, heading: dog.heading, bubble: dog.bubble, hint: dogNear && !touch ? '[Y] Yell' : undefined, ...dog.pose(now) } : null,
+    dog: playing ? { x: dog.x, y: dog.y, heading: dog.heading, bubble: dog.bubble, hint: dogNear && !touch && !dog.leashed ? '[Y] Yell' : undefined, ...dog.pose(now) } : null,
+    leash: playing && dog.leashed ? (() => { const w = [...others.values()].find((p) => p.leash); return w ? { x: w.body.x, y: w.body.y, dx: dog.x, dy: dog.y } : null; })() : null,
     actors, me: playing ? myId : null, camX, camY, time: now, night,
     ready: playing && waiter.bartender.ready !== null ? { drink: waiter.bartender.ready, ...READY } : null,
-    hint: !playing || ask.open ? null : table ? { x: table.x + table.w / 2, y: table.y, label: touch ? 'Tap to join' : '[E] Join table' }
-      : bar && stations.hidden ? { x: me.x, y: me.y - 1.15, label: touch ? 'Tap the bar to change the music' : '[E] Change the music' } : null,
+    hint: !playing || ask.open || !use || !use.hint || !menu.hidden || !stations.hidden ? null : { x: use.x, y: use.y, label: touch ? use.tap : `[E] ${use.label}` },
+    cars: [...cars.values()].map((c) => {
+      const at = carAt(c, now), in_ = playing ? riders(c.id) : [];
+      return { id: c.id, x: at.x, y: at.y, a: at.a, color: c.color, names: in_.map((p) => p.name).join(', '), mine: c.id === me.car, talking: in_.some((p) => p.talking), lights: in_.some((p) => (p.id === myId ? me.carSeat : p.carSeat) === 0) };
+    }),
   });
   view = renderer.view;
 }
@@ -925,7 +1078,8 @@ function leaveLocally() {
   stations.hidden = true;
   if (ask.open) ask.close();
   dropMic();
-  Object.assign(me, { table: null, seat: null, mic: false, drink: null, laptop: false });
+  Object.assign(me, { table: null, seat: null, mic: false, drink: null, laptop: false, car: null, carSeat: null });
+  kiosk = false;
   dogNear = false; $('#s-yell').hidden = true;
   menu.hidden = true;
   if (blocked(world, me.x, me.y)) Object.assign(me, SPAWN);

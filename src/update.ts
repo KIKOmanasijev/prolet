@@ -6,7 +6,7 @@ declare const __BUILD__: string;
 export const BUILD = typeof __BUILD__ === 'string' ? __BUILD__ : 'dev';
 const KEY = 'prolet-resume', FRESH = 90_000, EVERY = 45_000, PATIENCE = 180_000;
 
-export interface Resume { map: number; x: number; y: number; dir: number; table: number | null; seat: number | null; drink: number | null; laptop: boolean; wantMic: boolean }
+export interface Resume { map: number; x: number; y: number; dir: number; table: number | null; seat: number | null; drink: number | null; laptop: boolean; wantMic: boolean; car?: number | null; carSeat?: number | null }
 
 /** What was noted before the reload; only once, and only when it just happened. */
 export function resume(now = Date.now()): Resume | null {

@@ -8,7 +8,7 @@ import json
 SIGNS = json.load(open(f'{TMP}/town.json'))['signs']; models.SIGNS = SIGNS
 
 LIST = [('tree', v) for v in range(4)] + [('pine', v) for v in range(2)] + [('bush', v) for v in range(4)] + [('car', v) for v in range(6)] + [('counter', v) for v in range(7)] + [('plant', 0), ('plant', 1), ('swing', 0), ('swing', 1), ('espresso', 1), ('kiosk', 1)] + [('side', v) for v in range(6)] + [('panel', v) for v in (3, 5, 9, 10, 12)] + [('sign', i) for i, g in enumerate(SIGNS) if g.get('stand')] \
-     + [(k, 0) for k in ('bench', 'lamp', 'bin', 'monument', 'slide', 'kiosk', 'jukebox', 'board', 'fountain', 'postbox', 'ashtray', 'tall', 'stool')] + [('table', 2), ('table', 3), ('table', 4)] + [(k, v) for v in range(4) for k in ('seat', 'back')] + [(k, v) for v in range(4) for k in ('laptop', 'lapshut')]
+     + [('auto', c * 16 + h) for c in range(6) for h in range(16)] + [('stall', v) for v in range(4)] + [('xmas', 0)] + [(k, 0) for k in ('bench', 'lamp', 'bin', 'monument', 'slide', 'kiosk', 'jukebox', 'board', 'fountain', 'postbox', 'ashtray', 'tall', 'stool')] + [('table', 2), ('table', 3), ('table', 4)] + [(k, v) for v in range(4) for k in ('seat', 'back')] + [(k, v) for v in range(4) for k in ('laptop', 'lapshut')]
 
 def drinks(M, P, i, o):
     x, y, _ = o; C = lambda z, r, h, m, r2=None, dx=0, dy=0, n=20: M.cyl((x + dx, y + dy, z), r, h, P[m], r2, n)
@@ -34,9 +34,12 @@ SS = 3
 sc = reset(); light(3.0, power=0.75); P, mats = palette()
 for k, c in dict(ice='#cfe3ea', latte='#b8793f', coffee='#2e170b', foam='#f3e6cb', tea='#b5621d', juice='#ee9420', fizz='#a9d6ea', beer='#dd9a1c').items(): P[k] = len(mats); mats.append(flat(k, c, 0.3, spec=0.5))
 models.signs(P, mats, SIGNS); P['laplit'] = len(mats); mats.append(flat('laplit', '#8fd4ff', 0.4, emit=0.55))
-GX, GY = 6.0, 7.5; cols = 8; rows = -(-len(LIST) // cols)
+GX, GY = 6.0, 9.0; cols = 8; rows = -(-len(LIST) // cols)
 for i, (k, v) in enumerate(LIST):
-    M = Mesh(); build(M, P, k, v, v if k == 'table' else 3); o = M.object(k, mats); o.location = ((i % cols + 0.5) * GX, -(i // cols) * GY - 6.0, 0)
+    ax, ay = (i % cols + 0.5) * GX, -(i // cols) * GY - 6.0
+    if k == 'auto':                     # a drivable car turned one sixteenth at a time, standing on its middle
+        a = (v % 16) * math.pi / 8; M = Mesh(); build(M, P, 'car', v // 16); o = M.object(k, mats); o.rotation_euler = (0, 0, -a); o.location = (ax - 2.05 * math.sin(a), ay - 2.05 * math.cos(a), 0); continue
+    M = Mesh(); build(M, P, k, v, v if k == 'table' else 3); o = M.object(k, mats); o.location = (ax, ay, 0)
 camera(0, 0, cols * GX, rows * GY, PPM * SS); render(f'{TMP}/things.png', 32, False)
 img = pixels(f'{TMP}/things.png'); parts = {}
 for i, (k, v) in enumerate(LIST):

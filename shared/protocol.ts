@@ -1,6 +1,7 @@
 import type { Dir } from './world.js';
 import type { Look } from './look.js';
 import type { Mad, Tuned } from './radio.js';
+import type { CarStep } from './cars.js';
 
 export interface Player {
   id: string; name: string; look: Look;
@@ -8,7 +9,9 @@ export interface Player {
   table: number | null; seat: number | null;
   mic: boolean;
   /** a laptop is open on the table in front of them */ laptop?: boolean;
-  /** see drinks.ts */ drink: number | null;
+  /** see drinks.ts; while not at a table, a coffee to go from Кафе станица */ drink: number | null;
+  /** walking Serdzho on his leash; only one person at a time */ leash?: boolean;
+  /** the car they sit in, and where: seat 0 drives */ car?: number | null; carSeat?: number | null;
   /** when this connection began; the newest connection for an id wins */ since: number;
 }
 /** id, x, y, direction, 1 while walking */
@@ -22,13 +25,22 @@ export type Signal =
   | { k: 'retry' };
 
 export type ClientMsg =
-  | { t: 'hello'; /** the MAP this page was built with; positions only mean something on the same one */ map: number; /** 2: understands `moves`, 3: keeps the microphone on when getting up */ v?: number; key: string; name: string; look: Look; x: number; y: number; dir: Dir; table: number | null; seat: number | null; mic: boolean; drink: number | null; laptop?: boolean; /** what was playing before we reconnected */ radio?: Tuned }
+  | { t: 'hello'; /** the MAP this page was built with; positions only mean something on the same one */ map: number; /** 2: understands `moves`, 3: keeps the microphone on when getting up */ v?: number; key: string; name: string; look: Look; x: number; y: number; dir: Dir; table: number | null; seat: number | null; mic: boolean; drink: number | null; laptop?: boolean; /** what was playing before we reconnected */ radio?: Tuned; car?: number | null; carSeat?: number | null }
   | { t: 'move'; x: number; y: number; d: Dir; m: boolean }
   | { t: 'sit'; table: number; mic: boolean }
   | { t: 'stand' }
   | { t: 'order'; drink: number }
   | { t: 'mic'; on: boolean }
   | { t: 'laptop'; on: boolean }
+  /** get into a car, or out of the one I am in */
+  | { t: 'board'; c: number }
+  | { t: 'alight' }
+  /** only from the driver: where the car is now */
+  | { t: 'drive'; c: number; x: number; y: number; a: number; v: number }
+  /** a coffee to go, at Кафе станица */
+  | { t: 'takeaway'; drink: number }
+  /** take Serdzho on the leash, or let him go */
+  | { t: 'leash'; on: boolean }
   /** at Serdzho */
   | { t: 'yell' }
   | { t: 'radio'; s: number }
@@ -37,23 +49,25 @@ export type ClientMsg =
   | { t: 'bye' };
 
 export type ServerMsg =
-  | { t: 'welcome'; id: string; players: Player[]; ice: { urls: string | string[]; username?: string; credential?: string }[]; radio?: Tuned }
+  | { t: 'welcome'; id: string; players: Player[]; ice: { urls: string | string[]; username?: string; credential?: string }[]; radio?: Tuned; cars?: CarStep[] }
   | { t: 'player'; p: Player }
   | { t: 'left'; id: string }
   | { t: 'move'; id: string; x: number; y: number; d: Dir; m: boolean }
   /** everyone who walked since the last one, in one message */
   | { t: 'moves'; m: Step[] }
   | { t: 'chat'; id: string; name: string; scope: Scope; text: string }
+  /** cars that moved */
+  | { t: 'cars'; c: CarStep[] }
   | { t: 'sig'; from: string; data: Signal }
   | ({ t: 'radio'; /** who changed it; missing when we only catch up */ by?: string; mad?: Mad | null } & Tuned)
   /** somebody shouted at Serdzho; `line` picks the words from yell.ts */
   | { t: 'yell'; id: string; line: number }
-  | { t: 'full'; what: 'table' | 'town' }
+  | { t: 'full'; what: 'table' | 'town' | 'car' }
   /** this page has another map than the server */
   | { t: 'reload' };
 
 /** Raise this whenever the map or the tables change. */
-export const MAP = 2;
+export const MAP = 3;
 
 /** Close code: the same player connected somewhere else. */
 export const REPLACED = 4001;

@@ -181,6 +181,43 @@ def build(M, P, kind, v=0, w=3):
         g = SIGNS[v]
         for x in (-g['w'] / 2 + 0.2, g['w'] / 2 - 0.2): B(x - 0.05, 0, 0, x + 0.05, 0.1, g['z'] + 0.1, 'iron')
         board(M, P, SIGNS, v, 0, 0.05, g['z'])
+    elif kind == 'stall':               # a wooden hut of the Christmas market, open to the south; v: what it sells
+        roof, label, ink = [('red', 'ВАРЕНО ВИНО', 'red'), ('green', 'КОЛАЧИ', 'green'), ('white', 'ПОДАРОЦИ', 'red'), ('blue', 'КОСТЕНИ', 'blue')][v]
+        B(-1.5, 0.0, 0, 1.5, 2.0, 0.12, 'dark', 0)
+        B(-1.5, 1.8, 0.12, 1.5, 2.0, 2.3, 'log', 0); B(-1.5, 0.1, 0.12, -1.38, 2.0, 2.3, 'log', 0); B(1.38, 0.1, 0.12, 1.5, 2.0, 2.3, 'log', 0)
+        for i in range(6): B(-1.5, 1.78, 0.3 + i * 0.35, 1.5, 1.8, 0.32 + i * 0.35, 'dark', 0)
+        B(-1.42, 0.1, 0.12, 1.42, 0.5, 0.98, 'log', 0); B(-1.55, -0.05, 0.98, 1.55, 0.55, 1.05, 'pale', 0.01)
+        for x in (-1.45, 1.45): B(x - 0.07, -0.35, 0.12, x + 0.07, -0.21, 2.3, 'log', 0)
+        for z0, z1, y0, y1 in ((2.3, 3.05, -0.55, 1.0), (3.05, 2.3, 1.0, 2.25)):
+            M.add([(-1.7, y0, z0), (1.7, y0, z0), (1.7, y1, z1), (-1.7, y1, z1)], [(0, 1, 2, 3)], P[roof], False)
+            M.add([(-1.7, y0, z0 + 0.06), (1.7, y0, z0 + 0.06), (1.7, y1, z1 + 0.06), (-1.7, y1, z1 + 0.06)], [(0, 1, 2, 3)], P[roof], False)
+        M.add([(-1.7, 0.75, 2.96), (1.7, 0.75, 2.96), (1.7, 1.25, 2.96), (-1.7, 1.25, 2.96)], [(0, 1, 2, 3)], P['white'], False)   # snow on the ridge
+        for x in (-1.5, 1.5): M.add([(x, -0.3, 2.3), (x, 1.0, 3.0), (x, 2.0, 2.3)], [(0, 1, 2)], P['log'], False)
+        B(-1.3, -0.66, 1.62, 1.3, -0.54, 2.12, 'cream', 0.01); text(M, label, 0, -0.66, 1.68, 2.4, 0.38, P[ink])
+        for x in (-1.1, 1.1): B(x - 0.02, -0.62, 2.12, x + 0.02, -0.58, 2.3, 'iron', 0)
+        for i in range(13): x = -1.6 + i * 0.267; E(x, -0.6, 2.28 - 0.05 * math.sin(i * 1.3) ** 2, 0.045, 0.045, 0.045, 'lamp')
+        goods = [('red', 'white', 'red'), ('brass', 'cream', 'orange'), ('red', 'green', 'yellow'), ('soil', 'clay', 'soil')][v]
+        for i in range(8):
+            x = -1.2 + i * 0.34; m = goods[i % 3]
+            if v == 0: C(x, 0.2, 1.05, 0.06, 0.14, m, 0.07, 10)
+            elif v == 3: E(x, 0.22, 1.1, 0.12, 0.1, 0.06, m)
+            else: E(x, 0.22, 1.11, 0.09, 0.09, 0.07, m)
+        if v == 0: C(0.9, 1.3, 1.05, 0.28, 0.5, 'steel', 0.3)
+        if v == 2:
+            for i in range(5): E(-0.9 + i * 0.45, 1.75, 1.7, 0.08, 0.06, 0.08, ['red', 'yellow', 'blue', 'green', 'white'][i])
+        if v == 3: C(-0.8, 1.2, 1.05, 0.3, 0.35, 'iron', 0.32); C(-0.8, 1.2, 1.4, 0.26, 0.03, 'orange')
+    elif kind == 'xmas':                # the town's Christmas tree, with lights and a star
+        y = 0.4; B(-0.55, y - 0.55, 0, 0.55, y + 0.55, 0.45, 'red', 0.03); L((0, y, 0.4), (0, y, 5.0), 0.16, 0.04, 'bark'); m = P['pine0']
+        for k in range(13):
+            z = 0.75 + k * 0.33; r = 1.35 * (1 - k / 13.5) ** 0.85; n = int(14 + r * 16)
+            for i in range(n):
+                a = 6.283 * (i + rs.uniform(-.3, .3)) / n; q = r * rs.uniform(0.85, 1.08); d = V(math.cos(a), math.sin(a), 0); t = V(-math.sin(a), math.cos(a), 0); o = V(0, y, z)
+                M.add([o + UPZ * 0.30, o + d * q * 0.6 + t * 0.16 + UPZ * 0.06, o + d * q - UPZ * 0.18, o + d * q * 0.6 - t * 0.16 + UPZ * 0.02], [(0, 1, 2, 3)], m, False)
+        for i in range(90):
+            k = rs.uniform(0, 12.5); z = 0.65 + k * 0.33; r = 1.35 * (1 - k / 13.5) ** 0.85 * 0.92; a = rs.uniform(0, 6.283)
+            E(math.cos(a) * r, y + math.sin(a) * r, z, 0.07 if i % 3 else 0.05, 0.07 if i % 3 else 0.05, 0.07 if i % 3 else 0.05, ['red', 'brass', 'lamp', 'blue', 'lamp', 'white'][i % 6])
+        for a in range(5):
+            t = a * 1.2566 + 1.5708; L((0, y - 0.05, 5.15), (math.cos(t) * 0.32, y - 0.05, 5.15 + math.sin(t) * 0.32), 0.07, 0.02, 'lamp')
     elif kind == 'postbox':
         for x in (-0.18, 0.18): B(x - 0.03, 0.22, 0, x + 0.03, 0.28, 0.6, 'iron')
         B(-0.30, 0.08, 0.55, 0.30, 0.42, 1.25, 'yellow', 0.05); B(-0.2, 0.06, 1.04, 0.2, 0.10, 1.09, 'black', 0); B(-0.16, 0.06, 0.70, 0.16, 0.09, 0.92, 'white', 0); B(-0.12, 0.05, 0.79, 0.12, 0.07, 0.83, 'blue', 0)

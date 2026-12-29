@@ -2,6 +2,7 @@
 import { createCanvas, GlobalFonts, loadImage } from '@napi-rs/canvas';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { buildWorld, OX, OY, SPAWN } from '../shared/world.js';
+import { parkedCars } from '../shared/cars.js';
 import type { Look } from '../shared/look.js';
 import { setCanvasFactory, sprite, type Canvas } from '../src/canvas.js';
 import { Renderer, type Actor, type Scene } from '../src/render.js';
@@ -26,9 +27,10 @@ const sit = (i: number, table: number, seat: number, extra: Partial<Actor> = {})
 };
 const walk = (i: number, x: number, y: number, heading: number, frame = 1, anim: AnimName = 'walk'): Actor => ({ id: `${i}`, name: names[i], outfit: { look: looks[i] }, x, y, anim, frame, heading, seat: null, atTable: false, mic: false, talking: false });
 
+const parked = parkedCars().map((c, i) => ({ ...c, a: i === 3 ? 0.7 : c.a, names: i === 3 ? 'Kiko, Ана' : '', mine: false, talking: i === 3, lights: i === 3 }));
 function shot(name: string, scene: Partial<Scene>, w = 1600, h = 1000) {
   save(name, sprite(w, h, (_, c) => {
-    const s: Scene = { actors: [], me: '0', camX: OX + 5, camY: OY, time: 1000, night: 0, hint: null, ...scene };
+    const s: Scene = { actors: [], me: '0', camX: OX + 5, camY: OY, time: 1000, night: 0, hint: null, cars: parked, ...scene };
     for (let i = 0; i < 30; i++) r.draw(c, w, h, s);
   }));
 }
@@ -46,7 +48,7 @@ shot('night', { actors: full, camX: OX + 9, camY: OY + 5, night: 1, dog, ready }
 shot('roof', { actors: [walk(0, OX - 12, OY - 4, 2)], camX: OX + 6, camY: OY + 4 });
 const place = (name: string, x: number, y: number, night = 0) => shot(name, { actors: [walk(0, OX + x, OY + y, 0)], camX: OX + x, camY: OY + y, night });
 place('monument', 14, -28); place('street', -12, 40); place('post', -58, -2); place('post2', -53, -25); place('culture', -7, -96); place('museum', 96, 37); place('mrblack', -4, 126); place('restaurant', 52, 60); place('pharmacy', 97, 78);
-place('bure', -131, -132); place('pitch', -118, 105); place('north', 96, -100); place('west', -110, -52); place('post-night', -58, -2, 1);
+place('bure', -131, -132); place('market', 3, -80); place('market-night', 3, -80, 1); place('cucina', 33, 5); place('parking', -12, 30); place('parking-night', -12, 30, 1); place('gsp', 100, 86); place('iris', -50, 45); place('station', -17, -36); place('pitch', -118, 105); place('north', 96, -100); place('west', -110, -52); place('post-night', -58, -2, 1);
 shot('phone', { actors: full, camX: OX + 9, camY: OY + 6 }, 1170, 2200);
 const lap = (i: number, seat: number, extra: Partial<Actor> = {}) => sit(i, 3, seat, { anim: 'type', frame: i % 4, laptop: 'open', ...extra }), t3 = world.tables[3];
 shot('laptops', { actors: [lap(0, 0), lap(1, 1, { laptop: 'half', anim: 'sit' }), lap(2, 2), lap(3, 3), lap(4, 4), lap(5, 5, { talking: true, anim: 'talk', bubble: 'Марш!' })], camX: t3.x + 1.5, camY: t3.y + 1, dog: { x: t3.x + 4.6, y: t3.y + 2, anim: 'sad', heading: 6, frame: 1, bubble: 'Цвииии…' } }, 1000, 700);

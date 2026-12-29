@@ -1,7 +1,9 @@
 import { STATIONS } from '../shared/radio.js';
 
-/** Quiet music under the conversation. */
+/** Quiet music under the conversation, at full volume. */
 export const LOUD = 0.042, UNDER_TALK = 0.013;
+/** Each player's own volume starts here, from 0 to 1. */
+export const VOLUME = 0.1;
 export type RadioState = 'off' | 'tuning' | 'playing' | 'silent';
 
 export class Radio {
@@ -11,6 +13,8 @@ export class Radio {
   private wait = 2000;
   private wanted = false;
   station = 0;
+  /** This player's own volume, from 0 to 1. */
+  volume = VOLUME;
   state: RadioState = 'off';
 
   constructor(private context: () => AudioContext | null, private onChange: () => void) {}
@@ -67,6 +71,6 @@ export class Radio {
     const ctx = this.context();
     if (!ctx || !this.gain) return;
     const far = Math.max(0.3, 1 - Math.max(0, distance) / 32);
-    this.gain.gain.setTargetAtTime(this.state === 'playing' ? (talking ? UNDER_TALK : LOUD) * far * STATIONS[this.station].trim : 0, ctx.currentTime, talking ? 0.12 : 0.6);
+    this.gain.gain.setTargetAtTime(this.state === 'playing' ? (talking ? UNDER_TALK : LOUD) * this.volume * far * STATIONS[this.station].trim : 0, ctx.currentTime, talking ? 0.12 : 0.6);
   }
 }
