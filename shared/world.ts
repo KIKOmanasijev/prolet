@@ -29,11 +29,11 @@ export interface Building { style: BuildingStyle; tone: number; tiles: Set<numbe
 export interface Place { name: string; sub: string; x0: number; y0: number; x1: number; y1: number }
 
 /** Prolet's footprint, in tiles. */
-export const BAR = { x0: OX - 4, y0: OY - 4, x1: OX + 28, y1: OY + 16 };
+export const BAR = { x0: OX - 4, y0: OY - 4, x1: OX + 22, y1: OY + 13 };
 /** What the roof picture covers. */
-export const ROOF = { x: OX - 5, y: OY - 8, w: 35, h: 27 };
+export const ROOF = { x: OX - 5, y: OY - 8, w: 29, h: 24 };
 /** Front door in the north wall, and the inner one between the hall and the smoking area. */
-export const DOOR = { x0: OX + 18, x1: OX + 19 };
+export const DOOR = { x0: OX + 11, x1: OX + 12 };
 export const INNER_DOOR = { x: OX + 5, y0: OY - 1, y1: OY };
 /** The counter around the bartender, in the wall between the two rooms. */
 export const COUNTER = { x0: OX + 4, y0: OY + 2, x1: OX + 6, y1: OY + 9 };
@@ -247,13 +247,13 @@ export function layGround(S = 1) {
 
   // Prolet: the pavement in front, both rooms, walls and doors
   rect(-6, -11, 30, -5, T.Paver);
-  rect(30, -3, 38, 3, T.Paver);
-  rect(-4, -4, 28, 16, T.Wall);
-  rect(-3, -2, 27, 15, T.Floor);
-  rect(5, -2, 5, 15, T.Wall);
+  rect(24, -3, 32, 3, T.Paver);
+  rect(-4, -4, 22, 13, T.Wall);
+  rect(-3, -2, 21, 12, T.Floor);
+  rect(5, -2, 5, 12, T.Wall);
   rect(5, -1, 5, 0, T.Floor);
   rect(4, 2, 6, 9, T.Floor);
-  rect(18, -4, 19, -3, T.Floor);
+  rect(11, -4, 12, -3, T.Floor);
 
   return { tiles, buildings };
 }
@@ -274,26 +274,26 @@ export function buildWorld(): World {
 
   const tables = [
     // By the front door
-    makeTable(0, 'Window Table', OX + 21, OY - 1, 2),
-    makeTable(1, 'Corner Table', OX + 25, OY - 1, 2),
-    // The four in the south of the hall
+    makeTable(0, 'Window Table', OX + 15, OY - 1, 2),
+    makeTable(1, 'Corner Table', OX + 19, OY - 1, 2),
+    // The south of the hall, and the middle
     makeTable(2, 'Bar Table', OX + 7, OY + 10, 3),
-    makeTable(3, 'Middle Table', OX + 14, OY + 10, 3),
-    makeTable(4, 'Back Table', OX + 7, OY + 13, 3),
-    makeTable(5, 'The Big Table', OX + 13, OY + 13, 4),
-    // Tall ones: three along the north wall, three in the middle
+    makeTable(3, 'Middle Table', OX + 12, OY + 10, 3),
+    makeTable(4, 'Back Table', OX + 11, OY + 5, 3),
+    makeTable(5, 'The Big Table', OX + 16, OY + 5, 4),
+    // Tall ones
     makeTable(6, 'Tall Table 1', OX + 8, OY - 1, 1),
-    makeTable(7, 'Tall Table 2', OX + 11, OY - 1, 1),
-    makeTable(8, 'Tall Table 3', OX + 14, OY - 1, 1),
-    makeTable(9, 'Tall Table 4', OX + 14, OY + 4, 1),
-    makeTable(10, 'Tall Table 5', OX + 17, OY + 4, 1),
-    makeTable(11, 'Tall Table 6', OX + 15, OY + 7, 1),
+    makeTable(7, 'Tall Table 2', OX + 11, OY + 2, 1),
+    makeTable(8, 'Tall Table 3', OX + 14, OY + 2, 1),
+    makeTable(9, 'Tall Table 4', OX + 17, OY + 2, 1),
+    makeTable(10, 'Tall Table 5', OX + 20, OY + 2, 1),
+    makeTable(11, 'Tall Table 6', OX + 15, OY + 8, 1),
     // Smoking area
     makeTable(12, 'Smoking 1', OX - 2, OY, 2, true),
-    makeTable(13, 'Smoking 2', OX - 2, OY + 4, 2, true),
-    makeTable(14, 'Smoking 3', OX - 2, OY + 9, 2, true),
-    makeTable(15, 'Smoking 4', OX - 2, OY + 13, 2, true),
-    makeTable(16, 'Smoking 5', OX + 2, OY + 13, 2, true),
+    makeTable(13, 'Smoking 2', OX - 2, OY + 3, 2, true),
+    makeTable(14, 'Smoking 3', OX - 2, OY + 7, 2, true),
+    makeTable(15, 'Smoking 4', OX - 2, OY + 10, 2, true),
+    makeTable(16, 'Smoking 5', OX + 2, OY + 10, 2, true),
   ];
   for (const t of tables) block(t.x, t.y, t.w);
 
@@ -312,26 +312,20 @@ export function buildWorld(): World {
   block(COUNTER.x0, COUNTER.y0, 3, 8);
   // v of a wall: which sides of the tile it runs to (1 west, 2 east, 4 north, 8 south); 16 has the WC sign.
   const wall = (x: number, y: number, v: number) => add('wall', x, y, v, 1);
-  // The corridor: in from the south, and through a door in its east side to the WC
-  wall(20, 2, 10); wall(21, 2, 3); wall(22, 2, 19); wall(23, 2, 9);
-  wall(20, 3, 12); wall(20, 4, 12); wall(20, 5, 4);
-  wall(23, 3, 12); wall(23, 4, 14); wall(23, 5, 4);
-  for (let x = 24; x <= 28; x++) wall(x, 4, x < 28 ? 3 : 1);
-  add('toilet', 26, 5, 0, 1); add('sink', 24, 5, 0, 1);
-  // Closed to guests
-  wall(19, 8, 10); for (let x = 20; x <= 28; x++) wall(x, 8, x === 23 ? 7 : x < 28 ? 3 : 1);
-  for (let y = 9; y <= 15; y++) wall(19, y, 12);
-  for (let y = 9; y <= 15; y++) block(OX + 20, OY + y, 8);
-  add('jukebox', 16, -2, 0, 1);
-  add('plant', 6, -2, 0, 1); add('plant', 20, -2, 1, 1); add('plant', 18, 15, 0, 1);
-  add('plant', 4, -2, 1, 1); add('plant', 4, 11, 0, 1); add('plant', 6, 15, 1, 1);
-  add('plant', 17, -5, 0, 1); add('plant', 21, -5, 1, 1); add('board', 22, -5, 0, 1);
+  // The WC in the south-east corner, entered from the west
+  wall(17, 9, 10); wall(18, 9, 19); for (let x = 19; x <= 22; x++) wall(x, 9, x < 22 ? 3 : 1);
+  wall(17, 10, 4);
+  add('sink', 18, 10, 0, 1); add('toilet', 20, 10, 0, 1);
+  add('jukebox', 13, -2, 0, 1);
+  add('plant', 6, -2, 0, 1); add('plant', 10, -2, 1, 1); add('plant', 16, 12, 0, 1);
+  add('plant', 4, -2, 1, 1); add('plant', 4, 12, 0, 1); add('plant', 6, 12, 1, 1);
+  add('plant', 10, -5, 0, 1); add('plant', 13, -5, 1, 1); add('board', 14, -5, 0, 1);
 
   add('monument', 17, -33, 0, 3); block(OX + 16, OY - 34, 3);
   SIGNS.forEach((g, i) => { if (g.stand) { props.push({ kind: 'sign', x: OX + g.x, y: OY + g.y, v: i }); block(Math.floor(OX + g.x - 0.5), Math.floor(OY + g.y - 0.2), 1); } });
   add('postbox', -55, -26, 0, 1);
   add('kiosk', -17, -40, 0, 0); block(OX - 19, OY - 42, 4, 3);
-  add('kiosk', 34, 1, 1, 0); block(OX + 32, OY - 1, 4, 3); // La Cucina, east of Prolet
+  add('kiosk', 28, 1, 1, 0); block(OX + 26, OY - 1, 4, 3); // La Cucina, east of Prolet
   // The Christmas market around the fountain: wooden stalls and a tree
   for (const [x, y, v] of MARKET) { add('stall', x, y, v, 0); block(OX + x - 1, OY + y - 1, 3, 2); }
   add('xmas', 1, -86, 0, 1);
@@ -366,10 +360,10 @@ export function buildWorld(): World {
   const place = (name: string, sub: string, x0: number, y0: number, x1: number, y1: number): Place =>
     ({ name, sub, x0: x0 + OX, y0: y0 + OY, x1: x1 + OX, y1: y1 + OY });
   const places = [
-    place('Пролет', 'Smoking area', -4, -4, 5, 17),
-    place('Пролет', 'Prolet Bar', 5, -4, 29, 17),
-    place('WC', 'Prolet', 23, 5, 28, 8),
-    place('La Cucina', 'Pizzeria', 29, -5, 39, 4),
+    place('Пролет', 'Smoking area', -4, -4, 5, 14),
+    place('Пролет', 'Prolet Bar', 5, -4, 23, 14),
+    place('WC', 'Prolet', 17, 10, 22, 13),
+    place('La Cucina', 'Pizzeria', 23, -5, 33, 4),
     place('Новогодишен базар', 'Christmas market', -15, -90, 25, -71),
     place('Пред Пролет', 'In front of Prolet', -6, -12, 31, -4),
     place('Никола Карев', 'Monument to Nikola Karev', 9, -42, 25, -26),
@@ -422,13 +416,13 @@ export function atBar(x: number, y: number, slack = 0) {
   const r = 1.1 + slack;
   return x > COUNTER.x0 - r && x < COUNTER.x1 + 1 + r && y > COUNTER.y0 - r && y < COUNTER.y1 + 1 + r + 0.2;
 }
-/** The window of Кафе станица, the coffee kiosk in the park. */
 /** The kind of market stall one stands at, see STALLS in bag.ts, or null. */
 export function stallAt(x: number, y: number) {
   let best: { x: number; y: number; v: number } | null = null, d = 2.5;
   for (const [a, b, v] of MARKET) { const e = Math.hypot(OX + a + 0.5 - x, OY + b + 1 - y); if (e < d) { d = e; best = { x: OX + a, y: OY + b, v }; } }
   return best;
 }
+/** The window of Кафе станица, the coffee kiosk in the park. */
 export const STATION = { x: OX - 17, y: OY - 39 };
 /** Standing at that window, close enough to get a coffee to go. */
 export const atStation = (x: number, y: number, slack = 0) => Math.abs(x - STATION.x) < 2.4 + slack && y > STATION.y - 0.2 && y < STATION.y + 2.2 + slack;

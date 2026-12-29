@@ -47,7 +47,7 @@ async function phone(name: string, width: number, height: number) {
 await Promise.all(([['tall', 390, 700], ['small', 360, 600], ['wide', 844, 390]] as const).map(async ([name, w, h]) => {
   const p = await phone(name, w, h);
   await p.shot('1-walk'); await p.tidy('walking');
-  await p.walk(1, 0, () => p.at.x > OX + 18.6); await p.walk(0, 1, () => p.at.y > OY + 0.2); await p.walk(1, 0, () => p.at.x > OX + 19.9);
+  await p.walk(-1, 0, () => p.at.x < OX + 12.3); await p.walk(0, 1, () => p.at.y > OY + 0.2); await p.walk(1, 0, () => p.at.x > OX + 14);
   const offered = await p.page.waitForSelector('#sit:not([hidden])', { timeout: 4000 }).then(() => true, () => false);
   check(offered, `${name}: a table offers a chair with a button`); await p.shot('2-sit'); await p.tidy('beside a table');
   await p.page.tap('#sit'); await p.page.waitForTimeout(1500); check(!(await p.page.isVisible('#sit')), `${name}: and then the button is gone`);
