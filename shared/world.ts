@@ -3,6 +3,7 @@
  * Shapes come from OpenStreetMap (© OpenStreetMap contributors, ODbL) as metres
  * relative to Prolet, x to the east and y to the south.
  */
+import { ALLEY, FOUNTAINS, STEPS } from './looks.js';
 import { OUTER, PARKINGS, PITCHES, PROMENADES, SIGNS, STREETS, WALKS } from './town.js';
 
 export const OX = 144;
@@ -87,14 +88,14 @@ const QUAYS: Pt[][] = [
 ];
 const PLAYGROUND: Pt[] = [[-16, -51], [-10, -13], [-2, -14], [-10, -51]];
 
-const PARK_PATHS: Pt[][] = [
+export const PARK_PATHS: Pt[][] = [
   [[-40, -165], [-32, -130], [-24, -91], [-19, -67], [-12, -32], [-7, -4]],
   [[-7, -4], [17, -27]], [[17, -27], [15, -38], [12, -55], [9, -70]],
   [[33, -74], [9, -70], [-19, -67]], [[41, -40], [12, -55]], [[12, -55], [-12, -32]],
   [[-12, -32], [17, -27]], [[-12, -32], [15, -38]], [[15, -38], [41, -40]], [[17, -27], [41, -40]],
   [[50, -9], [-7, -4]], [[17, -27], [50, -9]],
 ];
-const PAVED_PATHS: Pt[][] = [
+export const PAVED_PATHS: Pt[][] = [
   [[50, -9], [42, -17], [39, -35], [41, -40], [37, -44], [32, -69], [33, -74], [24, -104]],
   [[-53, -105], [-45, -63], [-44, -58], [-38, -22], [-36, -4], [-35, 5], [-36, 20], [-38, 40], [-41, 53], [-42, 64]],
 ];
@@ -115,23 +116,31 @@ export const ROADS: [number, Pt[]][] = [
   [4, [[-86, -54], [-57, -61], [-50, -62]]], [4, [[-70, 1], [-47, -3], [-40, -4]]],
 ];
 
-export const BUILDINGS: [BuildingStyle, number, Pt[]][] = [
-  ['house', 0, [[-5, 19], [8, 20], [7, 33], [-6, 32]]],
-  ['shop', 0, [[51, 33], [50, 13], [37, 14], [37, 5], [31, 6], [31, 20], [24, 20], [24, 24], [42, 22], [42, 27], [33, 27], [33, 34]]],
-  ['apartment', 0, [[-8, 35], [-1, 35], [-1, 44], [18, 44], [18, 57], [-1, 56], [-8, 56]]],
-  ['apartment', 1, [[18, 44], [39, 44], [39, 57], [18, 57]]],
-  ['apartment', 2, [[39, 46], [48, 46], [48, 38], [60, 39], [59, 57], [39, 57]]],
-  ['apartment', 1, [[52, 101], [52, 87], [1, 87], [1, 101]]],
-  ['public', 0, [[-87, -51], [-62, -54], [-57, -4], [-82, -2]]],
-  ['apartment', 0, [[-87, 15], [-69, 10], [-51, 11], [-51, 0], [-90, 5]]],
-  ['apartment', 1, [[-77, 58], [-63, 56], [-58, 52], [-56, 47], [-51, 11], [-69, 10], [-84, 31]]],
-  ['house', 1, [[81, 15], [67, 19], [63, 6], [77, 2]]],
-  ['house', 2, [[77, 2], [63, 6], [59, -8], [74, -11]]],
+export const BUILDINGS: [BuildingStyle, number, Pt[], string?][] = [
+  ['house', 0, [[-5, 19], [8, 20], [7, 33], [-6, 32]], 'w849619316'],
+  ['house', 0, [[50.7, 27], [50, 13], [37, 14], [37, 22.55], [42, 22], [42, 27]], 'villa'],
+  ['shop', 0, [[51, 33], [50.7, 27], [33, 27], [33, 34]], 'villa-annex'],
+  ['shop', 0, [[37, 22.55], [37, 5], [31, 6], [31, 20], [24, 20], [24, 24]], 'villa-shed'],
+  ['house', 0, [[-8, 35], [-1, 35], [-1, 56], [-8, 56]], 'w849622322'],
+  ['apartment', 0, [[-1, 44], [18, 44], [18, 57], [-1, 56]], 'w853300193'],
+  ['apartment', 1, [[18, 44], [39, 44], [39, 57], [18, 57]], 'w853300194'],
+  ['apartment', 2, [[39, 46], [48, 46], [48, 38], [60, 39], [59, 57], [39, 57]], 'w849618321'],
+  ['public', 1, [[52, 101], [52, 87], [1, 87], [1, 101]], 'w849618319'],
+  ['public', 0, [[-87, -51], [-62, -54], [-59.5, -29], [-84.5, -26.5]], 'post-north'],
+  ['public', 0, [[-84.5, -26.5], [-59.5, -29], [-57, -4], [-82, -2]], 'post-south'],
+  ['apartment', 0, [[-87, 15], [-69, 10], [-51, 11], [-51, 0], [-90, 5]], 'w223164467'],
+  ['apartment', 1, [[-77, 58], [-63, 56], [-58, 52], [-56, 47], [-51, 11], [-69, 10], [-84, 31]], 'w874436328'],
+  ['house', 1, [[81, 15], [67, 19], [63, 6], [77, 2]], 'w853817516'],
+  ['house', 2, [[77, 2], [63, 6], [59, -8], [74, -11]], 'w853817517'],
   ...OUTER,
 ];
 
 /** Squares of grass with a tree, on the square. */
 const PLANTERS: Pt[] = [[-10, -88], [-5, -87], [11, -89], [21, -94], [20, -68], [-13, -96]];
+/** The row of lindens between Маршал Тито and the river. */
+const LINDENS: Pt[] = [[-57, -118], [-55, -108], [-53, -98], [-51, -88], [-49, -78], [-46, -53], [-43, -43], [-41, -33], [-39, -17], [-37, -8], [-37, 14], [-38, 24], [-41, 40], [-43, 50]];
+/** Hedges in the middle of the boulevard. */
+const HEDGES: Pt[] = Array.from({ length: 26 }, (_, i) => [2 + i * 1.5, 72] as Pt);
 /** East bank between park and bridge, and the pavement along the boulevard. */
 const STREET_TREES: Pt[] = [[-13, 6], [-13, 12], [-14, 18], [-15, 24], [-15, 30], [-16, 36], [-17, 42], [-18, 48], [-19, 54], ...[4, 10, 16, 26, 32, 38, 50, 56].map((x) => [x, 61] as Pt), ...[5, 12, 19, 26, 33, 40].map((x) => [x, 74] as Pt)];
 
@@ -197,20 +206,22 @@ export function layGround(S = 1) {
   for (const [, , p] of OUTER) { poly(p, T.Concrete); line([...p, p[0]], 5, T.Concrete); }
   poly(PARK, T.Grass);
   poly(PLAYGROUND, T.Sand);
-  for (const p of PARK_PATHS) line(p, 3, T.Gravel);
-  near([[17, -34]], 8, (tx, ty, x, y) => { if (Math.hypot(x - 17, y + 34) < 7.2) tiles[idx(tx, ty)] = T.Paver; });
+  // Light granite slabs, like the square
+  for (const p of PARK_PATHS) line(p, 3, T.Plaza);
+  line(ALLEY, 6, T.Plaza);
+  near([[17, -34]], 8, (tx, ty, x, y) => { if (Math.hypot(x - 17, y + 34) < 7.2) tiles[idx(tx, ty)] = T.Plaza; });
 
   // The square around the fountain
   poly([[-26, -103], [24, -104], [32, -76], [29, -61], [-17, -61]], T.Plaza);
   for (const [x, y] of PLANTERS) rect(x - 1, y - 1, x + 1, y + 1, T.Grass);
 
   // River: a deep channel with a narrow stream in the grass at the bottom, and a promenade on top of both walls
-  for (const p of QUAYS) line(p, 6.4, T.Paver);
+  QUAYS.forEach((p, i) => line(p, 6.4, i ? T.Plaza : T.Concrete));
   poly(RIVER, T.Bank);
   near(RIVER, 0, (tx, ty, x, y) => {
     if (tiles[idx(tx, ty)] !== T.Bank) return;
     const [west, east] = across(RIVER, y);
-    if (Math.abs(x - (west + east) / 2 - Math.sin(y / 13) * 2.4) < 1.9 + 0.5 * Math.sin(y / 6)) tiles[idx(tx, ty)] = T.Water;
+    if (Math.abs(x - (west + east) / 2 - Math.sin(y / 13) * 2.4) < 2.7 + 0.5 * Math.sin(y / 6)) tiles[idx(tx, ty)] = T.Water;
   });
 
   // Between the two roads, and further south, the river runs under the street
@@ -219,7 +230,8 @@ export function layGround(S = 1) {
   for (const p of PARKINGS) { line([...p, p[0]], 3, T.Concrete); poly(p, T.Road); }
   PITCHES.forEach(([x0, y0, x1, y1], i) => { rect(x0 - 2, y0 - 2, x1 + 2, y1 + 2, T.Concrete); rect(x0, y0, x1, y1, i ? T.Pitch : T.Court); });
   for (const p of [...SIDEWALKS, ...WALKS]) line(p, 3, T.Concrete);
-  for (const p of [...PAVED_PATHS, ...PROMENADES]) line(p, 3.4, T.Paver);
+  for (const p of [...PAVED_PATHS.slice(1), ...PROMENADES.slice(0, 1)]) line(p, 3.4, T.Concrete); // along Маршал Тито
+  for (const p of [...PAVED_PATHS.slice(0, 1), ...PROMENADES.slice(1)]) line(p, 3.4, T.Plaza);
   for (const [w, p] of STREETS) if (w > 4) line(p, w + 4, T.Concrete, T.Grass);
   for (const [w, p] of [...ROADS, ...STREETS]) line(p, w, T.Road);
   for (const [cx, cy, r] of [[71, 75, 7.5], [-65.5, 80.5, 5]]) near([[cx, cy]], r + 5, (tx, ty, x, y) => {
@@ -231,9 +243,8 @@ export function layGround(S = 1) {
   line([[-14, 64], [-12, 51], [-9.5, 32], [-7.5, 13], [-7.5, -4]], 5, T.Road);
   rect(1, 72, 42, 74, T.Grass);
   rect(-7, 72, 0, 74, T.Concrete);
-  // Park fountain
-  rect(-4, -82, 6, -74, T.Paver);
-  rect(-2, -80, 4, -76, T.Basin);
+  // Two fountains without a rim: one walks right through them
+  for (const p of FOUNTAINS) poly(p, T.Basin);
 
   // Buildings
   const buildings: Building[] = BUILDINGS.map(([style, tone, p]) => {
@@ -269,8 +280,11 @@ export function buildWorld(): World {
 
   each((tx, ty) => {
     const t = tiles[idx(tx, ty)];
-    if (t === T.Water || t === T.Bank || t === T.Building || t === T.Wall || t === T.Basin) solid[idx(tx, ty)] = 1;
+    if (t === T.Water || t === T.Bank || t === T.Building || t === T.Wall) solid[idx(tx, ty)] = 1;
   });
+
+  // The stairs of the culture centre
+  each((tx, ty) => { if (inPoly(tx + 0.5 - OX, ty + 0.5 - OY, STEPS)) solid[idx(tx, ty)] = 1; });
 
   const tables = [
     // By the front door
@@ -341,6 +355,8 @@ export function buildWorld(): World {
   for (const [x, y] of BINS) add('bin', x, y, 0, 1);
 
   [...PLANTERS, ...STREET_TREES].forEach(([x, y], i) => add('tree', x, y, i % 4, 1));
+  LINDENS.forEach(([x, y]) => { const i = idx(x + OX, y + OY); if (!solid[i] && tiles[i] !== T.Road) add('tree', x, y, 0, 1); });
+  for (const [x, y] of HEDGES) add('bush', Math.round(x), y, Math.round(x) % 4);
 
   // Trees and bushes on open grass, away from paths and the way into the bar
   const rand = rng(2300);
@@ -359,6 +375,8 @@ export function buildWorld(): World {
     const gap = big ? 4.2 : 2.6;
     if (taken.some(([a, b]) => Math.hypot(a - x - 0.5, b - y - 0.95) < gap)) continue;
     taken.push([x + 0.5, y + 0.95]);
+    // The lawn of the park is open: shrubs only here and there
+    if (!big && inPoly(x - OX, y - OY, PARK) && v) continue;
     props.push({ kind: kind < 0.42 ? 'tree' : big ? 'pine' : 'bush', x: x + 0.5, y: y + 0.95, v });
     if (big) block(x, y);
   }
