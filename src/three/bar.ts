@@ -5,9 +5,9 @@ import { drawn, model, surface } from './assets.js';
 import { many, Shape, type V3 } from './shape.js';
 import type { Lit } from './town.js';
 
-export const CEILING = 3.25;
+export const CEILING = 2.9;
 /** Where the lamps hang over the rooms, from Prolet's corner. */
-const PENDANTS: [number, number][] = [[-1, 1], [-1, 5.5], [-1, 10], [1.5, 13.5], [8.5, 11], [8.5, 13.9], [15.5, 11], [15.5, 13.9], [9, 1], [14, 0], [14.5, 5.5], [22, 0], [26, 0], [5.5, 4], [5.5, 7.5], [21.7, 4.2], [25.5, 6]];
+const PENDANTS: [number, number][] = [[-1, 1], [-1, 5.5], [-1, 10], [2.5, 11], [8.5, 10.6], [13.5, 10.6], [8, 0.2], [12.5, 5.5], [18, 5.5], [15, 1], [19.5, 1], [5.5, 4], [5.5, 7.5], [20, 11.4]];
 
 export async function makeBar(world: World, lit: Lit[]) {
   const g = new THREE.Group(), of = (k: string) => world.props.filter((p) => p.kind === k);
@@ -39,37 +39,35 @@ export async function makeBar(world: World, lit: Lit[]) {
   };
   const W: Gap = [0, 0, 0.75, 2.6], win = (a: number, b: number): Gap => [a, b, W[2], W[3]];
   // Tiles -4..-3 are the north wall in depth; the others are one tile thick
-  wall(0, Z - 2.5, 0.5, X - 3.5, X + 28.5, [win(X - 2.6, X + 4.2), win(X + 6.6, X + 11.4), win(X + 12.2, X + 17.2), [X + 18, X + 20, 0, 2.5], win(X + 20.8, X + 27.4)]);
-  wall(1, X - 3.5, 0.5, Z - 2, Z + 16.4, [win(Z - 1.4, Z + 3.2), win(Z + 4, Z + 9), win(Z + 9.8, Z + 15)]);
-  wall(0, Z + 16, 0.4, X - 3, X + 28, [win(X - 2, X + 3.6), win(X + 7, X + 12), win(X + 13, X + 18)]);
-  wall(1, X + 28, 0.5, Z - 2, Z + 16.4, [win(Z - 1.3, Z + 3)]);
+  wall(0, Z - 2.5, 0.5, X - 3.5, X + 22.5, [win(X - 2.6, X + 4.2), win(X + 6.2, X + 10.4), [X + 11, X + 13, 0, 2.5], win(X + 13.6, X + 17.2), win(X + 17.9, X + 21.6)]);
+  wall(1, X - 3.5, 0.5, Z - 2, Z + 13.4, [win(Z - 1.4, Z + 3.2), win(Z + 4, Z + 8), win(Z + 8.8, Z + 12.2)]);
+  wall(0, Z + 13, 0.4, X - 3, X + 22, [win(X - 2, X + 3.6), win(X + 7, X + 10.8), win(X + 11.6, X + 15.6)]);
+  wall(1, X + 22, 0.5, Z - 2, Z + 13.4, [win(Z - 1.3, Z + 3), win(Z + 4, Z + 8)]);
   // Between the smoking area and the hall: the door, then the bar with a bridge above it
-  wall(1, X + 5.3, 0.4, Z - 2, Z + 16, [[Z - 1, Z + 1, 0, 2.4], [Z + 2, Z + 10, 0, 2.55], win(Z + 10.6, Z + 14.6)], C, IN);
-  // WC and the closed room
+  wall(1, X + 5.3, 0.4, Z - 2, Z + 13, [[Z - 1, Z + 1, 0, 2.4], [Z + 2, Z + 10, 0, 2.55], win(Z + 10.5, Z + 12.4)], C, IN);
+  // WC
   const walled = (x0: number, y0: number, x1: number, y1: number) => { walls.tint(IN); walls.box(X + x0, 0, Z + y0, X + x1, C, Z + y1, 2); };
-  walled(20.4, 2.4, 23.6, 2.6); walled(20.4, 2.6, 20.6, 6); walled(23.4, 2.6, 23.6, 6); walled(23.6, 4.4, 28, 4.6);
-  walled(19.4, 8.4, 28, 8.6); walled(19.4, 8.6, 19.6, 16);
-  steel.tint('#3a2f28'); beams.tint('#6b4a30'); beams.box(X + 19.33, 0, Z + 11.4, X + 19.4, 2.1, Z + 12.4, 1.6); steel.tint('#c8a24a').box(X + 19.28, 1.0, Z + 12.22, X + 19.33, 1.04, Z + 12.34);
+  walled(17.4, 9.4, 22, 9.6); walled(17.4, 9.6, 17.6, 10.6);
   // A stone corner behind the seats and wood along the lower half of the walls
-  rocks.tint('#d6cbb8'); rocks.box(X + 5.7, 0, Z + 15.93, X + 19.4, C, Z + 16.02, 1.6, 'n');
+  rocks.tint('#d6cbb8'); rocks.box(X + 5.7, 0, Z + 12.93, X + 22, C, Z + 13.02, 1.6, 'n');
   beams.tint('#8f6a45');
-  for (const [a, b, c, d] of [[5.7, 15.88, 19.4, 15.93], [-3, 15.94, 5.3, 16], [19.33, 8.6, 19.4, 11.4], [19.33, 12.4, 19.4, 15.9]]) beams.box(X + a, 0, Z + b, X + c, 1.0, Z + d, 1.4);
-  beams.tint('#6d4e33'); for (const [a, b, c, d] of [[5.7, 15.84, 19.4, 15.95], [-3, 15.9, 5.3, 16], [19.3, 8.6, 19.42, 15.9]]) beams.box(X + a, 1.0, Z + b, X + c, 1.06, Z + d, 1.4);
+  for (const [a, b, c, d] of [[5.7, 12.88, 17.4, 12.93], [-3, 12.94, 5.3, 13], [17.33, 9.33, 17.4, 10.6], [17.4, 9.33, 22, 9.4]]) beams.box(X + a, 0, Z + b, X + c, 1.0, Z + d, 1.4);
+  beams.tint('#6d4e33'); for (const [a, b, c, d] of [[5.7, 12.84, 17.4, 12.95], [-3, 12.9, 5.3, 13], [17.3, 9.3, 17.42, 10.6], [17.4, 9.3, 22, 9.42]]) beams.box(X + a, 1.0, Z + b, X + c, 1.06, Z + d, 1.4);
 
   /* ---- ceiling with beams, and the roof ---- */
-  walls.tint('#cdbb99').box(X - 3, C, Z - 2, X + 28, C + 0.04, Z + 16, 2, 'd'); beams.tint('#5f432c'); for (let x = -1.6; x < 28; x += 2.45) beams.box(X + x - 0.09, C - 0.22, Z - 2, X + x + 0.09, C, Z + 16, 1.5, 'dew');
-  const roof = new Shape().tint('#77746d'); roof.box(X - 3.45, C + 0.3, Z - 2.45, X + 28.45, C + 0.52, Z + 16.35, 3); walls.tint('#cfc6b2'); for (const [a, b, c, d] of [[-3.7, -2.7, 28.7, -2.45], [-3.7, 16.35, 28.7, 16.6], [-3.7, -2.7, -3.45, 16.6], [28.45, -2.7, 28.7, 16.6]]) walls.box(X + a, C + 0.3, Z + b, X + c, C + 0.95, Z + d, 2);
+  walls.tint('#cdbb99').box(X - 3, C, Z - 2, X + 22, C + 0.04, Z + 13, 2, 'd'); beams.tint('#5f432c'); for (let x = -1.6; x < 22; x += 2.45) beams.box(X + x - 0.09, C - 0.22, Z - 2, X + x + 0.09, C, Z + 13, 1.5, 'dew');
+  const roof = new Shape().tint('#77746d'); roof.box(X - 3.45, C + 0.3, Z - 2.45, X + 22.45, C + 0.52, Z + 13.35, 3); walls.tint('#cfc6b2'); for (const [a, b, c, d] of [[-3.7, -2.7, 22.7, -2.45], [-3.7, 13.35, 22.7, 13.6], [-3.7, -2.7, -3.45, 13.6], [22.45, -2.7, 22.7, 13.6]]) walls.box(X + a, C + 0.3, Z + b, X + c, C + 0.95, Z + d, 2);
   // Awning over the front windows, and the name
-  const cloth = new Shape(); for (const [a, b] of [[-3, 4.6], [6.2, 17.5], [20.5, 27.8]]) for (let x = a, k = 0; x < b - 0.1; x += (b - a) / Math.round((b - a) / 0.4), k++) { const w = (b - a) / Math.round((b - a) / 0.4); cloth.tint(k % 2 ? '#efe6d2' : '#7c2a26'); cloth.quad([X + x + w, 2.35, Z - 3.75], [X + x, 2.35, Z - 3.75], [X + x, 2.95, Z - 2.5], [X + x + w, 2.95, Z - 2.5]); cloth.quad([X + x + w, 2.15, Z - 3.76], [X + x, 2.15, Z - 3.76], [X + x, 2.35, Z - 3.75], [X + x + w, 2.35, Z - 3.75]); }
+  const cloth = new Shape(); for (const [a, b] of [[-3, 4.6], [5.8, 10.6], [13.4, 21.9]]) for (let x = a, k = 0; x < b - 0.1; x += (b - a) / Math.round((b - a) / 0.4), k++) { const w = (b - a) / Math.round((b - a) / 0.4); cloth.tint(k % 2 ? '#efe6d2' : '#7c2a26'); cloth.quad([X + x + w, 2.35, Z - 3.75], [X + x, 2.35, Z - 3.75], [X + x, 2.95, Z - 2.5], [X + x + w, 2.95, Z - 2.5]); cloth.quad([X + x + w, 2.15, Z - 3.76], [X + x, 2.15, Z - 3.76], [X + x, 2.35, Z - 3.75], [X + x + w, 2.35, Z - 3.75]); }
   const name = drawn(1024, 256, (c) => { c.fillStyle = '#2a1a12'; c.fillRect(0, 0, 1024, 256); c.strokeStyle = '#c89b4c'; c.lineWidth = 8; c.strokeRect(16, 16, 992, 224); c.textAlign = 'center'; c.fillStyle = '#ffdf9e'; c.font = '700 168px Georgia, serif'; c.fillText('Пролет', 512, 186); });
   const board = new THREE.MeshStandardMaterial({ map: name, emissiveMap: name, emissive: '#fff', emissiveIntensity: 0.2, roughness: 0.6 }); lit.push({ material: board, day: 0.15, night: 1.3 });
-  g.add(new THREE.Mesh(new THREE.PlaneGeometry(4.4, 1.1).rotateY(Math.PI).translate(X + 19, 3.72, Z - 2.82), board)); beams.tint('#3c281a').box(X + 16.75, 3.12, Z - 2.8, X + 21.25, 4.32, Z - 2.7);
+  g.add(new THREE.Mesh(new THREE.PlaneGeometry(4.4, 1.1).rotateY(Math.PI).translate(X + 12, 3.72, Z - 2.82), board)); beams.tint('#3c281a').box(X + 9.75, 3.12, Z - 2.8, X + 14.25, 4.32, Z - 2.7);
   // The front door stands open
-  for (const s of [0, 1]) { const x = X + (s ? 20 : 18); steel.tint('#2b2420'); steel.box(x - 0.04, 0, Z - 3.45, x + 0.04, 2.45, Z - 3.38); steel.box(x - 0.04, 0, Z - 2.55, x + 0.04, 2.45, Z - 2.48); steel.box(x - 0.04, 2.36, Z - 3.45, x + 0.04, 2.45, Z - 2.5); steel.box(x - 0.04, 0, Z - 3.45, x + 0.04, 0.3, Z - 2.5); panes.quad([x, 0.3, Z - 3.4], [x, 0.3, Z - 2.5], [x, 2.4, Z - 2.5], [x, 2.4, Z - 3.4]); }
+  for (const s of [0, 1]) { const x = X + (s ? 13 : 11); steel.tint('#2b2420'); steel.box(x - 0.04, 0, Z - 3.45, x + 0.04, 2.45, Z - 3.38); steel.box(x - 0.04, 0, Z - 2.55, x + 0.04, 2.45, Z - 2.48); steel.box(x - 0.04, 2.36, Z - 3.45, x + 0.04, 2.45, Z - 2.5); steel.box(x - 0.04, 0, Z - 3.45, x + 0.04, 0.3, Z - 2.5); panes.quad([x, 0.3, Z - 3.4], [x, 0.3, Z - 2.5], [x, 2.4, Z - 2.5], [x, 2.4, Z - 3.4]); }
 
   /* ---- floors ---- */
-  tiles.tint('#d9c9ad'); for (const [a, b, c, d] of [[-3, -2, 5.3, 2], [-3, 2, 4, 16]]) tiles.quad([X + a, 0.008, Z + d], [X + c, 0.008, Z + d], [X + c, 0.008, Z + b], [X + a, 0.008, Z + b], [0, 0, (c - a) / 2.4, (d - b) / 2.4]);
-  tiles.quad([X + 23.6, 0.01, Z + 8.4], [X + 28, 0.01, Z + 8.4], [X + 28, 0.01, Z + 4.6], [X + 23.6, 0.01, Z + 4.6], [0, 0, 2.2, 1.9]);
+  tiles.tint('#d9c9ad'); for (const [a, b, c, d] of [[-3, -2, 5.3, 2], [-3, 2, 4, 13]]) tiles.quad([X + a, 0.008, Z + d], [X + c, 0.008, Z + d], [X + c, 0.008, Z + b], [X + a, 0.008, Z + b], [0, 0, (c - a) / 2.4, (d - b) / 2.4]);
+  tiles.quad([X + 17.6, 0.01, Z + 13], [X + 22, 0.01, Z + 13], [X + 22, 0.01, Z + 9.6], [X + 17.6, 0.01, Z + 9.6], [0, 0, 2.2, 1.9]);
 
   /* ---- the bar ---- */
   const y = 1.08;
@@ -120,7 +118,7 @@ export async function makeBar(world: World, lit: Lit[]) {
   // Old photos of the town: hills, the river, a coffee
   const art = drawn(768, 256, (c) => { for (let i = 0; i < 3; i++) { c.save(); c.translate(i * 256, 0); c.beginPath(); c.rect(0, 0, 256, 256); c.clip(); const s = c.createLinearGradient(0, 0, 0, 256); s.addColorStop(0, ['#e8c58f', '#a9c4cf', '#c9b08c'][i]); s.addColorStop(1, ['#7a5a3a', '#5a7a58', '#6a4a30'][i]); c.fillStyle = s; c.fillRect(0, 0, 256, 256); if (i < 2) for (let k = 0; k < 4; k++) { c.fillStyle = `rgba(${50 - k * 8},${60 - k * 6},${44 - k * 6},${0.4 + k * 0.15})`; c.beginPath(); c.moveTo(0, 256); for (let x = 0; x <= 256; x += 8) c.lineTo(x, 110 + k * 32 + Math.sin(x / (30 + k * 9) + k * 2 + i) * 22); c.lineTo(256, 256); c.fill(); } else { c.fillStyle = '#f5efe2'; c.beginPath(); c.arc(128, 128, 74, 0, 7); c.fill(); c.fillStyle = '#4a2a16'; c.beginPath(); c.arc(128, 128, 54, 0, 7); c.fill(); c.strokeStyle = '#caa27a'; c.lineWidth = 9; c.beginPath(); c.arc(122, 122, 30, 0.6, 5); c.stroke(); } c.restore(); } });
   const pics = new Shape(); const hangs = (x: number, z: number, dx: number, dz: number, i: number, w = 0.9, h = 0.7) => { const px = -dz, pz = dx, a = w / 2, o = 0.035, P = (s: number, v: number, e = o): V3 => [X + x + px * -s * a + dx * e, 1.9 + v * h / 2, Z + z + pz * -s * a + dz * e]; pics.quad(P(-1, -1), P(1, -1), P(1, 1), P(-1, 1), [i / 3, 0, (i + 1) / 3, 1]); beams.tint('#2e2018'); beams.beam(X + x - px * a * 1.06, Z + z - pz * a * 1.06, X + x + px * a * 1.06, Z + z + pz * a * 1.06, 0.05, 1.9 - h / 2 - 0.05, 1.9 + h / 2 + 0.05); };
-  hangs(19.4, 9.6, -1, 0, 0); hangs(19.4, 13.9, -1, 0, 2); hangs(21.3, 8.4, 0, -1, 1); hangs(25.6, 8.4, 0, -1, 0); hangs(4.4, 16, 0, -1, 1);
+  hangs(17.4, 10, -1, 0, 2); hangs(20.4, 9.4, 0, -1, 0); hangs(16.6, 12.93, 0, -1, 1); hangs(4.4, 13, 0, -1, 1);
 
   const add = (s: Shape, m: THREE.Material, cast = true) => { if (!s.empty) g.add(s.mesh(m, cast)); };
   const both = plain.clone(); both.side = THREE.DoubleSide;

@@ -41,10 +41,10 @@ const full: Actor[] = [sit(0, 5, 0, { talking: true, anim: 'talk', frame: 1, bub
   { ...sit(0, 13, 2), id: 'a', name: 'Горан' }, { ...sit(1, 13, 0), id: 'b', name: 'Ива' }, { ...sit(2, 0, 2), id: 'c', name: 'Сашо' }, { ...sit(5, 0, 1), id: 'd', name: 'Лина' }, { ...sit(6, 7, 0), id: 'e', name: 'Филип' }, { ...sit(7, 7, 3), id: 'f', name: 'Теа' },
   { ...waiter, holds: { drink: 7, tray: true }, bubble: 'Beer for Bojan!' }, bartender];
 const dog: Scene['dog'] = { x: OX + 12.5, y: OY + 12.4, anim: 'bark', heading: 2, frame: 2, bubble: 'Ав! Ав!' }, ready: Scene['ready'] = { drink: 5, x: OX + 6.62, y: OY + 4.62 };
-shot('hall', { actors: full, camX: OX + 14, camY: OY + 7, dog, ready });
+shot('hall', { actors: full, camX: OX + 13, camY: OY + 5, dog, ready });
 shot('smoking', { actors: full, camX: OX + 3, camY: OY + 6, dog, ready });
-shot('wc', { actors: [...full, walk(1, OX + 25.4, OY + 7.4, 6), walk(5, OX + 21.9, OY + 6.2, 4)], camX: OX + 20, camY: OY + 6, dog, ready });
-shot('whole', { actors: full, camX: OX + 12, camY: OY + 5.5, dog, ready }, 1440, 860);
+shot('wc', { actors: [...full, walk(1, OX + 19.4, OY + 12.2, 6), walk(5, OX + 16.2, OY + 11.6, 2)], camX: OX + 17, camY: OY + 8, dog, ready });
+shot('whole', { actors: full, camX: OX + 9, camY: OY + 4.5, dog, ready }, 1440, 860);
 shot('night', { actors: full, camX: OX + 9, camY: OY + 5, night: 1, dog, ready });
 shot('roof', { actors: [walk(0, OX - 12, OY - 4, 2)], camX: OX + 6, camY: OY + 4 });
 const place = (name: string, x: number, y: number, night = 0) => shot(name, { actors: [walk(0, OX + x, OY + y, 0)], camX: OX + x, camY: OY + y, night });

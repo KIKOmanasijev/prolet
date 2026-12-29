@@ -282,7 +282,7 @@ export class Renderer {
       else if (p.kind === 'stall') lamps.push([p.x, p.y - 1.4, 120]);
       else if (p.kind === 'xmas') lamps.push([p.x, p.y - 2.6, 190]);
     }
-    for (const [x, y] of [[-1, 1], [-1, 6], [0, 13], [5, 3], [5, 8], [12, 0], [9, 12], [16, 5], [16, 12], [22, 0], [26, 1], [24, 10]]) lamps.push([OX + x + 0.5, OY + y, 184 + flicker]);
+    for (const [x, y] of [[-1, 1], [-1, 6], [0, 11], [5, 3], [5, 8], [9, 0], [9, 10], [13, 5], [18, 5], [15, 0], [20, 1], [19, 11]]) lamps.push([OX + x + 0.5, OY + y, 184 + flicker]);
     for (const [x, y] of [[-70, -4], [-7, -103], [3, 122], [53, 55], [-131, -138]]) lamps.push([OX + x, OY + y, 150]); // lit names on the walls
     lamps.push([OX - 17, OY - 41, 130]);
     for (const car of s.cars ?? []) if (car.lights) lamps.push([car.x + Math.sin(car.a) * 3.4, car.y - Math.cos(car.a) * 3.4, 110]); // headlights

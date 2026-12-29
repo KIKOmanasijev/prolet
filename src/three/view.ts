@@ -159,7 +159,7 @@ export class View3D {
     this.inside += ((under ? 1 : 0) - this.inside) * (1 - Math.exp(-dt * 3));
   }
   /** The camera may look through the open doors. */
-  private door(x: number, y: number, z: number) { const a = x - OX, b = z - OY; return y < 2.35 && ((a > 18.1 && a < 19.9 && b < 0) || (a > 4.8 && a < 6.2 && b > -0.8 && b < 0.8)); }
+  private door(x: number, y: number, z: number) { const a = x - OX, b = z - OY; return y < 2.35 && ((a > 11.1 && a < 12.9 && b < 0) || (a > 4.8 && a < 6.2 && b > -0.8 && b < 0.8)); }
   private lift(a: Actor) { return a.seat && this.world.tables[a.seat.table].tall ? STOOL : 0; }
 
   draw(c: Ctx, width: number, height: number, s: Scene) {
@@ -215,7 +215,7 @@ export class View3D {
   private hidden = new Map<string, number>();
   /** Is there a wall between the camera and this spot? */
   private covered(x: number, y: number, z: number) { const e = this.camera.position, d = Math.hypot(x - e.x, z - e.z), n = Math.ceil(d / 0.4); for (let i = 1; i < n; i++) { const t = i / n, px = e.x + (x - e.x) * t, py = e.y + (y - e.y) * t, pz = e.z + (z - e.z) * t; if (this.high(px, pz) > py && !this.door(px, py, pz)) { if (this.window(px, py, pz)) continue; return true; } } return false; }
-  private window(x: number, y: number, z: number) { const a = x - OX, b = z - OY; return y > 0.7 && y < 2.6 && (b < -1.9 || a < -2.9 || (a > 4.8 && a < 6.2 && b > 2)); }
+  private window(x: number, y: number, z: number) { const a = x - OX, b = z - OY; return y > 0.7 && y < 2.6 && (b < -1.9 || a < -2.9 || a > 21.9 || (a > 4.8 && a < 6.2 && b > 2)); }
 
   private labels(c: Ctx, s: Scene, width: number, height: number, dt: number) {
     c.clearRect(0, 0, width, height);
