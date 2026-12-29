@@ -2,7 +2,8 @@
 import * as THREE from 'three';
 import { across, H, layGround, OX, OY, RIVER, ROADS, T, W } from '../../shared/world.js';
 import { STREETS } from '../../shared/town.js';
-import { slate } from './roads.js';
+import { makeAround } from './around.js';
+import { makeRoads, slate } from './roads.js';
 import { layers, surface, texture, drawn } from './assets.js';
 import { Shape, type V3 } from './shape.js';
 
@@ -154,7 +155,7 @@ export async function makeGround(quick: boolean) {
   // Dry patches, and darker, wetter grass near the stream
   g.setAttribute('color', new THREE.Float32BufferAttribute(grid.flat().flatMap(([x, y, z]) => { const v = 0.85 + Math.sin(x * 0.9 + z * 0.31) * 0.13 + Math.sin(x * 2.3 - z * 1.1) * 0.1, d = y < -DEPTH + 0.1 ? 0.72 : 1; return [v * d * (1 + Math.sin(z * 0.17 + x) * 0.14), v * d, v * d * 0.9]; }), 3));
   g.setIndex(ix); g.computeVertexNormals();
-  const bed = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ ...grass, color: new THREE.Color(0.5, 0.95, 0.36), roughness: 1, vertexColors: true })); bed.receiveShadow = true;
+  const bed = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ ...grass, color: new THREE.Color(0.6, 0.86, 0.58), roughness: 1, vertexColors: true })); bed.receiveShadow = true;
   void floor;
   for (let y = -OY; y < H - OY; y += 1) {
     const [a, b] = across(RIVER, Math.min(129, y)), [c, d] = across(RIVER, Math.min(129, y + 1)), l = -DEPTH - 0.02, m0 = mid(y, a, b), m1 = mid(y + 1, c, d), r0 = half(y) + 0.9, r1 = half(y + 1) + 0.9;
@@ -196,7 +197,7 @@ export async function makeGround(quick: boolean) {
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vAt;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvAt = position.xz;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vAt;').replace('#include <map_fragment>', `if (vAt.x > 0. && vAt.y > 0. && vAt.x < ${W}. && vAt.y < ${H}.) discard;\n#include <map_fragment>`);
   };
-  group.add(new THREE.Mesh(far, meadow));
+  group.add(new THREE.Mesh(far, meadow), makeAround(quick), makeRoads(id, S));
   const rows = 9, cols = 120, hill = new THREE.PlaneGeometry(1, 1, cols, rows), P = hill.attributes.position as THREE.BufferAttribute, C = new Float32Array(P.count * 3);
   for (let j = 0; j <= rows; j++) for (let i = 0; i <= cols; i++) {
     const a = (i / cols) * Math.PI * 2, r = 330 + j * 75, bumps = Math.sin(a * 3 + 1) * 0.35 + Math.sin(a * 7 + 2) * 0.22 + Math.sin(a * 17) * 0.1 + Math.sin(a * 31 + j) * 0.05, north = 0.65 + 0.5 * Math.max(0, -Math.cos(a - 0.3)), k = j / rows;

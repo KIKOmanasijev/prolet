@@ -109,7 +109,7 @@ export class Side {
 }
 /** What a colour has to be so that the texture under it comes out as described. */
 const over = (c: string, avg: V3): V3 => { const q = new THREE.Color(c); return [Math.min(3, q.r / avg[0]), Math.min(3, q.g / avg[1]), Math.min(3, q.b / avg[2])]; };
-export const tiled = (c: string) => over(c, [0.27, 0.075, 0.03]), slated = (c: string) => over(c, [0.105, 0.1, 0.095]);
+export const tiled = (c: string) => over(c, [0.36, 0.13, 0.05]), slated = (c: string) => over(c, [0.17, 0.16, 0.155]);
 export const sides = (outline: Pt[]) => { const p = tidy(outline); return p.map((a, i) => new Side(p[(i + 1) % p.length], a)); };
 
 interface Hole { s0: number; y0: number; s1: number; y1: number }
@@ -183,10 +183,10 @@ export class Builder {
         }
       }
       if (c === 'S' || c === 'E') {
-        const top = Math.min(y0 + 2.85, y1 - 0.75), s0 = a + (look.pillars ? 0.28 : 0.14), s1 = b - (look.pillars ? 0.28 : 0.14), kinds = look.shops ?? 'cx', kind = kinds[Math.floor((k / Math.max(1, n)) * kinds.length + side.l) % kinds.length], y = y0 + (c === 'E' ? 0.05 : 0.38), on = kind === 'x' ? 0 : 0.8 + this.rand() * 0.3, h = open(s0, y, s1, top), d = 0.22;
+        const top = Math.min(y0 + 2.85, y1 - 0.75), s0 = a + (look.pillars ? 0.28 : 0.14), s1 = b - (look.pillars ? 0.28 : 0.14), kinds = look.shops ?? 'cx', kind = kinds[Math.floor((k / Math.max(1, n)) * kinds.length + side.l) % kinds.length], y = y0 + (c === 'E' ? 0.05 : 0.38), on = kind === 'x' ? 0 : 2.8 + this.rand() * 0.3, h = open(s0, y, s1, top), d = 0.22;
         this.walls.sheet(side.p(s0, y, 0), side.p(s0, y, -d), side.p(s0, top, -d), side.p(s0, top, 0), 3); this.walls.sheet(side.p(s1, y, -d), side.p(s1, y, 0), side.p(s1, top, 0), side.p(s1, top, -d), 3); this.walls.sheet(side.p(s0, top, -d), side.p(s1, top, -d), side.p(s1, top, 0), side.p(s0, top, 0), 3); this.trim.tint(trim).sheet(side.p(s0, y, 0), side.p(s1, y, 0), side.p(s1, y, -d), side.p(s0, y, -d), 3);
         const dark = pick(['#d9dadb', '#8b8f95', '#6b6e74']); void h;
-        if (c === 'E') { const e = Math.min(s1, s0 + 1.7); this.put(side, s0, y, e, y + 2.2, -d + 0.05, pane('glassdoor'), dark, on * 0.8); this.put(side, s0, y + 2.2, e, top, -d + 0.05, pane('dark'), dark, on * 0.8); if (e < s1) this.put(side, e, y, s1, top, -d + 0.02, shop(kind), dark, on); }
+        if (c === 'E') { const e = Math.min(s1, s0 + 1.7); this.put(side, s0, y, e, y + 2.2, -d + 0.05, pane('glassdoor'), dark, on && on - 0.3); this.put(side, s0, y + 2.2, e, top, -d + 0.05, pane('dark'), dark, on && on - 0.3); if (e < s1) this.put(side, e, y, s1, top, -d + 0.02, shop(kind), dark, on); }
         else this.put(side, s0, y, s1, top, -d + 0.02, shop(kind), dark, on);
         if (look.awning && kind !== 'x' && this.rand() < 0.65) { const q = this.trim.tint(this.rand() < 0.7 ? look.awning : '#d9d2c0'), o = 1.15, f = top - 0.32, B = top + 0.12; q.sheet(side.p(a + 0.1, f, o), side.p(b - 0.1, f, o), side.p(b - 0.1, B, 0.03), side.p(a + 0.1, B, 0.03), 3); q.sheet(side.p(b - 0.1, f, o), side.p(a + 0.1, f, o), side.p(a + 0.1, B - 0.02, 0.03), side.p(b - 0.1, B - 0.02, 0.03), 3); q.sheet(side.p(a + 0.1, f - 0.2, o), side.p(b - 0.1, f - 0.2, o), side.p(b - 0.1, f, o), side.p(a + 0.1, f, o), 3); }
       }
@@ -199,7 +199,7 @@ export class Builder {
   }
   private xy(v: V3): Pt { return [v[0], v[2]]; }
   cooler(side: Side, s: number, y: number) { side.box(this.trim.tint('#dcdad3'), s, y, s + 0.78, y + 0.56, 0.05, 0.36, 'ts'); side.rect(this.trim, s, y, s + 0.78, y + 0.56, 0.355); this.put(side, s, y, s + 0.78, y + 0.56, 0.365, pane('ac')); this.metal.tint('#cfcdc6'); this.metal.pipe(side.p(s + 0.7, y, 0.05), side.p(s + 0.7, y - 0.8, 0.05), 0.02, 0.02, 4); }
-  dish(side: Side, s: number, y: number, o: number) { const c = side.p(s, y, o + 0.22), q = this.metal.tint('#e6e6e2'), N = 10, r = 0.36, f = side.p(s + 0.3, y + 0.35, o + 1), d = new THREE.Vector3(f[0] - c[0], f[1] - c[1], f[2] - c[2]).normalize(), u = new THREE.Vector3(0, 1, 0).cross(d).normalize(), v = d.clone().cross(u); for (let k = 0; k < N; k++) { const P = (t: number): V3 => { const A = (t / N) * Math.PI * 2; return [c[0] + (u.x * Math.cos(A) + v.x * Math.sin(A)) * r + d.x * 0.1, c[1] + (u.y * Math.cos(A) + v.y * Math.sin(A)) * r + d.y * 0.1, c[2] + (u.z * Math.cos(A) + v.z * Math.sin(A)) * r + d.z * 0.1]; }; q.tri(c, P(k), P(k + 1)); q.tri(c, P(k + 1), P(k)); } q.pipe(side.p(s, y, o - 0.05), c, 0.02, 0.02, 4); }
+  dish(side: Side, s: number, y: number, o: number) { const c = side.p(s, y, o + 0.22), q = this.metal.tint('#e6e6e2'), N = 10, r = 0.36, f = side.p(s + 0.3, y + 0.35, o + 1), d = new THREE.Vector3(f[0] - c[0], f[1] - c[1], f[2] - c[2]).normalize(), u = new THREE.Vector3(0, 1, 0).cross(d).normalize(), v = d.clone().cross(u); for (let k = 0; k < N; k++) { const P = (t: number): V3 => { const A = (t / N) * Math.PI * 2; return [c[0] + (u.x * Math.cos(A) + v.x * Math.sin(A)) * r + d.x * 0.1, c[1] + (u.y * Math.cos(A) + v.y * Math.sin(A)) * r + d.y * 0.1, c[2] + (u.z * Math.cos(A) + v.z * Math.sin(A)) * r + d.z * 0.1]; }; q.tri(c, P(k), P(k + 1)); } q.pipe(side.p(s, y, o - 0.05), c, 0.02, 0.02, 4); }
   laundry(side: Side, s0: number, s1: number, y: number, o: number) { for (let s = s0; s < s1 - 0.3; s += 0.42) if (this.rand() < 0.7) { const w = 0.24 + this.rand() * 0.14, h = 0.35 + this.rand() * 0.4; this.trim.tint(['#e9e7e0', '#4a6a9a', '#b84a44', '#d9c68a', '#33363e', '#8fae9a'][Math.floor(this.rand() * 6)]); side.box(this.trim, s, y - h, s + w, y, o, o + 0.012, 'f'); this.trim.sheet(side.p(s + w, y - h, o), side.p(s, y - h, o), side.p(s, y, o), side.p(s + w, y, o), 3); } }
 
   /** Walls, floor by floor, and the roof. */
@@ -256,9 +256,9 @@ export class Builder {
   /** The finished meshes. The first material glows at night. */
   finish({ tiles, slate, plaster }: Materials) {
     const face = new THREE.MeshStandardMaterial({ ...atlas(), vertexColors: true, roughness: 0.16, metalness: 0.05, emissive: '#ffffff', emissiveIntensity: 0, envMapIntensity: 1.25 });
-    face.onBeforeCompile = (s) => { // only some of the windows are lit
+    face.onBeforeCompile = (s) => { // only some of the windows are lit, and shops (2 and more) also by day
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float on; varying float vOn;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvOn = on;');
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vOn;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance *= vOn;');
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vOn;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance *= vOn > 1.5 ? vOn - 2. : vOn * smoothstep(.2, .5, emissive.r);');
     };
     const wall = new THREE.MeshStandardMaterial({ normalMap: plaster.normalMap, vertexColors: true, roughness: 0.92, normalScale: new THREE.Vector2(0.7, 0.7) });
     wall.onBeforeCompile = (s) => { // dust, rain and splashes from the street
@@ -266,7 +266,7 @@ export class Builder {
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vW; varying vec3 vN; ${NOISE}`).replace('#include <map_fragment>', `
         { float a = vW.x * vN.z - vW.z * vN.x, up = 1. - abs(vN.y); vec2 q = vec2(a, vW.y);
           float big = vnoise(q * .23 + vW.xz * .02) * .6 + vnoise(q * .9) * .4, run = vnoise(vec2(a * 3.1, vW.y * .22)) * vnoise(vec2(a * .7, 9.));
-          diffuseColor.rgb *= mix(.70, .88, big); diffuseColor.rgb *= 1. - up * .22 * smoothstep(.3, .62, run);
+          diffuseColor.rgb *= mix(.64, .84, big); diffuseColor.rgb *= 1. - up * .22 * smoothstep(.3, .62, run);
           diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(.62, .59, .54), up * (1. - smoothstep(.15, 1.1 + big, vW.y)) * .75);
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.52, .49, .44), up * step(.76, vnoise(q * .55 + 40.)) * .22); }`);
     };

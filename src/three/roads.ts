@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { parkedCars } from '../../shared/cars.js';
 import { ALLEY, CROSSINGS } from '../../shared/looks.js';
 import { PARKINGS, STREETS } from '../../shared/town.js';
-import { H, idx, inMap, OX, OY, ROADS, T, W, type Pt, type World } from '../../shared/world.js';
+import { H, OX, OY, ROADS, T, W, type Pt } from '../../shared/world.js';
 import { outline, simple } from './ground.js';
 import { Shape } from './shape.js';
 
@@ -25,19 +25,20 @@ export function slate(x: number, y: number) {
   const r = Math.hypot(x - 17, y + 34); return r < 7.2 && (r > 6.3 || (r > 2.6 && r < 3.3));
 }
 
-/** Kerbs, zebra crossings, parking bays. */
-export function makeRoads(world: World) {
-  const g = new THREE.Group(), road = (x: number, z: number) => inMap(Math.floor(x), Math.floor(z)) && world.tiles[idx(Math.floor(x), Math.floor(z))] === T.Road;
+/** Kerbs, zebra crossings, parking bays. id: the ground with Z cells per metre. */
+export function makeRoads(id: Uint8Array, Z: number) {
+  const g = new THREE.Group(), road = (x: number, z: number) => x >= 0 && z >= 0 && x < W && z < H && id[Math.floor(z * Z) * W * Z + Math.floor(x * Z)] === T.Road;
   const w = W * 2, h = H * 2, field = new Float32Array(w * h);
-  for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) { let n = 0; for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) if (world.tiles[idx((x + i) >> 1, (y + j) >> 1)] === T.Road) n++; field[y * w + x] = n / 9; }
+  { const F = Z / 2, raw = new Float32Array(w * h), row = W * Z; for (let y = 0; y < H * Z; y++) for (let x = 0; x < row; x++) if (id[y * row + x] === T.Road) raw[Math.floor(y / F) * w + Math.floor(x / F)] += 1 / (F * F * 9);
+    for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) { let n = 0; for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) n += raw[(y + j) * w + x + i]; field[y * w + x] = n; } }
   const kerb = new Shape(), cross = CROSSINGS.map(([x, y]): Pt => [x + OX, y + OY]); let part = 0;
   for (const l of outline(field, w, h)) {
     if (l.length < 8) continue;
-    const p = simple(l, 0.42);
+    const p = simple(l, 0.14);
     for (let i = 1; i < p.length; i++) {
       const a = p[i - 1].map((v) => (v + 0.5) / 2), b = p[i].map((v) => (v + 0.5) / 2), L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(L / 3));
       if (Math.min(a[0], b[0]) < 1.5 || Math.max(a[0], b[0]) > W - 1.5 || Math.min(a[1], b[1]) < 1.5 || Math.max(a[1], b[1]) > H - 1.5) continue;
-      let from = 0; const at = (t: number): Pt => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], put = (s: number, e: number) => { if (e <= s) return; const [x0, z0] = at(s), [x1, z1] = at(e); kerb.tint(['#b9b5aa', '#aca89d', '#c2beb3'][part++ % 3]).beam(x0, z0, x1, z1, 0.17, -0.02, 0.1, 1); };
+      let from = 0; const at = (t: number): Pt => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], put = (s: number, e: number) => { if (e <= s) return; const [x0, z0] = at(s), [x1, z1] = at(e); kerb.tint(['#b9b5aa', '#aca89d', '#c2beb3'][part++ % 3]).beam(x0, z0, x1, z1, 0.15, -0.02, 0.09, 1); };
       for (let k = 0; k < n; k++) { const [x, z] = at((k + 0.5) / n); if (cross.some(([cx, cz]) => Math.hypot(cx - x, cz - z) < 5.2)) { put(from, k / n); from = (k + 1) / n; } }
       put(from, 1);
     }

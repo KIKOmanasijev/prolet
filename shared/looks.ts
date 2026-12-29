@@ -149,3 +149,10 @@ export const FOUNTAINS: Pt[][] = [[[-5, -82.6], [-3.5, -73.6], [5.9, -75.2], [4.
 export const STEPS: Pt[] = [[-16.6, -98.9], [2.4, -103], [3.2, -99.9], [-15.8, -95.8]];
 /** The wide alley from Nikola Karev to the fountain. */
 export const ALLEY: Pt[] = [[14.6, -39], [11.4, -55], [8, -72]];
+
+/** Is the point inside the outline? */
+export function inside(x: number, y: number, p: readonly (readonly [number, number])[]) {
+  let hit = false;
+  for (let i = 0, j = p.length - 1; i < p.length; j = i++) { const [xi, yi] = p[i], [xj, yj] = p[j]; if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) hit = !hit; }
+  return hit;
+}
