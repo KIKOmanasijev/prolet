@@ -56,7 +56,7 @@ async function driving() {
 }
 async function coffee() {
   const cof = await visitor('Vesna');
-  await hold(cof.page, 'KeyS', () => cof.at.y > -5.4); await run(cof, 'KeyA', () => cof.at.x < -7); await hold(cof.page, 'KeyA', () => cof.at.x < -10.3); await run(cof, 'KeyW', () => cof.at.y < -34); await hold(cof.page, 'KeyW', () => cof.at.y < -37.3); await hold(cof.page, 'KeyA', () => cof.at.x < -16.3);
+  await hold(cof.page, 'KeyS', () => cof.at.y > -5.4); await run(cof, 'KeyA', () => cof.at.x < -7); await hold(cof.page, 'KeyA', () => cof.at.x < -10.3); await hold(cof.page, 'KeyW', () => cof.at.y < -12); await hold(cof.page, 'KeyD', () => cof.at.x > -9.72); /* between the sunshades and the park */ await run(cof, 'KeyW', () => cof.at.y < -34); await hold(cof.page, 'KeyA', () => cof.at.x < -11.2); await hold(cof.page, 'KeyW', () => cof.at.y < -37.3); await hold(cof.page, 'KeyA', () => cof.at.x < -16.3);
   await cof.page.keyboard.press('KeyE'); await cof.page.waitForTimeout(400); await cof.shot('6-kiosk');
   await cof.page.keyboard.press('Digit1'); await cof.page.waitForTimeout(500);
   check(typeof self(cof)?.drink === 'number' && self(cof).table === null, 'Vesna walks off with a coffee'); await cof.shot('7-coffee');
