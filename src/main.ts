@@ -3,7 +3,7 @@ import '@fontsource/pixelify-sans/latin-ext-600.css';
 import '@fontsource/pixelify-sans/cyrillic-600.css';
 import './style.css';
 import { atBar, atStation, blocked, buildWorld, COUNTER, fromBar, H, OX, OY, ROOF, SPAWN, STATION, W, type Dir } from '../shared/world.js';
-import { crashes, drive, inCar, parkedCars, REACH, type Car, type CarStep } from '../shared/cars.js';
+import { assist, drive, inCar, parkedCars, REACH, roll, type Car, type CarStep } from '../shared/cars.js';
 import { cleanLook, HAIR_STYLES, LOOK_SIZES, randomLook, type Look } from '../shared/look.js';
 import { ID_LEN, MAX_TARGETS, pack, packAll } from '../shared/audio.js';
 import { resume, Updater, VERSION } from './update.js';
@@ -1011,7 +1011,7 @@ function behindCar(a: number, dt: number, now: number) {
   if (me.carSeat !== 0) for (const k of held) if (TURNS[k]) { v.turn(TURNS[k] * dt * 2.1, 0); lookedAt = now; }
   if (now - lookedAt > 1500) v.chase(a, dt);
 }
-let carSentAt = 0, carSentV = 0;
+let carSentAt = 0, carSentV = 0, wheelAt = 0;
 /** At the wheel: the car moves here and the server is told; as a passenger: ride along. */
 function ride(dt: number, now: number) {
   me.moving = false; me.vx = me.vy = 0;
@@ -1022,12 +1022,10 @@ function ride(dt: number, now: number) {
   for (const k of held) if (MOVES[k]) { steer += MOVES[k][0]; gas -= MOVES[k][1]; }
   gas = Math.max(-1, Math.min(1, gas)); steer = Math.max(-1, Math.min(1, steer));
   const a = c.a;
-  drive(c, dt, gas, steer, held.has('Space'));
-  const nx = c.x + Math.sin(c.a) * c.v * dt, ny = c.y - Math.cos(c.a) * c.v * dt;
-  if (crashes(world, cars.values(), c.id, nx, ny, c.a)) {
-    if (Math.abs(c.v) > 5) toast('Bump!');
-    c.a = a; c.v *= -0.25;
-  } else { c.x = nx; c.y = ny; }
+  wheelAt += (steer - wheelAt) * (1 - Math.exp(-dt * 8)); // hands need a moment to turn the wheel
+  if (Math.abs(wheelAt) < 0.01) wheelAt = 0;
+  drive(c, dt, gas, assist(world, cars.values(), c, dt, wheelAt), held.has('Space'));
+  if (roll(world, cars.values(), c, dt, a) > 7) toast('Bump!');
   me.x = c.x; me.y = c.y;
   behindCar(c.a, dt, now);
   if ((c.v !== 0 && now - carSentAt > 70) || (c.v === 0 && carSentV !== 0)) {

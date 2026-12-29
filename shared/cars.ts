@@ -2,7 +2,7 @@
  * Cars anyone can drive. The driver's browser moves the car and the server passes it on;
  * the others ride along. Metres in map tiles, `a` is the heading: 0 north, π/2 east.
  */
-import { blocked, OX, OY, type World } from './world.js';
+import { blocked, H, idx, inMap, OX, OY, W, type PropKind, type World } from './world.js';
 
 /** Seat 0 is the driver's. */
 export const SEATS = 5;
@@ -41,16 +41,36 @@ export function inCar(c: { x: number; y: number; a: number }, x: number, y: numb
   const dx = x - c.x, dy = y - c.y, along = dx * Math.sin(c.a) - dy * Math.cos(c.a), side = dx * Math.cos(c.a) + dy * Math.sin(c.a);
   return Math.abs(along) <= HALF.l + grow && Math.abs(side) <= HALF.w + grow;
 }
+/** Thin things: only the post itself is in the way of a car, not the whole square metre. Radius in metres. */
+const POSTS: Partial<Record<PropKind, number>> = { tree: 0.24, pine: 0.24, lamp: 0.12, bin: 0.25, sign: 0.15, postbox: 0.3, plant: 0.25, xmas: 0.5 };
+interface Obstacles { solid: Uint8Array; posts: Map<number, [number, number, number][]> }
+const known = new WeakMap<World, Obstacles>();
+function obstacles(world: World): Obstacles {
+  let o = known.get(world);
+  if (o) return o;
+  o = { solid: world.solid.slice(), posts: new Map() };
+  for (const p of world.props) {
+    const r = POSTS[p.kind], at = idx(Math.floor(p.x), Math.floor(p.y));
+    if (!r || !world.solid[at]) continue;
+    o.solid[at] = 0;
+    o.posts.set(at, [...(o.posts.get(at) ?? []), [p.x, p.y - 0.3, r]]);
+  }
+  known.set(world, o);
+  return o;
+}
 /** Would a car standing here hit a wall, a tree, or another car? */
 export function crashes(world: World, cars: Iterable<Car>, me: number, x: number, y: number, a: number) {
-  for (const [px, py] of outline(x, y, a)) {
+  const o = obstacles(world);
+  for (const [px, py] of outline(x, y, a, -0.06)) {
     const tx = Math.floor(px), ty = Math.floor(py);
-    if (blocked(world, px, py + 0.15) && blocked(world, px, py)) return true;
-    if (tx < 0 || ty < 0) return true;
+    if (!inMap(tx, ty) || o.solid[idx(tx, ty)]) return true;
+  }
+  for (let ty = Math.max(0, Math.floor(y) - 3); ty <= Math.min(H - 1, Math.floor(y) + 3); ty++) for (let tx = Math.max(0, Math.floor(x) - 3); tx <= Math.min(W - 1, Math.floor(x) + 3); tx++) {
+    for (const [px, py, r] of o.posts.get(idx(tx, ty)) ?? []) if (inCar({ x, y, a }, px, py, r - 0.06)) return true;
   }
   for (const c of cars) {
     if (c.id === me || Math.hypot(c.x - x, c.y - y) > HALF.l * 2 + 0.5) continue;
-    if (outline(x, y, a).some(([px, py]) => inCar(c, px, py)) || outline(c.x, c.y, c.a).some(([px, py]) => inCar({ x, y, a }, px, py))) return true;
+    if (outline(x, y, a).some(([px, py]) => inCar(c, px, py, -0.06)) || outline(c.x, c.y, c.a).some(([px, py]) => inCar({ x, y, a }, px, py, -0.06))) return true;
   }
   return false;
 }
@@ -75,9 +95,41 @@ export function drive(c: Car, dt: number, gas: number, steer: number, brake: boo
   c.v = Math.max(-BACK, Math.min(TOP, v + acc * dt));
   if (Math.abs(c.v) < 0.03 && !gas) c.v = 0;
   // Turning tighter when slow, like a real car with a wheelbase of 2.6 m
-  const lock = 0.62 - 0.3 * Math.min(1, Math.abs(c.v) / TOP);
+  const lock = Math.min(0.62, Math.atan((2.6 * 9) / Math.max(1, c.v * c.v))); // and never so sharp that it would tip over
   c.a += (c.v / 2.6) * Math.tan(steer * lock) * dt;
   c.a = ((c.a % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+}
+/** Helps the driver: a little steering around what is right ahead, and soft brakes when there is no way past. Returns the wheel to use. */
+export function assist(world: World, cars: Iterable<Car>, c: Car, dt: number, steer: number): number {
+  if (c.v < 2) return steer; // slow, or in reverse: exactly as told
+  const list = [...cars], far = 1 + c.v * 0.6;
+  const room = (a: number) => { for (let d = Math.min(1, far); d <= far; d += 0.8) if (crashes(world, list, c.id, c.x + Math.sin(a) * d, c.y - Math.cos(a) * d, a)) return d - 0.8; return far; };
+  const free = room(c.a + steer * 0.15);
+  if (free >= far) return steer;
+  const left = room(c.a - 0.3), right = room(c.a + 0.3), side = Math.abs(left - right) < 0.4 ? 0 : right > left ? 1 : -1;
+  // As fast as it can still stop before that spot
+  const most = Math.sqrt(2 * 9 * Math.max(0.1, Math.max(free, side ? Math.max(left, right) * 0.8 : 0)));
+  if (c.v > most) c.v = Math.max(most, c.v - 14 * dt);
+  return side && side !== -Math.sign(Math.round(steer)) ? Math.max(-1, Math.min(1, steer + side * 0.7)) : steer;
+}
+/** Rolls the car on. It slides along whatever it touches at an angle, and only stops when the way ahead is shut. Returns how hard it hit, in m/s. */
+export function roll(world: World, cars: Iterable<Car>, c: Car, dt: number, before: number): number {
+  const list = [...cars], go = c.v * dt, fits = (x: number, y: number, a: number) => !crashes(world, list, c.id, x, y, a);
+  const ahead = (a: number): [number, number] => [c.x + Math.sin(a) * go, c.y - Math.cos(a) * go];
+  const put = (x: number, y: number, a: number) => { c.x = x; c.y = y; c.a = (a + 2 * Math.PI) % (2 * Math.PI); return 0; };
+  const [nx, ny] = ahead(c.a);
+  if (fits(nx, ny, c.a)) return put(nx, ny, c.a);
+  const most = 0.05 + Math.min(0.2, Math.abs(go) * 1.2);
+  for (const a of c.a === before ? [c.a] : [c.a, before]) for (const k of [0.25, 0.5, 1]) for (const side of [1, -1]) {
+    // A little sideways, and the nose turns the same way
+    const s = most * k * side, turned = a + side * 0.025 * k * Math.sign(c.v || 1), [x, y] = ahead(turned);
+    if (!fits(x + Math.cos(turned) * s, y + Math.sin(turned) * s, turned)) continue;
+    c.v *= 1 - 0.05 * k;
+    return put(x + Math.cos(turned) * s, y + Math.sin(turned) * s, turned);
+  }
+  const hit = Math.abs(c.v);
+  c.a = before; c.v = 0;
+  return hit;
 }
 /** Which of the 16 pictures shows a car pointing this way. */
 export const facing = (a: number) => ((Math.round(a / (Math.PI / 8)) % 16) + 16) % 16;
