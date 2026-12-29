@@ -5,7 +5,7 @@ import { drawn } from './assets.js';
 import { Shape, type V3 } from './shape.js';
 
 /** A car, front towards -z. 4.3 m long. */
-function car(kind: number) {
+export function car(kind: number) {
   const body = new Shape(), glass = new Shape(), black = new Shape(), chrome = new Shape(), front = new Shape(), back = new Shape();
   const suv = kind === 1, up = suv ? 0.16 : 0, L = 2.15;
   // Lines across the car, from front to back: z, half width, bottom, belt height, and how far the side curves in at the top
