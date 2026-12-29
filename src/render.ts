@@ -2,7 +2,8 @@ import { BAR, fromBar, H, OX, OY, ROOF, T, W, idx, inMap, type Prop, type World 
 import { facing, HALF } from '../shared/cars.js';
 import { chunk, CHUNK, DOG, pics } from './art.js';
 import { sprite, type Canvas, type Ctx } from './canvas.js';
-import { bankIcon, bankThing, dogSprite, FOOT_X, FOOT_Y, handAt, micIcon, mutedIcon, person, silhouette, thing, type AnimName, type DogAnim, type Heading, type Outfit } from './sprites.js';
+import { bubble, label, nameTag } from './labels.js';
+import { bankThing, dogSprite, FOOT_X, FOOT_Y, handAt, person, silhouette, thing, type AnimName, type DogAnim, type Heading, type Outfit } from './sprites.js';
 import { THINGS } from './art.js';
 
 export const TILE = 32;
@@ -14,6 +15,7 @@ const SHADE = [0.94, 0.44];
 export interface Actor {
   id: string; name: string; outfit: Outfit; x: number; y: number;
   anim: AnimName; frame: number; heading: Heading; blink?: boolean;
+  /** the same, but smooth, for the 3D view: radians, 0..1 of a stride, 0..1 into the chair */ angle?: number; phase?: number; down?: number;
   /** table and chair direction once really sitting */ seat: { table: number; dir: number } | null;
   atTable: boolean; mic: boolean; muted?: boolean; talking: boolean; bubble?: string;
   /** drink on the table in front of them */ cup?: number | null;
@@ -32,7 +34,6 @@ export interface Scene {
   cars?: { id: number; x: number; y: number; a: number; color: number; names: string; mine: boolean; talking: boolean; lights: boolean }[];
 }
 
-export const FONT = '"Pixelify Sans", monospace';
 type Item = { x: number; y: number; draw: (c: Ctx, s: Scene) => void };
 
 export class Renderer {
@@ -304,15 +305,7 @@ export class Renderer {
     const z = this.scale;
     c.textAlign = 'center';
     c.textBaseline = 'alphabetic';
-    const text = (str: string, x: number, y: number, size: number, color: string) => {
-      c.font = `600 ${size}px ${FONT}`;
-      c.lineJoin = 'round';
-      c.lineWidth = Math.max(3, size / 4);
-      c.strokeStyle = '#16101c';
-      c.strokeText(str, x, y);
-      c.fillStyle = color;
-      c.fillText(str, x, y);
-    };
+    const text = (str: string, x: number, y: number, size: number, color: string) => label(c, str, x, y, size, color);
     const size = Math.round(6.5 * k);
 
     const roofed = (q: { x: number; y: number }) => this.roofAlpha > 0.5 && q.x > BAR.x0 && q.x < BAR.x1 + 1 && q.y > BAR.y0 && q.y < BAR.y1 + 1;
@@ -322,7 +315,7 @@ export class Renderer {
         const top = y - 34 * z;
         text('Serdzho', x, top, size, '#ffc98a');
         if (s.dog.hint && !s.dog.bubble) text(s.dog.hint, x, top - 9 * k, size, '#ffe57a');
-        if (s.dog.bubble) this.bubble(c, s.dog.bubble, x, top - 10 * k, size, k);
+        if (s.dog.bubble) bubble(c, s.dog.bubble, x, top - 10 * k, size, k);
       }
     }
     for (const a of [...s.actors].sort((p, q) => p.y - q.y)) {
@@ -332,16 +325,8 @@ export class Renderer {
       const top = y - (a.seat ? 41 : 53) * z;
       // People facing away have their name below, so it never covers the table
       const nameY = a.seat?.dir === 3 ? y + 12 * z : top;
-      text(a.name, x, nameY, size, a.id === s.me ? '#ffe57a' : a.npc ? '#9fe3ff' : '#ffffff');
-      const half = c.measureText(a.name).width / 2;
-      if (a.atTable) { const im = a.muted ? mutedIcon() : micIcon(a.mic); c.drawImage(im, Math.round(x + half + 2 * k), Math.round(nameY - 6.5 * k), im.width * k * 0.75, im.height * k * 0.75); }
-      if (a.bank) { const im = bankIcon(), h = 9 * k, w = (im.width / im.height) * h; c.drawImage(im, Math.round(x + half + (a.atTable ? 11 : 2) * k), Math.round(nameY - 7.5 * k), w, h); }
-      if (a.talking) for (let i = 0; i < 3; i++) {
-        const bar = (2 + Math.abs(Math.sin(s.time / 90 + i * 1.7)) * 6) * k;
-        c.fillStyle = '#16101c'; c.fillRect(x - half - (11 - i * 3) * k - k * 0.5, nameY - bar - k * 0.5, 3 * k, bar + k);
-        c.fillStyle = '#6ff08a'; c.fillRect(x - half - (11 - i * 3) * k, nameY - bar, 2 * k, bar);
-      }
-      if (a.bubble) this.bubble(c, a.bubble, x, (nameY === top ? top - 10 * k : top), size, k);
+      nameTag(c, a, x, nameY, size, k, a.id === s.me, s.time);
+      if (a.bubble) bubble(c, a.bubble, x, (nameY === top ? top - 10 * k : top), size, k);
     }
     for (const car of s.cars ?? []) {
       if (!car.names) continue;
@@ -362,25 +347,6 @@ export class Renderer {
       const [x, y] = at(s.hint.x, s.hint.y);
       text(s.hint.label, x, y - (30 + Math.round(Math.sin(s.time / 220) * 2)) * z, Math.round(size * 1.15), '#ffe57a');
     }
-  }
-
-  private bubble(c: Ctx, str: string, x: number, bottom: number, size: number, k: number) {
-    c.font = `600 ${size}px ${FONT}`;
-    const max = 110 * k, lines: string[] = [];
-    let line = '';
-    for (const word of str.split(/\s+/).flatMap((w) => w.match(/.{1,18}/gu) ?? [])) {
-      const next = line ? `${line} ${word}` : word;
-      if (c.measureText(next).width > max && line) { lines.push(line); line = word; } else line = next;
-    }
-    lines.push(line);
-    if (lines.length > 4) { lines.length = 4; lines[3] += '…'; }
-    const w = Math.ceil(Math.max(...lines.map((l) => c.measureText(l).width))) + 10 * k, lh = size + k, h = lines.length * lh + 6 * k;
-    const x0 = Math.round(x - w / 2), y0 = Math.round(bottom - h);
-    c.fillStyle = '#16101c'; c.fillRect(x0 - k, y0, w + 2 * k, h); c.fillRect(x0, y0 - k, w, h + 2 * k); c.fillRect(x - 2 * k, y0 + h, 4 * k, 3 * k);
-    c.fillStyle = '#fdf8ea'; c.fillRect(x0, y0, w, h); c.fillRect(x - k, y0 + h - k, 2 * k, 3 * k);
-    c.fillStyle = '#d9ceb4'; c.fillRect(x0, y0 + h - k, w, k);
-    c.fillStyle = '#2a1f2e';
-    lines.forEach((l, i) => c.fillText(l, x, y0 + 3 * k + size * 0.85 + i * lh));
   }
 }
 

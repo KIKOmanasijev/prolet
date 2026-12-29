@@ -4,9 +4,9 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>Prolet: coffee with friends in Kočani</title>
-  <meta name="description" content="Walk through a pixel Kočani, sit down at Prolet and talk with your friends." />
+  <meta name="description" content="Walk through Kočani, sit down at Prolet and talk with your friends." />
   <meta property="og:title" content="Prolet: coffee with friends in Kočani" />
-  <meta property="og:description" content="Walk through a pixel Kočani, sit down at Prolet and talk with your friends." />
+  <meta property="og:description" content="Walk through Kočani, sit down at Prolet and talk with your friends." />
   <meta name="theme-color" content="#2f7d38" />
   <link rel="icon" href="/cup.svg" />
   <script>
@@ -20,7 +20,8 @@
   </script>
 </head>
 <body>
-  <canvas id="game" aria-label="Pixel map of central Kočani"></canvas>
+  <canvas id="world" aria-hidden="true" hidden></canvas>
+  <canvas id="game" aria-label="Central Kočani"></canvas>
 
   <main id="join" class="screen">
     <canvas id="logo" width="156" height="36" role="img" aria-label="Пролет"></canvas>
@@ -38,6 +39,8 @@
     <p class="credit">Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors</p>
   </main>
 
+  <div id="loading" role="status" hidden></div>
+
   <div id="hud" hidden>
     <nav id="hotbar" aria-label="Actions">
       <button class="slot" id="s-mic" aria-label="Microphone"><kbd>M</kbd><canvas width="16" height="16"></canvas></button>
@@ -45,6 +48,7 @@
       <button class="slot" id="s-chat" aria-label="Chat"><kbd>↵</kbd><canvas width="16" height="16"></canvas></button>
       <button class="slot" id="s-link" aria-label="Copy invite link"><kbd>I</kbd><canvas width="16" height="16"></canvas></button>
       <button class="slot" id="s-radio" aria-label="Radio"><kbd>R</kbd><canvas width="16" height="16"></canvas></button>
+      <button class="slot" id="s-view" aria-label="Change the view"><kbd>V</kbd><canvas width="16" height="16"></canvas></button>
       <button class="slot" id="s-laptop" aria-label="Laptop" hidden><kbd>L</kbd><canvas width="16" height="16"></canvas></button>
       <button class="slot" id="s-bank" aria-label="Power bank" hidden><kbd>B</kbd><canvas width="16" height="16"></canvas></button>
       <button class="slot" id="s-yell" aria-label="Yell at Serdzho" hidden><kbd>Y</kbd><canvas width="16" height="16"></canvas></button>

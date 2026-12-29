@@ -1,0 +1,86 @@
+/** The cars of the town. Anyone can drive them, so they are placed anew in every picture. */
+import * as THREE from 'three';
+import type { Scene } from '../render.js';
+import { drawn } from './assets.js';
+import { Shape, type V3 } from './shape.js';
+
+/** A car, front towards -z. 4.3 m long. */
+function car(kind: number) {
+  const body = new Shape(), glass = new Shape(), black = new Shape(), chrome = new Shape(), front = new Shape(), back = new Shape();
+  const suv = kind === 1, up = suv ? 0.16 : 0, L = 2.15;
+  // Lines across the car, from front to back: z, half width, bottom, belt height, and how far the side curves in at the top
+  const belt: [number, number, number, number][] = [[-L, 0.62, 0.36, 0.60], [-L + 0.1, 0.76, 0.26, 0.70], [-L + 0.4, 0.86, 0.22, 0.80], [-1.0, 0.89, 0.2, 0.92 + up * 0.5], [-0.55, 0.9, 0.2, 0.96 + up * 0.6], [0.4, 0.9, 0.2, 0.98 + up * 0.7], [1.2, 0.89, 0.2, 1.0 + up * 0.8], [1.75, 0.86, 0.23, 1.0 + up * 0.8], [L - 0.08, 0.78, 0.3, 0.94 + up * 0.7], [L, 0.68, 0.4, 0.8 + up * 0.5]];
+  const ring = ([z, w, lo, hi]: number[]): V3[] => { const h = hi - lo; return [[-w * 0.9, lo, z], [-w, lo + h * 0.22, z], [-w * 1.005, lo + h * 0.5, z], [-w * 0.985, lo + h * 0.8, z], [-w * 0.9, hi - 0.015, z], [-w * 0.72, hi + 0.025, z], [0, hi + 0.045, z], [w * 0.72, hi + 0.025, z], [w * 0.9, hi - 0.015, z], [w * 0.985, lo + h * 0.8, z], [w * 1.005, lo + h * 0.5, z], [w, lo + h * 0.22, z], [w * 0.9, lo, z]]; };
+  const skin = (s: Shape, rows: V3[][]) => { for (let j = 1; j < rows.length; j++) for (let i = 1; i < rows[j].length; i++) s.quad(rows[j - 1][i - 1], rows[j][i - 1], rows[j][i], rows[j - 1][i]); };
+  const rows = belt.map(ring); skin(body, rows);
+  for (const [r, f] of [[rows[0], 0], [rows.at(-1)!, 1]] as const) for (let i = 1; i < r.length - 1; i++) { if (f) body.tri(r[0], r[i + 1], r[i]); else body.tri(r[0], r[i], r[i + 1]); }
+  // The cabin: dark glass, with a painted roof and pillars
+  const roofY = 1.44 + up * 1.6, back0 = kind === 2 ? 1.25 : 1.75, cab: [number, number, number][] = [[-0.95, 0.76, 0.94 + up * 0.5], [-0.2, 0.62, roofY - 0.05], [0.1, 0.62, roofY], [0.9, 0.61, roofY - 0.02], [back0 - 0.25, 0.6, roofY - 0.12], [back0 + 0.18, 0.72, 0.99 + up * 0.8]];
+  const low = (z: number) => 0.955 + up * 0.7 + (z + 1) * 0.015;
+  for (let i = 1; i < cab.length; i++) { const [z0, w0, y0] = cab[i - 1], [z1, w1, y1] = cab[i], b = 0.8;
+    for (const s of [-1, 1]) { const p: V3[] = [[s * b, low(z0), z0], [s * b, low(z1), z1], [s * w1, y1, z1], [s * w0, y0, z0]]; if (s < 0) glass.quad(p[0], p[1], p[2], p[3]); else glass.quad(p[1], p[0], p[3], p[2]); }
+    const top = i > 1 && i < cab.length - 1 ? body : glass; top.quad([-w0, y0, z0], [-w1, y1, z1], [w1, y1, z1], [w0, y0, z0]);
+    if (i > 1 && i < cab.length - 1) for (const s of [-1, 1]) { const o = s * 0.02, a: V3 = [s * w0 + o, y0 - 0.06, z0], c: V3 = [s * w1 + o, y1 - 0.06, z1]; if (s < 0) body.quad(a, c, [s * w1, y1 + 0.005, z1], [s * w0, y0 + 0.005, z0]); else body.quad(c, a, [s * w0, y0 + 0.005, z0], [s * w1, y1 + 0.005, z1]); }
+  }
+  black.tint('#141416');
+  for (const s of [-1, 1]) for (const z of [0.28, 1.2]) { const w = 0.05; black.quad([s * 0.805 + (s < 0 ? -0.004 : 0.004), low(z), z - (s < 0 ? w : -w)], [s * 0.805 + (s < 0 ? -0.004 : 0.004), low(z), z + (s < 0 ? w : -w)], [s * 0.625 + s * 0.006, roofY - 0.03, z + (s < 0 ? w : -w)], [s * 0.625 + s * 0.006, roofY - 0.03, z - (s < 0 ? w : -w)]); }
+  // Wheels, arches, lights, plates, mirrors, handles
+  for (const s of [-1, 1]) for (const z of [-1.32, 1.3]) {
+    black.tint('#141416'); black.pipe([s * 0.68, 0.32 + up * 0.3, z], [s * 0.905, 0.32 + up * 0.3, z], 0.4, 0.4, 24, true); black.tint('#1d1d20'); black.pipe([s * 0.7, 0.32, z], [s * 0.93, 0.32, z], 0.325, 0.31, 24, true);
+    chrome.tint('#a8abb0'); chrome.pipe([s * 0.92, 0.32, z], [s * 0.936, 0.32, z], 0.215, 0.2, 20, true); black.tint('#26262a'); for (let k = 0; k < 5; k++) { const a = k * 1.257 + 0.6; black.pipe([s * 0.93, 0.32 + Math.sin(a) * 0.13, z + Math.cos(a) * 0.13], [s * 0.94, 0.32 + Math.sin(a) * 0.13, z + Math.cos(a) * 0.13], 0.045, 0.04, 8, true); }
+    if (z > 0) front.box(s * 0.62 - 0.17, 0.60, -L + 0.0, s * 0.62 + 0.17, 0.72, -L + 0.16); if (z > 0) back.box(s * 0.62 - 0.14, 0.72, L - 0.14, s * 0.62 + 0.15, 0.9, L + 0.0);
+    if (z < 0) { body.box(s * 0.98 - 0.08, 0.98 + up * 0.7, -0.62, s * 0.98 + 0.08, 1.1 + up * 0.7, -0.5); }
+    chrome.box(s * 0.905 - 0.012, 0.82, z > 0 ? 0.7 : -0.12, s * 0.905 + 0.012, 0.85, z > 0 ? 0.88 : 0.06);
+  }
+  black.tint('#17181a'); black.box(-0.5, 0.36, -L - 0.03, 0.5, 0.56, -L + 0.1); black.box(-0.84, 0.17, -L + 0.12, 0.84, 0.3, L - 0.12); black.box(-0.62, 0.32, L - 0.08, 0.62, 0.44, L + 0.03);
+  chrome.tint('#e8e8e4'); chrome.box(-0.26, 0.42, -L - 0.045, 0.26, 0.53, -L - 0.03); chrome.box(-0.26, 0.56, L + 0.0, 0.26, 0.67, L + 0.025); chrome.tint('#a8abb0');
+  return { body, glass, black, chrome, front, back };
+}
+/** Shares the light between faces that meet at a soft edge. */
+export function soften(g: THREE.BufferGeometry, angle = 0.6) {
+  const p = g.attributes.position, n = g.attributes.normal, at = new Map<string, number[]>(), out = new Float32Array(n.count * 3);
+  for (let i = 0; i < p.count; i++) { const k = [p.getX(i), p.getY(i), p.getZ(i)].map((v) => Math.round(v * 500)).join(); (at.get(k) ?? at.set(k, []).get(k)!).push(i); }
+  for (const l of at.values()) for (const i of l) { let x = 0, y = 0, z = 0; for (const j of l) if (n.getX(i) * n.getX(j) + n.getY(i) * n.getY(j) + n.getZ(i) * n.getZ(j) > angle) { x += n.getX(j); y += n.getY(j); z += n.getZ(j); } const d = Math.hypot(x, y, z) || 1; out.set([x / d, y / d, z / d], i * 3); }
+  g.setAttribute('normal', new THREE.BufferAttribute(out, 3)); return g;
+}
+const COLORS = ['#7d1f1d', '#23364f', '#a9adb1', '#1c1d20', '#e6e5e0', '#7b4a22'];
+
+type Car = NonNullable<Scene['cars']>[number];
+interface Ride { a: number; x: number; z: number; v: number; pitch: number; roll: number }
+/** One model per kind, each part drawn once for all cars. */
+export class Cars3D {
+  readonly root = new THREE.Group();
+  private kinds: THREE.InstancedMesh[][] = []; private beams: THREE.InstancedMesh; private glare: THREE.InstancedMesh; private rides = new Map<number, Ride>();
+  private static MAX = 48;
+  constructor() {
+    const chrome = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.25, metalness: 0.9 }), dark = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7 }), pane = new THREE.MeshStandardMaterial({ color: '#0d1114', roughness: 0.06, metalness: 0.2 }), white = new THREE.MeshStandardMaterial({ color: '#dfe6ea', roughness: 0.1, metalness: 0.3 }), red = new THREE.MeshStandardMaterial({ color: '#7a0c0c', roughness: 0.2 }), paint = new THREE.MeshPhysicalMaterial({ roughness: 0.42, metalness: 0.55, clearcoat: 1, clearcoatRoughness: 0.06 });
+    const all = (g: THREE.BufferGeometry, m: THREE.Material, solid = true) => { const o = new THREE.InstancedMesh(g, m, Cars3D.MAX); o.count = 0; o.frustumCulled = false; o.castShadow = o.receiveShadow = solid; o.instanceMatrix.setUsage(THREE.DynamicDrawUsage); this.root.add(o); return o; };
+    for (let k = 0; k < 3; k++) { const s = car(k); this.kinds.push([all(soften(s.body.geometry(), 0.75), paint), all(s.glass.geometry(), pane), all(s.black.geometry(), dark), all(s.chrome.geometry(), chrome), all(s.front.geometry(), white), all(s.back.geometry(), red)]); }
+    // Headlights: light on the road in front, and a glare around the lamps
+    const add = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false };
+    const cone = drawn(128, 256, (c) => { const p = c.createImageData(128, 256); for (let y = 0; y < 256; y++) for (let x = 0; x < 128; x++) { const t = 1 - y / 255, w = 0.24 + t * 0.7, u = Math.abs((x - 63.5) / 63.5) / w, a = Math.max(0, 1 - u * u) * Math.min(1, t * 9) * (1 - t) ** 1.5; p.data.set([255, 240, 208, 255 * a], (y * 128 + x) * 4); } c.putImageData(p, 0, 0); });
+    this.beams = all(new THREE.PlaneGeometry(6.5, 13).rotateX(-Math.PI / 2).translate(0, 0.03, -8.6), new THREE.MeshBasicMaterial({ ...add, map: cone, opacity: 0.6, polygonOffset: true, polygonOffsetFactor: -4 }), false);
+    const spot = drawn(64, 64, (c) => { const r = c.createRadialGradient(32, 32, 1, 32, 32, 32); r.addColorStop(0, 'rgba(255,250,235,1)'); r.addColorStop(0.25, 'rgba(255,238,205,.45)'); r.addColorStop(1, 'rgba(255,230,190,0)'); c.fillStyle = r; c.fillRect(0, 0, 64, 64); });
+    const two = new Shape(); for (const s of [-0.62, 0.62]) two.quad([s + 0.42, 0.24, -2.19], [s - 0.42, 0.24, -2.19], [s - 0.42, 1.08, -2.19], [s + 0.42, 1.08, -2.19]);
+    this.glare = all(two.geometry(), new THREE.MeshBasicMaterial({ ...add, map: spot }), false);
+  }
+
+  update(cars: Car[], dt: number, night: number) {
+    const n = [0, 0, 0], M = new THREE.Matrix4(), P = new THREE.Vector3(), Q = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, 'YXZ'), one = new THREE.Vector3(1, 1, 1), C = new THREE.Color(); let on = 0;
+    for (const c of cars) {
+      // The body dips when braking and leans in a bend
+      let r = this.rides.get(c.id); if (!r) this.rides.set(c.id, (r = { a: c.a, x: c.x, z: c.y, v: 0, pitch: 0, roll: 0 }));
+      const v = dt > 0 ? ((c.x - r.x) * Math.sin(c.a) - (c.y - r.z) * Math.cos(c.a)) / dt : 0, turn = dt > 0 ? Math.atan2(Math.sin(c.a - r.a), Math.cos(c.a - r.a)) / dt : 0, calm = Math.abs(v) < 25, k = 1 - Math.exp(-dt * 6), lim = (x: number, m: number) => Math.max(-m, Math.min(m, x));
+      const speed = calm ? r.v + (v - r.v) * k : 0, push = dt > 0 ? (speed - r.v) / dt : 0;
+      r.pitch += (lim(push * 0.004, 0.03) - r.pitch) * k; r.roll += (lim(turn * speed * 0.005, 0.045) - r.roll) * k; Object.assign(r, { a: c.a, x: c.x, z: c.y, v: speed });
+      const kind = c.color % 3, i = n[kind]; if (i >= Cars3D.MAX) continue; n[kind]++;
+      M.compose(P.set(c.x, 0, c.y), Q.setFromEuler(E.set(r.pitch, -c.a, r.roll)), one);
+      for (const o of this.kinds[kind]) o.setMatrixAt(i, M);
+      this.kinds[kind][0].setColorAt(i, C.set(COLORS[c.color % COLORS.length]));
+      if (c.lights && night > 0.05) { M.compose(P, Q.setFromEuler(E.set(0, -c.a, 0)), one); this.beams.setMatrixAt(on, M); this.glare.setMatrixAt(on++, M); }
+    }
+    this.kinds.forEach((l, k) => l.forEach((o) => { o.count = n[k]; o.instanceMatrix.needsUpdate = true; if (o.instanceColor) o.instanceColor.needsUpdate = true; }));
+    for (const o of [this.beams, this.glare]) { o.count = on; o.instanceMatrix.needsUpdate = true; }
+    (this.beams.material as THREE.MeshBasicMaterial).opacity = 0.6 * night;
+  }
+}

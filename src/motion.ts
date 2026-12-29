@@ -58,6 +58,7 @@ const SIT_TIME = 0.42;
 /** What a body looks like while its owner is only a position and a chair number. */
 export class Motion {
   heading: Heading; phase = 0; speed = 0;
+  /** where the feet really go, in radians */ angle: number;
   /** chair and how far down into it: 0 standing, 1 seated */ down = 0;
   private seat: (P & { dir: Dir }) | null = null;
   private from: P | null = null;
@@ -68,7 +69,7 @@ export class Motion {
   /** where to walk once up from the chair */
   private after: P | null = null;
 
-  constructor(private world: World, public x: number, public y: number, dir: Dir) { this.heading = HEADING[dir]; }
+  constructor(private world: World, public x: number, public y: number, dir: Dir) { this.heading = HEADING[dir]; this.angle = (this.heading * Math.PI) / 4; }
 
   /** True while walking to a chair, sitting down or getting up. */
   get busy() { return this.chasing || this.path.length > 0 || (this.down > 0 && this.down < 1); }
@@ -78,7 +79,7 @@ export class Motion {
     this.seat = seat; this.chasing = false; this.from = null;
     const path = instantly ? null : findPath(this.world, this, seat);
     if (path && path.length < 26) { path.pop(); this.path = path; return; }
-    this.path = []; this.x = seat.x; this.y = seat.y; this.down = 1; this.heading = HEADING[seat.dir];
+    this.path = []; this.x = seat.x; this.y = seat.y; this.down = 1; this.heading = HEADING[seat.dir]; this.angle = (this.heading * Math.PI) / 4;
   }
   stand() { this.path = []; if (this.seat) this.chasing = true; }
   /** Gets up if needed, then walks around things to a spot. For people nobody steers, like the regulars. */
@@ -100,7 +101,7 @@ export class Motion {
         this.x = this.from.x + (this.seat.x - this.from.x) * k; this.y = this.from.y + (this.seat.y - this.from.y) * k;
         this.turn(HEADING[this.seat.dir], dt, 0.03);
       }
-      if (this.down > 0) { this.speed = 0; this.phase = 0; return; }
+      if (this.down > 0) { this.speed = 0; this.phase = 0; this.angle = (HEADING[this.seat.dir] * Math.PI) / 4; return; }
     } else if (this.chasing) {
       if (this.down > 0) { this.down = Math.max(0, this.down - dt / SIT_TIME); this.speed = 0; return; }
       this.seat = null; this.from = null;
@@ -132,6 +133,7 @@ export class Motion {
     this.speed = Math.hypot(this.flow.x, this.flow.y);
     if (this.speed < 0.35) { this.phase = 0; return; }
     this.phase = (this.phase + d / (this.running ? STRIDE.run : STRIDE.walk)) % 1;
+    this.angle = Math.atan2(this.flow.x, this.flow.y);
     this.turn((Math.round(Math.atan2(this.flow.x, this.flow.y) / (Math.PI / 4)) + 8) % 8, dt);
   }
   get running() { return this.speed > (WALK + RUN) / 2; }

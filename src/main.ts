@@ -17,6 +17,7 @@ import { sprite, type Canvas, type Ctx } from './canvas.js';
 import { loadArt, pics } from './art.js';
 import { fromWeb } from './art-web.js';
 import { blinking, hash, Motion, RUN, sipping, Track, WALK } from './motion.js';
+import type { View3D } from './three/view.js';
 import { nightAt, Renderer, TILE, type Actor } from './render.js';
 import { bankIcon, cup, micIcon, noteIcon, person, portrait, sign, tableIcon, thing, yellIcon, type Outfit } from './sprites.js';
 import { Net, type Status } from './net.js';
@@ -40,8 +41,40 @@ const sound = new Sound((bytes) => {
   const to = me.mic ? voice.indirect().map((id) => others.get(id)!).filter((p) => p && loudness(p, me) >= WORTH).sort((a, b) => Number(together(b, me)) - Number(together(a, me)) || apart(a, me) - apart(b, me)).map((p) => p.id) : [];
   if (to.length) net.sound(pack(to.slice(0, MAX_TARGETS), bytes));
 });
+const touch = matchMedia('(pointer: coarse)').matches;
 const canvas = $<HTMLCanvasElement>('#game');
-const ctx = canvas.getContext('2d', { alpha: false }) as Ctx;
+const ctx = canvas.getContext('2d') as Ctx;
+
+/* ---------- the view from behind: loaded while the title screen shows, the map from above is there until then ---------- */
+let solid: View3D | null = null, wantSolid = true, loadingSolid = false;
+const deep = () => (wantSolid ? solid : null);
+async function loadSolid(tries = 0) {
+  if (solid || loadingSolid) return;
+  loadingSolid = true;
+  const note = $('#loading'); note.hidden = false;
+  try {
+    const { View3D } = await import('./three/view.js');
+    const gl = $<HTMLCanvasElement>('#world');
+    solid = await View3D.create(world, gl, touch || (navigator.hardwareConcurrency || 8) <= 4, (p) => { note.textContent = `Building Kočani… ${Math.round(p * 100)}%`; });
+    solid.dist = back;
+    gl.hidden = !wantSolid;
+    if (me.seat !== null) faceTable(); else if (playing && !navigator.webdriver) solid.behind([0, -Math.PI / 2, Math.PI / 2, Math.PI][me.dir]);
+  } catch (e) {
+    console.warn('3D', e);
+    if (tries < 1) { loadingSolid = false; await new Promise((ok) => setTimeout(ok, 1500)); return loadSolid(tries + 1); }
+    wantSolid = false;
+    if (playing) toast('This device cannot show the 3D view, so here is the map');
+  }
+  loadingSolid = false; note.hidden = true;
+}
+function toggleView() {
+  wantSolid = !wantSolid; save(); stopWalking(); drawHotbar();
+  $('#world').hidden = !wantSolid || !solid;
+  toast(wantSolid ? 'Behind your shoulder' : 'From above');
+  if (wantSolid) void loadSolid(); else ctx.clearRect(0, 0, canvas.width, canvas.height);
+}
+/** Sitting down: look over your own shoulder at the table. */
+function faceTable() { if (solid && me.table !== null && !navigator.webdriver) solid.behind([0, -Math.PI / 2, Math.PI / 2, Math.PI][world.tables[me.table].seats[me.seat ?? 0].dir]); }
 
 /* ---------- state ---------- */
 
@@ -64,6 +97,7 @@ let playing = false, night = 0, lastInput = Date.now(), hiddenAt = 0;
 let near: number | null = null, bar = false;
 let scope: Scope = 'all';
 
+let back = 3.6; // metres behind your shoulder
 function saved() { try { return JSON.parse(localStorage.getItem('prolet') ?? '{}'); } catch { return {}; } }
 {
   const s = saved();
@@ -71,12 +105,13 @@ function saved() { try { return JSON.parse(localStorage.getItem('prolet') ?? '{}
   if (Array.isArray(s.look)) me.look = cleanLook(s.look);
   music = s.music !== false;
   if (typeof s.volume === 'number' && s.volume >= 0 && s.volume <= 1) radio.volume = s.volume;
+  if (s.view === 'map') wantSolid = false;
+  if (s.back > 1 && s.back < 10) back = s.back;
   if (Number.isInteger(s.closer) && Math.abs(s.closer) < 10) renderer.zoom = s.closer;
 }
 function save() {
-  try { localStorage.setItem('prolet', JSON.stringify({ name: me.name, look: me.look, music, volume: radio.volume, closer: renderer.zoom })); } catch { /* storage blocked */ }
+  try { localStorage.setItem('prolet', JSON.stringify({ name: me.name, look: me.look, music, volume: radio.volume, closer: renderer.zoom, view: wantSolid ? '3d' : 'map', back: solid?.dist ?? back })); } catch { /* storage blocked */ }
 }
-const touch = matchMedia('(pointer: coarse)').matches;
 /** One secret per tab: it lets a reconnect continue as the same person. */
 const key = (() => {
   let k = '';
@@ -220,6 +255,7 @@ function upsert(p: Player, quiet = false) {
     if (p.table !== me.table || p.seat !== me.seat) {
       const sat = p.table !== null && me.table === null;
       Object.assign(me, { x: p.x, y: p.y, dir: p.dir, table: p.table, seat: p.seat, moving: false });
+      faceTable();
       if (p.table === null) { me.mic &&= p.mic; if (!me.mic) dropMic(); setScope('all'); }
       else if (sat) { me.mic = p.mic; setScope('table'); applyMic(); }
     }
@@ -687,6 +723,8 @@ function icon(slot: string, img: Canvas) {
 const chatIcon = sprite(16, 16, (r) => { r(1, 2, 14, 10, '#1c1420'); r(2, 3, 12, 8, '#fdf8ea'); r(3, 11, 4, 3, '#1c1420'); r(4, 10, 2, 3, '#fdf8ea'); for (const x of [4, 7, 10]) r(x, 6, 2, 2, '#34448c'); });
 const linkIcon = sprite(16, 16, (r) => { r(1, 3, 14, 10, '#1c1420'); r(2, 4, 12, 8, '#f3dfa6'); for (let i = 0; i < 6; i++) { r(2 + i, 4 + i, 1, 1, '#a8713f'); r(13 - i, 4 + i, 1, 1, '#a8713f'); } r(7, 8, 2, 3, '#c0392b'); });
 
+const eyeIcon = sprite(16, 16, (r) => { r(3, 4, 10, 8, '#1c1420'); r(1, 6, 14, 4, '#1c1420'); r(4, 5, 8, 6, '#fdf8ea'); r(2, 7, 12, 2, '#fdf8ea'); r(6, 5, 4, 6, '#4a90c0'); r(7, 6, 2, 3, '#1c1420'); });
+
 function drawHotbar() {
   icon('#s-mic', micIcon(me.mic));
   icon('#talk', micIcon(me.mic));
@@ -704,6 +742,8 @@ function drawHotbar() {
   $('#s-bank').classList.toggle('idle', bankUse === 'busy');
   $('#s-bank').setAttribute('aria-pressed', String(me.bank));
   icon('#s-link', linkIcon);
+  icon('#s-view', eyeIcon);
+  $('#s-view').classList.toggle('on', wantSolid);
   icon('#s-radio', noteIcon(music));
   $('#s-radio').classList.toggle('idle', !music);
   $('#s-radio').setAttribute('aria-pressed', String(music));
@@ -729,7 +769,7 @@ function usable(): Use | null {
   const serdzho: Use = { label: 'Take Serdzho on the leash', tap: 'Tap E to walk Serdzho', x: dog.x, y: dog.y - 1.2, hint: true, run: () => net.send({ t: 'leash', on: true }) };
   // He is always around the tables, so there the closer of the two counts
   if (canLeash && near !== null) { const t = world.tables[near]; if (far < Math.hypot(t.x + t.w / 2 - me.x, t.y + 0.5 - me.y)) return serdzho; }
-  if (near !== null) { const t = world.tables[near]; return { label: 'Join table', tap: 'Tap to join', x: t.x + t.w / 2, y: t.y, hint: true, run: () => openAsk(t.id) }; }
+  if (near !== null) { const t = world.tables[near]; return { label: 'Join table', tap: 'Tap the table to join', x: t.x + t.w / 2, y: t.y, hint: true, run: () => openAsk(t.id) }; }
   if (bar) return { label: 'Change the music', tap: 'Tap the bar to change the music', x: me.x, y: me.y - 1.15, hint: true, run: () => { if (stations.hidden) openStations(); else stations.hidden = true; } };
   if (atStation(me.x, me.y)) return { label: 'Get a coffee to go', tap: 'Tap E for a coffee to go', x: STATION.x, y: STATION.y - 0.6, hint: true, run: openKiosk };
   if (canLeash) return serdzho;
@@ -756,7 +796,7 @@ async function invite() {
 const actions: [string, string, () => void][] = [
   ['#s-mic', 'Microphone', () => void toggleMic()], ['#s-table', 'Use', () => { if (phone.matches && me.table !== null) showSheet(!sheet); else tableAction(); }],
   ['#s-chat', 'Chat', () => (chatForm.hidden ? openChat() : closeChat())], ['#s-link', 'Copy invite link', () => void invite()],
-  ['#s-radio', 'Radio', toggleMusic], ['#s-laptop', 'Laptop', toggleLaptop], ['#s-bank', 'Power bank', toggleBank], ['#s-yell', 'Yell at Serdzho', yell],
+  ['#s-radio', 'Radio', toggleMusic], ['#s-view', 'Change the view', toggleView], ['#s-laptop', 'Laptop', toggleLaptop], ['#s-bank', 'Power bank', toggleBank], ['#s-yell', 'Yell at Serdzho', yell],
 ];
 for (const [sel, name, run] of actions) {
   const b = $(sel);
@@ -802,9 +842,13 @@ const held = new Set<string>();
 const MOVES: Record<string, [number, number]> = {
   KeyW: [0, -1], ArrowUp: [0, -1], KeyS: [0, 1], ArrowDown: [0, 1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0],
 };
+/** In the view from behind, these two look around. */
+const TURNS: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1 };
 let stick: { id: number; x: number; y: number; dx: number; dy: number } | null = null;
 
-function stopWalking() { held.clear(); stick = null; $('#stick').hidden = true; }
+/** A mouse or finger that looks around, until it turns out to be a click. */
+let gaze: { id: number; x: number; y: number; far: number; at: number } | null = null, lookedAt = -1e9;
+function stopWalking() { held.clear(); stick = null; gaze = null; $('#stick').hidden = true; }
 const typing = () => document.activeElement instanceof HTMLInputElement;
 
 window.addEventListener('keydown', (e) => {
@@ -822,8 +866,8 @@ window.addEventListener('keydown', (e) => {
   // Physical keys, so WASD also works with a Macedonian layout
   if (MOVES[e.code]) {
     e.preventDefault();
-    if (me.table !== null) { if (!e.repeat) toast('Press E to leave the table'); return; }
-    if (me.car !== null && me.carSeat !== 0) { if (!e.repeat) toast('Only the driver steers. E gets out.'); return; }
+    if (me.table !== null && !(deep() && TURNS[e.code])) { if (!e.repeat) toast('Press E to leave the table'); return; }
+    if (me.car !== null && me.carSeat !== 0 && !(deep() && TURNS[e.code])) { if (!e.repeat) toast('Only the driver steers. E gets out.'); return; }
     held.add(e.code);
     return;
   }
@@ -836,12 +880,14 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'KeyL') toggleLaptop();
   if (e.code === 'KeyY') yell();
   if (e.code === 'KeyB') toggleBank();
+  if (e.code === 'KeyV') toggleView();
   if (e.code === 'Enter' || e.code === 'KeyT') { e.preventDefault(); openChat(); }
 });
 window.addEventListener('keyup', (e) => { held.delete(e.code); if (e.code.startsWith('Shift')) held.delete('Shift'); });
 window.addEventListener('blur', () => { fingers.clear(); pinch = null; stopWalking(); });
 
 function zoomBy(step: number) {
+  const v = deep(); if (v) { v.zoom(step > 0 ? 0.87 : 1.15); return save(); }
   const fit = renderer.fit(canvas.width, canvas.height), z = Math.max(1, Math.round(dpr), Math.min(fit * 2, fit + renderer.zoom + step)) - fit;
   if (z === renderer.zoom) return;
   renderer.zoom = z;
@@ -868,39 +914,62 @@ canvas.addEventListener('pointerdown', (e) => {
   $('#corner').classList.remove('open');
   if (e.pointerType !== 'mouse') {
     fingers.set(e.pointerId, [e.clientX, e.clientY]);
-    if (fingers.size === 2) { stopWalking(); pinch = { apart: Math.max(20, spread()), size: renderer.fit(canvas.width, canvas.height) + renderer.zoom }; }
-    if (fingers.size > 1) return;
+    if (fingers.size === 2 && !(deep() && (stick || gaze))) { stopWalking(); pinch = { apart: Math.max(20, spread()), size: renderer.fit(canvas.width, canvas.height) + renderer.zoom }; }
+    if (fingers.size > 1 && (pinch || !deep())) return;
+  }
+  if (deep()) {
+    canvas.setPointerCapture(e.pointerId);
+    // Left thumb walks, right thumb looks around; a mouse only looks
+    if (e.pointerType !== 'mouse' && e.clientX < innerWidth * 0.45 && me.table === null && !stick) return startStick(e);
+    gaze ??= { id: e.pointerId, x: e.clientX, y: e.clientY, far: 0, at: performance.now() };
+    return;
   }
   if (me.table !== null) return;
-  // Click a nearby car to get in
-  {
-    const [vx, vy] = view, x = (e.clientX * dpr) / renderer.scale / TILE + vx, y = (e.clientY * dpr) / renderer.scale / TILE + vy, c = me.car === null ? nearCar() : null;
-    if (c && inCar(c, x, y + 0.8, 0.6)) return net.send({ t: 'board', c: c.id });
-  }
-  // Click a nearby table to join it, or the bar to change the music
-  const [vx, vy] = view, x = (e.clientX * dpr) / renderer.scale / TILE + vx, y = (e.clientY * dpr) / renderer.scale / TILE + vy;
-  if (bar && x > COUNTER.x0 && x < COUNTER.x1 + 1 && y > COUNTER.y0 - 1.5 && y < COUNTER.y1 + 1) return openStations();
-  if (near !== null) {
-    const t = world.tables[near];
-    if (x > t.x - 1 && x < t.x + t.w + 1 && y > t.y - 2.2 && y < t.y + 2.2) return openAsk(near);
-  }
+  const [vx, vy] = view;
+  if (tap((e.clientX * dpr) / renderer.scale / TILE + vx, (e.clientY * dpr) / renderer.scale / TILE + vy, 0.8)) return;
   if (e.pointerType === 'mouse') return;
   canvas.setPointerCapture(e.pointerId);
+  startStick(e);
+});
+/** Click a nearby car to get in, a table to join it, or the bar to change the music. lift: how much higher than the ground things are drawn. */
+function tap(x: number, y: number, lift = 0) {
+  if (me.table !== null || me.car !== null) return false;
+  const c = nearCar();
+  if (c && inCar(c, x, y + lift, 0.6)) { net.send({ t: 'board', c: c.id }); return true; }
+  if (bar && x > COUNTER.x0 && x < COUNTER.x1 + 1 && y > COUNTER.y0 - 1.5 && y < COUNTER.y1 + 1) { openStations(); return true; }
+  if (near !== null) {
+    const t = world.tables[near];
+    if (x > t.x - 1 && x < t.x + t.w + 1 && y > t.y - 2.2 && y < t.y + 2.2) { openAsk(near); return true; }
+  }
+  return false;
+}
+function startStick(e: PointerEvent) {
   stick = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0 };
   Object.assign($('#stick').style, { left: `${e.clientX}px`, top: `${e.clientY}px` });
   $('#stick i').style.transform = '';
   $('#stick').hidden = false;
-});
+}
 canvas.addEventListener('pointermove', (e) => {
   if (fingers.has(e.pointerId)) fingers.set(e.pointerId, [e.clientX, e.clientY]);
   if (pinch) return zoomBy(Math.round((pinch.size * spread()) / pinch.apart) - renderer.fit(canvas.width, canvas.height) - renderer.zoom);
+  if (gaze?.id === e.pointerId && solid) {
+    const dx = e.clientX - gaze.x, dy = e.clientY - gaze.y, k = e.pointerType === 'mouse' ? 0.0042 : 0.0068;
+    gaze.x = e.clientX; gaze.y = e.clientY; gaze.far += Math.abs(dx) + Math.abs(dy);
+    if (gaze.far > 5) { solid.turn(dx * k, dy * k); lookedAt = performance.now(); canvas.style.cursor = 'grabbing'; }
+    return;
+  }
   if (stick?.id !== e.pointerId) return;
   const dx = e.clientX - stick.x, dy = e.clientY - stick.y, d = Math.hypot(dx, dy), k = d > 50 ? 50 / d : 1;
   stick.dx = d < 10 ? 0 : (dx * k) / 50;
   stick.dy = d < 10 ? 0 : (dy * k) / 50;
   $('#stick i').style.transform = `translate(${dx * k}px, ${dy * k}px)`;
 });
-for (const ev of ['pointerup', 'pointercancel'] as const) canvas.addEventListener(ev, (e) => { fingers.delete(e.pointerId); if (fingers.size < 2) pinch = null; if (stick?.id === e.pointerId) stopWalking(); });
+for (const ev of ['pointerup', 'pointercancel'] as const) canvas.addEventListener(ev, (e) => { fingers.delete(e.pointerId); if (fingers.size < 2) pinch = null;
+  if (gaze?.id === e.pointerId) {
+    if (gaze.far <= 8 && ev === 'pointerup' && performance.now() - gaze.at < 500) { const p = solid?.pick(e.clientX, e.clientY); if (p) tap(...p); }
+    gaze = null; canvas.style.cursor = '';
+  }
+  if (stick?.id === e.pointerId) { const g = gaze; stopWalking(); gaze = g; } });
 
 /* ---------- loop ---------- */
 
@@ -914,13 +983,20 @@ function resize() {
 window.addEventListener('resize', resize);
 resize();
 
+/** The camera stays behind the car, unless you just looked around; a passenger can turn it with the arrows. */
+function behindCar(a: number, dt: number, now: number) {
+  const v = deep();
+  if (!v) return;
+  if (me.carSeat !== 0) for (const k of held) if (TURNS[k]) { v.turn(TURNS[k] * dt * 2.1, 0); lookedAt = now; }
+  if (now - lookedAt > 1500) v.chase(a, dt);
+}
 let carSentAt = 0, carSentV = 0;
 /** At the wheel: the car moves here and the server is told; as a passenger: ride along. */
 function ride(dt: number, now: number) {
   me.moving = false; me.vx = me.vy = 0;
   const c = cars.get(me.car!);
   if (!c) return;
-  if (me.carSeat !== 0) { const at = carAt(c, now); me.x = at.x; me.y = at.y; return; }
+  if (me.carSeat !== 0) { const at = carAt(c, now); me.x = at.x; me.y = at.y; behindCar(at.a, dt, now); return; }
   let gas = -(stick?.dy ?? 0), steer = stick?.dx ?? 0;
   for (const k of held) if (MOVES[k]) { steer += MOVES[k][0]; gas -= MOVES[k][1]; }
   gas = Math.max(-1, Math.min(1, gas)); steer = Math.max(-1, Math.min(1, steer));
@@ -932,6 +1008,7 @@ function ride(dt: number, now: number) {
     c.a = a; c.v *= -0.25;
   } else { c.x = nx; c.y = ny; }
   me.x = c.x; me.y = c.y;
+  behindCar(c.a, dt, now);
   if ((c.v !== 0 && now - carSentAt > 70) || (c.v === 0 && carSentV !== 0)) {
     carSentAt = now; carSentV = c.v;
     net.send({ t: 'drive', c: c.id, x: c.x, y: c.y, a: c.a, v: c.v });
@@ -947,7 +1024,9 @@ function solidFor(x: number, y: number) {
 function walk(dt: number, now: number, body?: Motion) {
   if (me.car !== null) return ride(dt, now);
   let dx = stick?.dx ?? 0, dy = stick?.dy ?? 0;
-  for (const k of held) if (MOVES[k]) { dx += MOVES[k][0]; dy += MOVES[k][1]; }
+  const v = deep();
+  for (const k of held) if (MOVES[k] && !(v && TURNS[k])) { dx += MOVES[k][0]; dy += MOVES[k][1]; }
+  if (v) [dx, dy] = v.steer(dx, dy);
   const len = Math.hypot(dx, dy), free = me.table === null && !body?.busy;
   // Pushing the stick all the way runs, like Shift
   const speed = !free || len < 0.05 ? 0 : held.has('Shift') || (stick && len > 0.92) ? RUN : WALK * (stick ? Math.min(1, len * 1.3) : 1);
@@ -962,6 +1041,11 @@ function walk(dt: number, now: number, body?: Motion) {
     if (!solidFor(me.x, ny)) me.y = ny; else me.vy = 0;
     if (speed) me.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 2 : 1) : dy > 0 ? 0 : 3;
   } else me.vx = me.vy = 0;
+  if (v) {
+    for (const k of held) if (TURNS[k]) { v.turn(TURNS[k] * dt * 2.1, 0); lookedAt = now; }
+    // The camera swings behind you by itself, unless you just looked around
+    if (me.moving && now - lookedAt > 1200 && !navigator.webdriver) v.follow(me.vx, me.vy, dt);
+  }
   if ((me.moving && now - sentAt > 90) || me.moving !== sentMoving) {
     sentAt = now; sentMoving = me.moving;
     if (me.table === null) net.send({ t: 'move', x: me.x, y: me.y, d: me.dir, m: me.moving });
@@ -1015,7 +1099,7 @@ function frame(now: number) {
       if (p.car != null) continue; // inside, behind the glass
       const togo = p.table === null && p.drink !== null && p.drink >= 0 ? p.drink : null;
       actors.push({
-        id: p.id, name: p.name, outfit: { look: p.look }, x: b.x, y: b.y, anim, frame, heading: b.heading, blink: blinking(p.id, clock),
+        id: p.id, name: p.name, outfit: { look: p.look }, x: b.x, y: b.y, anim, frame, heading: b.heading, angle: b.angle, phase: b.phase, down: b.down, blink: blinking(p.id, clock),
         seat: b.seated && p.table !== null ? { table: p.table, dir: world.tables[p.table].seats[p.seat ?? 0].dir } : null,
         atTable: p.table !== null || p.mic, mic: p.mic, bank: p.bank, muted: muted.has(p.id), talking: p.talking, bubble: p.bubble,
         laptop: seated ? lid : null, cup: sip === null ? served : null, holds: sip !== null ? { drink: served!, tray: false } : togo !== null ? { drink: togo, tray: false } : null,
@@ -1029,7 +1113,7 @@ function frame(now: number) {
       if (seated && r.bubble) { anim = 'talk'; frame = Math.floor(now / 340) % 4; }
       else if (served !== null && (sip = sipping(r.id, clock)) !== null) { anim = 'sip'; frame = sip; }
       actors.push({
-        id: r.id, name: r.name, outfit: { look: r.look }, x: b.x, y: b.y, anim, frame, heading: b.heading, blink: blinking(r.id, clock),
+        id: r.id, name: r.name, outfit: { look: r.look }, x: b.x, y: b.y, anim, frame, heading: b.heading, angle: b.angle, phase: b.phase, down: b.down, blink: blinking(r.id, clock),
         seat: b.seated && r.table !== null ? { table: r.table, dir: world.tables[r.table].seats[r.seat ?? 0].dir } : null,
         atTable: false, mic: false, talking: false, bubble: r.bubble, cup: sip === null ? served : null, holds: sip === null ? null : { drink: served!, tray: false },
       });
@@ -1048,7 +1132,7 @@ function frame(now: number) {
     if (close !== dogNear) { dogNear = close; $('#s-yell').hidden = !close; }
     waiter.update(dt, now, [...[...others.values()].filter((p) => p.table === null || p.body.down >= 1).map((p) => ({ id: p.id, name: p.name, table: p.table, x: p.x, y: p.y, drink: p.drink })), ...regulars.list.filter((r) => r.table === null || r.body.down >= 1).map((r) => ({ id: r.id, name: r.name, table: r.table, x: r.body.x, y: r.body.y, drink: r.table === null ? null : r.drink, regular: true }))], myId);
     const staff = { seat: null, atTable: false, mic: false, talking: false, npc: true }, j = waiter.bartender;
-    actors.push({ ...staff, id: 'waiter', name: 'Waiter', outfit: WAITER, x: waiter.x, y: waiter.y, ...waiter.pose(now), heading: waiter.body.heading, blink: blinking('waiter', clock), bubble: waiter.bubble, holds: waiter.carry === null ? null : { drink: waiter.carry, tray: true } });
+    actors.push({ ...staff, id: 'waiter', name: 'Waiter', outfit: WAITER, x: waiter.x, y: waiter.y, ...waiter.pose(now), heading: waiter.body.heading, phase: waiter.body.phase, blink: blinking('waiter', clock), bubble: waiter.bubble, holds: waiter.carry === null ? null : { drink: waiter.carry, tray: true } });
     actors.push({ ...staff, id: 'bartender', name: 'Bartender', outfit: BARTENDER, x: j.x, y: j.y, ...j.pose(now, now), heading: j.heading, blink: blinking('bartender', clock), bubble: j.bubble, holds: j.holding === null ? null : { drink: j.holding, tray: false } });
     if (kiosk && !atStation(me.x, me.y, 1)) kiosk = false;
     const wanted = kiosk || (me.table !== null && waiter.asking(myId));
@@ -1077,8 +1161,9 @@ function frame(now: number) {
     }
   }
   const w = canvas.width, h = canvas.height;
-  camY += (lift * h * 0.17) / renderer.scale / TILE;
-  renderer.draw(ctx, w, h, {
+  const picture = deep() ?? renderer;
+  if (picture === renderer) camY += (lift * h * 0.17) / renderer.scale / TILE;
+  picture.draw(ctx, w, h, {
     dog: playing ? { x: dog.x, y: dog.y, heading: dog.heading, bubble: dog.bubble, hint: dogNear && !touch && !dog.leashed ? '[Y] Yell' : undefined, ...dog.pose(now) } : null,
     leash: playing && dog.leashed ? (() => { const w = [...others.values()].find((p) => p.leash); return w ? { x: w.body.x, y: w.body.y, dx: dog.x, dy: dog.y } : null; })() : null,
     actors, me: playing ? myId : null, camX, camY, time: now, night,
@@ -1202,6 +1287,7 @@ $('#join-form').addEventListener('submit', (e) => {
 });
 
 function enter() {
+  if (!navigator.webdriver) solid?.behind(0); // looking at Prolet
   sound.unlock();
   if (music) radio.play(tuned.s);
   playing = true;
@@ -1209,7 +1295,7 @@ function enter() {
   $('#hud').hidden = false;
   setScope('all');
   drawHotbar();
-  info(touch ? 'Drag anywhere to walk. Two fingers zoom. Stop at a table to sit down.' : 'Walk with WASD, hold Shift to run. Stop at a table to sit down. M: microphone, Enter: chat, L: laptop, scroll: zoom.');
+  info(touch ? 'Left thumb walks, right thumb looks around, two fingers zoom. Stop at a table to sit down.' : 'Walk with WASD, drag the mouse to look around, hold Shift to run. Stop at a table to sit down. M: microphone, Enter: chat, L: laptop, V: map view, scroll: zoom.');
   net.start();
   void defaultMic();
 }
@@ -1230,3 +1316,5 @@ if (before && me.name) {
 
 void document.fonts.load('600 20px "Pixelify Sans"', 'AБ').catch(() => {});
 requestAnimationFrame(frame);
+if (wantSolid) void loadSolid();
+if (import.meta.env.DEV) Object.assign(window, { town: { me, world, others, dog, view: () => solid, night: (n: number) => { night = n; } } });

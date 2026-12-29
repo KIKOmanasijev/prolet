@@ -1,0 +1,40 @@
+/** Names, speech bubbles and hints, drawn over either picture of the town. */
+import type { Ctx } from './canvas.js';
+import type { Actor } from './render.js';
+import { bankIcon, micIcon, mutedIcon } from './sprites.js';
+
+export const FONT = '"Pixelify Sans", monospace';
+export function label(c: Ctx, str: string, x: number, y: number, size: number, color: string) {
+  c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.font = `600 ${size}px ${FONT}`; c.lineJoin = 'round'; c.lineWidth = Math.max(3, size / 4);
+  c.strokeStyle = '#16101c'; c.strokeText(str, x, y); c.fillStyle = color; c.fillText(str, x, y);
+}
+/** A name with its microphone, battery and sound bars. */
+export function nameTag(c: Ctx, a: Actor, x: number, y: number, size: number, k: number, mine: boolean, time: number) {
+  label(c, a.name, x, y, size, mine ? '#ffe57a' : a.npc ? '#9fe3ff' : '#ffffff');
+  const half = c.measureText(a.name).width / 2;
+  if (a.atTable) { const im = a.muted ? mutedIcon() : micIcon(a.mic); c.drawImage(im, Math.round(x + half + 2 * k), Math.round(y - 6.5 * k), im.width * k * 0.75, im.height * k * 0.75); }
+  if (a.bank) { const im = bankIcon(), h = 9 * k, w = (im.width / im.height) * h; c.drawImage(im, Math.round(x + half + (a.atTable ? 11 : 2) * k), Math.round(y - 7.5 * k), w, h); }
+  if (a.talking) for (let i = 0; i < 3; i++) {
+    const bar = (2 + Math.abs(Math.sin(time / 90 + i * 1.7)) * 6) * k;
+    c.fillStyle = '#16101c'; c.fillRect(x - half - (11 - i * 3) * k - k * 0.5, y - bar - k * 0.5, 3 * k, bar + k);
+    c.fillStyle = '#6ff08a'; c.fillRect(x - half - (11 - i * 3) * k, y - bar, 2 * k, bar);
+  }
+}
+export function bubble(c: Ctx, str: string, x: number, bottom: number, size: number, k: number) {
+  c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.font = `600 ${size}px ${FONT}`;
+  const max = 110 * k, lines: string[] = [];
+  let line = '';
+  for (const word of str.split(/\s+/).flatMap((w) => w.match(/.{1,18}/gu) ?? [])) {
+    const next = line ? `${line} ${word}` : word;
+    if (c.measureText(next).width > max && line) { lines.push(line); line = word; } else line = next;
+  }
+  lines.push(line);
+  if (lines.length > 4) { lines.length = 4; lines[3] += '…'; }
+  const w = Math.ceil(Math.max(...lines.map((l) => c.measureText(l).width))) + 10 * k, lh = size + k, h = lines.length * lh + 6 * k;
+  const x0 = Math.round(x - w / 2), y0 = Math.round(bottom - h);
+  c.fillStyle = '#16101c'; c.fillRect(x0 - k, y0, w + 2 * k, h); c.fillRect(x0, y0 - k, w, h + 2 * k); c.fillRect(x - 2 * k, y0 + h, 4 * k, 3 * k);
+  c.fillStyle = '#fdf8ea'; c.fillRect(x0, y0, w, h); c.fillRect(x - k, y0 + h - k, 2 * k, 3 * k);
+  c.fillStyle = '#d9ceb4'; c.fillRect(x0, y0 + h - k, w, k);
+  c.fillStyle = '#2a1f2e';
+  lines.forEach((l, i) => c.fillText(l, x, y0 + 3 * k + size * 0.85 + i * lh));
+}

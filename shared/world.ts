@@ -63,7 +63,7 @@ function inPoly(x: number, y: number, p: Pt[]) {
 }
 
 /** Where a shape begins and ends on the line at this y. */
-function across(p: Pt[], y: number) {
+export function across(p: Pt[], y: number) {
   const xs: number[] = [];
   for (let i = 0, j = p.length - 1; i < p.length; j = i++) if (p[i][1] > y !== p[j][1] > y) xs.push(((p[j][0] - p[i][0]) * (y - p[i][1])) / (p[j][1] - p[i][1]) + p[i][0]);
   return [Math.min(...xs), Math.max(...xs)];
@@ -76,9 +76,14 @@ function segDist(x: number, y: number, [ax, ay]: Pt, [bx, by]: Pt) {
 }
 
 const PARK: Pt[] = [[26, -115], [32, -80], [34, -74], [43, -44], [51, -7], [-11, -3], [-21, -54], [-36, -140], [-48, -191], [-20, -191], [6, -148]];
-const RIVER: Pt[] = [
+export const RIVER: Pt[] = [
   [-36, -140], [-21, -54], [-11, -3], [-20, 63], [-25, 86], [-42, 123], [-67, 130],
   [-45, 83], [-43, 79], [-40, 62], [-34, 18], [-35, -4], [-37, -25], [-42, -58], [-58, -141], [-70, -191], [-48, -191],
+];
+/** Both edges of the river between the square and the bridge, where people stroll on top of the walls. */
+const QUAYS: Pt[][] = [
+  [[-58, -141], [-42, -58], [-37, -25], [-35, -4], [-34, 18], [-40, 62], [-41, 66]],
+  [[-36, -140], [-21, -54], [-11, -3], [-20, 63], [-21, 66]],
 ];
 const PLAYGROUND: Pt[] = [[-16, -51], [-10, -13], [-2, -14], [-10, -51]];
 
@@ -101,7 +106,7 @@ const SIDEWALKS: Pt[][] = [
   [[-21, 87], [-16, 87], [-3, 88]], [[-52, 95], [-46, 82], [-45, 78], [-43, 69], [-42, 64]],
   [[33, -74], [41, -76]], [[41, -40], [49, -42]], [[51, 84], [56, 91], [70, 96]],
 ];
-const ROADS: [number, Pt[]][] = [
+export const ROADS: [number, Pt[]][] = [
   [6, [[-62, -114], [-50, -62], [-45, -41], [-42, -23], [-40, -4], [-40, 12], [-41, 26], [-44, 44], [-47, 61], [-60, 72]].map(([x, y]) => [x - 1.5, y] as Pt)],
   [6, [[32, -105], [38, -75], [46, -41], [53, -9], [64, 28], [67, 40], [66, 57], [63, 64]]],
   [6, [[61, 67], [52, 69], [44, 70], [-2, 70], [-9, 70], [-21, 69], [-43, 69], [-57, 74]]],
@@ -199,7 +204,8 @@ export function layGround(S = 1) {
   poly([[-26, -103], [24, -104], [32, -76], [29, -61], [-17, -61]], T.Plaza);
   for (const [x, y] of PLANTERS) rect(x - 1, y - 1, x + 1, y + 1, T.Grass);
 
-  // River: grassy slopes with a narrow stream winding between them
+  // River: a deep channel with a narrow stream in the grass at the bottom, and a promenade on top of both walls
+  for (const p of QUAYS) line(p, 6.4, T.Paver);
   poly(RIVER, T.Bank);
   near(RIVER, 0, (tx, ty, x, y) => {
     if (tiles[idx(tx, ty)] !== T.Bank) return;

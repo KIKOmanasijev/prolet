@@ -6,6 +6,8 @@
 [hidden] { display: none !important; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: #2f7d38; overscroll-behavior: none; }
 canvas { image-rendering: pixelated; }
+#world { position: fixed; inset: 0; width: 100vw; height: 100dvh; image-rendering: auto; } #world[hidden] { display: none; }
+#loading { position: fixed; left: 50%; bottom: 10px; transform: translateX(-50%); z-index: 5; padding: 4px 10px; background: rgba(22,16,28,.8); color: #ffe57a; font-size: 14px; pointer-events: none; } #loading[hidden] { display: none; }
 #game { position: fixed; inset: 0; width: 100vw; height: 100dvh; touch-action: none; }
 h2, p { margin: 0; }
 body, button, input { text-shadow: 2px 0 var(--ink), -2px 0 var(--ink), 0 2px var(--ink), 0 -2px var(--ink), 1px 1px var(--ink), -1px -1px var(--ink), 1px -1px var(--ink), -1px 1px var(--ink); }
