@@ -5,6 +5,7 @@
  */
 import { ALLEY, FOUNTAINS, inside, STEPS } from './looks.js';
 import { BED, spot } from './paunov.js';
+import { BAYS, BILLBOARD, FENCES, PERGOLA, ROW_TREES, SHADES, STILL, under } from './walk.js';
 import { OUTER, PARKINGS, PITCHES, PROMENADES, SIGNS, STREETS, WALKS } from './town.js';
 
 export const OX = 144;
@@ -82,19 +83,21 @@ export const PARK_PATHS: Pt[][] = [
   [[50, -9], [-7, -4]], [[17, -27], [50, -9]],
 ];
 export const PAVED_PATHS: Pt[][] = [
-  [[50, -9], [42, -17], [39, -35], [41, -40], [37, -44], [32, -69], [33, -74], [24, -104]],
+  [[50, -9], [42.5, -12], [41, -17], [36.8, -38], [35, -45.5], [29.2, -70], [27.8, -78], [24.6, -95], [26, -101], [25, -104]],
   [[-53, -105], [-45, -63], [-44, -58], [-38, -22], [-36, -4], [-35, 5], [-36, 20], [-38, 40], [-41, 53], [-42, 64]],
 ];
 const SIDEWALKS: Pt[][] = [
   [[36, -105], [41, -76], [49, -42], [56, -10], [65, 26], [76, 47]],
   [[50, -9], [59, 25], [62, 41], [62, 57], [58, 62], [51, 65], [-1, 64], [-18, 64]],
-  [[-75, 60], [-61, 60], [-55, 57], [-52, 54], [-47, -3], [-51, -39], [-54, -56], [-57, -68], [-60, -84]],
+  [[-75, 60], [-61, 60], [-56, 57], [-54, 54], [-49, -3], [-53, -39], [-55, -56], [-57, -68], [-60, -84]],
+  [[-56, 55], [-51.5, 38], [-48.5, 20], [-47.6, 8], [-47.6, -2]], [[-54, 60], [-51, 54], [-49, 45]], [[58, -9], [62, 6], [69.5, 31], [75, 46]], // paved from the shops to the kerb
   [[51, 84], [46, 82], [6, 82], [2, 83], [-2, 85], [-4, 90], [-6, 100]],
   [[-21, 87], [-16, 87], [-3, 88]], [[-52, 95], [-46, 82], [-45, 78], [-43, 69], [-42, 64]],
   [[33, -74], [41, -76]], [[41, -40], [49, -42]], [[51, 84], [56, 91], [70, 96]],
 ];
 export const ROADS: [number, Pt[]][] = [
   [6, [[-62, -114], [-50, -62], [-45, -41], [-42, -23], [-40, -4], [-40, 12], [-41, 26], [-44, 44], [-47, 61], [-60, 72]].map(([x, y]) => [x - 1.5, y] as Pt)],
+  [6, [[-48.5, -54], [-45, -41], [-42, -23], [-40, -4], [-40, 12], [-41, 26], [-44, 44], [-46, 54]].map(([x, y]) => [x - 3.7, y] as Pt)], // wider here: cars stand along the river side
   [6, [[32, -105], [38, -75], [46, -41], [53, -9], [64, 28], [67, 40], [66, 57], [63, 64]]],
   [6, [[61, 67], [52, 69], [44, 70], [-2, 70], [-9, 70], [-21, 69], [-43, 69], [-57, 74]]],
   [6, [[-60, 84], [-45, 78], [-23, 78], [-2, 79], [15, 79], [43, 78], [52, 79], [61, 83]]],
@@ -104,8 +107,9 @@ export const ROADS: [number, Pt[]][] = [
 
 export const BUILDINGS: [BuildingStyle, number, Pt[], string?][] = [
   ['house', 0, [[-5, 19], [8, 20], [7, 33], [-6, 32]], 'w849619316'],
-  ['house', 0, [[50.7, 27], [50, 13], [37, 14], [37, 22.55], [42, 22], [42, 27]], 'villa'],
-  ['shop', 0, [[51, 33], [50.7, 27], [33, 27], [33, 34]], 'villa-annex'],
+  ['house', 0, [[43.6, 27], [43, 13.5], [37, 14], [37, 22.55], [42, 22], [42, 27]], 'villa'],
+  ['shop', 0, [[50, 27], [48.6, 4.5], [42.6, 5.2], [43, 13.5], [43.6, 27]], 'villa-pavilion'], // the white offices in front of it, towards the street
+  ['shop', 0, [[51, 33], [50, 27], [33, 27], [33, 34]], 'villa-annex'],
   ['shop', 0, [[37, 22.55], [37, 5], [31, 6], [31, 20], [24, 20], [24, 24]], 'villa-shed'],
   ['house', 0, [[-8, 35], [-1, 35], [-1, 56], [-8, 56]], 'w849622322'],
   ['apartment', 0, [[-1, 44], [18, 44], [18, 57], [-1, 56]], 'w853300193'],
@@ -135,11 +139,11 @@ const BENCHES: Pt[] = [
   [20, -22], [12, -18], [6, -28], [18, -77], [12, -77], [-4, -74], [-20, -83],
 ];
 const LAMPS: Pt[] = [
-  [44, -39], [52, -3], [31, -62], [9, -24], [-9, -22], [-15, -44], [-20, -60], [14, -47], [36, -23], [24, -8],
+  [38, -40], [50, -4], [27, -62], [9, -24], [-9, -22], [-15, -44], [-20, -60], [14, -47], [36, -23], [24, -8],
   [-9, -7], [18, -11], [-13, 16], [-3, 34], [-17, 38], [-10, 62], [20, 62], [45, 62], [-33, 10], [-34, 32], [-40, -45],
-  [-34, -18], [10, -63], [-18, -76], [30, -80], [4, -14], [-2, -9],
-  [-59, -92], [-66, -128], [-72, -156], [-62, -124], [-30, -120], [-36, -148], [27, -122], [-2, -157], [62, -115], [90, -115], [89, -90], [94, -60],
-  [-95, -50], [-117, -30], [-108, 25], [-90, 63], [-118, 63], [-138, 63], [-100, 84], [-58, 110], [-27, 104], [-8, 100], [-9, 116], [50, 104], [88, 64], [108, 88], [-103, 118], [-52, -26], [-55, -8],
+  [-34, -18], [10, -63], [-18, -76], [25, -80], [4, -14], [-2, -9],
+  [-63, -92], [-62, -128], [-68, -156], [-62, -124], [-30, -120], [-36, -148], [21, -122], [-2, -157], [62, -115], [90, -115], [89, -90], [94, -60],
+  [-95, -50], [-117, -30], [-108, 25], [-90, 63], [-118, 63], [-138, 63], [-100, 84], [-58, 110], [-27, 104], [-8, 100], [-9, 116], [50, 104], [88, 64], [108, 88], [-103, 118], [-50, -26], [-55, -8],
 ];
 /** Market stalls around the fountain, facing south. v: what they sell. */
 const MARKET: [number, number, number][] = [[-9, -84, 0], [-4, -84, 1], [6, -84, 2], [11, -84, 3], [-12, -78, 2], [-12, -73, 3], [22, -85, 1], [22, -79, 0]];
@@ -245,6 +249,7 @@ export function layGround(S = 1) {
     const d = Math.hypot(x - cx, y - cy);
     if (d < r + 5 && d > r) tiles[idx(tx, ty)] = T.Road; else if (d <= r) tiles[idx(tx, ty)] = T.Grass;
   });
+  for (const p of BAYS) poly(p, T.Road);
   // Никола Карев south of Prolet is one long car park
   line([[-18, 69], [-15, 62], [-13, 51], [-10, 32], [-7.5, 13], [-7.5, -5]], 6.5, T.Road, T.Concrete);
   line([[-14, 64], [-12, 51], [-9.5, 32], [-7.5, 13], [-7.5, -4]], 5, T.Road);
@@ -292,6 +297,12 @@ export function buildWorld(): World {
 
   // The raised bed between the carriageways of Тодосија Паунов
   for (let s = BED.from; s < BED.to; s += 0.4) for (const o of [-0.3, 0.3]) { const [x, y] = spot(s, BED.mid + o); if (inMap(Math.floor(x + OX), Math.floor(y + OY))) block(Math.floor(x + OX), Math.floor(y + OY)); }
+
+  // Cars that are always parked, gates and fences, sunshades and the covered terrace
+  const at = (x: number, y: number) => block(Math.floor(x + OX), Math.floor(y + OY));
+  for (const c of STILL) for (const [x, y] of under(c)) at(x, y);
+  for (const [, a, b] of FENCES) for (let t = 0; t <= 1; t += 0.05) at(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t);
+  for (const [x, y] of [...SHADES, ...PERGOLA, BILLBOARD]) at(x, y);
 
   const tables = [
     // By the front door
@@ -343,7 +354,7 @@ export function buildWorld(): World {
   add('plant', 10, -5, 0, 1); add('plant', 13, -5, 1, 1); add('board', 14, -5, 0, 1);
 
   add('monument', 17, -33, 0, 3); block(OX + 16, OY - 34, 3);
-  SIGNS.forEach((g, i) => { if (g.stand) { props.push({ kind: 'sign', x: OX + g.x, y: OY + g.y, v: i }); block(Math.floor(OX + g.x - 0.5), Math.floor(OY + g.y - 0.2), 1); } });
+  SIGNS.forEach((g, i) => { if (g.stand && !g.gone) { props.push({ kind: 'sign', x: OX + g.x, y: OY + g.y, v: i }); block(Math.floor(OX + g.x - 0.5), Math.floor(OY + g.y - 0.2), 1); } });
   add('postbox', -55, -26, 0, 1);
   add('kiosk', -17, -40, 0, 0); block(OX - 19, OY - 42, 4, 3);
   add('kiosk', 28, 1, 1, 0); block(OX + 26, OY - 1, 4, 3); // La Cucina, east of Prolet
@@ -358,6 +369,7 @@ export function buildWorld(): World {
   // Birches hang over the square; the streets have lindens and maples
   [...PLANTERS, ...STREET_TREES].forEach(([x, y], i) => add('tree', x, y, i < PLANTERS.length ? i % 4 : [0, 2, 0, 3][i % 4], 1));
   LINDENS.forEach(([x, y]) => { const i = idx(x + OX, y + OY); if (!solid[i] && tiles[i] !== T.Road) add('tree', x, y, 0, 1); });
+  for (const [x, y, v] of ROW_TREES) if (!solid[idx(x + OX, y + OY)]) add('tree', x, y, v, 1);
   for (const [x, y] of HEDGES) add('bush', Math.round(x), y, Math.round(x) % 4);
 
   // Trees and bushes on open grass, away from paths and the way into the bar
@@ -399,13 +411,13 @@ export function buildWorld(): World {
     place('Центар на културата „Бели мугри“', 'Culture centre', -34, -160, 13, -93),
     place('Ловен Дом', 'Museum', 86, 12, 112, 40),
     place('Плоштад', 'Square with the fountain', -26, -103, 33, -61),
-    place('Сетек', 'Appliance store', -58, 22, -46, 36),
+    place('Сетек', 'Appliance store', -60, 31, -46, 42),
     place('Uni Konzum', 'Book store', 56, 104, 80, 114),
     place('ПЗУ Др Ленче', 'Doctor', 76, 52, 91, 64),
     place('Phyrmata Bazata', 'Museum', 88, -88, 100, -72),
     place('Mr Black', 'Café bar', -13, 100, 14, 130),
     place('Два Другара', 'Restaurant', 46, 56, 62, 64),
-    place('Аптека Зегин', 'Pharmacy', 92, 64, 112, 86),
+    place('Аптека Зегин', 'Pharmacy', 101, 74, 114, 90),
     place('Буре', 'Café bar', -141, -162, -122, -131),
     place('Војни Отсек', 'Apartments', 14, 84, 54, 106),
     place('Полициска станица', 'Police station', 92, 116, 112, 130),

@@ -1,0 +1,51 @@
+/**
+ * What stands along the streets around the park, as seen on the walk of 29 December 2026 (art/town-notes.md): bays with
+ * cars that are always parked there, gates, low fences, sunshades. Metres from Prolet. None of these outlines are measured;
+ * they are set out in the order and the rough sizes that were seen.
+ */
+import type { Pt } from './world.js';
+
+/** Bays beside the road, square to it. The zebra crossings and the paths of the park lie in the gaps between them. */
+export const BAYS: Pt[][] = [
+  [[31, -97], [34.6, -79], [29.6, -78.1], [26, -96.1]], [[36.1, -72], [42.2, -46], [37.2, -45.1], [31.1, -71.1]], [[44.1, -38], [49.1, -15], [44.1, -14.1], [39.1, -37.1]],
+  [[56, 10], [61.4, 28], [57.1, 28.9], [51.7, 10.9]],
+];
+/** A car that nobody drives: x, y, heading (0 north, π/2 east), colour. */
+export type Still = [number, number, number, number];
+const PAINT = [2, 0, 4, 1, 3, 2, 4, 5, 3, 0, 1];
+/** Noses to the park, one bay left free now and then to walk through. */
+const inBays = BAYS.flatMap(([a, b, c], k) => {
+  const l = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / l, uy = (b[1] - a[1]) / l, w = Math.hypot(c[0] - b[0], c[1] - b[1]) / 2 + 0.15, out: Still[] = [];
+  for (let s = 1.5, i = 0; s < l - 1; s += 2.65, i++) if (i % 5 !== 3) out.push([a[0] + ux * s - uy * w, a[1] + uy * s + ux * w, Math.atan2(uy, ux) + ((i + k) % 4 === 1 ? 0 : Math.PI), PAINT[(i * 3 + k * 5) % PAINT.length]]);
+  return out;
+});
+export const STILL: Still[] = [
+  ...inBays,
+  // Along the river side of ул. Маршал Тито, and square to the boulevard under the lindens
+  ...([[-52, -46, 0.24], [-41, -43, 0.16], [-19, -39.9, 0.08], [-13.5, -39.6, 0.08], [-8, -39.6, 0], [3, -39.6, 0], [8.5, -39.6, 0], [46, -42.7, 0.17]] as const).map(([y, x, a], i): Still => [x, y, -a, PAINT[(i * 4) % PAINT.length]]),
+  ...[8, 10.7, 13.4, 24, 26.7, 32.1, 37, 39.7, 42.4].map((x, i): Still => [x, 64.4, i % 3 ? 0 : Math.PI, PAINT[(i * 5 + 1) % PAINT.length]]),
+];
+/** The square metres a parked car covers. */
+export const under = ([x, y, a]: Still): Pt[] => { const p: Pt[] = []; for (let l = -1.8; l <= 1.8; l += 0.45) for (let w = -0.7; w <= 0.7; w += 0.35) p.push([x + Math.sin(a) * l + Math.cos(a) * w, y - Math.cos(a) * l + Math.sin(a) * w]); return p; };
+
+/** gate: iron, two wings. wall: plastered, with an iron gate in the middle. slabs: a chain on small white slabs. */
+export const FENCES: ['gate' | 'wall' | 'slabs', Pt, Pt][] = [
+  ['gate', [43.2, -86.1], [44, -81.4]], ['gate', [46.6, -69.4], [47.2, -66.6]], // between the houses across from the park
+  ['wall', [27.7, -133.7], [24.8, -138.7]], ['gate', [-70.2, -123.4], [-71.6, -127]], // Кеј на Револуцијата; Pace Garden
+  ['slabs', [-55.6, -43], [-54.1, -30]], ['slabs', [-53.2, -22], [-51.7, -10]], // the lawn of the post office
+];
+/** Cream sunshades of the cafés on the quay, with a table and chairs under each. */
+export const SHADES: Pt[] = [[-14.5, -33], [-13.3, -27], [-12.1, -21], [-11, -15], [-9.9, -9]];
+/** The covered terrace south of Ginger: its corners. */
+export const PERGOLA: Pt[] = [[-69.5, -92], [-64.5, -92], [-65.5, -85.5], [-69.5, -85.5]];
+/** On a concrete post at the corner of the culture centre. */
+export const BILLBOARD: Pt = [21.5, -116.5];
+/** Posts at the kerb, most of them leaning. */
+export const BOLLARDS: Pt[] = [...Array.from({ length: 16 }, (_, i): Pt => [5 + i * 2.9, 82.6]), ...Array.from({ length: 24 }, (_, i): Pt => [-139 + i * 2.8, 66.2]), ...Array.from({ length: 13 }, (_, i): Pt => [26 - i * 1.53, -116.5 - i * 2.6])];
+/** Street trees that were missing: x, y, kind as in Prop.v. */
+export const ROW_TREES: [number, number, number][] = [
+  [38, -89, 3], [40, -79, 3], [42, -71, 3], [52, -27, 3], [55, -14, 3], [64, 19, 3], [69, 33, 3], [71, 45, 3],
+  [-13, 112, 3], [-11, 105, 3], [-72, 63, 3], [-86, 63, 3], [-94, 63, 0], [-106, 63, 3], [-116, 63, 0], [-127, 63, 1], [-134, 63, 1],
+];
+/** The dark red plums among them. */
+export const PLUMS: Pt[] = [[-13, 112], [-72, 63], [-86, 63], [-106, 63]];

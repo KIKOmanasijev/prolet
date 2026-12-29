@@ -4,6 +4,7 @@ import { parkedCars } from '../../shared/cars.js';
 import { CROSSINGS } from '../../shared/looks.js';
 import { stripes } from '../../shared/stripes.js';
 import { PARKINGS } from '../../shared/town.js';
+import { BAYS } from '../../shared/walk.js';
 import { H, OX, OY, T, W, type Pt } from '../../shared/world.js';
 import { simple } from './ground.js';
 import { outline } from './lay.js';
@@ -33,6 +34,7 @@ export function makeRoads(id: Uint8Array, Z: number) {
     const mx = p.reduce((s, q) => s + q[0], 0) / p.length, my = p.reduce((s, q) => s + q[1], 0) / p.length;
     p.forEach((a, i) => { const b = p[(i + 1) % p.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l < 14) return; const ux = (b[0] - a[0]) / l, uy = (b[1] - a[1]) / l, s = (mx - a[0]) * -uy + (my - a[1]) * ux > 0 ? 1 : -1; for (let t = 2; t < l - 1; t += 2.6) { const x = a[0] + ux * t + OX, z = a[1] + uy * t + OY, X = x - uy * s * 4.8, Z = z + ux * s * 4.8; if (road(x, z) && road(X, Z)) bar(x, z, X, Z, 0.1); } });
   }
+  for (const [a, b, c] of BAYS) { const l = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / l, uy = (b[1] - a[1]) / l, w = Math.hypot(c[0] - b[0], c[1] - b[1]) - 0.2; for (let t = 0.18; t < l; t += 2.65) { const x = a[0] + ux * t + OX, z = a[1] + uy * t + OY; bar(x - uy * 0.5, z + ux * 0.5, x - uy * w, z + ux * w, 0.1); } }
   for (const c of parkedCars().slice(0, 8)) { const x0 = c.x - 1.15, x1 = c.x + 1.15; for (const z of [c.y - 2.95, c.y + 2.95]) if (road(x1, z)) bar(x0, z, x1, z, 0.1); if (road(x1, c.y)) bar(x1, c.y - 2.95, x1, c.y + 2.95, 0.1); }
   g.add(kerb.mesh(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 }), false), paint.mesh(new THREE.MeshStandardMaterial({ color: '#dcdad0', roughness: 0.8, transparent: true, opacity: 0.8, side: THREE.DoubleSide, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }), false));
   return g;

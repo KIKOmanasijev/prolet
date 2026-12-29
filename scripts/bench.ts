@@ -89,7 +89,7 @@ async function open(o: { hour: number; at?: { x: number; y: number; dir: number 
 const until = (page: Page, mark: string, timeout = 90_000) => page.waitForFunction((m) => (window as any).__marks[m], mark, { timeout, polling: 20 }).then((h) => h.jsonValue() as Promise<number>);
 
 /** x and y from Prolet's corner; dir 0 looks to the south, 1 west, 2 east, 3 north. */
-const SPOTS: [string, number, number, number][] = [['street', 14.5, -8, 0], ['bar', 12, 7, 1], ['park', -8, -40, 3], ['square', 5, -66, 3], ['quay', -13, -20, 1]];
+const SPOTS: [string, number, number, number][] = [['street', 14.5, -8, 0], ['bar', 12, 7, 1], ['park', -8, -40, 3], ['square', 5, -66, 3], ['quay', -12, -17, 1], ['row', 43, -55, 2], ['bank', -45, 8, 1]];
 const spots = SPOTS.filter(([n]) => !process.env.ONLY || n.includes(process.env.ONLY));
 const mb = (n: number) => (n / 1048576).toFixed(2), line = (...c: (string | number)[]) => console.log(c.map((x, i) => String(x)[i ? 'padStart' : 'padEnd'](i ? 11 : 26)).join(''));
 

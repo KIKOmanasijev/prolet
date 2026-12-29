@@ -10,6 +10,15 @@ const P = (s: number, o: number, y = 0): V3 => { const [a, b] = spot(s, o); retu
 /** Where the line at this offset leaves the map. */
 const out = (o: number) => (EDGE - spot(0, o)[0]) / (spot(1, 0)[0] - spot(0, 0)[0]);
 
+/** Cars that stay where they are, all in one batch. */
+export function parked(list: { x: number; z: number; turn: number; paint: string }[]) {
+  const parts = car(0), one = new Shape(), add = (q: Shape, c?: string) => { const n = one.pos.length / 3; one.pos.push(...q.pos); one.nor.push(...q.nor); one.uv.push(...q.uv); if (c) { const t = new THREE.Color(c); for (let i = 0; i < q.pos.length / 3; i++) one.col.push(t.r, t.g, t.b); } else one.col.push(...q.col); for (const i of q.index) one.index.push(i + n); };
+  add(parts.body); add(parts.glass, '#0d1114'); add(parts.black); add(parts.chrome); add(parts.front, '#dfe6ea'); add(parts.back, '#7a0c0c');
+  const cars = new THREE.InstancedMesh(soften(one.geometry(), 0.75), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.3, metalness: 0.35 }), list.length), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), size = new THREE.Vector3(1, 1, 1);
+  list.forEach((c, i) => { cars.setMatrixAt(i, M.compose(new THREE.Vector3(c.x, 0, c.z), Q.setFromAxisAngle(up, c.turn), size)); cars.setColorAt(i, new THREE.Color(c.paint)); });
+  cars.castShadow = cars.receiveShadow = true; cars.computeBoundingSphere(); return cars;
+}
+
 export function paunov() {
   const g = new THREE.Group(), ground = new Shape(), hard = new Shape(), steel = new Shape();
   const strip = (o0: number, o1: number, y: number, c: string, end = END) => ground.tint(c).sheet(P(out(o0), o0, y), P(end, o0, y), P(end, o1, y), P(out(o1), o1, y), 3);
@@ -32,12 +41,9 @@ export function paunov() {
   const poles = [14, 45, 78, 108].map((s) => P(s, 6.6)); poles.forEach(([x, , z], i) => { steel.tint(i % 2 ? '#5f4f40' : '#b8b4aa').pipe([x, 0, z], [x, 7.6, z], 0.14, 0.09, 7); if (!i) return; const [u, , w] = poles[i - 1]; steel.tint('#24262a'); for (const d of [0, 0.35]) for (let k = 0; k < 6; k++) { const Q = (t: number): V3 => [u + (x - u) * t, 7.3 - d - Math.sin(Math.PI * t) * 0.8, w + (z - w) * t]; steel.pipe(Q(k / 6), Q((k + 1) / 6), 0.012, 0.012, 3); } });
 
   /* ---- the cars that are always parked there ---- */
-  const parts = car(0), one = new Shape(), add = (q: Shape, c?: string) => { const n = one.pos.length / 3; one.pos.push(...q.pos); one.nor.push(...q.nor); one.uv.push(...q.uv); if (c) { const t = new THREE.Color(c); for (let i = 0; i < q.pos.length / 3; i++) one.col.push(t.r, t.g, t.b); } else one.col.push(...q.col); for (const i of q.index) one.index.push(i + n); };
-  add(parts.body); add(parts.glass, '#0d1114'); add(parts.black); add(parts.chrome); add(parts.front, '#dfe6ea'); add(parts.back, '#7a0c0c');
   const rows: [number, number][] = [...[17, 22.3, 27.5, 33, 38.6, 44, 49.6, 55, 60.5, 66].map((s): [number, number] => [s, 3.1]), ...[34, 39.5, 45, 51, 62].map((s): [number, number] => [s, -10.2])];
-  const cars = new THREE.InstancedMesh(soften(one.geometry(), 0.75), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.3, metalness: 0.35 }), rows.length), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), size = new THREE.Vector3(1, 1, 1), north = Math.atan2(0.685, 0.7285), paint = ['#b9bcc0', '#a7191b', '#23364f', '#e6e5e0', '#4a7d92', '#1c1d20', '#9aa0a6', '#d3a21c', '#2d4a3a'];
-  rows.forEach(([s, o], i) => { const [x, , z] = P(s, o); cars.setMatrixAt(i, M.compose(new THREE.Vector3(x, 0, z), Q.setFromAxisAngle(up, o > 0 ? north : north + Math.PI), size)); cars.setColorAt(i, new THREE.Color(paint[(i * 4 + (i >> 2)) % paint.length])); });
-  cars.castShadow = cars.receiveShadow = true; cars.computeBoundingSphere();
+  const north = Math.atan2(0.685, 0.7285), paint = ['#b9bcc0', '#a7191b', '#23364f', '#e6e5e0', '#4a7d92', '#1c1d20', '#9aa0a6', '#d3a21c', '#2d4a3a'];
+  const cars = parked(rows.map(([s, o], i) => { const [x, , z] = P(s, o); return { x, z, turn: o > 0 ? north : north + Math.PI, paint: paint[(i * 4 + (i >> 2)) % paint.length] }; }));
 
   const flat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, side: THREE.DoubleSide });
   g.add(ground.mesh(flat, false), hard.mesh(flat), conifer.mesh(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, flatShading: true })), steel.mesh(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, metalness: 0.2 })), cars);

@@ -23,7 +23,7 @@ Marks: **seen** = on a photo; **part** = some of it on a photo or from above, th
 - Центар за култура „Бели Мугри“ - Кочани 03.jpg (2023-08-24, CC BY-SA 4.0): https://commons.wikimedia.org/wiki/File:%D0%A6%D0%B5%D0%BD%D1%82%D0%B0%D1%80_%D0%B7%D0%B0_%D0%BA%D1%83%D0%BB%D1%82%D1%83%D1%80%D0%B0_%E2%80%9E%D0%91%D0%B5%D0%BB%D0%B8_%D0%9C%D1%83%D0%B3%D1%80%D0%B8%E2%80%9C_-_%D0%9A%D0%BE%D1%87%D0%B0%D0%BD%D0%B8_03.jpg
 - "Кочани аериал.JPG" (2008, public domain) on Commons, for the tall blocks in the north-west.
 - Mapillary (CC BY-SA), sequences of 15 July 2021 and June 2022: streets around the park.
-- Google Maps: satellite view and place pages, looked at only. Street View was not available: its picture data was refused in a signed-out browser, and nothing was done to get around that.
+- Google Maps: satellite view, place pages and Street View (pictures of June 2026), looked at only; nothing of them is in the game. See the walk at the end.
 - zk.mk: business names and addresses. The site stopped answering after a few searches, so the list is not complete.
 - All textures are CC0 from Poly Haven, see `art/surfaces.sh`. Everything new is drawn by code.
 
@@ -59,7 +59,7 @@ Where sources disagree the newest one counts.
 
 ## Buildings
 
-3 seen, 21 partly seen, 19 described but guessed, 24 not described at all (a typical house is made for them by `lookOf`).
+Before the walk 3 were seen, 21 partly seen, 19 guessed, and 24 not described at all (a typical house is made for them by `lookOf`). The walk at the end of this file replaces this table for every house it names; the values that count are in `shared/looks.ts`.
 
 One letter per bay; the letters are explained at the top of `shared/looks.ts`. A house marked "part" or "guess" has no window-by-window survey.
 
@@ -111,48 +111,12 @@ One letter per bay; the letters are explained at the top of `shared/looks.ts`. A
 
 ## Names on the walls
 
-Seen on photos: Sport Reality, Апидент, SmartPrint, Megasport, Cool & Cut. All others are from listings or the earlier research for this game: the business is real or listed, but its sign, the colours and the exact spot are not confirmed. Shops without a source have no name.
-
-- SPORT REALITY
-- АПИДЕНТ
-- АПТЕКА ИРИС
-- СЕТЕК
-- SMARTPRINT
-- MEGASPORT
-- COOL & CUT
-- NLB БАНКА
-- НЕПТУН
-- ПЕКАРНИЦА ЈАЈА
-- ПОШТА
-- МАКЕДОНСКИ ТЕЛЕКОМ
-- ПЕКАРА
-- GINGER
-- TAVIP
-- ОПТИКА
-- АВТОШКОЛА СПИД
-- НОТАР
-- ДВА ДРУГАРА
-- UNIQA
-- UNI KONZUM
-- MR BLACK
-- MR BLACK
-- АПТЕКА ЗЕГИН
-- GSP AUDIO
-- ПЗУ ДР ЛЕНЧЕ
-- ПОЛИЦИЈА
-- ЛОВЕН ДОМ
-- IVANS HOME
-- SWISS SILVER
-- BUTIK LOLLIPOP
-- LITTLE BABY
-- PHYRMATA BAZATA
-- БУРЕ
+All are in `NAMES` of `shared/looks.ts`. A comment there says which are only listed; the others were seen on the walk or, beyond the edge of the map, on photos of 2022.
 
 ## What still differs
 
-- Street View was not available, so most ground floors and the yards behind are not checked.
+- The yards behind the houses are not checked, and Street View has no pictures inside the park, on the square or on Никола Карев north of the boulevard.
 - Shop interiors are eight drawn pictures, not the real shops.
-- Real parked cars fill both banks; the game has only the ones that can be driven.
 - The fountain is behind the stalls of the Christmas market. The jets are thin.
 - The sky and the light are those of the game.
 
@@ -173,24 +137,10 @@ The name: OpenStreetMap calls everything north of the roundabout Кеј на Р�
 
 ### Along the culture centre and the park, east side, from north to south
 
-OpenStreetMap has no building at all between y -190 and -10 on this side. The satellite view shows a closed row on the pavement there. The outlines (`row-*`, `kej-*`) are therefore a guess: set out along the pavement, as deep as the mapped houses beside them.
+OpenStreetMap has no building at all between y -190 and -10 on this side. The houses `row-*`, `kej-*` and `optika` are set out as seen on the walk (last section): order, number and widths seen, depth estimated.
 
 | Building | What is there | Source | House | Shop |
 | --- | --- | --- | --- | --- |
-| kej-4 | Go Prom, sports goods | G | guessed | listed |
-| kej-3 | Butik MILA, clothes; light flat roof | G | guessed | listed |
-| kej-2 | plain house with a garage | G (roof only) | guessed | guessed |
-| kej-1 | Toso Komerc, paint; corner of ул. АСНОМ | G | guessed | listed |
-| row-1 | Butik Aura, clothes; grey flat roof | G | guessed | listed |
-| row-2 | Esens Kozmetik, Swiss Silver | G | guessed | listed |
-| row-3 | Little Baby. The street is listed, which house is not | listing | guessed | listed |
-| row-4 | Ivans Home (listed at no. 9), Аптека Галениум; tiled roof | G, zk.mk | guessed | listed |
-| row-5 | Butik Lollipop; dark green flat roof | G | guessed | listed |
-| row-6 | plain, white flat roof | G (roof only) | guessed | guessed |
-| w853817517 | Enter Solar; outline from OpenStreetMap | O, G | guessed | listed |
-| w853817516 | S Style butik | G | guessed | listed |
-| w851883873 | Елегант, shoes | G | guessed | listed |
-| w851883872 | Boutique Indigo, Butik Fiorri round the corner | G | guessed | listed |
 | w1046622820 to 825 | second row, belongs to ул. 4-ти Јули: now plain houses facing that street | O | guessed | none |
 
 West side: the culture centre and the park; УЈП (tax office, G) in the annex of the villa; UNIQA, two floors, blue sign, and Два Другара, white with a red roof, brown plinth, red awnings (M21, both seen). Butik Anita Kompani and Butik New York are on Google about (49, 6) and (50, 16), where no building of ours fits, so they are left out.
@@ -227,3 +177,65 @@ West side: the culture centre and the park; УЈП (tax office, G) in the annex 
 
 Seen on M21 and M22: two one-way carriageways; between them a raised bed behind a wall of stacked concrete, with white pebbles, young conifers and shrubs, and tall blue-grey lamps with two heads; one row of cars along the shops, more beyond the southbound lane; lindens and maples close to the eastern kerb; a zebra at the roundabout and one at ул. 9-ти Мај. The exact place of each tree, shrub, pole and parked car is guessed.
 The houses from w853817511 and w849618792 on stand beyond the edge of the map: they can be seen, not reached.
+
+## The walk of 29 December 2026 on Google Street View (pictures of June 2026, looked at only)
+
+y is the metre along the front, from Prolet; every pano is 10 m from the next, so a shop is placed to about 1 m. All of these are **seen**.
+
+### Тодосија Паунов, east side, from ул. АСНОМ south
+- y -110..-107: low wooden kiosk with a dark red sheet roof, clothes, white panels, on the corner itself
+- -107..-98.7: brown-red house, wide concrete balconies with curly iron: ENTER SOLAR (oval sign), ШАНЕЛ (clothes, wood-look sign)
+- -98.7..-85.9: beige house, stone-clad stair door on the left, balconies: БУТИК АУРА / AURA BOUTIQUE over the whole front; signs ВИВАДЕНТ and ИМПЛАНТИ on its south corner
+- -85.9..-81.2: gate and driveway, raw brick house behind
+- -81.2..-69.2: ochre house, long balconies with steel rails: ESSENCE cosmetics, a hairdresser, a clothes shop with photo strip, SWISS SILVER (black)
+- -69.2..-66.4: passage with a gate
+- -66.4..-57.8: ochre, three floors: СТРУЖАНКА (round sign, red letters), JOBANA (white glazed loggia above, white patterned balcony on top)
+- -57.8..-52: closed shop with an empty window, brown glazed loggia, pink light box
+- -52..-37.4: never finished: bare concrete frame with raw brick over the shops. Textile and household shop with a green awning, АПТЕКА ГАЛЕНИУМ with an NLB cash machine, white door, FIORRI (pink)
+- -37.4..-22.4: green balconies with milky glass panels: clothes with a white awning, ALFA VISION ОЧНА ОПТИКА, a shop with a roller shutter, white door, REBOOT computers
+- -22.4..-7.4: grey stone cladding below, balcony with fan-shaped iron: LOLLIPOP kids boutique (two fronts), a dark green shop, open stairway, GSP PRO AUDIO
+- -7.4..2.7 (w853817517): yellow-ochre, solid balconies with bars between: RED HOT, МЕНУВАЧНИЦА EXCHANGE ЦОНЕ ЧАВДАР (blue and red)
+- 2.7..6.5: gate and yard
+- 6.5..17.6 (w853817516): white, balcony recess dark red: LOLLIPOP again, S STYLE
+- 17..23: gate and yard
+- 23..35 (w851883873): ELEGANT shoes, three bays; white house door; a law office
+- 36..45.5 (w851883872): grey-white, two floors of terracotta loggias: a boutique with red letters, white awning; BOUTIQUE INDIGO
+- 45.5..52.7: one floor, terrace with a brown railing on its roof: cash machine, clothes; then ФИЛИПОВ exchange, yellow
+### Кеј на Револуцијата, east side, from ул. АСНОМ north
+- corner: large beige-brown house, four floors, round balconies with balusters: clothes with a striped awning, ТОШО-КОМЕРЦ (tools)
+- wall with a gate and a tree; PODIUM (IDOL before), white brick, terrace above; NEXTGEN ACCOUNTING, black, terrace above; clothes with a blue awning; МИЛА, cream awning; GO PROM under a round arch, brown; DISNEYLAND children's clothes, arch, white balusters above
+- further north: ЖИКИ ТЕКСТИЛ, green sign, green terrace; raw brick house; ЖИКИ ТЕКСТИЛ KIDS
+
+### Маршал Тито, west side, from the roundabout north (seen across the road)
+- 54..44.5 СПОРТИСИМО (red on dark; Sport Reality before); 44..42 door with notary and driving school signs; 41.3..32 SETEC, a dentist behind glass above it; 32..27 ДЕКОРДОМ with a cash machine; 27..24 Фондација Единство; 23.6..17 MEGASPORT, above it SMARTPRINT; 17..12 a shop with gold letters (listed: Просветно Дело); 12..-1 NLB, dark purple, a second door round the corner, COOL & CUT above that
+- The first floor is dark grey and glazed, with grey pilasters between the windows above. Аптека Ирис was not seen and is not listed there any more
+- post office: behind lindens and firs, a lawn with a chain on small white slabs along the pavement, yellow sign over the entrance (y about -25), telecom mast
+- corner of 22ри Октомври: wooden kiosk with posters, garages, containers. No bakery and no market there. The ochre block w852051473 has a stone plinth and no windows to the east
+- w223164463, raw brick: terrace of GINGER (y -85..-92), GINGER -93..-97.5, ANTARIAS A1 -98..-102, two house doors, INTERIERING (curtains) -106..-111, ГОЛДЕН ФЕШН -112..-116.5
+- -117..-123 low shop with a tiled roof, ОПТИКА; gate of PACE GARDEN -124.5..-126 (closed for now, says Google)
+- w223164464: brown-beige, four floors, dark stone below: glazed stairs, STUDIO IMAGE -138..-141
+- river side: cars parked along the kerb, bridge of 22ри Октомври with a steel frame and a banner, grey railings of flat bars
+
+### Стево Теодосиевски, west (seen)
+- glass corner shop with a lawyer above; newsagent and small shops x -82..-97; Јаја with a pergola about -98; MAT STAR -110; a café with a pink sign about -122 (listed: Sweet Sensation); a brown-red and ochre block with NEPTUN, blue letters, x -150..-126. The game had Нептун at -86
+- in front: plums with dark red leaves, a mulberry and a birch, leaning posts at the kerb
+- listed only: curtains БРИЛИЈАНТ (-65,59), Аптека Еурофарм (-128,39)
+
+### Park side of Тодосија Паунов, villa, boulevard, Никола Карев
+- cars stand square to the road along the whole park and in front of the villa, under old chestnuts and lindens (seen)
+- in front of the villa: a white one-storey office with curved white columns, wide windows with curtains, brown panels, coolers (seen); the tax office is listed there. Butik Anita Kompani and Butik New York are pinned there too, but no shop front is to be seen, so they are not in the game. Where the villa ends and the office begins is an estimate
+- the house that had UNIQA is SIGAL now, a lawyer above it (seen). Google pins Uniqa at (-70,-97). Два Другара: no sign seen, the terrace with chairs is there
+- boulevard, north side: cars under the lindens (seen). Војни Отсек: peeling ochre render, dark red steel columns, ribbon windows (seen)
+- Mr Black's house: five floors, beige-pink, brown mansard, a bakery with a striped awning at the north end (seen)
+- Автошкола СПИД seen from the bridge; Nigona-Dent listed south of Prolet
+
+### Тодосија Паунов south of the roundabout, east side (seen)
+- ФИЛИПОВ exchange at the north end of w852095556, clothes, a shop with a grey sign (listed: Мик); w853817514 clothes; w853817513 children's clothes; w853817512 ZEGIN pharmacy (yellow, blue letters) about y 82, СУЗАНА about y 86. ПЗУ Др Ленче was not seen
+
+### Culture centre and square, from the roads
+- east side of the centre: pierced screens over a glazed ground floor, stairs and a long ramp, two big firs, a billboard on a concrete post on the corner, leaning posts at the kerb, waste containers where the square opens (seen)
+- café shades on the quay by the playground (seen from the other bank; how many and where exactly is an estimate)
+
+### Not seen
+- ул. 4-ти Јули: only the stretch y -40..-120 was looked at: one and two floors, yards with iron fences and vines, some raw brick. Phyrmata Bazata, Буре and Ловен Дом were not seen
+- colours of single cars, trees and bays are not a survey; the depth of every house on the pavement is an estimate
