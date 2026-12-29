@@ -1,9 +1,10 @@
 import { createHash } from 'node:crypto';
+import { cleanSay, FIVE_REACH, FIVE_WAIT, type Say } from '../shared/greet.js';
 import { atBar, atStation, blocked, buildWorld, H, SPAWN, standPoint, W, type Dir } from '../shared/world.js';
 import { door, parkedCars, REACH, SEATS, TOP, type Car, type CarStep } from '../shared/cars.js';
 import { unpack } from '../shared/audio.js';
 import { apart, loudness, mates, RANGE, townwide, WORTH } from '../shared/hearing.js';
-import { cleanHand, cleanWear, DEEDS, FLIGHT, GUITAR, handsFull, indoors, UMBRELLA, type Deed } from '../shared/bag.js';
+import { cleanHand, cleanWear, DEEDS, FLIGHT, GIFT, GUITAR, handsFull, indoors, isFood, UMBRELLA, type Deed } from '../shared/bag.js';
 import { cleanDrink, TO_GO } from '../shared/drinks.js';
 import { inReach, isOwner, keepsBank } from '../shared/bank.js';
 import { cleanLook } from '../shared/look.js';
@@ -26,6 +27,8 @@ export type BusMsg = { from: string } & (
   | ({ k: 'radio'; by?: string; mad?: Mad | null } & Tuned)
   | { k: 'yell'; id: string; line: number }
   | { k: 'cars'; c: CarStep[] }
+  | { k: 'five'; a: string; b: string }
+  | { k: 'say'; id: string; what: Say; line: number }
   | { k: 'deed'; id: string; what: Deed; x: number; y: number; tx: number; ty: number }
   | { k: 'aud'; id: string; to: string[]; b: string }
 );
@@ -58,6 +61,8 @@ export class Room {
   private pacing = false;
   private radio: Tuned = { s: 0, at: 0 };
   private yelledAt = -Infinity;
+  /** raised hands: whose, for whom, since when */
+  private fives = new Map<string, { to: string; at: number }>();
   private cars: Car[] = parkedCars();
   /** cars that moved since the last batch, and the ones other instances need */
   private carSteps = new Map<number, CarStep>();
@@ -187,9 +192,10 @@ export class Room {
       }
       case 'takeaway': {
         const drink = cleanDrink(m.drink);
-        if (p.table !== null || p.car != null || drink === null || drink < 0 || drink >= TO_GO || !atStation(p.x, p.y, 1.5) || l.chatTokens < 1) return;
+        if (p.table !== null || p.car != null || drink === null || drink < 0 || drink >= TO_GO || !(atStation(p.x, p.y, 1.5) || atBar(p.x, p.y, 1)) || l.chatTokens < 1) return;
         l.chatTokens--;
         p.drink = drink;
+        p.hand = 0;
         return this.changed(l);
       }
       case 'wear': {
@@ -204,11 +210,13 @@ export class Room {
         if (hand === (p.hand ?? 0) || handsFull(p, hand) || l.chatTokens < 1) return;
         l.chatTokens--;
         p.hand = hand;
+        if (hand && p.table === null) p.drink = null; // one hand, one thing
         return this.changed(l);
       }
       case 'deed': {
         const what = DEEDS.find((d) => d === m.what), price = what === 'firework' ? 2 : 1;
         if (!what || p.car != null || l.chatTokens < price) return;
+        if (what === 'eat' ? !isFood(p.hand ?? 0) : what === 'gift' && p.hand !== GIFT) return;
         let tx = p.x, ty = p.y;
         if (what === 'firework') {
           if (p.table !== null || indoors(p.x, p.y) || !Number.isFinite(m.dx) || !Number.isFinite(m.dy)) return;
@@ -218,7 +226,24 @@ export class Room {
         l.chatTokens -= price;
         const did = { id, what, x: p.x, y: p.y, tx, ty };
         this.toAll({ t: 'deed', ...did });
-        return this.emit({ k: 'deed', ...did });
+        this.emit({ k: 'deed', ...did });
+        if (what === 'eat' || what === 'gift') { p.hand = 0; this.changed(l); }
+        return;
+      }
+      case 'five': {
+        const other = this.find(m.to);
+        if (!other || other === p || p.car != null || other.car != null || Math.hypot(p.x - other.x, p.y - other.y) > FIVE_REACH + 0.6 || l.chatTokens < 1) return;
+        l.chatTokens--;
+        this.five(id, other.id);
+        return this.emit({ k: 'five', a: id, b: other.id });
+      }
+      case 'say': {
+        const what = cleanSay(m.what);
+        if (!what || p.table !== null || !atBar(p.x, p.y, 1) || l.chatTokens < 1) return;
+        l.chatTokens--;
+        const said = { id, what, line: Math.floor(this.dice() * 1000) };
+        this.toAll({ t: 'say', ...said });
+        return this.emit({ k: 'say', ...said });
       }
       case 'yell': {
         // Every browser plays the dog by itself, so only the browser knows whether he is close
@@ -281,6 +306,15 @@ export class Room {
       if (near) near.conn?.sound(Buffer.concat([Buffer.from(id), m.sound])); else far.push(to);
     }
     if (far.length) this.emit({ k: 'aud', id, to: far, b: Buffer.from(m.sound).toString('base64') });
+  }
+
+  /** Every instance sees both asks, in whatever order, and comes to the same end. */
+  private five(a: string, b: string) {
+    const t = this.now();
+    for (const [id, f] of this.fives) if (t - f.at > FIVE_WAIT) this.fives.delete(id);
+    const hit = this.fives.get(b)?.to === a;
+    if (hit) { this.fives.delete(a); this.fives.delete(b); } else this.fives.set(a, { to: b, at: t });
+    this.toAll({ t: 'five', from: a, to: b, hit });
   }
 
   closed(conn: Conn) {
@@ -418,6 +452,8 @@ export class Room {
         return;
       case 'radio': if (m.at > this.radio.at) this.tune({ s: m.s, at: m.at, by: m.by, mad: m.mad }); return;
       case 'yell': return this.yelled(m.id, m.line);
+      case 'five': return this.five(m.a, m.b);
+      case 'say': return this.toAll({ t: 'say', id: m.id, what: m.what, line: m.line });
       case 'deed': return this.toAll({ t: 'deed', id: m.id, what: m.what, x: m.x, y: m.y, tx: m.tx, ty: m.ty });
       case 'chat': return this.chat(m.id, m.name, m.table, m.text);
       case 'aud': {

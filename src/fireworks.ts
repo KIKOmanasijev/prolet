@@ -2,7 +2,7 @@
 export interface Rocket { x: number; y: number; tx: number; ty: number; at: number; seed: number }
 export interface Spark { x: number; y: number; /** metres above the ground */ h: number; r: number; g: number; b: number; a: number }
 export const RISE_TIME = 1.15, LIFE = 4.2, SPARKS = 220;
-const HIGH = 9.5, COLORS = [[1, 0.35, 0.3], [1, 0.85, 0.35], [0.4, 1, 0.55], [0.45, 0.7, 1], [1, 0.5, 0.95], [1, 1, 1]];
+export const HIGH = 7.5, COLORS = [[1, 0.35, 0.3], [1, 0.85, 0.35], [0.4, 1, 0.55], [0.45, 0.7, 1], [1, 0.5, 0.95], [1, 1, 1]];
 const dice = (n: number) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
 
 export function sparks(r: Rocket, now: number, put: (s: Spark) => void) {

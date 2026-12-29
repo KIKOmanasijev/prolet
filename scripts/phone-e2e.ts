@@ -35,7 +35,7 @@ async function phone(name: string, width: number, height: number) {
   /** Things on screen must not lie on each other or outside. */
   const tidy = async (when: string) => {
     const r = await page.evaluate(() => {
-      const all = [...document.querySelectorAll<HTMLElement>('#hotbar .slot, #sit, #mini, #talk, #table-panel, #menu, #stations, #voice')].filter((e) => e.offsetParent !== null || getComputedStyle(e).position === 'fixed').filter((e) => e.getBoundingClientRect().width > 0).map((e) => ({ n: e.id, r: e.getBoundingClientRect() })), out: string[] = [];
+      const all = [...document.querySelectorAll<HTMLElement>('#hotbar .slot, #sit, #mini, #talk, #table-panel, #menu, #stations, #voice, #ask, #bag')].filter((e) => e.offsetParent !== null || getComputedStyle(e).position === 'fixed').filter((e) => e.getBoundingClientRect().width > 0).map((e) => ({ n: e.id, r: e.getBoundingClientRect() })), out: string[] = [];
       for (const a of all) { if (a.r.left < 0 || a.r.top < 0 || a.r.right > innerWidth + 0.5 || a.r.bottom > innerHeight + 0.5) out.push(`${a.n} sticks out`); if (/^s-|talk/.test(a.n) && (a.r.width < 40 || a.r.height < 40)) out.push(`${a.n} too small`); }
       all.forEach((a, i) => all.slice(i + 1).forEach((b) => { if (a.r.left < b.r.right - 1 && b.r.left < a.r.right - 1 && a.r.top < b.r.bottom - 1 && b.r.top < a.r.bottom - 1) out.push(`${a.n} over ${b.n}`); }));
       return out;

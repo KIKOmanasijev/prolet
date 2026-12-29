@@ -1,6 +1,7 @@
 /** Names, speech bubbles and hints, drawn over either picture of the town. */
 import type { Ctx } from './canvas.js';
 import type { Actor } from './render.js';
+import { handIcon } from './items.js';
 import { bankIcon, micIcon, mutedIcon } from './sprites.js';
 
 export const FONT = '"Pixelify Sans", monospace';
@@ -14,6 +15,7 @@ export function nameTag(c: Ctx, a: Actor, x: number, y: number, size: number, k:
   const half = c.measureText(a.name).width / 2;
   if (a.atTable) { const im = a.muted ? mutedIcon() : micIcon(a.mic); c.drawImage(im, Math.round(x + half + 2 * k), Math.round(y - 6.5 * k), im.width * k * 0.75, im.height * k * 0.75); }
   if (a.bank) { const im = bankIcon(), h = 9 * k, w = (im.width / im.height) * h; c.drawImage(im, Math.round(x + half + (a.atTable ? 11 : 2) * k), Math.round(y - 7.5 * k), w, h); }
+  if (a.raise === 0) { const im = handIcon(), h = 15 * k, w = (im.width / im.height) * h; c.drawImage(im, Math.round(x - w / 2 + Math.sin(time / 130) * 1.5 * k), Math.round(y - (a.bubble ? 34 : 24) * k), w, h); }
   if (a.talking) for (let i = 0; i < 3; i++) {
     const bar = (2 + Math.abs(Math.sin(time / 90 + i * 1.7)) * 6) * k;
     c.fillStyle = '#16101c'; c.fillRect(x - half - (11 - i * 3) * k - k * 0.5, y - bar - k * 0.5, 3 * k, bar + k);

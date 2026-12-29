@@ -1,3 +1,5 @@
+import { drawBursts, type Burst } from './bursts.js';
+import { heldThing } from './items.js';
 import { BAR, fromBar, H, OX, OY, ROOF, T, W, idx, inMap, type Prop, type World } from '../shared/world.js';
 import { facing, HALF } from '../shared/cars.js';
 import { chunk, CHUNK, DOG, pics } from './art.js';
@@ -22,11 +24,14 @@ export interface Actor {
   /** on the table in front of them */ laptop?: 'open' | 'half' | null;
   /** has Emil's power bank */ bank?: boolean;
   /** drink in a hand, on a tray for the waiter */ holds?: { drink: number; tray: boolean } | null; npc?: boolean;
+  /** from the bag, see bag.ts */ hand?: number;
+  /** a hand up for a high five: 0 waiting, up to 1 while clapping */ raise?: number;
 }
 export interface Scene {
   actors: Actor[]; me: string | null; camX: number; camY: number; time: number; night: number;
   /** what E does here, and the spot it floats above */ hint: { x: number; y: number; label: string } | null;
   dog?: { x: number; y: number; anim: DogAnim; heading: Heading; frame: number; bubble?: string; hint?: string } | null;
+  /** rockets, flashes and the like */ bursts?: Burst[];
   /** drink waiting on the bar */ ready?: { drink: number; x: number; y: number } | null;
   /** a leash from a hand to Serdzho's collar */
   leash?: { x: number; y: number; dx: number; dy: number } | null;
@@ -249,6 +254,8 @@ export class Renderer {
     if (hand?.behind) held();
     c.drawImage(person(a.outfit, a.anim, a.heading, a.frame, { blink: a.blink, open: a.talking && a.frame % 2 === 0 }), x - FOOT_X, y - FOOT_Y);
     if (hand && !hand.behind) held();
+    const t = a.hand ? heldThing(a.hand) : null;
+    if (t) { const q = a.hand === 2 ? { x: 0, y: a.seat ? -20 : -26 } : handAt(set, a.anim, a.heading, a.frame, 0), up = a.hand === 1 ? 14 : 0; c.drawImage(t.im, Math.round(x + q.x - t.x), Math.round(y + q.y - t.y - up), t.w, t.h); }
   }
 
   private ripples(c: Ctx, cx: number, cy: number, w: number, h: number, time: number) {
@@ -307,6 +314,7 @@ export class Renderer {
     c.textBaseline = 'alphabetic';
     const text = (str: string, x: number, y: number, size: number, color: string) => label(c, str, x, y, size, color);
     const size = Math.round(6.5 * k);
+    if (s.bursts?.length) drawBursts(c, s.bursts, s.time, (x, h, y) => { const [a, b] = at(x, y - h); return [a, b, TILE * z]; });
 
     const roofed = (q: { x: number; y: number }) => this.roofAlpha > 0.5 && q.x > BAR.x0 && q.x < BAR.x1 + 1 && q.y > BAR.y0 && q.y < BAR.y1 + 1;
     if (s.dog && !roofed(s.dog)) {

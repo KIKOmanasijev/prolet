@@ -423,6 +423,12 @@ export function atBar(x: number, y: number, slack = 0) {
   return x > COUNTER.x0 - r && x < COUNTER.x1 + 1 + r && y > COUNTER.y0 - r && y < COUNTER.y1 + 1 + r + 0.2;
 }
 /** The window of Кафе станица, the coffee kiosk in the park. */
+/** The kind of market stall one stands at, see STALLS in bag.ts, or null. */
+export function stallAt(x: number, y: number) {
+  let best: { x: number; y: number; v: number } | null = null, d = 2.5;
+  for (const [a, b, v] of MARKET) { const e = Math.hypot(OX + a + 0.5 - x, OY + b + 1 - y); if (e < d) { d = e; best = { x: OX + a, y: OY + b, v }; } }
+  return best;
+}
 export const STATION = { x: OX - 17, y: OY - 39 };
 /** Standing at that window, close enough to get a coffee to go. */
 export const atStation = (x: number, y: number, slack = 0) => Math.abs(x - STATION.x) < 2.4 + slack && y > STATION.y - 0.2 && y < STATION.y + 2.2 + slack;

@@ -2,6 +2,7 @@ import type { Dir } from './world.js';
 import type { Look } from './look.js';
 import type { Mad, Tuned } from './radio.js';
 import type { Deed } from './bag.js';
+import type { Say } from './greet.js';
 import type { CarStep } from './cars.js';
 
 export interface Player {
@@ -41,7 +42,7 @@ export type ClientMsg =
   | { t: 'alight' }
   /** only from the driver: where the car is now */
   | { t: 'drive'; c: number; x: number; y: number; a: number; v: number }
-  /** a coffee to go, at Кафе станица */
+  /** a coffee to go, at Кафе станица or the bar */
   | { t: 'takeaway'; drink: number }
   /** take Serdzho on the leash, or let him go */
   | { t: 'leash'; on: boolean }
@@ -51,6 +52,10 @@ export type ClientMsg =
   | { t: 'wear'; wear: number }
   | { t: 'hand'; hand: number }
   | { t: 'deed'; what: Deed; /** a rocket: how far away it bursts */ dx?: number; dy?: number }
+  /** hold up a hand for somebody, or clap theirs when they hold one up */
+  | { t: 'five'; to: string }
+  /** to Jovana, standing at the bar */
+  | { t: 'say'; what: Say }
   /** at Serdzho */
   | { t: 'yell' }
   | { t: 'radio'; s: number }
@@ -72,6 +77,10 @@ export type ServerMsg =
   | ({ t: 'radio'; /** who changed it; missing when we only catch up */ by?: string; mad?: Mad | null } & Tuned)
   /** somebody shouted at Serdzho; `line` picks the words from yell.ts */
   | { t: 'yell'; id: string; line: number }
+  /** one asks another for a high five; `hit` when the other one had asked already */
+  | { t: 'five'; from: string; to: string; hit: boolean }
+  /** somebody talks to Jovana; `line` picks her answer from greet.ts */
+  | { t: 'say'; id: string; what: Say; line: number }
   /** somebody did something from the bag at x, y; a rocket bursts over tx, ty */
   | { t: 'deed'; id: string; what: Deed; x: number; y: number; tx: number; ty: number }
   | { t: 'full'; what: 'table' | 'town' | 'car' }

@@ -42,6 +42,18 @@ export function talk(time: number): Pose {
 export function typing(time: number, busy: boolean): Pose { const q = (k: number) => (busy ? Math.max(0, Math.sin(time * 17 + k)) * 0.018 : 0); return sit(time, { lean: 0.13, nod: 0.16, turn: 0, arms: [{ to: [0.09, 0.47, 0.835 + q(0)], palm: 1 }, { to: [0.09, 0.47, 0.835 + q(2.4)], palm: 1 }], grip: 0.55 }); }
 /** A coffee to go in the right hand. */
 export const carry = (p: Pose): Pose => ({ ...p, arms: [{ to: [0.17, 0.33, 1.06], palm: 0.25 }, p.arms[1]], grip: 0.85 });
+/** Things from the bag: over the head, on the belly, or like a cup. */
+export function hold(p: Pose, hand: number, time: number): Pose {
+  const low = p.seated ? 0.26 : 0;
+  if (hand === 1) return { ...p, arms: [{ to: [0.15, 0.27, 1.17 - low], palm: 0 }, p.arms[1]], grip: 1 };
+  if (hand === 2) { const s = Math.sin(time * 15.3); return { ...p, nod: 0.1 + 0.05 * Math.sin(time * 7.6), turn: 0.18, arms: [{ to: [0.02, 0.3, 1.0 - low + 0.045 * s], palm: 0 }, { to: [0.44, 0.33, 1.19 - low], palm: 0 }], grip: 0.55 }; }
+  return { ...p, arms: [{ to: [0.17, 0.33, 1.06 - (p.seated ? 0.12 : 0)], palm: 0.25 }, p.arms[1]], grip: 0.8 };
+}
+/** A hand held up for a high five; k runs from 0, waiting, to 1, after the clap. */
+export function raise(p: Pose, k: number, time: number): Pose {
+  const low = p.seated ? 0.3 : 0, hit = Math.sin(Math.PI * Math.min(1, k * 1.25)), w = k ? 0 : Math.sin(time * 5) * 0.025;
+  return { ...p, lean: (p.lean ?? 0) + 0.1 * hit, nod: -0.12, turn: 0, arms: [{ to: [0.2 - 0.1 * hit + w, 0.2 + 0.26 * hit, 1.72 - low - 0.1 * hit], palm: 0 }, p.arms[1]], grip: 0 };
+}
 export const tray = (p: Pose): Pose => ({ ...p, lean: 0.02, arms: [p.arms[0], { to: [0.22, 0.34, 1.12], palm: -1 }], grip: 0.1 });
 export function reach(t: number): Pose { const p = stand(), e = ease(cap(t)); return { ...p, lean: 0.05 + 0.24 * e, arms: [{ to: [mix(0.2, 0.08, e), mix(0.12, 0.5, e), mix(0.8, 0.95, e)], palm: 0.3 }, p.arms[1]], nod: 0.2 * e, grip: 1 }; }
 export function work(time: number): Pose { const a = Math.sin(time * 5); return { ...stand(time), lean: 0.12, nod: 0.25, turn: 0, arms: [{ to: [0.14 + 0.05 * a, 0.38 + 0.03 * a, 1.12 + 0.04 * a], palm: 0.6 }, { to: [0.13, 0.36, 1.12 - 0.03 * a], palm: 0.6 }], grip: 0.8 }; }
@@ -61,7 +73,7 @@ export class Rig {
   private q: THREE.Quaternion[] = []; private p: THREE.Vector3[] = [];
   private leg: [number, number]; private arm: [number, number]; private hips: THREE.Vector3; private ankle: number;
   /** hip height of this body compared to the one the poses were made for */ readonly tall: number;
-  /** where the hands ended up, in the body's own space: right, left */ hands = [V(), V()]; head = V();
+  /** where the hands ended up, in the body's own space: right, left */ hands = [V(), V()]; head = V(); /** how the head is turned */ readonly facing = new THREE.Quaternion();
   private curl = -1;
   private palms: THREE.Vector3[];
 
@@ -80,6 +92,10 @@ export class Rig {
     this.palms = ['r', 'l'].map((n) => { const a = P(`index_01_${n}`), b = P(`pinky_01_${n}`), across = b.clone().sub(a), along = a.clone().add(b).multiplyScalar(0.5).sub(P(`hand_${n}`)); return (n === 'r' ? V().crossVectors(along, across) : V().crossVectors(across, along)).normalize(); });
     this.tall = (this.leg[0] + this.leg[1] + this.ankle) / 0.835;
   }
+  /** Shoulder, elbow and wrist of both arms before anything moved. */
+  get arms() { return ['r', 'l'].flatMap((n) => ['upperarm', 'lowerarm', 'hand'].map((b) => this.r(`${b}_${n}`).p)); }
+  /** The head before anything moved. */
+  get skull() { return this.r('head').p; }
   private i(n: string) { return this.at.get(n)!; }
   private r(n: string) { return this.rest[this.at.get(n)!]; }
   /** Puts a bone where its parent now carries it. */
@@ -100,7 +116,7 @@ export class Rig {
     this.set('spine_01', pel.clone().slerp(chest, 0.35)); this.set('spine_02', pel.clone().slerp(chest, 0.7));
     const s3 = this.set('spine_03', chest); this.p[s3].addScaledVector(up, k.chest ?? 0);
     const nod = (k.nod ?? 0) - lean * 0.85, hr = rot(R0, UP, k.turn ?? 0), hu = rot(UP, hr, -nod - lean * 0.85 + lean * 0.2), face = basis(hr, hu);
-    this.set('neck_01', chest.clone().slerp(face, 0.5)); this.head.copy(this.p[this.set('head', face)]);
+    this.set('neck_01', chest.clone().slerp(face, 0.5)); this.head.copy(this.p[this.set('head', face)]); this.facing.copy(face);
     // legs
     (['r', 'l'] as const).forEach((n, j) => {
       const s = j ? -1 : 1, [x, y, z, pitch] = k.feet[j], ankle = V().addScaledVector(R0, s * x); ankle.y = this.ankle + z + 0.13 * Math.max(0, -Math.sin(pitch)); ankle.z = y - 0.02;

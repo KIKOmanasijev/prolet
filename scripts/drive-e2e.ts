@@ -63,7 +63,7 @@ async function coffee() {
 }
 async function music() {
   const mus = await visitor('Goran');
-  await toBar(mus.page, mus.at); await mus.page.waitForTimeout(300); await mus.shot('8-inside'); await mus.page.keyboard.press('KeyE'); await mus.page.waitForSelector('#stations', { state: 'visible' });
+  await toBar(mus.page, mus.at); await mus.page.waitForTimeout(300); await mus.shot('8-inside'); await mus.page.keyboard.press('KeyE'); await mus.page.waitForSelector('#ask:not([hidden])'); await mus.page.keyboard.press('Digit4'); await mus.page.waitForSelector('#stations', { state: 'visible' });
   check((await mus.page.inputValue('#volume')) === '10', 'music starts at 10%');
   await mus.page.fill('#volume', '35'); await mus.shot('9-volume');
   check(await mus.page.evaluate(() => Object.values(localStorage).some((v) => /"volume":0\.35/.test(v))), 'the volume is remembered');
