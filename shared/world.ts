@@ -4,6 +4,7 @@
  * relative to Prolet, x to the east and y to the south.
  */
 import { ALLEY, FOUNTAINS, inside, STEPS } from './looks.js';
+import { BED, spot } from './paunov.js';
 import { OUTER, PARKINGS, PITCHES, PROMENADES, SIGNS, STREETS, WALKS } from './town.js';
 
 export const OX = 144;
@@ -137,7 +138,7 @@ const LAMPS: Pt[] = [
   [44, -39], [52, -3], [31, -62], [9, -24], [-9, -22], [-15, -44], [-20, -60], [14, -47], [36, -23], [24, -8],
   [-9, -7], [18, -11], [-13, 16], [-3, 34], [-17, 38], [-10, 62], [20, 62], [45, 62], [-33, 10], [-34, 32], [-40, -45],
   [-34, -18], [10, -63], [-18, -76], [30, -80], [4, -14], [-2, -9],
-  [-59, -92], [-66, -128], [-72, -156], [-62, -124], [-30, -120], [-36, -148], [27, -122], [2, -160], [62, -115], [90, -115], [89, -90], [94, -60],
+  [-59, -92], [-66, -128], [-72, -156], [-62, -124], [-30, -120], [-36, -148], [27, -122], [-2, -157], [62, -115], [90, -115], [89, -90], [94, -60],
   [-95, -50], [-117, -30], [-108, 25], [-90, 63], [-118, 63], [-138, 63], [-100, 84], [-58, 110], [-27, 104], [-8, 100], [-9, 116], [50, 104], [88, 64], [108, 88], [-103, 118], [-52, -26], [-55, -8],
 ];
 /** Market stalls around the fountain, facing south. v: what they sell. */
@@ -289,6 +290,9 @@ export function buildWorld(): World {
   // The stairs of the culture centre
   each((tx, ty) => { if (inside(tx + 0.5 - OX, ty + 0.5 - OY, STEPS)) solid[idx(tx, ty)] = 1; });
 
+  // The raised bed between the carriageways of Тодосија Паунов
+  for (let s = BED.from; s < BED.to; s += 0.4) for (const o of [-0.3, 0.3]) { const [x, y] = spot(s, BED.mid + o); if (inMap(Math.floor(x + OX), Math.floor(y + OY))) block(Math.floor(x + OX), Math.floor(y + OY)); }
+
   const tables = [
     // By the front door
     makeTable(0, 'Window Table', OX + 15, OY - 1, 2),
@@ -413,7 +417,8 @@ export function buildWorld(): World {
     place('Кочанска Река', 'Kočanska River', -47, -86, -26, 68),
     place('Парк на Револуцијата', "Revolution's Park", -40, -170, 34, -70),
     place('Парк на Револуцијата', "Revolution's Park", -30, -86, 51, -3),
-    place('ул. Тодосија Паунов', 'Todosija Paunov Street', 34, -118, 70, 60),
+    place('Кеј на Револуцијата', 'Revolution Quay', 6, -170, 48, -118),
+    place('ул. Тодосија Паунов', 'Todosija Paunov Street', 34, -118, 72, 60),
     place('бул. Стево Теодосиевски', 'Stevo Teodosievski Boulevard', -144, 62, 84, 88),
     place('ул. 4-ти Јули', '4th of July Street', 88, -170, 112, 12),
     place('ул. Тодосија Паунов', 'Todosija Paunov Street', 72, 60, 112, 116),

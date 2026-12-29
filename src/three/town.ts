@@ -2,10 +2,12 @@
 import * as THREE from 'three';
 import { BUILDINGS, OX, OY, type Pt } from '../../shared/world.js';
 import { lookOf, NAMES } from '../../shared/looks.js';
+import { BEYOND } from '../../shared/paunov.js';
 import { SIGNS } from '../../shared/town.js';
 import { drawn, surface } from './assets.js';
 import { Builder, Side, sides } from './facade.js';
 import { culture, mast } from './landmarks.js';
+import { paunov } from './paunov.js';
 import { Shape, type V3 } from './shape.js';
 
 export interface Lit { material: THREE.MeshStandardMaterial; day: number; night: number }
@@ -18,6 +20,7 @@ export async function makeTown(lit: Lit[]) {
     const p = outline.map(([x, y]): Pt => [x + OX, y + OY]); walls.push(...sides(p));
     if (id === CULTURE) culture(b, p); else b.house(p, lookOf(id, style, outline));
   }
+  for (const [id, outline] of BEYOND) { const p = outline.map(([x, y]): Pt => [x + OX, y + OY]); walls.push(...sides(p)); b.house(p, lookOf(id, 'house', outline)); }
   mast(b, OX - 86, OY - 24);
 
   /* ---- names on the walls, and small boards on the pavement ---- */
@@ -43,5 +46,6 @@ export async function makeTown(lit: Lit[]) {
 
   const done = b.finish({ tiles, slate, plaster }); lit.push({ material: done.face, day: 0.16, night: 0.62 }, { material: board, day: 0.04, night: 0.75 });
   group.add(...done.meshes, names.mesh(board, false), back.mesh(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, metalness: 0.3, side: THREE.DoubleSide })));
+  group.add(paunov());
   return group;
 }

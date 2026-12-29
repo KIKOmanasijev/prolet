@@ -1,4 +1,5 @@
 /** Trees, bushes and the grass around your feet. */
+import { GREEN } from '../../shared/paunov.js';
 import * as THREE from 'three';
 import { idx, inMap, OX, OY, rng, T, type Prop, type World } from '../../shared/world.js';
 import { drawn, surface } from './assets.js';
@@ -118,7 +119,7 @@ export async function makeNature(world: World, quick: boolean, bed: (x: number, 
   // Both sides of a leaf card have the same light, or the crown looks like confetti
   const one = (m: THREE.Material) => { const old = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { old.call(m, s, r); s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', 'vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;'); }; return m; };
   const A = one(leafy(green)), B = one(leafy(needle, 0.2)), dA = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: green, alphaTest: 0.42 }), dB = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: needle, alphaTest: 0.2 });
-  const of = (k: string, v?: number, m = 4) => world.props.filter((p) => p.kind === k && (v === undefined || p.v % m === v));
+  const all = [...world.props, ...GREEN], of = (k: string, v?: number, m = 4) => all.filter((p) => p.kind === k && (v === undefined || p.v % m === v));
   for (let v = 0; v < 4; v++) { const t = tree(v, quick ? 100 : 210), at = of('tree', v); group.add(patches(t.wood, wood, at), patches(t.leaf, A, at, dA)); group.add(patches(bush(v, quick ? 12 : 26), A, of('bush', v), dA)); }
   for (let v = 0; v < 2; v++) { const t = pine(v, quick ? 100 : 230), at = of('pine', v, 2); group.add(patches(t.wood, wood, at), patches(t.leaf, B, at, dB)); }
 
