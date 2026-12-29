@@ -30,7 +30,7 @@ function enter(room: Room, name: string, extra = {}) {
 
 for (const n of [1, 2]) {
   test(`${n} instance(s): people see each other, sit together and talk privately`, () => {
-    const rooms = town(n), a = enter(rooms[0], 'Ana'), b = enter(rooms[n - 1], 'Bojan'), out = enter(rooms[0], 'Ivan');
+    const rooms = town(n), a = enter(rooms[0], 'Ana'), b = enter(rooms[n - 1], 'Bojan'), out = enter(rooms[0], 'Ivan', { near: true });
     expect(a.c.last('player')!.p.name).toBe('Ivan');
     a.say({ t: 'move', x: 60, y: 70, d: 2, m: true });
     expect(b.c.last('move')).toMatchObject({ id: a.id, x: 60, y: 70 });
@@ -150,7 +150,7 @@ test('mu-law keeps speech recognisable, from whisper to shout', () => {
 
 for (const n of [1, 2]) {
   test(`${n} instance(s): relayed voice reaches only the table, only with the mic on`, () => {
-    const rooms = town(n), a = enter(rooms[0], 'Ana'), b = enter(rooms[n - 1], 'Bojan'), out = enter(rooms[n - 1], 'Ivan', { x: 20, y: 20 });
+    const rooms = town(n), a = enter(rooms[0], 'Ana'), b = enter(rooms[n - 1], 'Bojan'), out = enter(rooms[n - 1], 'Ivan', { x: 20, y: 20, near: true });
     const bytes = encode(Float32Array.from({ length: FRAME }, (_, i) => Math.sin(i / 9) / 2)), talk = (to: string[]) => rooms[0].sound(a.c, pack(to, bytes));
     talk([b.id]);
     a.say({ t: 'sit', table: 0, mic: false }); b.say({ t: 'sit', table: 0, mic: false });

@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { atBar, atStation, blocked, buildWorld, H, SPAWN, standPoint, W, type Dir } from '../shared/world.js';
 import { door, parkedCars, REACH, SEATS, TOP, type Car, type CarStep } from '../shared/cars.js';
 import { unpack } from '../shared/audio.js';
-import { apart, loudness, mates, RANGE, WORTH } from '../shared/hearing.js';
+import { apart, loudness, mates, RANGE, townwide, WORTH } from '../shared/hearing.js';
 import { cleanDrink, TO_GO } from '../shared/drinks.js';
 import { inReach, isOwner, keepsBank } from '../shared/bank.js';
 import { cleanLook } from '../shared/look.js';
@@ -125,6 +125,13 @@ export class Room {
       case 'mic':
         p.mic = m.on === true;
         return this.changed(l);
+      case 'reach': {
+        const near = m.near === true;
+        if (near === !!p.near || l.chatTokens < 1) return;
+        l.chatTokens--;
+        p.near = near;
+        return this.changed(l);
+      }
       case 'laptop': {
         const on = m.on === true;
         if (p.table === null || on === !!p.laptop || l.chatTokens < 1) return;
@@ -202,6 +209,7 @@ export class Room {
         const text = cleanText(m.text, MAX_CHAT);
         if (!text || l.chatTokens < 1) return;
         l.chatTokens--;
+        // Only pages from before 1.3 still talk to one table; it stays between them
         const table = m.scope === 'table' ? p.table : null;
         if (m.scope === 'table' && table === null) return;
         this.chat(id, p.name, table, text);
@@ -209,7 +217,7 @@ export class Room {
       }
       case 'sig': {
         const other = this.find(m.to);
-        if (!other || !(mates(p, other) || apart(p, other) < LINK) || !validSignal(m.data)) return;
+        if (!other || !(mates(p, other) || apart(p, other) < LINK || townwide(p, other)) || !validSignal(m.data)) return;
         const target = this.locals.get(m.to);
         if (target) { if (target.conn) this.tell(target.conn, { t: 'sig', from: id, data: m.data }); }
         else this.emit({ k: 'sig', from_: id, to: m.to, data: m.data });
@@ -232,7 +240,9 @@ export class Room {
     if (!m || l.soundTokens < 1) return;
     l.soundTokens--;
     const far: string[] = [];
-    for (const to of new Set(m.to)) {
+    const skip = new Set(m.except);
+    for (const to of m.to ? new Set(m.to) : this.players().map((q) => q.id)) {
+      if (skip.has(to)) continue;
       const ear = this.find(to);
       if (to === id || !ear || loudness(ear, l.p) < WORTH) continue;
       const near = this.locals.get(to);
@@ -280,6 +290,7 @@ export class Room {
       if (c && Number.isInteger(m.carSeat) && m.carSeat >= 0 && m.carSeat < SEATS && !this.players().some((q) => q.id !== id && q.car === c.id && q.carSeat === m.carSeat)) this.board(p, c, m.carSeat);
       else if (cleanDrink(m.drink) !== null && m.table == null) p.drink = cleanDrink(m.drink); // still holding a coffee to go
     }
+    p.near = m.near === true;
     p.bank = m.bank === true && (!isOwner(p) || !!p.laptop) && !this.players().some((q) => q.id !== id && q.bank);
 
     const l: Local = { fresh: p.carSeat === 0, v: Number(m.v) || 1, p, conn, goneAt: 0, tokens: 120, chatTokens: 5, at: this.now(), soundTokens: 40, soundAt: this.now() };

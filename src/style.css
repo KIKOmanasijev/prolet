@@ -83,11 +83,11 @@ body, button, input { text-shadow: 2px 0 var(--ink), -2px 0 var(--ink), 0 2px va
 #t-mic.live { background: #3d8f4a; --edge: #8fdc85; --deep: #1f5a34; }
 .choices { position: absolute; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(560px, calc(100vw - 24px)); margin: 0; padding: 16px; display: grid; gap: 12px; z-index: 3; }
 .menu-head { display: flex; gap: 12px; align-items: center; } .menu-head p { font-size: 19px; line-height: 1.25; } #menu-face canvas, #stations-face canvas { width: 72px; height: 72px; display: block; }
-#menu-list, #stations-list { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; } #menu-list .btn, #stations-list .btn { display: flex; align-items: center; gap: 10px; text-align: left; font-size: 17px; padding: 6px 10px; }
-#menu-list kbd, #stations-list kbd { font: inherit; color: var(--gold); min-width: 12px; } #menu-list canvas { width: 32px; height: 32px; } #menu-list .none { grid-column: 1 / -1; justify-content: center; }
-#stations-list span { display: grid; line-height: 1.15; } #stations-list b { font-weight: 600; } #stations-list small { font-size: 14px; color: #c9d2ff; }
+#menu-list, :is(#stations-list, #voice-list) { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; } #menu-list .btn, :is(#stations-list, #voice-list) .btn { display: flex; align-items: center; gap: 10px; text-align: left; font-size: 17px; padding: 6px 10px; }
+#menu-list kbd, :is(#stations-list, #voice-list) kbd { font: inherit; color: var(--gold); min-width: 12px; } #menu-list canvas { width: 32px; height: 32px; } #menu-list .none { grid-column: 1 / -1; justify-content: center; }
+:is(#stations-list, #voice-list) span { display: grid; line-height: 1.15; } :is(#stations-list, #voice-list) b { font-weight: 600; } :is(#stations-list, #voice-list) small { font-size: 14px; color: #c9d2ff; }
 #volume-row { display: flex; align-items: center; gap: 10px; font-size: 17px; } #volume { flex: 1; accent-color: #8fdc85; min-width: 0; } #volume-val { min-width: 3.5ch; text-align: right; color: #c9d2ff; }
-#stations-list [aria-pressed='true'] { background: #3d8f4a; --edge: #8fdc85; --deep: #1f5a34; } #stations-list [aria-pressed='true'] small { color: #dff7dc; }
+:is(#stations-list, #voice-list) [aria-pressed='true'] { background: #3d8f4a; --edge: #8fdc85; --deep: #1f5a34; } :is(#stations-list, #voice-list) [aria-pressed='true'] small { color: #dff7dc; }
 .row { display: flex; gap: 4px; } .row .btn { flex: 1; padding: 6px; } .col { display: grid; gap: 6px; }
 
 dialog.panel { width: min(430px, calc(100vw - 30px)); margin: auto; text-align: center; } dialog[open] { display: grid; gap: 14px; }
@@ -122,7 +122,7 @@ dialog::backdrop { background: rgba(10, 8, 24, .45); }
   #t-close { display: block; position: absolute; right: 8px; top: 8px; width: 44px; padding: 0; }
   #chat { width: calc(100vw - 24px); bottom: calc(var(--low) + max(var(--under, 0px), var(--keys, 0px))); } #chat:not(.open) #log { width: calc(100% - 84px); }
   #chat.open #log { max-height: min(260px, 30dvh); }
-  #menu-list kbd, #stations-list kbd { display: none; } #menu-list .btn, #stations-list .btn { font-size: 15px; gap: 6px; } .choices { padding: 10px; }
+  #menu-list kbd, :is(#stations-list, #voice-list) kbd { display: none; } #menu-list .btn, :is(#stations-list, #voice-list) .btn { font-size: 15px; gap: 6px; } .choices { padding: 10px; }
   #log { max-height: 120px; font-size: 16px; } #preview { width: 112px; height: 128px; } .join-grid { gap: 10px; } .look { grid-template-columns: 38px 1fr 38px; }
 }
 /* On its side: menus stay between the buttons and the map */
@@ -136,7 +136,8 @@ dialog::backdrop { background: rgba(10, 8, 24, .45); }
 @media (max-height: 480px) and (min-width: 560px) {
   #logo { width: 190px; } .screen { gap: 6px; padding: 8px max(16px, env(safe-area-inset-right)) 8px max(16px, env(safe-area-inset-left)); }
   #join-form { width: min(700px, 100%); grid-template-columns: 1.4fr 1fr; grid-template-rows: 1fr auto auto 1fr; column-gap: 20px; } .join-grid { grid-row: 1 / -1; } #join-form label { grid-row: 1; align-self: end; } #join-form #name { grid-row: 2; } #enter { grid-row: 3; font-size: 20px; } #mic-note { grid-row: 4; grid-column: 2; font-size: 13px; }
-  .choices { gap: 6px; } #menu-list, #stations-list { grid-template-columns: repeat(3, 1fr); } #menu-list .none { grid-column: auto; } #menu-list .btn, #stations-list .btn { padding: 4px 6px; min-width: 0; } #menu-face canvas, #stations-face canvas { width: 44px; height: 44px; } .menu-head p { font-size: 16px; } .menu-head h2 { font-size: 20px; }
+  .choices { gap: 6px; } #menu-list, :is(#stations-list, #voice-list) { grid-template-columns: repeat(3, 1fr); } #menu-list .none { grid-column: auto; } #menu-list .btn, :is(#stations-list, #voice-list) .btn { padding: 4px 6px; min-width: 0; } #menu-face canvas, #stations-face canvas { width: 44px; height: 44px; } .menu-head p { font-size: 16px; } .menu-head h2 { font-size: 20px; }
   #table-panel { padding: 8px 12px; gap: 5px; } #table-panel h2 { line-height: 34px; } #table-panel .btn:not(.mute) { min-height: 40px; } #table-panel .btn.mute { min-height: 36px; } #t-close { height: 40px; top: 4px; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+#voice-list #v-mic { grid-column: 1 / -1; }

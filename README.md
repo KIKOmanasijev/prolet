@@ -48,8 +48,10 @@ Emil's Anker 90W power bank (`shared/bank.ts`): there is one, and it is in town 
 at his table can borrow it with B and give it back with B; Emil plugs it into his open laptop, also when it was lent out.
 `scripts/bank-e2e.ts <url>` checks it in Chrome.
 
-Who hears whom is decided in `shared/hearing.ts`, by the browser and by the server: clear within 2 metres,
-gone at 13, less through a wall, your own table always at full volume. `scripts/near-e2e.ts <url>` checks it in Chromium;
+Who hears whom is decided in `shared/hearing.ts`, by the browser and by the server. Normally everyone
+hears everyone in town, also from a table; the microphone button switches to "People around me": clear within 2 metres,
+gone at 13, less through a wall. Your own table and car are always at full volume. `scripts/town-voice-e2e.ts <url>` and
+`scripts/car-voice-e2e.ts <dev url>` check this, `scripts/near-e2e.ts <url>` checks it in Chromium;
 `scripts/crowd.ts <url> 95 20` sends a crowd (use it on a local server, the crowd is visible to everyone).
 
 Map data © OpenStreetMap contributors, ODbL. Mr Black, Буре, Аптека Зегин and Два Другара stand where https://zk.mk lists them.

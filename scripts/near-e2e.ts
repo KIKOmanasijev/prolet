@@ -22,7 +22,7 @@ async function person(name: string) {
   page.on('pageerror', (e) => check(false, `${name}: ${e.message}`));
   page.on('load', () => console.log(`     ${name} page loaded`)); page.on('websocket', (ws) => { if (ws.url().includes('/api/')) ws.on('close', () => console.log(`     ${name} connection closed`)); });
   page.on('websocket', (ws) => ws.on('framesent', (f) => { try { const m = JSON.parse(String(f.payload)); if (Number.isFinite(m.x)) Object.assign(at, { x: m.x - OX, y: m.y - OY }); } catch { /* sound */ } }));
-  await page.addInitScript(() => { Math.random = () => 0.5; });
+  await page.addInitScript(() => { Math.random = () => 0.5; localStorage.setItem('prolet', '{"near":true}'); });
   await page.goto(process.argv[2]); await page.waitForSelector('#enter:not([disabled])'); await page.fill('#name', name); await page.click('#enter');
   await page.waitForFunction(() => /in town/.test(document.querySelector('#online')?.textContent ?? ''));
   const vol = () => page.evaluate(() => Math.max(-1, ...[...document.querySelectorAll('audio')].map((a) => (a.muted ? 0 : a.volume))));
