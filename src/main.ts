@@ -1293,9 +1293,13 @@ function findNear() {
 }
 
 let lift = 0; // an open menu covers the bottom of the screen, so the picture moves up a little
-let beats = 0;
+let beats = 0, due = 0;
 function frame(now: number) {
   requestAnimationFrame(frame);
+  // Never more than 60 pictures a second, whatever the screen can do; half of that while another window is in front or nothing moves
+  const gap = (document.hasFocus() || navigator.webdriver) && !(playing && !held.size && !stick && !gaze && deep()?.calm) ? 1000 / 60 : 1000 / 30;
+  if (now < due - 2 && !(due - now > 17 && (held.size || stick || gaze))) return;
+  due = Math.max(due + gap, now + gap / 2);
   const dt = Math.min(0.05, (now - last) / 1000);
   last = now;
   const actors: Actor[] = [];
@@ -1327,7 +1331,7 @@ function frame(now: number) {
       const togo = p.table === null && p.drink !== null && p.drink >= 0 ? p.drink : null;
       const five = fiveOf(p, now);
       actors.push({
-        id: p.id, name: p.name, outfit: { look: p.look, wear: p.wear }, x: b.x + (five?.dx ?? 0), y: b.y + (five?.dy ?? 0), anim, frame, heading: five?.angle === undefined ? b.heading : (Math.round(five.angle / (Math.PI / 4)) + 8) % 8, angle: five?.angle ?? b.angle, hand: p.hand, raise: five?.raise, phase: b.phase, down: b.down, blink: blinking(p.id, clock),
+        id: p.id, name: p.name, outfit: { look: p.look, wear: p.wear }, x: b.x + (five?.dx ?? 0), y: b.y + (five?.dy ?? 0), anim, frame, heading: five?.angle === undefined ? b.heading : (Math.round(five.angle / (Math.PI / 4)) + 8) % 8, angle: five?.angle ?? b.angle, hand: p.hand, raise: five?.raise, phase: b.cycle, speed: b.speed, down: b.down, blink: blinking(p.id, clock),
         seat: b.seated && p.table !== null ? { table: p.table, dir: world.tables[p.table].seats[p.seat ?? 0].dir } : null,
         atTable: p.table !== null || p.mic, mic: p.mic, bank: p.bank, muted: muted.has(p.id), talking: p.talking, bubble: p.bubble,
         laptop: seated ? lid : null, cup: sip === null ? served : null, holds: sip !== null ? { drink: served!, tray: false } : togo !== null ? { drink: togo, tray: false } : null,
@@ -1341,7 +1345,7 @@ function frame(now: number) {
       if (seated && r.bubble) { anim = 'talk'; frame = Math.floor(now / 340) % 4; }
       else if (served !== null && (sip = sipping(r.id, clock)) !== null) { anim = 'sip'; frame = sip; }
       actors.push({
-        id: r.id, name: r.name, outfit: { look: r.look }, x: b.x, y: b.y, anim, frame, heading: b.heading, angle: b.angle, phase: b.phase, down: b.down, blink: blinking(r.id, clock),
+        id: r.id, name: r.name, outfit: { look: r.look }, x: b.x, y: b.y, anim, frame, heading: b.heading, angle: b.angle, phase: b.cycle, speed: b.speed, down: b.down, blink: blinking(r.id, clock),
         seat: b.seated && r.table !== null ? { table: r.table, dir: world.tables[r.table].seats[r.seat ?? 0].dir } : null,
         atTable: false, mic: false, talking: false, bubble: r.bubble, cup: sip === null ? served : null, holds: sip === null ? null : { drink: served!, tray: false },
       });
@@ -1360,7 +1364,7 @@ function frame(now: number) {
     if (close !== dogNear) { dogNear = close; $('#s-yell').hidden = !close; }
     waiter.update(dt, now, [...[...others.values()].filter((p) => p.table === null || p.body.down >= 1).map((p) => ({ id: p.id, name: p.name, table: p.table, x: p.x, y: p.y, drink: p.drink })), ...regulars.list.filter((r) => r.table === null || r.body.down >= 1).map((r) => ({ id: r.id, name: r.name, table: r.table, x: r.body.x, y: r.body.y, drink: r.table === null ? null : r.drink, regular: true }))], myId);
     const staff = { seat: null, atTable: false, mic: false, talking: false, npc: true }, j = waiter.bartender;
-    actors.push({ ...staff, id: 'waiter', name: waiter.name, outfit: WAITER, x: waiter.x, y: waiter.y, ...waiter.pose(now), heading: waiter.body.heading, phase: waiter.body.phase, blink: blinking('waiter', clock), bubble: waiter.bubble, holds: waiter.carry === null ? null : { drink: waiter.carry, tray: true } });
+    actors.push({ ...staff, id: 'waiter', name: waiter.name, outfit: WAITER, x: waiter.x, y: waiter.y, ...waiter.pose(now), heading: waiter.body.heading, phase: waiter.body.cycle, speed: waiter.body.speed, blink: blinking('waiter', clock), bubble: waiter.bubble, holds: waiter.carry === null ? null : { drink: waiter.carry, tray: true } });
     actors.push({ ...staff, id: 'bartender', name: j.name, outfit: BARTENDER, x: j.x, y: j.y, ...j.pose(now, now), heading: j.heading, blink: blinking('bartender', clock), bubble: j.bubble, holds: j.holding === null ? null : { drink: j.holding, tray: false } });
     if (kiosk && !atStation(me.x, me.y, 1)) kiosk = false;
     const wanted = kiosk || (me.table !== null && waiter.asking(myId));
@@ -1398,7 +1402,7 @@ function frame(now: number) {
   const picture = deep() ?? renderer; renderer.rough = wantSolid && !solid && patience > 0;
   if (picture === renderer) camY += (lift * h * 0.17) / renderer.scale / TILE;
   picture.draw(ctx, w, h, {
-    dog: playing ? { x: dog.x, y: dog.y, heading: dog.heading, bubble: dog.bubble, hint: dogNear && !touch && !dog.leashed ? '[Y] Yell' : undefined, ...dog.pose(now) } : null,
+    dog: playing ? { x: dog.x, y: dog.y, heading: dog.heading, bubble: dog.bubble, hint: dogNear && !touch && !dog.leashed ? '[Y] Yell' : undefined, ...dog.pose(now), phase: dog.phase } : null,
     leash: playing && dog.leashed ? (() => { const w = [...others.values()].find((p) => p.leash); return w ? { x: w.body.x, y: w.body.y, dx: dog.x, dy: dog.y } : null; })() : null,
     bursts: bursts = bursts.filter((b) => now - b.at < LASTS[b.kind]),
     actors, me: playing ? myId : null, camX, camY, time: now, night,

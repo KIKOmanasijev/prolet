@@ -9,7 +9,7 @@ import type { Lit } from './town.js';
 export async function makeStreet(world: World, lit: Lit[], quick: boolean) {
   const g = new THREE.Group(), of = (k: string) => world.props.filter((p) => p.kind === k);
   const planks = surface('wood_planks');
-  const furniture = makeFurniture(world, lit, quick), jets = makeJets(drops); g.add(furniture.group, jets);
+  const furniture = makeFurniture(world, lit), jets = makeJets(drops); g.add(furniture.group, jets);
 
   const metal = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45, metalness: 0.7 }), matte = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75 }), wood = new THREE.MeshStandardMaterial({ ...planks, vertexColors: true, roughness: 0.8 });
   const steel = new Shape(), plain = new Shape(), boards = new Shape();

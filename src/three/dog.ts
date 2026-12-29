@@ -11,8 +11,8 @@ function step(t: number, duty: number, stride: number, lift: number) { t = ((t %
 const stand = (wag = 0, o: Partial<Pose> = {}): Pose => ({ hip: [-0.27, 0.5], sho: [0.25, 0.52], feet: [[0, 0], [0.02, 0], [0, 0], [-0.03, 0]], head: [0.24, 0.29], pitch: 0, jaw: 0.05, wag, tail: 0.9, sit: 0, sad: 0, ...o });
 const walk = (t: number): Pose => { const b = 0.01 * Math.cos(4 * Math.PI * t); return stand(0.35 * Math.sin(2 * Math.PI * t), { hip: [-0.27, 0.49 + b], sho: [0.25, 0.51 - b], head: [0.27, 0.23 + b], feet: [0, 0.5, 0.75, 0.25].map((o) => step(t + o, 0.62, 0.74, 0.07)), tail: 0.6 }); };
 const trot = (t: number): Pose => { const b = 0.022 * Math.sin(4 * Math.PI * t); return stand(0.2 * Math.sin(2 * Math.PI * t), { hip: [-0.27, 0.49 + b], sho: [0.26, 0.51 + b], head: [0.29, 0.22], feet: [0, 0.5, 0.5, 0].map((o) => step(t + o, 0.45, 1.16, 0.12)), tail: 0.5, jaw: 0.25 }); };
-export function dogPose(anim: DogAnim, frame: number, time: number): Pose {
-  const s = time / 1000, t = frame / 8;
+export function dogPose(anim: DogAnim, frame: number, time: number, phase = frame / 8): Pose {
+  const s = time / 1000, t = phase;
   if (anim === 'walk') return walk(t); if (anim === 'trot') return trot(t);
   if (anim === 'sit') return stand(Math.sin(s * 9) * 0.6, { hip: [-0.17, 0.19], sho: [0.13, 0.5], head: [0.15, 0.32 + Math.sin(s * 5) * 0.004], feet: [[-0.08, 0], [-0.07, 0], [0.25, 0], [0.25, 0]], tail: -0.35, jaw: 0.25 + Math.sin(s * 11) * 0.07, sit: 1 });
   if (anim === 'sad') { const b = Math.sin(s * 14) * 0.008; return stand(b * 6, { hip: [-0.21, 0.27 - b], sho: [0.17, 0.4 - b], head: [0.24, 0.1 - b], pitch: 0.12, jaw: 0.15 + b * 12, feet: [[0.08, 0], [0.09, 0], [0.05, 0], [0.03, 0]], tail: -1.15, sad: 1 }); }
@@ -50,6 +50,8 @@ function bones(p: Pose): Record<Name, Bone> {
 export class Dog3D {
   readonly root = new THREE.Group();
   private fur: THREE.Mesh[] = []; private bones: THREE.Bone[] = []; private rest = bones(stand()); private angle = 0; private now: Pose | null = null;
+  /** Single hairs show from close by only. */
+  look(d: number) { const n = d < 7 ? 1 : d < 14 ? 2 : d < 24 ? 3 : 99; this.fur.forEach((m, l) => { m.visible = l === 0 || (this.fur.length - 1 - l) % n === 0 && n < 99; }); }
 
   /** Piece by piece, because his skin takes a while to work out. */
   static async make(quick: boolean) { const d = new Dog3D(); await d.build(quick); return d; }
@@ -112,12 +114,10 @@ export class Dog3D {
     put('head', ball(0.021, 0.017, 0.016), '#141012', 0, 0.225, 0.014, 0.25); for (const s of [1, -1]) { put('head', ball(0.0135, 0.011, 0.0135), '#1c0f08', s * 0.044, 0.083, -0.027, 0.05); }
     put('jaw', ball(0.019, 0.055, 0.006), '#c9626b', 0, 0.075, 0.025, 0.4); put('el', new THREE.BoxGeometry(0.022, 0.004, 0.03), '#e8b51e', -0.03, 0.022, -0.02, 0.5);
   }
-  /** Further away every second layer of fur is left out, then all but two. */
-  far(d: number) { const n = this.fur.length; this.fur.forEach((m, l) => { m.visible = l === 0 || (d < 6 ? true : d < 14 ? l % 2 === 1 || l === n - 1 : l === n >> 1); }); }
-  update(g: { x: number; y: number; heading: number; anim: DogAnim; frame: number }, dt: number, time: number) {
+  update(g: { x: number; y: number; heading: number; anim: DogAnim; frame: number; phase?: number }, dt: number, time: number) {
     const aim = (g.heading * Math.PI) / 4; let d = (aim - this.angle) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; this.angle += d * (1 - Math.exp(-dt * 9));
     this.root.position.set(g.x, 0, g.y); this.root.rotation.y = this.angle;
-    const p = dogPose(g.anim, g.frame, time), k = this.now ? 1 - Math.exp(-dt * (g.anim === 'idle' || g.anim === 'sit' ? 9 : 20)) : 1, a = this.now, n = (x: number, y: number) => x + (y - x) * k, l = (x: number[], y: number[]) => x.map((v, i) => n(v, y[i]));
+    const p = dogPose(g.anim, g.frame, time, g.phase), k = this.now ? 1 - Math.exp(-dt * (g.anim === 'idle' || g.anim === 'sit' ? 9 : 20)) : 1, a = this.now, n = (x: number, y: number) => x + (y - x) * k, l = (x: number[], y: number[]) => x.map((v, i) => n(v, y[i]));
     const q: Pose = a ? { hip: l(a.hip, p.hip), sho: l(a.sho, p.sho), head: l(a.head, p.head), feet: a.feet.map((f, i) => l(f, p.feet[i])), pitch: n(a.pitch, p.pitch), jaw: n(a.jaw, p.jaw), wag: n(a.wag, p.wag), tail: n(a.tail, p.tail), sit: n(a.sit!, p.sit!), sad: n(a.sad!, p.sad!) } : p;
     this.now = q; const b = bones(q);
     NAMES.forEach((m, i) => { const r = this.rest[m], o = this.bones[i]; o.quaternion.copy(b[m].q).multiply(r.q.clone().invert()); o.position.copy(b[m].at).sub(r.at.clone().applyQuaternion(o.quaternion)); });

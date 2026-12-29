@@ -4,8 +4,7 @@ import { ALLEY, FOUNTAINS } from '../../shared/looks.js';
 import { idx, inMap, OX, OY, PARK_PATHS, PAVED_PATHS, T, type Pt, type World } from '../../shared/world.js';
 import { busts, karev } from './landmarks.js';
 import { stature } from './nature.js';
-import { partsOf, Scatter, spots } from './scatter.js';
-import { Shape, type V3 } from './shape.js';
+import { many, Shape, type V3 } from './shape.js';
 import type { Lit } from './town.js';
 
 /** 0: bent steel, in the park and on the square. 1: silver with two heads, along the river. 2: tall, on the streets. */
@@ -18,11 +17,11 @@ function towards(x: number, y: number) {
   return best;
 }
 
-export function makeFurniture(world: World, lit: Lit[], quick: boolean) {
+export function makeFurniture(world: World, lit: Lit[]) {
   const g = new THREE.Group(), of = (k: string) => world.props.filter((p) => p.kind === k), lights: THREE.Vector3[] = [];
   const paint = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.25 }), stone = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 });
   const glow = new THREE.MeshStandardMaterial({ color: '#fdf6e6', emissive: '#ffd9a0', emissiveIntensity: 0, roughness: 0.4 }); lit.push({ material: glow, day: 0, night: 6 });
-  const one = (q: Shape, at: { x: number; z: number; turn?: number }[], m: THREE.Material = paint, cast = true) => { if (at.length) g.add(new Scatter(partsOf(q.mesh(m), cast), [], spots(at), quick ? 90 : 190).group); };
+  const one = (q: Shape, at: { x: number; z: number; turn?: number }[], m: THREE.Material = paint, cast = true) => g.add(many(q.mesh(m), at, cast));
 
   /* ---- lamps; every one is drawn with its arm towards +z ---- */
   const lamps = of('lamp').map((p) => ({ p, kind: lampKind(p.x, p.y) })), arc: V3[] = [[0, 0, 0], [0, 1, -0.02], [0, 2.1, -0.02], [0, 2.9, 0.06], [0, 3.45, 0.24], [0, 3.85, 0.55], [0, 4.05, 0.95], [0, 4.1, 1.4]];

@@ -85,7 +85,7 @@ export const bodyOf = (o: Outfit): Body => (o.look[1] === 1 || o.look[1] === 5 ?
 export class Person {
   readonly root = new THREE.Group();
   readonly rig: P.Rig;
-  private key = ''; private angle = 0; private fresh = true; private now: P.Pose | null = null; private lids: THREE.Mesh[] = []; private mouth = 0;
+  private key = ''; private angle = 0; private fresh = true; private now: P.Pose | null = null; private lids: THREE.Mesh[] = []; private mouth = 0; private doing = ''; private left = 0;
   used = 0; /** its programs are there, so it can be shown */ ready = false;
   private bits: THREE.Object3D[] = []; private casts: THREE.Object3D[] = []; private state = -1;
   /** close: with the face; shade: near enough to throw a shadow. */
@@ -118,31 +118,38 @@ export class Person {
   }
   same(o: Outfit) { return JSON.stringify(o) === this.key; }
 
-  update(a: Actor, dt: number, time: number, lift: number) {
+  /** How often bones move: from far away every second or third picture is enough. d: metres to the eye. */
+  every(d: number) { return d > 45 ? 3 : d > 22 ? 2 : 1; }
+  private turn = Math.floor(Math.random() * 6); private owed = 0;
+  update(a: Actor, dt: number, time: number, lift: number, every = 1) {
+    if (every > 1 && !this.fresh && ++this.turn % every) { this.owed += dt; this.root.position.set(a.x, lift, a.y); return; }
+    dt += this.owed; this.owed = 0;
     const t = time / 1000 + a.x * 0 + (a.id.charCodeAt(0) % 7), k = this.pose(a, t), aim = a.angle ?? (a.heading * Math.PI) / 4;
     let d = (aim - this.angle) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2;
     this.angle += this.fresh ? d : d * (1 - Math.exp(-dt * 13));
     this.root.rotation.y = this.angle; this.root.position.set(a.x, 0, a.y);
-    // Poses melt into each other; feet on the ground follow quickly, or they would slide
-    const q = this.fresh ? 1 : 1 - Math.exp(-dt * (a.anim === 'walk' || a.anim === 'run' || a.anim === 'traywalk' ? 24 : 9));
+    // Poses melt into each other. After a fifth of a second a step is exactly the step, or feet would slide
+    const steps = a.anim === 'walk' || a.anim === 'run' || a.anim === 'traywalk'; if (a.anim !== this.doing) { this.doing = a.anim; this.left = steps ? 0.2 : 0; }
+    const q = this.fresh ? 1 : steps ? (this.left > dt ? dt / this.left : 1) : 1 - Math.exp(-dt * 9); this.left = Math.max(0, this.left - dt);
     this.now = this.now ? blend(this.now, k, q) : k; this.fresh = false;
     if (lift) this.root.position.y = lift;
     this.rig.apply(this.now); this.top.position.copy(this.rig.head); this.top.quaternion.copy(this.rig.facing);
     void this.mouth;
   }
   private pose(a: Actor, t: number): P.Pose { const p = this.move(a, t); if (a.raise !== undefined) return P.raise(p, a.raise, t); if (a.hand && !/^(run|lower|sip)$/.test(a.anim)) return P.hold(p, a.hand, a.hand === 2 ? Date.now() / 1000 : t); return a.holds && !a.holds.tray && !a.npc && !a.seat && /^(idle|walk)$/.test(a.anim) ? P.carry(p) : p; }
+  private stride(a: Actor, phase: number) { return P.stride(phase, a.speed ?? (a.anim === 'run' ? 7 : 2.2), a.anim === 'run', this.rig.legs, this.rig.tall); }
   private move(a: Actor, t: number): P.Pose {
     const f = a.frame / 8, phase = a.phase ?? f;
     switch (a.anim) {
-      case 'walk': return P.walk(phase); case 'run': return P.run(phase); case 'sit': return P.sit(t); case 'lower': return P.lower(a.down ?? a.frame / 3);
+      case 'walk': case 'run': return this.stride(a, phase); case 'sit': return P.sit(t); case 'lower': return P.lower(a.down ?? a.frame / 3);
       case 'sip': return P.sip((a.frame + 1) / 4, t); case 'talk': return P.talk(t); case 'type': return P.typing(t, a.frame > 0);
-      case 'trayidle': return P.tray(P.stand(t)); case 'traywalk': return P.tray(P.walk(phase)); case 'reach': return P.reach((a.frame + 1) / 3); case 'work': return P.work(t); case 'wipe': return P.wipe(t);
+      case 'trayidle': return P.tray(P.stand(t)); case 'traywalk': return P.tray(this.stride(a, phase)); case 'reach': return P.reach((a.frame + 1) / 3); case 'work': return P.work(t); case 'wipe': return P.wipe(t);
       default: return P.stand(t);
     }
   }
 }
 function blend(a: P.Pose, b: P.Pose, k: number): P.Pose {
-  const n = (x = 0, y = 0) => x + (y - x) * k, l = (x: number[], y: number[]) => x.map((v, i) => n(v, y[i]));
+  const n = (x = 0, y = 0) => x + (y - x) * k, l = (x: number[], y: number[]) => y.map((v, i) => n(x[i], v));
   const arms = b.arms.map((m, i) => { const o = a.arms[i]; if ('swing' in m && 'swing' in o) return { swing: l(o.swing, m.swing) }; if ('to' in m && 'to' in o) return { to: l(o.to, m.to), palm: n(o.palm, m.palm) }; if ('to' in m) return { to: l([0.2, 0.12, 0.8], m.to), palm: n(0, m.palm) }; return m; }) as P.Pose['arms'];
-  return { ...b, hip: n(a.hip, b.hip), sway: n(a.sway, b.sway), back: n(a.back, b.back), lean: n(a.lean, b.lean), twist: n(a.twist, b.twist), nod: n(a.nod, b.nod), turn: n(a.turn, b.turn), chest: n(a.chest, b.chest), grip: n(a.grip ?? 0.25, b.grip ?? 0.25), feet: b.feet.map((f, i) => l(a.feet[i], f)) as P.Pose['feet'], arms };
+  return { ...b, hip: n(a.hip, b.hip), sway: n(a.sway, b.sway), back: n(a.back, b.back), lean: n(a.lean, b.lean), twist: n(a.twist, b.twist), pelvis: n(a.pelvis ?? -(a.twist ?? 0) * 0.7, b.pelvis ?? -(b.twist ?? 0) * 0.7), list: n(a.list, b.list), nod: n(a.nod, b.nod), turn: n(a.turn, b.turn), chest: n(a.chest, b.chest), grip: n(a.grip ?? 0.25, b.grip ?? 0.25), feet: b.feet.map((f, i) => l(a.feet[i], f)) as P.Pose['feet'], arms };
 }

@@ -3,6 +3,7 @@
  * a model as an empty group, and both fill up by themselves once go() was called.
  */
 import * as THREE from 'three';
+import { thin } from './tune.js';
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import stamps from '../packed/first.json' with { type: 'json' };
 
@@ -144,9 +145,8 @@ export function whole(f: string, rank = NEAR): Promise<THREE.Object3D> {
         const data = await tries(async (u, signal) => { const r = await fetch(u, { signal }); if (!r.ok) throw new Error(`${f}: ${r.status}`); return r.arrayBuffer(); }, f), { scene } = await (await read()).parseAsync(data, '');
         scene.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.MeshPhysicalMaterial | undefined; if (!m) return;
           for (const t of [m.map, m.normalMap, m.roughnessMap]) if (t) t.anisotropy = Math.min(4, soft);
-          // Real refraction draws the whole town a second time; nobody sees the difference on a lamp
-          if (m.transmission) { m.transmission = 0; m.transparent = true; m.opacity = 0.3; m.depthWrite = false; } });
-        ok(scene);
+        });
+        thin(scene); ok(scene);
       } catch (e) { no(e); throw e; }
     }))));
     p.catch(() => {});

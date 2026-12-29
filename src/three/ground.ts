@@ -9,7 +9,6 @@ import { makeRoads } from './roads.js';
 import { Shape, type V3 } from './shape.js';
 
 export const DEPTH = 3.6;
-/** Dark slate between the light slabs; only the 3D ground knows it. */
 /** Surfaces the ground is mixed from. */
 const NAMES = ['leafy_grass', 'sandy_gravel', 'pavement_03', 'concrete_tiles_02', 'asphalt_02', 'large_floor_tiles_02', 'wood_floor'];
 /** For every kind of tile: surface, metres per repeat, tint, roughness. */

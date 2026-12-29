@@ -31,7 +31,7 @@ function dice(n: number, salt: number) {
 export class Dog {
   x: number; y: number; heading: Heading = 0;
   bubble: string | undefined;
-  private phase = 0;
+  /** 0..1 of a cycle */ phase = 0;
   private speed = 0;
   private path: P[] = [];
   private plan = '';
