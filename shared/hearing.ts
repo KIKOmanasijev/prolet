@@ -1,14 +1,14 @@
 /**
- * Who hears whom. Everybody around is always heard, sitting or not: a voice gets half as
- * loud every time the distance doubles, like in a real room, and a wall takes most of it away.
+ * Who hears whom, sitting or not. A voice is clear within arm's reach of a table, a murmur two
+ * tables away and gone at the other end of the room; a wall takes most of it away.
  * Your own table is always at full volume.
  */
 import { BAR } from './world.js';
 
-export const RANGE = 40; // metres; from one end of Prolet to the other
-const CLOSE = 2.5; // up to here a voice is at full strength
-const FADE = 10; // the last metres before RANGE, where it goes silent softly
-const WALL = 0.35;
+export const RANGE = 13; // metres
+const CLOSE = 2; // up to here a voice is at full strength
+const FADE = 5; // the last metres before RANGE, where it goes silent softly
+const WALL = 0.2;
 /** What is left of the room while somebody at my own table speaks. */
 export const DUCK = 0.45;
 /** Quieter than this is not worth sending through the server. */
@@ -23,5 +23,5 @@ export function loudness(me: Ear, other: Ear) {
   if (mates(me, other)) return 1;
   const d = apart(me, other);
   if (d >= RANGE) return 0;
-  return (CLOSE / Math.max(CLOSE, d)) * Math.min(1, (RANGE - d) / FADE) * (inside(me) === inside(other) ? 1 : WALL);
+  return (CLOSE / Math.max(CLOSE, d)) ** 1.5 * Math.min(1, (RANGE - d) / FADE) * (inside(me) === inside(other) ? 1 : WALL);
 }

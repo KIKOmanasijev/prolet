@@ -41,16 +41,14 @@ test('sitting down is never overtaken by an older step; old pages still get sing
   expect(old.c.got.find((m) => m.t === 'move')).toMatchObject({ id: a.id, x: 61 });
   expect(old.c.got.some((m) => m.t === 'moves')).toBe(false);
 });
-test('everyone around is heard, at a table too; half as loud at twice the distance, less through a wall', () => {
-  const walker = { x: 10, y: 10, table: null }, near = { x: 12, y: 10, table: 3 }, far = { x: 10 + RANGE + 1, y: 10, table: null };
-  expect(loudness(walker, near)).toBe(1); expect(loudness(near, walker)).toBe(1); expect(loudness(walker, far)).toBe(0);
-  expect(loudness({ x: 15, y: 10, table: null }, walker)).toBeCloseTo(0.5); expect(loudness({ x: 20, y: 10, table: 1 }, walker)).toBeCloseTo(0.25);
-  // From one end of Prolet to the other, each at their own table
-  const ends = [{ x: OX - 2, y: OY, table: 12 }, { x: OX + 26, y: OY + 14, table: 1 }] as const;
-  expect(loudness(ends[0], ends[1])).toBeGreaterThan(0.05);
+test('voices are clear nearby, a murmur two tables away, and gone across the room', () => {
+  const at = (d: number, table: number | null = null) => ({ x: 10 + d, y: 10, table }), me = at(0, 7);
+  expect(loudness(me, at(1.8))).toBe(1); expect(loudness(at(0), at(1.8, 3))).toBe(1);
+  expect(loudness(me, at(4))).toBeGreaterThan(0.3); expect(loudness(me, at(8))).toBeLessThan(0.15); expect(loudness(me, at(8))).toBeGreaterThan(0.05);
+  expect(loudness(me, at(RANGE))).toBe(0);
+  expect(loudness(me, at(90, 7))).toBe(1); // my own table
   const door = { x: OX + 18, y: OY - 3.5, table: null }, street = { x: OX + 18, y: OY - 5.5, table: null };
-  expect(loudness(door, street)).toBeCloseTo(0.35);
-  expect(loudness(near, { x: 90, y: 90, table: 3 })).toBe(1);
+  expect(loudness(door, street)).toBeCloseTo(0.2);
 });
 for (const n of [1, 2]) test(`${n} instance(s): the server carries voices only to people who would hear them`, () => {
   const { rooms } = town(n), z = rooms[n - 1], walk = enter(rooms[0], 'Walk', OX + 19, OY + 2), near = enter(z, 'Near', OX + 20.5, OY + 2), far = enter(z, 'Far', 20, 20), sat = enter(z, 'Sat', OX + 19.5, OY + 2);

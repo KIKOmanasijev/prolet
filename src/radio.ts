@@ -66,7 +66,8 @@ export class Radio {
   mix(distance: number, talking: boolean) {
     const ctx = this.context();
     if (!ctx || !this.gain) return;
-    const far = Math.max(0.3, 1 - Math.max(0, distance) / 32);
+    // Inside in full; through the walls much less, and gone some way down the street
+    const far = distance <= 0 ? 1 : 0.4 * Math.max(0, 1 - distance / 18) ** 2;
     this.gain.gain.setTargetAtTime(this.state === 'playing' ? (talking ? UNDER_TALK : LOUD) * far * STATIONS[this.station].trim : 0, ctx.currentTime, talking ? 0.12 : 0.6);
   }
 }

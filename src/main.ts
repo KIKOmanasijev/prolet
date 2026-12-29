@@ -50,7 +50,7 @@ const me = { name: '', look: randomLook() as Look, x: SPAWN.x, y: SPAWN.y, dir: 
 const waiter = new Waiter(world);
 const radio = new Radio(() => sound.context, () => { drawHotbar(); drawStations(); });
 let tuned: Tuned = { s: 0, at: 0 }, music = true;
-const fromDog = (): [number, number] => [1 - Math.hypot(dog.x - me.x, dog.y - me.y) / 15, (dog.x - me.x) / 9];
+const fromDog = (): [number, number] => [Math.max(0, 1 - Math.hypot(dog.x - me.x, dog.y - me.y) / 11) ** 1.5, (dog.x - me.x) / 9];
 const dog = new Dog(world, Date.now(), () => sound.bark(...fromDog()), () => sound.whine(...fromDog()));
 let dogNear = false;
 const WAITER: Outfit = { look: [1, 0, 0, 6, 1, 0, 0], apron: '#33323c' }, BARTENDER: Outfit = { look: [0, 1, 1, 8, 0, 0, 0], apron: '#2f5a48' };
