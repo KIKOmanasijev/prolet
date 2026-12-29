@@ -1524,7 +1524,7 @@ function enter() {
   $('#hud').hidden = false;
   drawHotbar();
   info(touch ? 'Left thumb walks, right thumb looks around, two fingers zoom. Walk up to a table to sit down. The bag is at the top.' : 'Walk with WASD, drag the mouse to look around, hold Shift to run. E sits down, talks to the bartender and uses things, Q: your bag, H: high five, hold Tab: map. M: microphone on or off (its button chooses who hears you), Enter: chat, L: laptop, V: map view, scroll: zoom.');
-  if (sorry) toast(sorry);
+  if (sorry) setTimeout(() => toast(sorry), 3500); // after what the microphone has to say
   net.start();
   void defaultMic();
 }
