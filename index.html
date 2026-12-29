@@ -39,7 +39,9 @@
     <p class="credit">Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors</p>
   </main>
 
-  <div id="loading" role="status" hidden></div>
+  <div id="loading" role="progressbar" aria-label="Building Kočani, please wait" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+    <p><span>Building Kočani, please wait…</span> <b>0%</b></p><div class="track"><i></i></div>
+  </div>
 
   <div id="hud" hidden>
     <nav id="hotbar" aria-label="Actions">

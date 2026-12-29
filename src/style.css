@@ -7,7 +7,15 @@
 html, body { margin: 0; height: 100%; overflow: hidden; background: #2f7d38; overscroll-behavior: none; }
 canvas { image-rendering: pixelated; }
 #world { position: fixed; inset: 0; width: 100vw; height: 100dvh; image-rendering: auto; } #world[hidden] { display: none; }
-#loading { position: fixed; left: 50%; bottom: 10px; transform: translateX(-50%); z-index: 5; padding: 4px 10px; background: rgba(22,16,28,.8); color: #ffe57a; font-size: 14px; pointer-events: none; } #loading[hidden] { display: none; }
+/* The bar while the town is being built. Its shine is a transform, so it keeps moving while the page is busy. */
+#loading { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; padding: 10px 16px calc(14px + env(safe-area-inset-bottom)); background: rgba(22,16,28,.94); border-top: var(--px) solid var(--edge); color: var(--gold); font-size: 20px; pointer-events: none; }
+#loading p { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+#loading .track { position: relative; height: 22px; overflow: hidden; background: var(--ink); border: var(--px) solid var(--edge); }
+#loading i { position: absolute; inset: 0; overflow: hidden; background: var(--gold); transform: scaleX(.03); transform-origin: left; transition: transform .6s ease-out; }
+#loading i::after { content: ''; position: absolute; inset: 0; width: 30%; background: linear-gradient(90deg, transparent, rgba(255,255,255,.55), transparent); animation: shine 1.4s linear infinite; }
+@keyframes shine { from { transform: translateX(-100%); } to { transform: translateX(340%); } }
+body:has(#loading:not([hidden])) #join { padding-bottom: 90px; }
+body:has(#hud:not([hidden])) #loading { left: 50%; right: auto; bottom: auto; top: 57%; width: min(520px, 92vw); transform: translateX(-50%); border: var(--px) solid var(--edge); padding-bottom: 14px; }
 #game { position: fixed; inset: 0; width: 100vw; height: 100dvh; touch-action: none; }
 h2, p { margin: 0; }
 body, button, input { text-shadow: 2px 0 var(--ink), -2px 0 var(--ink), 0 2px var(--ink), 0 -2px var(--ink), 1px 1px var(--ink), -1px -1px var(--ink), 1px -1px var(--ink), -1px 1px var(--ink); }

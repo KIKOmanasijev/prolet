@@ -61,14 +61,19 @@ const ctx = canvas.getContext('2d') as Ctx;
 /* ---------- the view from behind: loaded while the title screen shows, the map from above is there until then ---------- */
 let solid: View3D | null = null, wantSolid = true, loadingSolid = false;
 const deep = () => (wantSolid ? solid : null);
+/** The bar on the screen: the pictures are its first tenth, the town in 3D the rest. */
+function building(p: number) {
+  const bar = $('#loading'), n = Math.round(10 + p * 90); bar.hidden = false; bar.setAttribute('aria-valuenow', String(n));
+  bar.querySelector('b')!.textContent = `${n}%`; bar.querySelector('i')!.style.transform = `scaleX(${n / 100})`;
+}
 async function loadSolid(tries = 0) {
   if (solid || loadingSolid) return;
   loadingSolid = true;
-  const note = $('#loading'); note.hidden = false;
+  building(0);
   try {
     const { View3D } = await import('./three/view.js');
     const gl = $<HTMLCanvasElement>('#world');
-    solid = await View3D.create(world, gl, touch || (navigator.hardwareConcurrency || 8) <= 4, (p) => { note.textContent = `Building Kočani… ${Math.round(p * 100)}%`; });
+    solid = await View3D.create(world, gl, touch || (navigator.hardwareConcurrency || 8) <= 4, building);
     solid.dist = back;
     gl.hidden = !wantSolid;
     if (me.seat !== null) faceTable(); else if (playing && !navigator.webdriver) solid.behind([0, -Math.PI / 2, Math.PI / 2, Math.PI][me.dir]);
@@ -78,7 +83,7 @@ async function loadSolid(tries = 0) {
     wantSolid = false;
     if (playing) toast('This device cannot show the 3D view, so here is the map');
   }
-  loadingSolid = false; note.hidden = true;
+  loadingSolid = false; $('#loading').hidden = true;
 }
 function toggleView() {
   wantSolid = !wantSolid; save(); stopWalking(); drawHotbar();
@@ -1543,5 +1548,5 @@ if (before && me.name) {
 
 void document.fonts.load('600 20px "Pixelify Sans"', 'AБ').catch(() => {});
 requestAnimationFrame(frame);
-if (wantSolid) void loadSolid();
+if (wantSolid) void loadSolid(); else $('#loading').hidden = true;
 if (import.meta.env.DEV) Object.assign(window, { town: { me, world, others, cars, dog, view: () => solid, night: (n: number) => { night = n; } } });
