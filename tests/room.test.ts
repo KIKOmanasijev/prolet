@@ -1,0 +1,196 @@
+import { expect, test } from 'vitest';
+import { joiner, split } from '../server/bus.js';
+import { Room, type BusMsg } from '../server/room.js';
+import { decode, encode, FRAME, pack } from '../shared/audio.js';
+import { MAP, REPLACED, type ServerMsg } from '../shared/protocol.js';
+
+class Fake {
+  got: ServerMsg[] = []; code = 0;
+  send(t: string) { this.got.push(JSON.parse(t)); }
+  heard: Uint8Array[] = [];
+  sound(d: Uint8Array) { this.heard.push(d); }
+  close(c: number) { this.code = c; }
+  last<K extends ServerMsg['t']>(t: K) { return this.got.filter((m) => m.t === t).at(-1) as Extract<ServerMsg, { t: K }> | undefined; }
+}
+let clock = 1_000_000;
+function town(n = 1) {
+  const rooms: Room[] = [];
+  for (let i = 0; i < n; i++) rooms.push(new Room(`i${i}`, (m: BusMsg) => { for (const r of rooms) r.onBus(JSON.parse(JSON.stringify(m))); }, () => [], () => clock));
+  for (const r of rooms) r.announce();
+  return rooms;
+}
+const key = (n: string) => n.padEnd(20, 'x');
+function enter(room: Room, name: string, extra = {}) {
+  const c = new Fake();
+  room.message(c, JSON.stringify({ t: 'hello', map: MAP, key: key(name), name, look: [], ...extra }));
+  return { c, id: c.last('welcome')!.id, say: (m: object) => room.message(c, JSON.stringify(m)) };
+}
+
+for (const n of [1, 2]) {
+  test(`${n} instance(s): people see each other, sit together and talk privately`, () => {
+    const rooms = town(n), a = enter(rooms[0], 'Ana'), b = enter(rooms[n - 1], 'Bojan'), out = enter(rooms[0], 'Ivan');
+    expect(a.c.last('player')!.p.name).toBe('Ivan');
+    a.say({ t: 'move', x: 60, y: 70, d: 2, m: true });
+    expect(b.c.last('move')).toMatchObject({ id: a.id, x: 60, y: 70 });
+
+    a.say({ t: 'sit', table: 0, mic: true });
+    b.say({ t: 'sit', table: 0, mic: false });
+    const pa = b.c.got.filter((m) => m.t === 'player' && m.p.id === a.id).at(-1) as any;
+    const pb = a.c.got.filter((m) => m.t === 'player' && m.p.id === b.id).at(-1) as any;
+    expect([pa.p.table, pb.p.table, pa.p.mic, pb.p.mic]).toEqual([0, 0, true, false]);
+    expect(pa.p.seat).not.toBe(pb.p.seat);
+
+    a.say({ t: 'chat', scope: 'table', text: 'тајна' });
+    expect(b.c.last('chat')).toMatchObject({ text: 'тајна', scope: 'table' });
+    expect(out.c.last('chat')).toBeUndefined();
+    b.say({ t: 'chat', scope: 'all', text: 'здраво' });
+    expect(out.c.last('chat')).toMatchObject({ text: 'здраво', scope: 'all' });
+
+    a.say({ t: 'sig', to: b.id, data: { k: 'retry' } });
+    expect(b.c.last('sig')).toMatchObject({ from: a.id });
+    out.say({ t: 'move', x: 20, y: 20, d: 0, m: false }); // out of earshot
+    out.say({ t: 'sig', to: b.id, data: { k: 'offer', s: 'x', sdp: 'evil' } });
+    expect(b.c.got.filter((m) => m.t === 'sig')).toHaveLength(1);
+  });
+}
+
+test('a short disconnect is invisible, a long one removes the player', () => {
+  const [r] = town(), a = enter(r, 'Ana'), b = enter(r, 'Bojan');
+  b.say({ t: 'sit', table: 2, mic: true });
+  const seat = (a.c.last('player') as any).p.seat;
+  r.closed(b.c); clock += 3000; r.tick();
+  expect(a.c.last('left')).toBeUndefined();
+  const b2 = enter(r, 'Bojan', { table: 2, seat, mic: true });
+  expect(b2.id).toBe(b.id);
+  expect((a.c.last('player') as any).p).toMatchObject({ table: 2, seat, mic: true });
+  r.closed(b2.c); clock += 7000; r.tick();
+  expect(a.c.last('left')).toMatchObject({ id: b.id });
+});
+
+test('moving to another instance keeps the seat and closes the old socket', () => {
+  const [r0, r1] = town(2), a = enter(r0, 'Ana'), b = enter(r0, 'Bojan');
+  b.say({ t: 'sit', table: 1, mic: true });
+  const seat = (a.c.last('player') as any).p.seat;
+  clock += 1000;
+  enter(r1, 'Bojan', { table: 1, seat, mic: true });
+  expect(b.c.code).toBe(REPLACED);
+  r0.closed(b.c); clock += 10_000; r0.tick(); r1.tick();
+  expect(a.c.last('left')).toBeUndefined();
+  for (const r of [r0, r1]) expect(r.players().filter((p) => p.id === b.id)).toMatchObject([{ table: 1, seat, mic: true }]);
+});
+
+test('people on an instance that died disappear', () => {
+  const [r0, r1] = town(2), a = enter(r0, 'Ana'); enter(r1, 'Bojan');
+  expect(r0.players()).toHaveLength(2);
+  clock += 60_000; r0.tick();
+  expect(r0.players()).toHaveLength(1);
+  expect(a.c.last('left')).toBeDefined();
+});
+
+test('two instances giving away one chair end up agreeing', () => {
+  const queue: BusMsg[] = [], rooms: Room[] = [];
+  for (const i of [0, 1]) rooms.push(new Room(`i${i}`, (m) => queue.push(structuredClone(m)), () => [], () => clock));
+  const flush = () => { while (queue.length) { const m = queue.shift()!; for (const r of rooms) r.onBus(structuredClone(m)); } };
+  rooms.forEach((r) => r.announce()); flush();
+  const a = enter(rooms[0], 'Ana'), b = enter(rooms[1], 'Bojan'); flush();
+  a.say({ t: 'sit', table: 3, mic: false }); b.say({ t: 'sit', table: 3, mic: false }); flush();
+  const view = rooms.map((r) => Object.fromEntries(r.players().map((p) => [p.id, p.seat])));
+  expect(view[0]).toEqual(view[1]);
+  expect(new Set(Object.values(view[0])).size).toBe(2);
+});
+
+test('a full table says so, and bad input is ignored', () => {
+  const [r] = town(), people = Array.from({ length: 7 }, (_, i) => enter(r, `p${i}`));
+  for (const p of people) p.say({ t: 'sit', table: 4, mic: false });
+  expect(people.filter((p) => p.c.last('full'))).toHaveLength(1);
+  const x = people[0];
+  for (const bad of ['nope', '[]', 'null', '{"t":"sit","table":99}', '{"t":"move","x":"a","y":null}', '{"t":"sig","to":{},"data":null}', '{"t":"chat","scope":"all","text":{}}']) r.message(x.c, bad);
+  const y = enter(r, 'mover'); y.say({ t: 'move', x: 1e9, y: -5, d: 9, m: 1 });
+  expect(r.players().find((p) => p.id === y.id)).toMatchObject({ x: 256, y: 0, dir: 0, moving: false });
+  for (let i = 0; i < 30; i++) y.say({ t: 'chat', scope: 'all', text: `${i}` });
+  expect(x.c.got.filter((m) => m.t === 'chat').length).toBeLessThanOrEqual(5);
+  expect(JSON.stringify(x.c.got)).not.toContain(key('mover'));
+});
+
+test('long messages with Cyrillic and emoji survive the Postgres size limit', () => {
+  const m: BusMsg = { from: 'a', k: 'chat', id: 'x', name: 'Ѓорѓи', table: null, text: 'Ќе одиме на кафе ☕🎉'.repeat(400) };
+  const parts = split(m, 'a-1'), join = joiner();
+  expect(parts.length).toBeGreaterThan(1);
+  for (const p of parts) expect(Buffer.byteLength(p)).toBeLessThan(8000);
+  expect(parts.map(join).filter(Boolean)).toEqual([m]);
+});
+
+test('a drink order reaches everyone, survives a reconnect and is cleared on leaving', () => {
+  const [r0, r1] = town(2), a = enter(r0, 'Ana'), b = enter(r1, 'Bojan');
+  const seen = () => (b.c.last('player') as any).p;
+  a.say({ t: 'order', drink: 2 });
+  expect(seen().drink).toBeNull(); // not at a table
+  a.say({ t: 'sit', table: 0, mic: false });
+  a.say({ t: 'order', drink: 2 });
+  expect(seen()).toMatchObject({ id: a.id, drink: 2 });
+  a.say({ t: 'order', drink: 99 }); a.say({ t: 'order', drink: 'beer' });
+  expect(seen().drink).toBe(2);
+  clock += 1000;
+  const again = enter(r1, 'Ana', { table: 0, seat: seen().seat, drink: 2 });
+  expect(seen().drink).toBe(2);
+  again.say({ t: 'stand' });
+  expect(seen().drink).toBeNull();
+});
+
+test('mu-law keeps speech recognisable, from whisper to shout', () => {
+  for (const amp of [0.01, 0.1, 1]) {
+    const x = Float32Array.from({ length: FRAME }, (_, i) => Math.sin(i / 7) * amp), y = decode(encode(x));
+    const err = Math.sqrt(x.reduce((s, v, i) => s + (v - y[i]) ** 2, 0) / x.reduce((s, v) => s + v * v, 0));
+    expect(err).toBeLessThan(0.05);
+  }
+  expect(decode(encode(new Float32Array(4)))).toEqual(new Float32Array(4));
+});
+
+for (const n of [1, 2]) {
+  test(`${n} instance(s): relayed voice reaches only the table, only with the mic on`, () => {
+    const rooms = town(n), a = enter(rooms[0], 'Ana'), b = enter(rooms[n - 1], 'Bojan'), out = enter(rooms[n - 1], 'Ivan', { x: 20, y: 20 });
+    const bytes = encode(Float32Array.from({ length: FRAME }, (_, i) => Math.sin(i / 9) / 2)), talk = (to: string[]) => rooms[0].sound(a.c, pack(to, bytes));
+    talk([b.id]);
+    a.say({ t: 'sit', table: 0, mic: false }); b.say({ t: 'sit', table: 0, mic: false });
+    talk([b.id]);
+    expect(b.c.heard).toHaveLength(0);
+    a.say({ t: 'mic', on: true });
+    talk([b.id, b.id, out.id, a.id]);
+    expect([a, b, out].map((p) => p.c.heard.length)).toEqual([0, 1, 0]);
+    expect(Buffer.from(b.c.heard[0].subarray(0, 12)).toString()).toBe(a.id);
+    expect(new Uint8Array(b.c.heard[0].subarray(12))).toEqual(bytes);
+    for (const bad of [new Uint8Array(0), new Uint8Array([9]), new Uint8Array(5000).fill(1), new Uint8Array([1, 2, 3])]) rooms[0].sound(a.c, bad);
+    for (let i = 0; i < 200; i++) talk([b.id]);
+    expect(b.c.heard.length).toBeLessThanOrEqual(40);
+  });
+}
+
+for (const n of [1, 2]) test(`${n} instance(s): laptops, yelling at the dog and the microphone after getting up`, () => {
+  const rooms = town(n), a = enter(rooms[0], 'Ana', { v: 3 }), b = enter(rooms[n - 1], 'Bojan', { v: 3 }), old = enter(rooms[0], 'Stara');
+  const seen = (id: string) => b.c.got.filter((m) => m.t === 'player' && m.p.id === id).at(-1) as any;
+  a.say({ t: 'laptop', on: true });
+  expect(seen(a.id)?.p.laptop).toBeFalsy(); // only at a table
+  a.say({ t: 'sit', table: 0, mic: true }); a.say({ t: 'laptop', on: true });
+  expect(seen(a.id).p.laptop).toBe(true);
+  expect(enter(rooms[n - 1], 'Ivan').c.last('welcome')!.players.find((p) => p.id === a.id)!.laptop).toBe(true);
+  a.say({ t: 'stand' });
+  expect(seen(a.id).p).toMatchObject({ laptop: false, table: null, mic: true });
+  old.say({ t: 'sit', table: 1, mic: true }); old.say({ t: 'stand' });
+  expect(seen(old.id).p.mic).toBe(false);
+
+  const yells = () => b.c.got.filter((m) => m.t === 'yell');
+  a.say({ t: 'yell' }); b.say({ t: 'yell' });
+  expect(yells()).toHaveLength(1); expect(yells()[0]).toMatchObject({ id: a.id });
+  clock += 7000; b.say({ t: 'yell' });
+  expect(yells()).toHaveLength(2); expect(a.c.last('yell')).toMatchObject({ id: b.id });
+});
+
+test('pages with the old map are sent away, each in words they know', () => {
+  const [r] = town(1);
+  for (const [v, want] of [[3, ['chat', 'full']], [4, ['reload']]] as const) {
+    const c = new Fake(); r.message(c, JSON.stringify({ t: 'hello', v, map: v === 4 ? MAP - 1 : undefined, key: key('Old'), name: 'Old', look: [] }));
+    expect(c.got.map((m: ServerMsg) => m.t)).toEqual(want);
+    expect(c.code).toBe(1008);
+  }
+  expect(r.players()).toHaveLength(0);
+});

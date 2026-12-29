@@ -1,0 +1,66 @@
+import { MAP } from '../shared/protocol.js';
+import { expect, test } from 'vitest';
+import { Room, type BusMsg } from '../server/room.js';
+import { ID_LEN, pack } from '../shared/audio.js';
+import { loudness, RANGE } from '../shared/hearing.js';
+import { OX, OY } from '../shared/world.js';
+
+let clock = 1_000_000;
+class Fake { got: any[] = []; heard: Uint8Array[] = []; send(t: string) { this.got.push(JSON.parse(t)); } sound(d: Uint8Array) { this.heard.push(d); } close() {} }
+function town(n: number) {
+  const rooms: Room[] = [], due: (() => void)[] = [], bus: BusMsg[] = [];
+  for (let i = 0; i < n; i++) rooms.push(new Room(`i${i}`, (m: BusMsg) => { bus.push(m); for (const r of rooms) r.onBus(JSON.parse(JSON.stringify(m))); }, () => [], () => clock, () => 0.5, (fn) => due.push(fn)));
+  for (const r of rooms) r.announce();
+  return { rooms, bus, later: () => { clock += 100; for (const f of due.splice(0)) f(); } };
+}
+const enter = (room: Room, name: string, x: number, y: number, extra = {}) => {
+  const c = new Fake(); room.message(c, JSON.stringify({ t: 'hello', map: MAP, v: 2, key: name.padEnd(20, 'x'), name, look: [], x, y, ...extra }));
+  return { c, id: c.got.find((m) => m.t === 'welcome').id as string, say: (m: object) => room.message(c, JSON.stringify(m)) };
+};
+
+test('a hundred people walking cost one message each per tick, also between servers', () => {
+  const { rooms, bus, later } = town(2), all = Array.from({ length: 100 }, (_, i) => enter(rooms[i % 2], `p${i}`, 60, 70));
+  const step = (x: number) => all.forEach((p) => p.say({ t: 'move', x, y: 70, d: 2, m: true }));
+  step(61); later(); later(); later();
+  for (const p of all) p.c.got.length = 0;
+  bus.length = 0; clock += 100;
+  step(62); later(); later(); later();
+  for (const p of all) {
+    expect(p.c.got.length).toBeLessThanOrEqual(5); // 10 000 single messages before
+    const last = new Map(p.c.got.flatMap((m) => m.m.map((s: any) => [s[0], s[1]])));
+    for (const q of all) if (q !== p) expect(last.get(q.id)).toBe(62);
+  }
+  expect(bus.length).toBeLessThanOrEqual(6);
+});
+test('sitting down is never overtaken by an older step; old pages still get single steps', () => {
+  const { rooms: [r], later } = town(1), a = enter(r, 'Ana', 60, 70), b = enter(r, 'Bojan', 60, 70), old = enter(r, 'Old', 60, 70, { v: 1 });
+  a.say({ t: 'move', x: 61, y: 70, d: 2, m: true }); a.say({ t: 'move', x: 62, y: 70, d: 2, m: true });
+  a.say({ t: 'sit', table: 0, mic: false });
+  b.c.got.length = 0; later();
+  expect(b.c.got.filter((m) => m.t === 'moves')).toHaveLength(0);
+  expect(old.c.got.find((m) => m.t === 'move')).toMatchObject({ id: a.id, x: 61 });
+  expect(old.c.got.some((m) => m.t === 'moves')).toBe(false);
+});
+test('everyone around is heard, at a table too; half as loud at twice the distance, less through a wall', () => {
+  const walker = { x: 10, y: 10, table: null }, near = { x: 12, y: 10, table: 3 }, far = { x: 10 + RANGE + 1, y: 10, table: null };
+  expect(loudness(walker, near)).toBe(1); expect(loudness(near, walker)).toBe(1); expect(loudness(walker, far)).toBe(0);
+  expect(loudness({ x: 15, y: 10, table: null }, walker)).toBeCloseTo(0.5); expect(loudness({ x: 20, y: 10, table: 1 }, walker)).toBeCloseTo(0.25);
+  // From one end of Prolet to the other, each at their own table
+  const ends = [{ x: OX - 2, y: OY, table: 12 }, { x: OX + 26, y: OY + 14, table: 1 }] as const;
+  expect(loudness(ends[0], ends[1])).toBeGreaterThan(0.05);
+  const door = { x: OX + 18, y: OY - 3.5, table: null }, street = { x: OX + 18, y: OY - 5.5, table: null };
+  expect(loudness(door, street)).toBeCloseTo(0.35);
+  expect(loudness(near, { x: 90, y: 90, table: 3 })).toBe(1);
+});
+for (const n of [1, 2]) test(`${n} instance(s): the server carries voices only to people who would hear them`, () => {
+  const { rooms } = town(n), z = rooms[n - 1], walk = enter(rooms[0], 'Walk', OX + 19, OY + 2), near = enter(z, 'Near', OX + 20.5, OY + 2), far = enter(z, 'Far', 20, 20), sat = enter(z, 'Sat', OX + 19.5, OY + 2);
+  sat.say({ t: 'sit', table: 0, mic: true });
+  const voice = (from: typeof walk, room: Room) => room.sound(from.c, pack([walk, near, far, sat].filter((p) => p !== from).map((p) => p.id), new Uint8Array(960)));
+  voice(walk, rooms[0]);
+  expect(near.c.heard).toHaveLength(0); // microphone is off
+  walk.say({ t: 'mic', on: true }); voice(walk, rooms[0]);
+  expect([near, far, sat].map((p) => p.c.heard.length)).toEqual([1, 0, 1]); // at a table you still hear who walks by
+  expect(near.c.heard[0].length).toBe(ID_LEN + 960);
+  voice(sat, z);
+  expect([walk, near, far].map((p) => p.c.heard.length)).toEqual([1, 2, 0]);
+});

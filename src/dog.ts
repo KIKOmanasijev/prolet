@@ -1,0 +1,155 @@
+import { blocked, OX, OY, type World } from '../shared/world.js';
+import { findPath } from './motion.js';
+import type { DogAnim, Heading } from './sprites.js';
+
+type P = { x: number; y: number };
+/** Ground covered by one cycle of his legs in art/dog.py. */
+const STRIDE = { walk: 0.74, trot: 1.16 }, WALK = 1.35, TROT = 3.1;
+/** Where he likes to hang around, all near the bar. */
+export const HAUNTS: P[] = [[2, -5.6], [10, -5.6], [23.5, -7], [14.5, -10.4], [27, -9.5], [18.5, -13.5], [18.8, 2.6], [12.5, 6.4], [21.8, 7.8], [11.8, 9.6], [21, 14.2], [26, 7.8]].map(([x, y]) => ({ x: OX + x, y: OY + y }));
+/** One round: three strolls, then maybe a visit to a table. */
+export const ROUND = 80_000;
+const VISIT = 48_000, STAY = 7400;
+const BARK_LEN = 340;
+/** After a yell: he cowers this long, whines a moment after the start, then slinks away. */
+const COWER = 2900, WHINE = 260, SLINK = 1.15;
+/** Moments after he arrives, in ms, when he barks. */
+export const BARKS = [500, 900, 4600, 5000, 5400];
+
+/** The same dice in every browser for the same moment. */
+function dice(n: number, salt: number) {
+  let h = Math.imul(n ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul(salt + 1, 0xc2b2ae35);
+  h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d); h = Math.imul(h ^ (h >>> 12), 0x297a2d39);
+  return ((h ^ (h >>> 15)) >>> 0) / 2 ** 32;
+}
+
+/**
+ * Serdzho. Like the waiter he is played by every browser on its own, from the clock and
+ * from who sits where, so friends see him at the same table at the same time.
+ */
+export class Dog {
+  x: number; y: number; heading: Heading = 0;
+  bubble: string | undefined;
+  private phase = 0;
+  private speed = 0;
+  private path: P[] = [];
+  private plan = '';
+  private pace = WALK;
+  private guest: P | null = null;
+  private there = 0; // when he arrived at the table
+  private barked = 0;
+  private barkAt = -1e9;
+  private turnWait = 0;
+  private sadAt = -1e9;
+  private from: P = { x: 0, y: 0 };
+  private whined = true;
+  private slinking = false;
+  private ashamed = false;
+
+  constructor(private world: World, clock = Date.now(), private onBark: () => void = () => {}, private onWhine: () => void = () => {}) {
+    const at = this.haunt(Math.floor(clock / ROUND), 0);
+    this.x = at.x; this.y = at.y;
+  }
+
+  /** Somebody standing at `from` shouts at him. */
+  yell(from: P, now: number) {
+    if (this.ashamed) return;
+    this.ashamed = true; this.whined = false; this.sadAt = now; this.barkAt = -1e9; this.bubble = undefined;
+    this.from = { ...from }; this.path = []; this.speed = 0;
+  }
+  /** Still upset, so nobody shouts at him again. */
+  get sad() { return this.ashamed; }
+
+  /** Tail between his legs, off to a place well away from whoever shouted. */
+  private sulk(round: number) {
+    this.guest = null; this.there = 0;
+    if (this.plan.endsWith(':visit')) this.plan += ':done';
+    const far = HAUNTS.filter((h) => Math.hypot(h.x - this.from.x, h.y - this.from.y) > 5.5), n = Math.floor(dice(round, 11) * far.length);
+    for (let i = 0; i < far.length && !this.path.length; i++) this.go(far[(n + i) % far.length], SLINK);
+    this.slinking = this.path.length > 0;
+    this.ashamed = this.slinking;
+  }
+
+  private haunt(round: number, slot: number) { return HAUNTS[Math.floor(dice(round, slot) * HAUNTS.length)]; }
+  private onChair = (x: number, y: number) => this.world.tables.some((t) => t.seats.some((s) => Math.hypot(s.x - x, s.y - 0.2 - y) < 0.55));
+
+  /** Free floor beside the table, close to this guest, and not hidden behind them. */
+  private beside(table: number, g: P): P | null {
+    const t = this.world.tables[table];
+    let best: P | null = null, low = Infinity;
+    for (let y = t.y - 2.5; y <= t.y + 3.5; y += 0.5) for (let x = t.x - 2.5; x <= t.x + t.w + 2.5; x += 0.5) {
+      const far = Math.hypot(x - g.x, y - g.y), d = far + (y < g.y + 0.1 && Math.abs(x - g.x) < 1.1 ? 1.5 : 0) + (Math.abs(x - g.x) < 0.6 ? 0.3 : 0);
+      if (far < 0.9 || d >= low || blocked(this.world, x, y) || this.onChair(x, y)) continue;
+      if (findPath(this.world, this, { x, y }, 26, this.onChair)) { best = { x, y }; low = d; }
+    }
+    return best;
+  }
+
+  private go(to: P | null, pace: number) {
+    this.path = (to && findPath(this.world, this, to, 26, this.onChair)) || [];
+    this.pace = pace;
+  }
+
+  update(dt: number, now: number, clock: number, seated: (P & { id: string; table: number })[]) {
+    const round = Math.floor(clock / ROUND), t = clock % ROUND;
+    if (this.ashamed && !this.slinking) {
+      const t = now - this.sadAt;
+      this.speed = 0;
+      this.turn(this.from.x - this.x, this.from.y - this.y, dt);
+      if (!this.whined && t >= WHINE) { this.whined = true; this.onWhine(); }
+      this.bubble = this.whined && t < COWER - 300 ? (t < 1500 ? 'Цвииии…' : 'Цвиии… ав.') : undefined;
+      if (t < COWER) return;
+      this.sulk(round);
+    }
+    // What should he be doing now?
+    let plan = `${round}:${Math.min(2, Math.floor(t / (VISIT / 3)))}`;
+    const visiting = t >= VISIT && dice(round, 9) < 0.65 && seated.length > 0;
+    if (t >= VISIT) plan = visiting ? `${round}:visit` : this.plan.startsWith(`${round}:visit`) ? `${round}:home` : `${round}:2`;
+    if (visiting && this.there && now - this.there > STAY) plan = `${round}:visit:done`;
+    if (!this.slinking && plan !== this.plan && !(plan.endsWith(':visit') && this.plan === `${plan}:done`)) {
+      this.plan = plan; this.guest = null;
+      if (plan.endsWith(':visit')) {
+        const list = [...seated].sort((a, b) => (a.id < b.id ? -1 : 1)), g = list[Math.floor(dice(round, 5) * list.length)], spot = this.beside(g.table, g);
+        this.there = 0; this.barked = 0;
+        if (spot) { this.guest = { x: g.x, y: g.y }; this.go(spot, TROT); } else this.plan = `${plan}:done`;
+      } else { this.there = 0; this.go(this.haunt(round, plan.endsWith('done') || plan.endsWith('home') ? 3 : Number(plan.slice(-1))), dice(round, 7) < 0.3 ? TROT : WALK); }
+    }
+
+    const ox = this.x, oy = this.y;
+    let left = this.pace * dt;
+    while (this.path.length && left > 0) {
+      const p = this.path[0], d = Math.hypot(p.x - this.x, p.y - this.y);
+      if (d <= left) { this.x = p.x; this.y = p.y; left -= d; this.path.shift(); } else { this.x += ((p.x - this.x) / d) * left; this.y += ((p.y - this.y) / d) * left; left = 0; }
+    }
+    const dx = this.x - ox, dy = this.y - oy, d = Math.hypot(dx, dy);
+    this.speed = dt > 0 ? d / dt : 0;
+    if (d > 0) { this.phase = (this.phase + d / (this.pace === TROT ? STRIDE.trot : STRIDE.walk)) % 1; this.turn(dx, dy, dt); }
+
+    if (this.guest && !this.path.length) {
+      this.turn(this.guest.x - this.x, this.guest.y - this.y, dt);
+      this.there ||= now;
+      if (this.barked < BARKS.length && now - this.there >= BARKS[this.barked]) { this.barked++; this.barkAt = now; this.onBark(); }
+    }
+    if (this.slinking && !this.path.length) this.slinking = this.ashamed = false;
+    this.bubble = now - this.barkAt < 900 ? (this.barked > 2 ? 'Ав! Ав! Ав!' : 'Ав! Ав!') : undefined;
+  }
+
+  private turn(dx: number, dy: number, dt: number) {
+    const to = (Math.round(Math.atan2(dx, dy) / (Math.PI / 4)) + 8) % 8;
+    this.turnWait -= dt;
+    if (to === this.heading || this.turnWait > 0) return;
+    this.heading = (this.heading + ((to - this.heading + 8) % 8 <= 4 ? 1 : 7)) % 8;
+    this.turnWait = 0.05;
+  }
+
+  pose(now: number): { anim: DogAnim; frame: number } {
+    if (this.ashamed && !this.slinking) return { anim: 'sad', frame: Math.floor((now - this.sadAt) / 170) % 4 };
+    if (this.slinking) return { anim: 'slink', frame: Math.floor(this.phase * 8) % 8 };
+    const b = now - this.barkAt;
+    if (b < BARK_LEN) return { anim: 'bark', frame: Math.floor((b / BARK_LEN) * 4) };
+    if (this.speed > 0.1) return { anim: this.pace === TROT ? 'trot' : 'walk', frame: Math.floor(this.phase * 8) % 8 };
+    const wag = Math.floor(now / (this.guest ? 90 : 260)) % 4;
+    // He sits down between barking, and to rest on his strolls
+    return { anim: this.guest ? (now - this.there > 1500 && now - this.there < 4300 ? 'sit' : 'idle') : Math.floor(now / 9000) % 2 ? 'sit' : 'idle', frame: wag };
+  }
+}

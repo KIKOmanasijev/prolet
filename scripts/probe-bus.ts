@@ -1,0 +1,33 @@
+/** Two server instances talking through the real Postgres (NOTIFY only, on a separate test channel). */
+import { MAP } from '../shared/protocol.js';
+import type { AddressInfo } from 'node:net';
+import WebSocket from 'ws';
+import { createApp } from '../server/app.js';
+const databaseUrl = process.env.DATABASE_URL_UNPOOLED ?? process.env.DATABASE_URL;
+console.log('have url', !!databaseUrl, 'unpooled', !!process.env.DATABASE_URL_UNPOOLED);
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const apps = [0, 1].map(() => createApp({ databaseUrl, channel: 'prolet_probe' }));
+const got: any[][] = [[], []];
+const people = await Promise.all(apps.map(async (a, i) => {
+  await new Promise<void>((r) => a.server.listen(0, '127.0.0.1', r));
+  const at = `127.0.0.1:${(a.server.address() as AddressInfo).port}`;
+  const ws = new WebSocket(`ws://${at}`, { origin: `http://${at}` });
+  ws.on('message', (d) => got[i].push(JSON.parse(String(d))));
+  await new Promise((r) => ws.on('open', r));
+  ws.send(JSON.stringify({ t: 'hello', map: MAP, key: `bus-probe-person-${i}`, name: `P${i}`, look: [] }));
+  return ws;
+}));
+for (let i = 0; i < 80 && !apps.every((a) => a.room.players().length === 2); i++) await wait(100);
+console.log('rosters', apps.map((a) => a.room.players().length));
+const ids = got.map((g) => g.find((m) => m.t === 'welcome').id);
+for (const p of people) p.send(JSON.stringify({ t: 'sit', table: 0, mic: false }));
+await wait(1000);
+const t = Date.now();
+people[0].send(JSON.stringify({ t: 'chat', scope: 'table', text: 'Ќе пиеме кафе ☕' }));
+while (!got[1].some((m) => m.t === 'chat') && Date.now() - t < 4000) await wait(2);
+console.log('chat across instances', got[1].find((m) => m.t === 'chat')?.text, Date.now() - t, 'ms');
+people[0].send(JSON.stringify({ t: 'sig', to: ids[1], data: { k: 'offer', s: 'x', sdp: 'v'.repeat(15000) } }));
+await wait(1000);
+console.log('15 kB signal', got[1].find((m) => m.t === 'sig')?.data.sdp.length);
+for (const a of apps) a.close();
+process.exit(0);

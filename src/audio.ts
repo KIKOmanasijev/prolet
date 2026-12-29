@@ -1,0 +1,191 @@
+import { decode, encode } from '../shared/audio.js';
+import { WORKLET } from './worklet.js';
+import { bark, whine } from './bark.js';
+
+/** Microphone, speakers and "who is talking" meters. */
+interface Meter { node: AnalyserNode; src: AudioNode; until: number }
+
+export class Sound {
+  private ctx: AudioContext | null = null;
+  private meters = new Map<string, Meter>();
+  private players = new Map<string, HTMLAudioElement>();
+  private buf = new Float32Array(512);
+  track: MediaStreamTrack | null = null;
+  private worklet: Promise<void> | null = null;
+  private tap: AudioNode[] = [];
+  private speakers = new Map<string, AudioWorkletNode>();
+  private loudUntil = 0;
+  private muted = new Set<string>();
+  private levels = new Map<string, number>();
+  private faint = new Map<string, GainNode>();
+  private gains = new Map<string, GainNode>();
+  /** iPhones ignore the volume of an element; there, faint voices go through the mixer instead. */
+  private readonly fixed = (() => { const a = new Audio(); a.volume = 0.5; return a.volume !== 0.5; })();
+
+  /** `onFrame` gets 60 ms pieces of my voice, for people reached through the server. */
+  constructor(private onFrame: (bytes: Uint8Array) => void) {}
+
+  private load() {
+    const ctx = this.ctx!;
+    return (this.worklet ??= ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([WORKLET], { type: 'text/javascript' }))));
+  }
+
+  get context() { return this.ctx; }
+
+  private barks: AudioBuffer[] = [];
+  private whines: AudioBuffer[] = [];
+  /** loudness 0 to 1, side -1 (left) to 1 (right) */
+  bark(loudness: number, side: number) { this.dog(this.barks, bark, [0.94, 1, 1.07], loudness * 0.32, side); }
+  whine(loudness: number, side: number) { this.dog(this.whines, whine, [0.96, 1.04], loudness * 0.24, side); }
+  private dog(made: AudioBuffer[], make: typeof bark, pitches: number[], loudness: number, side: number) {
+    const ctx = this.ctx;
+    if (!ctx || loudness < 0.006 || ctx.state !== 'running') return;
+    if (!made.length) made.push(...pitches.map((p) => { const d = make(ctx.sampleRate, p), b = ctx.createBuffer(1, d.length, ctx.sampleRate); b.copyToChannel(d, 0); return b; }));
+    const src = ctx.createBufferSource(), gain = ctx.createGain(), pan = ctx.createStereoPanner();
+    src.buffer = made[Math.floor(Math.random() * made.length)];
+    gain.gain.value = loudness;
+    pan.pan.value = Math.max(-0.7, Math.min(0.7, side));
+    src.connect(gain).connect(pan).connect(ctx.destination);
+    src.start();
+  }
+
+  /** Must run inside a click so the browser lets us play sound. */
+  unlock() {
+    this.ctx ??= new AudioContext();
+    void this.ctx.resume();
+    void this.load().catch((e) => console.warn('voice worklet', e));
+    for (const p of this.players.values()) void p.play().catch(() => {});
+  }
+
+  async openMic(): Promise<MediaStreamTrack> {
+    if (this.track?.readyState === 'live') return this.track;
+    if (!navigator.mediaDevices) throw new Error('no microphone support');
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+    this.track = stream.getAudioTracks()[0];
+    this.meter('me', stream);
+    void this.capture(stream, this.track).catch((e) => console.warn('voice capture', e));
+    return this.track;
+  }
+
+  private async capture(stream: MediaStream, track: MediaStreamTrack) {
+    if (!this.ctx) return;
+    await this.load();
+    if (this.track !== track) return;
+    const src = this.ctx.createMediaStreamSource(stream), low = this.ctx.createBiquadFilter(), tap = new AudioWorkletNode(this.ctx, 'mic-tap');
+    low.type = 'lowpass';
+    low.frequency.value = 7000;
+    src.connect(low).connect(tap).connect(this.ctx.destination); // tap itself stays silent
+    tap.port.onmessage = (e: MessageEvent<Float32Array>) => {
+      if (!track.enabled) return;
+      const now = performance.now();
+      if (e.data.some((v) => Math.abs(v) > 0.006)) this.loudUntil = now + 600;
+      if (now < this.loudUntil) this.onFrame(encode(e.data)); // silence is not worth sending
+    };
+    this.tap = [src, low, tap];
+  }
+
+  /** Everybody whose voice can reach me now. */
+  known() { return [...this.levels.keys()]; }
+  /** How loud somebody is for me, 0 to 1. */
+  level(id: string, v: number) {
+    if (Math.abs((this.levels.get(id) ?? -1) - v) < 0.004) return;
+    this.levels.set(id, v);
+    this.apply(id);
+    if (this.ctx) this.gains.get(id)?.gain.setTargetAtTime(v, this.ctx.currentTime, 0.08);
+  }
+  private apply(id: string) {
+    const p = this.players.get(id), v = this.levels.get(id) ?? 0;
+    if (!p) return;
+    p.volume = v;
+    p.muted = this.muted.has(id) || v === 0 || (this.fixed && v < 1);
+    const faint = this.faint.get(id);
+    if (faint && this.ctx) faint.gain.setTargetAtTime(this.muted.has(id) || v === 1 ? 0 : v, this.ctx.currentTime, 0.08);
+  }
+
+  /** Silence one person, only for me. Works for both ways a voice can reach us. */
+  mute(id: string, on: boolean) {
+    if (on) this.muted.add(id); else this.muted.delete(id);
+    this.apply(id);
+    if (on) this.speakers.get(id)?.port.postMessage(null); // drop what was still queued
+    if (on) this.forget(id);
+  }
+  private forget(id: string) {
+    if (!this.speakers.has(id)) return;
+    this.speakers.get(id)!.disconnect(); this.unmeter(`via-${id}`); this.speakers.delete(id); this.gains.get(id)?.disconnect(); this.gains.delete(id);
+  }
+
+  /** Voice of somebody who reaches us through the server. */
+  async hear(id: string, bytes: Uint8Array) {
+    if (!this.ctx || this.muted.has(id)) return;
+    await this.load();
+    if (this.muted.has(id)) return;
+    let s = this.speakers.get(id);
+    if (!s) {
+      s = new AudioWorkletNode(this.ctx, 'speaker', { numberOfInputs: 0, outputChannelCount: [1] });
+      const gain = this.ctx.createGain();
+      gain.gain.value = this.levels.get(id) ?? 0;
+      s.connect(gain).connect(this.ctx.destination);
+      this.gains.set(id, gain);
+      this.speakers.set(id, s);
+      const node = this.ctx.createAnalyser();
+      node.fftSize = 512;
+      s.connect(node);
+      this.meters.set(`via-${id}`, { node, src: s, until: 0 });
+    }
+    s.port.postMessage(decode(bytes));
+  }
+  /** Forget relayed speakers who are not in this list. */
+  keep(ids: string[]) {
+    for (const [id, s] of this.speakers) if (!ids.includes(id)) { s.port.postMessage(null); this.forget(id); }
+  }
+
+  closeMic() { this.track?.stop(); this.track = null; for (const n of this.tap) n.disconnect(); this.tap = []; this.unmeter('me'); }
+
+  play(id: string, track: MediaStreamTrack | null) {
+    const old = this.players.get(id);
+    if (old) { old.srcObject = null; old.remove(); this.players.delete(id); }
+    this.unmeter(id);
+    if (!track) return;
+    const stream = new MediaStream([track]);
+    const el = document.createElement('audio');
+    el.autoplay = true;
+    el.setAttribute('playsinline', '');
+    el.srcObject = stream;
+    document.body.append(el);
+    this.players.set(id, el);
+    this.apply(id);
+    void el.play().catch(() => {});
+    this.meter(id, stream);
+  }
+
+  private meter(id: string, stream: MediaStream) {
+    this.unmeter(id);
+    if (!this.ctx) return;
+    const node = this.ctx.createAnalyser();
+    node.fftSize = 512;
+    const src = this.ctx.createMediaStreamSource(stream);
+    src.connect(node);
+    this.meters.set(id, { node, src, until: 0 });
+    if (!this.fixed || id === 'me') return;
+    const g = this.ctx.createGain();
+    g.gain.value = 0;
+    src.connect(g).connect(this.ctx.destination);
+    this.faint.set(id, g);
+    this.apply(id);
+  }
+  private unmeter(id: string) { this.meters.get(id)?.src.disconnect(); this.meters.delete(id); this.faint.get(id)?.disconnect(); this.faint.delete(id); }
+
+  /** gone from the town */
+  drop(id: string) { this.levels.delete(id); this.forget(id); }
+
+  talking(id: string, now: number): boolean { return !this.muted.has(id) && (this.loud(id, now) || this.loud(`via-${id}`, now)); }
+  private loud(id: string, now: number) {
+    const m = this.meters.get(id);
+    if (!m) return false;
+    m.node.getFloatTimeDomainData(this.buf);
+    let sum = 0;
+    for (const v of this.buf) sum += v * v;
+    if (Math.sqrt(sum / this.buf.length) > 0.015) m.until = now + 250;
+    return now < m.until;
+  }
+}

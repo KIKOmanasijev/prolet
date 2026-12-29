@@ -1,0 +1,69 @@
+import type { Dir } from './world.js';
+import type { Look } from './look.js';
+import type { Mad, Tuned } from './radio.js';
+
+export interface Player {
+  id: string; name: string; look: Look;
+  x: number; y: number; dir: Dir; moving: boolean;
+  table: number | null; seat: number | null;
+  mic: boolean;
+  /** a laptop is open on the table in front of them */ laptop?: boolean;
+  /** see drinks.ts */ drink: number | null;
+  /** when this connection began; the newest connection for an id wins */ since: number;
+}
+/** id, x, y, direction, 1 while walking */
+export type Step = [string, number, number, Dir, 0 | 1];
+export type Scope = 'table' | 'all';
+
+/** WebRTC handshake between two people at one table. `s` names the attempt. */
+export type Signal =
+  | { k: 'offer' | 'answer'; s: string; sdp: string }
+  | { k: 'ice'; s: string; c: unknown }
+  | { k: 'retry' };
+
+export type ClientMsg =
+  | { t: 'hello'; /** the MAP this page was built with; positions only mean something on the same one */ map: number; /** 2: understands `moves`, 3: keeps the microphone on when getting up */ v?: number; key: string; name: string; look: Look; x: number; y: number; dir: Dir; table: number | null; seat: number | null; mic: boolean; drink: number | null; laptop?: boolean; /** what was playing before we reconnected */ radio?: Tuned }
+  | { t: 'move'; x: number; y: number; d: Dir; m: boolean }
+  | { t: 'sit'; table: number; mic: boolean }
+  | { t: 'stand' }
+  | { t: 'order'; drink: number }
+  | { t: 'mic'; on: boolean }
+  | { t: 'laptop'; on: boolean }
+  /** at Serdzho */
+  | { t: 'yell' }
+  | { t: 'radio'; s: number }
+  | { t: 'chat'; scope: Scope; text: string }
+  | { t: 'sig'; to: string; data: Signal }
+  | { t: 'bye' };
+
+export type ServerMsg =
+  | { t: 'welcome'; id: string; players: Player[]; ice: { urls: string | string[]; username?: string; credential?: string }[]; radio?: Tuned }
+  | { t: 'player'; p: Player }
+  | { t: 'left'; id: string }
+  | { t: 'move'; id: string; x: number; y: number; d: Dir; m: boolean }
+  /** everyone who walked since the last one, in one message */
+  | { t: 'moves'; m: Step[] }
+  | { t: 'chat'; id: string; name: string; scope: Scope; text: string }
+  | { t: 'sig'; from: string; data: Signal }
+  | ({ t: 'radio'; /** who changed it; missing when we only catch up */ by?: string; mad?: Mad | null } & Tuned)
+  /** somebody shouted at Serdzho; `line` picks the words from yell.ts */
+  | { t: 'yell'; id: string; line: number }
+  | { t: 'full'; what: 'table' | 'town' }
+  /** this page has another map than the server */
+  | { t: 'reload' };
+
+/** Raise this whenever the map or the tables change. */
+export const MAP = 2;
+
+/** Close code: the same player connected somewhere else. */
+export const REPLACED = 4001;
+export const MAX_NAME = 16;
+export const MAX_CHAT = 240;
+export const MAX_PLAYERS = 100;
+
+/** Strips control and direction-changing characters, collapses spaces. */
+export function cleanText(v: unknown, max: number) {
+  if (typeof v !== 'string') return '';
+  const s = v.slice(0, max * 4).replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\p{Cs}]/gu, ' ').replace(/\s+/g, ' ').trim();
+  return [...s].slice(0, max).join('').trim();
+}

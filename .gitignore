@@ -1,0 +1,8 @@
+node_modules
+dist
+.vercel
+.env*
+snapshots
+.art
+__pycache__
+.DS_Store

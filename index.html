@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Prolet: coffee with friends in Kočani</title>
+  <meta name="description" content="Walk through a pixel Kočani, sit down at Prolet and talk with your friends." />
+  <meta property="og:title" content="Prolet: coffee with friends in Kočani" />
+  <meta property="og:description" content="Walk through a pixel Kočani, sit down at Prolet and talk with your friends." />
+  <meta name="theme-color" content="#2f7d38" />
+  <link rel="icon" href="/cup.svg" />
+  <script>
+    // A new version may go live while this page is loading, and its files are gone then: fetch the page again, a few times at most
+    window.again = function () {
+      var n = 9;
+      try { n = +(sessionStorage.getItem('prolet-again') || 0); sessionStorage.setItem('prolet-again', n + 1); } catch (e) {}
+      if (n < 4) setTimeout(function () { location.replace(location.pathname + '?v=' + Date.now()); }, 1500 * (n + 1));
+    };
+    addEventListener('error', function (e) { var t = e.target; if (t && (t.tagName === 'SCRIPT' || (t.tagName === 'LINK' && t.rel === 'stylesheet'))) window.again(); }, true);
+  </script>
+</head>
+<body>
+  <canvas id="game" aria-label="Pixel map of central Kočani"></canvas>
+
+  <main id="join" class="screen">
+    <canvas id="logo" width="156" height="36" role="img" aria-label="Пролет"></canvas>
+    <p class="tag">Morning coffee in Kočani</p>
+    <form id="join-form" class="panel">
+      <div class="join-grid">
+        <div class="mirror"><canvas id="preview" width="56" height="64"></canvas><button type="button" class="btn small" id="random">Random</button></div>
+        <div id="looks"></div>
+      </div>
+      <label for="name">Your name</label>
+      <input id="name" maxlength="16" autocomplete="nickname" placeholder="Name" required />
+      <button class="btn big" id="enter" disabled>Loading Kočani…</button>
+      <p id="mic-note"></p>
+    </form>
+    <p class="credit">Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors</p>
+  </main>
+
+  <div id="hud" hidden>
+    <nav id="hotbar" aria-label="Actions">
+      <button class="slot" id="s-mic" aria-label="Microphone"><kbd>M</kbd><canvas width="16" height="16"></canvas></button>
+      <button class="slot" id="s-table" aria-label="Table"><kbd>E</kbd><canvas width="16" height="16"></canvas></button>
+      <button class="slot" id="s-chat" aria-label="Chat"><kbd>↵</kbd><canvas width="16" height="16"></canvas></button>
+      <button class="slot" id="s-link" aria-label="Copy invite link"><kbd>I</kbd><canvas width="16" height="16"></canvas></button>
+      <button class="slot" id="s-radio" aria-label="Radio"><kbd>R</kbd><canvas width="16" height="16"></canvas></button>
+      <button class="slot" id="s-laptop" aria-label="Laptop" hidden><kbd>L</kbd><canvas width="16" height="16"></canvas></button>
+      <button class="slot" id="s-yell" aria-label="Yell at Serdzho" hidden><kbd>Y</kbd><canvas width="16" height="16"></canvas></button>
+      <div id="slot-name" aria-live="polite"></div>
+    </nav>
+    <aside id="corner"><canvas id="mini" width="176" height="132" aria-label="Minimap"></canvas><div id="online"></div></aside>
+    <div id="place"><b></b><span></span></div>
+    <section id="chat">
+      <div id="log" role="log" aria-live="polite"></div>
+      <form id="chat-form" class="panel" hidden>
+        <button type="button" class="btn small" id="scope"></button>
+        <input id="chat-text" maxlength="240" autocomplete="off" aria-label="Message" />
+        <button class="btn small">Send</button>
+      </form>
+    </section>
+    <section id="table-panel" class="panel" hidden><h2></h2><button type="button" class="btn small" id="t-close" aria-label="Close the table panel">X</button><ul></ul><div class="row"><button class="btn small" id="t-mic"></button><button class="btn small" id="t-leave">Leave table</button></div>
+      <div class="row" role="group" aria-label="Voice mode"><button class="btn small" data-mode="open">Open mic</button><button class="btn small" data-mode="ptt">Push to talk</button></div>
+      <button class="btn small" id="t-key" hidden></button>
+      <div class="row"><button class="btn small" id="t-laptop"></button><button class="btn small" id="t-order">Call the waiter</button></div></section>
+    <section id="menu" class="panel choices" aria-labelledby="menu-title" hidden>
+      <div class="menu-head"><span id="menu-face"></span><div><h2 id="menu-title">Waiter</h2><p></p></div></div>
+      <div id="menu-list"></div>
+    </section>
+    <section id="stations" class="panel choices" aria-labelledby="stations-title" hidden>
+      <div class="menu-head"><span id="stations-face"></span><div><h2 id="stations-title">Radio at the bar</h2><p id="stations-now"></p></div></div>
+      <div id="stations-list"></div>
+      <button type="button" class="btn small" id="stations-close">Leave it</button>
+    </section>
+    <button id="talk" class="slot" aria-label="Microphone"><canvas width="16" height="16"></canvas></button>
+    <div id="stick" hidden><i></i></div>
+  </div>
+
+  <dialog id="ask" class="panel" tabindex="-1" aria-labelledby="ask-title">
+    <h2 id="ask-title"></h2>
+    <div id="ask-people"></div>
+    <p id="ask-text"></p>
+    <p id="ask-note">People walking by can hear your table too.</p>
+    <div class="voice-mode"><div class="row" role="group" aria-label="Voice mode"><button class="btn small" data-mode="open">Open mic</button><button class="btn small" data-mode="ptt">Push to talk</button></div></div>
+    <div class="col"><button class="btn" id="ask-mic">Sit down and talk</button><button class="btn" id="ask-quiet">Sit down with mic off</button><button class="btn" id="ask-no">Not now</button></div>
+  </dialog>
+  <div id="toast" role="status"></div>
+  <div id="blocker" class="screen" hidden><div class="panel"><h2></h2><p></p><button class="btn big"></button></div></div>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

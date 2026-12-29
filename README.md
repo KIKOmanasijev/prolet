@@ -1,0 +1,37 @@
+# Prolet
+
+A small multiplayer town: walk around central Kočani, sit at a table in Prolet, talk by voice or text.
+
+- `shared/`: the map (real OpenStreetMap geometry, 1 tile = 1 metre), looks and message types
+- `server/`, `api/ws.ts`: WebSocket server on Vercel Functions; instances stay in step over Postgres `LISTEN/NOTIFY`, nothing is stored
+- `src/`: renderer, movement, waiter and bartender, voice (browser to browser WebRTC), interface
+- `art/`: Blender scripts that render every picture in `src/art/` (ground, furniture, people, drinks), all with the same camera and sun
+
+```
+npm install
+npm run dev        # game on :5173, server on :3101
+npm test
+npm run snapshot   # draws the town to snapshots/*.png
+vercel deploy --prod
+```
+
+To change the art, run the scripts with Blender (`blender -b -P art/people.py`, `art/dog.py`, `art/things.py`, `art/town.py`).
+After a map change run `npx tsx art/export.ts` before `art/town.py`. That also needs a higher `MAP` in
+`shared/protocol.ts`: pages that still have the old map are then told to reload, and the two never share a town.
+`shared/world.ts` holds Prolet itself (hall, smoking area, bar, tables) and its own block; `shared/town.ts` the streets,
+houses and names on walls around it. `.art/` holds temporary render output.
+
+Voice goes through the WebSocket server at first and moves to a direct browser to browser link when
+the network allows one. `scripts/voice-e2e.ts <url> [blocked]` tests both ways in Chromium.
+
+Every build has its own number in `/version.json`. An open page looks at it every 45 seconds, waits for a quiet moment,
+reloads and sits down in the same chair (`src/update.ts`, checked by `scripts/update-e2e.ts`).
+
+The radio plays live streams listed in `shared/radio.ts`; a station must use HTTPS and allow CORS, or it stays silent.
+`scripts/radio-e2e.ts <url>` and `scripts/dog-e2e.ts <url>` check the radio and Serdzho's visits in Chromium.
+
+Who hears whom is decided in `shared/hearing.ts`, by the browser and by the server: half as loud at twice the distance,
+less through a wall, your own table always at full volume. `scripts/near-e2e.ts <url>` checks it in Chromium;
+`scripts/crowd.ts <url> 95 20` sends a crowd (use it on a local server, the crowd is visible to everyone).
+
+Map data © OpenStreetMap contributors, ODbL. Mr Black, Буре, Аптека Зегин and Два Другара stand where https://zk.mk lists them.

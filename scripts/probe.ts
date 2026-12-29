@@ -1,0 +1,41 @@
+/** Checks a live town end to end: npx tsx scripts/probe.ts https://... */
+import { MAP } from '../shared/protocol.js';
+import WebSocket from 'ws';
+const base = process.argv[2], life = Number(process.argv[3] ?? 0) * 1000;
+const run = Date.now().toString(36);
+const seen = { join: false, move: false, table: false, chat: false, sig: false, order: false };
+function person(name: string) {
+  const ws = new WebSocket(`${base.replace('http', 'ws')}/api/ws`, { origin: base });
+  const p = { id: '', ws, got: [] as any[], say: (m: object) => ws.send(JSON.stringify(m)) };
+  ws.on('open', () => p.say({ t: 'hello', map: MAP, key: `probe-${name}-${run}-000000`, name, look: [], x: 64, y: 72, dir: 0, table: null, seat: null, mic: false }));
+  ws.on('message', (d) => { const m = JSON.parse(String(d)); if (m.t === 'welcome') p.id = m.id; p.got.push(m); });
+  ws.on('error', (e) => console.log(name, 'error', e.message));
+  ws.on('close', (c) => console.log(name, 'closed', c, `after ${Math.round((Date.now() - t0) / 1000)}s`));
+  return p;
+}
+const t0 = Date.now(), wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const a = person('ProbeA'), b = person('ProbeB');
+for (let i = 0; i < 100 && !(a.id && b.id); i++) await wait(100);
+console.log('welcomed in', Date.now() - t0, 'ms');
+await wait(2500);
+a.say({ t: 'move', x: 65, y: 73, d: 2, m: true });
+a.say({ t: 'sit', table: 5, mic: false }); b.say({ t: 'sit', table: 5, mic: false });
+await wait(1000);
+const sent = Date.now();
+a.say({ t: 'chat', scope: 'table', text: 'здраво' });
+while (!b.got.some((m) => m.t === 'chat') && Date.now() - sent < 4000) await wait(2);
+console.log('chat delay', Date.now() - sent, 'ms');
+a.say({ t: 'order', drink: 2 });
+a.say({ t: 'sig', to: b.id, data: { k: 'offer', s: 'x', sdp: 'v=0 '.repeat(2500) } });
+await wait(1000);
+seen.join = b.got.some((m) => (m.t === 'player' && m.p.id === a.id) || (m.t === 'welcome' && m.players.some((p: any) => p.id === a.id)));
+seen.move = b.got.some((m) => m.t === 'move' && m.id === a.id);
+seen.table = b.got.some((m) => m.t === 'player' && m.p.id === a.id && m.p.table === 5);
+seen.chat = b.got.some((m) => m.t === 'chat' && m.text === 'здраво');
+seen.sig = b.got.some((m) => m.t === 'sig' && m.data.sdp?.length === 10000);
+seen.order = b.got.some((m) => m.t === 'player' && m.p.id === a.id && m.p.drink === 2);
+console.log(seen);
+if (life) await wait(life);
+a.say({ t: 'bye' }); b.say({ t: 'bye' });
+await wait(300);
+process.exit(Object.values(seen).every(Boolean) ? 0 : 1);

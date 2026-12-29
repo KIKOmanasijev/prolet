@@ -1,0 +1,7 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "vite",
+  "regions": ["fra1"],
+  "headers": [{ "source": "/assets/(.*)\\.(webp|png)", "headers": [{ "key": "cache-control", "value": "public, max-age=604800" }] }],
+  "functions": { "api/ws.ts": { "maxDuration": 300 } }
+}

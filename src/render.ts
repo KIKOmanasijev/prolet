@@ -1,0 +1,337 @@
+import { BAR, fromBar, H, OX, OY, ROOF, T, W, idx, inMap, type Prop, type World } from '../shared/world.js';
+import { chunk, CHUNK, DOG, pics } from './art.js';
+import { sprite, type Canvas, type Ctx } from './canvas.js';
+import { dogSprite, FOOT_X, FOOT_Y, handAt, micIcon, mutedIcon, person, silhouette, thing, type AnimName, type DogAnim, type Heading, type Outfit } from './sprites.js';
+import { THINGS } from './art.js';
+
+export const TILE = 32;
+/** One metre up is this many tiles up the screen; the camera angle in art/common.py. */
+const RISE = Math.tan((40 * Math.PI) / 180);
+/** How far a shadow moves right and up for each pixel of height. */
+const SHADE = [0.94, 0.44];
+
+export interface Actor {
+  id: string; name: string; outfit: Outfit; x: number; y: number;
+  anim: AnimName; frame: number; heading: Heading; blink?: boolean;
+  /** table and chair direction once really sitting */ seat: { table: number; dir: number } | null;
+  atTable: boolean; mic: boolean; muted?: boolean; talking: boolean; bubble?: string;
+  /** drink on the table in front of them */ cup?: number | null;
+  /** on the table in front of them */ laptop?: 'open' | 'half' | null;
+  /** drink in a hand, on a tray for the waiter */ holds?: { drink: number; tray: boolean } | null; npc?: boolean;
+}
+export interface Scene {
+  actors: Actor[]; me: string | null; camX: number; camY: number; time: number; night: number;
+  /** what E does here, and the spot it floats above */ hint: { x: number; y: number; label: string } | null;
+  dog?: { x: number; y: number; anim: DogAnim; heading: Heading; frame: number; bubble?: string; hint?: string } | null;
+  /** drink waiting on the bar */ ready?: { drink: number; x: number; y: number } | null;
+}
+
+export const FONT = '"Pixelify Sans", monospace';
+type Item = { x: number; y: number; draw: (c: Ctx, s: Scene) => void };
+
+export class Renderer {
+  private low: Canvas;
+  private shadow: Canvas;
+  private glow = new Map<number, Canvas>();
+  private roofAlpha = 1;
+  private still: Item[] = [];
+  scale = 2;
+  /** steps closer (+) or further away (-) than what suits the screen */ zoom = 0;
+  /** top left corner of the last frame, in tiles */
+  view = [0, 0];
+
+  constructor(private world: World) {
+    this.low = sprite(4, 4, () => {});
+    this.shadow = sprite(4, 4, () => {});
+    for (const p of world.props) if (p.kind !== 'barista') this.still.push(this.propItem(p));
+    for (const t of world.tables) {
+      const x = t.x + t.w / 2;
+      this.still.push({ x, y: t.y + 0.49, draw: (c) => this.put(c, t.tall ? 'tall0' : `table${t.w}`, x, t.y + 0.5) });
+      if (t.smoke) this.still.push({ x, y: t.y + 0.495, draw: (c) => this.put(c, 'ashtray0', x + 0.12, t.y + 0.62 - 0.75 * RISE) });
+      for (const s of t.seats) {
+        if (t.tall) { this.still.push({ x: s.x, y: s.y - 0.02, draw: (c) => this.put(c, 'stool0', s.x, s.y) }); continue; }
+        this.still.push({ x: s.x, y: s.y - 0.02, draw: (c) => this.put(c, `seat${s.dir}`, s.x, s.y) });
+        // The back of a chair facing away covers the person sitting in it
+        this.still.push({ x: s.x, y: s.y + (s.dir === 3 ? 0.02 : -0.02), draw: (c) => this.put(c, `back${s.dir}`, s.x, s.y) });
+      }
+    }
+  }
+
+  /** Draws a thing standing on this spot. */
+  private put(c: Ctx, name: string, x: number, y: number) {
+    const [, , , , ax, ay] = THINGS[name];
+    c.drawImage(thing(name), Math.round(x * TILE) - ax, Math.round(y * TILE) - ay);
+  }
+
+  private propItem(p: Prop): Item {
+    const name = `${p.kind}${p.kind === 'pine' ? p.v % 2 : p.v}`;
+    const tall = p.kind === 'tree' || p.kind === 'pine' || p.kind === 'sign';
+    return {
+      x: p.x, y: p.kind === 'espresso' ? p.y + 0.01 : p.y,
+      draw: (c, s) => {
+        const me = s.actors.find((a) => a.id === s.me);
+        // Tall things fade when you would be hidden behind them
+        if (me && tall && Math.abs(me.x - p.x) < 1.9 && me.y < p.y + 0.2 && me.y > p.y - 4.4) c.globalAlpha = 0.5;
+        this.put(c, name, p.x, p.y);
+        c.globalAlpha = 1;
+      },
+    };
+  }
+
+  private light(radius: number) {
+    let g = this.glow.get(radius);
+    if (!g) {
+      g = sprite(radius * 2, radius * 2, (_, c) => {
+        const q = c.createRadialGradient(radius, radius, 0, radius, radius, radius);
+        q.addColorStop(0, 'rgba(0,0,0,.95)'); q.addColorStop(0.35, 'rgba(0,0,0,.72)'); q.addColorStop(0.7, 'rgba(0,0,0,.28)'); q.addColorStop(1, 'rgba(0,0,0,0)');
+        c.fillStyle = q; c.fillRect(0, 0, radius * 2, radius * 2);
+      });
+      this.glow.set(radius, g);
+    }
+    return g;
+  }
+  private warmth: Canvas | null = null;
+
+  /** About 22 metres across on a desktop and 12 on a phone held upright, on any kind of screen. */
+  fit(width: number, height: number) { return Math.max(2, Math.round(Math.min(height / 430, width / (width < height ? 380 : 720)))); }
+
+  /** width and height are device pixels. */
+  draw(out: Ctx, width: number, height: number, s: Scene) {
+    this.scale = Math.max(1, this.fit(width, height) + this.zoom);
+    const k = this.scale, w = Math.ceil(width / k) + 1, h = Math.ceil(height / k) + 1;
+    if (this.low.width !== w || this.low.height !== h) for (const cv of [this.low, this.shadow]) { cv.width = w; cv.height = h; }
+    const c = this.low.getContext('2d') as Ctx;
+    c.imageSmoothingEnabled = false;
+
+    const limit = (v: number, size: number, max: number) => (size >= max ? (max - size) / 2 : Math.max(0, Math.min(max - size, v)));
+    const cx = Math.round(limit(s.camX * TILE - w / 2, w, W * TILE)), cy = Math.round(limit(s.camY * TILE - 20 - h / 2, h, H * TILE));
+    this.view = [cx / TILE, cy / TILE];
+
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.fillStyle = '#5f8c3e';
+    c.fillRect(0, 0, w, h);
+    c.translate(-cx, -cy);
+    // One piece beyond the screen is fetched early, so walking never uncovers an empty spot
+    const M = 420, i0 = Math.floor((cx - M) / CHUNK.w), i1 = Math.floor((cx + w + M) / CHUNK.w), j0 = Math.floor((cy - M) / CHUNK.h), j1 = Math.floor((cy + h + M) / CHUNK.h);
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+      const im = chunk(i, j);
+      if (im) c.drawImage(im, i * CHUNK.w, j * CHUNK.h);
+      else if (i >= 0 && j >= 0 && i < CHUNK.cols && j < CHUNK.rows) c.drawImage(pics.mini, (i * CHUNK.w) / 16, (j * CHUNK.h) / 16, CHUNK.w / 16, CHUNK.h / 16, i * CHUNK.w, j * CHUNK.h, CHUNK.w, CHUNK.h);
+    }
+    this.ripples(c, cx, cy, w, h, s.time);
+
+    const x0 = cx / TILE - 3, x1 = (cx + w) / TILE + 3, y0 = cy / TILE - 1, y1 = (cy + h) / TILE + 6;
+    const items: Item[] = this.still.filter((i) => i.x > x0 && i.x < x1 && i.y > y0 && i.y < y1);
+    for (const a of s.actors) {
+      if (a.x < x0 || a.x > x1 || a.y < y0 || a.y > y1) continue;
+      if (!a.seat) this.castShadow(c, cx, cy, a.x, a.y, silhouette(a.outfit.apron ? 'staff' : 'guest', a.anim, a.heading, a.frame), FOOT_X, FOOT_Y, 8, s.night);
+      items.push({ x: a.x, y: a.seat && a.seat.dir !== 0 && a.seat.dir !== 3 ? a.y + 0.005 : a.y, draw: () => this.actor(c, a) });
+      if (!a.seat || (a.cup == null && !a.laptop)) continue;
+      const t = this.world.tables[a.seat.table], d = a.seat.dir, seat = a.seat, top = (t.tall ? 1.05 : 0.75) * RISE;
+      if (a.laptop) {
+        const lx = d === 2 ? t.x + 0.27 : d === 1 ? t.x + t.w - 0.27 : a.x, ly = t.y + (d === 0 ? 0.28 : d === 3 ? 0.73 : 0.5), name = `${a.laptop === 'open' ? 'laptop' : 'lapshut'}${seat.dir}`;
+        items.push({ x: lx, y: t.y + 0.508, draw: () => this.put(c, name, lx, ly - top) });
+      }
+      if (a.cup == null) continue;
+      // Beside the laptop, on the side with more room
+      const aside = a.laptop ? (a.x < t.x + t.w / 2 - 0.1 ? 0.36 : -0.36) : d === 0 ? -0.16 : 0.2;
+      const px = d === 2 ? t.x + 0.34 : d === 1 ? t.x + t.w - 0.34 : a.x + aside, py = t.y + (d === 0 ? 0.36 : d === 3 ? 0.78 : a.laptop ? 0.84 : 0.62), drink = a.cup;
+      items.push({ x: px, y: t.y + 0.51, draw: () => this.put(c, `drink${drink}`, px, py - top) });
+    }
+    if (s.dog) {
+      const g = s.dog;
+      this.castShadow(c, cx, cy, g.x, g.y, dogSprite(g.anim, g.heading, g.frame, true), DOG.ax, DOG.ay, 7, s.night);
+      items.push({ x: g.x, y: g.y, draw: () => c.drawImage(dogSprite(g.anim, g.heading, g.frame), Math.round(g.x * TILE) - DOG.ax, Math.round(g.y * TILE) - DOG.ay) });
+    }
+    if (s.ready) { const r = s.ready; items.push({ x: r.x, y: r.y + 0.6, draw: () => this.put(c, `drink${r.drink}`, r.x, r.y - 1.05 * RISE) }); }
+    this.smoke(items, s, x0, x1, y0, y1);
+    items.sort((a, b) => a.y - b.y);
+    for (const i of items) i.draw(c, s);
+
+    // Roof
+    const me = s.actors.find((a) => a.id === s.me);
+    const px = me?.x ?? s.camX, py = me?.y ?? s.camY;
+    const d = fromBar(px, py);
+    const target = d > 5 ? 1 : 0;
+    this.roofAlpha += Math.sign(target - this.roofAlpha) * Math.min(0.06, Math.abs(target - this.roofAlpha));
+    if (this.roofAlpha > 0.01) {
+      c.globalAlpha = this.roofAlpha;
+      c.drawImage(pics.roof, ROOF.x * TILE, ROOF.y * TILE);
+      c.globalAlpha = 1;
+    }
+
+    if (s.night > 0.02) this.darkness(c, cx, cy, w, h, s);
+
+    out.imageSmoothingEnabled = false;
+    out.drawImage(this.low, 0, 0, w * k, h * k);
+    this.labels(out, s, (x, y) => [(x * TILE - cx) * k, (y * TILE - cy) * k], width, height);
+  }
+
+  /** The body's own outline, laid flat on the ground away from the sun. */
+  private castShadow(c: Ctx, cx: number, cy: number, tx: number, ty: number, shape: Canvas, fx: number, fy: number, half: number, night: number) {
+    const x = Math.round(tx * TILE) - cx, y = Math.round(ty * TILE) - cy;
+    c.save();
+    c.globalAlpha = 0.34 * (1 - night * 0.75);
+    c.setTransform(1, 0, -SHADE[0], SHADE[1], x - fx + SHADE[0] * fy, y - SHADE[1] * fy);
+    c.drawImage(shape, 0, 0);
+    c.restore();
+    c.fillStyle = 'rgba(18,14,34,.22)';
+    const X = x + cx, Y = y + cy;
+    c.fillRect(X - half, Y - 2, half * 2, 4); c.fillRect(X - half + 2, Y - 3, half * 2 - 4, 6);
+  }
+
+  /** Thin smoke over the ashtrays of tables where somebody sits. */
+  private smoke(items: Item[], s: Scene, x0: number, x1: number, y0: number, y1: number) {
+    const busy = new Set(s.actors.map((a) => a.seat?.table));
+    for (const t of this.world.tables) {
+      if (!t.smoke || !busy.has(t.id) || t.x < x0 || t.x > x1 || t.y < y0 || t.y > y1) continue;
+      const X = (t.x + t.w / 2 + 0.2) * TILE, Y = (t.y + 0.6 - 0.8 * RISE) * TILE;
+      items.push({ x: t.x, y: t.y + 0.52, draw: (c) => {
+        for (let i = 0; i < 9; i++) {
+          const k = (s.time / 3200 + i / 9 + t.id * 0.37) % 1, size = 1 + Math.round(k * 4);
+          c.fillStyle = `rgba(222,222,230,${0.34 * (1 - k)})`;
+          c.fillRect(Math.round(X + Math.sin(k * 7 + t.id + s.time / 2600) * k * 7) - (size >> 1), Math.round(Y - k * 40), size, size);
+        }
+      } });
+    }
+  }
+
+  /** A bar stool is higher than a chair. */
+  private lift(a: Actor) { return a.seat && this.world.tables[a.seat.table].tall ? 0.27 * RISE : 0; }
+
+  private actor(c: Ctx, a: Actor) {
+    const x = Math.round(a.x * TILE), y = Math.round((a.y - this.lift(a)) * TILE), set = a.outfit.apron ? 'staff' : 'guest';
+    const hand = a.holds ? handAt(set, a.anim, a.heading, a.frame, a.holds.tray ? 1 : 0) : null;
+    const held = () => {
+      if (!hand || !a.holds) return;
+      const hx = (x + hand.x) / TILE, hy = (y + hand.y) / TILE;
+      if (a.holds.tray) { this.put(c, 'drinktray', hx, hy - 0.05); this.put(c, `drink${a.holds.drink}`, hx, hy - 0.09); } else this.put(c, `drink${a.holds.drink}`, hx, hy + 0.12);
+    };
+    if (hand?.behind) held();
+    c.drawImage(person(a.outfit, a.anim, a.heading, a.frame, { blink: a.blink, open: a.talking && a.frame % 2 === 0 }), x - FOOT_X, y - FOOT_Y);
+    if (hand && !hand.behind) held();
+  }
+
+  private ripples(c: Ctx, cx: number, cy: number, w: number, h: number, time: number) {
+    const slow = time / 90;
+    for (let ty = Math.floor(cy / TILE) - 1; ty <= (cy + h) / TILE; ty++) for (let tx = Math.floor(cx / TILE); tx <= (cx + w) / TILE; tx++) {
+      if (!inMap(tx, ty)) continue;
+      const t = this.world.tiles[idx(tx, ty)];
+      if (t !== T.Water && t !== T.Basin) continue;
+      const q = (tx * 37 + ty * 53 + slow) % 96;
+      if (t === T.Water && q < 32) { // the stream runs south, one metre below the street
+        c.fillStyle = `rgba(214,240,240,${0.34 * Math.sin((q / 32) * Math.PI)})`;
+        c.fillRect(tx * TILE + 4 + ((tx * 11 + ty * 5) % 18), ty * TILE + 32 + Math.round(q), 9, 1);
+        c.fillRect(tx * TILE + 8 + ((tx * 7 + ty * 3) % 16), ty * TILE + 34 + Math.round(q), 5, 1);
+      }
+      if (t === T.Basin && q < 40 && inMap(tx, ty - 1) && this.world.tiles[idx(tx, ty - 1)] === T.Basin) { c.fillStyle = `rgba(226,246,250,${0.5 * Math.sin((q / 40) * Math.PI)})`; c.fillRect(tx * TILE + 8 + ((tx * 5) % 12), ty * TILE + ((ty * 9) % 20), 8, 1); }
+    }
+  }
+
+  private darkness(c: Ctx, cx: number, cy: number, w: number, h: number, s: Scene) {
+    const d = this.shadow.getContext('2d') as Ctx, lamps: [number, number, number][] = [];
+    const flicker = Math.sin(s.time / 170) + Math.sin(s.time / 61) > 1.6 ? 2 : 0;
+    for (const p of this.world.props) if (p.kind === 'lamp') lamps.push([p.x, p.y - 1.6, 150]);
+    for (const [x, y] of [[-1, 1], [-1, 6], [0, 13], [5, 3], [5, 8], [12, 0], [9, 12], [16, 5], [16, 12], [22, 0], [26, 1], [24, 10]]) lamps.push([OX + x + 0.5, OY + y, 184 + flicker]);
+    for (const [x, y] of [[-70, -4], [-7, -103], [3, 122], [53, 55], [-131, -138]]) lamps.push([OX + x, OY + y, 150]); // lit names on the walls
+    lamps.push([OX - 17, OY - 41, 130]);
+    d.setTransform(1, 0, 0, 1, 0, 0);
+    d.globalCompositeOperation = 'source-over';
+    d.clearRect(0, 0, w, h);
+    d.fillStyle = `rgba(13,16,48,${0.70 * s.night})`;
+    d.fillRect(0, 0, w, h);
+    d.globalCompositeOperation = 'destination-out';
+    d.translate(-cx, -cy);
+    const on = (x: number, y: number, r: number) => x * TILE > cx - r && x * TILE < cx + w + r && y * TILE > cy - r && y * TILE < cy + h + r;
+    const at = (x: number, y: number, r: number) => { if (on(x, y, r)) d.drawImage(this.light(r), Math.round(x * TILE - r), Math.round(y * TILE - r)); };
+    for (const [x, y, r] of lamps) at(x, y, r);
+    for (const a of s.actors) if (a.id === s.me) at(a.x, a.y - 0.7, 76); else if (a.laptop === 'open') at(a.x, a.y - 0.8, 40); // the screen lights a face
+    c.drawImage(this.shadow, cx, cy);
+    // Lamplight is warm
+    this.warmth ??= sprite(300, 300, (_, g) => { const q = g.createRadialGradient(150, 150, 0, 150, 150, 150); q.addColorStop(0, 'rgba(255,170,70,.30)'); q.addColorStop(0.5, 'rgba(255,140,50,.10)'); q.addColorStop(1, 'rgba(255,120,40,0)'); g.fillStyle = q; g.fillRect(0, 0, 300, 300); });
+    c.globalCompositeOperation = 'lighter';
+    c.globalAlpha = s.night * 0.8;
+    for (const [x, y, r] of lamps) if (on(x, y, r)) c.drawImage(this.warmth, Math.round(x * TILE - r), Math.round(y * TILE - r), r * 2, r * 2);
+    c.globalAlpha = 1;
+    c.globalCompositeOperation = 'source-over';
+  }
+
+  private labels(c: Ctx, s: Scene, at: (x: number, y: number) => number[], width: number, height: number) {
+    const k = this.scale * 0.75 + 1; // text grows a little slower than the picture
+    const z = this.scale;
+    c.textAlign = 'center';
+    c.textBaseline = 'alphabetic';
+    const text = (str: string, x: number, y: number, size: number, color: string) => {
+      c.font = `600 ${size}px ${FONT}`;
+      c.lineJoin = 'round';
+      c.lineWidth = Math.max(3, size / 4);
+      c.strokeStyle = '#16101c';
+      c.strokeText(str, x, y);
+      c.fillStyle = color;
+      c.fillText(str, x, y);
+    };
+    const size = Math.round(6.5 * k);
+
+    const roofed = (q: { x: number; y: number }) => this.roofAlpha > 0.5 && q.x > BAR.x0 && q.x < BAR.x1 + 1 && q.y > BAR.y0 && q.y < BAR.y1 + 1;
+    if (s.dog && !roofed(s.dog)) {
+      const [x, y] = at(s.dog.x, s.dog.y);
+      if (x > -200 && y > -50 && x < width + 200 && y < height + 200) {
+        const top = y - 34 * z;
+        text('Serdzho', x, top, size, '#ffc98a');
+        if (s.dog.hint && !s.dog.bubble) text(s.dog.hint, x, top - 9 * k, size, '#ffe57a');
+        if (s.dog.bubble) this.bubble(c, s.dog.bubble, x, top - 10 * k, size, k);
+      }
+    }
+    for (const a of [...s.actors].sort((p, q) => p.y - q.y)) {
+      if (a.npc && roofed(a)) continue; // he is under the roof
+      const [x, y] = at(a.x, a.y - this.lift(a));
+      if (x < -200 || y < -50 || x > width + 200 || y > height + 200) continue;
+      const top = y - (a.seat ? 41 : 53) * z;
+      // People facing away have their name below, so it never covers the table
+      const nameY = a.seat?.dir === 3 ? y + 12 * z : top;
+      text(a.name, x, nameY, size, a.id === s.me ? '#ffe57a' : a.npc ? '#9fe3ff' : '#ffffff');
+      const half = c.measureText(a.name).width / 2;
+      if (a.atTable) { const im = a.muted ? mutedIcon() : micIcon(a.mic); c.drawImage(im, Math.round(x + half + 2 * k), Math.round(nameY - 6.5 * k), im.width * k * 0.75, im.height * k * 0.75); }
+      if (a.talking) for (let i = 0; i < 3; i++) {
+        const bar = (2 + Math.abs(Math.sin(s.time / 90 + i * 1.7)) * 6) * k;
+        c.fillStyle = '#16101c'; c.fillRect(x - half - (11 - i * 3) * k - k * 0.5, nameY - bar - k * 0.5, 3 * k, bar + k);
+        c.fillStyle = '#6ff08a'; c.fillRect(x - half - (11 - i * 3) * k, nameY - bar, 2 * k, bar);
+      }
+      if (a.bubble) this.bubble(c, a.bubble, x, (nameY === top ? top - 10 * k : top), size, k);
+    }
+    if (s.hint) {
+      const [x, y] = at(s.hint.x, s.hint.y);
+      text(s.hint.label, x, y - (30 + Math.round(Math.sin(s.time / 220) * 2)) * z, Math.round(size * 1.15), '#ffe57a');
+    }
+  }
+
+  private bubble(c: Ctx, str: string, x: number, bottom: number, size: number, k: number) {
+    c.font = `600 ${size}px ${FONT}`;
+    const max = 110 * k, lines: string[] = [];
+    let line = '';
+    for (const word of str.split(/\s+/).flatMap((w) => w.match(/.{1,18}/gu) ?? [])) {
+      const next = line ? `${line} ${word}` : word;
+      if (c.measureText(next).width > max && line) { lines.push(line); line = word; } else line = next;
+    }
+    lines.push(line);
+    if (lines.length > 4) { lines.length = 4; lines[3] += '…'; }
+    const w = Math.ceil(Math.max(...lines.map((l) => c.measureText(l).width))) + 10 * k, lh = size + k, h = lines.length * lh + 6 * k;
+    const x0 = Math.round(x - w / 2), y0 = Math.round(bottom - h);
+    c.fillStyle = '#16101c'; c.fillRect(x0 - k, y0, w + 2 * k, h); c.fillRect(x0, y0 - k, w, h + 2 * k); c.fillRect(x - 2 * k, y0 + h, 4 * k, 3 * k);
+    c.fillStyle = '#fdf8ea'; c.fillRect(x0, y0, w, h); c.fillRect(x - k, y0 + h - k, 2 * k, 3 * k);
+    c.fillStyle = '#d9ceb4'; c.fillRect(x0, y0 + h - k, w, k);
+    c.fillStyle = '#2a1f2e';
+    lines.forEach((l, i) => c.fillText(l, x, y0 + 3 * k + size * 0.85 + i * lh));
+  }
+}
+
+/** 0 by day, 1 at night, on Kočani's clock. */
+export function nightAt(date: Date) {
+  const parts = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Skopje', hour: 'numeric', minute: 'numeric', month: 'numeric', hour12: false }).formatToParts(date);
+  const get = (t: string) => Number(parts.find((p) => p.type === t)?.value ?? 0);
+  const h = (get('hour') % 24) + get('minute') / 60;
+  const summer = (1 - Math.cos(((get('month') - 0.5) / 12) * Math.PI * 2)) / 2;
+  const rise = 7.2 - summer * 1.6, set = 16.3 + summer * 4;
+  const k = Math.max(rise + 0.5 - h, h - set + 0.3);
+  return Math.max(0, Math.min(1, k));
+}

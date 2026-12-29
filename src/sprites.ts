@@ -1,0 +1,131 @@
+import type { Dir } from '../shared/world.js';
+import { HAIR_COLOR, PANTS, SHIRT, SKIN, type Look } from '../shared/look.js';
+import { DOG, PEOPLE, pics, sheets, THINGS } from './art.js';
+import { outlined, shade, sprite, type Canvas } from './canvas.js';
+import { paintCell, ramp, rim, type Rgb } from './tint.js';
+
+// Two halves: what was not used since the last swap is forgotten, so a crowd never repaints everybody at once
+let fresh = new Map<string, Canvas>(), old = new Map<string, Canvas>();
+const memo = (key: string, make: () => Canvas) => {
+  let v = fresh.get(key);
+  if (!v) {
+    if (fresh.size > 2500) { old = fresh; fresh = new Map(); }
+    fresh.set(key, (v = old.get(key) ?? make()));
+  }
+  return v;
+};
+
+/* ---------- people ---------- */
+
+export const { cw: PERSON_W, ch: PERSON_H, ax: FOOT_X, ay: FOOT_Y } = PEOPLE;
+export type AnimName = 'idle' | 'walk' | 'run' | 'sit' | 'sip' | 'talk' | 'type' | 'lower' | 'trayidle' | 'traywalk' | 'reach' | 'work' | 'wipe';
+/** Eight ways to face, 45 degrees apart: 0 down, 2 right, 4 up, 6 left. */
+export type Heading = number;
+export const HEADING: Record<Dir, Heading> = { 0: 0, 1: 6, 2: 2, 3: 4 };
+/** the waiter and the bartender wear an apron and have their own moves. */
+export interface Outfit { look: Look; apron?: string }
+
+const ramps = new Map<string, Rgb[]>();
+const R = (hex: string) => { let r = ramps.get(hex); if (!r) ramps.set(hex, (r = ramp(hex))); return r; };
+
+export function cell(set: 'guest' | 'staff', anim: AnimName, heading: Heading, frame: number) {
+  const a = PEOPLE[set].anims[anim];
+  let h = a.heads.indexOf(heading);
+  if (h < 0) h = a.heads.reduce((best, q, i) => (Math.min((q - heading + 8) % 8, (heading - q + 8) % 8) < Math.min((a.heads[best] - heading + 8) % 8, (heading - a.heads[best] + 8) % 8) ? i : best), 0);
+  return a.at + h * a.frames + (frame % a.frames);
+}
+
+export function person(o: Outfit, anim: AnimName, heading: Heading, frame: number, face: { blink?: boolean; open?: boolean } = {}): Canvas {
+  const set = o.apron ? 'staff' : 'guest', n = cell(set, anim, heading, frame);
+  return memo(`p${o.look.join()}${o.apron ?? ''}|${n}|${face.blink ? 1 : 0}${face.open ? 1 : 0}`, () => {
+    const [s, hair, hc, sh, pa, beard, glasses] = o.look, skin = SKIN[s], hairC = HAIR_COLOR[hc], hat = SHIRT[(sh + 3) % SHIRT.length];
+    const x = (n % PEOPLE[set].cols) * PERSON_W, y = Math.floor(n / PEOPLE[set].cols) * PERSON_H, px = new Uint8ClampedArray(PERSON_W * PERSON_H * 4);
+    const put = (layer: string, ...colors: string[]) => { const sheet = sheets.get(`${set}-${layer}`); if (sheet) paintCell(px, sheet, x, y, PERSON_W, PERSON_H, [undefined, ...colors.map(R)]); };
+    put('body', skin, SHIRT[sh], PANTS[pa], '#3a2a24', face.blink ? shade(skin, -0.25) : '#2c2430', face.open ? '#5a1f24' : shade(skin, -0.3));
+    if (o.apron) put('apron', o.apron);
+    if (beard) put('beard', hairC);
+    if (hair !== 3) put(`hair${hair}`, hairC, hat, shade(hat, -0.25));
+    if (glasses) put('glasses', '#2a2630');
+    rim(px, PERSON_W, PERSON_H, 0.48);
+    return sprite(PERSON_W, PERSON_H, (_, c) => { const im = c.createImageData(PERSON_W, PERSON_H); im.data.set(px); c.putImageData(im, 0, 0); });
+  });
+}
+
+/** Black outline of a body, laid on the ground as its shadow. */
+export function silhouette(set: 'guest' | 'staff', anim: AnimName, heading: Heading, frame: number): Canvas {
+  const n = cell(set, anim, heading, frame);
+  return memo(`s${set}${n}`, () => sprite(PERSON_W, PERSON_H, (_, c) => {
+    const s = sheets.get(`${set}-body`)!, x0 = (n % PEOPLE[set].cols) * PERSON_W, y0 = Math.floor(n / PEOPLE[set].cols) * PERSON_H, im = c.createImageData(PERSON_W, PERSON_H);
+    for (let y = 0; y < PERSON_H; y++) for (let x = 0; x < PERSON_W; x++) if (s.data[(y0 + y) * s.width + x0 + x]) im.data.set([18, 14, 34, 255], (y * PERSON_W + x) * 4);
+    c.putImageData(im, 0, 0);
+  }));
+}
+export type DogAnim = keyof typeof DOG.anims;
+export function dogSprite(anim: DogAnim, heading: Heading, frame: number, shadow = false): Canvas {
+  const a = DOG.anims[anim], n = a.at + heading * a.frames + (frame % a.frames);
+  return memo(`dog${n}${shadow}`, () => sprite(DOG.cw, DOG.ch, (_, c) => {
+    c.drawImage(pics.dog, (n % DOG.cols) * DOG.cw, Math.floor(n / DOG.cols) * DOG.ch, DOG.cw, DOG.ch, 0, 0, DOG.cw, DOG.ch);
+    if (shadow) { c.globalCompositeOperation = 'source-in'; c.fillStyle = '#120e22'; c.fillRect(0, 0, DOG.cw, DOG.ch); }
+  }));
+}
+/** Where a hand is, in pixels from the feet; `behind` when the body is in front of it. hand 0 is the right one. */
+export function handAt(set: 'guest' | 'staff', anim: AnimName, heading: Heading, frame: number, hand: 0 | 1) {
+  const [x, y, behind] = PEOPLE[set].hands[cell(set, anim, heading, frame)][hand];
+  return { x, y, behind: behind === 1 };
+}
+
+/** The face, for menus. */
+export function portrait(o: Outfit): Canvas {
+  return memo(`f${o.look.join()}${o.apron ?? ''}`, () => sprite(24, 24, (_, c) => c.drawImage(person(o, 'idle', 0, 0), -(FOOT_X - 12), -(FOOT_Y - 51))));
+}
+
+/* ---------- things ---------- */
+
+export const thing = (name: string): Canvas => memo(`t${name}`, () => {
+  const [x, y, w, h] = THINGS[name];
+  return sprite(w, h, (_, c) => c.drawImage(pics.things, x, y, w, h, 0, 0, w, h));
+});
+
+/* ---------- interface icons ---------- */
+
+export const tableIcon = () => memo('tableicon', () => sprite(16, 16, (_, c) => { c.imageSmoothingEnabled = true; const im = thing('table3'); c.drawImage(im, 0, 0, im.width, im.height, 0, 3, 16, 9); }));
+export const cup = () => thing('drink0');
+export const micIcon = (on: boolean) => memo(`m${on}`, () => outlined(sprite(9, 11, (r) => {
+  const c = on ? '#6ff08a' : '#c9ccd8';
+  r(3, 0, 3, 6, c); r(1, 4, 1, 3, c); r(7, 4, 1, 3, c); r(2, 7, 5, 1, c); r(4, 8, 1, 2, c); r(2, 10, 5, 1, c);
+  if (!on) for (let i = 0; i < 9; i++) r(i, 1 + i, 2, 1, '#ff5f52');
+})));
+
+export const noteIcon = (on: boolean) => memo(`note${on}`, () => outlined(sprite(12, 12, (r) => {
+  const c = on ? '#ffe57a' : '#c9ccd8';
+  r(4, 0, 8, 3, c); r(4, 0, 2, 9, c); r(10, 0, 2, 7, c); r(1, 8, 5, 3, c); r(7, 6, 5, 3, c);
+  if (!on) for (let i = 0; i < 12; i++) r(i, i, 2, 1, '#ff5f52');
+})));
+
+/** Shouting: a mouth and sound waves. */
+export const yellIcon = () => memo('yell', () => outlined(sprite(13, 12, (r) => {
+  r(0, 4, 3, 4, '#ff9a5a'); r(3, 3, 2, 6, '#ff9a5a'); r(5, 2, 2, 8, '#ffb84a'); r(7, 1, 1, 10, '#ffe57a');
+  r(9, 5, 3, 1, '#ffe57a'); r(9, 2, 1, 1, '#ffe57a'); r(10, 1, 1, 1, '#ffe57a'); r(9, 8, 1, 1, '#ffe57a'); r(10, 9, 1, 1, '#ffe57a'); r(1, 8, 2, 3, '#c9672f');
+})));
+
+/** Shown beside people you muted: a speaker with a cross. */
+export const mutedIcon = () => memo('muted', () => outlined(sprite(11, 10, (r) => {
+  r(0, 3, 3, 4, '#ff8a7a'); r(3, 2, 1, 6, '#ff8a7a'); r(4, 1, 1, 8, '#ff8a7a'); for (let i = 0; i < 4; i++) { r(7 + i, 3 + i, 1, 1, '#ff5f52'); r(10 - i, 3 + i, 1, 1, '#ff5f52'); }
+})));
+
+/* ---------- the sign ---------- */
+
+const GLYPHS: Record<string, string[]> = {
+  П: ['#####', '#...#', '#...#', '#...#', '#...#', '#...#', '#...#'],
+  Р: ['####.', '#...#', '#...#', '####.', '#....', '#....', '#....'],
+  О: ['.###.', '#...#', '#...#', '#...#', '#...#', '#...#', '.###.'],
+  Л: ['..###', '.#..#', '.#..#', '.#..#', '.#..#', '.#..#', '#...#'],
+  Е: ['#####', '#....', '#....', '####.', '#....', '#....', '#####'],
+  Т: ['#####', '..#..', '..#..', '..#..', '..#..', '..#..', '..#..'],
+};
+export const sign = () => memo('sign', () => outlined(sprite(154, 34, (r) => {
+  r(0, 0, 154, 34, '#4d3019'); r(2, 2, 150, 30, '#7b4c2b'); for (let y = 8; y < 32; y += 7) r(2, y, 150, 1, '#5b361d');
+  [...'ПРОЛЕТ'].forEach((ch, i) => GLYPHS[ch].forEach((row, y) => [...row].forEach((p, x) => {
+    if (p === '#') { r(8 + i * 24 + x * 4, 5 + y * 3 + 2, 4, 3, '#3a1f0c'); r(7 + i * 24 + x * 4, 5 + y * 3, 4, 3, y < 3 ? '#ffe28a' : '#ffbf3f'); }
+  })));
+})));

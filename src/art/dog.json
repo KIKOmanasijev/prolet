@@ -1,0 +1,1 @@
+{"cw":64,"ch":64,"ax":32,"ay":44,"cols":16,"anims":{"idle":{"at":0,"frames":4},"walk":{"at":32,"frames":8},"trot":{"at":96,"frames":8},"sit":{"at":160,"frames":4},"bark":{"at":192,"frames":4},"sad":{"at":224,"frames":4},"slink":{"at":256,"frames":8}}}
