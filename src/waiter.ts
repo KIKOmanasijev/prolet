@@ -13,7 +13,7 @@ const X0 = BAR.x0, Y0 = BAR.y0, CW = BAR.x1 - BAR.x0 + 1, CH = BAR.y1 - BAR.y0 +
 export const HOME = { x: OX + 8.5, y: OY + 5.85 };
 /** where the bartender puts what is ready, and where the waiter stands to take it */
 export const PICKUP = { x: OX + 7.5, y: OY + 4.85 }, READY = { x: OX + 6.62, y: OY + 4.62 };
-const SPEED = 3.5, REACH = 620;
+const SPEED = 2.6, REACH = 620;
 
 const HEADING_TO = (dx: number, dy: number) => (Math.round(Math.atan2(dx, dy) / (Math.PI / 4)) + 8) % 8;
 

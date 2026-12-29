@@ -44,23 +44,23 @@ function card(s: Shape, x: number, y: number, z: number, size: number, r: () => 
   for (let i = 0; i < 4; i++) { s.nor[n + i * 3] = out[0]; s.nor[n + i * 3 + 1] = out[1]; s.nor[n + i * 3 + 2] = out[2]; }
 }
 /** A birch: white bark, and thin twigs that hang down like curtains. */
-function birch(cards: number): Crown {
+function birch(cards: number, big = 1): Crown {
   const r = rng(41), wood = new Shape(), leaf = new Shape(), H = 9.4, hang: [number, number, number][] = [];
   wood.color = [2.3, 2.35, 2.4]; wood.pipe([0, -0.1, 0], [0.08, H * 0.55, 0.05], 0.17, 0.11, 9); wood.pipe([0.08, H * 0.55, 0.05], [0.02, H * 0.96, 0], 0.11, 0.02, 7); for (let k = 0; k < 9; k++) { const y = 0.5 + k * 0.55 + r() * 0.3; wood.color = [0.25, 0.22, 0.2]; wood.pipe([0.005 * y, y, 0], [0.005 * y, y + 0.07, 0], 0.172 - y * 0.009, 0.172 - y * 0.009, 9); }
   for (let i = 0; i < 13; i++) { const a = i * 2.4, y = H * (0.42 + (i / 13) * 0.5), d = H * (0.21 - (i / 13) * 0.13), e: [number, number, number] = [Math.cos(a) * d, y + 0.7, Math.sin(a) * d]; wood.color = [1.5, 1.45, 1.4]; wood.pipe([0.05, y - 0.3, 0.03], e, 0.045, 0.012, 5); hang.push(e, [e[0] * 0.6, e[1] + 0.1, e[2] * 0.6], [e[0] * 1.15, e[1] - 0.2, e[2] * 1.15]); }
-  for (let i = 0; i < cards; i++) { const [x, y, z] = hang[i % hang.length], t = r(), a = r() * 6.3, k = 0.3 * (1 - t * 0.4), X = x + Math.cos(a) * k, Z = z + Math.sin(a) * k, Y = y + 0.3 - t * H * 0.36, w = 0.34 + r() * 0.16, h = 0.62 + r() * 0.3, c = Math.cos(a * 3), s = Math.sin(a * 3), n = leaf.nor.length, q = 0.72 + r() * 0.5; leaf.color = [q * 1.25, q * 1.12, q * 0.7]; leaf.quad([X - c * w, Y - h, Z - s * w], [X + c * w, Y - h, Z + s * w], [X + c * w, Y + h, Z + s * w], [X - c * w, Y + h, Z - s * w]); const o = new THREE.Vector3(X, 0.9, Z).normalize(); for (let q2 = 0; q2 < 4; q2++) { leaf.nor[n + q2 * 3] = o.x; leaf.nor[n + q2 * 3 + 1] = o.y; leaf.nor[n + q2 * 3 + 2] = o.z; } }
+  for (let i = 0; i < cards; i++) { const [x, y, z] = hang[i % hang.length], t = r(), a = r() * 6.3, k = 0.3 * (1 - t * 0.4), X = x + Math.cos(a) * k, Z = z + Math.sin(a) * k, Y = y + 0.3 - t * H * 0.36, w = (0.34 + r() * 0.16) * big, h = (0.62 + r() * 0.3) * big, c = Math.cos(a * 3), s = Math.sin(a * 3), n = leaf.nor.length, q = 0.72 + r() * 0.5; leaf.color = [q * 1.25, q * 1.12, q * 0.7]; leaf.quad([X - c * w, Y - h, Z - s * w], [X + c * w, Y - h, Z + s * w], [X + c * w, Y + h, Z + s * w], [X - c * w, Y + h, Z - s * w]); const o = new THREE.Vector3(X, 0.9, Z).normalize(); for (let q2 = 0; q2 < 4; q2++) { leaf.nor[n + q2 * 3] = o.x; leaf.nor[n + q2 * 3 + 1] = o.y; leaf.nor[n + q2 * 3 + 2] = o.z; } }
   return { wood: wood.geometry(), leaf: leaf.geometry() };
 }
 /** A deodar cedar: wide, flat layers that droop at the ends. */
-function cedar(cards: number): Crown {
+function cedar(cards: number, big = 1): Crown {
   const r = rng(63), wood = new Shape(), leaf = new Shape(), H = 10.5, L = 11; wood.pipe([0, -0.1, 0], [0.05, H * 0.95, 0], 0.27, 0.03, 9);
-  for (let i = 0; i < cards; i++) { const j = Math.floor((i / cards) ** 0.85 * L), t = j / L, R = (1 - t) ** 0.8 * H * 0.36 + 0.25, arm = Math.floor(r() * 7), a = (arm / 7) * 6.283 + j * 0.9 + (r() - 0.5) * 0.35, d = R * (0.25 + 0.75 * Math.sqrt(r())), c = Math.cos(a), s = Math.sin(a), y = 1.5 + t * (H - 1.9) - d * d * 0.045 + (r() - 0.5) * 0.16, w = 0.5 + R * 0.13, k = 0.6 + r() * 0.5, n = leaf.nor.length; leaf.color = [k * 0.82, k * 1.02, k * 1.08]; leaf.quad([c * (d + w) - s * w, y - 0.22, s * (d + w) + c * w], [c * (d + w) + s * w, y - 0.22, s * (d + w) - c * w], [c * (d - w) + s * w * 0.7, y + 0.12, s * (d - w) - c * w * 0.7], [c * (d - w) - s * w * 0.7, y + 0.12, s * (d - w) + c * w * 0.7]); for (let q = 0; q < 4; q++) { leaf.nor[n + q * 3] = c * 0.35; leaf.nor[n + q * 3 + 1] = 0.93; leaf.nor[n + q * 3 + 2] = s * 0.35; } }
+  for (let i = 0; i < cards; i++) { const j = Math.floor((i / cards) ** 0.85 * L), t = j / L, R = (1 - t) ** 0.8 * H * 0.36 + 0.25, arm = Math.floor(r() * 7), a = (arm / 7) * 6.283 + j * 0.9 + (r() - 0.5) * 0.35, d = R * (0.25 + 0.75 * Math.sqrt(r())), c = Math.cos(a), s = Math.sin(a), y = 1.5 + t * (H - 1.9) - d * d * 0.045 + (r() - 0.5) * 0.16, w = (0.5 + R * 0.13) * big, k = 0.6 + r() * 0.5, n = leaf.nor.length; leaf.color = [k * 0.82, k * 1.02, k * 1.08]; leaf.quad([c * (d + w) - s * w, y - 0.22, s * (d + w) + c * w], [c * (d + w) + s * w, y - 0.22, s * (d + w) - c * w], [c * (d - w) + s * w * 0.7, y + 0.12, s * (d - w) - c * w * 0.7], [c * (d - w) - s * w * 0.7, y + 0.12, s * (d - w) + c * w * 0.7]); for (let q = 0; q < 4; q++) { leaf.nor[n + q * 3] = c * 0.35; leaf.nor[n + q * 3 + 1] = 0.93; leaf.nor[n + q * 3 + 2] = s * 0.35; } }
   for (let j = 0; j < L; j++) for (let q = 0; q < 4; q++) { const t = j / L, R = (1 - t) ** 0.8 * H * 0.3, a = (q / 4) * 6.283 + j * 0.9, y = 1.5 + t * (H - 1.9); wood.pipe([0, y - 0.1, 0], [Math.cos(a) * R, y - R * R * 0.045, Math.sin(a) * R], 0.05, 0.012, 4); }
   return { wood: wood.geometry(), leaf: leaf.geometry() };
 }
 /** 0 a linden, 1 a birch, 2 a big maple, 3 a young round tree. */
-function tree(v: number, cards: number): Crown {
-  if (v === 1) return birch(cards);
+function tree(v: number, cards: number, big = 1): Crown {
+  if (v === 1) return birch(cards, big);
   const r = rng(77 + v * 13), wood = new Shape(), leaf = new Shape(), H = [7.2, 0, 9.6, 4.6][v], low = H * 0.32, blobs: [number, number, number, number][] = [];
   wood.pipe([0, -0.1, 0], [0.05, low, 0.03], 0.2 + H * 0.012, 0.13 + H * 0.008, 10); wood.pipe([0, -0.15, 0], [0, 0.35, 0], 0.36 + H * 0.01, 0.21 + H * 0.011, 10);
   const n = 7;
@@ -73,57 +73,79 @@ function tree(v: number, cards: number): Crown {
   for (let i = 0; i < cards; i++) {
     const [bx, by, bz, br] = blobs[i % n], a = r() * Math.PI * 2, u = r() * 2 - 1, k = br * (0.62 + r() * 0.42), q = Math.sqrt(1 - u * u), x = bx + Math.cos(a) * q * k, y = by + u * k * 0.9, z = bz + Math.sin(a) * q * k;
     const o = new THREE.Vector3(x, (y - mid) * 1.1 + 0.6, z).normalize(), depth = Math.min(1, Math.hypot(x, y - mid, z) / (H * 0.34));
-    card(leaf, x, y, z, 0.62 + r() * 0.35, r, [o.x, o.y, o.z], (0.5 + 0.5 * depth) * (0.82 + 0.3 * ((y - H * 0.4) / (H * 0.6))));
+    card(leaf, x, y, z, (0.62 + r() * 0.35) * big, r, [o.x, o.y, o.z], (0.5 + 0.5 * depth) * (0.82 + 0.3 * ((y - H * 0.4) / (H * 0.6))));
   }
   return { wood: wood.geometry(), leaf: leaf.geometry() };
 }
-function pine(v: number, cards: number): Crown {
-  if (v === 0) return cedar(cards);
+function pine(v: number, cards: number, big = 1): Crown {
+  if (v === 0) return cedar(cards, big);
   const r = rng(31 + v), wood = new Shape(), leaf = new Shape(), H = [7.6, 9.5, 5.6][v];
   wood.pipe([0, -0.1, 0], [0, H * 0.95, 0], 0.2, 0.03, 8);
   for (let i = 0; i < cards; i++) {
-    const t = Math.pow(i / cards, 0.8), y = 1.1 + t * (H - 1.2), R = (1 - t) * H * 0.24 + 0.12, a = i * 2.4 + r() * 0.5, c = Math.cos(a), s = Math.sin(a), droop = -0.28 * R - 0.1, w = 0.4 + R * 0.5, k = 0.62 + r() * 0.4, n = leaf.nor.length;
+    const t = Math.pow(i / cards, 0.8), y = 1.1 + t * (H - 1.2), R = (1 - t) * H * 0.24 + 0.12, a = i * 2.4 + r() * 0.5, c = Math.cos(a), s = Math.sin(a), droop = -0.28 * R - 0.1, w = (0.4 + R * 0.5) * big, k = 0.62 + r() * 0.4, n = leaf.nor.length;
     leaf.color = [k, k, k]; leaf.quad([c * R * 1.1 - s * w * 0.8, y + droop, s * R * 1.1 + c * w * 0.8], [c * R * 1.1 + s * w * 0.8, y + droop, s * R * 1.1 - c * w * 0.8], [s * w * 0.35, y + 0.35, -c * w * 0.35], [-s * w * 0.35, y + 0.35, c * w * 0.35]);
     for (let q = 0; q < 4; q++) { leaf.nor[n + q * 3] = c * 0.75; leaf.nor[n + q * 3 + 1] = 0.66; leaf.nor[n + q * 3 + 2] = s * 0.75; }
   }
   return { wood: wood.geometry(), leaf: leaf.geometry() };
 }
-function bush(v: number, cards: number): THREE.BufferGeometry {
+function bush(v: number, cards: number, big = 1): THREE.BufferGeometry {
   const r = rng(55 + v), leaf = new Shape();
-  for (let i = 0; i < cards; i++) { const a = r() * 6.3, u = r(), q = Math.sqrt(1 - u * u), k = 0.36 + r() * 0.22, x = Math.cos(a) * q * k * 1.15, z = Math.sin(a) * q * k, y = 0.14 + u * k * 1.1; card(leaf, x, y, z, 0.26 + r() * 0.12, r, [Math.cos(a) * q * 0.7, 0.5 + u * 0.5, Math.sin(a) * q * 0.7], 0.55 + u * 0.5); }
+  for (let i = 0; i < cards; i++) { const a = r() * 6.3, u = r(), q = Math.sqrt(1 - u * u), k = 0.36 + r() * 0.22, x = Math.cos(a) * q * k * 1.15, z = Math.sin(a) * q * k, y = 0.14 + u * k * 1.1; card(leaf, x, y, z, (0.26 + r() * 0.12) * big, r, [Math.cos(a) * q * 0.7, 0.5 + u * 0.5, Math.sin(a) * q * 0.7], 0.55 + u * 0.5); }
   return leaf.geometry();
 }
 
-/** The same thing at many spots, in patches, so patches out of sight cost nothing. */
 /** The trees of the park and the rows along the streets are old and tall; returns size and turn. */
 export function stature(p: Prop): [number, number] {
   const q = Math.abs(Math.sin(p.x * 12.9 + p.y * 78.2)) % 1, x = p.x - OX, y = p.y - OY, old = (p.kind === 'tree' || p.kind === 'pine') && ((y < -8 && y > -118 && x > -34 && x < 46) || (x > -62 && x < -30 && y < 60) || (x > -24 && x < 0 && y > 0 && y < 66));
   return [(0.84 + q * 0.34) * (old && !(p.kind === 'tree' && p.v % 4 === 3) ? 1.38 : 1), q * 40];
 }
-function patches(geo: THREE.BufferGeometry, mat: THREE.Material, at: Prop[], depth?: THREE.Material, cast = true) {
-  const g = new THREE.Group(), cells = new Map<string, Prop[]>(), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), C = new THREE.Color();
-  for (const p of at) { const k = `${Math.floor(p.x / 48)},${Math.floor(p.y / 48)}`; (cells.get(k) ?? cells.set(k, []).get(k)!).push(p); }
-  for (const list of cells.values()) {
-    const m = new THREE.InstancedMesh(geo, mat, list.length);
-    list.forEach((p, i) => { const q = Math.abs(Math.sin(p.x * 12.9 + p.y * 78.2)) % 1, [s] = stature(p); m.setMatrixAt(i, M.compose(new THREE.Vector3(p.x, 0, p.y - 0.45), Q.setFromAxisAngle(up, q * 40), new THREE.Vector3(s, s * (0.92 + ((q * 7) % 1) * 0.2), s))); m.setColorAt(i, C.setHSL(0.2 + ((q * 13) % 1) * 0.12, 0.25, 0.68 + ((q * 5) % 1) * 0.24)); });
-    m.castShadow = cast; m.receiveShadow = true; if (depth) m.customDepthMaterial = depth; m.computeBoundingSphere(); g.add(m);
+/** From how far away a simpler plant with fewer, bigger leaves does. Only the nearest ones cast shadows; the others would land outside the shadow map. */
+const FAR = [40, 105];
+/** All plants of one kind: one batch for every distance, filled with those in view. */
+class Kind {
+  private m: Float32Array; private c: Float32Array; private x: Float32Array; private z: Float32Array; private to: { o: THREE.InstancedMesh; from: number; to: number }[] = [];
+  constructor(group: THREE.Group, at: Prop[], leaf: THREE.BufferGeometry[], leafy: THREE.Material, depth: THREE.Material, wood?: THREE.BufferGeometry, bark?: THREE.Material) {
+    const n = at.length, M = new THREE.Matrix4(), Q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), C = new THREE.Color();
+    this.m = new Float32Array(n * 16); this.c = new Float32Array(n * 3); this.x = new Float32Array(n); this.z = new Float32Array(n);
+    at.forEach((p, i) => { const q = Math.abs(Math.sin(p.x * 12.9 + p.y * 78.2)) % 1, [s] = stature(p); this.x[i] = p.x; this.z[i] = p.y - 0.45; M.compose(new THREE.Vector3(p.x, 0, p.y - 0.45), Q.setFromAxisAngle(up, q * 40), new THREE.Vector3(s, s * (0.92 + ((q * 7) % 1) * 0.2), s)).toArray(this.m, i * 16); C.setHSL(0.2 + ((q * 13) % 1) * 0.12, 0.25, 0.68 + ((q * 5) % 1) * 0.24).toArray(this.c, i * 3); });
+    const add = (g: THREE.BufferGeometry, mat: THREE.Material, from: number, to: number, d?: THREE.Material) => { const o = new THREE.InstancedMesh(g, mat, n); o.setColorAt(0, C); o.instanceMatrix.setUsage(THREE.DynamicDrawUsage); o.instanceColor!.setUsage(THREE.DynamicDrawUsage); o.count = 0; o.frustumCulled = false; o.castShadow = from === 0; o.receiveShadow = true; if (d) o.customDepthMaterial = d; group.add(o); this.to.push({ o, from, to }); };
+    if (!n) return;
+    leaf.forEach((g, i) => add(g, leafy, i ? FAR[i - 1] : 0, i === leaf.length - 1 ? 1e9 : FAR[i], depth));
+    if (wood) { add(wood, bark!, 0, FAR[0]); add(wood, bark!, FAR[0], 1e9); }
   }
-  return g;
+  /** Those in front of the eye (fx, fz: where it looks, cos: half of what it sees), and those close enough to throw a shadow into the picture. */
+  fill(x: number, z: number, fx: number, fz: number, cos: number) {
+    for (const { o, from, to } of this.to) {
+      const m = o.instanceMatrix.array, c = o.instanceColor!.array; let n = 0;
+      for (let i = 0; i < this.x.length; i++) {
+        const dx = this.x[i] - x, dz = this.z[i] - z, d = Math.hypot(dx, dz); if (d < from || d >= to || (d > FAR[0] && dx * fx + dz * fz < cos * d - 6)) continue;
+        for (let k = 0; k < 16; k++) m[n * 16 + k] = this.m[i * 16 + k]; for (let k = 0; k < 3; k++) c[n * 3 + k] = this.c[i * 3 + k]; n++;
+      }
+      o.count = n; o.visible = n > 0; o.instanceMatrix.needsUpdate = o.instanceColor!.needsUpdate = true;
+    }
+  }
 }
 
 export async function makeNature(world: World, quick: boolean, bed: (x: number, z: number) => number | null) {
-  const group = new THREE.Group(), bark = await surface('bark_brown_02'), green = leaves(false, 92), needle = leaves(true, 105);
+  const all: Kind[] = [], group = new THREE.Group(), bark = await surface('bark_brown_02'), green = leaves(false, 92), needle = leaves(true, 105);
   const wood = new THREE.MeshStandardMaterial({ ...bark, vertexColors: true, roughness: 1, color: '#cfc4b4' });
   const leafy = (map: THREE.Texture, cut = 0.42) => { const m = new THREE.MeshStandardMaterial({ map, vertexColors: true, roughness: 0.75, side: THREE.DoubleSide, alphaTest: cut, alphaToCoverage: true }); return sway(m, 0.006); };
   // Both sides of a leaf card have the same light, or the crown looks like confetti
   const one = (m: THREE.Material) => { const old = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { old.call(m, s, r); s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', 'vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;'); }; return m; };
   const A = one(leafy(green)), B = one(leafy(needle, 0.2)), dA = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: green, alphaTest: 0.42 }), dB = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: needle, alphaTest: 0.2 });
   const of = (k: string, v?: number, m = 4) => world.props.filter((p) => p.kind === k && (v === undefined || p.v % m === v));
-  for (let v = 0; v < 4; v++) { const t = tree(v, quick ? 100 : 210), at = of('tree', v); group.add(patches(t.wood, wood, at), patches(t.leaf, A, at, dA)); group.add(patches(bush(v, quick ? 12 : 26), A, of('bush', v), dA)); }
-  for (let v = 0; v < 2; v++) { const t = pine(v, quick ? 100 : 230), at = of('pine', v, 2); group.add(patches(t.wood, wood, at), patches(t.leaf, B, at, dB)); }
-
+  const n = quick ? 0.48 : 1, plant = (t: Crown[], at: Prop[], leaf: THREE.Material, d: THREE.Material) => all.push(new Kind(group, at, t.map((q) => q.leaf), leaf, d, t[0].wood, wood));
+  for (let v = 0; v < 4; v++) { plant([tree(v, 230 * n), tree(v, 90 * n, 1.38), tree(v, 40 * n, 1.9)], of('tree', v), A, dA); all.push(new Kind(group, of('bush', v), [bush(v, 30 * n), bush(v, 13 * n, 1.4), bush(v, 7 * n, 1.8)], A, dA)); }
+  for (let v = 0; v < 2; v++) plant([pine(v, 260 * n), pine(v, 120 * n, 1.4), pine(v, 60 * n, 1.9)], of('pine', v, 2), B, dB);
   // The Christmas tree on the market
-  { const t = pine(2, quick ? 150 : 300), at = of('xmas'); group.add(patches(t.wood, wood, at), patches(t.leaf, B, at, dB)); }
+  plant([pine(2, 300 * (quick ? 0.5 : 1))], of('xmas'), B, dB);
+  // Filled again after a few steps or a look to the side; the edge is wide enough for what happens in between
+  let sx = 1e9, sz = 0, sa = 0, sw = 0;
+  const look = (x: number, z: number, fx: number, fz: number, wide: number) => {
+    const a = Math.atan2(fx, fz), turn = Math.abs(Math.atan2(Math.sin(a - sa), Math.cos(a - sa)));
+    if (Math.hypot(x - sx, z - sz) < 2 && turn < 0.15 && wide === sw) return;
+    sx = x; sz = z; sa = a; sw = wide; const cos = wide > 2.6 ? -2 : Math.cos(Math.min(Math.PI, wide + 0.2)); for (const k of all) k.fill(x, z, fx, fz, cos);
+  };
 
   /* ---- grass around the player ---- */
   const blade = new Shape();
@@ -145,5 +167,5 @@ export async function makeNature(world: World, quick: boolean, bed: (x: number, 
     }
     lawn.count = n; lawn.instanceMatrix.needsUpdate = true;
   };
-  return { group, grow };
+  return { group, grow, look };
 }

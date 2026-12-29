@@ -18,6 +18,13 @@ npm run snapshot   # draws the town to snapshots/*.png
 
 Every push to `main` goes live by itself: Vercel builds it and open pages reload when it suits the player.
 
+### Movement and graphics
+
+`src/gait.ts` is how people walk and run: stride, cadence, joint angles and foot contact from measurements of real people, at any speed.
+`tests/gait.test.ts` fails when feet slide, joints snap or bend too far, or a cycle does not close.
+The 3D view draws at most 60 pictures a second, 30 when nothing nearby moves. `src/three/tune.ts` makes three.js skip light that reaches nothing;
+never use materials with `transmission`, they draw the whole town twice.
+
 ### Own server
 
 `deploy/` runs the same town on one Ubuntu server: Caddy in front, one Node process (`deploy/town.ts`), no database.

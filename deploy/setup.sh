@@ -20,6 +20,8 @@ install -d -o prolet -g prolet /srv/prolet/{app,web,web/assets}; install -d /srv
 install -m 755 update.sh /srv/prolet/bin/; install -m 644 hook.mjs /srv/prolet/bin/; install -m 644 *.service *.timer *.path /etc/systemd/system/; install -m 644 Caddyfile /etc/caddy/Caddyfile
 # The secret GitHub signs its calls with; made once
 [ -f /etc/prolet-hook.env ] || (umask 077; echo "HOOK_SECRET=$(openssl rand -hex 32)" > /etc/prolet-hook.env)
+# The web server comes back by itself too
+install -d /etc/systemd/system/caddy.service.d; printf '[Unit]\nStartLimitIntervalSec=0\n[Service]\nRestart=always\nRestartSec=1\n' > /etc/systemd/system/caddy.service.d/prolet.conf
 systemctl daemon-reload; caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile 2>&1 | tail -1
 systemctl enable -q --now prolet-hook.service prolet-hook.path prolet-restart.path prolet-update.timer; systemctl restart prolet-hook.service prolet-update.timer; systemctl reload-or-restart caddy
 node -v; caddy version; ufw status | head -8; sysctl net.ipv4.tcp_congestion_control
