@@ -1,19 +1,22 @@
 /** Hands the town to Blender: npx tsx art/export.ts */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import clip from 'polygon-clipping';
-import { BUILDINGS, buildWorld, H, layGround, OX, OY, ROOF, W, type Pt } from '../shared/world.js';
+import { BUILDINGS, buildWorld, H, layGround, OX, OY, ROOF, T, W, type Pt } from '../shared/world.js';
 import { SIGNS } from '../shared/town.js';
+import { lookOf, STEPS } from '../shared/looks.js';
+import { stripes } from '../shared/stripes.js';
 
-const S = 16, RISE = Math.tan((40 * Math.PI) / 180), TALL = { shop: 3.4, house: 5, apartment: 7.8, public: 6.5 };
+const S = 16, RISE = Math.tan((40 * Math.PI) / 180), TALL = (floors: number) => 3.4 + Math.min(floors - 1, 5) * 1.3; // flatter than real ones, or they would hide the street behind
 mkdirSync('.art', { recursive: true });
-writeFileSync('.art/ground.bin', layGround(S).tiles);
+const ground = layGround(S).tiles; writeFileSync('.art/ground.bin', ground);
 const w = buildWorld();
-const buildings = BUILDINGS.map(([style, tone, p]) => {
+const buildings = BUILDINGS.map(([style, tone, p, id]) => {
+  const culture = id === 'w37879846', look = culture ? { ...lookOf(id, style, p), floors: 3, wall: '#f2f1ec', base: '#e9e8e2', plinth: '#7c7a86', trim: '#8e8e95', tiles: '#85888c', roof: 'flat' as const, up: 'w', ground: 'w', awning: undefined } : lookOf(id, style, p), h = TALL(look.floors);
   const at = (dy: number): Pt[] => p.map(([x, y]) => [x + OX, y + OY + dy]);
   // Roofs are drawn further up the screen. Shrinking the base by that much keeps the whole house on its own plot.
-  const base = clip.intersection([at(0)], [at(TALL[style] * RISE)]).map((q) => q[0].slice(0, -1));
+  const base = clip.intersection([at(0)], [at(h * RISE)]).map((q) => q[0].slice(0, -1));
   if (!base.length) console.log('no room for', style, JSON.stringify(p));
-  return { style, tone, h: TALL[style], base };
+  return { style, tone, h, base, floors: look.floors, wall: look.wall, low: look.base ?? look.wall, plinth: look.plinth, trim: look.trim, tiles: look.tiles, roof: look.roof, shop: /[SDg]/.test(look.ground), rail: /[BLGR]/.test([look.up].flat().join('')), awning: look.awning };
 });
-writeFileSync('.art/town.json', JSON.stringify({ S, W, H, OX, OY, buildings, props: w.props, tables: w.tables, signs: SIGNS, roof: ROOF }));
+writeFileSync('.art/town.json', JSON.stringify({ S, W, H, OX, OY, buildings, props: w.props, tables: w.tables, signs: SIGNS, roof: ROOF, steps: STEPS, stripes: stripes((x, y) => ground[Math.floor((y + OY) * S) * W * S + Math.floor((x + OX) * S)] === T.Road) }));
 console.log(buildings.map((b) => `${b.style} ${b.base.map((q) => q.length)}`).join(', '), w.props.length, 'props');
