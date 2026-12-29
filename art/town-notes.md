@@ -227,3 +227,31 @@ West side: the culture centre and the park; УЈП (tax office, G) in the annex 
 
 Seen on M21 and M22: two one-way carriageways; between them a raised bed behind a wall of stacked concrete, with white pebbles, young conifers and shrubs, and tall blue-grey lamps with two heads; one row of cars along the shops, more beyond the southbound lane; lindens and maples close to the eastern kerb; a zebra at the roundabout and one at ул. 9-ти Мај. The exact place of each tree, shrub, pole and parked car is guessed.
 The houses from w853817511 and w849618792 on stand beyond the edge of the map: they can be seen, not reached.
+
+## The walk of 29 December 2026 on Google Street View (pictures of June 2026, looked at only)
+
+y is the metre along the front, from Prolet; every pano is 10 m from the next, so a shop is placed to about 1 m. All of these are **seen**.
+
+### Тодосија Паунов, east side, from ул. АСНОМ south
+- y -110..-107: low wooden kiosk with a dark red sheet roof, clothes, white panels, on the corner itself
+- -107..-98.7: brown-red house, wide concrete balconies with curly iron: ENTER SOLAR (oval sign), ШАНЕЛ (clothes, wood-look sign)
+- -98.7..-85.9: beige house, stone-clad stair door on the left, balconies: БУТИК АУРА / AURA BOUTIQUE over the whole front; signs ВИВАДЕНТ and ИМПЛАНТИ on its south corner
+- -85.9..-81.2: gate and driveway, raw brick house behind
+- -81.2..-69.2: ochre house, long balconies with steel rails: ESSENCE cosmetics, a hairdresser, a clothes shop with photo strip, SWISS SILVER (black)
+- -69.2..-66.4: passage with a gate
+- -66.4..-57.8: ochre, three floors: СТРУЖАНКА (round sign, red letters), JOBANA (white glazed loggia above, white patterned balcony on top)
+- -57.8..-52: closed shop with an empty window, brown glazed loggia, pink light box
+- -52..-37.4: never finished: bare concrete frame with raw brick over the shops. Textile and household shop with a green awning, АПТЕКА ГАЛЕНИУМ with an NLB cash machine, white door, FIORRI (pink)
+- -37.4..-22.4: green balconies with milky glass panels: clothes with a white awning, ALFA VISION ОЧНА ОПТИКА, a shop with a roller shutter, white door, REBOOT computers
+- -22.4..-7.4: grey stone cladding below, balcony with fan-shaped iron: LOLLIPOP kids boutique (two fronts), a dark green shop, open stairway, GSP PRO AUDIO
+- -7.4..2.7 (w853817517): yellow-ochre, solid balconies with bars between: RED HOT, МЕНУВАЧНИЦА EXCHANGE ЦОНЕ ЧАВДАР (blue and red)
+- 2.7..6.5: gate and yard
+- 6.5..17.6 (w853817516): white, balcony recess dark red: LOLLIPOP again, S STYLE
+- 17..23: gate and yard
+- 23..35 (w851883873): ELEGANT shoes, three bays; white house door; a law office
+- 36..45.5 (w851883872): grey-white, two floors of terracotta loggias: a boutique with red letters, white awning; BOUTIQUE INDIGO
+- 45.5..52.7: one floor, terrace with a brown railing on its roof: cash machine, clothes; then ФИЛИПОВ exchange, yellow
+### Кеј на Револуцијата, east side, from ул. АСНОМ north
+- corner: large beige-brown house, four floors, round balconies with balusters: clothes with a striped awning, ТОШО-КОМЕРЦ (tools)
+- wall with a gate and a tree; PODIUM (IDOL before), white brick, terrace above; NEXTGEN ACCOUNTING, black, terrace above; clothes with a blue awning; МИЛА, cream awning; GO PROM under a round arch, brown; DISNEYLAND children's clothes, arch, white balusters above
+- further north: ЖИКИ ТЕКСТИЛ, green sign, green terrace; raw brick house; ЖИКИ ТЕКСТИЛ KIDS
