@@ -53,7 +53,6 @@ const fromDog = (): [number, number] => [1 - Math.hypot(dog.x - me.x, dog.y - me
 const dog = new Dog(world, Date.now(), () => sound.bark(...fromDog()), () => sound.whine(...fromDog()));
 let dogNear = false;
 const WAITER: Outfit = { look: [1, 0, 0, 6, 1, 0, 0], apron: '#33323c' }, BARTENDER: Outfit = { look: [0, 1, 1, 8, 0, 0, 0], apron: '#2f5a48' };
-const voiceMode = { ptt: false, key: 'KeyK' };
 let playing = false, night = 0, lastInput = Date.now(), hiddenAt = 0;
 let near: number | null = null, bar = false;
 let scope: Scope = 'all';
@@ -63,16 +62,12 @@ function saved() { try { return JSON.parse(localStorage.getItem('prolet') ?? '{}
   const s = saved();
   if (typeof s.name === 'string') me.name = cleanText(s.name, MAX_NAME);
   if (Array.isArray(s.look)) me.look = cleanLook(s.look);
-  voiceMode.ptt = s.ptt === true;
   music = s.music !== false;
   if (Number.isInteger(s.closer) && Math.abs(s.closer) < 10) renderer.zoom = s.closer;
-  if (typeof s.key === 'string' && !reserved(s.key)) voiceMode.key = s.key;
 }
 function save() {
-  try { localStorage.setItem('prolet', JSON.stringify({ name: me.name, look: me.look, ptt: voiceMode.ptt, key: voiceMode.key, music, closer: renderer.zoom })); } catch { /* storage blocked */ }
+  try { localStorage.setItem('prolet', JSON.stringify({ name: me.name, look: me.look, music, closer: renderer.zoom })); } catch { /* storage blocked */ }
 }
-/** Keys that already do something. */
-function reserved(code: string) { return /^(Key[WASDEMITRLY]|Equal|Minus|NumpadAdd|NumpadSubtract|Arrow.*|Shift.*|Control.*|Alt.*|Meta.*|Digit\d|Enter|Escape|Tab|)$/.test(code); }
 const touch = matchMedia('(pointer: coarse)').matches;
 /** One secret per tab: it lets a reconnect continue as the same person. */
 const key = (() => {
@@ -98,9 +93,9 @@ const updater = new Updater(
   () => {
     if (!playing) return !typing();
     const now = performance.now();
-    return !typing() && menu.hidden && stations.hidden && !ask.open && !me.moving && !holding && $('#blocker').hidden && ![...others.values()].some((p) => p.mic && (p.id === myId ? sound.talking('me', now) : loudness(me, p) > 0.1 && sound.talking(p.id, now)));
+    return !typing() && menu.hidden && stations.hidden && !ask.open && !me.moving && $('#blocker').hidden && ![...others.values()].some((p) => p.mic && (p.id === myId ? sound.talking('me', now) : loudness(me, p) > 0.1 && sound.talking(p.id, now)));
   },
-  () => ({ map: MAP, x: me.x, y: me.y, dir: me.dir, table: me.table, seat: me.seat, drink: me.drink, laptop: me.laptop, wantMic, ptt: voiceMode.ptt }),
+  () => ({ map: MAP, x: me.x, y: me.y, dir: me.dir, table: me.table, seat: me.seat, drink: me.drink, laptop: me.laptop, wantMic }),
   () => { if (playing) toast('A new version is here. The game refreshes by itself in a moment.'); },
 );
 
@@ -182,7 +177,7 @@ function upsert(p: Player, quiet = false) {
     if (p.table !== me.table || p.seat !== me.seat) {
       const sat = p.table !== null && me.table === null;
       Object.assign(me, { x: p.x, y: p.y, dir: p.dir, table: p.table, seat: p.seat, moving: false });
-      if (p.table === null) { me.mic &&= p.mic; if (!me.mic) { holding = false; dropMic(); } setScope('all'); }
+      if (p.table === null) { me.mic &&= p.mic; if (!me.mic) dropMic(); setScope('all'); }
       else if (sat) { me.mic = p.mic; setScope('table'); applyMic(); }
     }
   } else if (!quiet && !old) gossip('came to town', p.name);
@@ -312,8 +307,7 @@ async function sit(withMic: boolean) {
   let mic = false;
   if (withMic) mic = await getMic(); else if (me.mic || sound.track) { me.mic = false; dropMic(); }
   if (!playing || me.table !== null) return;
-  net.send({ t: 'sit', table: asking, mic: mic && !voiceMode.ptt });
-  if (mic && voiceMode.ptt) toast(`Hold ${keyName()} to talk`);
+  net.send({ t: 'sit', table: asking, mic });
   // No answer means no chair: do not leave the microphone open
   if (mic) setTimeout(() => { if (me.table === null && !ask.open && !me.mic) sound.closeMic(); }, 5000);
 }
@@ -351,72 +345,18 @@ function setMic(on: boolean) {
   refresh();
 }
 
-/* Push to talk: the microphone stays open but silent until the key or button is held */
-const keyName = () => voiceMode.key.replace(/^(Key|Numpad)/, '').replace(/^Backquote$/, '`');
-let holding = false, releaseTimer = 0;
-async function pttDown() {
-  if (holding) return;
-  holding = true;
-  clearTimeout(releaseTimer);
-  sound.unlock();
-  if (!sound.track) {
-    const ok = await getMic();
-    if (ok && !holding) { setMic(false); return toast(`Ready. Hold ${keyName()} to talk`); }
-    if (!ok) { holding = false; return; }
-  }
-  if (holding && !me.mic) setMic(true);
-}
-function pttUp() {
-  if (!holding) return;
-  holding = false;
-  clearTimeout(releaseTimer);
-  // A short tail, so the end of a word is not cut off
-  releaseTimer = window.setTimeout(() => { if (!holding && voiceMode.ptt && me.mic) setMic(false); }, 200);
-}
-function setPtt(on: boolean) {
-  if (voiceMode.ptt !== on) {
-    voiceMode.ptt = on;
-    holding = false;
-    if (me.mic) setMic(false); // never surprise anyone with a live microphone
-    save();
-  }
-  drawVoiceMode();
-  drawTable();
-}
-function drawVoiceMode() {
-  for (const b of document.querySelectorAll<HTMLElement>('[data-mode]')) b.setAttribute('aria-pressed', String((b.dataset.mode === 'ptt') === voiceMode.ptt));
-  $('#t-key').hidden = !voiceMode.ptt;
-  $('#talk').classList.toggle('hold', voiceMode.ptt);
-  $('#mic-note').textContent = voiceMode.ptt ? 'Push to talk: your mic opens only while you hold the button.' : `Your mic turns on when you enter, and people near you hear you. ${touch ? 'The mic button' : 'M'} turns it off.`;
-  $('#t-key').textContent = binding ? 'Press a key…' : `Talk key: ${keyName()}`;
-}
-let binding = false;
-for (const b of document.querySelectorAll<HTMLElement>('[data-mode]')) b.addEventListener('click', () => setPtt(b.dataset.mode === 'ptt'));
-$('#t-key').addEventListener('click', () => { binding = true; $('#t-key').blur(); drawVoiceMode(); });
-window.addEventListener('keydown', (e) => {
-  if (!binding) return;
-  e.preventDefault();
-  e.stopImmediatePropagation();
-  if (e.code !== 'Escape' && reserved(e.code)) return toast('That key is already used');
-  binding = false;
-  if (e.code !== 'Escape') { voiceMode.key = e.code; save(); }
-  drawVoiceMode();
-  drawTable();
-}, true);
-
 let micBusy = false;
 /** The microphone is on from the start, until somebody switches theirs off. */
 let wantMic = true;
 async function defaultMic() {
-  if (!wantMic || voiceMode.ptt || me.mic || micBusy) return;
+  if (!wantMic || me.mic || micBusy) return;
   micBusy = true;
   const ok = await getMic();
   micBusy = false;
   if (!ok || me.mic) return;
-  if (playing && wantMic && !voiceMode.ptt) setMic(true); else dropMic();
+  if (playing && wantMic) setMic(true); else dropMic();
 }
 async function toggleMic() {
-  if (voiceMode.ptt) return toast(touch ? 'Hold the microphone button to talk' : `Hold ${keyName()} to talk`);
   if (micBusy) return;
   micBusy = true;
   sound.unlock();
@@ -571,7 +511,7 @@ function drawTable() {
   for (const p of mates()) {
     row(p.id, p.name, muted.has(p.id) ? 'muted by you' : `${p.mic ? 'mic on' : 'mic off'}${voice.state(p.id) === 'connected' ? '' : ' · via server'}`);
   }
-  $('#t-mic').textContent = voiceMode.ptt ? (me.mic ? 'Talking…' : 'Hold to talk') : me.mic ? 'Mic off' : 'Mic on';
+  $('#t-mic').textContent = me.mic ? 'Mic off' : 'Mic on';
   $('#t-mic').classList.toggle('live', me.mic);
   $('#t-laptop').textContent = me.laptop ? 'Close laptop' : 'Laptop on table';
 }
@@ -600,7 +540,6 @@ function setScope(s: Scope) {
 function openChat() {
   if (sheet) showSheet(false);
   stopWalking();
-  pttUp();
   chatForm.hidden = false;
   chat.classList.add('open');
   log.scrollTop = log.scrollHeight;
@@ -684,7 +623,7 @@ async function invite() {
   try { await navigator.clipboard.writeText(location.origin); toast('Invite link copied'); } catch { toast(location.origin); }
 }
 const actions: [string, string, () => void][] = [
-  ['#s-mic', 'Microphone', () => { if (!voiceMode.ptt) void toggleMic(); }], ['#s-table', 'Table', () => { if (phone.matches && me.table !== null) showSheet(!sheet); else tableAction(); }],
+  ['#s-mic', 'Microphone', () => void toggleMic()], ['#s-table', 'Table', () => { if (phone.matches && me.table !== null) showSheet(!sheet); else tableAction(); }],
   ['#s-chat', 'Chat', () => (chatForm.hidden ? openChat() : closeChat())], ['#s-link', 'Copy invite link', () => void invite()],
   ['#s-radio', 'Radio', toggleMusic], ['#s-laptop', 'Laptop', toggleLaptop], ['#s-yell', 'Yell at Serdzho', yell],
 ];
@@ -694,13 +633,7 @@ for (const [sel, name, run] of actions) {
   b.addEventListener('pointerenter', () => { $('#slot-name').textContent = sel === '#s-table' && me.table !== null ? 'Leave table' : sel === '#s-laptop' ? (me.laptop ? 'Put the laptop away' : 'Put your laptop on the table') : sel === '#s-table' && bar ? 'Change the music' : sel === '#s-radio' ? `Radio: ${!music ? 'off' : radio.state === 'silent' ? `${STATIONS[tuned.s].name}, no signal` : STATIONS[tuned.s].name}` : name; });
   b.addEventListener('pointerleave', () => { $('#slot-name').textContent = ''; });
 }
-for (const sel of ['#t-mic', '#talk']) $(sel).addEventListener('click', () => { $(sel).blur(); if (!voiceMode.ptt) void toggleMic(); });
-for (const sel of ['#t-mic', '#s-mic', '#talk']) {
-  const b = $(sel);
-  b.addEventListener('pointerdown', (e) => { if (!voiceMode.ptt) return; lastInput = Date.now(); b.setPointerCapture(e.pointerId); void pttDown(); });
-  for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) b.addEventListener(ev, pttUp);
-  b.addEventListener('contextmenu', (e) => e.preventDefault());
-}
+for (const sel of ['#t-mic', '#talk']) $(sel).addEventListener('click', () => { $(sel).blur(); void toggleMic(); });
 $('#t-leave').addEventListener('click', stand);
 $('#ask-mic').addEventListener('click', () => void sit(true));
 $('#ask-quiet').addEventListener('click', () => void sit(false));
@@ -748,7 +681,6 @@ window.addEventListener('keydown', (e) => {
   if (typing()) { if (e.code === 'Escape') closeChat(); return; }
   if (ask.open && MOVES[e.code] && !e.repeat) ask.close(); // walking on means: not now
   if (ask.open || !$('#blocker').hidden) return;
-  if (voiceMode.ptt && e.code === voiceMode.key) { e.preventDefault(); if (!e.repeat) void pttDown(); return; }
   if (!menu.hidden && /^Digit[1-9]$/.test(e.code)) return order(Number(e.code.slice(5)) - 1);
   if (!stations.hidden) { if (/^Digit[1-8]$/.test(e.code)) return choose(Number(e.code.slice(5)) - 1); if (e.code === 'Escape') { stations.hidden = true; return; } }
   if (/^(Equal|NumpadAdd)$/.test(e.code)) return zoomBy(1);
@@ -770,8 +702,8 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'KeyY') yell();
   if (e.code === 'Enter' || e.code === 'KeyT') { e.preventDefault(); openChat(); }
 });
-window.addEventListener('keyup', (e) => { if (e.code === voiceMode.key) pttUp(); held.delete(e.code); if (e.code.startsWith('Shift')) held.delete('Shift'); });
-window.addEventListener('blur', () => { fingers.clear(); pinch = null; stopWalking(); pttUp(); });
+window.addEventListener('keyup', (e) => { held.delete(e.code); if (e.code.startsWith('Shift')) held.delete('Shift'); });
+window.addEventListener('blur', () => { fingers.clear(); pinch = null; stopWalking(); });
 
 function zoomBy(step: number) {
   const fit = renderer.fit(canvas.width, canvas.height), z = Math.max(1, Math.round(dpr), Math.min(fit * 2, fit + renderer.zoom + step)) - fit;
@@ -995,7 +927,6 @@ function leaveLocally() {
   dropMic();
   Object.assign(me, { table: null, seat: null, mic: false, drink: null, laptop: false });
   dogNear = false; $('#s-yell').hidden = true;
-  holding = false;
   menu.hidden = true;
   if (blocked(world, me.x, me.y)) Object.assign(me, SPAWN);
   others.clear();
@@ -1006,7 +937,14 @@ function leaveLocally() {
 
 const updateNight = () => { night = nightAt(new Date()); };
 updateNight();
-drawVoiceMode();
+$('#mic-note').textContent = `Your mic is on when you enter, and people near you hear you. ${touch ? 'The mic button' : 'M'} turns it off.`;
+/** Ask for the microphone right away, so the browser's question comes before anything else. */
+void (async () => {
+  try {
+    if ((await navigator.permissions?.query({ name: 'microphone' as PermissionName }))?.state === 'granted') return;
+  } catch { /* not every browser can tell */ }
+  try { (await navigator.mediaDevices.getUserMedia({ audio: true })).getTracks().forEach((t) => t.stop()); } catch { /* asked again, with an explanation, on entering */ }
+})();
 setInterval(updateNight, 60_000);
 
 window.addEventListener('pagehide', () => { if (playing && !updater.leaving) net.stop(true); });
@@ -1077,11 +1015,10 @@ function enter() {
 // Back after a new version: same place, same chair, no questions
 const before = resume();
 if (before && me.name) {
-  const { map, ptt, wantMic: want, ...was } = before;
+  const { map, wantMic: want, ...was } = before;
   const at = map === MAP && (was.table !== null ? !!world.tables[was.table]?.seats[was.seat ?? -1] : !blocked(world, was.x, was.y));
   Object.assign(me, at ? was : SPAWN);
-  voiceMode.ptt = ptt; wantMic = want;
-  drawVoiceMode();
+  wantMic = want;
   enter();
   toast('Updated to the new version');
   // The browser may keep the sound off until the first tap or key

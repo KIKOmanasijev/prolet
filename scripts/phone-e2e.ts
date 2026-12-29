@@ -66,9 +66,7 @@ await Promise.all(([['tall', 390, 700], ['small', 360, 600], ['wide', 844, 390]]
   await p.page.tap('#mini'); await p.page.waitForTimeout(200); await p.shot('6-town'); check(await p.page.isVisible('#online .who'), `${name}: tapping the map lists people`);
   await p.page.tap('#s-chat'); await p.page.waitForTimeout(200); await p.shot('7-chat'); check(await p.page.evaluate(() => { const r = document.querySelector('#chat-form')!.getBoundingClientRect(); return document.activeElement?.id === 'chat-text' && r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight; }), `${name}: chat opens and fits`);
   await p.page.fill('#chat-text', 'zdravo'); await p.page.tap('#chat-form .btn:last-child'); await p.page.waitForTimeout(400); check(await p.page.evaluate((n) => document.querySelector('#log')!.textContent!.includes(`<${n}> zdravo`), name), `${name}: a message is sent`);
-  await p.page.tap('#s-table'); await p.page.tap('#table-panel [data-mode=ptt]'); await p.page.tap('#t-close'); check(!(await open()), `${name}: X closes the panel`); await p.page.waitForTimeout(300);
-  const b = (await p.page.locator('#talk').boundingBox())!; await p.touch('touchStart', [b.x + 30, b.y + 30]); await p.page.waitForTimeout(500); const holding = await live(); await p.touch('touchEnd'); await p.page.waitForTimeout(500);
-  check(holding && !(await live()), `${name}: hold to talk, let go to stop`);
+  await p.page.tap('#s-table'); await p.page.tap('#t-close'); check(!(await open()), `${name}: X closes the panel`); await p.page.waitForTimeout(300);
   await p.page.tap('#s-table'); await p.page.tap('#t-leave'); await p.page.waitForTimeout(800); check(!(await open()), `${name}: leaving closes the panel`);
 }));
 console.log(bad ? `PROBLEMS: ${bad}` : 'PASS'); await browser.close(); process.exit(bad ? 1 : 0);

@@ -76,7 +76,6 @@ body, button, input { text-shadow: 2px 0 var(--ink), -2px 0 var(--ink), 0 2px va
 #table-panel li { display: flex; justify-content: space-between; gap: 10px; } #table-panel li span { color: #c9d2ff; font-size: 15px; white-space: nowrap; } #table-panel li.talking { color: #8ff5a4; }
 #table-panel li { align-items: center; } #table-panel li b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; } .btn.mute { font-size: 14px; padding: 2px 8px; min-height: 30px; min-width: 66px; } .btn.mute[aria-pressed='true'] { background: #a83a34; --edge: #ef8f82; --deep: #5f1c1a; }
 .btn:disabled { opacity: .6; cursor: default; }
-[data-mode][aria-pressed='true'] { background: #3d8f4a; --edge: #8fdc85; --deep: #1f5a34; }
 #talk, #t-close { display: none; }
 #t-mic, #s-mic, #talk { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 #t-mic.live { background: #3d8f4a; --edge: #8fdc85; --deep: #1f5a34; }
@@ -104,10 +103,9 @@ dialog::backdrop { background: rgba(10, 8, 24, .45); }
   #mini { width: 112px; height: 84px; } #online { font-size: 14px; } #online .who:not(.live, .muted) { display: none; }
   #place { top: 130px; } #place b { font-size: 28px; }
   #hud { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; --low: calc(12px + env(safe-area-inset-bottom)); }
-  #s-mic, #t-key { display: none; }
+  #s-mic { display: none; }
   /* The microphone sits under the right thumb, above whatever is open (--under is set in main.ts) */
   #talk { display: grid; position: absolute; right: max(12px, env(safe-area-inset-right)); bottom: calc(var(--low) + var(--under, 0px)); width: 68px; height: 68px; touch-action: none; } #talk canvas { width: 44px; height: 44px; }
-  #talk.hold::after { content: 'hold'; position: absolute; bottom: 3px; font-size: 13px; line-height: 1; } #talk.hold canvas { margin-top: -12px; }
   #toast { top: 38%; }
   #s-yell { position: fixed; right: calc(max(12px, env(safe-area-inset-right)) + 76px); bottom: calc(var(--low) + var(--under, 0px)); width: 68px; height: 68px; } #s-yell canvas { width: 44px; height: 44px; }
   #hud:has(#chat.open) #s-yell { display: none; } #hud:has(#s-yell:not([hidden])) #chat:not(.open) #log { width: calc(100% - 160px); }
