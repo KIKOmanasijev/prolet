@@ -1,4 +1,4 @@
-/** The bag, the Christmas market, Jovana and high fives, with two people in Chrome. npx tsx scripts/bag-e2e.ts <url> [3d|map] [people|market|bar] */
+/** The bag, the Christmas market, the bartender and high fives, with two people in Chrome. npx tsx scripts/bag-e2e.ts <url> [3d|map] [people|market|bar] */
 import { chromium, type Page } from 'playwright-core';
 import { MAP } from '../shared/protocol.js';
 import { OX, OY } from '../shared/world.js';
@@ -48,7 +48,7 @@ await c.reload(); await c.waitForSelector('#enter:not([disabled])'); await c.cli
 check(!!(await c.$('[data-item=santa][aria-pressed=true]')), 'the hat is still on after a reload'); check(/650/.test(await text(c, '#bag-coins')), 'and the money is what it was'); await c.close();
 }
 
-// Jovana
+// The bartender
 if (!part || part === 'bar') {
 const d = await person('Dejan', 7.4, 5, 1); await d.waitForTimeout(1200);
 await d.keyboard.press('KeyE'); await d.waitForSelector('#ask:not([hidden])'); await shot(d, '11-jovana'); await d.keyboard.press('Digit2'); await d.waitForTimeout(2300); await shot(d, '12-table');

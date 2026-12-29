@@ -591,7 +591,7 @@ function useItem(id: ItemId) {
   if (it.deed === 'photo') { closePanels(); return net.send({ t: 'deed', what: 'photo' }); }
   if (it.deed === 'firework') {
     if (me.table !== null) return toast('Get up first');
-    if (indoors(me.x, me.y)) return toast('Not in here! Jovana would kill you. Go outside.');
+    if (indoors(me.x, me.y)) return toast('Not in here! The bartender would kill you. Go outside.');
     const a = others.get(myId)?.body.angle ?? 0, far = FLIGHT * 0.78;
     closePanels(); spending.set('firework', id);
     return net.send({ t: 'deed', what: 'firework', dx: Math.sin(a) * far, dy: Math.cos(a) * far });
@@ -644,9 +644,9 @@ function strum() {
   strummed = now + 400;
 }
 
-/* ---------- Jovana at the bar, and the Christmas market ---------- */
+/* ---------- The bartender at the bar, and the Christmas market ---------- */
 
-function talkToJovana() {
+function talkToBartender() {
   if (ask.open) return ask.close();
   const j = waiter.bartender, say = (what: Say) => { net.send({ t: 'move', x: me.x, y: me.y, d: me.dir, m: false }); net.send({ t: 'say', what }); };
   stopWalking(); closePanels();
@@ -663,7 +663,7 @@ function takeaway() {
     waiter.bartender.togo(performance.now(), i, () => { togo = false; if (atBar(me.x, me.y, 0.8) && me.table === null) net.send({ t: 'takeaway', drink: i }); });
   } })), me);
 }
-/** Jovana is making me something. */
+/** The bartender is making me something. */
 let togo = false;
 function said(id: string, what: Say, line: number) {
   const p = others.get(id), now = performance.now(), j = waiter.bartender;
@@ -989,7 +989,7 @@ function usable(): Use | null {
   // He is always around the tables, so there the closer of the two counts
   if (canLeash && near !== null) { const t = world.tables[near]; if (far < Math.hypot(t.x + t.w / 2 - me.x, t.y + 0.5 - me.y)) return serdzho; }
   if (near !== null) { const t = world.tables[near]; return { label: 'Sit down', tap: '', x: t.x + t.w / 2, y: t.y, hint: true, run: () => sit(t.id) }; }
-  if (bar) return { label: `Talk to ${waiter.bartender.name}`, tap: `Tap E to talk to ${waiter.bartender.name}`, x: waiter.bartender.x, y: waiter.bartender.y - 0.4, hint: true, run: talkToJovana };
+  if (bar) return { label: 'Talk to the bartender', tap: 'Tap E to talk to the bartender', x: waiter.bartender.x, y: waiter.bartender.y - 0.4, hint: true, run: talkToBartender };
   const stall = stallAt(me.x, me.y);
   if (stall) return { label: `Buy: ${STALLS[stall.v].name}`, tap: 'Tap E to buy something', x: stall.x + 0.5, y: stall.y - 0.4, hint: true, run: () => shop(stall.v) };
   if (atStation(me.x, me.y)) return { label: 'Get a coffee to go', tap: 'Tap E for a coffee to go', x: STATION.x, y: STATION.y - 0.6, hint: true, run: openKiosk };
@@ -1162,7 +1162,7 @@ function tap(x: number, y: number, lift = 0) {
   if (me.table !== null || me.car !== null) return false;
   const c = nearCar();
   if (c && inCar(c, x, y + lift, 0.6)) { net.send({ t: 'board', c: c.id }); return true; }
-  if (bar && x > COUNTER.x0 && x < COUNTER.x1 + 1 && y > COUNTER.y0 - 1.5 && y < COUNTER.y1 + 1) { if (!ask.open) talkToJovana(); return true; }
+  if (bar && x > COUNTER.x0 && x < COUNTER.x1 + 1 && y > COUNTER.y0 - 1.5 && y < COUNTER.y1 + 1) { if (!ask.open) talkToBartender(); return true; }
   if (near !== null) {
     const t = world.tables[near];
     if (x > t.x - 1 && x < t.x + t.w + 1 && y > t.y - 2.2 && y < t.y + 2.2) { sit(near); return true; }
@@ -1522,7 +1522,7 @@ function enter() {
   $('#join').hidden = true;
   $('#hud').hidden = false;
   drawHotbar();
-  info(touch ? 'Left thumb walks, right thumb looks around, two fingers zoom. Walk up to a table to sit down. The bag is at the top.' : 'Walk with WASD, drag the mouse to look around, hold Shift to run. E sits down, talks to Jovana and uses things, Q: your bag, H: high five, hold Tab: map. M: microphone on or off (its button chooses who hears you), Enter: chat, L: laptop, V: map view, scroll: zoom.');
+  info(touch ? 'Left thumb walks, right thumb looks around, two fingers zoom. Walk up to a table to sit down. The bag is at the top.' : 'Walk with WASD, drag the mouse to look around, hold Shift to run. E sits down, talks to the bartender and uses things, Q: your bag, H: high five, hold Tab: map. M: microphone on or off (its button chooses who hears you), Enter: chat, L: laptop, V: map view, scroll: zoom.');
   net.start();
   void defaultMic();
 }

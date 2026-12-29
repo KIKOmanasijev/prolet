@@ -224,7 +224,7 @@ const REST = { x: LANE, y: OY + 6.4, heading: 0 }, HANDOVER = { x: OX + 5.6, y: 
 
 /** The bartender. Makes what the waiter asks for and puts it on the bar; polishes glasses in between. */
 export class Bartender {
-  readonly name = 'Jovana';
+  readonly name = 'Bartender';
   x = REST.x; y = REST.y;
   private speech: string | undefined;
   private now = 0;

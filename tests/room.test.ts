@@ -302,7 +302,7 @@ for (const n of [1, 2]) {
     expect(a.c.last('five')!.hit).toBe(false); // too late, so this is a new one
     const before = a.c.got.length; out.say({ t: 'five', to: a.id }); a.say({ t: 'five', to: a.id }); a.say({ t: 'five', to: {} }); expect(a.c.got.length).toBe(before);
   });
-  test(`${n} instance(s): Jovana hears only who stands at the bar, and makes coffee to go`, () => {
+  test(`${n} instance(s): The bartender hears only who stands at the bar, and makes coffee to go`, () => {
     clock += 60_000;
     const rooms = town(n), spot = (() => { for (let y = OY; y < OY + 12; y += 0.5) for (let x = OX + 4; x < OX + 12; x += 0.5) if (atBar(x, y)) return { x, y }; throw new Error('no bar'); })(), a = enter(rooms[0], 'Ana', spot), b = enter(rooms[n - 1], 'Bojan', { x: OX + 12, y: OY - 6 });
     a.say({ t: 'say', what: 'table' }); expect(b.c.last('say')).toMatchObject({ id: a.id, what: 'table' });
