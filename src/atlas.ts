@@ -8,7 +8,7 @@ export interface Pin { name: string; x: number; y: number; kind: 'me' | 'player'
 /** What stands where, from Prolet's corner. The first ones show from far away, the rest when there is room. */
 const PLACES: [string, string, number, number][] = [
   ['Пролет', 'Coffee, voices and Serdzho', 9, 5], ['Парк на Револуцијата', "Revolution's Park", 24, -52], ['Плоштад', 'Fountain and Christmas market', 1.5, -78], ['Кочанска Река', 'The river', -31, 12],
-  ['La Cucina', 'Pizzeria', 34, 0], ['Паркинг', 'Cars you can drive', -10, 30], ['Никола Карев', 'Monument', 17, -33], ['Кафе станица', 'Coffee to go', -17, -40], ['Детско игралиште', 'Playground', -8, -26],
+  ['La Cucina', 'Pizzeria', 28, 0], ['Паркинг', 'Cars you can drive', -10, 30], ['Никола Карев', 'Monument', 17, -33], ['Кафе станица', 'Coffee to go', -17, -40], ['Детско игралиште', 'Playground', -8, -26],
   ['Бели мугри', 'Culture centre', -10, -125], ['Македонска Пошта', 'Post office', -70, -28], ['Аптека', 'Pharmacy', 101, 75], ['GSP Audio', 'Sound and light', 100.5, 82.5], ['Аптека Ирис', 'Pharmacy', -52, 42], ['NLB Банка', 'Bank', -50, -16],
   ['Mr Black', 'Café bar', 3, 113], ['Два Другара', 'Restaurant', 53, 52], ['Буре', 'Café bar', -131, -145], ['Сетек', 'Appliances', -51, 28], ['Uni Konzum', 'Books', 64, 109], ['Др Ленче', 'Doctor', 81, 57], ['Пекара', 'Bakery', -60, -68], ['Маркет', 'Groceries', -60, -58],
   ['Ловен Дом', 'Museum', 100, 25], ['Phyrmata Bazata', 'Museum', 93, -80], ['Полициска станица', 'Police', 102, 126], ['Спортски терени', 'Sports pitches', -120, 110], ['Крушарско Маало', 'Neighbourhood', -105, -60],

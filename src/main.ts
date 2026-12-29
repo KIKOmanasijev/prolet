@@ -4,7 +4,7 @@ import '@fontsource/pixelify-sans/cyrillic-600.css';
 import './style.css';
 import { Atlas, type Pin } from './atlas.js';
 import { Ambient, around } from './ambient.js';
-import { atBar, atStation, blocked, buildWorld, COUNTER, fromBar, H, OX, OY, ROOF, SPAWN, STATION, W, type Dir } from '../shared/world.js';
+import { atBar, atStation, blocked, buildWorld, COUNTER, fromBar, H, OX, OY, ROOF, SPAWN, stallAt, STATION, W, type Dir } from '../shared/world.js';
 import { assist, drive, inCar, parkedCars, REACH, roll, type Car, type CarStep } from '../shared/cars.js';
 import { cleanLook, HAIR_STYLES, LOOK_SIZES, randomLook, type Look } from '../shared/look.js';
 import { ID_LEN, MAX_TARGETS, pack, packAll } from '../shared/audio.js';
@@ -14,6 +14,15 @@ import { BANK, inReach, isOwner, OWNER } from '../shared/bank.js';
 import { DRINKS, NOTHING, TO_GO } from '../shared/drinks.js';
 import { cleanStation, STATIONS, type Tuned } from '../shared/radio.js';
 import { YELLS } from '../shared/yell.js';
+import { FLIGHT, GIFT, GUITAR, handsFull, cleanWear, indoors, ITEMS, STALLS, type Item, type ItemId } from '../shared/bag.js';
+import { FIVE_REACH, FIVE_WAIT, SAY, type Say } from '../shared/greet.js';
+import { Ask } from './ask.js';
+import { Bag } from './bag.js';
+import { LASTS, type Burst } from './bursts.js';
+import * as fx from './effects.js';
+import { RISE_TIME } from './fireworks.js';
+import { boom, notes, pluck } from './guitar.js';
+import { bagIcon, handIcon, itemIcon } from './items.js';
 import { MAP, cleanText, MAX_CHAT, MAX_NAME, type Player, type ServerMsg } from '../shared/protocol.js';
 import { sprite, type Canvas, type Ctx } from './canvas.js';
 import { loadArt, pics } from './art.js';
@@ -85,7 +94,7 @@ function faceTable() { if (solid && me.table !== null && !navigator.webdriver) s
 interface Body extends Player { track: Track; body: Motion; talking: boolean; bubble?: string; bubbleUntil: number; /** when the laptop was last opened or closed */ lidAt: number; yellUntil: number }
 const others = new Map<string, Body>(); // everyone, including me once welcomed
 let myId = '';
-const me = { name: '', look: randomLook() as Look, x: SPAWN.x, y: SPAWN.y, dir: 0 as Dir, moving: false, vx: 0, vy: 0, table: null as number | null, seat: null as number | null, mic: false, near: false, drink: null as number | null, laptop: false, bank: false, car: null as number | null, carSeat: null as number | null };
+const me = { name: '', look: randomLook() as Look, x: SPAWN.x, y: SPAWN.y, dir: 0 as Dir, moving: false, vx: 0, vy: 0, table: null as number | null, seat: null as number | null, mic: false, near: false, wear: 0, hand: 0, drink: null as number | null, laptop: false, bank: false, car: null as number | null, carSeat: null as number | null };
 const waiter = new Waiter(world);
 const regulars = new Regulars(world);
 /** Every car in town. Other people's cars play back slightly late, like their walking. */
@@ -110,13 +119,14 @@ function saved() { try { return JSON.parse(localStorage.getItem('prolet') ?? '{}
   music = s.music !== false;
   if (typeof s.volume === 'number' && s.volume >= 0 && s.volume <= 1) radio.volume = s.volume;
   me.near = s.near === true;
+  me.wear = cleanWear(s.wear);
   if (typeof s.around === 'number' && s.around >= 0 && s.around <= 1) ambient.volume = s.around;
   if (s.view === 'map') wantSolid = false;
   if (s.back > 1 && s.back < 10) back = s.back;
   if (Number.isInteger(s.closer) && Math.abs(s.closer) < 10) renderer.zoom = s.closer;
 }
 function save() {
-  try { localStorage.setItem('prolet', JSON.stringify({ near: me.near, name: me.name, look: me.look, music, volume: radio.volume, around: ambient.volume, closer: renderer.zoom, view: wantSolid ? '3d' : 'map', back: solid?.dist ?? back })); } catch { /* storage blocked */ }
+  try { localStorage.setItem('prolet', JSON.stringify({ near: me.near, bag: bag.keep(), wear: me.wear, name: me.name, look: me.look, music, volume: radio.volume, around: ambient.volume, closer: renderer.zoom, view: wantSolid ? '3d' : 'map', back: solid?.dist ?? back })); } catch { /* storage blocked */ }
 }
 /** One secret per tab: it lets a reconnect continue as the same person. */
 const key = (() => {
@@ -129,7 +139,7 @@ const key = (() => {
 /* ---------- network and voice ---------- */
 
 const net = new Net(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/api/ws`,
-  () => ({ t: 'hello', map: MAP, v: 5, key, name: me.name, look: me.look, x: me.x, y: me.y, dir: me.dir, table: me.table, seat: me.seat, mic: me.mic, near: me.near, drink: me.drink, laptop: me.laptop, bank: me.bank, radio: tuned, car: me.car, carSeat: me.carSeat }), onMessage, onStatus, undefined, (data) => {
+  () => ({ t: 'hello', map: MAP, v: 5, key, name: me.name, look: me.look, x: me.x, y: me.y, dir: me.dir, table: me.table, seat: me.seat, mic: me.mic, near: me.near, wear: me.wear, hand: me.hand, drink: me.drink, laptop: me.laptop, bank: me.bank, radio: tuned, car: me.car, carSeat: me.carSeat }), onMessage, onStatus, undefined, (data) => {
     const from = new TextDecoder().decode(data.subarray(0, ID_LEN));
     const p = others.get(from);
     if (p && loudness(me, p) >= WORTH / 2 && voice.state(from) !== 'connected') void sound.hear(from, data.subarray(ID_LEN));
@@ -142,9 +152,9 @@ const updater = new Updater(
   () => {
     if (!playing) return !typing();
     const now = performance.now();
-    return !typing() && stations.hidden && voiceMenu.hidden && !me.moving && $('#blocker').hidden && ![...others.values()].some((p) => p.mic && (p.id === myId ? sound.talking('me', now) : loudness(me, p) > 0.1 && sound.talking(p.id, now)));
+    return !typing() && !busyPanel() && !me.moving && $('#blocker').hidden && ![...others.values()].some((p) => p.mic && (p.id === myId ? sound.talking('me', now) : loudness(me, p) > 0.1 && sound.talking(p.id, now)));
   },
-  () => ({ map: MAP, x: me.x, y: me.y, dir: me.dir, table: me.table, seat: me.seat, drink: me.drink, laptop: me.laptop, bank: me.bank, wantMic, car: me.car, carSeat: me.carSeat }),
+  () => ({ map: MAP, x: me.x, y: me.y, dir: me.dir, table: me.table, seat: me.seat, drink: me.drink, laptop: me.laptop, bank: me.bank, wear: me.wear, hand: me.hand, wantMic, car: me.car, carSeat: me.carSeat }),
   () => { if (playing) toast('A new version is here. The game refreshes by itself in a moment.'); },
 );
 
@@ -207,6 +217,9 @@ function onMessage(m: ServerMsg) {
       info(`${m.id === myId ? 'You' : b.name} yelled at Serdzho`);
       return;
     }
+    case 'five': return fived(m.from, m.to, m.hit);
+    case 'say': return said(m.id, m.what, m.line);
+    case 'deed': return did(m);
     case 'sig': void voice.receive(m.from, m.data); return;
     case 'full':
       if (m.what === 'car') return toast('This car is full');
@@ -251,6 +264,9 @@ function upsert(p: Player, quiet = false) {
     me.drink = p.drink ?? null;
     me.laptop = !!p.laptop;
     me.bank = !!p.bank;
+    if (me.wear !== (p.wear ?? 0)) { me.wear = p.wear ?? 0; save(); }
+    me.hand = p.hand ?? 0;
+    bag.draw();
     if ((p.car ?? null) !== me.car || (p.carSeat ?? null) !== me.carSeat) {
       const got = me.car === null;
       me.car = p.car ?? null; me.carSeat = p.carSeat ?? null;
@@ -406,7 +422,7 @@ function drawVoice() {
   $('#voice-now').textContent = me.mic ? `Your mic is on. ${audience()} can hear you.` : 'Your mic is off.';
   for (const [sel, name, more, on] of VOICE) { const b = $(sel); b.querySelector('b')!.textContent = name(); b.querySelector('small')!.textContent = more(); if (sel !== '#v-mic') b.setAttribute('aria-pressed', String(on())); }
 }
-function toggleVoice() { if (voiceMenu.hidden) { stopWalking(); if (sheet) showSheet(false); stations.hidden = true; drawVoice(); } voiceMenu.hidden = !voiceMenu.hidden; }
+function toggleVoice() { if (voiceMenu.hidden) { stopWalking(); if (sheet) showSheet(false); closePanels(); drawVoice(); } voiceMenu.hidden = !voiceMenu.hidden; }
 function pickVoice(i: number) { voiceMenu.hidden = true; VOICE[i][4](); }
 function setNear(near: boolean) {
   if (near === me.near) return;
@@ -537,6 +553,183 @@ function bankNews(p: Player) {
   else info(p.bank ? `${who} borrowed ${OWNER}'s ${BANK}` : `${OWNER} has the power bank back from ${mine ? 'you' : p.name}`);
 }
 
+/* ---------- the bag ---------- */
+
+const ask = new Ask();
+const isOn = (id: ItemId) => { const i = ITEMS[id] as Item; return id === 'laptop' ? me.laptop : id === 'bank' ? me.bank : i.wear ? !!(me.wear & i.wear) : !!i.hand && me.hand === i.hand; };
+const bag = new Bag(saved().bag, () => save(), useItem, isOn, () => person({ look: me.look, wear: me.wear }, 'idle', 0, 0));
+const busyPanel = () => !stations.hidden || !voiceMenu.hidden || ask.open || bag.open;
+function closePanels() { stations.hidden = voiceMenu.hidden = true; ask.close(); if (bag.open) { bag.show(false); drawHotbar(); } }
+function toggleBag() {
+  const on = !bag.open;
+  closePanels();
+  if (on) { stopWalking(); if (sheet) showSheet(false); bag.show(true); }
+  drawHotbar();
+}
+$('#bag-close').addEventListener('click', () => drawHotbar());
+/** What was used up, taken out of the bag once the server says it happened. */
+const spending = new Map<string, ItemId>();
+function useItem(id: ItemId) {
+  const it = ITEMS[id] as Item;
+  sound.unlock();
+  if (id === 'laptop') return toggleLaptop();
+  if (id === 'bank') return toggleBank();
+  if (me.car !== null) return toast('Get out of the car first');
+  if (it.wear) return net.send({ t: 'wear', wear: me.wear ^ it.wear });
+  if (it.hand) {
+    if (me.hand === it.hand) {
+      if (!it.n) return net.send({ t: 'hand', hand: 0 });
+      const what = it.hand === GIFT ? 'gift' : 'eat'; spending.set(what, id);
+      return net.send({ t: 'deed', what });
+    }
+    const why = handsFull({ table: me.table, car: me.car, leash: !!others.get(myId)?.leash, laptop: me.laptop }, it.hand);
+    if (why) return toast(why);
+    if (it.n) toast(it.hand === GIFT ? 'Use it once more to open it' : 'Use it once more to have it');
+    return net.send({ t: 'hand', hand: it.hand });
+  }
+  if (it.deed === 'treat') { if (Math.hypot(dog.x - me.x, dog.y - me.y) > 4) return toast('Serdzho is too far away to smell it'); spending.set('treat', id); return net.send({ t: 'deed', what: 'treat' }); }
+  if (it.deed === 'photo') { closePanels(); return net.send({ t: 'deed', what: 'photo' }); }
+  if (it.deed === 'firework') {
+    if (me.table !== null) return toast('Get up first');
+    if (indoors(me.x, me.y)) return toast('Not in here! The bartender would kill you. Go outside.');
+    const a = others.get(myId)?.body.angle ?? 0, far = FLIGHT * 0.78;
+    closePanels(); spending.set('firework', id);
+    return net.send({ t: 'deed', what: 'firework', dx: Math.sin(a) * far, dy: Math.cos(a) * far });
+  }
+}
+let bursts: Burst[] = [];
+/** How loud something at this spot is for me, and from which side. */
+const from = (x: number, y: number, reach: number): [number, number] => [Math.max(0, 1 - Math.hypot(x - me.x, y - me.y) / reach) ** 1.5, Math.max(-1, Math.min(1, (x - me.x) / 9))];
+function did(m: Extract<ServerMsg, { t: 'deed' }>) {
+  const p = others.get(m.id), mine = m.id === myId, now = performance.now(), x = p?.body.x ?? m.x, y = p?.body.y ?? m.y, [loud, side] = from(x, y, 16);
+  const say = (text: string, ms = 1600) => { if (p) { p.bubble = text; p.bubbleUntil = now + ms; } };
+  const item = mine ? spending.get(m.what) : undefined;
+  if (item) { spending.delete(m.what); bag.take(item); }
+  if (m.what === 'firework') {
+    bursts.push({ kind: 'rocket', x: m.x, y: m.y, tx: m.tx, ty: m.ty, at: now, seed: Math.floor(m.x * 71 + m.y * 13 + m.tx * 7) % 9973 });
+    const [l, s] = from(m.tx, m.ty, 120); sound.effect('whoosh', fx.whoosh, l * 0.25, s); sound.effect('boom', boom, l * 0.5, s, RISE_TIME);
+    sound.bark(...fromDog());
+  } else if (m.what === 'photo') { bursts.push({ kind: 'flash', x, y, h: 1.5, at: now }); sound.effect('shutter', fx.shutter, loud * 0.4, side); if (mine) setTimeout(() => { snapping = true; }, LASTS.flash + 60); }
+  else if (m.what === 'eat') { sound.effect('bite', fx.bite, loud * 0.35, side); say(['Њам!', 'Мммм…', 'Вкусно!'][Math.floor(m.x * 10) % 3]); }
+  else if (m.what === 'treat') { dog.treat(now); if (mine) toast('Serdzho loves you now'); }
+  else if (m.what === 'gift') {
+    bursts.push({ kind: 'paper', x, y, h: 1.3, at: now }); sound.effect('jingle', fx.jingle, loud * 0.5, side); say('Подарок!');
+    if (mine) {
+      const wish = (['santa', 'shades'] as ItemId[]).filter((id) => !bag.has.has(id)), all: [ItemId, number][] = [['rocket', 3], ['treat', 4], ['ginger', 2], ...wish.map((id) => [id, 1] as [ItemId, number])], [id, n] = all[Math.floor(Math.random() * all.length)];
+      bag.add(id, n); toast(`Inside: ${ITEMS[id].name.toLowerCase()}${n > 1 ? `, ${n} of them` : ''}`);
+    }
+  }
+}
+let snapping = false;
+/** Everything on the screen, as one picture to keep. */
+function develop(flat: boolean) {
+  const gl = $<HTMLCanvasElement>('#world'), w = Math.min(1600, canvas.width), h = Math.round((w * canvas.height) / canvas.width), cv = Object.assign(document.createElement('canvas'), { width: w, height: h }), c = cv.getContext('2d')!;
+  if (!flat) c.drawImage(gl, 0, 0, w, h);
+  c.drawImage(canvas, 0, 0, w, h);
+  c.font = `600 ${Math.round(h / 28)}px "Pixelify Sans", monospace`; c.textAlign = 'right'; c.lineWidth = 4; c.strokeStyle = '#16101c'; c.fillStyle = '#ffe57a';
+  const when = `Пролет, ${new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}`; c.strokeText(when, w - 14, h - 14); c.fillText(when, w - 14, h - 14);
+  const url = cv.toDataURL('image/jpeg', 0.9);
+  $<HTMLImageElement>('#photo-img').src = url; $<HTMLAnchorElement>('#photo-save').href = url; $('#photo').hidden = false;
+}
+$('#photo-close').addEventListener('click', () => { $('#photo').hidden = true; });
+/** Guitars follow the clock, so they are always together; the closest one is the loudest. */
+let strummed = 0;
+function strum() {
+  const now = Date.now(); let loud = 0, side = 0;
+  for (const p of others.values()) if (p.hand === GUITAR && p.car == null) { const [l, s] = from(p.body.x, p.body.y, 18); if (l > loud) { loud = l; side = s; } }
+  if (!loud) { strummed = 0; return; }
+  if (!strummed || strummed < now - 500) strummed = now;
+  if (strummed > now + 200) return;
+  for (const n of notes(strummed, now + 400)) sound.effect(`string${Math.round(n.hz)}`, (rate) => pluck(rate, n.hz), loud * (n.strong ? 0.3 : 0.2), side, (n.at - now) / 1000);
+  strummed = now + 400;
+}
+
+/* ---------- The bartender at the bar, and the Christmas market ---------- */
+
+function talkToBartender() {
+  if (ask.open) return ask.close();
+  const j = waiter.bartender, say = (what: Say) => { net.send({ t: 'move', x: me.x, y: me.y, d: me.dir, m: false }); net.send({ t: 'say', what }); };
+  stopWalking(); closePanels();
+  ask.show(j.name, `Hi ${me.name}! What can I do for you?`, face(BARTENDER), [
+    { text: SAY.hi, note: 'Say hi', run: () => say('hi') },
+    { text: SAY.table, note: 'Is there a table for three?', run: () => say('table') },
+    { text: 'За понеси', note: 'Something to take away', run: takeaway, stay: true },
+    { text: 'Радио', note: 'Change the music', run: openStations },
+  ], me);
+}
+function takeaway() {
+  ask.show(waiter.bartender.name, 'What shall I make you to go?', face(BARTENDER), DRINKS.slice(0, TO_GO).map((name, i) => ({ text: name, icon: thing(`menu${i}`), run: () => {
+    togo = true;
+    waiter.bartender.togo(performance.now(), i, () => { togo = false; if (atBar(me.x, me.y, 0.8) && me.table === null) net.send({ t: 'takeaway', drink: i }); });
+  } })), me);
+}
+/** The bartender is making me something. */
+let togo = false;
+function said(id: string, what: Say, line: number) {
+  const p = others.get(id), now = performance.now(), j = waiter.bartender;
+  if (p) { p.bubble = SAY[what]; p.bubbleUntil = now + 3000; }
+  setTimeout(() => {
+    if (what === 'hi') return j.hello(performance.now(), line);
+    // A real answer: somewhere three chairs are free, inside if possible
+    const taken = [...others.values(), ...regulars.list].map((q) => q.table), free = world.tables.filter((t) => t.seats.length - taken.filter((x) => x === t.id).length >= 3).sort((a, b) => Number(a.smoke) - Number(b.smoke) || a.id - b.id)[0];
+    j.tables(performance.now(), line, free?.name ?? null);
+  }, 1100);
+}
+function shop(v: number) {
+  if (ask.open) return ask.close();
+  const stall = STALLS[v], purse = () => `You have ${bag.coins} ден.`;
+  stopWalking(); closePanels();
+  ask.show(stall.name, purse(), null, stall.sells.map(([id, price]) => ({ text: ITEMS[id].name, note: `${price} ден`, icon: itemIcon(id), stay: true, run: () => {
+    const why = bag.buy(id, price), it = ITEMS[id] as Item;
+    if (why) return ask.say(why);
+    sound.unlock(); sound.effect('coins', fx.coins, 0.4);
+    ask.say(`Повелете! ${it.name} is in your bag (${touch ? 'tap the bag' : 'Q'}). ${purse()}`);
+    if (it.hand && !me.hand && !handsFull({ table: me.table, car: me.car, leash: !!others.get(myId)?.leash }, it.hand)) net.send({ t: 'hand', hand: it.hand });
+  } })), me);
+}
+
+/* ---------- high fives ---------- */
+
+/** Raised hands: whose, for whom, since when. */
+const asks = new Map<string, { to: string; at: number }>();
+let claps: { a: string; b: string; at: number }[] = [];
+const CLAP = 900;
+const inFive = (p: Body) => p.id !== myId && p.car == null && me.car === null && Math.hypot(p.body.x - me.x, p.body.y - me.y) <= FIVE_REACH;
+/** Whoever holds a hand up for me and is close enough. */
+function askedMe() { const now = performance.now(); for (const [id, f] of asks) { const p = others.get(id); if (f.to === myId && now - f.at < FIVE_WAIT && p && inFive(p)) return p; } return null; }
+function nearest() { let best: Body | null = null, d = Infinity; for (const p of others.values()) if (inFive(p)) { const e = Math.hypot(p.body.x - me.x, p.body.y - me.y); if (e < d) { best = p; d = e; } } return best; }
+function highFive(p: Body | null = askedMe() ?? nearest()) {
+  if (!p) return toast('Walk up to somebody for a high five');
+  net.send({ t: 'move', x: me.x, y: me.y, d: me.dir, m: false });
+  net.send({ t: 'five', to: p.id });
+}
+function fived(a: string, b: string, hit: boolean) {
+  const now = performance.now(), p = others.get(a), q = others.get(b);
+  if (!p || !q) return;
+  if (!hit) {
+    asks.set(a, { to: b, at: now });
+    if (b === myId) { toast(`${p.name} wants a high five! ${touch ? 'Tap E.' : 'Press E.'}`); sound.effect('jingle', fx.jingle, 0.15); }
+    else if (a === myId) toast(`Your hand is up for ${q.name}`);
+    return;
+  }
+  asks.delete(a); asks.delete(b);
+  claps.push({ a, b, at: now });
+  const x = (p.body.x + q.body.x) / 2, y = (p.body.y + q.body.y) / 2, [loud, side] = from(x, y, 18);
+  bursts.push({ kind: 'clap', x, y, h: 1.62, at: now + CLAP * 0.4 });
+  sound.effect('clap', fx.clap, loud * 0.7, side, (CLAP * 0.4) / 1000);
+}
+/** How somebody stands while a hand is up: turned to the other one, and a step closer for the clap. */
+function fiveOf(p: Body, now: number): { raise: number; angle?: number; dx: number; dy: number } | null {
+  claps = claps.filter((c) => now - c.at < CLAP);
+  const c = claps.find((q) => q.a === p.id || q.b === p.id), f = asks.get(p.id);
+  if (f && now - f.at >= FIVE_WAIT) asks.delete(p.id);
+  const other = others.get(c ? (c.a === p.id ? c.b : c.a) : f && now - f.at < FIVE_WAIT ? f.to : '');
+  if (!other) return null;
+  const x = other.body.x - p.body.x, y = other.body.y - p.body.y, d = Math.hypot(x, y), sits = p.table !== null, still = !p.moving && !sits, k = c ? Math.max(0.001, (now - c.at) / CLAP) : 0;
+  const step = c && !sits && d > 0.95 ? ((d - 0.95) / (other.table !== null ? 1 : 2)) * Math.sin(Math.PI * Math.min(1, k * 1.25)) : 0;
+  return { raise: k, angle: still && d > 0.05 ? Math.atan2(x, y) : undefined, dx: d ? (x / d) * step : 0, dy: d ? (y / d) * step : 0 };
+}
+
 /* ---------- yelling at Serdzho ---------- */
 
 function yell() { if (dogNear) net.send({ t: 'yell' }); }
@@ -567,7 +760,7 @@ function drawStations() {
   $('#stations-now').textContent = !music ? 'Your radio is off. Press R to hear it.' : radio.state === 'silent' ? `${STATIONS[tuned.s].name} is not answering. Try another one?` : 'What shall we listen to?';
   stations.querySelectorAll('#stations-list .btn').forEach((b, i) => b.setAttribute('aria-pressed', String(i === tuned.s)));
 }
-function openStations() { stopWalking(); voiceMenu.hidden = true; drawStations(); stations.hidden = false; }
+function openStations() { stopWalking(); closePanels(); drawStations(); stations.hidden = false; }
 function choose(i: number) {
   if (stations.hidden || i >= STATIONS.length) return;
   stations.hidden = true;
@@ -753,6 +946,9 @@ function drawHotbar() {
   icon('#s-table', me.table === null ? tableIcon() : cup());
   icon('#s-chat', chatIcon);
   icon('#s-yell', yellIcon());
+  icon('#s-bag', bagIcon());
+  icon('#s-five', handIcon());
+  $('#s-bag').classList.toggle('on', bag.open);
   icon('#s-laptop', thing(me.laptop ? 'laptop3' : 'lapshut3'));
   $('#s-laptop').hidden = me.table === null;
   $('#s-laptop').classList.toggle('on', me.laptop);
@@ -784,6 +980,8 @@ function usable(): Use | null {
     const c = cars.get(me.car);
     return { label: 'Get out', tap: 'Tap E to get out', x: me.x, y: me.y - 1.6, hint: !!c && c.v === 0, run: () => net.send({ t: 'alight' }) };
   }
+  const five = askedMe();
+  if (five) return { label: `High five ${five.name}`, tap: `Tap E: high five ${five.name}`, x: five.body.x, y: five.body.y - 0.5, hint: true, run: () => highFive(five) };
   if (me.table !== null) return { label: 'Leave table', tap: '', x: me.x, y: me.y, hint: false, run: stand };
   const holding = !!others.get(myId)?.leash, far = Math.hypot(dog.x - me.x, dog.y - me.y);
   const canLeash = !holding && !dog.sad && far < 2.2 && ![...others.values()].some((p) => p.leash);
@@ -791,7 +989,9 @@ function usable(): Use | null {
   // He is always around the tables, so there the closer of the two counts
   if (canLeash && near !== null) { const t = world.tables[near]; if (far < Math.hypot(t.x + t.w / 2 - me.x, t.y + 0.5 - me.y)) return serdzho; }
   if (near !== null) { const t = world.tables[near]; return { label: 'Sit down', tap: '', x: t.x + t.w / 2, y: t.y, hint: true, run: () => sit(t.id) }; }
-  if (bar) return { label: 'Change the music', tap: 'Tap the bar to change the music', x: me.x, y: me.y - 1.15, hint: true, run: () => { if (stations.hidden) openStations(); else stations.hidden = true; } };
+  if (bar) return { label: 'Talk to the bartender', tap: 'Tap E to talk to the bartender', x: waiter.bartender.x, y: waiter.bartender.y - 0.4, hint: true, run: talkToBartender };
+  const stall = stallAt(me.x, me.y);
+  if (stall) return { label: `Buy: ${STALLS[stall.v].name}`, tap: 'Tap E to buy something', x: stall.x + 0.5, y: stall.y - 0.4, hint: true, run: () => shop(stall.v) };
   if (atStation(me.x, me.y)) return { label: 'Get a coffee to go', tap: 'Tap E for a coffee to go', x: STATION.x, y: STATION.y - 0.6, hint: true, run: openKiosk };
   if (canLeash) return serdzho;
   const c = nearCar();
@@ -809,7 +1009,7 @@ function nearCar() {
 }
 function tableAction() {
   const u = usable();
-  if (u) u.run(); else toast('Nothing to use here. Walk up to a table, a car or the coffee kiosk.');
+  if (u) u.run(); else toast('Nothing to use here. Walk up to a table, the bar, a market stall or a car.');
 }
 async function invite() {
   try { await navigator.clipboard.writeText(location.origin); toast('Invite link copied'); } catch { toast(location.origin); }
@@ -817,7 +1017,7 @@ async function invite() {
 const actions: [string, string, () => void][] = [
   ['#s-mic', 'Microphone', toggleVoice], ['#s-table', 'Use', () => { if (phone.matches && me.table !== null) showSheet(!sheet); else tableAction(); }],
   ['#s-chat', 'Chat', () => (chatForm.hidden ? openChat() : closeChat())], ['#s-link', 'Copy invite link', () => void invite()],
-  ['#s-radio', 'Radio', toggleMusic], ['#s-view', 'Change the view', toggleView], ['#s-laptop', 'Laptop', toggleLaptop], ['#s-bank', 'Power bank', toggleBank], ['#s-yell', 'Yell at Serdzho', yell],
+  ['#s-radio', 'Radio', toggleMusic], ['#s-view', 'Change the view', toggleView], ['#s-laptop', 'Laptop', toggleLaptop], ['#s-bank', 'Power bank', toggleBank], ['#s-yell', 'Yell at Serdzho', yell], ['#s-bag', 'Your bag', toggleBag], ['#s-five', 'High five', () => highFive()],
 ];
 for (const [sel, name, run] of actions) {
   const b = $(sel);
@@ -848,7 +1048,7 @@ function drawMini() {
   const x = Math.round(Math.max(0, Math.min(W * MINI - w, me.x * MINI - w / 2))), y = Math.round(Math.max(0, Math.min(H * MINI - h, me.y * MINI - h / 2)));
   mc.imageSmoothingEnabled = false;
   mc.drawImage(small, -x, -y);
-  mc.drawImage(cup(), Math.round((OX + 12) * MINI - x - 6), Math.round((OY + 6) * MINI - y - 6));
+  mc.drawImage(cup(), Math.round((OX + 9) * MINI - x - 6), Math.round((OY + 5) * MINI - y - 6));
   const dot = (px: number, py: number, color: string) => { const a = Math.round(px * MINI - x), b = Math.round(py * MINI - y); mc.fillStyle = '#12101f'; mc.fillRect(a - 3, b - 3, 6, 6); mc.fillStyle = color; mc.fillRect(a - 2, b - 2, 4, 4); };
   for (const p of others.values()) if (p.id !== myId) dot(p.x, p.y, '#ffffff');
   for (const r of regulars.list) dot(r.body.x, r.body.y, '#9fe3ff');
@@ -881,6 +1081,9 @@ window.addEventListener('keydown', (e) => {
   if (kiosk && e.code === 'Escape') { kiosk = false; return; }
   if (e.code === 'Space' && me.car !== null) { e.preventDefault(); held.add('Space'); return; }
   if (!voiceMenu.hidden) { if (/^Digit[1-3]$/.test(e.code)) return pickVoice(Number(e.code.slice(5)) - 1); if (e.code === 'Escape') { voiceMenu.hidden = true; return; } }
+  if (ask.open) { if (/^Digit[1-9]$/.test(e.code)) return ask.pick(Number(e.code.slice(5)) - 1); if (e.code === 'Escape') return ask.close(); }
+  if (!$('#photo').hidden && e.code === 'Escape') { $('#photo').hidden = true; return; }
+  if (bag.open) { if (/^Digit[1-9]$/.test(e.code)) return bag.pick(Number(e.code.slice(5)) - 1); if (e.code === 'Escape') return toggleBag(); }
   if (!stations.hidden) { if (/^Digit[1-8]$/.test(e.code)) return choose(Number(e.code.slice(5)) - 1); if (e.code === 'Escape') { stations.hidden = true; return; } }
   if (/^(Equal|NumpadAdd)$/.test(e.code)) return zoomBy(1);
   if (/^(Minus|NumpadSubtract)$/.test(e.code)) return zoomBy(-1);
@@ -900,6 +1103,8 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'KeyR') toggleMusic();
   if (e.code === 'KeyL') toggleLaptop();
   if (e.code === 'KeyY') yell();
+  if (e.code === 'KeyQ') toggleBag();
+  if (e.code === 'KeyH') highFive();
   if (e.code === 'KeyB') toggleBank();
   if (e.code === 'KeyV') toggleView();
   if (e.code === 'Enter' || e.code === 'KeyT') { e.preventDefault(); openChat(); }
@@ -957,7 +1162,7 @@ function tap(x: number, y: number, lift = 0) {
   if (me.table !== null || me.car !== null) return false;
   const c = nearCar();
   if (c && inCar(c, x, y + lift, 0.6)) { net.send({ t: 'board', c: c.id }); return true; }
-  if (bar && x > COUNTER.x0 && x < COUNTER.x1 + 1 && y > COUNTER.y0 - 1.5 && y < COUNTER.y1 + 1) { openStations(); return true; }
+  if (bar && x > COUNTER.x0 && x < COUNTER.x1 + 1 && y > COUNTER.y0 - 1.5 && y < COUNTER.y1 + 1) { if (!ask.open) talkToBartender(); return true; }
   if (near !== null) {
     const t = world.tables[near];
     if (x > t.x - 1 && x < t.x + t.w + 1 && y > t.y - 2.2 && y < t.y + 2.2) { sit(near); return true; }
@@ -1089,15 +1294,16 @@ function frame(now: number) {
   last = now;
   const actors: Actor[] = [];
   let camX = me.x, camY = me.y;
-  lift += ((!menu.hidden || !stations.hidden || !voiceMenu.hidden || sheet ? 1 : 0) - lift) * (1 - Math.exp(-dt * 6));
+  lift += ((!menu.hidden || busyPanel() || sheet ? 1 : 0) - lift) * (1 - Math.exp(-dt * 6));
 
   if (playing) {
     const mine = others.get(myId)?.body, clock = Date.now();
     walk(dt, now, mine);
     const b = me.table === null && me.car === null && !mine?.busy && atBar(me.x, me.y), n = mine?.busy || b ? null : findNear();
     if (n !== near || b !== bar) { near = n; bar = b; if (!b) stations.hidden = true; drawHotbar(); }
+    if (ask.open && Math.hypot(me.x - ask.spot.x, me.y - ask.spot.y) > 1.1) ask.close();
     // On phones a button offers the chair; with a keyboard it is E
-    sitButton.hidden = !touch || near === null || me.table !== null || me.car !== null || !menu.hidden || !stations.hidden || !voiceMenu.hidden || !chatForm.hidden;
+    sitButton.hidden = !touch || near === null || me.table !== null || me.car !== null || !menu.hidden || busyPanel() || !chatForm.hidden;
     for (const p of others.values()) {
       if (p.id === myId) Object.assign(p, { x: me.x, y: me.y, dir: me.dir, moving: me.moving, mic: me.mic, table: me.table, car: me.car, carSeat: me.carSeat });
       else if (p.car != null) { const c = cars.get(p.car); if (c) { const at = carAt(c, now); p.x = at.x; p.y = at.y; p.track.reset(at.x, at.y, now); } /* heard from where the car is */ }
@@ -1113,8 +1319,9 @@ function frame(now: number) {
       else if (seated && lid === 'open') { anim = 'type'; const t = (clock + hash(p.id)) % 7000; frame = t < 5000 ? Math.floor(t / 125) % 4 : 0; } // stops to think now and then
       if (p.car != null) continue; // inside, behind the glass
       const togo = p.table === null && p.drink !== null && p.drink >= 0 ? p.drink : null;
+      const five = fiveOf(p, now);
       actors.push({
-        id: p.id, name: p.name, outfit: { look: p.look }, x: b.x, y: b.y, anim, frame, heading: b.heading, angle: b.angle, phase: b.phase, down: b.down, blink: blinking(p.id, clock),
+        id: p.id, name: p.name, outfit: { look: p.look, wear: p.wear }, x: b.x + (five?.dx ?? 0), y: b.y + (five?.dy ?? 0), anim, frame, heading: five?.angle === undefined ? b.heading : (Math.round(five.angle / (Math.PI / 4)) + 8) % 8, angle: five?.angle ?? b.angle, hand: p.hand, raise: five?.raise, phase: b.phase, down: b.down, blink: blinking(p.id, clock),
         seat: b.seated && p.table !== null ? { table: p.table, dir: world.tables[p.table].seats[p.seat ?? 0].dir } : null,
         atTable: p.table !== null || p.mic, mic: p.mic, bank: p.bank, muted: muted.has(p.id), talking: p.talking, bubble: p.bubble,
         laptop: seated ? lid : null, cup: sip === null ? served : null, holds: sip !== null ? { drink: served!, tray: false } : togo !== null ? { drink: togo, tray: false } : null,
@@ -1157,6 +1364,9 @@ function frame(now: number) {
       if (wanted) drawMenu();
     }
     use = usable();
+    const beside = !!others.get(myId) && !!nearest(); if (beside === $('#s-five').hidden) $('#s-five').hidden = !beside;
+    strum();
+    if (togo && !atBar(me.x, me.y, 0.8)) { togo = false; waiter.bartender.forget(); }
   } else {
     // Title screen: drift around the bar
     camX = OX + 12 + Math.sin(now / 9000) * 16;
@@ -1184,15 +1394,17 @@ function frame(now: number) {
   picture.draw(ctx, w, h, {
     dog: playing ? { x: dog.x, y: dog.y, heading: dog.heading, bubble: dog.bubble, hint: dogNear && !touch && !dog.leashed ? '[Y] Yell' : undefined, ...dog.pose(now) } : null,
     leash: playing && dog.leashed ? (() => { const w = [...others.values()].find((p) => p.leash); return w ? { x: w.body.x, y: w.body.y, dx: dog.x, dy: dog.y } : null; })() : null,
+    bursts: bursts = bursts.filter((b) => now - b.at < LASTS[b.kind]),
     actors, me: playing ? myId : null, camX, camY, time: now, night,
     ready: playing && waiter.bartender.ready !== null ? { drink: waiter.bartender.ready, ...READY } : null,
-    hint: !playing || !use || !use.hint || !menu.hidden || !stations.hidden || !voiceMenu.hidden ? null : { x: use.x, y: use.y, label: touch ? use.tap : `[E] ${use.label}` },
+    hint: !playing || !use || !use.hint || !menu.hidden || busyPanel() ? null : { x: use.x, y: use.y, label: touch ? use.tap : `[E] ${use.label}` },
     cars: [...cars.values()].map((c) => {
       const at = carAt(c, now), in_ = playing ? riders(c.id) : [];
       return { id: c.id, x: at.x, y: at.y, a: at.a, color: c.color, names: in_.map((p) => p.name).join(', '), mine: c.id === me.car, talking: in_.some((p) => p.talking), lights: in_.some((p) => (p.id === myId ? me.carSeat : p.carSeat) === 0) };
     }),
   });
   view = renderer.view;
+  if (snapping) { snapping = false; develop(picture === renderer); }
 }
 
 let placeTimer = 0;
@@ -1306,11 +1518,11 @@ function enter() {
   if (!navigator.webdriver) solid?.behind(0); // looking at Prolet
   sound.unlock();
   if (music) radio.play(tuned.s);
-  playing = true;
+  playing = true; document.body.classList.add('in-town');
   $('#join').hidden = true;
   $('#hud').hidden = false;
   drawHotbar();
-  info(touch ? 'Left thumb walks, right thumb looks around, two fingers zoom. Walk up to a table to sit down.' : 'Walk with WASD, drag the mouse to look around, hold Shift to run. E sits down at a table and uses other things. M: microphone on or off (its button chooses who hears you), Enter: chat, L: laptop, V: map view, scroll: zoom.');
+  info(touch ? 'Left thumb walks, right thumb looks around, two fingers zoom. Walk up to a table to sit down. The bag is at the top.' : 'Walk with WASD, drag the mouse to look around, hold Shift to run. E sits down, talks to the bartender and uses things, Q: your bag, H: high five, hold Tab: map. M: microphone on or off (its button chooses who hears you), Enter: chat, L: laptop, V: map view, scroll: zoom.');
   net.start();
   void defaultMic();
 }

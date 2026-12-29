@@ -1,3 +1,4 @@
+import { HAVE, HELLOS, NONE } from '../shared/greet.js';
 import { DRINKS, NOTHING } from '../shared/drinks.js';
 import { BAR, blocked, OX, OY, type World } from '../shared/world.js';
 import { Motion } from './motion.js';
@@ -223,7 +224,7 @@ const REST = { x: LANE, y: OY + 6.4, heading: 0 }, HANDOVER = { x: OX + 5.6, y: 
 
 /** The bartender. Makes what the waiter asks for and puts it on the bar; polishes glasses in between. */
 export class Bartender {
-  readonly name = 'Jovana';
+  readonly name = 'Bartender';
   x = REST.x; y = REST.y;
   private speech: string | undefined;
   private now = 0;
@@ -232,16 +233,30 @@ export class Bartender {
   /** finished drink standing on the bar */ ready: number | null = null;
   private body = new Motion(null as unknown as World, REST.x, REST.y, 0);
   private bubbleUntil = 0;
-  private job: { drink: number; stage: 'go' | 'make' | 'carry' | 'put'; since: number } | null = null;
+  /** `done`: for a guest at the bar, straight into their hand */
+  private job: { drink: number; stage: 'go' | 'make' | 'carry' | 'put'; since: number; done?: () => void } | null = null;
+  private next: number | null = null;
+  private guest: { drink: number; done: () => void } | null = null;
 
   get heading() { return this.body.heading; }
   order(now: number, drink: number) {
+    if (this.job?.done) { this.next = drink; return; } // finishes what a guest is waiting for first
     this.ready = null;
     this.job = { drink, stage: 'go', since: 0 };
     this.say(now, drink < 5 ? 'One moment, fresh coffee!' : 'Right away!');
     if (drink === 4) this.say(now, 'Tea, right away!');
   }
-  cancel() { this.job = null; this.ready = null; }
+  cancel() { this.next = null; if (!this.job?.done) this.job = null; this.ready = null; }
+  /** A guest at the bar wants one to go. */
+  togo(now: number, drink: number, done: () => void) {
+    this.guest = { drink, done };
+    this.say(now, this.job || this.ready !== null ? 'Еден момент, само да завршам!' : 'За понеси? Веднаш!');
+  }
+  /** They walked away. */
+  forget() { this.guest = null; if (this.job?.done) this.job = null; }
+  hello(now: number, line: number) { this.say(now, HELLOS[line % HELLOS.length], 3400); }
+  /** Is there a table for three? `free` is its name. */
+  tables(now: number, line: number, free: string | null) { this.say(now, free ? `${HAVE[line % HAVE.length]} „${free}“.` : NONE[line % NONE.length], 4800); }
   thank(now: number) { this.say(now, 'There you go!', 1800); }
   /** Nothing to complain about. */
   approve(now: number, station: string) { if (!this.job) this.say(now, `${station}? Good choice!`); }
@@ -250,12 +265,15 @@ export class Bartender {
   update(dt: number, now: number) {
     this.now = now;
     if (now > this.bubbleUntil) this.speech = undefined;
+    if (!this.job && this.next !== null) { const d = this.next; this.next = null; this.order(now, d); }
+    if (!this.job && this.ready === null && this.guest) { this.job = { ...this.guest, stage: 'go', since: 0 }; this.guest = null; }
     const j = this.job;
     if (!j) { this.walk(dt, REST); return; }
     if (j.stage === 'go' && this.walk(dt, STATION[j.drink])) { j.stage = 'make'; j.since = now; }
     else if (j.stage === 'make' && now - j.since > (j.drink < 5 ? 2400 : 1500)) j.stage = 'carry';
     else if (j.stage === 'carry' && this.walk(dt, HANDOVER)) { j.stage = 'put'; j.since = now; }
     else if (j.stage === 'put') {
+      if (j.done) { if (now - j.since > 450) { j.done(); this.job = null; this.say(now, 'Повелете, пријатно!'); } return; }
       if (now - j.since > 300 && this.ready === null) this.ready = j.drink;
       if (now - j.since > 600) this.job = null;
     }

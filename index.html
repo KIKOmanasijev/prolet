@@ -49,8 +49,10 @@
       <button class="slot" id="s-link" aria-label="Copy invite link"><kbd>I</kbd><canvas width="16" height="16"></canvas></button>
       <button class="slot" id="s-radio" aria-label="Radio"><kbd>R</kbd><canvas width="16" height="16"></canvas></button>
       <button class="slot" id="s-view" aria-label="Change the view"><kbd>V</kbd><canvas width="16" height="16"></canvas></button>
+      <button class="slot" id="s-bag" aria-label="Bag"><kbd>Q</kbd><canvas width="16" height="16"></canvas></button>
       <button class="slot" id="s-laptop" aria-label="Laptop" hidden><kbd>L</kbd><canvas width="16" height="16"></canvas></button>
       <button class="slot" id="s-bank" aria-label="Power bank" hidden><kbd>B</kbd><canvas width="16" height="16"></canvas></button>
+      <button class="slot" id="s-five" aria-label="High five" hidden><kbd>H</kbd><canvas width="16" height="16"></canvas></button>
       <button class="slot" id="s-yell" aria-label="Yell at Serdzho" hidden><kbd>Y</kbd><canvas width="16" height="16"></canvas></button>
       <div id="slot-name" aria-live="polite"></div>
     </nav>
@@ -81,6 +83,18 @@
       <label class="volume-row" for="around">Café and town sounds <input type="range" id="around" min="0" max="100" step="5" /><output id="around-val" for="around"></output></label>
       <button type="button" class="btn small" id="voice-close">Close</button>
     </section>
+    <section id="ask" class="panel choices" aria-labelledby="ask-title" hidden>
+      <div class="menu-head"><span id="ask-face"></span><div><h2 id="ask-title"></h2><p id="ask-text"></p></div></div>
+      <div id="ask-list"></div>
+      <button type="button" class="btn small" id="ask-close">Leave</button>
+    </section>
+    <section id="bag" class="panel choices" aria-labelledby="bag-title" hidden>
+      <div class="bag-in"><div class="bag-me"><canvas id="bag-me" width="56" height="72"></canvas><b id="bag-coins"></b></div>
+      <div class="bag-right"><h2 id="bag-title">Your bag</h2><div id="bag-grid"></div></div></div>
+      <p id="bag-about" aria-live="polite"></p>
+      <button type="button" class="btn small" id="bag-close">Close</button>
+    </section>
+    <section id="photo" class="panel" aria-label="Your picture" hidden><img id="photo-img" alt="The picture you took" /><p id="photo-text"></p><div class="row"><a class="btn small" id="photo-save" download="prolet.jpg">Save</a><button type="button" class="btn small" id="photo-close">Close</button></div></section>
     <section id="atlas" aria-label="Map of the town" hidden>
       <canvas id="atlas-map" width="900" height="700"></canvas>
       <div id="atlas-bar"><button type="button" class="btn small" id="atlas-out" aria-label="Zoom out">−</button><button type="button" class="btn small" id="atlas-in" aria-label="Zoom in">+</button><button type="button" class="btn small" id="atlas-me">Find me</button><button type="button" class="btn small" id="atlas-people">People</button><button type="button" class="btn small" id="atlas-close">Close</button></div>

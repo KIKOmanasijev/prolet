@@ -1,11 +1,13 @@
 /** Everybody in town: real bodies with clothes, hair and a face, dressed from seven numbers. */
 import * as THREE from 'three';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
-import { HAIR_COLOR, PANTS, SHIRT, SKIN } from '../../shared/look.js';
+import { JACKET, SANTA, SHADES } from '../../shared/bag.js';
+import { HAIR_COLOR, jacketOf, PANTS, SHIRT, SKIN } from '../../shared/look.js';
 import type { Actor } from '../render.js';
 import type { Outfit } from '../sprites.js';
 import { model, texture } from './assets.js';
 import * as P from './pose.js';
+import { santa, shades, type Fit } from './carry.js';
 
 type Body = 'man' | 'tee' | 'woman';
 const bodies = {} as Record<Body, THREE.Object3D>, tex: Record<string, THREE.Texture> = {};
@@ -28,6 +30,24 @@ const memo = <M extends THREE.Material>(k: string, make: () => M) => { let m = m
 /** Only how light the picture is counts; the colour comes from the outfit. */
 const grey = (m: THREE.MeshStandardMaterial, gain: number, flat = 0) => { m.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', `vec4 px = texture2D(map, vMapUv); float lum = mix(dot(px.rgb, vec3(.3, .59, .11)) * ${gain.toFixed(2)}, 1., ${flat.toFixed(2)}); diffuseColor *= vec4(vec3(lum), px.a);`); }; m.customProgramCacheKey = () => `grey${gain}${flat}`; return m; };
 
+/** From the numbers stored in a model file, which are packed, to metres before anything moved. */
+function unpacked(m: THREE.SkinnedMesh) { const i = Math.max(0, m.skeleton.bones.findIndex((b) => b.name === 'head')); return m.skeleton.bones[i].matrixWorld.clone().multiply(m.skeleton.boneInverses[i]).multiply(m.bindMatrix); }
+/** Sleeves for a body that has none: the skin of the arms, down to the wrists, becomes cloth. */
+function sleeves(skin: THREE.MeshStandardMaterial, color: string, rig: P.Rig, mesh: THREE.SkinnedMesh) {
+  const real = unpacked(mesh), back = real.clone().invert(), arm = rig.arms.map((p) => p.clone().applyMatrix4(back)), size = real.getMaxScaleOnAxis(), m = skin.clone(), f = (v: number) => (v / size).toFixed(5);
+  m.onBeforeCompile = (q, r) => {
+    skin.onBeforeCompile(q, r);
+    q.uniforms.cloth = { value: worn(color) }; q.uniforms.limb = { value: arm };
+    q.vertexShader = q.vertexShader.replace('#include <common>', `#include <common>
+uniform vec3 limb[6]; varying float vSleeve;
+float along(vec3 p, vec3 a, vec3 b, float from, float to) { vec3 d = b - a; float t = dot(p - a, d) / dot(d, d); return step(from, t) * step(t, to) * step(length(p - a - d * t), ${f(0.11)}); }`).replace('#include <begin_vertex>', `#include <begin_vertex>
+vSleeve = 0.; for (int i = 0; i < 2; i++) vSleeve = max(vSleeve, max(along(position, limb[i * 3], limb[i * 3 + 1], -.1, 1.), along(position, limb[i * 3 + 1], limb[i * 3 + 2], -.15, .93)));
+transformed += normal * vSleeve * ${f(0.008)};`);
+    q.fragmentShader = q.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 cloth; varying float vSleeve;').replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nif (vSleeve > .5) { diffuseColor.rgb = cloth; roughnessFactor = .92; }');
+  };
+  m.customProgramCacheKey = () => `sleeves${skin.customProgramCacheKey()}`;
+  return m;
+}
 function material(name: string, body: Body, o: Outfit): THREE.Material | null {
   const [s, , hc, sh, pa, beard] = o.look, hair = HAIR_COLOR[hc], sex = body === 'woman' ? 'woman' : 'man';
   if (name === 'skin') return memo(`skin${sex}${s}${beard}${hc}`, () => {
@@ -37,21 +57,22 @@ function material(name: string, body: Body, o: Outfit): THREE.Material | null {
     m.customProgramCacheKey = () => `skin${grows}`;
     return m;
   });
+  const jacket = (o.wear ?? 0) & JACKET ? jacketOf(o.look) : null, ho = !!((o.wear ?? 0) & SANTA);
   const suit = { normalMap: tex[`suit-${body}-normal`], roughness: 0.88 };
-  if (name === 'shirt') return memo(`shirt${body}${o.apron ? 'staff' : sh}`, () => grey(new THREE.MeshStandardMaterial({ ...suit, map: tex[`suit-${body}-ao`], color: o.apron ? '#1b1c20' : worn(SHIRT[sh]), side: THREE.DoubleSide }), 1));
+  if (name === 'shirt') return memo(`shirt${body}${o.apron ? 'staff' : jacket ?? sh}`, () => grey(new THREE.MeshStandardMaterial({ ...suit, map: tex[`suit-${body}-ao`], color: o.apron ? '#1b1c20' : worn(jacket ?? SHIRT[sh]), side: THREE.DoubleSide }), 1));
   if (name === 'pants') return memo(`pants${body}${pa}`, () => grey(new THREE.MeshStandardMaterial({ ...suit, map: tex[`suit-${body}-diffuse`], color: worn(PANTS[pa]), side: THREE.DoubleSide }), body === 'man' ? 7 : 6, 0.12));
   if (name === 'shoes') return memo(`shoes${body}`, () => new THREE.MeshStandardMaterial({ map: tex[body === 'man' ? 'shoes04' : 'shoes02'], roughness: 0.6, color: body === 'man' ? '#d8c4b4' : '#ffffff' }));
   if (name === 'eyes') return memo('eyes', () => new THREE.MeshStandardMaterial({ map: tex.eyes, roughness: 0.12, color: '#d9d3cc' }));
   if (name === 'brows' || name === 'lashes') return memo(name + (name === 'brows' ? hc : ''), () => new THREE.MeshStandardMaterial({ map: tex[name], color: name === 'brows' ? new THREE.Color(hair).multiplyScalar(0.7) : '#120c0a', transparent: true, depthWrite: false, roughness: 1, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2 }));
   if (name.startsWith('hair')) return memo(name + hc, () => grey(new THREE.MeshStandardMaterial({ map: tex[name], color: hair, roughness: 0.55, side: THREE.DoubleSide, alphaTest: 0.35, alphaToCoverage: true }), HAIR_LIGHT[name] ?? 3));
-  if (name === 'hat') return memo(`hat${sh}`, () => new THREE.MeshStandardMaterial({ color: SHIRT[(sh + 3) % SHIRT.length], roughness: 0.95, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -500 }));
+  if (name === 'hat') return memo(`hat${ho || sh}`, () => new THREE.MeshStandardMaterial({ color: ho ? '#b81a26' : SHIRT[(sh + 3) % SHIRT.length], roughness: 0.95, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -500 }));
   if (name === 'glasses') return memo('glasses', () => new THREE.MeshStandardMaterial({ color: '#141214', roughness: 0.3, metalness: 0.3 }));
   if (name === 'apron') return memo(`apron${o.apron}`, () => new THREE.MeshStandardMaterial({ color: o.apron ?? '#333', roughness: 0.9, side: THREE.DoubleSide }));
   return null;
 }
 /** Which parts of the model this person wears. */
 const PARTS = [['hair0'], ['hair1'], ['hair2'], [], ['hair4', 'cap'], ['hair5'], ['hair4', 'beanie'], ['hair7']];
-export const bodyOf = (o: Outfit): Body => (o.look[1] === 1 || o.look[1] === 5 ? 'woman' : o.apron || o.look[3] % 2 ? 'man' : 'tee');
+export const bodyOf = (o: Outfit): Body => (o.look[1] === 1 || o.look[1] === 5 ? 'woman' : o.apron || o.look[3] % 2 || (o.wear ?? 0) & JACKET ? 'man' : 'tee');
 
 export class Person {
   readonly root = new THREE.Group();
@@ -59,7 +80,7 @@ export class Person {
   private key = ''; private angle = 0; private fresh = true; private now: P.Pose | null = null; private lids: THREE.Mesh[] = []; private mouth = 0;
   used = 0;
   constructor(public outfit: Outfit) {
-    const body = bodyOf(outfit), model = clone(bodies[body]), wear = new Set([...(PARTS[outfit.look[1]] ?? []), ...(outfit.look[6] ? ['glasses'] : []), ...(outfit.apron ? ['apron'] : [])]);
+    const body = bodyOf(outfit), model = clone(bodies[body]), has = outfit.wear ?? 0, hair = PARTS[outfit.look[1]] ?? [], wear = new Set([...(has & SANTA ? [...(hair[0] ? [body === 'woman' ? hair[0] : 'hair4'] : []), 'beanie'] : hair), ...(outfit.look[6] || has & SHADES ? ['glasses'] : []), ...(outfit.apron ? ['apron'] : [])]);
     this.rig = new P.Rig(model); this.key = JSON.stringify(outfit);
     const drop: THREE.Object3D[] = [];
     model.traverse((o) => {
@@ -67,12 +88,21 @@ export class Person {
       // The clothes are one thing with two parts: the shirt, then the trousers
       const suit = m.parent?.name === 'suit', name = suit ? (m.parent!.children.indexOf(m) ? 'pants' : 'shirt') : m.name, optional = /^(hair|cap|beanie|glasses|apron)/.test(name);
       if (optional && !wear.has(name)) { drop.push(m); return; }
-      const mat = material(name === 'body' ? 'skin' : name === 'cap' || name === 'beanie' ? 'hat' : name, body, outfit); if (mat) m.material = mat;
+      const mat = material(name === 'body' ? 'skin' : name === 'cap' || name === 'beanie' ? 'hat' : name, body, outfit); if (mat) m.material = name === 'body' && body === 'woman' && has & JACKET ? memo(`sleeve${outfit.look[0]}${jacketOf(outfit.look)}`, () => sleeves(mat as THREE.MeshStandardMaterial, jacketOf(outfit.look), this.rig, m)) : mat;
       m.castShadow = !/^(eyes|brows|lashes)/.test(name); m.receiveShadow = true; m.frustumCulled = false;
       if (/^eyes/.test(name)) this.lids.push(m);
+      if (name === 'beanie' && has & SANTA) this.top.add(santa(this.fit(m)));
+      if (name === 'glasses' && has & SHADES) this.top.add(shades(this.fit(m)));
     });
     for (const d of drop) d.removeFromParent();
     this.root.add(model);
+    if (this.top.children.length) { this.top.traverse((o) => { o.castShadow = true; }); this.root.add(this.top); }
+  }
+  /** What sits on the head and is not part of the model. */
+  private top = new THREE.Group();
+  private fit(m: THREE.SkinnedMesh): Fit {
+    m.geometry.computeBoundingBox(); const b = m.geometry.boundingBox!.clone().applyMatrix4(unpacked(m)), c = b.getCenter(new THREE.Vector3()).sub(this.rig.skull), s = b.getSize(new THREE.Vector3());
+    return { x: c.x, y: c.y, z: c.z, w: s.x, h: s.y, d: s.z };
   }
   same(o: Outfit) { return JSON.stringify(o) === this.key; }
 
@@ -85,10 +115,10 @@ export class Person {
     const q = this.fresh ? 1 : 1 - Math.exp(-dt * (a.anim === 'walk' || a.anim === 'run' || a.anim === 'traywalk' ? 24 : 9));
     this.now = this.now ? blend(this.now, k, q) : k; this.fresh = false;
     if (lift) this.root.position.y = lift;
-    this.rig.apply(this.now);
+    this.rig.apply(this.now); this.top.position.copy(this.rig.head); this.top.quaternion.copy(this.rig.facing);
     void this.mouth;
   }
-  private pose(a: Actor, t: number): P.Pose { const p = this.move(a, t); return a.holds && !a.holds.tray && !a.npc && !a.seat && /^(idle|walk)$/.test(a.anim) ? P.carry(p) : p; }
+  private pose(a: Actor, t: number): P.Pose { const p = this.move(a, t); if (a.raise !== undefined) return P.raise(p, a.raise, t); if (a.hand && !/^(run|lower|sip)$/.test(a.anim)) return P.hold(p, a.hand, a.hand === 2 ? Date.now() / 1000 : t); return a.holds && !a.holds.tray && !a.npc && !a.seat && /^(idle|walk)$/.test(a.anim) ? P.carry(p) : p; }
   private move(a: Actor, t: number): P.Pose {
     const f = a.frame / 8, phase = a.phase ?? f;
     switch (a.anim) {

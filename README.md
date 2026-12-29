@@ -58,5 +58,9 @@ gone at 13, less through a wall. Your own table and car are always at full volum
 
 A click on the small map, or holding Tab, opens the big one (`src/atlas.ts`): places, and everybody in town by name.
 
+Q opens the bag (`shared/bag.ts`, `src/bag.ts`): laptop, power bank, jacket, umbrella, guitar, camera, dog treats, fireworks, and what the
+Christmas market sells for denars. What is worn or held is on the Player, so everybody sees it; the bag and the money stay in the browser.
+E at the bar talks to the bartender, H (or E, when asked) is a high five (`shared/greet.ts`). `scripts/bag-e2e.ts <url> [3d|map] [people|market|bar]` checks all of it.
+
 Map data © OpenStreetMap contributors, ODbL. Mr Black, Буре, Аптека Зегин and Два Другара stand where https://zk.mk lists them.
 Surfaces, sky and furniture of the 3D view: Poly Haven (CC0). Bodies, clothes and hair: MakeHuman (CC0).

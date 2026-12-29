@@ -1,4 +1,8 @@
 /** The town from behind your own shoulder. */
+import { GUITAR } from '../../shared/bag.js';
+import { drawBursts } from '../bursts.js';
+import { HIGH } from '../fireworks.js';
+import { held } from './carry.js';
 import * as THREE from 'three';
 import { BAR, H, idx, inMap, OX, OY, T, W, type World } from '../../shared/world.js';
 import type { Ctx } from '../canvas.js';
@@ -155,7 +159,7 @@ export class View3D {
     this.inside += ((under ? 1 : 0) - this.inside) * (1 - Math.exp(-dt * 3));
   }
   /** The camera may look through the open doors. */
-  private door(x: number, y: number, z: number) { const a = x - OX, b = z - OY; return y < 2.35 && ((a > 18.1 && a < 19.9 && b < 0) || (a > 4.8 && a < 6.2 && b > -0.8 && b < 0.8)); }
+  private door(x: number, y: number, z: number) { const a = x - OX, b = z - OY; return y < 2.35 && ((a > 11.1 && a < 12.9 && b < 0) || (a > 4.8 && a < 6.2 && b > -0.8 && b < 0.8)); }
   private lift(a: Actor) { return a.seat && this.world.tables[a.seat.table].tall ? STOOL : 0; }
 
   draw(c: Ctx, width: number, height: number, s: Scene) {
@@ -195,6 +199,7 @@ export class View3D {
     const seen = new Set<string>(), put = (key: string, make: () => THREE.Object3D, x: number, y: number, z: number, turn = 0) => { let o = this.placed.get(key); if (!o) { o = make(); o.traverse((m) => { m.castShadow = true; m.receiveShadow = true; }); this.placed.set(key, o); this.onTables.add(o); } o.position.set(x, y, z); o.rotation.y = turn; seen.add(key); return o; };
     for (const a of s.actors) {
       if (a.holds) { const p = this.people.get(a.id); if (p?.root.visible) { const h = this.hand(p, a.holds.tray ? 1 : 0); if (!a.seat && !a.npc) put(`${a.id}g`, things.togo, h.x, h.y - 0.05, h.z, p.root.rotation.y); else if (a.holds.tray) { put(`${a.id}t`, things.tray, h.x, h.y + 0.015, h.z); put(`${a.id}h${a.holds.drink}`, () => drink(a.holds!.drink), h.x, h.y + 0.03, h.z); } else put(`${a.id}h${a.holds.drink}`, () => drink(a.holds!.drink), h.x, h.y - 0.05, h.z, p.root.rotation.y); } }
+      if (a.hand) { const p = this.people.get(a.id), code = a.hand; if (p?.root.visible) { const seed = a.id.charCodeAt(0) + a.id.charCodeAt(1), make = () => held(code, seed); if (code === GUITAR) { const r = p.root.rotation.y, up = (a.seat ? 0.78 : 1.03) + p.root.position.y, o = put(`${a.id}x${code}`, make, a.x + Math.sin(r) * 0.17, up, a.y + Math.cos(r) * 0.17, r); o.rotation.z = 0.24; } else { const h = this.hand(p, 0); put(`${a.id}x${code}`, make, h.x, h.y, h.z, p.root.rotation.y); } } }
       if (!a.seat) continue;
       const t = this.world.tables[a.seat.table], d = a.seat.dir, top = t.tall ? 1.075 : 0.756, turn = (a.heading * Math.PI) / 4, fx = d === 1 ? -1 : d === 2 ? 1 : 0, fz = d === 0 ? 1 : d === 3 ? -1 : 0, rx = -fz, rz = fx; // forwards, and to their right
       const ex = d === 2 ? t.x : d === 1 ? t.x + t.w : a.x, ez = d === 0 ? t.y + 0.04 : d === 3 ? t.y + 0.96 : t.y + 0.5, at = (f: number, r: number): [number, number] => [ex + fx * f + rx * r, ez + fz * f + rz * r], in1 = t.tall ? 0.2 : 0.24;
@@ -210,7 +215,7 @@ export class View3D {
   private hidden = new Map<string, number>();
   /** Is there a wall between the camera and this spot? */
   private covered(x: number, y: number, z: number) { const e = this.camera.position, d = Math.hypot(x - e.x, z - e.z), n = Math.ceil(d / 0.4); for (let i = 1; i < n; i++) { const t = i / n, px = e.x + (x - e.x) * t, py = e.y + (y - e.y) * t, pz = e.z + (z - e.z) * t; if (this.high(px, pz) > py && !this.door(px, py, pz)) { if (this.window(px, py, pz)) continue; return true; } } return false; }
-  private window(x: number, y: number, z: number) { const a = x - OX, b = z - OY; return y > 0.7 && y < 2.6 && (b < -1.9 || a < -2.9 || (a > 4.8 && a < 6.2 && b > 2)); }
+  private window(x: number, y: number, z: number) { const a = x - OX, b = z - OY; return y > 0.7 && y < 2.6 && (b < -1.9 || a < -2.9 || a > 21.9 || (a > 4.8 && a < 6.2 && b > 2)); }
 
   private labels(c: Ctx, s: Scene, width: number, height: number, dt: number) {
     c.clearRect(0, 0, width, height);
@@ -227,6 +232,7 @@ export class View3D {
       const q = r.names ? at(r.x, 1.95, r.y) : null; if (!q || q[2] > 40) continue;
       const k = base * Math.max(0.95, Math.min(1.6, 8 / q[2])); list.push({ d: q[2], draw: () => nameTag(c, { name: r.names, talking: r.talking } as Actor, q[0], q[1], Math.round(7.4 * k), k, r.mine, s.time) });
     }
+    if (s.bursts?.length) { const far = (height / 2) / Math.tan((this.camera.fov * Math.PI) / 360); drawBursts(c, s.bursts.filter((b) => { const [x, h, y] = b.kind === 'rocket' ? [b.tx, HIGH, b.ty] : [b.x, b.h, b.y]; return !this.covered(x, h, y) && !(b.kind === 'rocket' && this.inside > 0.5); }), s.time, (x, h, y) => { const q = at(x, h, y); return q && q[2] < 120 ? [q[0], q[1], far / q[2]] : null; }); }
     if (s.dog) { const g = s.dog, q = at(g.x, 1.12, g.y); if (q && q[2] < 26) { const o = fade('dog', !this.covered(g.x, 0.8, g.y)), k = base * Math.max(0.95, Math.min(1.6, 5 / q[2])), size = Math.round(7.4 * k); if (o > 0.03) list.push({ d: q[2], draw: () => { c.globalAlpha = o; label(c, 'Serdzho', q[0], q[1], size, '#ffc98a'); if (g.hint && !g.bubble) label(c, g.hint, q[0], q[1] - 10 * k, size, '#ffe57a'); if (g.bubble) bubble(c, g.bubble, q[0], q[1] - 10 * k, size, k); c.globalAlpha = 1; } }); } }
     list.sort((a, b) => b.d - a.d).forEach((l) => l.draw());
     if (s.hint) { const q = at(s.hint.x, (s.cars?.some((r) => r.mine) ? 2.35 : 1.5) + Math.sin(s.time / 260) * 0.03, s.hint.y + 0.5); if (q) label(c, s.hint.label, q[0], q[1], Math.round(9 * base * 1.2), '#ffe57a'); }

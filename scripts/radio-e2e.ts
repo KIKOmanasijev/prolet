@@ -44,8 +44,8 @@ await a.page.waitForTimeout(2500); console.log('     loudness when settled, outs
 await toBar(a.page, a.at); console.log('     at', a.at.x, a.at.y);
 await a.page.waitForTimeout(900);
 await a.page.screenshot({ path: 'snapshots/radio-2-bar.png' });
-await a.page.keyboard.press('KeyE'); await a.page.waitForTimeout(700);
-check(await a.page.isVisible('#stations'), 'E at the bar opens the stations');
+await a.page.keyboard.press('KeyE'); await a.page.waitForSelector('#ask:not([hidden])'); await a.page.keyboard.press('Digit4'); await a.page.waitForTimeout(700);
+check(await a.page.isVisible('#stations'), 'asking the bartender for music opens the stations');
 await a.page.screenshot({ path: 'snapshots/radio-3-stations.png' });
 const on = await a.page.evaluate(`[...document.querySelectorAll('#stations-list .btn')].findIndex((x) => x.getAttribute('aria-pressed') === 'true')`) as number;
 const old = (await b.state()).src;

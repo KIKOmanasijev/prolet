@@ -1,5 +1,6 @@
 import type { Dir } from '../shared/world.js';
-import { HAIR_COLOR, PANTS, SHIRT, SKIN, type Look } from '../shared/look.js';
+import { SANTA, JACKET, SHADES } from '../shared/bag.js';
+import { HAIR_COLOR, jacketOf, PANTS, SHIRT, SKIN, type Look } from '../shared/look.js';
 import { DOG, PEOPLE, pics, sheets, THINGS } from './art.js';
 import { outlined, shade, sprite, type Canvas } from './canvas.js';
 import { paintCell, ramp, rim, type Rgb } from './tint.js';
@@ -23,7 +24,7 @@ export type AnimName = 'idle' | 'walk' | 'run' | 'sit' | 'sip' | 'talk' | 'type'
 export type Heading = number;
 export const HEADING: Record<Dir, Heading> = { 0: 0, 1: 6, 2: 2, 3: 4 };
 /** the waiter and the bartender wear an apron and have their own moves. */
-export interface Outfit { look: Look; apron?: string }
+export interface Outfit { look: Look; apron?: string; /** clothes from the bag, see bag.ts */ wear?: number }
 
 const ramps = new Map<string, Rgb[]>();
 const R = (hex: string) => { let r = ramps.get(hex); if (!r) ramps.set(hex, (r = ramp(hex))); return r; };
@@ -37,15 +38,15 @@ export function cell(set: 'guest' | 'staff', anim: AnimName, heading: Heading, f
 
 export function person(o: Outfit, anim: AnimName, heading: Heading, frame: number, face: { blink?: boolean; open?: boolean } = {}): Canvas {
   const set = o.apron ? 'staff' : 'guest', n = cell(set, anim, heading, frame);
-  return memo(`p${o.look.join()}${o.apron ?? ''}|${n}|${face.blink ? 1 : 0}${face.open ? 1 : 0}`, () => {
-    const [s, hair, hc, sh, pa, beard, glasses] = o.look, skin = SKIN[s], hairC = HAIR_COLOR[hc], hat = SHIRT[(sh + 3) % SHIRT.length];
+  return memo(`p${o.look.join()}${o.apron ?? ''}w${o.wear ?? 0}|${n}|${face.blink ? 1 : 0}${face.open ? 1 : 0}`, () => {
+    const [s, hair, hc, sh, pa, beard, glasses] = o.look, skin = SKIN[s], hairC = HAIR_COLOR[hc], wear = o.wear ?? 0, santa = !!(wear & SANTA), hat = santa ? '#c8202c' : SHIRT[(sh + 3) % SHIRT.length], top = santa ? 6 : hair;
     const x = (n % PEOPLE[set].cols) * PERSON_W, y = Math.floor(n / PEOPLE[set].cols) * PERSON_H, px = new Uint8ClampedArray(PERSON_W * PERSON_H * 4);
     const put = (layer: string, ...colors: string[]) => { const sheet = sheets.get(`${set}-${layer}`); if (sheet) paintCell(px, sheet, x, y, PERSON_W, PERSON_H, [undefined, ...colors.map(R)]); };
-    put('body', skin, SHIRT[sh], PANTS[pa], '#3a2a24', face.blink ? shade(skin, -0.25) : '#2c2430', face.open ? '#5a1f24' : shade(skin, -0.3));
+    put('body', skin, wear & JACKET ? jacketOf(o.look) : SHIRT[sh], PANTS[pa], '#3a2a24', face.blink ? shade(skin, -0.25) : '#2c2430', face.open ? '#5a1f24' : shade(skin, -0.3));
     if (o.apron) put('apron', o.apron);
     if (beard) put('beard', hairC);
-    if (hair !== 3) put(`hair${hair}`, hairC, hat, shade(hat, -0.25));
-    if (glasses) put('glasses', '#2a2630');
+    if (top !== 3) put(`hair${top}`, hairC, hat, santa ? '#f6f1e6' : shade(hat, -0.25));
+    if (glasses || wear & SHADES) put('glasses', wear & SHADES ? '#08070c' : '#2a2630');
     rim(px, PERSON_W, PERSON_H, 0.48);
     return sprite(PERSON_W, PERSON_H, (_, c) => { const im = c.createImageData(PERSON_W, PERSON_H); im.data.set(px); c.putImageData(im, 0, 0); });
   });
@@ -76,7 +77,7 @@ export function handAt(set: 'guest' | 'staff', anim: AnimName, heading: Heading,
 
 /** The face, for menus. */
 export function portrait(o: Outfit): Canvas {
-  return memo(`f${o.look.join()}${o.apron ?? ''}`, () => sprite(24, 24, (_, c) => c.drawImage(person(o, 'idle', 0, 0), -(FOOT_X - 12), -(FOOT_Y - 51))));
+  return memo(`f${o.look.join()}${o.apron ?? ''}w${o.wear ?? 0}`, () => sprite(24, 24, (_, c) => c.drawImage(person(o, 'idle', 0, 0), -(FOOT_X - 12), -(FOOT_Y - 51))));
 }
 
 /* ---------- things ---------- */

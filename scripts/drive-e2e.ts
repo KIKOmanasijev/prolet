@@ -63,7 +63,7 @@ async function coffee() {
 }
 async function music() {
   const mus = await visitor('Goran');
-  await toBar(mus.page, mus.at); await mus.page.waitForTimeout(300); await mus.shot('8-inside'); await mus.page.keyboard.press('KeyE'); await mus.page.waitForSelector('#stations', { state: 'visible' });
+  await toBar(mus.page, mus.at); await mus.page.waitForTimeout(300); await mus.shot('8-inside'); await mus.page.keyboard.press('KeyE'); await mus.page.waitForSelector('#ask:not([hidden])'); await mus.page.keyboard.press('Digit4'); await mus.page.waitForSelector('#stations', { state: 'visible' });
   check((await mus.page.inputValue('#volume')) === '10', 'music starts at 10%');
   await mus.page.fill('#volume', '35'); await mus.shot('9-volume');
   check(await mus.page.evaluate(() => Object.values(localStorage).some((v) => /"volume":0\.35/.test(v))), 'the volume is remembered');
@@ -83,14 +83,14 @@ function dogComes(x: number, y: number) {
   throw new Error('he never comes here');
 }
 async function leash() {
-  const when = dogComes(18.8, 6);
+  const when = dogComes(10.5, 8);
   const v = await visitor('Dana', `const real = Date.now, shift = ${when} - real(); Date.now = () => real() + shift;`);
-  await inside(v.page, v.at); await hold(v.page, 'KeyS', () => v.at.y > 5.8);
+  await inside(v.page, v.at); await hold(v.page, 'KeyA', () => v.at.x < 10.7); await hold(v.page, 'KeyS', () => v.at.y > 7.8);
   await v.page.hover('#s-table'); // the slot says what E does right now
   for (let i = 0; i < 250 && !(await v.page.textContent('#slot-name'))!.includes('Serdzho'); i++) { await v.page.waitForTimeout(80); await v.page.dispatchEvent('#s-table', 'pointerenter'); }
   await v.page.keyboard.press('KeyE'); await v.page.waitForTimeout(500);
   check(self(v)?.leash === true, 'Dana has Serdzho on the leash');
-  await hold(v.page, 'KeyW', () => v.at.y < 1.2); await hold(v.page, 'KeyW', () => v.at.y < -5.5); await v.page.waitForTimeout(500); await v.shot('10-leash');
+  await hold(v.page, 'KeyW', () => v.at.y < 1.2); await hold(v.page, 'KeyD', () => v.at.x > 11.7); await hold(v.page, 'KeyW', () => v.at.y < -5.5); await v.page.waitForTimeout(500); await v.shot('10-leash');
   await v.page.keyboard.press('KeyE'); await v.page.waitForTimeout(500); check(!self(v)?.leash, 'and lets him go');
   check(/^v\d+\.\d+\.\d+/.test(await v.page.textContent('#version') ?? ''), 'the version is in the corner');
 }
