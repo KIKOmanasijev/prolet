@@ -1,8 +1,10 @@
 import { blocked, type Dir, type World } from '../shared/world.js';
+import { strideOf } from './gait.js';
 import { HEADING, type AnimName, type Heading } from './sprites.js';
 
-export const WALK = 3.1, RUN = 9; // metres per second
-/** Ground covered by one full cycle (two steps) of the walk and run in art/people.py; feet slide if these are wrong. */
+/** Metres per second. Nobody walks faster than 2.2; above that people start to run. */
+export const WALK = 2.2, RUN = 7;
+/** Ground covered by one full cycle (two steps) of the drawn walk and run in art/people.py, for the map view; feet slide if these are wrong. */
 export const STRIDE = { walk: 1.2, run: 1.94 };
 
 type P = { x: number; y: number };
@@ -54,10 +56,11 @@ export class Track {
   }
 }
 
-const SIT_TIME = 0.42;
+const SIT_TIME = 0.42, REST = 0.3;
 /** What a body looks like while its owner is only a position and a chair number. */
 export class Motion {
   heading: Heading; phase = 0; speed = 0;
+  /** where in their step the legs of the 3D view are. Standing people have both feet under them, and set off from there */ cycle = REST;
   /** where the feet really go, in radians */ angle: number;
   /** chair and how far down into it: 0 standing, 1 seated */ down = 0;
   private seat: (P & { dir: Dir }) | null = null;
@@ -101,7 +104,7 @@ export class Motion {
         this.x = this.from.x + (this.seat.x - this.from.x) * k; this.y = this.from.y + (this.seat.y - this.from.y) * k;
         this.turn(HEADING[this.seat.dir], dt, 0.03);
       }
-      if (this.down > 0) { this.speed = 0; this.phase = 0; this.angle = (HEADING[this.seat.dir] * Math.PI) / 4; return; }
+      if (this.down > 0) { this.speed = 0; this.phase = 0; this.cycle = REST; this.angle = (HEADING[this.seat.dir] * Math.PI) / 4; return; }
     } else if (this.chasing) {
       if (this.down > 0) { this.down = Math.max(0, this.down - dt / SIT_TIME); this.speed = 0; return; }
       this.seat = null; this.from = null;
@@ -131,12 +134,15 @@ export class Motion {
     if (d > 3) return; // moved by the server, not by feet
     this.flow.x += (dx / dt - this.flow.x) * k; this.flow.y += (dy / dt - this.flow.y) * k;
     this.speed = Math.hypot(this.flow.x, this.flow.y);
-    if (this.speed < 0.35) { this.phase = 0; return; }
+    if (this.speed < 0.35) { this.phase = 0; this.cycle = REST; this.fast = false; return; }
+    if (this.speed > 2.95) this.fast = true; else if (this.speed < 2.6) this.fast = false;
+    this.cycle = (this.cycle + d / strideOf(this.speed, this.fast)) % 1;
     this.phase = (this.phase + d / (this.running ? STRIDE.run : STRIDE.walk)) % 1;
     this.angle = Math.atan2(this.flow.x, this.flow.y);
     this.turn((Math.round(Math.atan2(this.flow.x, this.flow.y) / (Math.PI / 4)) + 8) % 8, dt);
   }
-  get running() { return this.speed > (WALK + RUN) / 2; }
+  private fast = false;
+  get running() { return this.fast; }
 
   /** Turns the short way round, one eighth at a time. */
   turn(to: Heading, dt: number, pace = 0.04) {

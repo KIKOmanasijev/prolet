@@ -1,5 +1,6 @@
 /** Pictures, surfaces and models of the 3D view, fetched when it is first shown. */
 import * as THREE from 'three';
+import { thin } from './tune.js';
 import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 
@@ -10,7 +11,7 @@ async function tries<R>(get: (u: string) => Promise<R>, f: string): Promise<R> {
   for (let i = 0; ; i++) try { return await get(url(f) + (i ? `?again=${i}` : '')); } catch (e) { if (i >= 2) throw e; await new Promise((ok) => setTimeout(ok, 700 * (i + 1))); }
 }
 const gltf = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), pictures = new THREE.TextureLoader();
-export const model = (f: string): Promise<GLTF> => tries((u) => gltf.loadAsync(u), f);
+export const model = (f: string): Promise<GLTF> => tries((u) => gltf.loadAsync(u), f).then((g) => { thin(g.scene); return g; });
 
 const have = new Map<string, Promise<THREE.Texture>>();
 /** A picture that repeats, or one for a model from Blender when flipped is false. */

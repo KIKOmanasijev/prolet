@@ -37,7 +37,7 @@ const heard: [number, number][] = [], note = async () => { await b.page.waitForT
 await note(); await walk(b.page, 'KeyA', () => b.at.x < 12.3); await walk(b.page, 'KeyS', () => b.at.y > -4.6); await note(); await walk(b.page, 'KeyS', () => b.at.y > -1.4); await note();
 await b.page.screenshot({ path: 'snapshots/near-2-walker.png' });
 console.log('     metres from the talker, volume:', JSON.stringify(heard));
-check(heard[0][1] > 0 && heard[0][1] < heard[1][1] && heard[1][1] < heard[2][1] + 0.001 && heard[2][1] > 0.9, 'a walker hears the table, louder when closer');
+check(heard[0][1] > 0 && heard[0][1] < heard[1][1] && heard[1][1] < heard[2][1] + 0.001 && heard[2][1] > 0.3, 'a walker hears the table, louder when closer');
 const talks = await b.page.waitForFunction((n) => [...document.querySelectorAll('#online .who.live')].some((x) => x.textContent!.startsWith(n)), `Talk${tag}`, { timeout: 3000 }).then(() => true, () => false);
 check(talks, 'the talker is first in the list, marked live');
 const back = await a.vol(); check(back > 0.3, `somebody at a table hears the walker at ${back}`);

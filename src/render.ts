@@ -17,7 +17,7 @@ const SHADE = [0.94, 0.44];
 export interface Actor {
   id: string; name: string; outfit: Outfit; x: number; y: number;
   anim: AnimName; frame: number; heading: Heading; blink?: boolean;
-  /** the same, but smooth, for the 3D view: radians, 0..1 of a stride, 0..1 into the chair */ angle?: number; phase?: number; down?: number;
+  /** the same, but smooth, for the 3D view: radians, 0..1 of a stride, 0..1 into the chair */ angle?: number; phase?: number; down?: number; /** metres per second */ speed?: number;
   /** table and chair direction once really sitting */ seat: { table: number; dir: number } | null;
   atTable: boolean; mic: boolean; muted?: boolean; talking: boolean; bubble?: string;
   /** drink on the table in front of them */ cup?: number | null;
@@ -30,7 +30,7 @@ export interface Actor {
 export interface Scene {
   actors: Actor[]; me: string | null; camX: number; camY: number; time: number; night: number;
   /** what E does here, and the spot it floats above */ hint: { x: number; y: number; label: string } | null;
-  dog?: { x: number; y: number; anim: DogAnim; heading: Heading; frame: number; bubble?: string; hint?: string } | null;
+  dog?: { x: number; y: number; anim: DogAnim; heading: Heading; frame: number; phase?: number; bubble?: string; hint?: string } | null;
   /** rockets, flashes and the like */ bursts?: Burst[];
   /** drink waiting on the bar */ ready?: { drink: number; x: number; y: number } | null;
   /** a leash from a hand to Serdzho's collar */
