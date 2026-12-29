@@ -4,16 +4,24 @@ A small multiplayer town: walk around central Kočani, sit at a table in Prolet,
 
 - `shared/`: the map (real OpenStreetMap geometry, 1 tile = 1 metre), looks and message types
 - `server/`, `api/ws.ts`: WebSocket server on Vercel Functions; instances stay in step over Postgres `LISTEN/NOTIFY`, nothing is stored
-- `src/`: renderer, movement, waiter and bartender, voice (browser to browser WebRTC), interface
-- `art/`: Blender scripts that render every picture in `src/art/` (ground, furniture, people, drinks), all with the same camera and sun
+- `src/three/`: the 3D view (three.js) from behind your own back; `src/render.ts` is the map view. V or the eye button switches
+- `src/`: movement, waiter and bartender, voice (browser to browser WebRTC), interface
+- `art/`: Blender scripts that render every picture in `src/art/` for the map view (ground, furniture, people, drinks), all with the same camera and sun,
+  and make the people of the 3D view in `src/art3d/`
 
 ```
 npm install
 npm run dev        # game on :5173, server on :3101
 npm test
 npm run snapshot   # draws the town to snapshots/*.png
-vercel deploy --prod
 ```
+
+Every push to `main` goes live by itself: Vercel builds it and open pages reload when it suits the player.
+
+3D view: walk with WASD, drag to look around, scroll to zoom; on a phone the left thumb walks and the right thumb looks.
+Things that move or can be used get a model in `src/three/` and a place in `View3D.draw()`. A new `PropKind` needs one in both views.
+The people come from `art/humans.py` (Blender with the MPFB add-on; set `BLENDER_USER_RESOURCES` if it lives elsewhere),
+surfaces and furniture from `art/surfaces.sh`.
 
 To change the art, run the scripts with Blender (`blender -b -P art/people.py`, `art/dog.py`, `art/things.py`, `art/town.py`).
 After a map change run `npx tsx art/export.ts` before `art/town.py`. That also needs a higher `MAP` in
@@ -45,3 +53,4 @@ gone at 13, less through a wall, your own table always at full volume. `scripts/
 `scripts/crowd.ts <url> 95 20` sends a crowd (use it on a local server, the crowd is visible to everyone).
 
 Map data © OpenStreetMap contributors, ODbL. Mr Black, Буре, Аптека Зегин and Два Другара stand where https://zk.mk lists them.
+Surfaces, sky and furniture of the 3D view: Poly Haven (CC0). Bodies, clothes and hair: MakeHuman (CC0).
