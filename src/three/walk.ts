@@ -1,7 +1,7 @@
 /** What stands along the streets around the park and never moves: parked cars, gates, the chain in front of the post office, sunshades, bollards. The places are in shared/walk.ts. */
 import * as THREE from 'three';
 import { OX, OY } from '../../shared/world.js';
-import { BOLLARDS, FENCES, PERGOLA, SHADES, STILL } from '../../shared/walk.js';
+import { BILLBOARD, BOLLARDS, FENCES, PERGOLA, SHADES, STILL } from '../../shared/walk.js';
 import { parked } from './paunov.js';
 import { many, Shape, type V3 } from './shape.js';
 
@@ -36,6 +36,10 @@ export function walk() {
   /* ---- the terrace south of Ginger: wooden posts and cream cloth ---- */
   const corner = PERGOLA.map(([x, y]): [number, number] => [x + OX, y + OY]); stone.tint('#6b4a30'); corner.forEach(([x, z], i) => { stone.box(x - 0.08, 0, z - 0.08, x + 0.08, 2.75, z + 0.08); const [u, w] = corner[(i + 1) % 4]; stone.beam(x, z, u, w, 0.1, 2.6, 2.78, 2); });
   cloth.tint('#efe6cf').quad([corner[3][0], 2.8, corner[3][1]], [corner[2][0], 2.8, corner[2][1]], [corner[1][0], 3.1, corner[1][1]], [corner[0][0], 3.1, corner[0][1]]);
+
+  /* ---- the billboard, and the frame with a banner over the bridge of 22ри Октомври ---- */
+  { const x = BILLBOARD[0] + OX, z = BILLBOARD[1] + OY; stone.tint('#a9a59b').box(x - 0.35, 0, z - 0.35, x + 0.35, 3, z + 0.35, 2); iron.tint('#4a4d53').beam(x - 1.6, z + 2, x + 1.6, z - 2, 0.25, 3, 5.7); for (const s of [-1, 1]) { const o = 0.14 * s, q = (u: number, y: number): V3 => [x + 1.52 * u + o * 0.78, y, z - 1.9 * u + o * 0.62]; cloth.tint('#c62a26'); if (s > 0) cloth.quad(q(-1, 3.12), q(1, 3.12), q(1, 5.58), q(-1, 5.58)); else cloth.quad(q(1, 3.12), q(-1, 3.12), q(-1, 5.58), q(1, 5.58)); } }
+  { const x = OX - 43.4, a = OY - 66.7, b = OY - 60; iron.tint('#5b5f66'); for (const z of [a, b]) for (const d of [-0.18, 0.18]) iron.pipe([x + d, 0, z], [x + d, 4.4, z], 0.05, 0.05, 6); for (const y of [4.1, 4.4]) iron.pipe([x, y, a], [x, y, b], 0.035, 0.035, 5); cloth.tint('#e9e7e0').quad([x - 0.08, 3.3, a + 1.2], [x - 0.08, 3.3, b - 1.2], [x - 0.08, 4.05, b - 1.2], [x - 0.08, 4.05, a + 1.2]); }
 
   /* ---- bollards; hardly one of them stands straight ---- */
   const post = new Shape().tint('#6f757c'); post.pipe([0, 0, 0], [0.09, 0.85, 0.02], 0.055, 0.05, 7, true); g.add(many(post.mesh(hard), BOLLARDS.map(([x, y], i) => ({ x: x + OX, z: y + OY, turn: i * 2.4 }))));

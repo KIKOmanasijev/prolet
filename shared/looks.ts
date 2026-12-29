@@ -48,8 +48,8 @@ export const LOOKS: Record<string, Look> = {
   'w849619316': HOUSE('#ddd6c8', 2, 'wBw', 'wDw', { front: [270, 0], tiles: RUST }),
   // The old villa with the arched loggia, its low annex with skylights, and a shed to the street
   'villa': { floors: 2, low: 3.6, tall: 3.6, bay: 2.7, wall: '#eee9dc', plinth: '#a39a8a', trim: '#d6cbb4', frame: '#7a5a3e', front: [180, 270], up: 'aaaw', ground: 'www', side: 'w.w', yard: 'w.w', roof: 'hip', tiles: '#b0502f', rise: 3.1, chimneys: 4, ac: 0.1 },
-  // Shop windows between curved white columns
-  'villa-pavilion': { floors: 1, low: 3.6, bay: 3.2, wall: '#f0eee8', plinth: '#c9c5ba', trim: '#f6f4ee', frame: '#f4f3ef', front: [90, 0], up: '.', ground: 'SSES', side: '.', roof: 'flat', tiles: '#a19d94', pillars: '#f6f4ee', shops: 'coc' },
+  // Offices of the tax administration: wide windows with curtains over brown panels, between white columns
+  'villa-pavilion': { floors: 1, low: 3.7, bay: 3.4, wall: '#efece4', base: '#8a5a48', plinth: '#c9c5ba', trim: '#f6f4ee', frame: '#f4f3ef', front: [90], up: '.', ground: 'WWWDWWW', side: 'W.', roof: 'flat', tiles: '#a19d94', pillars: '#f6f4ee', ac: 0.7 },
   'villa-annex': { floors: 1, low: 3.2, wall: '#ddd5c4', plinth: '#8d867a', frame: '#e9e6de', front: [180, 90], up: '.', ground: 'WEW', side: 'W.', roof: 'flat', tiles: '#a19d94' },
   'villa-shed': { floors: 1, low: 3, wall: '#d2c8b4', plinth: '#8d867a', frame: '#e9e6de', front: [0, 270], up: '.', ground: 'w.D', side: '.w', roof: 'gable', tiles: '#a05038', rise: 1.5 },
   // The apartment house on the boulevard: long solid parapets, some of them glazed in, a set-back top floor
@@ -65,7 +65,7 @@ export const LOOKS: Record<string, Look> = {
   'post-north': { floors: 3, low: 3.5, tall: 3.3, bay: 3.2, wall: '#ebe6da', plinth: '#5e2b30', trim: MAROON, frame: '#4c4a4a', front: [90, 0, 180], up: 'RRRR', ground: 'RRER', side: '.R.', roof: 'gable', tiles: '#6b2229', rise: 2, shops: 'o', ac: 0.45 },
   'post-south': { floors: 1, low: 4.2, bay: 3.2, wall: '#ece7db', plinth: '#8c8577', trim: MAROON, frame: '#4c4a4a', front: [90, 180], up: '.', ground: 'RSESR', side: 'w.', roof: 'hip', tiles: '#74262e', rise: 2.4, shops: 'o', ac: 0.3 },
   'w37879844': { floors: 3, low: 3.4, tall: 3.2, bay: 3.2, wall: '#ece8de', plinth: '#8c8577', trim: '#d5cfc1', frame: '#4c4a4a', front: [180, 0], up: 'RRRR', ground: 'RRRE', side: '.w.', roof: 'flat', tiles: '#a9a69d', ac: 0.4 },
-  'w223164467': YELLOW, 'w874436328': YELLOW, 'w874436325': { ...YELLOW, wall: '#d9a65e', base: '#9a4a34', trim: '#9a4a34', pillars: '#9a4a34', frame: '#efece5', up: ['OOOO', 'wLwW'], ground: 'SSES', shops: 'eeee', tiles: '#a9a69d', top: { back: 1.6, wall: '#9a4a34', up: 'WdW', roof: 'flat', tiles: '#c3c5c5' } }, 'w874436326': { ...YELLOW, wall: '#e6dcc4', shops: 'kccck' }, 'w874436327': { ...YELLOW, shops: 'kmoce' },
+  'w223164467': { ...YELLOW, shops: 'o' }, 'w874436328': { ...YELLOW, shops: 'ceoc' }, 'w874436325': { ...YELLOW, wall: '#d9a65e', base: '#9a4a34', trim: '#9a4a34', pillars: '#9a4a34', frame: '#efece5', up: ['OOOO', 'wLwW'], ground: 'SSES', shops: 'eeee', tiles: '#a9a69d', top: { back: 1.6, wall: '#9a4a34', up: 'WdW', roof: 'flat', tiles: '#c3c5c5' } }, 'w874436326': { ...YELLOW, wall: '#e6dcc4', shops: 'kccck' }, 'w874436327': { ...YELLOW, shops: 'kmoce' },
   'w1044336438': { floors: 1, low: 6, bay: 5, wall: '#cfcac0', plinth: '#8c8577', trim: '#9b9a96', frame: '#6c7075', front: [90, 180], up: '.', ground: 'O.O.', side: '..', roof: 'flat', tiles: '#9a9b9a' },
   // A wooden kiosk with posters, and garages behind it
   'w852053040': { floors: 1, low: 2.9, wall: '#6b4a34', trim: '#4a3426', front: [90, 180], up: '.', ground: '=Sggg', side: '.', roof: 'gable', tiles: '#5a3a2c', rise: 0.8, shops: '=oxxx' },
@@ -229,7 +229,6 @@ export const NAMES: Name[] = [
   { text: 'ELEGANT', x: 69, y: 27, w: 5.4, z: 2.6, h: 0.65, bg: '#eef0ea', fg: '#5f7a6c', script: true },
   { text: 'АДВОКАТ', x: 72.2, y: 34, w: 1.6, z: 2.6, h: 0.45, bg: '#f0ede6', fg: '#26282c' },
   { text: 'BOUTIQUE INDIGO', x: 76.6, y: 43, w: 4.2, z: 2.6, h: 0.65, bg: '#f4f3ef', fg: '#c62a26' },
-  { text: 'BUTIK NEW YORK', x: 49.4, y: 14.5, w: 3.8, z: 2.85, h: 0.5, bg: '#f4f3ef', fg: '#26282c' }, // listed
   { text: 'УЈП КОЧАНИ', x: 50, y: 25, w: 3.4, z: 2.85, h: 0.5, bg: '#e9ecef', fg: '#1f3f77' }, // listed
   // Across from the culture centre, from ул. АСНОМ north
   { text: 'ТОШО-КОМЕРЦ', x: 31.2, y: -125, w: 4.8, z: 2.7, h: 0.7, bg: '#1d2f5c', fg: '#ffffff' },

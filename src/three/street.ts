@@ -51,7 +51,7 @@ export async function makeStreet(world: World, lit: Lit[], quick: boolean) {
 
   await breath();
   /* ---- a waste container by the bridge, bins and a post box ---- */
-  for (const [x, z] of [[-9.6, 58], [44, 60], [-47.6, -6], [21, 101.6]]) {
+  for (const [x, z] of [[-9.6, 58], [44, 60], [-47.6, -6], [21, 101.6], [21.5, -107], [19, -106.6]]) {
     const X = OX + x, Z = OY + z; steel.tint('#a9adb0');
     steel.quad([X - 0.6, 0.2, Z + 0.42], [X + 0.6, 0.2, Z + 0.42], [X + 0.68, 1.1, Z + 0.52], [X - 0.68, 1.1, Z + 0.52]); steel.quad([X + 0.6, 0.2, Z - 0.42], [X - 0.6, 0.2, Z - 0.42], [X - 0.68, 1.1, Z - 0.52], [X + 0.68, 1.1, Z - 0.52]); steel.quad([X + 0.6, 0.2, Z + 0.42], [X + 0.6, 0.2, Z - 0.42], [X + 0.68, 1.1, Z - 0.52], [X + 0.68, 1.1, Z + 0.52]); steel.quad([X - 0.6, 0.2, Z - 0.42], [X - 0.6, 0.2, Z + 0.42], [X - 0.68, 1.1, Z + 0.52], [X - 0.68, 1.1, Z - 0.52]);
     for (let k = -2; k <= 2; k++) steel.box(X + k * 0.25 - 0.03, 0.25, Z + 0.44, X + k * 0.25 + 0.03, 1.05, Z + 0.53);
