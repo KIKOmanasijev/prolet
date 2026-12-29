@@ -66,14 +66,19 @@ let patience = 6000;
 /** Not my choice but this device's: the map shows, and next time 3D is tried again. */
 let gaveUp = false, sorry = '';
 function flat(why: string) { wantSolid = false; gaveUp = true; $('#world').hidden = true; ctx.clearRect(0, 0, canvas.width, canvas.height); drawHotbar(); if (playing) toast(why); else sorry = why; }
+/** The bar on the screen: the pictures are its first tenth, the town in 3D the rest. */
+function building(p: number) {
+  const bar = $('#loading'), n = Math.round(10 + p * 90); bar.hidden = false; bar.setAttribute('aria-valuenow', String(n));
+  bar.querySelector('b')!.textContent = `${n}%`; bar.querySelector('i')!.style.transform = `scaleX(${n / 100})`;
+}
 async function loadSolid(anyway = false, tries = 0) {
   if (solid || loadingSolid) return;
   loadingSolid = true;
-  const note = $('#loading'), slow = setTimeout(() => { patience = 0; }, patience); note.hidden = false;
+  const slow = setTimeout(() => { patience = 0; }, patience); building(0);
   try {
     const { View3D } = await import('./three/view.js');
     const gl = $<HTMLCanvasElement>('#world');
-    solid = await View3D.create(world, gl, { touch, night, anyway: anyway || navigator.webdriver }, (p) => { note.textContent = `Building Kočani… ${Math.round(p * 100)}%`; });
+    solid = await View3D.create(world, gl, { touch, night, anyway: anyway || navigator.webdriver }, building);
     solid.dist = back; if (!navigator.webdriver) solid.onStruggle = () => flat('The 3D view is too much for this device, so here is the map. V tries it again.');
     gl.hidden = !wantSolid;
     solid.onLost = () => toast('The graphics card took a break: here is the map until it is back');
@@ -84,7 +89,7 @@ async function loadSolid(anyway = false, tries = 0) {
     if (tries < 1 && !soft) { clearTimeout(slow); loadingSolid = false; await new Promise((ok) => setTimeout(ok, 1500)); return loadSolid(anyway, tries + 1); }
     flat('This device cannot show the 3D view well, so here is the map');
   }
-  clearTimeout(slow); loadingSolid = false; note.hidden = true;
+  clearTimeout(slow); loadingSolid = false; $('#loading').hidden = true;
 }
 function toggleView() {
   wantSolid = !wantSolid; gaveUp = false; save(); stopWalking(); drawHotbar();
@@ -1547,5 +1552,5 @@ if (before && me.name) {
 
 void document.fonts.load('600 20px "Pixelify Sans"', 'AБ').catch(() => {});
 requestAnimationFrame(frame);
-if (wantSolid) void loadSolid();
+if (wantSolid) void loadSolid(); else $('#loading').hidden = true;
 if (import.meta.env.DEV) Object.assign(window, { town: { me, world, others, cars, dog, view: () => solid, night: (n: number) => { night = n; } } });
