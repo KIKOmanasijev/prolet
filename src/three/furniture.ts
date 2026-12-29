@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { ALLEY, FOUNTAINS } from '../../shared/looks.js';
 import { idx, inMap, OX, OY, PARK_PATHS, PAVED_PATHS, T, type Pt, type World } from '../../shared/world.js';
 import { busts, karev } from './landmarks.js';
+import { stature } from './nature.js';
 import { many, Shape, type V3 } from './shape.js';
 import type { Lit } from './town.js';
 
@@ -52,7 +53,7 @@ export function makeFurniture(world: World, lit: Lit[]) {
 
   /* ---- road signs at the two roundabouts, red and white posts, wires over the river ---- */
   const face = (x: number, y: number, z: number, a: number) => (u: number, v: number, o: number): V3 => [x + Math.cos(a) * u + Math.sin(a) * o, y + v, z - Math.sin(a) * u + Math.cos(a) * o];
-  for (const [a, b, turn] of [[-46.4, 60, 0], [-20.6, 66.6, Math.PI / 2], [60, 60.4, 0], [55.8, 83.2, -Math.PI / 2], [-58.6, 90.2, Math.PI], [80.5, 87.5, Math.PI * 0.85]]) { // give way, and the blue roundabout below it
+  for (const [a, b, turn] of [[-46.4, 60, 0], [-20.6, 66.6, -Math.PI / 2], [60, 60.4, 0], [55.8, 83.2, Math.PI / 2], [-58.6, 90.2, Math.PI], [80.5, 87.5, -Math.PI * 0.85]]) { // give way, and the blue roundabout below it
     const [x, z] = at(a, b); s.tint('#9b9fa4').pipe([x, 0, z], [x, 2.95, z], 0.032, 0.032, 6); const P = face(x, 2.55, z, turn + Math.PI), Q = face(x, 2.0, z, turn + Math.PI);
     for (const [c, r, o] of [['#c8281f', 0.45, 0.05], ['#f3f2ee', 0.29, 0.055]] as const) s.tint(c).tri(P(0, -r, o), P(r * 0.92, r * 0.56, o), P(-r * 0.92, r * 0.56, o)); s.tint('#8b8f94').tri(P(0.41, 0.25, 0.04), P(0, -0.45, 0.04), P(-0.41, 0.25, 0.04));
     for (const [c, r, o] of [['#f3f2ee', 0.3, 0.05], ['#1f56b0', 0.275, 0.055], ['#f3f2ee', 0.17, 0.06], ['#1f56b0', 0.11, 0.065]] as const) for (let k = 0; k < 16; k++) { const t = (k / 16) * Math.PI * 2, u = ((k + 1) / 16) * Math.PI * 2; s.tint(c).tri(Q(0, 0, o), Q(Math.cos(t) * r, Math.sin(t) * r, o), Q(Math.cos(u) * r, Math.sin(u) * r, o)); if (o === 0.05) s.tint('#8b8f94').tri(Q(0, 0, 0.04), Q(Math.cos(u) * r, Math.sin(u) * r, 0.04), Q(Math.cos(t) * r, Math.sin(t) * r, 0.04)); }
@@ -61,7 +62,7 @@ export function makeFurniture(world: World, lit: Lit[]) {
   const poles: Pt[] = [[-24.2, -68.8], [-45.4, -69.6], [-10.6, -1.2], [-37.4, -1.5]]; for (const [a, b] of poles) { const [x, z] = at(a, b); s.tint('#6b5a48').pipe([x, 0, z], [x, 8.2, z], 0.13, 0.09, 8); s.box(x - 0.6, 7.7, z - 0.05, x + 0.6, 7.8, z + 0.05); }
   for (const [i, j] of [[0, 1], [2, 3], [0, 2], [1, 3]]) for (const o of [-0.5, 0, 0.5]) { const [x0, z0] = at(...poles[i]), [x1, z1] = at(...poles[j]), N = 8; s.tint('#24262a'); for (let k = 0; k < N; k++) { const P = (t: number): V3 => [x0 + (x1 - x0) * t + o, 7.85 - Math.sin(Math.PI * t) * 0.9, z0 + (z1 - z0) * t]; s.pipe(P(k / N), P((k + 1) / N), 0.009, 0.009, 3); } }
   // The lindens along the streets have white trunks against insects
-  const lime = new Shape().tint('#e9e7df'); lime.pipe([0, 0, 0], [0.015, 1.25, 0.01], 0.355, 0.245, 10); one(lime, of('tree').filter((p) => { const x = Math.floor(p.x), y = Math.floor(p.y); return inMap(x, y) && world.tiles[idx(x, y)] === T.Concrete && p.x < OX - 30; }).map((p) => ({ x: p.x, z: p.y - 0.45 })), stone);
+  const lime = new Shape().tint('#e9e7df'); lime.pipe([0, 0, 0], [0.015, 1.05, 0.01], 0.4, 0.31, 10); one(lime, of('tree').filter((p) => { const x = Math.floor(p.x), y = Math.floor(p.y); return inMap(x, y) && world.tiles[idx(x, y)] === T.Concrete && p.x < OX - 30; }).map((p) => { const [size, turn] = stature(p); return { x: p.x, z: p.y - 0.45, size, turn }; }), stone);
 
   g.add(s.mesh(paint), rock.mesh(stone), bronze.mesh(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.4, metalness: 0.8 })), cloth.mesh(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, side: THREE.DoubleSide })));
   return { group: g, lights };

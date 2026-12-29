@@ -6,14 +6,14 @@ import { drawn } from './assets.js';
 import { inset, pane, Side, sides, tidy, type Builder } from './facade.js';
 import { Shape, type V3 } from './shape.js';
 
-const WHITE = '#f2f1ec', VIOLET = '#8c8a9b', PLINTH = '#77748a', STONE = '#c98f69', TOP = '#85888c';
+const WHITE = '#f2f1ec', VIOLET = '#8e8e95', PLINTH = '#7c7a86', STONE = '#c98f69', TOP = '#85888c';
 
 /** Центар на културата „Бели мугри“: white walls in a grey-violet frame, a big box of glass over dark columns, stairs of travertine. */
 export function culture(b: Builder, outline: Pt[]) {
   const p = tidy(outline), H = 8.6, all = sides(p), wall = (s: Side, s0: number, s1: number, holes: { s0: number; y0: number; s1: number; y1: number }[] = []) => b.wall(s, s0, s1, 0, H, holes, WHITE);
   for (const s of all) {
     const south = Math.abs(s.heading - 170) < 25 && s.l > 20, west = Math.abs(((s.heading - 270 + 540) % 360) - 180) < 30 && s.l > 30;
-    s.box(b.trim.tint(PLINTH), 0, 0, s.l, 1.25, 0, 0.06, 'ft'); for (const y of [0.42, 0.84]) s.rect(b.trim.tint('#a3a1b2'), 0, y, s.l, y + 0.02, 0.065);
+    s.box(b.trim.tint(PLINTH), 0, 0, s.l, 1.25, 0, 0.06, 'ft'); for (const y of [0.42, 0.84]) s.rect(b.trim.tint('#a4a3aa'), 0, y, s.l, y + 0.02, 0.065);
     if (south) front(b, s, H);
     else if (west) river(b, s, H);
     else { // fins with windows between them, as on the sides one can see
@@ -63,6 +63,11 @@ function river(b: Builder, s: Side, H: number) {
   for (const k of [2, 6]) { const x = a + (k + 0.5) * w; for (let q = 0; q < 7; q++) s.box(b.trim.tint('#a9a6a2'), x - 0.8, 0, x + 0.8, 1.25 - q * 0.178, 1.05, 1.35 + q * 0.3, 'fts'); }
   b.railing(s, a, a + 2 * w, 1.25, 1, { rail: 'bars', railing: '#7f8790' } as never, false); b.railing(s, a + 3 * w, a + 6 * w, 1.25, 1, { rail: 'bars', railing: '#7f8790' } as never, false);
   b.wall(s, 0, s.l, 0, H, holes, WHITE);
+  // The terrace over the river, with the turquoise bars of the bridges
+  const t0 = a + 0.5, t1 = c - 0.5, out = 7.2, far = 9.6, P = (x: number, y: number, o: number) => s.p(x, y, o);
+  s.box(b.trim.tint('#b9b6ac'), t0, -0.32, t1, 0.04, out, far, 'ftsb');
+  const rail = (p: V3, q: V3) => { const l = Math.hypot(q[0] - p[0], q[2] - p[2]), m = Math.max(1, Math.round(l / 2.2)), at = (k: number, y: number): V3 => [p[0] + (q[0] - p[0]) * k, y, p[2] + (q[2] - p[2]) * k]; b.metal.tint('#6f7f96'); for (let k = 0; k <= m; k++) b.metal.pipe(at(k / m, 0), at(k / m, 1.12), 0.035, 0.035, 5); b.metal.tint('#a9d6d0'); for (let y = 0; y < 5; y++) b.metal.pipe(at(0, 0.28 + y * 0.19), at(1, 0.28 + y * 0.19), 0.022, 0.022, 4); };
+  rail(P(t0, 0, far - 0.1), P(t1, 0, far - 0.1)); rail(P(t0, 0, out), P(t0, 0, far - 0.1)); rail(P(t1, 0, out), P(t1, 0, far - 0.1));
 }
 
 /** The lattice mast behind the post office, with its dishes. */

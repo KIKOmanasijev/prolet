@@ -15,7 +15,7 @@ const NAMES = ['leafy_grass', 'sandy_gravel', 'pavement_03', 'concrete_tiles_02'
 /** For every kind of tile: surface, metres per repeat, tint, roughness. */
 const LOOK: Record<number, [number, number, V3, number]> = {
   [T.Grass]: [0, 2.6, [0.62, 0.92, 0.40], 1], [T.Gravel]: [1, 2, [0.92, 0.84, 0.72], 1], [T.Paver]: [2, 2.2, [1.45, 1.36, 1.28], 0.9], [T.Concrete]: [3, 2.4, [2.5, 2.4, 2.25], 0.9],
-  [T.Road]: [4, 3.4, [1.35, 1.32, 1.3], 0.92], [T.Basin]: [5, 2.6, [0.62, 0.36, 0.26], 0.12], [SLATE]: [5, 2.1, [0.52, 0.53, 0.58], 0.7], [T.Sand]: [1, 2, [1.12, 0.96, 0.72], 1], [T.Plaza]: [5, 2.6, [2.55, 2.28, 2.02], 0.8], [T.Floor]: [6, 2, [0.72, 0.62, 0.55], 0.55],
+  [T.Road]: [4, 3.4, [1.35, 1.32, 1.3], 0.92], [T.Basin]: [5, 2.6, [1.25, 0.5, 0.3], 0.34], [SLATE]: [5, 2.1, [0.52, 0.53, 0.58], 0.7], [T.Sand]: [1, 2, [1.12, 0.96, 0.72], 1], [T.Plaza]: [5, 2.6, [2.4, 1.98, 1.62], 0.85], [T.Floor]: [6, 2, [0.72, 0.62, 0.55], 0.55],
   [T.Court]: [1, 1, [0.62, 0.20, 0.13], 1], [T.Pitch]: [1, 1, [0.16, 0.36, 0.20], 1],
 };
 const other = LOOK[T.Concrete];
@@ -112,7 +112,7 @@ export async function makeGround(quick: boolean) {
         float joint = smoothstep(.035, .0, abs(fract(a / 6.) - .5) * 6.); diffuseColor.rgb *= 1. - .5 * joint; }`);
   };
   const steel = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45, metalness: 0.35 }), capping = new THREE.MeshStandardMaterial({ ...wall, vertexColors: true, roughness: 0.95 });
-  const walls = new Shape(), rail = new Shape(), caps = new Shape(); walls.color = [2.1, 1.95, 1.7]; caps.color = [1.15, 1.18, 1.42];
+  const walls = new Shape(), rail = new Shape(), caps = new Shape(), under = new Shape(); walls.color = [1.5, 1.36, 1.16]; caps.color = [1.15, 1.18, 1.42];
   for (const l of outline(field, fw, fh)) {
     if (l.length < 6) continue;
     const p = simple(l, 0.16).map(([x, y]) => [(x + 0.5) / 2, (y + 0.5) / 2]);
@@ -122,11 +122,12 @@ export async function makeGround(quick: boolean) {
       if (len < 0.01 || (az < 0.8 && bz < 0.8) || (az > H - 0.8 && bz > H - 0.8)) continue;
       const u: [number, number, number, number] = [run / m, -DEPTH / m, (run + len) / m, 0]; run += len;
       // The river is on the right hand, so the face looks that way
-      walls.quad([ax, -DEPTH - 0.6, az], [bx, -DEPTH - 0.6, bz], [bx, 0.02, bz], [ax, 0.02, az], u);
-      walls.quad([bx, -DEPTH - 0.6, bz], [ax, -DEPTH - 0.6, az], [ax, 0.02, az], [bx, 0.02, bz], u);
+      const bridge = len > 2.5 && Math.abs(bx - ax) > Math.abs(bz - az) * 1.2, face = bridge ? under : walls;
+      face.quad([ax, -DEPTH - 0.6, az], [bx, -DEPTH - 0.6, bz], [bx, 0.02, bz], [ax, 0.02, az], u);
+      face.quad([bx, -DEPTH - 0.6, bz], [ax, -DEPTH - 0.6, az], [ax, 0.02, az], [bx, 0.02, bz], u);
       const nx = (bz - az) / len * 0.17, nz = -(bx - ax) / len * 0.17;
-      if (len > 2.5 && Math.abs(bx - ax) > Math.abs(bz - az) * 1.2) { // a bridge: steel posts and bars like on the boulevard
-        caps.beam(ax + nx, az + nz, bx + nx, bz + nz, 0.4, -0.5, 0.12, 3); rail.tint('#6f7f96');
+      if (bridge) { // a bridge: steel posts and bars like on the boulevard
+        caps.beam(ax + nx, az + nz, bx + nx, bz + nz, 0.5, -0.78, 0.12, 3); for (const t of len > 9 ? [0.33, 0.67] : []) { const x = ax + (bx - ax) * t, z = az + (bz - az) * t, d = 0.45 / len; caps.beam(x - (bx - ax) * d + nx, z - (bz - az) * d + nz, x + (bx - ax) * d + nx, z + (bz - az) * d + nz, 0.4, -DEPTH - 0.3, -0.7, 3); } rail.tint('#6f7f96');
         const n = Math.max(1, Math.round(len / 2.4)), at = (t: number, y: number): V3 => [ax + (bx - ax) * t + nx, y, az + (bz - az) * t + nz];
         for (let k = 0; k <= n; k++) for (const o of [-0.05, 0.05]) { const t = Math.max(0, Math.min(1, k / n + o / len)); rail.pipe(at(t, 0.1), at(t, 1.16), 0.034); }
         rail.tint('#a9d6d0');
@@ -137,10 +138,12 @@ export async function makeGround(quick: boolean) {
       }
     }
   }
-  group.add(walls.mesh(conc), caps.mesh(capping), rail.mesh(steel));
+  // Where the river leaves the map
+  for (const y of [-OY, 129]) { const [a, b] = across(RIVER, y), z = y + OY; walls.quad([a + OX - 2, -DEPTH - 0.6, z], [b + OX + 2, -DEPTH - 0.6, z], [b + OX + 2, 0.5, z], [a + OX - 2, 0.5, z], [0, 0, 8, 1.4]); walls.quad([b + OX + 2, -DEPTH - 0.6, z], [a + OX - 2, -DEPTH - 0.6, z], [a + OX - 2, 0.5, z], [b + OX + 2, 0.5, z], [0, 0, 8, 1.4]); }
+  group.add(walls.mesh(conc), caps.mesh(capping), rail.mesh(steel), under.mesh(new THREE.MeshBasicMaterial({ color: '#0d0e0c' }), false, false));
 
   /* ---- the bottom: grass, with the stream winding through it ---- */
-  const floor = new Shape(), water = new Shape(), grid: V3[][] = [], n = 16, mid = (y: number, a: number, b: number) => (a + b) / 2 + Math.sin(y / 13) * 2.4, half = (y: number) => 2.7 + 0.5 * Math.sin(y / 6);
+  const floor = new Shape(), water = new Shape(), grid: V3[][] = [], n = 16, mid = (y: number, a: number, b: number) => (a + b) / 2 + Math.sin(y / 13) * 2.4, half = (y: number) => 3.6 + 0.7 * Math.sin(y / 6);
   for (let y = -OY; y <= H - OY; y += 1) {
     const yy = Math.min(129, y), [a, b] = across(RIVER, yy), m = mid(y, a, b), r = half(y), row: V3[] = [];
     for (let i = 0; i <= n; i++) {
@@ -153,9 +156,9 @@ export async function makeGround(quick: boolean) {
   g.setAttribute('position', new THREE.Float32BufferAttribute(grid.flat(2), 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(grid.flat().flatMap(([x, , z]) => [x / 2.6, z / 2.6]), 2));
   const ix: number[] = []; for (let j = 0; j + 1 < grid.length; j++) for (let i = 0; i < n; i++) { const q = j * (n + 1) + i; ix.push(q, q + n + 1, q + 1, q + 1, q + n + 1, q + n + 2); }
   // Dry patches, and darker, wetter grass near the stream
-  g.setAttribute('color', new THREE.Float32BufferAttribute(grid.flat().flatMap(([x, y, z]) => { const v = 0.85 + Math.sin(x * 0.9 + z * 0.31) * 0.13 + Math.sin(x * 2.3 - z * 1.1) * 0.1, d = y < -DEPTH + 0.1 ? 0.72 : 1; return [v * d * (1 + Math.sin(z * 0.17 + x) * 0.14), v * d, v * d * 0.9]; }), 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(grid.flat().flatMap(([x, y, z]) => { const v = 0.85 + Math.sin(x * 0.9 + z * 0.31) * 0.13 + Math.sin(x * 2.3 - z * 1.1) * 0.1, d = y < -DEPTH + 0.1 ? 0.72 : 1; return d < 1 ? [v * 1.05, v * 0.5, v * 0.5] : [v * (1 + Math.sin(z * 0.17 + x) * 0.14), v, v * 0.9]; }), 3));
   g.setIndex(ix); g.computeVertexNormals();
-  const bed = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ ...grass, color: new THREE.Color(0.6, 0.86, 0.58), roughness: 1, vertexColors: true })); bed.receiveShadow = true;
+  const bed = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ ...grass, color: new THREE.Color(0.48, 0.86, 0.5), roughness: 1, vertexColors: true })); bed.receiveShadow = true;
   void floor;
   for (let y = -OY; y < H - OY; y += 1) {
     const [a, b] = across(RIVER, Math.min(129, y)), [c, d] = across(RIVER, Math.min(129, y + 1)), l = -DEPTH - 0.02, m0 = mid(y, a, b), m1 = mid(y + 1, c, d), r0 = half(y) + 0.9, r1 = half(y + 1) + 0.9;
@@ -175,7 +178,7 @@ export async function makeGround(quick: boolean) {
   const stream = water.mesh(wet, false); group.add(bed, stream);
   // A few stones in the stream
   const rock = new THREE.MeshStandardMaterial({ ...stone, color: '#9a958a', roughness: 0.9 }), stones = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), rock, quick ? 120 : 420), M = new THREE.Matrix4(), E = new THREE.Euler(), Q = new THREE.Quaternion();
-  for (let i = 0; i < stones.count; i++) { const f = (k: number) => { const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return v - Math.floor(v); }, y = -140 + f(1) * 205, [a, b] = across(RIVER, y), side = f(2) > 0.5 ? 1 : -1, r = 0.06 + f(3) ** 3 * 0.34; stones.setMatrixAt(i, M.compose(new THREE.Vector3(OX + mid(y, a, b) + side * (half(y) + 0.5 - f(4) ** 0.5 * 2.6), -DEPTH - 0.05, OY + y), Q.setFromEuler(E.set(f(5) * 6, f(6) * 6, 0)), new THREE.Vector3(r, r * 0.6, r * 0.85))); }
+  for (let i = 0; i < stones.count; i++) { const f = (k: number) => { const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return v - Math.floor(v); }, y = -140 + f(1) * 205, [a, b] = across(RIVER, y), side = f(2) > 0.5 ? 1 : -1, r = 0.06 + f(3) ** 3 * 0.34; stones.setMatrixAt(i, M.compose(new THREE.Vector3(OX + mid(y, a, b) + side * (half(y) + 0.5 - f(4) ** 0.5 * 3.4), -DEPTH - 0.05, OY + y), Q.setFromEuler(E.set(f(5) * 6, f(6) * 6, 0)), new THREE.Vector3(r, r * 0.6, r * 0.85))); }
   stones.receiveShadow = true; stones.computeBoundingSphere(); group.add(stones);
 
   /* ---- lines on the roads ---- */

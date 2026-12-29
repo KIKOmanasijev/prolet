@@ -1,6 +1,6 @@
 /** Trees, bushes and the grass around your feet. */
 import * as THREE from 'three';
-import { idx, inMap, rng, T, type Prop, type World } from '../../shared/world.js';
+import { idx, inMap, OX, OY, rng, T, type Prop, type World } from '../../shared/world.js';
 import { drawn, surface } from './assets.js';
 import { Shape, type V3 } from './shape.js';
 
@@ -95,12 +95,17 @@ function bush(v: number, cards: number): THREE.BufferGeometry {
 }
 
 /** The same thing at many spots, in patches, so patches out of sight cost nothing. */
+/** The trees of the park and the rows along the streets are old and tall; returns size and turn. */
+export function stature(p: Prop): [number, number] {
+  const q = Math.abs(Math.sin(p.x * 12.9 + p.y * 78.2)) % 1, x = p.x - OX, y = p.y - OY, old = (p.kind === 'tree' || p.kind === 'pine') && ((y < -8 && y > -118 && x > -34 && x < 46) || (x > -62 && x < -30 && y < 60) || (x > -24 && x < 0 && y > 0 && y < 66));
+  return [(0.84 + q * 0.34) * (old && !(p.kind === 'tree' && p.v % 4 === 3) ? 1.38 : 1), q * 40];
+}
 function patches(geo: THREE.BufferGeometry, mat: THREE.Material, at: Prop[], depth?: THREE.Material, cast = true) {
   const g = new THREE.Group(), cells = new Map<string, Prop[]>(), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), C = new THREE.Color();
   for (const p of at) { const k = `${Math.floor(p.x / 48)},${Math.floor(p.y / 48)}`; (cells.get(k) ?? cells.set(k, []).get(k)!).push(p); }
   for (const list of cells.values()) {
     const m = new THREE.InstancedMesh(geo, mat, list.length);
-    list.forEach((p, i) => { const q = Math.abs(Math.sin(p.x * 12.9 + p.y * 78.2)) % 1, s = 0.84 + q * 0.34; m.setMatrixAt(i, M.compose(new THREE.Vector3(p.x, 0, p.y - 0.45), Q.setFromAxisAngle(up, q * 40), new THREE.Vector3(s, s * (0.92 + ((q * 7) % 1) * 0.2), s))); m.setColorAt(i, C.setHSL(0.2 + ((q * 13) % 1) * 0.12, 0.25, 0.68 + ((q * 5) % 1) * 0.24)); });
+    list.forEach((p, i) => { const q = Math.abs(Math.sin(p.x * 12.9 + p.y * 78.2)) % 1, [s] = stature(p); m.setMatrixAt(i, M.compose(new THREE.Vector3(p.x, 0, p.y - 0.45), Q.setFromAxisAngle(up, q * 40), new THREE.Vector3(s, s * (0.92 + ((q * 7) % 1) * 0.2), s))); m.setColorAt(i, C.setHSL(0.2 + ((q * 13) % 1) * 0.12, 0.25, 0.68 + ((q * 5) % 1) * 0.24)); });
     m.castShadow = cast; m.receiveShadow = true; if (depth) m.customDepthMaterial = depth; m.computeBoundingSphere(); g.add(m);
   }
   return g;
