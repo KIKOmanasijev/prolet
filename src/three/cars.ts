@@ -100,7 +100,7 @@ export class Cars3D {
 
   /** A Peugeot, made once the town stands; until then a plain car of its colour is there. */
   private build(k: number) {
-    const small = matchMedia('(pointer: coarse)').matches ? 0.5 : 1, tex = drawn(SHEET.w * small, SHEET.h * small, (c) => { c.scale(small, small); picture(c, OWN[k]); }); once(tex).anisotropy = 8;
+    const small = matchMedia('(pointer: coarse)').matches ? 0.5 : 1, tex = drawn(SHEET.w * small, SHEET.h * small, (c) => { c.scale(small, small); picture(c, OWN[k]); }, true, true); once(tex).anisotropy = 8;
     const own = new THREE.Group(), s = peugeot(OWN[k]), std = (o: THREE.MeshStandardMaterialParameters) => new THREE.MeshStandardMaterial(o), all = (g: THREE.BufferGeometry, m: THREE.Material) => { const o = new THREE.InstancedMesh(g, m, 4); o.count = 0; o.frustumCulled = false; o.castShadow = o.receiveShadow = true; o.instanceMatrix.setUsage(THREE.DynamicDrawUsage); own.add(o); return o; };
     const list = [all(soften(s.paint.geometry(), 0.7), std({ map: tex, roughness: 0.26, metalness: 0.12 })), all(soften(s.glass.geometry(), 0.7), std({ map: tex, roughness: 0.05, metalness: 0.25 })), all(soften(s.black.geometry(), 0.7), std({ vertexColors: true, roughness: 0.62, side: THREE.DoubleSide })), all(soften(s.shine.geometry(), 0.5), std({ map: tex, vertexColors: true, roughness: 0.34, metalness: 0.35 }))];
     list.push(all(soften(s.matte.geometry(), 0.7), std({ map: tex, roughness: 0.8 })));
@@ -115,7 +115,7 @@ export class Cars3D {
 
   /** A model of the town, made when one of them comes near. */
   private make(id: ModelId) {
-    const small = matchMedia('(pointer: coarse)').matches ? 0.35 : 0.6, tex = drawn(Math.round(SHEET.w * small), Math.round(SHEET.h * small), (c) => { c.scale(small, small); paintModel(c, id); }); once(tex).anisotropy = 8;
+    const small = matchMedia('(pointer: coarse)').matches ? 0.35 : 0.6, tex = drawn(Math.round(SHEET.w * small), Math.round(SHEET.h * small), (c) => { c.scale(small, small); paintModel(c, id); }, true, true); once(tex).anisotropy = 8;
     const own = new THREE.Group(), mat = lacquer(tex), mesh = (fine: number, most: number) => { const g = whole(id, fine), o = new THREE.InstancedMesh(g, mat, most), coat = new THREE.InstancedBufferAttribute(new Float32Array(most * 3), 3); coat.setUsage(THREE.DynamicDrawUsage); g.setAttribute('coat', coat); o.count = 0; o.visible = false; o.frustumCulled = false; o.castShadow = o.receiveShadow = true; o.instanceMatrix.setUsage(THREE.DynamicDrawUsage); own.add(o); return o; };
     const m: Made = { near: mesh(0.85, 12), middle: mesh(0.4, 40), n: [0, 0] }; this.ready(own, () => { this.made.set(id, m); });
   }

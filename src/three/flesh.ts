@@ -11,14 +11,17 @@ export const surface = (bits: Bit[], soft = 0.034) => (p: THREE.Vector3) => { le
 export async function grow(bits: Bit[], lo: THREE.Vector3, size: number[], step: number, tones: string[], pause: () => Promise<void>, soft = 0.034) {
     // Surface nets: a point in every cell the skin goes through
     const field = surface(bits, soft), nx = Math.ceil(size[0] / step), ny = Math.ceil(size[1] / step), nz = Math.ceil(size[2] / step), at = (i: number, j: number, k: number) => (k * (ny + 1) + j) * (nx + 1) + i, val = new Float32Array((nx + 1) * (ny + 1) * (nz + 1)), P = V();
-  for (let k = 0; k <= nz; k++) { await pause(); for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) val[at(i, j, k)] = field(P.set(lo.x + i * step, lo.y + j * step, lo.z + k * step)); }
+  // Only spots next to the skin matter. Within one step the distance changes by no more than `far`, so where the skin is many steps away, that many spots are on the same side and need no look
+  const far = step * (1 + Math.max(...bits.map((b) => { const l = b.a.distanceTo(b.b); return l ? Math.abs(b.r1 - b.r0) / l : 0; })));
+  for (let k = 0; k <= nz; k++) { await pause(); for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) { const v = field(P.set(lo.x + i * step, lo.y + j * step, lo.z + k * step)); let n = at(i, j, k); val[n] = v; for (let free = Math.floor(Math.abs(v) / far) - 2; free > 0 && i < nx; free--) { i++; val[++n] = v; } } }
   const cell = new Int32Array(val.length).fill(-1), pos: number[] = [], idx: number[] = [];
-  for (let k = 0; k < nz; k++) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
-    let n = 0, sx = 0, sy = 0, sz = 0; const c = [0, 1, 2, 3, 4, 5, 6, 7].map((q) => val[at(i + (q & 1), j + ((q >> 1) & 1), k + (q >> 2))]);
-    if (c.every((v) => v > 0) || c.every((v) => v <= 0)) continue;
+  const up = nx + 1, deep = up * (ny + 1);
+  for (let k = 0; k < nz; k++) { await pause(); for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+    const o = at(i, j, k), out = val[o] > 0; if (val[o + 1] > 0 === out && val[o + up] > 0 === out && val[o + up + 1] > 0 === out && val[o + deep] > 0 === out && val[o + deep + 1] > 0 === out && val[o + deep + up] > 0 === out && val[o + deep + up + 1] > 0 === out) continue;
+    let n = 0, sx = 0, sy = 0, sz = 0; const c = [val[o], val[o + 1], val[o + up], val[o + up + 1], val[o + deep], val[o + deep + 1], val[o + deep + up], val[o + deep + up + 1]];
     for (let a = 0; a < 8; a++) for (const s of [1, 2, 4]) if (!(a & s) && c[a] > 0 !== c[a | s] > 0) { const t = c[a] / (c[a] - c[a | s]); n++; sx += (a & 1) + (s === 1 ? t : 0); sy += ((a >> 1) & 1) + (s === 2 ? t : 0); sz += (a >> 2) + (s === 4 ? t : 0); }
     cell[at(i, j, k)] = pos.length / 3; pos.push(lo.x + (i + sx / n) * step, lo.y + (j + sy / n) * step, lo.z + (k + sz / n) * step);
-  }
+  } }
   const face = (a: number, b: number, c: number, d: number, flip: boolean) => { if (a < 0 || b < 0 || c < 0 || d < 0) return; if (flip) idx.push(a, c, b, a, d, c); else idx.push(a, b, c, a, c, d); };
   for (let k = 1; k < nz; k++) for (let j = 1; j < ny; j++) for (let i = 1; i < nx; i++) {
     const v = val[at(i, j, k)] <= 0;

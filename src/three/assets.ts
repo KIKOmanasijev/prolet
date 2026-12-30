@@ -121,10 +121,10 @@ export function layers(names: string[], srgb: boolean) {
   return t;
 }
 
-/** A texture drawn here. */
-export function drawn(w: number, h: number, draw: (c: CanvasRenderingContext2D) => void, srgb = true) {
+/** A texture drawn here. aside: painted in ordinary memory, for big pictures made during the game, because the graphics card would stop drawing the town meanwhile. */
+export function drawn(w: number, h: number, draw: (c: CanvasRenderingContext2D) => void, srgb = true, aside = false) {
   const cv = canvas(w, h);
-  draw(cv.getContext('2d')!);
+  draw(cv.getContext('2d', { willReadFrequently: aside })!);
   const t = new THREE.CanvasTexture(cv);
   if (srgb) t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = soft;
