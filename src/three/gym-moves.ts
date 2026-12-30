@@ -36,14 +36,14 @@ export function train(p: Pose, n: number, t: number): Pose {
     }
     case 'row': return { ...sat, hip: 0.44, back: -0.12 + 0.34 * r, lean: 0.38 - 0.62 * r, feet: [[0.11, 0.62, 0.2, -0.7], [0.11, 0.62, 0.2, -0.7]], arms: both(h!) };
     case 'ski': return { ...still, hip: 0.81 - 0.13 * r, back: 0.16 * r, lean: 0.04 + 0.62 * r, feet: [[0.12, 0, 0, 0], [0.12, 0, 0, 0]], arms: both(h!, 0.3) };
-    case 'bench': return { ...sat, hip: 0.55, lean: -1.43, nod: 0.12, feet: [[0.24, 0.42, 0, 0], [0.24, 0.42, 0, 0]], arms: both(h!) };
+    case 'bench': return { ...sat, seated: false, hip: 0.55, tip: -1.35, lean: -1.43, nod: -1.6, feet: [[0.24, 0.42, 0, 0], [0.24, 0.42, 0, 0]], arms: both(h!) };
     case 'squat': return { ...still, ...deep(r), nod: -0.25 * r, feet: [[0.17, 0, 0, 0], [0.17, 0, 0, 0]], yaw: [-0.25, 0.25], arms: both(h!, 0.4) };
     case 'pull': return m.look ? { ...sat, hip: 0.5, lean: 0.24 - 0.32 * r, feet: [[0.12, 0.72, 0.2, -0.6], [0.12, 0.72, 0.2, -0.6]], arms: both(h!, 0) } : { ...sat, lean: -0.06 - 0.12 * r, nod: -0.22 * (1 - r), arms: both(h!) };
     case 'push': return { ...sat, lean: -0.08, arms: both(m.look === 'pec' ? [0.62 - 0.52 * r, 0.16 + 0.3 * r, 1.14] : [0.25, 0.26 + 0.3 * r, 1.08], m.look === 'pec' ? 0 : 1) };
-    case 'legs': return m.look === 'extension' ? { ...sat, lean: -0.12, feet: [[0.1, 0.4 + 0.42 * r, 0.06 + 0.44 * r, -0.7 * r], [0.1, 0.4 + 0.42 * r, 0.06 + 0.44 * r, -0.7 * r]], arms: both([0.27, 0.04, 0.6]) } : { ...sat, hip: 0.5, lean: -0.55, nod: 0.25, feet: [[0.14, 0.5 + 0.28 * r, 0.52 + 0.06 * r, -1], [0.14, 0.5 + 0.28 * r, 0.52 + 0.06 * r, -1]], arms: both([0.29, 0, 0.55]) };
+    case 'legs': return m.look === 'extension' ? { ...sat, lean: -0.12, feet: [[0.1, 0.4 + 0.42 * r, 0.06 + 0.44 * r, -0.7 * r], [0.1, 0.4 + 0.42 * r, 0.06 + 0.44 * r, -0.7 * r]], arms: both([0.27, 0.04, 0.6]) } : { ...sat, hip: 0.5, lean: -0.55, nod: -0.25, feet: [[0.14, 0.5 + 0.28 * r, 0.52 + 0.06 * r, -1], [0.14, 0.5 + 0.28 * r, 0.52 + 0.06 * r, -1]], arms: both([0.29, 0, 0.55]) };
     case 'curl': return { ...still, lean: m.look ? 0.22 : -0.03 * r, arms: both(h!, m.look ? -0.8 : -0.6) };
     case 'fly': return { ...still, lean: 0.16, feet: [[0.1, 0.18, 0, 0], [0.12, -0.16, 0, 0]], arms: both(h!, 0) };
     case 'chin': return { ...still, nod: -0.2, tip: 0.05, feet: [[0.08, -0.1, 0.03, 0.8], [0.08, -0.12, 0.06, 0.8]], loose: [1, 1], arms: both([0.33, 0.06, 2.3 - upAt(n, t)]) };
-    case 'bar': return { ...still, hip: 0.72, back: 0.24, lean: 0.92 - 0.1 * r, nod: -0.4, feet: [[0.2, 0, 0, 0], [0.2, 0, 0, 0]], arms: both(h!) };
+    case 'bar': return { ...still, hip: 0.72, back: 0.24, lean: 0.92 - 0.1 * r, nod: 0.15, feet: [[0.2, 0, 0, 0], [0.2, 0, 0, 0]], arms: both(h!) };
   }
 }

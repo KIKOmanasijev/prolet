@@ -3,6 +3,7 @@ import { rise } from '../shared/heights.js';
 import { heightAt } from '../shared/heights.js';
 import { BASE, DEEP, FRONT, HIGH, inGym, into, LOW, machineAt, MACHINES, out, SIZE, spotOf } from '../shared/gym.js';
 import { Room } from '../server/room.js';
+import { stuck } from '../shared/solid.js';
 import { MAP, type ServerMsg } from '../shared/protocol.js';
 import { blocked, buildWorld, OX, OY } from '../shared/world.js';
 
@@ -10,7 +11,7 @@ const world = buildWorld(), at = (u: number, v: number): [number, number] => { c
 /** Everywhere one can walk to from the pavement in front of the door, in steps of a quarter of a metre. */
 const walked = (() => {
   const [x0, y0] = at(-1.2, 9.4), seen = new Map<string, [number, number]>(), list: [number, number][] = [[0, 0]]; seen.set('0,0', [x0, y0]);
-  while (list.length) { const [i, j] = list.pop()!; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const k = `${i + a},${j + b}`, x = x0 + (i + a) / 4, y = y0 + (j + b) / 4, [u, v] = into(x - OX, y - OY); if (seen.has(k) || u < -4 || u > FRONT + 2 || v < -3 || v > DEEP + 2 || blocked(world, x, y)) continue; seen.set(k, [x, y]); list.push([i + a, j + b]); } }
+  while (list.length) { const [i, j] = list.pop()!; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const k = `${i + a},${j + b}`, x = x0 + (i + a) / 4, y = y0 + (j + b) / 4, [u, v] = into(x - OX, y - OY); if (seen.has(k) || u < -4 || u > FRONT + 2 || v < -3 || v > DEEP + 2 || stuck(world, x, y)) continue; seen.set(k, [x, y]); list.push([i + a, j + b]); } }
   return [...seen.values()];
 })();
 test('one can walk from the street up the stairs to every machine', () => {
