@@ -1,6 +1,5 @@
 /* Looking through the camera */
 #s-cam { background: #23252e; --edge: #8d93a8; --deep: #0d0e13; animation: pop .25s steps(3); }
-@media (pointer: coarse) { #s-cam { position: fixed; right: calc(max(12px, env(safe-area-inset-right)) + 84px); bottom: calc(var(--low, 12px) + 92px); width: 60px; height: 60px; border-radius: 50%; touch-action: none; } #s-cam canvas { width: 36px; height: 36px; } .swapped #s-cam { right: auto; left: calc(max(12px, env(safe-area-inset-left)) + 84px); } #hud.sheet #s-cam, #hud:has(#bag:not([hidden]), #voice:not([hidden]), #menu:not([hidden]), #ask:not([hidden]), #stations:not([hidden]), #table-panel:not([hidden]), #sit:not([hidden]), #chat.open) #s-cam { display: none; } }
 #finder { position: fixed; inset: 0; z-index: 6; pointer-events: none; color: #fff; font-size: 18px; text-shadow: 0 1px 2px #000; } #finder[hidden] { display: none; }
 body.finding #hud { visibility: hidden; }
 #finder .frame { position: absolute; inset: max(18px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right)) max(18px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left)); background: linear-gradient(#fff3, #fff3) 33.3% 0 / 1px 100% no-repeat, linear-gradient(#fff3, #fff3) 66.6% 0 / 1px 100% no-repeat, linear-gradient(#fff3, #fff3) 0 33.3% / 100% 1px no-repeat, linear-gradient(#fff3, #fff3) 0 66.6% / 100% 1px no-repeat; }
