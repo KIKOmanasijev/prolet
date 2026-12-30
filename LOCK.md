@@ -4,6 +4,5 @@ Written by `scripts/claim.mjs` on `main`; do not edit by hand. This file is publ
 
 | Id | Who | Works on | Areas | Version | Since | Last sign of life |
 | --- | --- | --- | --- | --- | --- | --- |
-| 0afbd4 | CucukovskiNikola | The strip along the river wall: River kiosk, the house beside it, terrace and umbrellas | shared/world.ts, shared/walk.ts, shared/trees.ts, src/three/street.ts, src/three/walk.ts, src/three/park.ts, src/three/river.ts, art/town-notes.md | 1.97.0 | 2026-12-30T13:55:25Z | 2026-12-30T18:22:32Z |
 | d32e66 | CucukovskiNikola | InnoVerse and the south end of Dimitar Vlahov street | shared/innoverse.ts, src/three/innoverse.ts, shared/centre.ts, shared/centre-looks.ts, shared/cars.ts, src/three/town.ts, tests/innoverse.test.ts | 1.64.0 | 2026-12-30T14:03:48Z | 2026-12-30T14:03:48Z |
 | f58a95 | Daniel Trajcov | Camera and walking stop at what is really drawn: canopies, roofs, slanted walls, furniture | src/three/view.ts, src/three/boom.ts, src/three/drawn.ts, shared/solid.ts, tests/boom.test.ts, tests/drawn.test.ts, tests/solid.test.ts | 1.96.2 | 2026-12-30T18:29:34Z | 2026-12-30T18:29:34Z |
