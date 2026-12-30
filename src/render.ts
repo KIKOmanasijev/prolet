@@ -1,8 +1,6 @@
 import { drawBursts, type Burst } from './bursts.js';
 import { heldThing } from './items.js';
 import { BAR, fromBar, H, OX, OY, ROOF, onBench, T, W, idx, inMap, type Prop, type World } from '../shared/world.js';
-import { autoOf, HALF, lookOf } from '../shared/cars.js';
-import { TAXI } from '../shared/cars.js';
 import { groveItems } from './grove.js';
 import { autoOf, HALF, lookOf, STICKERS, TAXI } from '../shared/cars.js';
 import { flash } from './siren.js';
