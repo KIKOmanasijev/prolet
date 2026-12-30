@@ -38,7 +38,7 @@ export interface Job {
   /** I have to remember: which of these drinks did they order? */ picks?: number[]; whose?: string;
 }
 /** One order: for whom, and what of it is known. `cond`: how whole the parcel is, in percent. */
-export interface Hand { who: string; x: number; y: number; drink?: number; act?: string; left?: number; of?: number; cond?: number; cake?: true }
+export interface Hand { who: string; x: number; y: number; drink?: number; act?: string; left?: number; of?: number; cond?: number; cake?: true; /** goods for a shop */ load?: true }
 /** Somebody who waits for a waiter or a taxi. */
 export interface Customer { id: string; name: string; look: Look; x: number; y: number; dir: 0 | 1 | 2 | 3; table: number | null; seat: number | null; drink: number | null; say?: string }
 export interface Purse { coins: number; xp: number; usual: number | null; /** what I owe the town */ bills?: Bill[]; /** the colour of my own car, see garage.ts */ car?: number; /** my best time in each race, 0 for none */ laps?: number[]; /** the heaviest fish so far, kg */ fish?: number; /** steps of my car for night races */ gear?: number; /** what just came or went, and why */ got?: { den: number; xp: number; what: string } }

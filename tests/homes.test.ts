@@ -17,6 +17,7 @@ import { MAP, type ServerMsg } from '../shared/protocol.js';
 import { housed, OUTLINES, stuck, within } from '../shared/solid.js';
 import { SOUTH_BUILDINGS } from '../shared/south.js';
 import { ways } from '../shared/traffic.js';
+import { PX, PY } from '../shared/ponikva.js';
 import { blocked, buildWorld, H, idx, OX, OY, SPAWN, T, W } from '../shared/world.js';
 
 const world = buildWorld(), HOUR = 3_600_000, START = momentOf(20_900, 12);
@@ -149,4 +150,9 @@ test('a broken entry never loses a purse, and what cannot be read is kept', () =
 test('a guest who makes an account keeps the home, and no message holds a key', () => {
   const w = town(), a = w.enter('Ana', 200_000), b = w.enter('Bo', 200_000), f = a.buy(); a.say({ do: 'guest', id: f.id, to: b.id() }); b.buy(1); b.say({ do: 'offer', id: w.homes.homes[1].id, v: 1 }); a.say({ do: 'in', id: f.id }); b.to(0); b.say({ do: 'in', id: f.id }); for (const p of [a, b]) p.say({ do: 'see' }); const all = JSON.stringify([a.conn().got, b.conn().got]); for (const p of [a, b]) expect(all).not.toContain(p.key); expect(all).not.toContain('"own"');
   const key = b.key; w.room.purses.claim(secret('Bo'), 'acc1'); expect(w.homes.homes[1].own).toBe('account:acc1'); expect(f.guests[0][0]).toBe('account:acc1'); expect(w.homes.owns('account:acc1')).toBe(true); expect(w.homes.owns(key)).toBe(false);
+});
+test('food by phone comes to the front door of whoever is at home, and nobody brings it up the mountain', () => {
+  const w = town(), a = w.enter('Ana', 100_000), f = a.buy(); a.say({ do: 'in', id: f.id }); expect(a.slot()).toBeGreaterThanOrEqual(0); a.raw({ t: 'food', do: 'order', food: 0 }); const meal = (w.room as any).orders.meals[0], s = doorSpot(f.place);
+  expect(Math.hypot(meal.x - s.x, meal.y - s.y)).toBeLessThan(4); expect(homeAt(meal.x, meal.y, 1)).toBe(-1); const fed = a.u.coins; for (let i = 0; i < 300 && a.u.meal; i++) { clock.t += 1000; w.room.drive(); } expect(a.notes()).toMatch(/Пријатно/); expect(a.u.meal).toBeUndefined(); expect(a.u.coins).toBe(fed);
+  const b = w.enter('Bo', 5000); Object.assign(b.me(), { x: PX, y: PY }); b.raw({ t: 'food', do: 'order', food: 0 }); expect(b.u.coins).toBe(5000); expect(b.notes()).toMatch(/До горе/);
 });

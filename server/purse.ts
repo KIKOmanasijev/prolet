@@ -1,6 +1,7 @@
 /** Everybody's money and experience. Kept in one small file, by the hash of a secret that only their browser knows. */
 import { createHash } from 'node:crypto';
 import { readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { CLOTHES } from '../shared/acts.js';
 import { DRINKS } from '../shared/drinks.js';
 import { cleanBag, type Counts } from './bag.js';
 import { CARRIED, START } from '../shared/jobs.js';
@@ -19,14 +20,15 @@ import type { Bill } from '../shared/streets.js';
 
 export interface Kept extends StandingKept { /** on the slope of Пониква, see ponikva.ts */ sled?: import('./ponikva.js').Slope; coins: number; xp: number; drinks: number[]; /** the day they were last here */ seen: number; /** what they still owe the town */ bills?: Bill[]; /** the record and a sentence, see law.ts */ law?: LawKept; /** health, missing when full */ hp?: number; /** hunger and so on, see needs.ts */ needs?: Needs; /** their own car, by its colour */ car?: number; /** best times, ms */ laps?: number[]; /** the heaviest fish, kg */ fish?: number; /** what they did today, see tasks.ts */ day?: Today; /** what is in the bag and runs out, see bag.ts; when the free things came last */ bag?: Counts; filled?: number; /** money given to others, in all; and [on this day, so much], see gifts.ts */ gave?: number; gifts?: [number, number]; /** how often the police caught them */ caught?: number;
   /** careers, see career.ts; what counts today */ work?: WorkKept; now?: NowKept; /** the day of the first visit; missing for whoever was here before careers */ since?: number;
-  /** one of the first; was here before careers; may still begin a career at this rank; the name they put on the wall */ founder?: 1; old?: 1; pick?: number; wall?: string; /** the hair from before the barber, see barber.ts */ hair?: HairKept }
+  /** one of the first; was here before careers; may still begin a career at this rank; the name they put on the wall */ founder?: 1; old?: 1; pick?: number; wall?: string; /** the hair from before the barber, see barber.ts */ hair?: HairKept;
+  /** paid for food by phone that is still on its way, see orders.ts; the colour of their work clothes, see acts.ts */ meal?: number; apron?: number }
 const SAVE = 20_000, DAY = 86_400_000, MOST = 20_000, RICH = 1_000_000_000;
 const count = (v: unknown, max = RICH) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.min(max, Math.round(v)) : 0);
 
 /** What this version reads. Anything else in a purse stays as it is: another version may know it. */
-const KNOWN = new Set(['coins', 'xp', 'drinks', 'seen', 'bills', 'law', 'hp', 'needs', 'car', 'laps', 'sled', 'fish', 'day', 'bag', 'filled', 'gave', 'caught', 'work', 'now', 'since', 'founder', 'old', 'pick', 'wall', 'hair', ...STANDING_KEYS, '__proto__']);
+const KNOWN = new Set(['coins', 'xp', 'drinks', 'seen', 'bills', 'law', 'hp', 'needs', 'car', 'laps', 'sled', 'fish', 'day', 'bag', 'filled', 'gave', 'caught', 'work', 'now', 'since', 'founder', 'old', 'pick', 'wall', 'hair', 'meal', 'apron', ...STANDING_KEYS, '__proto__']);
 const strange = (v: object) => Object.fromEntries(Object.entries(v).filter(([k]) => !KNOWN.has(k)));
-const careers = (v: Partial<Kept>) => { const work = cleanWork(v.work), now = cleanNow(v.now), wall = cleanText(v.wall, MAX_NAME), hair = cleanHairKept(v.hair); return { ...(hair && { hair }), ...(work && { work }), ...(now && { now }), ...(Number.isInteger(v.since) && { since: v.since }), ...(v.founder && { founder: 1 as const }), ...(v.old && { old: 1 as const }), ...(count(v.pick, 3) && { pick: count(v.pick, 3) }), ...(wall && { wall }) }; };
+const careers = (v: Partial<Kept>) => { const work = cleanWork(v.work), now = cleanNow(v.now), wall = cleanText(v.wall, MAX_NAME), hair = cleanHairKept(v.hair); return { ...(hair && { hair }), ...(work && { work }), ...(now && { now }), ...(Number.isInteger(v.since) && { since: v.since }), ...(v.founder && { founder: 1 as const }), ...(v.old && { old: 1 as const }), ...(count(v.pick, 3) && { pick: count(v.pick, 3) }), ...(wall && { wall }), ...(count(v.meal, 1000) && { meal: count(v.meal, 1000) }), ...(Number.isInteger(v.apron) && v.apron! >= 0 && v.apron! < CLOTHES.colours.length && { apron: v.apron }) }; };
 
 /** What else has to be written in the same moment as the money, or not at all: the places and homes people own, see firms.ts and homes.ts. */
 export interface Extra { dirty: boolean; /** its key in the file */ name: string; save(): unknown; /** a purse nobody may tidy away */ owns(key: string): boolean; /** a guest became an account */ moved(from: string, to: string): void }

@@ -70,6 +70,9 @@ import { titleOf, DRIVER, LAW, OFFICER, PRICES, priceOf, STOPS, TIDY, type Job }
 import { LEVELS, toNext } from '../shared/levels.js';
 import type { CareerId } from '../shared/careers.js';
 import { Online } from './online.js';
+import { Shifts } from './shifts.js';
+import { Order } from './order.js';
+import { CLOTHES } from '../shared/acts.js';
 import { Kitchen } from './kitchen.js';
 import { Ponikva } from './ponikva.js';
 import { AREA, map2d } from './ponikva2d.js';
@@ -299,7 +302,7 @@ function onStatus(s: Status) {
 }
 
 function onMessage(m: ServerMsg) {
-  if (friends.hear(m) || career.take(m) || online.take(m) || trade.take(m) || kitchen.take(m) || mountain.hear(m) || evening.take(m) || shoot.take(m) || law.take(m) || firms.take(m) || street.take(m) || homes.take(m)) return;
+  if (friends.hear(m) || career.take(m) || online.take(m) || trade.take(m) || kitchen.take(m) || shifts.take(m) || meals.take(m) || mountain.hear(m) || evening.take(m) || shoot.take(m) || law.take(m) || firms.take(m) || street.take(m) || homes.take(m)) return;
   switch (m.t) {
     case 'welcome': {
       numbers.clear(); crossing = undefined; wear.clear(); carTunes.clear(); chairs.read(m.chairs ?? []);
@@ -364,7 +367,7 @@ function onMessage(m: ServerMsg) {
       return;
     }
     case 'jail': return locked(m.left, m.x, m.y);
-    case 'job': if (m.job?.k === 'police' && work.job?.k !== 'police') toast(touch ? 'Во патрола си. Синото копче е сирената.' : 'Во патрола си. F е сирената.'); work.take(m.job, performance.now()); serving = false; if (m.job?.k !== 'waiter' || m.job.act?.startsWith('Земи:') !== true) waiter.bartender.forget(); return;
+    case 'job': if (m.job?.k === 'police' && work.job?.k !== 'police') toast(touch ? 'Во патрола си. Синото копче е сирената.' : 'Во патрола си. F е сирената.'); work.take(m.job, performance.now()); if (m.job?.k === 'deliver') meals.left(); serving = false; if (m.job?.k !== 'waiter' || m.job.act?.startsWith('Земи:') !== true) waiter.bartender.forget(); return;
     case 'guests': work.come([...m.g, ...ASKERS.map((a) => ({ ...a, table: null, seat: null, drink: null }))]); return;
     case 'town': town = m.town; return;
     case 'parked': return parked(m.place);
@@ -984,7 +987,7 @@ function doJob() {
 function guide(name: string, x: number, y: number) { closePanels(); stopWalking(); openAtlas(); atlas.show(x, y); askTravel(x, y, name); }
 const career: Career = new Career({
   touch, me, ask, purse: () => work.purse, job: () => work.job, people: () => awake().filter((p) => p.id !== myId).map((p) => ({ id: p.id, name: p.name, level: p.level ?? 1 })), send: (m) => net.send(m), toast,
-  still: () => { stopWalking(); closePanels(); }, jobs: () => openWork(), hint: (h) => work.point(h), sound: (what) => { sound.unlock(); if (what === 'up') sound.effect('jingle', fx.jingle, 0.6); else if (what === 'coins') sound.effect('coins', fx.coins, 0.4); else sound.effect('thump', fx.thump, 0.25); },
+  still: () => { stopWalking(); closePanels(); }, jobs: () => openWork(), hint: (h) => work.point(h), sound: (what) => { sound.unlock(); if (what === 'up') sound.effect('jingle', fx.jingle, 0.6); else if (what === 'coins') sound.effect('coins', fx.coins, 0.4); else sound.effect('thump', fx.thump, 0.25); }, more: () => shifts.page(),
 });
 const mountain = new Ponikva($('#hud'), {
   me, id: () => myId, others, touch, send: (m) => net.send(m), here: () => net.send({ t: 'move', x: me.x, y: me.y, d: me.dir, m: false }), toast, info: (text) => info(text), coins: () => work.purse?.coins ?? 0, near: () => near !== null, asking: () => busyPanel() || ask.open,
@@ -994,6 +997,11 @@ const mountain = new Ponikva($('#hud'), {
   sound: (name, make, x, y, loud, after = 0) => { const [l, s] = from(x, y, 24); sound.effect(name, make, l * loud, s, after); }, burst: (b) => { bursts.push(b); }, climb: async () => { if (wantSolid && solid) await solid.climb(); else map2d(); }, facing: () => others.get(myId)?.body.angle ?? 0, night: () => night,
   crash: (v) => { sound.effect('thump', fx.thump, Math.min(0.9, v / 10), 0); if (touch) navigator.vibrate?.(Math.min(90, v * 8)); if (!calm.matches) jolt(Math.min(6, v * 0.6)); },
 });
+const shifts: Shifts = new Shifts({
+  hud: $('#hud'), touch, me, ask, level: () => work.level, rank: (c) => career.rank(c), apron: () => others.get(myId)?.apron, send: (m) => net.send(m), still: () => { stopWalking(); closePanels(); if (sheet) showSheet(false); }, redraw: () => career.redraw(),
+  sound: (what) => { sound.unlock(); if (what === 'bad') sound.effect('thump', fx.thump, 0.25); else sound.effect('coins', fx.coins, what === 'tick' ? 0.06 : what === 'good' ? 0.14 : 0.2); },
+}); // before the kitchen: its keys come first
+const meals = new Order({ hud: $('#hud'), me, ask, coins: () => work.purse?.coins ?? 0, send: (m) => net.send(m), toast, still: () => { stopWalking(); closePanels(); }, sound: () => { sound.unlock(); sound.effect('coins', fx.coins, 0.2); } });
 const kitchen = new Kitchen($('#hud'), {
   touch, me, free: () => !work.job && !others.get(myId)?.leash && chairs.held(myId) === undefined, send: (m) => net.send(m), here: () => asked(), still: () => { stopWalking(); closePanels(); }, info: (text) => info(text), sound: (name, make, loud, after = 0) => sound.effect(name, make, loud, 0, after), unlock: () => sound.unlock(), burst: (b) => { bursts.push(b); },
 });
@@ -1476,6 +1484,7 @@ const mobile: Phone = new Phone({
     { name: 'Кариера', icon: 'work', look: ['#ffd45c', '#d99a12'], run: away(() => career.open()) },
     { name: 'Сметки', icon: 'bill', look: ['#7fd6a0', '#2f8f5b'], run: away(() => law.bills()) },
     { name: 'Мои места', icon: 'shop', look: ['#ff8a6a', '#c2402f'], run: away(() => firms.open()) },
+    { name: 'Нарачај', icon: 'food', look: ['#ffb36b', '#d9541e'], run: away(() => meals.open()) },
     { name: 'Дома', icon: 'home', look: ['#ffc46b', '#b5634a'], run: away(() => homes.open()) },
     { name: 'Радио', icon: 'radio', look: ['#ff5f8f', '#c9307a'], run: () => mobile.show('radio'), on: () => music },
     { name: 'Торба', icon: 'bag', look: ['#c98f62', '#8a5630'], run: away(toggleBag) },
@@ -1694,6 +1703,7 @@ let use: Use | null = null;
 function usable(): Use | null {
   if (crossing) return null;
   if (mountain.away) return null; if (mountain.rides) return mountain.use();
+  const task = shifts.use(); if (task) return task;
   const wants = friends.question(); if (wants) return { ...wants, tap: null, hint: false };
   if (me.car !== null) {
     const race = me.carSeat === 0 ? street.use() : null; if (race) return race;
@@ -2322,7 +2332,7 @@ function frame(now: number) {
       if (p.id === myId && (reaction || leap || p.asleep || b.seated)) impact.cancel();
       actors.push({
         stumble: p.id === myId ? impact.stumble(now) : undefined, recoil: p.id === myId ? impact.recoil(now) : 0,
-        reaction, id: p.id, name: p.name, level: p.id === myId ? work.level : p.level ?? 1, founder: p.founder, outfit: { look: lookFor(p.name, p.look), wear: up(b.x) && !inHut(b.x, b.y) ? (p.wear ?? 0) | JACKET : p.wear, ...(p.cook ? { apron: '#f1eee6' } : p.trade ? { apron: APRONS[p.trade] } : p.job?.k === 'waiter' && { apron: '#33323c' }), ...(p.vest && { apron: '#f07818' }) }, x: b.x + (five?.dx ?? 0), y: b.y + (five?.dy ?? 0), anim, frame, heading: five?.angle === undefined ? b.heading : (Math.round(five.angle / (Math.PI / 4)) + 8) % 8, angle: five?.angle ?? b.angle, hand: chairs.held(p.id) !== undefined ? CHAIR : p.hand || (isPress(lookFor(p.name, p.look)) && !seated && p.table === null && !p.leash && togo === null && !p.job?.drink || p.job?.k === 'photo' && p.table === null ? CAMERA : p.hand), aims: now < (p.aimUntil ?? 0) || (p.id === myId && finder.open), raise: five?.raise, leap: leap?.leap, air: leap?.air, over: leap?.over, phase: b.cycle, speed: b.speed, down: b.down, blink: !!p.asleep || blinking(p.id, clock), verified: p.verified, asleep: !!p.asleep,
+        reaction, id: p.id, name: p.name, level: p.id === myId ? work.level : p.level ?? 1, founder: p.founder, outfit: { look: lookFor(p.name, p.look), wear: up(b.x) && !inHut(b.x, b.y) ? (p.wear ?? 0) | JACKET : p.wear, ...(p.cook ? { apron: '#f1eee6' } : p.trade ? { apron: APRONS[p.trade] } : p.job?.k === 'waiter' && { apron: '#33323c' }), ...((p.cook || p.job || p.trade) && p.apron !== undefined && { apron: CLOTHES.colours[p.apron] }), ...(p.vest && { apron: '#f07818' }) }, x: b.x + (five?.dx ?? 0), y: b.y + (five?.dy ?? 0), anim, frame, heading: five?.angle === undefined ? b.heading : (Math.round(five.angle / (Math.PI / 4)) + 8) % 8, angle: five?.angle ?? b.angle, hand: chairs.held(p.id) !== undefined ? CHAIR : p.hand || (isPress(lookFor(p.name, p.look)) && !seated && p.table === null && !p.leash && togo === null && !p.job?.drink || p.job?.k === 'photo' && p.table === null ? CAMERA : p.hand), aims: now < (p.aimUntil ?? 0) || (p.id === myId && finder.open), raise: five?.raise, leap: leap?.leap, air: leap?.air, over: leap?.over, phase: b.cycle, speed: b.speed, down: b.down, blink: !!p.asleep || blinking(p.id, clock), verified: p.verified, asleep: !!p.asleep,
         seat: b.seated && p.table !== null ? { table: p.table, dir: seatOf(p).dir } : null,
         atTable: p.asleep ? p.table !== null && !world.tables[p.table].bench : p.table !== null || p.mic, mic: p.mic, bank: p.bank, muted: muted.has(p.id), talking: p.talking, bubble: p.bubble,
         plate, laptop: seated ? lid : null, cup: sip === null ? served : null, holds: sip !== null ? { drink: served!, tray: false } : p.job?.drink !== undefined ? { drink: p.job.drink, tray: true } : togo !== null ? { drink: togo, tray: false } : null,
@@ -2473,7 +2483,7 @@ function leaveLocally() {
   Object.assign(me, { table: null, seat: null, mic: false, drink: null, food: null, laptop: false, bank: false, car: null, carSeat: null });
   kiosk = false; friends.reset(); mountain.reset(); finder.offer(false); evening.reset(); shoot.reset(); trade.reset();
   bankUse = null; $('#s-bank').hidden = true;
-  dogNear = false; $('#s-yell').hidden = $('#s-siren').hidden = true; jailed = 0; shut.delete(JAIL); law.reset(); street.reset(); homes.reset();
+  dogNear = false; $('#s-yell').hidden = $('#s-siren').hidden = true; jailed = 0; shut.delete(JAIL); law.reset(); street.reset(); homes.reset(); meals.reset();
   menu.hidden = true;
   if (jammed(world, me.x, me.y)) Object.assign(me, SPAWN);
   others.clear();

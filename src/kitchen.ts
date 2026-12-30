@@ -25,7 +25,7 @@ class Hob {
   stage: Stage = 0; taps: number[] = []; private next = 0; private wrong = -1; private t0 = 0; /** seconds when it came off */ private s = 0; private side = false; private g: Grade = 0; private late = 0; private text = ''; private flipAt = -1e9; private acted = -1e9; /** the picture of a lost dish stays for a moment */ until = Infinity;
   constructor(public p: Pan, readonly i: number, private n: number, private rank: number, private two: boolean, private f: Hearth) {
     const d = DISHES[p.dish], { box, cv } = this, how = d.turn === 'sides' ? `${d.s} с. од секоја страна` : `${d.s} секунди${d.turn ? ', сврти на половина' : ''}`;
-    box.append(make('header', '', make('b', '', d.name), make('span', p.real ? 'real' : '', p.real ? `за ${p.who}, вистински гост` : `за ${p.who}`), make('small', '', `околу ${how}`)), cv, make('div', 'side', this.word, this.foot));
+    box.append(make('header', '', make('b', '', d.name), make('span', p.real ? 'real' : '', p.real ? `за ${p.who}, вистински гост` : p.phone ? `за ${p.who}, по телефон` : `за ${p.who}`), make('small', '', `околу ${how}`)), cv, make('div', 'side', this.word, this.foot));
     cv.addEventListener('pointerdown', (e) => { e.preventDefault(); this.press(); }); this.told(p);
   }
   get hot() { return this.stage === 1 || this.stage === 2; }
