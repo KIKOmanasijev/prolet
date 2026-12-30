@@ -50,7 +50,7 @@ async function driving() {
   await ana.shot('2-reversed'); await bojan.shot('3-passenger');
   await press(ana, ['KeyW', 'KeyA'], 900); check(drives(ana).some((d) => d.v > 1) && drives(ana).at(-1).a !== back.a, 'W goes forward and A steers');
   await press(ana, ['Space'], 900); check(Math.abs(drives(ana).at(-1).v) < 0.1, 'Space stops it');
-  await bojan.page.waitForTimeout(500); const seen = bojan.got.filter((m) => m.t === 'cars').at(-1)?.c.find((s: number[]) => s[0] === 0), last = drives(ana).at(-1);
+  await bojan.page.waitForTimeout(500); const seen = bojan.got.filter((m) => m.t === 'cars').flatMap((m) => m.c).findLast((s: number[]) => s[0] === 0), last = drives(ana).at(-1);
   check(!!seen && Math.hypot(seen[1] - last.x, seen[2] - last.y) < 0.3, 'Bojan sees the car where Ana left it');
   await ana.shot('4-steered');
   await bojan.page.keyboard.press('KeyE'); await ana.page.keyboard.press('KeyE'); await ana.page.waitForTimeout(500);
