@@ -24,6 +24,7 @@ import { BODIES, cleanLook, HAIR_STYLES, isGirl, LOOK_SIZES, randomGirl, randomL
 import { girlName, lookFor } from '../shared/names.js';
 import { ID_LEN, MAX_TARGETS, pack, packAll } from '../shared/audio.js';
 import { resume, Updater } from './update.js';
+import { homescreen } from './homescreen.js';
 import { news as whatsNew, reading } from './news.js';
 import { apart, bound, loudness, mates as together, mayLink, RANGE, townwide, WORTH } from '../shared/hearing.js';
 import { BANK, inReach, isOwner, OWNER } from '../shared/bank.js';
@@ -1202,6 +1203,13 @@ function travelTo(id: string) {
 
 /** How the microphone was before the call; it goes back to that. */
 let micWas = false, wantWas = false;
+/** Whoever is on the phone is heard, also when their microphone was off; one that is opening just now is waited for. */
+async function callMic(id: string) {
+  while (micBusy && me.call === id) await new Promise((ok) => setTimeout(ok, 50));
+  if (me.call !== id || me.mic) return;
+  await toggleMic(); if (!me.call) afterCall(); // they hung up while it was opening
+}
+function afterCall() { if (micWas || !me.mic) return; setMic(false); wantMic = wantWas; }
 const away = (run: () => void) => () => { mobile.close(); run(); };
 $('#s-phone').append(glyph('phone'));
 const mobile: Phone = new Phone({
@@ -1234,8 +1242,8 @@ const mobile: Phone = new Phone({
   send: (what, to) => { sound.unlock(); net.send(what === 'call' ? { t: 'phone', do: what, to: to! } : { t: 'phone', do: what }); },
   talks: (id) => {
     me.call = id;
-    if (id) { if (muted.has(id)) toggleMute(id); micWas = me.mic; wantWas = wantMic; if (!me.mic) void toggleMic(); }
-    else if (!micWas && me.mic) { setMic(false); wantMic = wantWas; }
+    if (id) { if (muted.has(id)) toggleMute(id); micWas = me.mic || (micBusy && !holdTalk); wantWas = wantMic; void callMic(id); }
+    else afterCall();
     refresh();
   },
   mic: () => me.mic, toggleMic: () => void toggleMic(), quiet: (id) => muted.has(id) || friends.ignores(id), refuse: (id) => friends.ignores(id),
@@ -1552,6 +1560,7 @@ async function wide() {
   try { await (screen.orientation as ScreenOrientation & { lock?: (to: string) => Promise<void> }).lock?.('landscape'); } catch { /* not on this phone */ }
 }
 $('#turn-full').hidden = !document.fullscreenEnabled;
+homescreen($('#join-form'), $('#turn-full'));
 $('#turn-full').addEventListener('click', () => { $('#turn-full').blur(); void wide(); });
 const typing = () => document.activeElement instanceof HTMLInputElement;
 
