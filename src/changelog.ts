@@ -4,6 +4,12 @@
  */
 export interface Release { v: string; date: string; title: string; news: string[] }
 export const CHANGELOG: Release[] = [
+  { v: '1.68.0', date: '2026-12-30', title: 'Something to eat', news: [
+    'Order pide, pizza or chicken breast with rice at a table in Prolet. The waiter brings it on a plate.',
+    'A meal does you good, and you can see how it gets less while you eat.',
+    'When the driver goes to jail, everybody in the car goes too.',
+    'On phones the hint about the microphone no longer covers the button to sit down.',
+  ] },
   { v: '1.66.0', date: '2026-12-30', title: 'Every car, a clean park and jail', news: [
     'You can take over the cars that drive around town. Step in front of one, and press E when it stops.',
     'New work: clean the park. Begin at a bin, pick up all the litter and throw it away for money and points.',

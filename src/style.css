@@ -278,3 +278,5 @@ body:has(#job:not([hidden])) #place { display: none; } body:has(#job:not([hidden
 @media (max-height: 360px) and (min-width: 560px) { #stats { display: none; } }
 /* Small phones held upright: Enter without scrolling */
 @media (max-height: 600px) and (max-width: 559px) { #logo { width: 170px; } .screen { gap: 8px; padding: 8px; } #join-form { gap: 7px; padding: 10px; } #join-form .look .btn { height: 28px; } #join-form #name { padding: 7px 12px; } #enter { padding: 8px 16px; font-size: 21px; } #mic-note { font-size: 14px; } #stats { display: none; } }
+/* With the dishes the menu has four rows: on a phone held sideways they need all the height there is */
+@media (max-height: 480px) and (pointer: coarse) { #menu .menu-head { display: none; } }

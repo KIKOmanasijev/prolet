@@ -26,6 +26,8 @@ import { news as whatsNew, reading } from './news.js';
 import { apart, bound, loudness, mates as together, mayLink, RANGE, townwide, WORTH } from '../shared/hearing.js';
 import { BANK, inReach, isOwner, OWNER } from '../shared/bank.js';
 import { DRINKS, NOTHING, TO_GO } from '../shared/drinks.js';
+import { FOOD_PRICES, FOODS } from '../shared/food.js';
+import { dish } from './dish.js';
 import { cleanStation, STATIONS, type Tuned } from '../shared/radio.js';
 import { YELLS } from '../shared/yell.js';
 import { FLIGHT, GIFT, GUITAR, handsFull, cleanWear, indoors, ITEMS, STALLS, type Item, type ItemId } from '../shared/bag.js';
@@ -128,7 +130,7 @@ function faceTable() { if (solid && me.table !== null && !navigator.webdriver) s
 interface Body extends Player { track: Track; body: Motion; talking: boolean; bubble?: string; bubbleUntil: number; /** when the laptop was last opened or closed */ lidAt: number; yellUntil: number; /** when the last jump began, and whether the feet are off the ground */ leapt: number; up?: boolean }
 const others = new Map<string, Body>(); // everyone, including me once welcomed
 let myId = '';
-const me = { name: '', look: randomLook() as Look, x: SPAWN.x, y: SPAWN.y, dir: 0 as Dir, moving: false, vx: 0, vy: 0, table: null as number | null, seat: null as number | null, mic: false, near: true, whisper: false, wear: 0, hand: 0, drink: null as number | null, laptop: false, bank: false, car: null as number | null, carSeat: null as number | null, call: null as string | null };
+const me = { name: '', look: randomLook() as Look, x: SPAWN.x, y: SPAWN.y, dir: 0 as Dir, moving: false, vx: 0, vy: 0, table: null as number | null, seat: null as number | null, mic: false, near: true, whisper: false, wear: 0, hand: 0, drink: null as number | null, food: null as number | null, laptop: false, bank: false, car: null as number | null, carSeat: null as number | null, call: null as string | null };
 const waiter = new Waiter(world);
 /** What I did here, only for my own start page. */
 const tally = new Mine();
@@ -184,7 +186,7 @@ const key = (() => {
 /* ---------- network and voice ---------- */
 
 const net = new Net(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/api/ws`,
-  () => ({ t: 'hello', map: MAP, v: 6, key, purse: secret, had: bag.coins, bag: bag.keep().items, name: me.name, look: lookFor(me.name, me.look), x: me.x, y: me.y, dir: me.dir, table: me.table, seat: me.seat, mic: me.mic, near: me.near, whisper: me.whisper, again: !!myId || !!before, wear: me.wear, hand: me.hand, drink: me.drink, laptop: me.laptop, bank: me.bank, radio: tuned, car: me.car, carSeat: me.carSeat, carAt: carSpot() ?? undefined }), onMessage, onStatus, undefined, (data) => {
+  () => ({ t: 'hello', map: MAP, v: 6, key, purse: secret, had: bag.coins, bag: bag.keep().items, name: me.name, look: lookFor(me.name, me.look), x: me.x, y: me.y, dir: me.dir, table: me.table, seat: me.seat, mic: me.mic, near: me.near, whisper: me.whisper, again: !!myId || !!before, wear: me.wear, hand: me.hand, drink: me.drink, food: me.food, laptop: me.laptop, bank: me.bank, radio: tuned, car: me.car, carSeat: me.carSeat, carAt: carSpot() ?? undefined }), onMessage, onStatus, undefined, (data) => {
     const from = new TextDecoder().decode(data.subarray(0, ID_LEN));
     const p = others.get(from);
     if (p && loudness(me, p) >= WORTH / 2 && voice.state(from) !== 'connected') void sound.hear(from, data.subarray(ID_LEN));
@@ -202,7 +204,7 @@ const updater = new Updater(
     const now = performance.now();
     return !typing() && !busyPanel() && !friends.wheel.open && !mobile.open && !mobile.call && !me.moving && $('#blocker').hidden && ![...others.values()].some((p) => p.mic && (p.id === myId ? sound.talking('me', now) : loudness(me, p) > 0.1 && sound.talking(p.id, now)));
   },
-  () => ({ name: me.name, look: me.look, carAt: carSpot(), map: MAP, x: me.x, y: me.y, dir: me.dir, table: me.table, seat: me.seat, drink: me.drink, laptop: me.laptop, bank: me.bank, wear: me.wear, hand: me.hand, whisper: me.whisper, wantMic, car: me.car, carSeat: me.carSeat }),
+  () => ({ name: me.name, look: me.look, carAt: carSpot(), map: MAP, x: me.x, y: me.y, dir: me.dir, table: me.table, seat: me.seat, drink: me.drink, food: me.food, laptop: me.laptop, bank: me.bank, wear: me.wear, hand: me.hand, whisper: me.whisper, wantMic, car: me.car, carSeat: me.carSeat }),
   (left) => {
     if (!playing) return;
     const n = $('#update'); n.hidden = false;
@@ -338,7 +340,7 @@ const riders = (car: number) => [...others.values()].filter((p) => (p.id === myI
 function upsert(p: Player, quiet = false) {
   const old = others.get(p.id);
   if (p.id === myId) {
-    me.drink = p.drink ?? null;
+    me.drink = p.drink ?? null; me.food = p.food ?? null;
     me.laptop = !!p.laptop;
     me.bank = !!p.bank;
     if (me.whisper !== !!p.whisper) { me.whisper = !!p.whisper; if (!me.whisper && p.table === null && p.car == null) info('You no longer whisper'); }
@@ -584,14 +586,30 @@ const menu = $('#menu');
   b.addEventListener('click', () => { b.blur(); order(i); });
   $('#menu-list').append(b);
 });
+/** What the kitchen makes, after the drinks; the numbers are taken, so letters. */
+const FOOD_KEYS = ['KeyX', 'KeyC', 'KeyV'];
+FOODS.forEach((name, i) => {
+  const b = document.createElement('button'), cv = Object.assign(document.createElement('canvas'), { width: 32, height: 32 }), small = Object.assign(document.createElement('small'), { className: 'price', textContent: `${FOOD_PRICES[i]} ден` });
+  b.className = 'btn food'; dish(cv.getContext('2d')!, i, 3, 16, 16, 1.7); b.append(Object.assign(document.createElement('kbd'), { textContent: FOOD_KEYS[i][3] }), cv, name, small);
+  b.addEventListener('click', () => { b.blur(); eat(i); }); $('#menu-list .none').before(b);
+});
+function eat(i: number) {
+  if (menu.hidden || kiosk || cafeOf(me.table)) return;
+  if (me.food !== null) return toast('Finish your plate first');
+  if (work.purse && work.purse.coins < FOOD_PRICES[i]) return toast(`${FOODS[i]} costs ${FOOD_PRICES[i]} ден. You do not have that much.`);
+  const mine = others.get(myId); me.food = i; if (mine) mine.food = i;
+  if (me.drink === null) { me.drink = NOTHING; if (mine) mine.drink = NOTHING; net.send({ t: 'order', drink: NOTHING }); }
+  net.send({ t: 'meal', food: i }); waiter.answer(); menu.hidden = true;
+}
 /** The coffee kiosk in the park uses the same menu, without the cold drinks. */
 let kiosk = false;
 function openKiosk() { stopWalking(); kiosk = true; }
 function drawMenu() {
   $('#menu-title').textContent = kiosk ? 'River' : cafeOf(me.table) ?? waiter.name;
-  menu.querySelector('p')!.textContent = kiosk ? `Hi ${me.name}! Something hot to go?` : `Hi ${me.name}! What will you drink?`;
+  menu.querySelector('p')!.textContent = kiosk ? `Hi ${me.name}! Something hot to go?` : `Hi ${me.name}! What will you ${cafeOf(me.table) ? 'drink' : 'have'}?`;
   $('#menu-face').replaceChildren(face(kiosk || cafeOf(me.table) ? STATION_MAN : WAITER));
-  menu.querySelectorAll<HTMLElement>('#menu-list .btn').forEach((b, i) => { b.hidden = kiosk && i >= TO_GO && i < DRINKS.length; const s = b.querySelector('.price'); if (s && work.purse) s.textContent = `${priceOf(i, work.purse.xp, work.purse.usual)} ден`; });
+  for (const b of menu.querySelectorAll<HTMLElement>('.food')) b.hidden = kiosk || !!cafeOf(me.table);
+  menu.querySelectorAll<HTMLElement>('#menu-list .btn:not(.food)').forEach((b, i) => { b.hidden = kiosk && i >= TO_GO && i < DRINKS.length; const s = b.querySelector('.price'); if (s && work.purse) s.textContent = `${priceOf(i, work.purse.xp, work.purse.usual)} ден`; });
 }
 function order(i: number) {
   if (menu.hidden) return;
@@ -603,7 +621,7 @@ function order(i: number) {
   }
   again = false;
   // Ordering the same again still sends him to the bar
-  waiter.served.delete(myId);
+  waiter.served.delete(myId); waiter.answer();
   me.drink = i < DRINKS.length ? i : NOTHING; if (i < DRINKS.length) tally.add('drinks', 1);
   const mine = others.get(myId);
   if (mine) mine.drink = me.drink;
@@ -1501,6 +1519,7 @@ window.addEventListener('keydown', (e) => {
   if (mobile.open && e.code === 'Escape') return mobile.back();
   if (!atlasBox.hidden) { if (e.code === 'Escape') return closeAtlas(); if (e.code === 'Enter' && document.activeElement instanceof HTMLButtonElement) return; if (/^(Equal|NumpadAdd)$/.test(e.code)) return atlas.zoom(1.3); if (/^(Minus|NumpadSubtract)$/.test(e.code)) return atlas.zoom(1 / 1.3); }
   if (!menu.hidden && /^Digit[1-9]$/.test(e.code)) return order(Number(e.code.slice(5)) - 1);
+  if (!menu.hidden && FOOD_KEYS.includes(e.code)) return eat(FOOD_KEYS.indexOf(e.code));
   if (kiosk && e.code === 'Escape') { kiosk = false; return; }
   if (e.code === 'Space' && me.car !== null) { e.preventDefault(); held.add('Space'); return; }
   if (!voiceMenu.hidden) { if (/^Digit[1-4]$/.test(e.code)) return pickVoice(Number(e.code.slice(5)) - 1); if (e.code === 'Escape') { voiceMenu.hidden = true; return; } }
@@ -1788,7 +1807,7 @@ function frame(now: number) {
     const b = me.table === null && me.car === null && !mine?.busy && atBar(me.x, me.y), n = mine?.busy || b ? null : findNear();
     if (n !== near || b !== bar) { near = n; bar = b; if (!b) stations.hidden = true; drawHotbar(); }
     if (ask.open && Math.hypot(me.x - ask.spot.x, me.y - ask.spot.y) > 1.1) ask.close();
-    drawJob(now); rush.draw($('#hud'), now); mobile.update(now); nudge.place(now, busyPanel() || mobile.open || friends.wheel.open || !menu.hidden || !atlasBox.hidden || board.open);
+    drawJob(now); rush.draw($('#hud'), now); mobile.update(now); nudge.place(now, (touch && !sitButton.hidden) || busyPanel() || mobile.open || friends.wheel.open || !menu.hidden || !atlasBox.hidden || board.open);
     if (touch) { restStick(); const on = me.table === null && (me.car === null || me.carSeat === 0) && chatForm.hidden && menu.hidden && !busyPanel(), el = $('#jump'); if (el.hidden === on) el.hidden = !on; const brake = me.car !== null; if (brake !== braking) { braking = brake; icon('#jump', brake ? brakeIcon() : jumpIcon()); el.setAttribute('aria-label', brake ? 'Handbrake' : 'Jump'); } }
     for (const p of others.values()) {
       if (p.id === myId) Object.assign(p, { x: me.x, y: me.y, dir: me.dir, moving: me.moving, mic: me.mic, table: me.table, car: me.car, carSeat: me.carSeat });
@@ -1800,9 +1819,11 @@ function frame(now: number) {
       const seated = b.down >= 1 && p.table !== null, served = !seated ? null : cafeOf(p.table) ? (p.drink !== null && p.drink >= 0 ? p.drink : null) : waiter.served.get(p.id) ?? null;
       let { anim, frame } = b.pose(now), sip = null as number | null;
       if (p.job?.drink !== undefined && p.table === null && p.car == null) { const on = b.speed > 0.3; anim = on ? 'traywalk' : 'trayidle'; if (!on) frame = 0; }
+      const plate = seated ? waiter.plate(p.id, now) : null;
       const lid = now - p.lidAt < 260 ? 'half' : p.laptop ? 'open' : null;
       if (seated && (p.talking || now < p.yellUntil)) { anim = 'talk'; frame = Math.floor(now / 340) % 4; }
       else if (served !== null && (sip = sipping(p.id, clock)) !== null) { anim = 'sip'; frame = sip; }
+      else if (plate?.left && (clock + hash(p.id)) % 5200 < 3600) { anim = 'type'; frame = Math.floor(clock / 230) % 4; } // knife and fork
       else if (seated && lid === 'open') { anim = 'type'; const t = (clock + hash(p.id)) % 7000; frame = t < 5000 ? Math.floor(t / 125) % 4 : 0; } // stops to think now and then
       if (p.car != null) continue; // inside, behind the glass
       const togo = p.table === null && p.drink !== null && p.drink >= 0 ? p.drink : null;
@@ -1811,7 +1832,7 @@ function frame(now: number) {
         id: p.id, name: p.name, outfit: { look: lookFor(p.name, p.look), wear: p.wear, ...(p.job?.k === 'waiter' && { apron: '#33323c' }) }, x: b.x + (five?.dx ?? 0), y: b.y + (five?.dy ?? 0), anim, frame, heading: five?.angle === undefined ? b.heading : (Math.round(five.angle / (Math.PI / 4)) + 8) % 8, angle: five?.angle ?? b.angle, hand: p.hand, raise: five?.raise, leap: leap?.leap, air: leap?.air, phase: b.cycle, speed: b.speed, down: b.down, blink: blinking(p.id, clock),
         seat: b.seated && p.table !== null ? { table: p.table, dir: world.tables[p.table].seats[p.seat ?? 0].dir } : null,
         atTable: p.table !== null || p.mic, mic: p.mic, bank: p.bank, muted: muted.has(p.id), talking: p.talking, bubble: p.bubble,
-        laptop: seated ? lid : null, cup: sip === null ? served : null, holds: sip !== null ? { drink: served!, tray: false } : p.job?.drink !== undefined ? { drink: p.job.drink, tray: true } : togo !== null ? { drink: togo, tray: false } : null,
+        plate, laptop: seated ? lid : null, cup: sip === null ? served : null, holds: sip !== null ? { drink: served!, tray: false } : p.job?.drink !== undefined ? { drink: p.job.drink, tray: true } : togo !== null ? { drink: togo, tray: false } : null,
       });
     }
     if (mine) { camX = mine.x; camY = mine.y; }
@@ -1844,7 +1865,7 @@ function frame(now: number) {
     }
     const close = !!mine && !dog.sad && Math.hypot(dog.x - mine.x, dog.y - mine.y) < 2.8;
     if (close !== dogNear) { dogNear = close; $('#s-yell').hidden = !close; }
-    waiter.update(dt, now, [...[...others.values()].filter((p) => !cafeOf(p.table) && (p.table === null || p.body.down >= 1)).map((p) => ({ id: p.id, name: p.name, table: p.table, x: p.x, y: p.y, drink: p.drink })), ...regulars.list.filter((r) => !cafeOf(r.table) && (r.table === null || r.body.down >= 1)).map((r) => ({ id: r.id, name: r.name, table: r.table, x: r.body.x, y: r.body.y, drink: r.table === null ? null : r.drink, regular: true }))], myId);
+    waiter.update(dt, now, [...[...others.values()].filter((p) => !cafeOf(p.table) && (p.table === null || p.body.down >= 1)).map((p) => ({ id: p.id, name: p.name, table: p.table, x: p.x, y: p.y, drink: p.drink, food: p.food })), ...regulars.list.filter((r) => !cafeOf(r.table) && (r.table === null || r.body.down >= 1)).map((r) => ({ id: r.id, name: r.name, table: r.table, x: r.body.x, y: r.body.y, drink: r.table === null ? null : r.drink, regular: true }))], myId);
     const staff = { seat: null, atTable: false, mic: false, talking: false, npc: true }, j = waiter.bartender;
     actors.push({ ...staff, id: 'waiter', name: waiter.name, outfit: WAITER, x: waiter.x, y: waiter.y, ...waiter.pose(now), heading: waiter.body.heading, phase: waiter.body.cycle, speed: waiter.body.speed, blink: blinking('waiter', clock), bubble: waiter.bubble, holds: waiter.carry === null ? null : { drink: waiter.carry, tray: true } });
     actors.push({ ...staff, ...CABBIE, anim: 'idle', frame: Math.floor(now / 400) % 4, blink: blinking('cabbie', clock), clock: now / 1000 });
@@ -1941,7 +1962,7 @@ function leaveLocally() {
   radio.stop();
   stations.hidden = true;
   dropMic();
-  Object.assign(me, { table: null, seat: null, mic: false, drink: null, laptop: false, bank: false, car: null, carSeat: null });
+  Object.assign(me, { table: null, seat: null, mic: false, drink: null, food: null, laptop: false, bank: false, car: null, carSeat: null });
   kiosk = false; friends.reset();
   bankUse = null; $('#s-bank').hidden = true;
   dogNear = false; $('#s-yell').hidden = $('#s-siren').hidden = true; jailed = 0; shut.delete(JAIL);

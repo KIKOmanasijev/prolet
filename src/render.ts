@@ -10,6 +10,8 @@ import type { Shown } from '../shared/together.js';
 import type { Litter } from '../shared/jobs.js';
 import { FENCES, FRONT, SHADES } from '../shared/walk.js';
 import { chunk, CHUNK, DOG, have, pic } from './art.js';
+import { DISH } from '../shared/food.js';
+import { dish } from './dish.js';
 import { sprite, type Canvas, type Ctx } from './canvas.js';
 import { bubble, label, nameTag } from './labels.js';
 import { auto, bankThing, dogSprite, footOf, handAt, person, silhouette, thing, type AnimName, type DogAnim, type Heading, type Outfit } from './sprites.js';
@@ -32,7 +34,7 @@ export interface Actor {
   /** the same, but smooth, for the 3D view: radians, 0..1 of a stride, 0..1 into the chair */ angle?: number; phase?: number; down?: number; /** metres per second */ speed?: number;
   /** table and chair direction once really sitting */ seat: { table: number; dir: number } | null;
   atTable: boolean; mic: boolean; muted?: boolean; talking: boolean; bubble?: string;
-  /** drink on the table in front of them */ cup?: number | null;
+  /** drink on the table in front of them */ cup?: number | null; /** a plate, with so many thirds left */ plate?: { food: number; left: number } | null;
   /** on the table in front of them */ laptop?: 'open' | 'half' | null;
   /** has Emil's power bank */ bank?: boolean;
   /** drink in a hand, on a tray for the waiter */ holds?: { drink: number; tray: boolean } | null; npc?: boolean;
@@ -112,6 +114,8 @@ export class Renderer {
     c.drawImage(thing(name), Math.round(x * TILE) - ax, Math.round(y * TILE) - ay);
   }
 
+  /** A drink or a dish, by its number on the tray. */
+  private serve(c: Ctx, what: number, x: number, y: number) { if (what >= DISH) dish(c, what - DISH, 3, Math.round(x * TILE), Math.round(y * TILE) - 3); else this.put(c, `drink${what}`, x, y); }
   private propItem(p: Prop): Item {
     const name = `${p.kind}${p.kind === 'pine' ? p.v % 2 : p.kind === 'tree' ? [0, 1, 2, 3, 2, 1, 3, 3][p.v] : p.kind === 'slide' ? 0 : p.v}`;
     const tall = p.kind === 'tree' || p.kind === 'pine' || p.kind === 'sign' || p.kind === 'xmas' || p.kind === 'stall';
@@ -178,7 +182,7 @@ export class Renderer {
       if (a.x < x0 || a.x > x1 || a.y < y0 || a.y > y1) continue;
       if (!a.seat) this.castShadow(c, cx, cy, a.x, a.y, silhouette(a.outfit, a.anim, a.heading, a.frame), ...footOf(a.outfit), 8, s.night);
       items.push({ x: a.x, y: a.seat && a.seat.dir !== 0 && a.seat.dir !== 3 ? a.y + 0.005 : a.y, draw: () => this.actor(c, a) });
-      if (!a.seat || (a.cup == null && !a.laptop && !a.bank)) continue;
+      if (!a.seat || (a.cup == null && !a.plate && !a.laptop && !a.bank)) continue;
       const t = this.world.tables[a.seat.table], d = a.seat.dir, seat = a.seat, top = (t.tall ? 1.05 : 0.75) * RISE, z = t.y + t.h - 1;
       if (a.laptop) {
         const lx = d === 2 ? t.x + 0.27 : d === 1 ? t.x + t.w - 0.27 : a.x, ly = t.y + (d === 0 ? 0.28 : d === 3 ? t.h - 0.27 : a.y - t.y), name = `${a.laptop === 'open' ? 'laptop' : 'lapshut'}${seat.dir}`;
@@ -195,10 +199,14 @@ export class Renderer {
           c.drawImage(im, x - (im.width >> 1), y - (im.height >> 1));
         } });
       }
+      if (a.plate) {
+        const { food, left } = a.plate, fx = d === 2 ? t.x + 0.34 : d === 1 ? t.x + t.w - 0.34 : a.x, fy = t.y + (d === 0 ? 0.36 : d === 3 ? t.h - 0.26 : a.y - t.y);
+        items.push({ x: fx, y: z + 0.505, draw: () => dish(c, food, left, Math.round(fx * TILE), Math.round((fy - top) * TILE)) });
+      }
       if (a.cup == null) continue;
       // Beside the laptop, on the side with more room
-      const aside = a.laptop ? (a.x < t.x + t.w / 2 - 0.1 ? 0.36 : -0.36) : d === 0 ? -0.16 : 0.2;
-      const px = d === 2 ? t.x + 0.34 : d === 1 ? t.x + t.w - 0.34 : a.x + aside, py = t.y + (d === 0 ? 0.36 : d === 3 ? t.h - 0.22 : a.y - t.y + (a.laptop ? 0.34 : 0.12)), drink = a.cup;
+      const aside = a.plate ? (d === 0 ? -0.42 : 0.42) : a.laptop ? (a.x < t.x + t.w / 2 - 0.1 ? 0.36 : -0.36) : d === 0 ? -0.16 : 0.2;
+      const px = d === 2 ? t.x + 0.34 : d === 1 ? t.x + t.w - 0.34 : a.x + aside, py = t.y + (d === 0 ? 0.36 : d === 3 ? t.h - 0.22 : a.y - t.y + (a.plate ? 0.42 : a.laptop ? 0.34 : 0.12)), drink = a.cup;
       items.push({ x: px, y: z + 0.51, draw: () => this.put(c, `drink${drink}`, px, py - top) });
     }
     if (s.dog) {
@@ -220,7 +228,7 @@ export class Renderer {
         g.addColorStop(0, `rgba(${q},.95)`); g.addColorStop(0.12, `rgba(${q},.5)`); g.addColorStop(1, `rgba(${q},0)`); c.save(); c.globalCompositeOperation = 'lighter'; c.fillStyle = g; c.fillRect(X - 80, Y - 80, 160, 160); c.restore();
       } });
     }
-    if (s.ready) { const r = s.ready; items.push({ x: r.x, y: r.y + 0.6, draw: () => this.put(c, `drink${r.drink}`, r.x, r.y - 1.05 * RISE) }); }
+    if (s.ready) { const r = s.ready; items.push({ x: r.x, y: r.y + 0.6, draw: () => this.serve(c, r.drink, r.x, r.y - 1.05 * RISE) }); }
     this.smoke(items, s, x0, x1, y0, y1);
     items.sort((a, b) => a.y - b.y);
     for (const i of items) i.draw(c, s);
@@ -295,7 +303,7 @@ export class Renderer {
     const held = () => {
       if (!hand || !a.holds) return;
       const hx = (x + hand.x) / TILE, hy = (y + hand.y) / TILE;
-      if (a.holds.tray) { this.put(c, 'drinktray', hx, hy - 0.05); this.put(c, `drink${a.holds.drink}`, hx, hy - 0.09); } else this.put(c, `drink${a.holds.drink}`, hx, hy + 0.12);
+      if (a.holds.tray) { this.put(c, 'drinktray', hx, hy - 0.05); this.serve(c, a.holds.drink, hx, hy - 0.09); } else this.serve(c, a.holds.drink, hx, hy + 0.12);
     };
     if (hand?.behind) held();
     c.drawImage(person(a.outfit, a.anim, a.heading, a.frame, { blink: a.blink, open: a.talking && a.frame % 2 === 0 }), x - fx, y - fy);

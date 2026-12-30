@@ -67,9 +67,10 @@ test('speeding adds up over several stretches, then the town police comes; stopp
   expect(heats(LAW.limit)).toBe(0); expect(100 / heats(LAW.limit + 1)).toBeLessThan(35);
 });
 test('caught by the town police for the second time: behind bars', () => {
-  const t = town(); t.room.purses.open('Ana'.padEnd(24, 'x')).caught = 1; const a = t.enter('Ana'); onRoad(a, 0); let m = at;
+  const t = town(); t.room.purses.open('Ana'.padEnd(24, 'x')).caught = 1; const a = t.enter('Ana'), b = t.enter('Bo'); b.go(car.x - 1.8, car.y); onRoad(a, 0); b.go(w.x[at] + 1.5, w.y[at] + 1.5); b.say({ t: 'board', c: car.id }); let m = at;
   for (let i = 0; i < 9 && !a.c.got.some((q) => q.t === 'note' && q.text.includes('Police behind')); i++) m = along(t, a, m, 20, 3);
   const had = a.c.last('purse')!.coins; along(t, a, m, 0, 9); expect(a.c.last('jail')!.left).toBe(LAW.jail); expect(a.me().car).toBeNull(); expect(inJail(a.me().x, a.me().y)).toBe(true); expect(a.c.last('purse')!.coins).toBe(had - STOP.fine);
+  expect(b.c.last('jail')!.left).toBe(LAW.jail); expect(inJail(b.me().x, b.me().y)).toBe(true);
   t.wait(LAW.jail / 1000 + 2); expect(a.c.last('jail')!.left).toBe(0);
 });
 test('whoever keeps running from the police gets a bill', () => {

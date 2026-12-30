@@ -75,6 +75,14 @@ test('the first time it is a fine, the second time the cell, the third time a fi
   const w = chase(1); hold(w); expect(w.fast.me().car).toBe(PATROL.id); const z = chase(2); hold(z); expect(z.fast.me().car).toBe(OTHER.id);
 });
 
+test('whoever sits in the car goes to jail with the driver, but pays nothing', () => {
+  const q = chase(1), al = q.enter('Al', by(OTHER)); al.say({ t: 'board', c: OTHER.id }); expect(al.me()).toMatchObject({ car: OTHER.id, carSeat: 1 });
+  hold(q); expect(al.me().car).toBe(PATROL.id); expect(al.notes()).toContain('as well'); clock += 5000; q.cop.say({ t: 'drive', c: PATROL.id, x: PATROL.x, y: PATROL.y, a: 0, v: 0 });
+  for (const p of [q.fast, al]) { expect(inJail(p.me().x, p.me().y)).toBe(true); expect(p.c.last('jail')!.left).toBe(LAW.jail); } expect(al.purse().coins).toBe(300);
+  clock += LAW.jail + 1; q.room.tick(); expect(al.c.last('jail')!.left).toBe(0);
+  const w = chase(0), bo = w.enter('Bo', by(OTHER)); bo.say({ t: 'board', c: OTHER.id }); hold(w); expect(bo.me().car).toBe(OTHER.id);
+});
+
 test('slow drivers are left alone, and one can get away', () => {
   const t = town(), cop = t.enter('Cop', by(PATROL)), slow = t.enter('Slow', by(OTHER)); cop.say({ t: 'board', c: PATROL.id }); slow.say({ t: 'board', c: OTHER.id });
   for (let i = 0; i < 8; i++) slow.say({ t: 'drive', c: OTHER.id, x: OTHER.x, y: OTHER.y, a: 0, v: LAW.limit }); expect(cop.job()!.text).not.toContain('speeding');

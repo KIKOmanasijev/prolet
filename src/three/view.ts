@@ -35,7 +35,11 @@ import { makeTown, type Lit } from './town.js';
 import { SHOWN } from '../../shared/cars.js';
 /** The cars in the yard of Autowelt: only to look at. */
 const FOR_SALE = SHOWN.map((c) => ({ ...c, names: '', mine: false, talking: false, lights: false }));
-import { drink, table as things } from './things.js';
+import { drink as poured, table as things } from './things.js';
+import { food } from './food.js';
+import { DISH } from '../../shared/food.js';
+/** A drink or a dish, by its number on the tray. */
+const drink = (what: number) => (what >= DISH ? food(what - DISH, 3) : poured(what));
 import { cells, Meter, sorted, still } from './tune.js';
 
 type Ride = NonNullable<Scene['cars']>[number];
@@ -310,7 +314,8 @@ export class View3D {
       const ex = d === 2 ? t.x : d === 1 ? t.x + t.w : a.x, ez = d === 0 ? t.y + 0.04 : d === 3 ? t.y + t.h - 0.04 : a.y, at = (f: number, r: number): [number, number] => [ex + fx * f + rx * r, ez + fz * f + rz * r], in1 = t.tall ? 0.2 : 0.24;
       if (a.laptop) { const [x, z] = at(t.tall ? 0.22 : 0.23, 0), o = put(`${a.id}l`, () => things.laptop(), x, top, z, turn + Math.PI); things.lid(o, a.laptop === 'open'); }
       if (a.bank) { const [x, z] = at(t.tall ? 0.28 : 0.34, -0.3); put(`${a.id}b`, things.bank, x, top, z, turn + 0.3); }
-      if (a.cup != null) { const [x, z] = at(in1, a.laptop ? 0.27 : 0.17), cup = a.cup; put(`${a.id}c${cup}`, () => drink(cup), x, top, z, turn); }
+      if (a.plate) { const [x, z] = at(t.tall ? 0.2 : 0.25, 0), { food: f, left } = a.plate; put(`${a.id}p${f}${left}`, () => food(f, left), x, top, z, turn); }
+      if (a.cup != null) { const [x, z] = at(a.plate ? 0.34 : in1, a.plate ? 0.25 : a.laptop ? 0.27 : 0.17), cup = a.cup; put(`${a.id}c${cup}`, () => drink(cup), x, top, z, turn); }
     }
     if (s.ready) put(`ready${s.ready.drink}`, () => drink(s.ready!.drink), s.ready.x, 1.145, s.ready.y);
     for (const [k, o] of this.placed) if (!seen.has(k)) { this.onTables.remove(o); this.placed.delete(k); }

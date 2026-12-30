@@ -1,12 +1,13 @@
 import { HAVE, HELLOS, NONE } from '../shared/greet.js';
 import { DRINKS, NOTHING } from '../shared/drinks.js';
+import { BITE, DISH, FOODS } from '../shared/food.js';
 import { BAR, blocked, OX, OY, type World } from '../shared/world.js';
 import { Motion } from './motion.js';
 import type { AnimName } from './sprites.js';
 
-export interface Guest { id: string; name: string; table: number | null; x: number; y: number; drink: number | null; /** not a real person, so everybody else comes first */ regular?: boolean }
+export interface Guest { id: string; name: string; table: number | null; x: number; y: number; drink: number | null; /** see food.ts */ food?: number | null; /** not a real person, so everybody else comes first */ regular?: boolean }
 type Task =
-  | { k: 'idle' } | { k: 'ask'; id: string; since: number }
+  | { k: 'idle' } | { k: 'ask'; id: string; since: number; /** they wanted nothing before he came */ had: boolean }
   | { k: 'fetch'; id: string; drink: number; since: number } | { k: 'bring'; id: string; drink: number; since: number };
 
 const X0 = BAR.x0, Y0 = BAR.y0, CW = BAR.x1 - BAR.x0 + 1, CH = BAR.y1 - BAR.y0 + 1; // the waiter works inside
@@ -54,6 +55,8 @@ export class Waiter {
   private speech: string | undefined;
   private rant = new Rant();
   /** what stands on the table in front of whom */ served = new Map<string, number>();
+  /** and what they eat, since when */ plates = new Map<string, { food: number; at: number }>();
+  private answered = false;
   private asked = new Set<string>();
   private task: Task = { k: 'idle' };
   private path: { x: number; y: number }[] = [];
@@ -83,10 +86,16 @@ export class Waiter {
   get bubble() { return this.rant.text(this.now) ?? this.speech; }
   /** Somebody changed the station and one of the two minds. */
   argue(who: 'bartender' | 'waiter', name: string, pick: number, now: number) { (who === 'waiter' ? this.rant : this.bartender.rant).start(who, name, pick, now); }
+  /** What is on this person's plate: `left` thirds of it. */
+  plate(id: string, now: number) { const p = this.plates.get(id); return p ? { food: p.food, left: Math.max(0, 3 - Math.floor((now - p.at) / BITE)) } : null; }
+  /** I told him what I want, or that I want nothing. */
+  answer() { this.answered = true; }
+  /** The next thing he still has to bring, as a number for his tray. */
+  private wants(g: Guest): number | null { return g.drink !== null && g.drink !== NOTHING && this.served.get(g.id) !== g.drink ? g.drink : g.food != null && this.plates.get(g.id)?.food !== g.food ? DISH + g.food : null; }
   /** Call him back to order again. */
   call() { this.called = true; }
   /** People who were here before us already have their drinks. */
-  known(g: Guest) { if (g.table !== null) { this.asked.add(g.id); if (g.drink !== null && g.drink !== NOTHING) this.served.set(g.id, g.drink); } }
+  known(g: Guest) { if (g.table !== null) { this.asked.add(g.id); if (g.drink !== null && g.drink !== NOTHING) this.served.set(g.id, g.drink); if (g.food != null) this.plates.set(g.id, { food: g.food, at: performance.now() }); } }
   /** True while he stands at this person's table waiting for an answer. */
   asking(id: string) { return this.task.k === 'ask' && this.task.id === id && this.task.since > 0; }
 
@@ -95,6 +104,7 @@ export class Waiter {
     this.bartender.update(dt, now);
     const seated = new Map(guests.filter((g) => g.table !== null).map((g) => [g.id, g]));
     for (const id of [...this.served.keys()]) if (!seated.has(id)) this.served.delete(id);
+    for (const [id, p] of [...this.plates]) if (seated.get(id)?.food !== p.food) this.plates.delete(id);
     for (const id of [...this.asked]) if (!seated.has(id)) this.asked.delete(id);
     if (now > this.bubbleUntil) this.speech = undefined;
 
@@ -108,19 +118,20 @@ export class Waiter {
       case 'idle': return this.next(now, seated, me);
       case 'ask': {
         const mine = t.id === me;
-        if (guest!.drink !== null && guest!.drink !== this.served.get(t.id) && !(mine && this.called)) {
+        const wants = this.wants(guest!) !== null;
+        if ((wants || (guest!.drink === NOTHING && (!t.had || this.answered))) && !(mine && this.called)) {
           this.asked.add(t.id);
-          if (guest!.drink === NOTHING) { this.say(now, 'No problem, just call me!'); return this.rest(); }
+          if (!wants) { this.say(now, 'No problem, just call me!'); return this.rest(); }
           return this.fetch(now, guest!);
         }
         if (!arrived) return;
         this.face(guest!, dt);
-        if (!t.since) { t.since = now; this.called = false; this.say(now, `Hi ${guest!.name}! What will you drink?`, 60_000); }
+        if (!t.since) { t.since = now; this.called = this.answered = false; this.say(now, `Hi ${guest!.name}! What will you have?`, 60_000); }
         else if (now - t.since > (mine ? 45_000 : 15_000)) { this.asked.add(t.id); this.say(now, 'Take your time, call me!'); this.rest(); }
         return;
       }
       case 'fetch':
-        if (guest!.drink !== t.drink) { this.bartender.cancel(); return this.next(now, seated, me); }
+        if (this.wants(guest!) !== t.drink) { this.bartender.cancel(); return this.next(now, seated, me); }
         if (!arrived) return;
         this.body.turn(6, dt);
         if (!t.since) { t.since = now; this.bartender.order(now, t.drink); return; }
@@ -136,7 +147,7 @@ export class Waiter {
         this.face(guest!, dt);
         if (!t.since) { t.since = now + 250; return; }
         if (now < t.since) return;
-        if (this.carry !== null) { this.reachAt = now; this.served.set(t.id, t.drink); this.carry = null; this.say(now, 'Enjoy! На здравје!'); return; }
+        if (this.carry !== null) { this.reachAt = now; if (t.drink >= DISH) this.plates.set(t.id, { food: t.drink - DISH, at: now }); else this.served.set(t.id, t.drink); this.carry = null; this.say(now, t.drink >= DISH ? 'Добар апетит!' : 'Enjoy! На здравје!'); return; }
         if (now - this.reachAt < REACH) return;
         return this.rest();
     }
@@ -144,7 +155,7 @@ export class Waiter {
 
   /** Wants to be asked, or to get what they ordered. */
   private waits(g: Guest, me: string) {
-    if (g.drink !== null && g.drink !== NOTHING && this.served.get(g.id) !== g.drink) return true;
+    if (this.wants(g) !== null) return true;
     return (g.id === me && this.called) || (g.drink === null && !this.asked.has(g.id));
   }
   private next(now: number, seated: Map<string, Guest>, me: string) {
@@ -152,18 +163,18 @@ export class Waiter {
     const real = [...seated.values()].some((g) => !g.regular && this.waits(g, me));
     const order = [...(mine ? [mine] : []), ...[...seated.values()].filter((g) => g.id !== me && !(real && g.regular))];
     if (!mine) this.called = false;
-    for (const g of order) if (g.drink !== null && g.drink !== NOTHING && this.served.get(g.id) !== g.drink) { this.asked.add(g.id); return this.fetch(now, g); }
+    for (const g of order) if (this.wants(g) !== null) { this.asked.add(g.id); return this.fetch(now, g); }
     for (const g of order) {
       if (!(g.id === me && this.called) && (g.drink !== null || this.asked.has(g.id))) continue;
-      this.task = { k: 'ask', id: g.id, since: 0 };
+      this.task = { k: 'ask', id: g.id, since: 0, had: g.drink === NOTHING };
       return this.walkTo(g);
     }
     if (this.task.k !== 'idle') this.rest();
   }
 
   private fetch(now: number, g: Guest) {
-    this.say(now, `${DRINKS[g.drink!]} for ${g.name}, coming up!`);
-    this.task = { k: 'fetch', id: g.id, drink: g.drink!, since: 0 };
+    const what = this.wants(g)!; this.say(now, `${what >= DISH ? FOODS[what - DISH] : DRINKS[what]} for ${g.name}, coming up!`);
+    this.task = { k: 'fetch', id: g.id, drink: what, since: 0 };
     this.path = this.route((x, y) => Math.hypot(x - PICKUP.x, y - PICKUP.y));
   }
 
@@ -243,7 +254,7 @@ export class Bartender {
     if (this.job?.done) { this.next = drink; return; } // finishes what a guest is waiting for first
     this.ready = null;
     this.job = { drink, stage: 'go', since: 0 };
-    this.say(now, drink < 5 ? 'One moment, fresh coffee!' : 'Right away!');
+    this.say(now, drink >= DISH ? 'Straight from the oven, one moment!' : drink < 5 ? 'One moment, fresh coffee!' : 'Right away!');
     if (drink === 4) this.say(now, 'Tea, right away!');
   }
   cancel() { this.next = null; if (!this.job?.done) this.job = null; this.ready = null; }
@@ -269,8 +280,8 @@ export class Bartender {
     if (!this.job && this.ready === null && this.guest) { this.job = { ...this.guest, stage: 'go', since: 0 }; this.guest = null; }
     const j = this.job;
     if (!j) { this.walk(dt, REST); return; }
-    if (j.stage === 'go' && this.walk(dt, STATION[j.drink])) { j.stage = 'make'; j.since = now; }
-    else if (j.stage === 'make' && now - j.since > (j.drink < 5 ? 2400 : 1500)) j.stage = 'carry';
+    if (j.stage === 'go' && this.walk(dt, STATION[j.drink] ?? STATION[0])) { j.stage = 'make'; j.since = now; }
+    else if (j.stage === 'make' && now - j.since > (j.drink >= DISH ? 4500 : j.drink < 5 ? 2400 : 1500)) j.stage = 'carry';
     else if (j.stage === 'carry' && this.walk(dt, HANDOVER)) { j.stage = 'put'; j.since = now; }
     else if (j.stage === 'put') {
       if (j.done) { if (now - j.since > 450) { j.done(); this.job = null; this.say(now, 'Повелете, пријатно!'); } return; }

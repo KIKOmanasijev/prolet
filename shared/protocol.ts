@@ -20,6 +20,7 @@ export interface Player {
   /** a laptop is open on the table in front of them */ laptop?: boolean;
   /** has Emil's power bank, see bank.ts */ bank?: boolean;
   /** see drinks.ts; while not at a table, a coffee to go from River */ drink: number | null;
+  /** ordered to eat, see food.ts */ food?: number | null;
   /** clothes from the bag and what is in the hand, see bag.ts */ wear?: number; hand?: number;
   /** walking Serdzho on his leash; only one person at a time */ leash?: boolean;
   /** the car they sit in, and where: seat 0 drives */ car?: number | null; carSeat?: number | null;
@@ -43,6 +44,8 @@ export type ClientMsg =
   | { t: 'sit'; table: number; mic: boolean }
   | { t: 'stand' }
   | { t: 'order'; drink: number }
+  /** something to eat, at a table in Prolet, see food.ts */
+  | { t: 'meal'; food: number }
   | { t: 'mic'; on: boolean }
   | { t: 'reach'; near: boolean }
   /** at a table or in a car: only the people there hear me from now on */
