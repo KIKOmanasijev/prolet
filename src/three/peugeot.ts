@@ -8,7 +8,8 @@ import { Shape, type V3 } from './shape.js';
 export type Model = 'police' | 'gt';
 type Curve = [number, number][];
 type Ctx = CanvasRenderingContext2D;
-const L = 2.345, FC = -2.02, RC = 2.05, AXLES = [-1.42, 1.37], WY = 0.355, ARCH = 0.425, RING = 0.075;
+const L = 2.345, FC = -2.02, RC = 2.05, ARCH = 0.425, RING = 0.075;
+export const AXLES = [-1.42, 1.37], WY = 0.355;
 
 /* ---- lines of the body ---- */
 /** Through all points, smooth, without swinging over. */
