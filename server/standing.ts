@@ -4,7 +4,7 @@ import { dayOf, weekOf } from '../shared/clock.js';
 import { NAMES } from '../shared/jobs.js';
 import { levelOf } from '../shared/levels.js';
 import { cleanText, MAX_NAME, type Player, type ServerMsg } from '../shared/protocol.js';
-import { belongings, BEST_FROM, changeCost, CODE, DIARY, freePoints, giftsEnough, givenOf, GIVING, HIST, markOf, NAMES_OF, PEOPLE, PERK, peopleOf, pointsAt, reached, REAL, spentOf, standing, thinned, tipOf, type Dot, type Entry, type Place, type Row, type Score } from '../shared/standing.js';
+import { belongings, BEST_FROM, changeCost, CODE, DIARY, freePoints, giftsEnough, givenOf, GIVING, HIST, markOf, NAMES_OF, PEOPLE, PERK, peopleOf, pointsAt, reached, REAL, spentOf, standing, thinned, tipOf, type Dot, type Entry, type Person, type Place, type Row, type Score } from '../shared/standing.js';
 import type { Firm } from './firms.js';
 import type { Kept, Purses } from './purse.js';
 
@@ -29,7 +29,7 @@ export function cleanStanding(v: Record<string, unknown>): StandingKept {
 }
 
 export interface StandingHost {
-  now(): number; /** everybody whose browser is connected */ here(): Player[]; purse(id: string): Kept | undefined; purses(): Purses; firms(): { on: boolean; firms: Firm[] };
+  now(): number; /** everybody whose browser is connected */ here(): Player[]; purse(id: string): Kept | undefined; purses(): Purses; firms(): { on: boolean; firms: Firm[] }; /** worth of the homes of this key, and the loans */ home?(key: string): [number, number] | undefined;
   tell(id: string, m: ServerMsg): void; /** the one way money moves */ pay(id: string, den: number, xp: number, what: string): void;
 }
 /** One of the list; `u` never leaves the server. */
@@ -44,7 +44,9 @@ export class Standing {
   private note(id: string, text: string) { this.h.tell(id, { t: 'note', text }); }
   private place = (key: string) => (f: Firm): Place => ({ kind: f.kind, rep: f.rep, ups: f.ups, share: f.own.reduce((s, [k, n]) => (k === key ? s + n / 10 : s), 0), till: Math.max(0, f.till + f.now.r - f.got), owe: f.owe });
   private places(u: Kept): Place[] { const key = this.h.purses().keyOf(u); return key === undefined ? [] : this.h.firms().firms.filter((f) => f.own.some(([k]) => k === key)).map(this.place(key)); }
-  score(u: Kept, places = this.places(u)): Score { const d = this.day(); return standing(u, places, d, weekOf(d)); }
+  /** With their homes, which are not kept in the purse. */
+  private whole(u: Kept, key = this.h.purses().keyOf(u)): Person { const home = key === undefined ? undefined : this.h.home?.(key); return home ? { ...u, home } : u; }
+  score(u: Kept, places = this.places(u)): Score { const d = this.day(); return standing(this.whole(u), places, d, weekOf(d)); }
 
   /* ---------- what happens in town ---------- */
   /** They did something for somebody: an invented one by name, or a player by id. One person counts once. */
@@ -92,7 +94,7 @@ export class Standing {
   private all() {
     const t = this.h.now(); if (t - this.listAt < MINUTE) return this.list; this.listAt = t; const d = this.day(), w = weekOf(d), today = Math.floor(t / 86_400_000), own = new Map<string, Firm[]>();
     for (const f of this.h.firms().firms) for (const [k] of f.own) { const l = own.get(k); if (l) l.push(f); else own.set(k, [f]); }
-    this.list = []; for (const [key, u] of this.h.purses().entries()) if (u.called && u.xp >= STAYS && today - u.seen < GONE) { const s = standing(u, (own.get(key) ?? []).map(this.place(key)), d, w); this.list.push({ u, name: u.called, all: s.all, worth: s.worth, fresh: this.isNew(u, d) }); }
+    this.list = []; for (const [key, u] of this.h.purses().entries()) if (u.called && u.xp >= STAYS && today - u.seen < GONE) { const s = standing(this.whole(u, key), (own.get(key) ?? []).map(this.place(key)), d, w); this.list.push({ u, name: u.called, all: s.all, worth: s.worth, fresh: this.isNew(u, d) }); }
     this.list.sort((a, b) => b.all - a.all || b.u.xp - a.u.xp); return this.list;
   }
   private isNew(u: Kept, d: number) { return u.since !== undefined && d - u.since < NEW; }
@@ -121,7 +123,7 @@ export class Standing {
   private tell(id: string, u: Kept) {
     const d = this.day(), w = weekOf(d), places = this.places(u), s = this.score(u, places), name = u.called ?? '', l = this.all(), perk = u.perk ?? Array.from({ length: PERK.lines }, () => 0), fresh = this.isNew(u, d) ? this.around(u, name, s, true) : undefined;
     this.h.tell(id, {
-      t: 'standing', parts: s.parts, all: s.all, tip: tipOf(u, places, d, w), have: belongings(u, places), worth: s.worth, hist: u.hist ?? [], day: d, diary: u.diary ?? [], around: this.around(u, name, s), of: l.length + (l.some((x) => x.u === u) ? 0 : 1), ...(fresh && { fresh }),
+      t: 'standing', parts: s.parts, all: s.all, tip: tipOf(this.whole(u), places, d, w), have: belongings(this.whole(u), places), worth: s.worth, hist: u.hist ?? [], day: d, diary: u.diary ?? [], around: this.around(u, name, s), of: l.length + (l.some((x) => x.u === u) ? 0 : 1), ...(fresh && { fresh }),
       perk, free: freePoints(u), cost: changeCost(perk), wait: this.wait(u), shown: !!u.shown, people: peopleOf(u, d), given: givenOf(u, w), enough: giftsEnough(u),
     });
   }

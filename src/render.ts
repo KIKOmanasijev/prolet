@@ -82,6 +82,7 @@ export class Renderer {
   scale = 2;
   /** Only until the 3D view is ready: the ground as a blur and people on it, so that nothing big is fetched for it. */ rough = false;
   /** steps closer (+) or further away (-) than what suits the screen */ zoom = 0;
+  /** Painted over the ground: somebody's home, see homes.ts. True when there is one. */ under: ((c: Ctx, tile: number) => boolean) | null = null;
   /** top left corner of the last frame, in tiles */
   view = [0, 0];
 
@@ -188,7 +189,7 @@ export class Renderer {
       else if (mini && i >= 0 && j >= 0 && i < CHUNK.cols && j < CHUNK.rows) c.drawImage(mini, (i * CHUNK.w) / 16, (j * CHUNK.h) / 16, CHUNK.w / 16, CHUNK.h / 16, i * CHUNK.w, j * CHUNK.h, CHUNK.w, CHUNK.h);
     }
     c.imageSmoothingEnabled = false;
-    this.ripples(c, cx, cy, w, h, s.time);
+    const home = !!this.under?.(c, TILE); if (!home) this.ripples(c, cx, cy, w, h, s.time);
 
     const x0 = cx / TILE - 3, x1 = (cx + w) / TILE + 3, y0 = cy / TILE - 1, y1 = (cy + h) / TILE + 6;
     const gone = new Set(s.chairs?.map((q) => q.id));
@@ -268,7 +269,7 @@ export class Renderer {
       if (roof) { c.globalAlpha = this.roofAlpha; c.drawImage(roof, ROOF.x * TILE, ROOF.y * TILE); c.globalAlpha = 1; }
     }
 
-    if (s.night > 0.02) this.darkness(c, cx, cy, w, h, s);
+    if (s.night > 0.02 && !home) this.darkness(c, cx, cy, w, h, s);
 
     out.imageSmoothingEnabled = false;
     out.drawImage(this.low, 0, 0, w * k, h * k);

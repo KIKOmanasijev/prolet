@@ -27,7 +27,7 @@ const KNOWN = new Set(['coins', 'xp', 'drinks', 'seen', 'bills', 'law', 'hp', 'n
 const strange = (v: object) => Object.fromEntries(Object.entries(v).filter(([k]) => !KNOWN.has(k)));
 const careers = (v: Partial<Kept>) => { const work = cleanWork(v.work), now = cleanNow(v.now), wall = cleanText(v.wall, MAX_NAME); return { ...(work && { work }), ...(now && { now }), ...(Number.isInteger(v.since) && { since: v.since }), ...(v.founder && { founder: 1 as const }), ...(v.old && { old: 1 as const }), ...(count(v.pick, 3) && { pick: count(v.pick, 3) }), ...(wall && { wall }) }; };
 
-/** What else has to be written in the same moment as the money, or not at all: the places people own, see firms.ts. */
+/** What else has to be written in the same moment as the money, or not at all: the places and homes people own, see firms.ts and homes.ts. */
 export interface Extra { dirty: boolean; /** its key in the file */ name: string; save(): unknown; /** a purse nobody may tidy away */ owns(key: string): boolean; /** a guest became an account */ moved(from: string, to: string): void }
 /** Entries that are not purses begin like this. */
 const ASIDE = 'town:';
@@ -38,7 +38,7 @@ export class Purses {
   private all = new Map<string, Kept>();
   private dirty = false;
   private savedAt = 0;
-  extra?: Extra; /** what else is in the file, as it was read */ readonly aside: Record<string, unknown> = {}; private keys = new WeakMap<Kept, string>();
+  /** all of it goes into the same write */ readonly extras: Extra[] = []; /** what else is in the file, as it was read */ readonly aside: Record<string, unknown> = {}; private keys = new WeakMap<Kept, string>();
   /** What is on the disk could not be read. Then `shut`: it is not written over either. */ broken = false; private shut = false;
   constructor(private file?: string, private now: () => number = Date.now) {
     if (!file) return;
@@ -72,7 +72,7 @@ export class Purses {
   /** A new account takes over what this browser earned; whoever comes back there as a guest begins again. */
   claim(secret: unknown, id: string) {
     if (typeof secret !== 'string' || !/^[\w-]{16,64}$/.test(secret)) return;
-    const k = keyOf(secret), p = this.all.get(k); if (p) { this.all.delete(k); this.all.set(`${OWNED}${id}`, p); this.extra?.moved(k, `${OWNED}${id}`); this.dirty = true; this.save(); }
+    const k = keyOf(secret), p = this.all.get(k); if (p) { this.all.delete(k); this.all.set(`${OWNED}${id}`, p); for (const e of this.extras) e.moved(k, `${OWNED}${id}`); this.dirty = true; this.save(); }
   }
   private at(k: string, had?: unknown): Kept {
     const today = Math.floor(this.now() / DAY);
@@ -84,13 +84,13 @@ export class Purses {
   touch() { this.dirty = true; }
   private tidy(today: number) {
     if (this.all.size < MOST) return;
-    for (const [k, p] of [...this.all].sort((a, b) => a[1].xp - b[1].xp || a[1].seen - b[1].seen).slice(0, MOST / 10)) if (p.seen < today && !k.startsWith(OWNED) && !this.extra?.owns(k)) this.all.delete(k);
+    for (const [k, p] of [...this.all].sort((a, b) => a[1].xp - b[1].xp || a[1].seen - b[1].seen).slice(0, MOST / 10)) if (p.seen < today && !k.startsWith(OWNED) && !this.extras.some((e) => e.owns(k))) this.all.delete(k);
   }
-  tick() { if ((this.dirty || this.extra?.dirty) && this.now() - this.savedAt >= SAVE) this.save(); }
+  tick() { if ((this.dirty || this.extras.some((e) => e.dirty)) && this.now() - this.savedAt >= SAVE) this.save(); }
   /** True when everything is on the disk, or there is none. */
   save() {
-    const { extra } = this; if (!this.file || !(this.dirty || extra?.dirty)) return true; if (this.shut) return false;
+    const { extras } = this; if (!this.file || !(this.dirty || extras.some((e) => e.dirty))) return true; if (this.shut) return false;
     this.savedAt = this.now();
-    try { writeFileSync(`${this.file}.new`, JSON.stringify({ ...this.aside, ...Object.fromEntries(this.all), ...(extra && { [extra.name]: extra.save() }) }), { mode: 0o600 }); renameSync(`${this.file}.new`, this.file); this.dirty = false; if (extra) extra.dirty = false; return true; } catch (e) { console.warn('purses', (e as Error).message); return false; }
+    try { writeFileSync(`${this.file}.new`, JSON.stringify({ ...this.aside, ...Object.fromEntries(this.all), ...Object.fromEntries(extras.map((e) => [e.name, e.save()])) }), { mode: 0o600 }); renameSync(`${this.file}.new`, this.file); this.dirty = false; for (const e of extras) e.dirty = false; return true; } catch (e) { console.warn('purses', (e as Error).message); return false; }
   }
 }

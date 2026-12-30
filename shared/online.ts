@@ -30,7 +30,7 @@ export const TRIES = 3;
 
 const clean = (v: number) => Math.round(v * 100) / 100;
 /** What the place adds. `others`: how many more work there now. */
-export const placeBonus = (where: 'cafe' | 'hub', others = 0) => (where === 'hub' ? clean(HUB.base + Math.min(HUB.others, HUB.each * others)) : CAFE);
+export const placeBonus = (where: 'cafe' | 'hub' | 'home', others = 0) => (where === 'home' ? 0 : where === 'hub' ? clean(HUB.base + Math.min(HUB.others, HUB.each * others)) : CAFE);
 
 /** The door of Сетек, the counter of Green Hub, and the door of InnoVerse, in world metres. */
 export const SHOP = { x: OX - 53.2, y: OY + 38, near: 2.2 }, [INNO_X, INNO_Y] = [OX - 232, OY - 125], INNO = { x: INNO_X, y: INNO_Y, near: 2.2 };
@@ -45,5 +45,5 @@ export interface Task { n: number; k: number; left: number; w: Window[]; /** som
 /** In percent. */
 export interface Bonus { tools: number; place: number; team: number; loan: number; /** from the skills, see standing.ts */ perk?: number; all: number }
 export type OnlineTold =
-  | { t: 'it'; /** whose laptop that is */ can: 'own' | 'old' | 'loan' | null; where: 'cafe' | 'hub' | null; others: number; /** Green Hub is paid: ms left of the month, 1 until midnight */ paid?: number; bonus: Bonus; /** den for a minute of good work */ pay: number; /** steps and ranks by career */ tools: number[]; ranks: number[]; on: boolean; task?: Task; /** ms until the next one */ next?: number; /** how the last one went */ last?: { g: number; who: string; why: string }; crew?: { names: string[]; firm: string; n: number; rhythm: boolean } }
+  | { t: 'it'; /** whose laptop that is */ can: 'own' | 'old' | 'loan' | null; where: 'cafe' | 'hub' | 'home' | null; others: number; /** Green Hub is paid: ms left of the month, 1 until midnight */ paid?: number; bonus: Bonus; /** den for a minute of good work */ pay: number; /** steps and ranks by career */ tools: number[]; ranks: number[]; on: boolean; task?: Task; /** ms until the next one */ next?: number; /** how the last one went */ last?: { g: number; who: string; why: string }; crew?: { names: string[]; firm: string; n: number; rhythm: boolean } }
   | { t: 'crews'; paid: boolean; mine: number; list: { id: number; names: string[] }[] };

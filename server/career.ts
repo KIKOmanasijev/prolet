@@ -42,7 +42,7 @@ export interface CareerHost {
   /** something in a purse changed */ touch(): void;
   /** middle level of everybody who plays */ middle(): number;
   /** the names on the wall */ wall(): string[];
-  /** in the middle of a piece of work? */ working?(id: string): boolean; /** what they keep of a pay */ earned?(id: string, den: number, c: CareerId): number;
+  /** in the middle of a piece of work? */ working?(id: string): boolean; /** slept well at home: so much more today */ rested?(id: string): number; /** what they keep of a pay */ earned?(id: string, den: number, c: CareerId): number;
   /** whom they did it for, see standing.ts */ served?(id: string, who: { name?: string; id?: string }): void;
   /** what this piece brings more, because of what is on in town */ extra?(id: string, c: CareerId, grade: Grade): number; /** only sums, never who */ count(what: string, n: number): void;
 }
@@ -95,7 +95,7 @@ export class Careers {
     const w = this.work(u), n = this.day(u), m = this.memory(u), t = h.now(), grows = w.on.includes(k), rank = Math.max(1, w.r[k]), level = levelOf(u.xp);
     const credit = Math.min(min, m.bank), neutral = !!opt.neutral && grade > 1; m.bank -= credit; // nobody is faster than the clock
     const shutRank = Math.max(0, ...Object.keys(w.o).map(Number).filter((o) => o !== k && this.shut(u, o)).map((o) => w.r[o] ?? 0));
-    const p = pays({ credit, wage: wageOf(rank, shutRank), worked: n.w / 100, inTown: n.a, bonus: bonusOf(w.t[k], (opt.bonus ?? 0) + wagePerk(u.perk) + (opt.unpaid ? 0 : h.extra?.(id, c, grade) ?? 0)), grade, neutral, spent: n.n >= NEUTRAL, rested: n.r / 100, help: helpOf(level, h.middle()) });
+    const p = pays({ credit, wage: wageOf(rank, shutRank), worked: n.w / 100, inTown: n.a, bonus: bonusOf(w.t[k], (opt.bonus ?? 0) + wagePerk(u.perk) + (h.rested?.(id) ?? 0) + (opt.unpaid ? 0 : h.extra?.(id, c, grade) ?? 0)), grade, neutral, spent: n.n >= NEUTRAL, rested: n.r / 100, help: helpOf(level, h.middle()) });
     if (opt.unpaid) p.den = p.xp = p.rest = 0;
     n.r = fine(n.r - p.rest * 100); n.w = fine(n.w + credit * 100); if (neutral) n.n++;
     const xp = Math.round(p.xp * (1 + this.pair(id, u, credit)));

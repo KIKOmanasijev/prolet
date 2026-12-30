@@ -19,7 +19,7 @@ import type { Extra, Kept, Purses } from './purse.js';
 export interface FirmHost {
   now(): number; dice(): number; purses(): Purses; /** everybody whose browser is connected */ here(): Player[]; purse(id: string): Kept | undefined;
   /** the one way money moves for somebody who is here */ pay(id: string, den: number, xp: number, what: string): void; tell(id: string, m: ServerMsg): void;
-  /** a piece of work of so many minutes is done */ work(id: string, minutes: number, grade: 0 | 1 | 2 | 3, why: string): void;
+  /** a piece of work of so many minutes is done */ work(id: string, minutes: number, grade: 0 | 1 | 2 | 3, why: string): void; /** what else somebody owns, less what they owe for it */ also?(key: string): number;
 }
 /** Counted together since five in the morning: served at normal prices, takings, goods, fixed costs, upkeep, posters, tax, manager, what is left; and of `s`: with a manager, times the quality of the goods. */
 interface Sum { s: number; t: number; g: number; f: number; k: number; a: number; x: number; m: number; r: number; n: number; z: number; /** of each thing */ u: number[] }
@@ -73,7 +73,7 @@ export class Firms implements Extra {
     if (file && raw === undefined && existsSync(file)) try { copy(file, `${file}.before-firms`); } catch (e) { return console.warn('firms: no copy, so nobody trades:', (e as Error).message); }
     const t = this.h.now(), now = Math.floor(t / HOUR); this.at = now; this.began = timeOf(now).day;
     if (isObj(raw)) this.load(raw, now); else if (raw !== undefined) { console.warn('firms: not readable, kept beside'); all.aside[`${this.name}.broken-${t}`] = raw; }
-    delete all.aside[this.name]; this.on = true; all.extra = this;
+    delete all.aside[this.name]; this.on = true; all.extras.push(this);
   }
   private load(raw: Record<string, unknown>, now: number) {
     const { at, n, next, low, act, rich, taxed, began, mail, firms, v: _, ...more } = raw; this.more = more; this.at = Math.min(now, int(at, 0, 1e9, now)); this.began = int(began, 0, 1e6, this.began);
@@ -150,7 +150,7 @@ export class Firms implements Extra {
   private gone(f: Firm, part: number) { this.firms = this.firms.filter((o) => o !== f); this.dirty = true; return Math.max(0, Math.floor(valueOf(f.kind, f.ups) * part + f.till + f.now.r - f.got - f.owe)); }
 
   /* ---------- wealth ---------- */
-  worth(key: string, u: Kept) { let s = u.coins + tradeIn(u.car) - (u.bills ?? []).reduce((a, b) => a + b.den, 0); for (const f of this.firms) for (const [k, n] of f.own) if (k === key) s += (n / 10) * (TIERS[f.kind].price * (0.6 + 0.3 * f.rep) + (upCost(f.kind) / 2) * f.ups - f.owe); return s; }
+  worth(key: string, u: Kept) { let s = u.coins + tradeIn(u.car) - (u.bills ?? []).reduce((a, b) => a + b.den, 0) + (this.h.also?.(key) ?? 0); for (const f of this.firms) for (const [k, n] of f.own) if (k === key) s += (n / 10) * (TIERS[f.kind].price * (0.6 + 0.3 * f.rep) + (upCost(f.kind) / 2) * f.ups - f.owe); return s; }
   private taxes(day: number) {
     for (const [key, u] of this.h.purses().entries()) {
       const tax = Math.min(u.coins, Math.floor(wealthTax(this.worth(key, u)))); if (tax < 1) { delete this.taxed[key]; continue; }

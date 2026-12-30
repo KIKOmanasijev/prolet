@@ -1,4 +1,5 @@
 import type { Prop, Pt, Table } from './world.js';
+import { homeAt } from './homes.js';
 import { OX, OY } from './size.js';
 import { BALL, PLUM, YOUNG } from './trees.js';
 
@@ -17,6 +18,8 @@ const cell = (x: number, y: number) => Math.floor(x / 2) + 65536 * Math.floor(y 
 /** Rounded rectangles in local coordinates. A post is a rectangle with both sides zero. */
 export class Footprints {
   private grid = new Map<number, Shape[]>(); /** each of them once */ readonly shapes: Shape[] = [];
+  /** Furniture people put into their homes, by the room; see homes.ts. */ private loose = new Map<number, Shape[]>();
+  furnish(room: number, blocks: [number, number, number, number, number][]) { if (!blocks.length) this.loose.delete(room); else this.loose.set(room, blocks.map(([x, y, a, halfWidth, halfDepth]) => ({ x, y, c: Math.cos(a), s: Math.sin(a), halfWidth, halfDepth, radius: player }))); }
   constructor(props: Prop[], tables: Table[], lamps: number[][] = [], ledges: [Pt, Pt][] = [], blocks: [number, number, number, number, number][] = []) {
     for (const [x, y, angle, w, d] of blocks) this.add(x, y, 0, angle, w, d);
     for (const p of props) {
@@ -47,9 +50,9 @@ export class Footprints {
   }
 
   contact(x: number, y: number, skip?: Shape) {
-    const nearby = this.grid.get(cell(x, y));
-    if (!nearby) return;
-    for (const p of nearby) {
+    const nearby = this.grid.get(cell(x, y)), room = this.loose.size ? homeAt(x, y, 0.5) : -1, all = room < 0 ? nearby : this.loose.get(room);
+    if (!all) return;
+    for (const p of all) {
       if (p === skip) continue;
       const a = x - p.x, b = y - p.y;
       const u = a * p.c - b * p.s, v = a * p.s + b * p.c;
