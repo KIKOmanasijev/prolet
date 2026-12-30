@@ -8,6 +8,12 @@ s = s.replace(/(NUM_POINT_LIGHTS > 0[\s\S]*?)RE_Direct\( directLight/, `$1if ( d
 // The sun: no looking up shadows on sides that are turned away, and no light where the shadow is full
 s = s.replace(/(NUM_DIR_LIGHTS > 0[\s\S]*?)\( directLight\.visible && receiveShadow \)([\s\S]*?)RE_Direct\( directLight/, '$1( directLight.visible && receiveShadow && dot( geometryNormal, directLight.direction ) > 0. )$2if ( dot( geometryNormal, directLight.direction ) > 0. ) RE_Direct( directLight');
 if (s.split(DIRECT).length !== chunk.lights_fragment_begin.split(DIRECT).length) throw new Error('three.js changed its lights');
+// All lamps that shine lie in one ball: outside of it nobody looks at any of them. In the space of the eye; radius 0 for none
+export const LIT = { value: new THREE.Vector4() }; LIT.value.clone = () => LIT.value;
+{ const from = '#if ( NUM_POINT_LIGHTS > 0 ) && defined( RE_Direct )', to = '#if ( NUM_SPOT_LIGHTS > 0 ) && defined( RE_Direct )', a = s.indexOf(from), b = s.indexOf(to); if (a < 0 || b < a) throw new Error('three.js changed its lamps');
+  const part = s.slice(a, b), end = part.lastIndexOf('#endif'), first = part.indexOf('\n') + 1; s = s.slice(0, a) + part.slice(0, first) + 'if ( dot( geometryPosition - litBall.xyz, geometryPosition - litBall.xyz ) < litBall.w * litBall.w ) {\n' + part.slice(first, end) + '}\n' + part.slice(end) + s.slice(b); }
+for (const n of ['standard', 'physical', 'phong', 'lambert', 'toon'] as const) if (THREE.ShaderLib[n]) (THREE.ShaderLib[n].uniforms as Record<string, unknown>).litBall = LIT;
+chunk.lights_pars_begin = 'uniform vec4 litBall;\n' + chunk.lights_pars_begin;
 chunk.lights_fragment_begin = s;
 const far = 'vec3 lVector = pointLight.position - geometryPosition;';
 if (!chunk.lights_pars_begin.includes(far)) throw new Error('three.js changed its lamps');
@@ -69,6 +75,7 @@ export function cells(root: THREE.Object3D, size = 90) {
     const g = m.geometry, ix = g.index, p = g.attributes.position; if (!ix || ix.count < 45000) continue;
     const by = new Map<string, number[]>();
     for (let i = 0; i < ix.count; i += 3) { const a = ix.getX(i), b = ix.getX(i + 1), c = ix.getX(i + 2); v.set((p.getX(a) + p.getX(b) + p.getX(c)) / 3, 0, (p.getZ(a) + p.getZ(b) + p.getZ(c)) / 3).applyMatrix4(m.matrixWorld); const k = key(v.x, v.z); (by.get(k) ?? by.set(k, []).get(k)!).push(a, b, c); }
+    { const rest: number[] = []; for (const [k, l] of by) if (l.length < 1800) { rest.push(...l); by.delete(k); } if (rest.length) by.set('rest', rest); } // wide things, like the hills, are not worth cutting
     if (by.size < 2) continue;
     for (const list of by.values()) {
       const q = new THREE.BufferGeometry(); for (const [n, a] of Object.entries(g.attributes)) q.setAttribute(n, a); q.setIndex(list);

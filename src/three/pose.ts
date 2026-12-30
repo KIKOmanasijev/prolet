@@ -1,14 +1,16 @@
 /** How bodies move: the poses of art/people.py, but smooth, and bent onto a real skeleton. */
+import { CHAIR } from '../../shared/chairs.js';
 import type { Act } from '../render.js';
 import { together } from './together.js';
 import * as THREE from 'three';
 import { LEGS, walker, type Legs } from '../gait.js';
 import { LANDS, UPWARD } from '../motion.js';
+export { climb } from './climb.js';
 
-type Foot = [side: number, forward: number, height: number, pitch: number, ...toes: number[]];
+export type Foot = [side: number, forward: number, height: number, pitch: number, ...toes: number[]];
 /** swing: hanging from the shoulder; how far shoulder, elbow and wrist bend. to: the hand goes to a spot. turn: 1 = palm down. */
-type Arm = { swing: number[] } | { to: [number, number, number]; palm?: number };
-export interface Pose { hip: number; sway?: number; back?: number; lean?: number; twist?: number; nod?: number; turn?: number; chest?: number; /** the hips: turned with the right leg, and the right side up */ pelvis?: number; list?: number; feet: [Foot, Foot]; arms: [Arm, Arm]; seated?: boolean; /** how far the fingers close */ grip?: number; /** how much further the arms hang from the body */ wide?: number }
+export type Arm = { swing: number[] } | { to: [number, number, number]; palm?: number };
+export interface Pose { hip: number; sway?: number; back?: number; lean?: number; twist?: number; /** the chest leans over to the left */ roll?: number; nod?: number; turn?: number; chest?: number; /** the hips: turned with the right leg, and the right side up */ pelvis?: number; list?: number; /** the hips tipped forwards */ tip?: number; /** 0 to 1: this foot hangs from its leg instead of standing, and the knee bends the way the hips look */ loose?: [number, number]; /** how far each foot is turned to the left of the body */ yaw?: [number, number]; feet: [Foot, Foot]; arms: [Arm, Arm]; seated?: boolean; /** how much each hand carries: flat on what it stands on, right where `to` says */ rest?: [number, number]; /** how far the fingers close */ grip?: number; /** how much further the arms hang from the body */ wide?: number }
 
 const mix = (a: number, b: number, t: number) => a + (b - a) * t, ease = (t: number) => t * t * (3 - 2 * t), cap = (t: number) => Math.max(0, Math.min(1, t));
 
@@ -27,6 +29,13 @@ export function stride(t: number, speed: number, running: boolean, legs: Legs = 
 export function sit(time = 0, over: Partial<Pose> = {}): Pose {
   const b = Math.sin(time * 1.4) * 0.5 + 0.5;
   return { hip: 0.555, chest: b * 0.008, lean: 0.05, seated: true, turn: Math.sin(time * 0.27) * 0.22, nod: Math.sin(time * 0.47) * 0.04 + 0.03, feet: [[0.12, 0.42, 0, 0], [0.14, 0.36, 0, 0]], arms: [{ to: [0.15, 0.36, 0.80], palm: 1 }, { to: [0.12, 0.38, 0.80], palm: 1 }], grip: 0.5, ...over };
+}
+/** Asleep: on the arms at a table, with the chin on the chest on a bench, or sitting on the ground. */
+export function sleep(time: number, on: 'table' | 'bench' | 'ground'): Pose {
+  const b = Math.sin(time * 1.15), up = b * 0.5 + 0.5;
+  if (on === 'table') return sit(time, { chest: up * 0.014, lean: 0.62 + b * 0.012, nod: 0.75, turn: 0.35, arms: [{ to: [0.02, 0.5, 0.84], palm: 1 }, { to: [0.04, 0.44, 0.84], palm: 1 }], grip: 0.3 });
+  if (on === 'bench') return sit(time, { chest: up * 0.014, lean: 0.12 + b * 0.012, nod: 0.62, turn: 0.18, arms: [{ to: [0.08, 0.26, 0.66], palm: 1 }, { to: [0.06, 0.28, 0.66], palm: 1 }], grip: 0.3 });
+  return { hip: 0.13, chest: up * 0.014, lean: 0.3 + b * 0.012, seated: true, nod: 0.7, turn: 0.15, feet: [[0.13, 0.46, 0, 0], [0.15, 0.5, 0, 0]], arms: [{ to: [0.12, 0.4, 0.4], palm: 0.6 }, { to: [0.1, 0.42, 0.4], palm: 0.6 }], grip: 0.3 };
 }
 export function lower(t: number): Pose {
   const a = stand(), b = sit(), e = ease(cap(t));
@@ -51,10 +60,14 @@ export function smoke(time: number): Pose {
 /** Things from the bag: over the head, on the belly, or like a cup. */
 export function hold(p: Pose, hand: number, time: number): Pose {
   const low = p.seated ? 0.26 : 0;
+  if (hand === CHAIR) return { ...p, lean: (p.lean ?? 0) - 0.05, twist: 0, arms: [{ to: [0.25, 0.36, 0.93], palm: 0.1 }, { to: [0.25, 0.36, 0.93], palm: 0.1 }], grip: 0.75 };
   if (hand === 1) return { ...p, arms: [{ to: [0.15, 0.27, 1.17 - low], palm: 0 }, p.arms[1]], grip: 1 };
   if (hand === 2) { const s = Math.sin(time * 15.3); return { ...p, nod: 0.1 + 0.05 * Math.sin(time * 7.6), turn: 0.18, arms: [{ to: [0.02, 0.3, 1.0 - low + 0.045 * s], palm: 0 }, { to: [0.44, 0.33, 1.19 - low], palm: 0 }], grip: 0.55 }; }
+  if (hand === 10) return { ...p, arms: [{ to: [0.15, 0.33, 1.16], palm: 0.1 }, p.arms[1]], grip: 0.8 }; // a camera, ready
   return { ...p, arms: [{ to: [0.17, 0.33, 1.06 - (p.seated ? 0.12 : 0)], palm: 0.25 }, p.arms[1]], grip: 0.8 };
 }
+/** Both hands hold a camera up to the eye. */
+export const aim = (p: Pose): Pose => ({ ...p, nod: 0.02, turn: 0, arms: [{ to: [0.075, 0.2, 1.615], palm: 0 }, { to: [0.07, 0.22, 1.565], palm: 0 }], grip: 0.8 });
 /** A jump, k from 0 to 1: bend, up with the arms, knees drawn in, and soft on landing. On the run one leg stays in front. */
 export function leap(p: Pose, k: number, speed: number): Pose {
   const u = cap((k - UPWARD) / (LANDS - UPWARD)), air = Math.sin(Math.PI * u), low = k < UPWARD ? ease(k / UPWARD) : k > LANDS ? 1 - ease((k - LANDS) / (1 - LANDS)) : Math.max(0, 1 - u * 6, (u - 0.9) * 7), run = Math.min(1, speed / 5), split = 0.24 * run * air, tuck = 0.17 * air;
@@ -78,6 +91,8 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const UP = V(0, 1, 0), F0 = V(0, 0, 1), R0 = V(-1, 0, 0); // everybody looks towards +z, so their right hand is at -x
 /** What joints can do, in radians: elbow 145 degrees, wrist 35 while the arm swings and 65 at most, forearm 85 to either side. */
 export const ELBOW = 2.53, WRIST = 0.61, BACK = 1.13, FOREARM = 1.48;
+/** How far a foot hangs down from a shin nobody stands on. */
+const POINTED = 0.35;
 const FINGERS = ['index', 'middle', 'ring', 'pinky'];
 
 export class Rig {
@@ -125,22 +140,27 @@ export class Rig {
   apply(k: Pose) {
     const lean = k.lean ?? 0, tw = k.twist ?? 0, rot = (v: THREE.Vector3, a: THREE.Vector3, t: number) => v.clone().applyAxisAngle(a, t);
     const hip = V(0, k.seated ? k.hip : k.hip * this.tall, -(k.back ?? 0)).addScaledVector(R0, k.sway ?? 0);
-    const up = rot(UP, R0, -lean), cr = rot(R0, up, tw), cf = rot(rot(F0, R0, -lean), up, tw), pr = rot(rot(R0, F0, -(k.list ?? 0)), UP, k.pelvis ?? -tw * 0.7);
+    const over = (v: THREE.Vector3) => (k.roll ? rot(v, F0, -k.roll) : v), up = over(rot(UP, R0, -lean)), cr = rot(over(R0.clone()), up, tw), cf = rot(over(rot(F0, R0, -lean)), up, tw), pr = rot(rot(R0, F0, -(k.list ?? 0)), UP, k.pelvis ?? -tw * 0.7);
     const basis = (r: THREE.Vector3, u: THREE.Vector3) => { const f = V().crossVectors(u, r).normalize(); return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(r.clone().negate(), u, f)); };
-    const pel = basis(pr, k.seated ? rot(UP, R0, 0.12 - lean * 0.4) : rot(rot(UP, F0, -(k.list ?? 0)), UP, k.pelvis ?? 0)), chest = basis(cr, up);
+    const pel = basis(pr, k.seated ? rot(UP, R0, 0.12 - lean * 0.4) : rot(rot(rot(UP, F0, -(k.list ?? 0)), UP, k.pelvis ?? 0), pr, -(k.tip ?? 0))), chest = basis(cr, up);
     // hips
     const pi = this.i('pelvis'), root = this.parent[pi]; if (root >= 0) { this.q[root].copy(this.rest[root].q); this.p[root].copy(this.rest[root].p); }
     this.q[pi].copy(pel).multiply(this.rest[pi].q); this.p[pi].copy(this.rest[pi].p).sub(this.hips).applyQuaternion(pel).add(hip);
     this.set('spine_01', pel.clone().slerp(chest, 0.35)); this.set('spine_02', pel.clone().slerp(chest, 0.7));
     const s3 = this.set('spine_03', chest); this.p[s3].addScaledVector(up, k.chest ?? 0);
-    const nod = (k.nod ?? 0) - lean * 0.85, hr = rot(R0, UP, k.turn ?? 0), hu = rot(UP, hr, -nod - lean * 0.85 + lean * 0.2), face = basis(hr, hu);
+    const nod = (k.nod ?? 0) - lean * 0.85, hr = rot(R0, UP, k.turn ?? 0), hu = rot(UP, hr, -nod - lean * 0.85 + lean * 0.2), face = basis(k.roll ? rot(hr, F0, -k.roll * 0.4) : hr, k.roll ? rot(hu, F0, -k.roll * 0.4) : hu);
     this.set('neck_01', chest.clone().slerp(face, 0.5)); this.head.copy(this.p[this.set('head', face)]); this.facing.copy(face);
     // legs
     (['r', 'l'] as const).forEach((n, j) => {
       const s = j ? -1 : 1, [x, y, z, pitch, toe = pitch] = k.feet[j], ankle = V().addScaledVector(R0, s * x); ankle.y = this.ankle + z; ankle.z = y - 0.02;
-      const ti = this.i(`thigh_${n}`); this.carry(ti); const a = this.p[ti], pole = F0.clone().addScaledVector(R0, s * 0.12), knee = bend(a, ankle, this.leg[0], this.leg[1], pole);
-      this.aim(`thigh_${n}`, `calf_${n}`, knee.clone().sub(a), R0, R0); this.aim(`calf_${n}`, `foot_${n}`, ankle.clone().sub(knee), R0, R0);
-      this.set(`foot_${n}`, new THREE.Quaternion().setFromAxisAngle(R0, pitch)); if (this.at.has(`ball_${n}`)) this.set(`ball_${n}`, new THREE.Quaternion().setFromAxisAngle(R0, toe));
+      const ti = this.i(`thigh_${n}`); this.carry(ti); const a = this.p[ti], loose = k.loose?.[j] ?? 0, pole = F0.clone().addScaledVector(R0, s * 0.12);
+      const yaw = k.yaw?.[j] ?? 0; if (yaw) pole.applyAxisAngle(UP, yaw * 0.6);
+      const axis = R0.clone(); if (yaw) axis.applyAxisAngle(UP, yaw * 0.6); if (loose) { axis.copy(pr); pole.lerp(V().crossVectors(pr, ankle.clone().sub(a).normalize()).addScaledVector(pr, s * 0.12), loose).normalize(); axis.lerp(R0, 1 - loose).normalize(); }
+      const knee = bend(a, ankle, this.leg[0], this.leg[1], pole);
+      this.aim(`thigh_${n}`, `calf_${n}`, knee.clone().sub(a), R0, axis); this.aim(`calf_${n}`, `foot_${n}`, ankle.clone().sub(knee), R0, axis);
+      const flat = new THREE.Quaternion().setFromAxisAngle(R0, pitch), toes = new THREE.Quaternion().setFromAxisAngle(R0, toe); if (yaw) { const by = new THREE.Quaternion().setFromAxisAngle(UP, yaw); flat.premultiply(by); toes.premultiply(by); }
+      if (loose) { const hang = this.turned(this.i(`calf_${n}`)).premultiply(new THREE.Quaternion().setFromAxisAngle(axis, -POINTED)); flat.slerp(hang, loose); toes.slerp(hang, loose); }
+      this.set(`foot_${n}`, flat); if (this.at.has(`ball_${n}`)) this.set(`ball_${n}`, toes);
     });
     // arms
     (['r', 'l'] as const).forEach((n, j) => {
@@ -153,12 +173,12 @@ export class Rig {
       } else {
         hand = V(0, m.to[2], m.to[1]).addScaledVector(R0, s * m.to[0]); palm = m.palm ?? 0;
         // the wrist stays behind what the fingers reach
-        hand.sub(hand.clone().sub(a).normalize().multiplyScalar(0.06)); elbow = bend(a, hand, this.arm[0], this.arm[1], UP.clone().negate().addScaledVector(R0, s * 0.7).addScaledVector(F0, -0.4));
+        const rest = k.rest?.[j] ?? 0; hand.lerpVectors(hand.clone().sub(hand.clone().sub(a).normalize().multiplyScalar(0.06)), V(hand.x, hand.y + 0.02, hand.z - 0.08), rest); elbow = bend(a, hand, this.arm[0], this.arm[1], UP.clone().negate().addScaledVector(R0, s * 0.7).addScaledVector(F0, -0.4));
       }
       const d1 = elbow.clone().sub(a).normalize(), d2 = hand.clone().sub(elbow).normalize(), bent = cap((1 - d1.dot(d2)) * 3), front = cf.clone().lerp(d2, bent), inner = cf.clone().lerp(d1.clone().negate(), bent);
       this.aim(`upperarm_${n}`, `lowerarm_${n}`, d1, F0, front); this.aim(`lowerarm_${n}`, `hand_${n}`, d2, F0, inner);
-      const li = this.i(`lowerarm_${n}`), hd = palm ? d2.clone().lerp(V(d2.x * 0.6, Math.max(-0.12, d2.y * 0.25), 1).normalize(), Math.abs(palm) * 0.8).normalize() : wrist ? rot(d2, cr, wrist) : d2.clone();
-      { const a1 = d2.angleTo(hd); if (a1 > BACK) hd.copy(d2.clone().lerp(hd, BACK / a1).normalize()); } // no wrist bends further
+      const li = this.i(`lowerarm_${n}`), hd = palm ? d2.clone().lerp(V(d2.x * 0.6, Math.max(-0.12, d2.y * 0.25), 1).normalize(), Math.abs(palm) * (0.8 + 0.2 * (k.rest?.[j] ?? 0))).normalize() : wrist ? rot(d2, cr, wrist) : d2.clone();
+      { const a1 = d2.angleTo(hd); const most = BACK + 0.3 * (k.rest?.[j] ?? 0); if (a1 > most) hd.copy(d2.clone().lerp(hd, most / a1).normalize()); } // no wrist bends further
       // Where the palm looks by itself, and where it should: down on a table, up under a tray
       const p0 = this.palms[j], own = p0.clone().applyQuaternion(this.turned(li)), side = own.clone().multiplyScalar(1 - Math.abs(palm)).addScaledVector(UP, -palm);
       if (palm) { const a1 = own.clone().addScaledVector(d2, -own.dot(d2)).normalize(), b1 = side.clone().addScaledVector(d2, -side.dot(d2)).normalize(), turn = Math.atan2(V().crossVectors(a1, b1).dot(d2), a1.dot(b1)); this.aim(`lowerarm_${n}`, `hand_${n}`, d2, F0, inner, Math.max(-FOREARM, Math.min(FOREARM, turn * 0.55))); }

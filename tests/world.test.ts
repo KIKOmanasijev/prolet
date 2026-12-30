@@ -32,7 +32,7 @@ test('the bar is laid out like the drawing', () => {
   expect([tall.length, smoke.length, low.length]).toEqual([8, 5, 6]);
   for (const t of smoke) expect(t.x + t.w).toBeLessThan(COUNTER.x0 + 1);
   const named = (n: string) => world.tables.find((t) => t.name === n)!;
-  for (const n of ['First Table', 'Last Table']) expect(named(n).x).toBeGreaterThan(DOOR.x1); // left of the door
+  for (const n of ['Прва маса', 'Последна маса']) expect(named(n).x).toBeGreaterThan(DOOR.x1); // left of the door
   for (const t of tall) { expect(t.x).toBeLessThan(DOOR.x0); if (t.look === 'round') { expect(t.x).toBeGreaterThan(COUNTER.x1); expect(t.x - COUNTER.x1).toBeLessThan(7); } }
   for (const t of world.tables) for (const s of t.seats) for (const u of world.tables) if (u !== t) for (const q of u.seats) expect(Math.hypot(s.x - q.x, s.y - q.y), `${t.name} and ${u.name}`).toBeGreaterThan(0.39);
   expect(SPAWN.y).toBeLessThan(BAR.y0); // people start outside, in front

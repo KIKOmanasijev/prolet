@@ -24,8 +24,8 @@ function ahead(): Plugin {
 }
 
 export default defineConfig(({ command }) => ({
-  server: { proxy: { '/api/ws': { target: `ws://localhost:${process.env.TOWN ?? 3101}`, ws: true }, '/api/stats': `http://localhost:${process.env.TOWN ?? 3101}` } },
-  preview: { proxy: { '/api/ws': { target: `ws://localhost:${process.env.TOWN ?? 3101}`, ws: true }, '/api/stats': `http://localhost:${process.env.TOWN ?? 3101}` } },
+  server: { proxy: { '/api/ws': { target: `ws://localhost:${process.env.TOWN ?? 3101}`, ws: true }, '/api/stats': `http://localhost:${process.env.TOWN ?? 3101}`, '/api/account': { target: `http://localhost:${process.env.TOWN ?? 3101}` } } },
+  preview: { proxy: { '/api/ws': { target: `ws://localhost:${process.env.TOWN ?? 3101}`, ws: true }, '/api/stats': `http://localhost:${process.env.TOWN ?? 3101}`, '/api/account': { target: `http://localhost:${process.env.TOWN ?? 3101}` } } },
   define: { __BUILD__: JSON.stringify(command === 'build' ? build : 'dev'), __VERSION__: JSON.stringify(version()) },
   // Phones a few years old, too
   build: { target: ['es2020', 'chrome87', 'edge88', 'firefox78', 'safari14'], cssTarget: ['chrome87', 'safari14'] },

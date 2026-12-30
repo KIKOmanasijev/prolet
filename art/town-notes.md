@@ -385,3 +385,10 @@ From street pictures of June 2026, looked at only, taken every ten to fifteen me
 - **Estimated:** how deep the houses are (about 11 m), storey heights above the shops, how fast ул. Тошо Арсов and ул. Браќа Ставреви climb behind and beside the row, and how high the hill is.
 - **Guessed:** the back and side walls, and which shops with closed blinds are in use.
 - The map view still has the old roofs there until somebody with Blender runs art/export.ts and art/town.py.
+
+## The corner with Admiral, and the way into Крушарско Маало (1.73.0)
+
+After two street pictures of June 2026.
+
+- **Seen:** Admiral (black, blue letters, blue door, stones with a white leaf, cypresses in boxes), the spruces, the leaning posts along the kerb, the cars side by side in front of the shops, the pale green top and the painted shutters. In ул. 22ри Октомври: cars with their noses to the Telekom building on the left, one behind the other on the right, the patched road, the worn crossing, the fence of white slabs, the signs, the pole full of cables.
+- **Guessed:** the depth of Admiral and its side to the roundabout, where exactly the holes and patches are, how far the rows of cars go. No plates, names or numbers were taken from the pictures.

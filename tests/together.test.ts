@@ -99,16 +99,16 @@ test('rock, paper, scissors', () => {
   const n = w.of('ana', 'duel')[0].n; w.t.pick('vesna', { n, hand: 1 }); w.t.pick('ana', { n, hand: 7 }); w.t.pick('ana', { n, hand: 1 }); w.t.pick('ana', { n, hand: 2 }); expect(w.of('ana', 'act')).toHaveLength(0); // no changing one's mind
   w.t.pick('bojan', { n, hand: 0 }); expect(w.of('vesna', 'act')[0]).toMatchObject({ what: 'rps', v: [1, 0] });
   w.t.act('ana', { what: 'rps', to: 'bojan' }); w.t.reply('bojan', { n: w.n('bojan'), yes: true }); w.t.pick('ana', { n: w.of('ana', 'duel')[1].n, hand: 0 }); w.wait(THINK + 2000); expect(w.of('ana', 'act')[1].v).toEqual([0, 1]); // luck chooses for who does not
-  w.t.act('ana', { what: 'rps', to: 'bojan' }); w.t.reply('bojan', { n: w.n('bojan'), yes: true }); w.t.left('bojan'); expect(w.of('ana', 'note').at(-1)!.text).toMatch(/over/);
+  w.t.act('ana', { what: 'rps', to: 'bojan' }); w.t.reply('bojan', { n: w.n('bojan'), yes: true }); w.t.left('bojan'); expect(w.of('ana', 'note').at(-1)!.text).toMatch(/заврши/);
 });
 test('a walk ends when somebody has had enough, and chairs are not made up', () => {
   const w = town(['ana', purse(0)], ['bojan', purse(0)]), ask = (what: string) => { w.t.act('ana', { what, to: 'bojan' }); w.t.reply('bojan', { n: w.n('bojan'), yes: true }); };
   ask('walk'); expect(w.of('ana', 'walk').at(-1)).toMatchObject({ lead: 'ana', who: 'bojan', on: true }); w.t.part('bojan'); expect(w.of('ana', 'walk').at(-1)!.on).toBe(false);
   ask('walk'); w.all.get('ana')!.p.car = 3; w.wait(1000); expect(w.of('bojan', 'walk').at(-1)!.on).toBe(false);
   ask('car'); expect(w.all.get('bojan')!.p.car).toBe(3);
-  for (const id of ['ana', 'bojan']) w.all.get(id)!.p.car = null; w.all.get('ana')!.p.table = 2; w.seats.free = 0; ask('table'); expect(w.all.get('bojan')!.p.table).toBeNull(); expect(w.of('bojan', 'note').at(-1)!.text).toMatch(/taken/);
+  for (const id of ['ana', 'bojan']) w.all.get(id)!.p.car = null; w.all.get('ana')!.p.table = 2; w.seats.free = 0; ask('table'); expect(w.all.get('bojan')!.p.table).toBeNull(); expect(w.of('bojan', 'note').at(-1)!.text).toMatch(/зафатени/);
   w.seats.free = 1; ask('table'); expect(w.all.get('bojan')!.p.table).toBe(2);
-  expect(cannot('hug', w.all.get('ana')!.p, w.all.get('bojan')!.p)).toMatch(/up/);
+  expect(cannot('hug', w.all.get('ana')!.p, w.all.get('bojan')!.p)).toMatch(/стани/);
 });
 test('the bag moves to the server once, and only what is possible', () => {
   expect(cleanBag({ donut: 5000, santa: 4, laptop: 3, treat: -1, rocket: 1.5, wine: '3', x: 1 })).toEqual({ donut: FULL, santa: 1 }); expect(cleanBag([1])).toEqual({});

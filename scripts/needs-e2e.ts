@@ -1,0 +1,20 @@
+/** The four bars, and the toilet in Prolet, in Chrome: npx tsx scripts/needs-e2e.ts <url> [3d|map] [phone] */
+import { mkdirSync } from 'node:fs';
+import { chromium } from 'playwright-core';
+import { MAP } from '../shared/protocol.js';
+import { TOILETS } from '../shared/needs.js';
+import { OX, OY } from '../shared/world.js';
+const [url, view = '3d', size = ''] = process.argv.slice(2), phone = size === 'phone', [x, y] = TOILETS[0][1]; mkdirSync('snapshots', { recursive: true });
+const browser = await chromium.launch({ channel: 'chrome', args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--mute-audio', '--use-angle=metal', '--enable-gpu'] });
+let bad = 0; const check = (ok: boolean, what: string) => { if (!ok) bad++; console.log(ok ? 'ok  ' : 'FAIL', what); };
+const page = await (await browser.newContext({ permissions: ['microphone'], viewport: phone ? { width: 780, height: 360 } : { width: 1100, height: 700 }, hasTouch: phone, isMobile: phone })).newPage(); page.setDefaultTimeout(20_000); page.on('pageerror', (e) => check(false, e.message));
+await page.addInitScript(`localStorage.setItem('prolet', JSON.stringify({ name: 'Ana', view: '${view}', music: false, picked: true })); if (!sessionStorage.getItem('once')) { sessionStorage.setItem('once', '1'); sessionStorage.setItem('prolet-resume', JSON.stringify({ at: Date.now(), me: { name: 'Ana', look: [1, 0, 0, 0, 1, 1, 0], map: ${MAP}, x: ${x + OX}, y: ${y + OY}, dir: 0, table: null, seat: null, drink: null, laptop: false, bank: false, wantMic: false, car: null, carSeat: null } })); }`);
+await page.goto(url); await page.waitForSelector('#hud:not([hidden])'); if (view === '3d') await page.waitForSelector('#world:not([hidden])', { timeout: 60_000 }); await page.waitForSelector('#needs:not([hidden])'); await page.waitForTimeout(1500);
+const read = () => page.locator('#needs button').evaluateAll((l) => l.map((b) => Number((b as HTMLElement).title.match(/\d+/)![0]))), shot = (n: string) => page.screenshot({ path: `snapshots/needs-${view}${phone ? '-phone' : ''}-${n}.png` });
+const was = await read(); check(was.length === 4 && was.every((v) => v > 50), `four bars: ${was}`); await shot('1');
+const boxes = `[...document.querySelectorAll('#needs, #job:not([hidden]), #place, #s-five:not([hidden]), #jump:not([hidden]), #talk, #s-mic')].filter((e) => e.offsetWidth).map((e) => [e.id, e.getBoundingClientRect()])`;
+const over = await page.evaluate(`(() => { const l = ${boxes}, n = l.find((b) => b[0] === 'needs')[1]; return l.filter(([id, r]) => id !== 'needs' && r.left < n.right && r.right > n.left && r.top < n.bottom && r.bottom > n.top).map((b) => b[0]).concat(n.right > innerWidth || n.bottom > innerHeight ? ['edge'] : []); })()`) as string[]; check(!over.length, `nothing lies over them ${over}`);
+if (phone) { await page.waitForSelector('#sit:not([hidden])'); check((await page.textContent('#sit')) === 'Тоалет', 'the button offers the toilet'); await page.tap('#sit'); } else await page.keyboard.press('KeyE');
+await page.waitForTimeout(700); const now = await read(); check(now[2] === 100, `the toilet helps at once: ${was[2]} to ${now[2]}`); check(now[0] <= was[0], 'and only with that'); await shot('2');
+await page.locator('#needs button').first().click(); await page.waitForTimeout(300); check(/Јади/.test((await page.textContent('#toast')) ?? ''), 'a touch says what helps'); await page.locator('#needs button').nth(2).click(); await page.waitForTimeout(900); check(await page.isVisible('#atlas'), 'and shows the closest toilet on the map'); await shot('3');
+console.log(bad ? `PROBLEMS: ${bad}` : 'PASS'); await browser.close(); process.exit(bad ? 1 : 0);

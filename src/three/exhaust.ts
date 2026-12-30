@@ -11,8 +11,8 @@ export class Exhaust {
   private puffs: Puff[] = []; private cars = new Map<number, { x: number; z: number; v: number; owed: number }>(); private at = new Float32Array(N * 3); private look = new Float32Array(N * 2);
   constructor() {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(this.at, 3)); g.setAttribute('look', new THREE.BufferAttribute(this.look, 2));
-    // Drawn like in a comic: a clear edge, light from above
-    this.cloud = new THREE.Points(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { land: LAND, light: { value: 1 } }, vertexShader: LANDED + 'attribute vec2 look; varying float a; void main(){ a = look.y; vec4 v = modelMatrix * vec4(position, 1.); v.y += landHeight(position.xz); v = viewMatrix * v; gl_PointSize = look.x * 900. / max(.3, -v.z); gl_Position = projectionMatrix * v; }', fragmentShader: 'uniform float light; varying float a; void main(){ vec2 p = gl_PointCoord - .5; float d = length(p) * 2.; gl_FragColor = vec4(vec3(mix(.95, .7, smoothstep(-.1, .3, p.y - p.x * .3))) * light, a * smoothstep(1., .85, d)); }' }));
+    // Thin vapour without an edge, light from above
+    this.cloud = new THREE.Points(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { land: LAND, light: { value: 1 } }, vertexShader: LANDED + 'attribute vec2 look; varying float a; void main(){ a = look.y; vec4 v = modelMatrix * vec4(position, 1.); v.y += landHeight(position.xz); v = viewMatrix * v; gl_PointSize = look.x * 900. / max(.3, -v.z); gl_Position = projectionMatrix * v; }', fragmentShader: 'uniform float light; varying float a; void main(){ vec2 p = gl_PointCoord - .5; float d = length(p) * 2.; gl_FragColor = vec4(vec3(mix(.95, .7, smoothstep(-.1, .3, p.y - p.x * .3))) * light, a * .5 * pow(max(0., 1. - d * d), 1.6)); }' }));
     this.cloud.frustumCulled = false;
   }
   /** Seen from x, z. A car with somebody at the wheel has its lights on. */

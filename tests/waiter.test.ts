@@ -37,6 +37,13 @@ test('declining sends him away, calling brings him back, the same drink can be o
   w.call(); run(() => w.asking('me')); g.drink = 0; run(() => w.served.get('me') === 0); run(() => home(w));
   w.call(); run(() => w.asking('me')); w.served.delete('me'); run(() => w.served.get('me') === 0);
 });
+test('food comes to the table, also with a drink, and is eaten bit by bit', () => {
+  const { w, sit, run } = scene(), g = sit('me', 0) as Guest & { food?: number | null };
+  run(() => w.asking('me')); g.drink = NOTHING; g.food = 1; w.answer(); run(() => w.carry === 101); run(() => w.plates.has('me')); expect(w.served.has('me')).toBe(false); expect(w.plate('me', w.plates.get('me')!.at)).toEqual({ food: 1, left: 3 }); expect(w.plate('me', w.plates.get('me')!.at + 60_000)!.left).toBe(0); run(() => home(w));
+  // He waits for an answer although I wanted no drink before
+  w.call(); run(() => w.asking('me')); let n = 0; run(() => ++n > 60); expect(w.asking('me')).toBe(true); g.drink = 0; w.answer(); run(() => w.served.get('me') === 0); expect(w.plates.has('me')).toBe(true); run(() => home(w));
+  g.food = null; run(() => !w.plates.has('me')); g.food = 1; run(() => w.plates.has('me'));
+});
 test('an unanswered question does not trap him, and I am served before others', () => {
   const { w, sit, run } = scene();
   sit('a', 1); sit('b', 2); sit('me', 0);

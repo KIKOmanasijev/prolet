@@ -1,3 +1,5 @@
+import { PRESS_LOOK } from '../shared/look.js';
+import { SHOT } from '../shared/photo.js';
 import { expect, test } from 'vitest';
 import { joiner, split } from '../server/bus.js';
 import { Room, type BusMsg } from '../server/room.js';
@@ -30,7 +32,7 @@ function enter(room: Room, name: string, extra = {}) {
 
 test('Martin Dimitrov is a pig, whatever look is sent', () => {
   const [r] = town(), a = enter(r, 'Ana');
-  for (const look of [[], [1, 1, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 1, 0, 0], [0, 0, 0, 0, 0, 0, 0, 3]]) { enter(r, 'Martin Dimitrov', { look, key: key(`Martin${look.length}${look[7]}`) }); expect(a.c.last('player')!.p.look[7]).toBe(4); }
+  for (const look of [[], [1, 1, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 1, 0, 0], [0, 0, 0, 0, 0, 0, 0, 3]]) { enter(r, 'Martin Dimitrov', { look, key: key('Martin') }); expect(a.c.last('player')!.p.look[7]).toBe(4); }
   enter(r, 'Kiko', { look: [0, 0, 0, 0, 0, 0, 0, 4] }); expect(a.c.last('player')!.p.look[7]).toBe(0); // nobody else, even when asked for
   enter(r, 'Emil', { look: [0, 0, 0, 0, 0, 1, 0, 0] }); expect(a.c.last('player')!.p.look).toEqual([0, 0, 0, 0, 0, 1, 0, 0]);
 });
@@ -363,4 +365,26 @@ for (const n of [1, 2]) test(`${n} instance(s): people close by see a jump, not 
   expect([jumps(b.c), jumps(far.c), jumps(a.c)]).toEqual([1, 0, 0]); expect(b.c.last('jump')!.id).toBe(a.id);
   clock += 900; a.say({ t: 'jump' }); expect(jumps(b.c)).toBe(2);
   clock += 900; a.say({ t: 'sit', table: 0, mic: false }); a.say({ t: 'jump' }); expect(jumps(b.c)).toBe(2);
+});
+
+test('the photographer: one look, their shirt always seen, and paid once for everybody in front of the camera', () => {
+  clock += 60_000; const [r] = town(), at = (y: number) => ({ x: OX + 12, y: OY - 6 + y }), purse = (n: string) => `purse-${n}`.padEnd(24, 'z');
+  const a = enter(r, 'vkr', { ...at(0), wear: 5, look: [3, 1, 2, 3, 4, 0, 1, 2], purse: purse('v') }), b = enter(r, 'Bojan', { ...at(-3), purse: purse('b') }), c = enter(r, 'Ceca', { ...at(3), purse: purse('c') });
+  const me = b.c.last('player') && r.players().find((p) => p.id === a.id)!; expect(me).toMatchObject({ look: PRESS_LOOK, wear: 4 });
+  const coins = () => a.c.last('purse')!.coins, had = coins();
+  a.say({ t: 'deed', what: 'timer', dx: 0, dy: -1 }); expect(b.c.last('deed')).toMatchObject({ what: 'timer', who: [b.id] }); expect(coins()).toBe(had);
+  a.say({ t: 'deed', what: 'photo', dx: 0, dy: -1 }); expect(b.c.last('deed')).toMatchObject({ what: 'photo', who: [b.id] }); expect(coins()).toBe(had + SHOT.den);
+  clock += 6000; a.say({ t: 'deed', what: 'photo', dx: 0, dy: -1 }); expect(coins()).toBe(had + SHOT.den); // the same person again
+  clock += 6000; a.say({ t: 'deed', what: 'photo', dx: 0, dy: 1 }); expect(c.c.last('deed')!.who).toEqual([c.id]); expect(coins()).toBe(had + 2 * SHOT.den);
+  clock += 6000; a.say({ t: 'deed', what: 'photo' }); expect(b.c.last('deed')!.who).toBeUndefined();
+  const n = a.c.got.length; b.say({ t: 'deed', what: 'timer', dx: 0, dy: 1 }); expect(a.c.got.length).toBe(n); // nobody else
+  clock += 6000; b.say({ t: 'deed', what: 'photo', dx: 0, dy: 1 }); expect(a.c.last('deed')!.who).toBeUndefined();
+});
+
+test('running into somebody pushes them, but only from close by and not all the time', () => {
+  const [r] = town(), a = enter(r, 'Ana'), b = enter(r, 'Bojan');
+  a.say({ t: 'move', x: 60, y: 70, d: 2, m: true }); b.say({ t: 'move', x: 60.5, y: 70, d: 2, m: false });
+  a.say({ t: 'bump', to: b.id, v: 6 }); expect(b.c.last('bump')).toMatchObject({ id: a.id, to: b.id, vx: 6, vy: 0 });
+  const n = b.c.got.filter((m) => m.t === 'bump').length; a.say({ t: 'bump', to: b.id, v: 1 }); a.say({ t: 'bump', to: 'nobody', v: 6 }); expect(b.c.got.filter((m) => m.t === 'bump').length).toBe(n);
+  b.say({ t: 'move', x: 66, y: 70, d: 2, m: false }); a.say({ t: 'bump', to: b.id, v: 900 }); expect(b.c.got.filter((m) => m.t === 'bump').length).toBe(n);
 });

@@ -5,9 +5,10 @@
  * What was seen in the street pictures of June 2026, and what is a guess, is in art/town-notes.md.
  * Everything here is lines and shapes: the walls of the game, the 3D view and the view from above are all made from them.
  */
+import { AROUND } from './around-data.js';
 import { spot } from './paunov.js';
 import { pitSpot, STEP } from './pit.js';
-import { OX, OY, TOWN } from './size.js';
+import { H, OX, OY, TOWN, W } from './size.js';
 import { SURVEYED } from './south-houses.js';
 import type { PropKind, Pt } from './world.js';
 
@@ -81,7 +82,7 @@ export const BUS_YARD: { passage: Pt[]; roof: Pt[]; posts: Pt[]; buses: [number,
 /** Car parks and drives of asphalt, forecourts of paving stones, gravel. */
 const LUKOIL_YARD: Pt[] = [[888, 119], [900, 113.5], [936, 111.5], [951, 113], [956, 122], [958, 146], [935, 150], [897, 143]];
 const LOTS: [number, Pt[]][] = [
-  [CONCRETE, [[196, 206], [203, 212], [238, 250], [236, 262], [226, 268], [200, 264], [200, 246]]], [ROAD, [[205.5, 226.5], [209.9, 221.4], [231.6, 244], [227, 249], [206, 246.5]]], // in front of Жито
+  [CONCRETE, [[196, 206], [203, 212], [238, 250], [236, 262], [226, 268], [200, 264], [200, 246]]], // in front of Жито and Admiral: all paving stones, as far as the kerb
   [ROAD, [[150, 209], [163, 204.6], [170.5, 204.6], [191, 226.4], [189.4, 244], [177, 242.4], [175.4, 257.6], [172, 264], [163, 262], [158, 250], [150, 240]]], [CONCRETE, [[139.4, 210], [151.4, 210], [151.4, 238.4], [139.4, 238.4]]], [CONCRETE, BUS_YARD.passage], // the bus station
   [CONCRETE, plot(B, 60, 176, -8, -13)], [CONCRETE, plot(B, 184, 292, -8, -12.5)], // shops up to the second roundabout
   [CONCRETE, plot(C, 14, 42, -7, -13.2)], [GRAVEL, plot(C, 52, 70, -11, -26)], [CONCRETE, plot(C, 70, 140, -8, -12.2)],
@@ -99,7 +100,12 @@ const LOTS: [number, Pt[]][] = [
 ];
 export const COURTS: [number, Pt[]][] = [[CONCRETE, [spot(142.6, -44.6), spot(148.7, -44.6), spot(148.7, -47.8), spot(142.6, -47.8)]], [COURT, [[1983, 147], [1984, 161], [2009, 161], [2009, 147]]], [COURT, [[1989, 75], [1987, 132], [2011, 133], [2013, 75]]], [COURT, [[777, 98.5], [788, 116], [797, 110], [799, 108.5], [787, 91]]]];
 /** Lawns one can walk on. */
-export const LAWNS: Pt[][] = [[[1979, 72], [2226, 66], [2236, 108], [2152, 160], [2098, 186], [2000, 211], [1978, 212]], [...beside(E2, -15), ...beside(E2, 15).reverse()], [[1905, 212], [2000, 214], [2040, 208], [2130, 178], [2136, 188], [2070, 230], [2000, 240], [1905, 230]], [...beside(F, -13), ...beside(F, 13).reverse()], [[700, 88], [752, 170], [778, 157], [828, 120], [850, 108], [800, 75]]];
+export const LAWNS: Pt[][] = [[[1979, 72], [2226, 66], [2236, 108], [2152, 160], [2098, 186], [2000, 211], [1978, 212]], [...beside(E2, -15), ...beside(E2, 15).reverse()], [[1905, 212], [2000, 214], [2040, 208], [2130, 178], [2136, 188], [2070, 230], [2000, 240], [1905, 230]], [...beside(F, -13), ...beside(F, 13).reverse()], [[700, 88], [752, 170], [778, 157], [828, 120], [850, 108], [800, 75]],
+  // The grass on both sides of every street: nobody bumps into the end of a pavement
+  ...[A, B, C, D, E1, E2, F, SOUTHWARD, NORTHWARD].flatMap((p) => strips(p, 42)), ...SIDE_STREETS.flatMap(([, p]) => strips(p, 26)), ...RINGS.map(([x, y]): Pt[] => [[x - 45, y - 45], [x + 45, y - 45], [x + 45, y + 45], [x - 45, y + 45]])].map((p) => p.map(([x, y]): Pt => [Math.min(x, W - OX - 4), Math.min(y, H - OY - 4)])); // and nobody reaches the edge of the map
+function strips(p: Pt[], r: number) {
+  return p.slice(1).map((b, i): Pt[] => { const a = p[i], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, u = ((b[0] - a[0]) / l) * r, v = ((b[1] - a[1]) / l) * r; return [[a[0] - u * 0.5 - v, a[1] - v * 0.5 + u], [a[0] - u * 0.5 + v, a[1] - v * 0.5 - u], [b[0] + u * 0.5 + v, b[1] + v * 0.5 - u], [b[0] + u * 0.5 - v, b[1] + v * 0.5 + u]]; });
+}
 
 /* ---------- the ground ---------- */
 
@@ -148,6 +154,7 @@ export const SOUTH_FENCES: [FenceKind, Pt[]][] = [
 
 /** Not in OpenStreetMap: where they were seen, sizes estimated. */
 const SEEN: [string, Pt[]][] = [
+  ['admiral', [[229, 247.1], [227.1, 259], [215.2, 257], [217.2, 245.1]]], // one floor, built onto the corner of the block
   ['bus-office', [[183.6, 229.4], [189, 230], [188, 239.6], [182.6, 239]]], ['smile', [[206.5, 192.6], [210.6, 196.2], [213, 193.4], [209, 189.8]]], ['kiosk-blue', plot(B, 44, 48, -9.4, -12.4)],
   ['dekordom', [[584, 331], [595.5, 322.8], [602, 331.5], [590.5, 340]]], ['strip-filipova', plot(C, 16, 38, -13.4, -19)],
   ['strip-beldona', plot(C, 72, 97, -12.4, -20.5)], ['urban-bakery', plot(C, 103, 120, -12.6, -21)], ['wood-shop', plot(C, 123, 131, -12.8, -19)],
@@ -177,20 +184,29 @@ export const CANOPIES: Record<'lukoil' | 'makpetrol', { roof: Pt[]; posts: Pt[];
 /** The cars for sale at Autowelt: x, y, heading in degrees (0 north), then model and paint, chosen by row. */
 export const FOR_SALE: [number, number, number][] = [
   ...Array.from({ length: 19 }, (_, i): [number, number, number] => { const p = along(E2, 24 + i * 3.05, 14); return [p.x, p.y, 7]; }),
-  ...Array.from({ length: 16 }, (_, i): [number, number, number] => [1429 + i * 3.1, 192.6 + i * 0.38, 187]), ...Array.from({ length: 15 }, (_, i): [number, number, number] => [1458 + i * 3 - (i > 8 ? 27 : 0), 200.4 + (i > 8 ? 6.6 : 0) + (i % 9) * 0.3, 7]),
+  ...Array.from({ length: 16 }, (_, i): [number, number, number] => [1429 + i * 3.1, 192.6 + i * 0.38, 187]), ...Array.from({ length: 15 }, (_, i): [number, number, number] => [1458 + i * 3 - (i > 8 ? 27 : 0), 201.4 + (i > 8 ? 6.6 : 0) + (i % 9) * 0.3, 7]),
   ...Array.from({ length: 22 }, (_, i): [number, number, number] => { const p = along(E2, 16 + i * 3.6, -17.4); return [p.x, p.y, 187]; }), ...Array.from({ length: 13 }, (_, i): [number, number, number] => { const p = along(E2, 22 + i * 3.6, -27.6); return [p.x, p.y, 7]; }),
 ];
 const DEG = Math.PI / 180;
+/** In front of Admiral: side by side, noses away from the street. i: from the bus station on. */
+const nosed = (i: number): [number, number, number] => { const q = along(A, ADMIRAL_ROW + i * 2.85, 10.95 + (i % 3) * 0.14); return [q.x, q.y, Math.atan2(-q.uy, -q.ux) + (i === 5 ? 0 : 2 * Math.PI)]; };
+const ADMIRAL_ROW = long(A) - 38;
+export const ADMIRAL_CARS: [number, number, number][] = [0, 1].map(nosed);
+/** Leaning posts along the kerb there, from the last car to the far side of the roundabout, with a gap for the zebra crossing. */
+export const BOLLARDS: Pt[] = (() => {
+  const end = long(A), out: Pt[] = []; for (let s = ADMIRAL_ROW + 17; s < end - 1; s += 1.9) if (Math.abs(s - 113) > 2.4) out.push(at(A, s, 8.65));
+  const [x, y, , r] = RINGS[0]; for (let i = 0; i < 8; i++) { const t = Math.PI + 0.594 - i * 0.118; /* no further: there the street comes in */ out.push([x + Math.cos(t) * (r + 0.6), y - Math.sin(t) * (r + 0.6)]); } out.push(at(A, ADMIRAL_ROW + 16.6, 10.4), at(A, ADMIRAL_ROW + 16.6, 12.6)); return out;
+})();
 /** Cars that one can drive, on ordinary bays: x, y, heading in radians. */
 export const SOUTH_CARS: [number, number, number][] = [
-  [209.5, 229.6, 2.36], [213.4, 233.6, 2.36], [217.3, 237.6, 2.36], [221.4, 241.8, 2.36], [721.5, 206.5, 5.33], [731, 199.7, 5.33],
+  ...[2, 3, 4, 5].map(nosed), [721.5, 206.5, 5.33], [731, 199.7, 5.33],
   [976, 124, 0.1], [984, 125, 0.1], [992, 125.8, 3.24], [1003, 127, 0.1], [980, 138.2, 3.24], [995, 140, 3.24], [946, 121, 0.05], [1030, 128, 0.12], [1041, 129.5, 0.12], [1056, 131.2, 0.12],
   [1421.5, 206, 1.7], [2190, 82, 1.57], [2190, 90, 1.57], [2212, 79, 0.05], [2221, 78, 0.05], [2128, 108, 0], [656, 440, 1.2],
 ];
 const row = (kind: PropKind, v: number, p: Pt[], s0: number, s1: number, step: number, o: number): [PropKind, number, number, number][] => { const out: [PropKind, number, number, number][] = []; for (let s = s0, i = 0; s < s1; s += step, i++) { const [x, y] = at(p, s + Math.sin(i * 2.4 + s0) * step * 0.12, o); out.push([kind, x, y, v]); } return out; };
 /* Trees by the numbers of trees.ts: 0 linden, 2 plane, 3 young, 4 chestnut; 11 spruce, 13 black pine, 10 cedar */
 export const SOUTH_TREES: [PropKind, number, number, number][] = [
-  ['tree', 182.6, 192.2, 0], ['pine', 199.5, 257, 1], ['pine', 207.5, 259.5, 1], ['pine', 216.5, 253.4, 1], ['tree', 231.5, 257, 0], ['tree', 206, 270, 0], ['tree', 213, 277, 2], ['tree', 261, 285, 0], ['tree', 270, 291, 0], ['tree', 209, 296, 2],
+  ['tree', 182.6, 192.2, 0], ['pine', 214.6, 242.6, 1], ['pine', 210.4, 240.6, 1], ['pine', 207.4, 242.4, 1], ['tree', 231.5, 257, 0], ['tree', 206, 270, 0], ['tree', 213, 277, 2], ['tree', 261, 285, 0], ['tree', 270, 291, 0], ['tree', 209, 296, 2],
   ...row('tree', 2, B, 36, 90, 13, -11), ...row('tree', 3, B, 140, 176, 12, -9.6), ...row('tree', 2, B, 186, 285, 14, -9.6), ...row('tree', 0, B, 40, 270, 24, 17), ...row('bush', 1, B, 28, 280, 9, 14.6),
   ...row('tree', 3, C, 54, 142, 11, -9.6), ...row('tree', 2, C, 50, 340, 9.5, 16.5), ...row('bush', 2, C, 48, 340, 7, 14.2), ...row('pine', 1, C, 238, 340, 8.4, -18), ...row('pine', 3, C, 242, 336, 13, -24), ...row('pine', 0, C, 246, 330, 21, -30), ...row('bush', 0, C, 236, 342, 6, -14.8),
   ['tree', 838, 99, 0], ['pine', 860, 95, 1], ['tree', 890, 88, 4], ['pine', 875, 100, 3],
@@ -245,7 +261,7 @@ const within = (x: number, y: number, p: Pt[]) => { let r = false; for (let i = 
 const boxed = LAWNS.map((p) => ({ p, x0: Math.min(...p.map((q) => q[0])), x1: Math.max(...p.map((q) => q[0])), y0: Math.min(...p.map((q) => q[1])), y1: Math.max(...p.map((q) => q[1])) }));
 /** Can one walk here? Metres from Prolet and what lies there. */
 export function openSouth(x: number, y: number, tile: number) {
-  if (x < TOWN.w - OX && y < TOWN.h - OY) { const s = (x - 106) * 0.685 + (y - 96) * 0.7285, o = (x - 106) * 0.7285 - (y - 96) * 0.685; return s > 80 && o > -19 && o < 11.4 && (tile === ROAD || tile === CONCRETE); }
+  if (x < TOWN.w - OX && y < TOWN.h - OY) { const s = (x - 106) * 0.685 + (y - 96) * 0.7285, o = (x - 106) * 0.7285 - (y - 96) * 0.685; return s > 80 && o > -19 && o < 11.4 && (tile === ROAD || tile === CONCRETE || tile === GRASS); }
   if (tile === GRASS) return boxed.some((b) => x > b.x0 && x < b.x1 && y > b.y0 && y < b.y1 && within(x, y, b.p));
   return tile === ROAD || tile === CONCRETE || tile === GRAVEL || tile === PAVER || tile === PLAZA || tile === COURT || tile === SAND || tile === BUILDING;
 }
@@ -258,24 +274,26 @@ export function southSolid(): Pt[] {
   for (const [x, y] of SOUTH_LAMPS) out.push([x, y]);
   for (const c of Object.values(CANOPIES)) { out.push(...c.posts); for (const [x, y] of c.pumps) for (let i = -1; i <= 1; i += 0.5) out.push([x + i, y], [x + i, y - 0.6]); }
   out.push(...BUS_YARD.posts); for (const [x, y, a, l] of BUS_YARD.buses) { const s = Math.sin(a * DEG), c = Math.cos(a * DEG); for (let u = -l / 2; u <= l / 2; u += 0.5) for (let v = -1; v <= 1; v += 0.5) out.push([x + s * u + c * v, y - c * u + s * v]); }
-  for (const f of FLAGS) out.push([f.x, f.y]);
+  for (const f of FLAGS) out.push([f.x, f.y]); out.push(...BOLLARDS);
   for (const p of PYLONS) { if (p.id === 'gate') { for (const s of [-4.4, 4.4]) out.push([p.x + Math.cos(p.turn) * s, p.y - Math.sin(p.turn) * s]); continue; } for (let s = -p.half; s <= p.half; s += 0.45) out.push([p.x + Math.cos(p.turn) * s, p.y - Math.sin(p.turn) * s]); }
   for (const [x, y, a] of FOR_SALE) { const s = Math.sin(a * DEG), c = Math.cos(a * DEG); for (let u = -2; u <= 2; u += 0.5) for (let v = -0.75; v <= 0.75; v += 0.5) out.push([x + s * u + c * v, y - c * u + s * v]); }
+  // The simple houses around it, see three/around.ts
+  for (const [x, y, l, w, a] of [...AROUND.split(',').map((r) => r.split(' ').map(Number)).filter(([x, y]) => x > 100 && !bySouth(x, y, 5)), ...southFill().filter(([x]) => x > 445)]) { const s = Math.sin(a * DEG), c = Math.cos(a * DEG); for (let u = -l / 2; u <= l / 2; u += 0.6) for (let v = -w / 2; v <= w / 2; v += Math.abs(u) > l / 2 - 1.2 ? 0.6 : w) out.push([x + c * u - s * v, y + s * u + c * v]); }
   return out;
 }
 
 /** Names for where one is, the first that fits. */
 export const SOUTH_PLACES: [string, string, number, number, number, number][] = [
-  ['Автобуска станица', 'Bus station', 138, 204, 189, 264], ['Жито Маркети', 'Supermarket', 189, 214, 240, 248], ['Копачка', 'Shop', 174, 240, 236, 270], ['Железничка станица', 'Railway station', 205, 270, 300, 326],
-  ['Лукоил', 'Petrol station', 886, 108, 958, 152], ['Premium Gym', 'Gym', 966, 116, 1014, 170], ['Макпетрол', 'Petrol station', 1208, 132, 1294, 176], ['Autowelt', 'Cars for sale', 1406, 160, 1492, 232], ['Autowelt', 'Cars for sale', 1406, 112, 1508, 160],
-  ['ТехноМаркет и Жито', 'Shops', 712, 160, 770, 212], ['ОУ „Малина Попиванова“', 'Primary school', 690, 40, 850, 172], ['РУЕН', 'Factory', 1016, 118, 1216, 220], ['Кузе Моторс', 'Vehicle inspection', 1612, 140, 1676, 184],
-  ['СОУ „Гошо Викентиев“', 'High school', 1976, 60, 2238, 178], ['Жито Ориз', 'Rice factory', 430, 392, 720, 475], ['ул. Индустриска', 'Industriska Street', 560, 344, 745, 430],
-  ['ул. Тодосија Паунов', 'Todosija Paunov Street', 138, 158, 262, 268], ['ул. Тодосија Паунов', 'Todosija Paunov Street', 200, 60, 2400, 345],
+  ['Автобуска станица', 'Автобуска станица', 138, 204, 189, 264], ['Жито Маркети', 'Супермаркет', 189, 214, 240, 248], ['Копачка', 'Продавница', 174, 240, 236, 270], ['Железничка станица', 'Железничка станица', 205, 270, 300, 326],
+  ['Лукоил', 'Бензинска пумпа', 886, 108, 958, 152], ['Премиум Џим', 'Теретана', 966, 116, 1014, 170], ['Макпетрол', 'Бензинска пумпа', 1208, 132, 1294, 176], ['Аутовелт', 'Коли на продажба', 1406, 160, 1492, 232], ['Аутовелт', 'Коли на продажба', 1406, 112, 1508, 160],
+  ['ТехноМаркет и Жито', 'Продавници', 712, 160, 770, 212], ['ОУ „Малина Попиванова“', 'Основно училиште', 690, 40, 850, 172], ['РУЕН', 'Фабрика', 1016, 118, 1216, 220], ['Кузе Моторс', 'Технички преглед', 1612, 140, 1676, 184],
+  ['СОУ „Гошо Викентиев“', 'Средно училиште', 1976, 60, 2238, 178], ['Жито Ориз', 'Фабрика за ориз', 430, 392, 720, 475], ['ул. Индустриска', 'ул. Индустриска', 560, 344, 745, 430],
+  ['ул. Тодосија Паунов', 'ул. Тодосија Паунов', 138, 158, 262, 268], ['ул. Тодосија Паунов', 'ул. Тодосија Паунов', 200, 60, 2400, 345],
 ];
 /** The same on the big map. */
 export const SOUTH_PINS: [string, string, number, number][] = [
-  ['Автобуска станица', 'Buses', 165, 232], ['Жито Маркети', 'Supermarket', 213, 237], ['Кит-Го', 'Supermarket', 256, 236], ['Железничка станица', 'Trains', 236, 280], ['Железара Веди Метал', 'Tools', 520, 322], ['Жито Ориз', 'Rice factory', 664, 419], ['Urban Bakery', 'Bakery', 662, 252], ['ТехноМаркет', 'Appliances, and a second Жито', 742, 192],
-  ['Бурекџилница Боби', 'Burek', 862, 111], ['Лукоил', 'Petrol station', 918, 134], ['Premium Gym', 'Gym', 991, 144.6], ['РУЕН', 'Factory', 1052, 146], ['Макпетрол', 'Petrol station', 1266, 146], ['Autowelt', 'Cars for sale', 1438, 188], ['Кузе Моторс', 'Vehicle inspection', 1638, 170], ['СОУ „Гошо Викентиев“', 'High school', 2130, 128],
+  ['Автобуска станица', 'Автобуси', 165, 232], ['Жито Маркети', 'Супермаркет', 213, 237], ['Кит-Го', 'Супермаркет', 256, 236], ['Железничка станица', 'Возови', 236, 280], ['Железара Веди Метал', 'Алати', 520, 322], ['Жито Ориз', 'Фабрика за ориз', 664, 419], ['Урбан Бејкери', 'Пекара', 662, 252], ['ТехноМаркет', 'Бела техника и уште едно Жито', 742, 192],
+  ['Бурекџилница Боби', 'Бурек', 862, 111], ['Лукоил', 'Бензинска пумпа', 918, 134], ['Премиум Џим', 'Теретана', 991, 144.6], ['РУЕН', 'Фабрика', 1052, 146], ['Макпетрол', 'Бензинска пумпа', 1266, 146], ['Аутовелт', 'Коли на продажба', 1438, 188], ['Кузе Моторс', 'Технички преглед', 1638, 170], ['СОУ „Гошо Викентиев“', 'Средно училиште', 2130, 128],
 ];
 
 /** Is there something of the street within r metres: asphalt, a yard, a house? For the simple houses and trees around it. */

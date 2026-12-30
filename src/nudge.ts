@@ -6,8 +6,8 @@ export class Nudge {
   private box = document.createElement('div'); private say = document.createElement('button'); private until = 0;
   /** buttons: where the arrow may point, whichever is on the screen. */
   constructor(parent: HTMLElement, private buttons: string[], key: string, on: () => void) {
-    const no = Object.assign(document.createElement('button'), { type: 'button', className: 'no', textContent: 'X' }); no.setAttribute('aria-label', 'Not now');
-    this.box.id = 'nudge'; this.box.hidden = true; this.say.type = 'button'; this.say.textContent = `Turn your microphone on to talk with people${key ? ` (${key})` : ''}`;
+    const no = Object.assign(document.createElement('button'), { type: 'button', className: 'no', textContent: 'X' }); no.setAttribute('aria-label', 'Не сега');
+    this.box.id = 'nudge'; this.box.hidden = true; this.say.type = 'button'; this.say.textContent = `Микрофонот е исклучен. ${key ? `Притисни ${key}` : 'Допри тука'} за да зборуваш`;
     this.box.append(this.say, no, document.createElement('i')); parent.append(this.box);
     this.say.addEventListener('click', () => { this.hide(); on(); }); no.addEventListener('click', () => { no.blur(); this.hide(); });
   }

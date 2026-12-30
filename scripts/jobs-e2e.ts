@@ -1,4 +1,4 @@
-/** Money, levels and the three jobs, played in Chrome. It is the town itself, so none may run on this port: TOWN=3401 npx tsx scripts/jobs-e2e.ts <url> [3d|map] [waiter|dog|taxi|phone] */
+/** Money, levels and the three jobs, played in Chrome. It is the town itself, so none may run on this port: TOWN=3401 npx tsx scripts/jobs-e2e.ts <url> [3d|map] [waiter|dog|taxi|phone|clean|take] */
 import { createHash } from 'node:crypto';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -6,8 +6,10 @@ import { join } from 'node:path';
 import { chromium, type Page } from 'playwright-core';
 import { createApp } from '../server/app.js';
 import { parkedCars, TAXIS } from '../shared/cars.js';
+import { TIDY } from '../shared/jobs.js';
+import { CHASER, FIRST, ways } from '../shared/traffic.js';
 import { MAP } from '../shared/protocol.js';
-import { atBar, blocked, buildWorld, OX, OY } from '../shared/world.js';
+import { atBar, blocked, buildWorld, OX, OY, parkBins } from '../shared/world.js';
 const [url, view = '3d', part = ''] = process.argv.slice(2), world = buildWorld(), secret = (n: string) => `purse-of-${n}`.padEnd(24, 'x');
 const file = join(mkdtempSync(join(tmpdir(), 'purses-')), 'purses.json');
 writeFileSync(file, JSON.stringify({ [createHash('sha256').update(secret('Toni')).digest('base64url').slice(0, 22)]: { coins: 500, xp: 410, drinks: [5], seen: 1 } }));
@@ -56,6 +58,23 @@ if (!part || part === 'taxi') {
   const c = parkedCars()[TAXIS[0]], side = [2, -2].map((k) => ({ x: c.x + Math.cos(c.a) * k, y: c.y + Math.sin(c.a) * k })).find((q) => !blocked(world, q.x, q.y))!;
   const t = await put('Toni', side.x, side.y); await shot(t, '9-taxi'); check(/Level 5/.test(await text(t, '#purse')), await text(t, '#purse')); await t.keyboard.press('KeyE'); await t.waitForSelector('#job:not([hidden])'); await t.waitForTimeout(500);
   check(/Pick up/.test(await text(t, '#job')), await text(t, '#job')); await shot(t, '10-shift'); await t.keyboard.press('KeyM'); await t.waitForTimeout(500); await shot(t, '11-map'); await t.keyboard.press('KeyM'); await t.close();
+}
+const near = (x: number, y: number, from = 0.6) => { for (let r = from; r < 2.4; r += 0.2) for (let k = 0; k < 16; k++) { const q = { x: x + Math.sin((k * Math.PI) / 8) * r, y: y + Math.cos((k * Math.PI) / 8) * r }; if (!blocked(world, q.x, q.y)) return q; } throw new Error('shut in'); };
+if (!part || part === 'clean') {
+  const b = parkBins(world)[2], q = near(b.x, b.y, 1); let a = await put('Lena', q.x, q.y); await a.keyboard.press('KeyJ'); await a.waitForTimeout(300); await shot(a, 'c0-work'); await a.keyboard.press('Escape'); await a.waitForTimeout(300); await shot(a, 'c1-bin');
+  await a.keyboard.press('KeyE'); await a.waitForSelector('#job:not([hidden])'); check(/litter/.test(await text(a, '#job')), await text(a, '#job'));
+  for (let i = 0; i < TIDY.things; i++) { const g = goal(), s = near(g.x, g.y, 1.4); a = await put('Lena', s.x, s.y, a); if (i < 3) await shot(a, `c2-litter${i}`); await a.keyboard.press('KeyE'); await a.waitForTimeout(400); }
+  check(/bin/.test(await text(a, '#job')), await text(a, '#job')); const g = goal(), s = near(g.x, g.y, 1); a = await put('Lena', s.x, s.y, a); await a.keyboard.press('KeyE'); await a.waitForTimeout(500);
+  check(/380/.test(await text(a, '#purse')), `paid: ${await text(a, '#purse')}, ${await text(a, '#gains')}`); await a.close();
+}
+if (!part || part === 'take') {
+  type Moving = { id: number; x: number; y: number; a: number; v: number }; const room = app.room as unknown as { cars: Moving[]; players(): { name: string; car?: number | null }[] }, w = ways[0];
+  // On the street along the park, in the way of whatever comes
+  let k = 0; w.x.forEach((x, i) => { if (Math.hypot(x - OX - 53, w.y[i] - OY + 9) < Math.hypot(w.x[k] - OX - 53, w.y[k] - OY + 9)) k = i; });
+  const t = await put('Vera', w.x[k], w.y[k]), mine = () => room.players().find((p) => p.name === 'Vera')?.car ?? null; let c: Moving | undefined;
+  for (let i = 0; i < 200 && !c; i++) { await t.waitForTimeout(250); c = room.cars.find((o) => o.id >= FIRST && o.id < CHASER && o.v === 0 && Math.hypot(o.x - w.x[k], o.y - w.y[k]) < 6); }
+  check(!!c, `a car stops for somebody in its way`); await t.waitForTimeout(600); await shot(t, 't1-stopped'); await t.keyboard.press('KeyE'); await t.waitForTimeout(900); check(mine() === c?.id, `takes it over: ${mine()}`); await shot(t, 't2-mine');
+  const from = { x: c!.x, y: c!.y }; await t.keyboard.down('KeyW'); await t.waitForTimeout(2500); await t.keyboard.up('KeyW'); check(Math.hypot(c!.x - from.x, c!.y - from.y) > 8, `and drives it: ${Math.round(Math.hypot(c!.x - from.x, c!.y - from.y))} m`); await shot(t, 't3-drives'); await t.close();
 }
 if (!part || part === 'phone') {
   let p = await put('Fani', bar.x, bar.y, undefined, true); await p.tap('#purse'); await p.waitForTimeout(400); await shot(p, '12-phone-work'); await p.tap('#ask-close'); await p.tap('#sit'); await p.waitForSelector('#ask:not([hidden])'); await p.tap('#ask-list .btn:nth-child(3)'); await p.waitForSelector('#job:not([hidden])'); await p.waitForTimeout(500); await shot(p, '13-phone-job');

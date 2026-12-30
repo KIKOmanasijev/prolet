@@ -1,4 +1,4 @@
-export const DRINKS = ['Macchiato', 'Espresso', 'Turkish coffee', 'Cappuccino', 'Tea', 'Orange juice', 'Mineral water', 'Beer'] as const;
+export const DRINKS = ['Макијато', 'Еспресо', 'Турско кафе', 'Капучино', 'Чај', 'Сок од портокал', 'Кисела вода', 'Пиво'] as const;
 /** Player.drink: null = not asked yet, NOTHING = asked and declined, otherwise an index into DRINKS. */
 export const NOTHING = -1;
 /** River sells the first five, the hot ones, to go. */

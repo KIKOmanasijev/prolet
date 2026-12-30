@@ -2,11 +2,12 @@
  * Cars anyone can drive. The driver's browser moves the car and the server passes it on;
  * the others ride along. Metres in map tiles, `a` is the heading: 0 north, π/2 east.
  */
+import { MAALO_CARS } from './maalo.js';
 import { ROWS, spot } from './paunov.js';
 import { BOOST, CLASSES, CRUISE, ENGINES, PATROL_ENGINE, type Engine } from './speeds.js';
 import { noCars } from './steps.js';
 import { bay, SLANT, STILL } from './walk.js';
-import { FOR_SALE, SOUTH_CARS } from './south.js';
+import { ADMIRAL_CARS, FOR_SALE, SOUTH_CARS } from './south.js';
 import { FORECOURT_CARS } from './town.js';
 import { blocked, H, idx, inMap, OX, OY, T, W, type PropKind, type World } from './world.js';
 
@@ -41,7 +42,7 @@ const YELLOW = '#f2b10f', BLUE = '#1b4a96', FIRST = 10;
 export const colorOf = (model: ModelId, paint: number) => FIRST + MODEL_IDS.indexOf(model) * PAINTS.length + paint;
 /** Which model it is and its paint; null for the Peugeots 408. */
 export const lookOf = (color: number): { model: ModelId; paint: string } | null => (color === TAXI ? { model: 'octavia', paint: YELLOW } : color === STICKERS ? { model: 'eclass', paint: BLUE } : color === COUPE ? { model: 'e92', paint: PAINTS[1] } : color < FIRST ? null : { model: MODEL_IDS[Math.floor((color - FIRST) / PAINTS.length)] ?? 'golf', paint: PAINTS[(color - FIRST) % PAINTS.length] });
-export const nameOf = (color: number) => { const l = lookOf(color); return color === TAXI ? 'taxi' : l ? MODELS[l.model] : color === POLICE ? 'police car' : 'Peugeot 408 GT'; };
+export const nameOf = (color: number) => { const l = lookOf(color); return color === TAXI ? 'taxi' : l ? MODELS[l.model] : color === POLICE ? 'полициска кола' : 'Peugeot 408 GT'; };
 /** What a car can do: how fast it gets and how it pulls away. */
 export const engineOf = (color: number): Engine => { const l = lookOf(color); return color === POLICE ? PATROL_ENGINE : ENGINES[l ? CLASSES[l.model] : 'medium']; };
 /** The more often here, the more often in town. */
@@ -67,11 +68,13 @@ const all = [
   (([x, y]) => ({ x: OX + x, y: OY + y, a: Math.PI - Math.atan2(0.685, 0.7285), color: POLICE }))(spot(...ROWS[0])),
   { x: OX - 61.4, y: OY - 95.4, a: 0, color: GT },
   // Behind the police station, as far as the school
-  ...SOUTH_CARS.map(([x, y, a], i) => ({ x: OX + x, y: OY + y, a, color: i % 6 })),
+  ...SOUTH_CARS.map(([x, y, a], i) => ({ x: OX + x, y: OY + y, a, color: i === 8 ? 1 : i % 6 })),
   // In front of the long block south of the roundabout
-  ...FORECOURT_CARS.map(([x, y, a], i) => ({ x: OX + x, y: OY + y, a, color: i % 6 })),
+  ...FORECOURT_CARS.map(([x, y, a], i) => ({ x: OX + x, y: OY + y, a, color: i === 8 ? 1 : i % 6 })),
   // The detailed E92, first in the row in front of Prolet
   { x: OX - 9.2, y: OY, a: Math.PI, color: COUPE },
+  // The way into Крушарско Маало, and two more in front of Admiral
+  ...[...MAALO_CARS, ...ADMIRAL_CARS].map(([x, y, a], i) => ({ x: OX + x, y: OY + y, a, color: i === 8 ? 1 : i % 6 })),
 ];
 /** The three taxis: the cars that stand closest to Prolet, Стоковна and Lollipop. */
 export const TAXIS = ([[-8, 12], [-107, -238], [54, -30]] as const).map(([x, y]) => all.reduce((best, c, i) => (Math.hypot(c.x - OX - x, c.y - OY - y) < Math.hypot(all[best].x - OX - x, all[best].y - OY - y) ? i : best), 0));
@@ -145,8 +148,8 @@ export function door(world: World, c: Car, cars: Iterable<Car>, seat: number, fr
   return { x: c.x + sx * 2.4 * side, y: c.y + sy * 2.4 * side };
 }
 /** One step of driving. gas: -1 to 1, steer: -1 left to 1 right, grade: how steep it climbs ahead, see heights.ts; boost: past the speed limit, too. */
-export function drive(c: Car, dt: number, gas: number, steer: number, brake: boolean, grade = 0, boost = true) {
-  const v = c.v, { top, pull } = engineOf(c.color);
+export function drive(c: Car, dt: number, gas: number, steer: number, brake: boolean, grade = 0, boost = true, fit = { pull: 1, top: Infinity, drift: 0 }) {
+  const v = c.v, { top, pull: strong } = engineOf(c.color), pull = v > 5 ? strong * fit.pull : strong; // in first gear even a wreck climbs
   let acc = 0;
   if (brake) acc = -Math.sign(v) * Math.min(Math.abs(v) / dt, 16);
   else if (gas > 0) acc = v < -0.2 ? 12 : pull * (boost ? BOOST.more : 1) * gas * (1 - Math.max(0, v) / top);
@@ -156,7 +159,9 @@ export function drive(c: Car, dt: number, gas: number, steer: number, brake: boo
   if (grade && !brake && (gas || Math.abs(v) > 0.4)) acc -= 9.81 * grade * 1.4;
   c.v = Math.max(-BACK, Math.min(top, v + acc * dt));
   if (gas > 0 && !boost) c.v = Math.min(c.v, Math.max(CRUISE, v - BOOST.back * dt)); // after a boost it eases back to the limit
+  if (c.v > fit.top) c.v = Math.min(c.v, Math.max(fit.top, v - 3 * dt)); // an empty tank or a broken engine: it gets slower and slower
   if (Math.abs(c.v) < 0.03 && !gas) c.v = 0;
+  if (c.v > 1) steer += fit.drift;
   // Turning tighter when slow, like a real car with a wheelbase of 2.6 m
   const lock = Math.min(0.62, Math.atan((2.6 * 9) / Math.max(1, c.v * c.v))); // and never so sharp that it would tip over
   c.a += (c.v / 2.6) * Math.tan(steer * lock) * dt;

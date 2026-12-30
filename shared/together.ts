@@ -32,7 +32,7 @@ export const isAct = (v: unknown): v is Act => SOLO.includes(v as never) || ASKE
 export const HELLO = ['Здраво!', 'Еј, како си?', 'Добар ден!', 'О, здраво!', 'Каде си бе!'];
 export const NICE = ['Денес сјаеш!', 'Имаш добар стил.', 'Убаво е што си тука.', 'Со тебе кафето е повкусно.', 'Кочани е поубаво со тебе.', 'Те бива!'];
 /** Rock, paper, scissors. */
-export const HANDS = ['Камен', 'Хартија', 'Ножици'], HANDS_EN = ['Rock', 'Paper', 'Scissors'];
+export const HANDS = ['Камен', 'Хартија', 'Ножици'];
 /** 1: a wins, -1: b wins, 0: the same again. */
 export const beats = (a: number, b: number) => (a === b ? 0 : a === (b + 1) % 3 ? 1 : -1);
 
@@ -43,22 +43,22 @@ export const reachOf = (what: Act) => (what === 'wave' || what === 'nice' ? GREE
 /** Why `a` cannot do this with `b` now, or null. `far: false` leaves the distance out: one can still walk there. */
 export function cannot(what: Act, a: Who, b: Who, o: { drink?: number; far?: boolean } = {}): string | null {
   const same = a.car != null && a.car === b.car, rides = !same && (a.car != null || b.car != null);
-  if (o.far !== false && Math.hypot(a.x - b.x, a.y - b.y) > reachOf(what)) return 'Too far away';
-  const foot = () => (a.car != null ? 'Get out of the car first' : b.car != null ? 'They are in a car' : null), up = () => foot() ?? (a.table !== null ? 'Get up first' : b.table !== null ? 'They are sitting' : null);
+  if (o.far !== false && Math.hypot(a.x - b.x, a.y - b.y) > reachOf(what)) return 'Предалеку е';
+  const foot = () => (a.car != null ? 'Прво излези од колата' : b.car != null ? 'Во кола е' : null), up = () => foot() ?? (a.table !== null ? 'Прво стани' : b.table !== null ? 'Седи' : null);
   switch (what) {
     case 'wave': case 'nice': return null;
     case 'money': case 'thing': return rides ? foot() : null;
     case 'shake': case 'rps': return foot();
     case 'hug': case 'dance': case 'walk': return up();
-    case 'toast': return foot() ?? (!cup(a) ? 'You need a drink for that' : !cup(b) ? 'They have no drink yet' : null);
-    case 'table': return a.table === null ? 'Sit down at a table first' : b.car != null ? 'They are in a car' : b.table !== null ? 'They have a chair already' : null;
-    case 'car': return a.car == null ? 'Get into a car first' : b.car != null ? 'They are in a car already' : b.table !== null ? 'They are sitting' : null;
+    case 'toast': return foot() ?? (!cup(a) ? 'За тоа ти треба пијалак' : !cup(b) ? 'Сѐ уште без пијалак' : null);
+    case 'table': return a.table === null ? 'Прво седни на маса' : b.car != null ? 'Во кола е' : b.table !== null ? 'Веќе има столче' : null;
+    case 'car': return a.car == null ? 'Прво влези во кола' : b.car != null ? 'Веќе е во кола' : b.table !== null ? 'Седи' : null;
     case 'drink': {
       if (foot()) return foot();
       if (a.table !== null && a.table === b.table) return null;
-      if (a.table !== null || b.table !== null) return 'Sit at the same table first';
-      if ((o.drink ?? 0) >= TO_GO) return 'Only hot drinks to go';
-      return atBar(a.x, a.y, 1) || atStation(a.x, a.y, 1.5) ? null : 'At the bar, at River, or at the same table';
+      if (a.table !== null || b.table !== null) return 'Прво седнете на иста маса';
+      if ((o.drink ?? 0) >= TO_GO) return 'За носење има само топли пијалаци';
+      return atBar(a.x, a.y, 1) || atStation(a.x, a.y, 1.5) ? null : 'На шанк, во Ривер или на иста маса';
     }
   }
 }

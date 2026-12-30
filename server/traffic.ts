@@ -1,5 +1,6 @@
 /** Moves the cars nobody sits in: the ones that drive around town by themselves, and whatever was hit and slides away. */
-import { crashes, inCar, type Car } from '../shared/cars.js';
+import { depth, halfOf } from '../shared/bulk.js';
+import { crashes, type Car } from '../shared/cars.js';
 import { DRIVERS, FIRST, ways } from '../shared/traffic.js';
 import type { World } from '../shared/world.js';
 
@@ -7,8 +8,10 @@ interface Slide { vx: number; vy: number; spin: number; /** rolls on by itself: 
 /** A car that rolled on alone hit something, or came to rest. */
 export interface End { car: Car; by: string; /** how fast it still was, 0 at rest */ v: number; o?: Car; vx: number; vy: number }
 const DRAG = 2.2;
-interface Driver { car: Car; way: (typeof ways)[number]; /** metres along it */ at: number; /** pushed off it by this much */ ox: number; oy: number; oa: number; /** shocked until */ wait: number; /** has not moved since */ stuck: number }
-const CRUISE = 11, GAS = 2.6, BRAKE = 9, WIDE = 0.85;
+interface Driver { car: Car; way: (typeof ways)[number]; /** metres along it */ at: number; /** pushed off it by this much */ ox: number; oy: number; oa: number; /** shocked until */ wait: number; /** has not moved since */ stuck: number; /** a player took it: when somebody last sat in it */ taken?: number }
+/** So long after the last player got out, whoever it belongs to drives on. */
+const BACK = 90_000;
+const CRUISE = 11, GAS = 2.6, BRAKE = 9;
 const turn = (a: number) => ((a + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
 
 export class Traffic {
@@ -24,6 +27,12 @@ export class Traffic {
   }
   /** The driver got out and it rolls on, v metres a second. */
   roll(c: Car, v: number, by: string) { this.slides.set(c.id, { vx: Math.sin(c.a) * v, vy: -Math.cos(c.a) * v, spin: 0, dir: Math.sign(v), by }); }
+  /** Does a player have it, or did one leave it somewhere? */
+  taken(id: number) { return this.drivers[id - FIRST]?.taken !== undefined; }
+  /** Somebody takes it over from whoever drives. */
+  take(id: number) { const d = this.drivers[id - FIRST]; if (d) { this.slides.delete(id); d.taken = this.now(); d.car.v = 0; } }
+  /** Towed: back to whoever it belongs to. */
+  giveBack(id: number, people: { x: number; y: number }[]) { const d = this.drivers[id - FIRST]; return !!d && this.elsewhere(d, people); }
   /** What became of the ones that rolled on, since it was asked last. */
   ends: End[] = [];
   private rolls(id: number, s: Slide, dt: number) {
@@ -47,36 +56,46 @@ export class Traffic {
       Object.assign(c, { x, y, a, v: 0 }); s.vx *= k; s.vy *= k; s.spin *= k; moved.add(c);
     }
     for (const d of this.drivers) {
+      if (held.has(d.car.id)) { d.taken = t; continue; }
+      if (d.taken !== undefined) { if (!this.slides.has(d.car.id) && t - d.taken > BACK) this.elsewhere(d, people); continue; }
       const c = d.car, w = d.way, here = (m: number) => (Math.floor(m) % w.n + w.n) % w.n;
       if (this.slides.has(c.id)) { const i = here(d.at); d.ox = c.x - w.x[i]; d.oy = c.y - w.y[i]; d.oa = turn(c.a - w.a[i]); d.stuck = t; continue; }
       // As fast as the bend ahead allows, and never into anybody
       const bend = Math.abs(turn(w.a[here(d.at + 9)] - w.a[here(d.at)])), far = 5 + (c.v * c.v) / (2 * 6);
       let want = t < d.wait ? 0 : CRUISE * Math.max(0.32, 1 - bend * 0.75);
-      const near = this.cars.filter((o) => o !== c && Math.abs(o.x - c.x) < far + 6 && Math.abs(o.y - c.y) < far + 6), feet = people.filter((p) => Math.abs(p.x - c.x) < far + 4 && Math.abs(p.y - c.y) < far + 4);
-      // Two of them who wait for each other would wait for ever, so after a moment they only mind the others
-      const patient = !d.stuck || t - d.stuck < 900 + (c.id - FIRST) * 200;
-      // Where two ways become one, the one in front goes first
-      const fx = Math.sin(c.a), fy = -Math.cos(c.a), ahead = (o: Car) => { const k = (o.x - c.x) * fx + (o.y - c.y) * fy; return k > 0.6 || (k > -0.6 && o.id < c.id); };
-      if (near.length || feet.length) for (let m = 2.4; m <= far + 2; m += 0.8) {
-        const i = here(d.at + m), x = w.x[i], y = w.y[i];
-        if (near.some((o) => (o.id < FIRST || (patient && ahead(o))) && inCar(o, x, y, WIDE)) || feet.some((p) => Math.hypot(p.x - x, p.y - y) < 1.5)) { want = Math.min(want, m < 4.2 ? 0 : Math.sqrt(2 * 5 * (m - 4.2))); break; }
+      const near = this.cars.filter((o) => o !== c && Math.abs(o.x - c.x) < far + 8 && Math.abs(o.y - c.y) < far + 8), feet = people.filter((p) => Math.abs(p.x - c.x) < far + 4 && Math.abs(p.y - c.y) < far + 4);
+      const mine = halfOf(c.color), room = (m: number) => { want = Math.min(want, m < 1.4 ? 0 : Math.sqrt(2 * 5 * (m - 1.4))); }, spot = (e: Driver, m: number) => { const i = (Math.floor(e.at + m) % e.way.n + e.way.n) % e.way.n; return { x: e.way.x[i], y: e.way.y[i], a: e.way.a[i] }; };
+      // Those who come from another street and want the same place: whoever is nearer to it goes first
+      const others = near.flatMap((o) => { const e = this.drivers[o.id - FIRST]; return e && e.way !== w && e.taken === undefined && !held.has(o.id) && !this.slides.has(o.id) && t >= e.wait && (!e.stuck || t - e.stuck < 4000) ? [{ e, half: halfOf(o.color), id: o.id }] : []; });
+      // Where the two ways touch, only one is let in. Metres to there, for me and for them
+      for (const { e, half, id } of others) {
+        const theirs = Array.from({ length: 15 }, (_, k) => spot(e, k)); let m = -1, k = 99;
+        for (let i = 0; i <= far + 2; i++) { const at = spot(d, i), j = theirs.findIndex((q) => Math.abs(q.x - at.x) < 6 && Math.abs(q.y - at.y) < 6 && depth(at, mine, q, half) + 0.25 > 0); if (j < 0) { if (m >= 0) break; continue; } if (m < 0) m = i; k = Math.min(k, j); }
+        if (m >= 0 && (k < m || (k === m && id < c.id))) room(m);
+      }
+      // Along parked cars there is little room, and the way never changes; behind others that drive it keeps its distance
+      if (near.length || feet.length) scan: for (let m = 1; m <= far + 2; m += 1) {
+        const at = spot(d, m), f = Math.max(0, 1 - m * 0.25); at.x += d.ox * f; at.y += d.oy * f;
+        if (feet.some((p) => Math.hypot(p.x - at.x - Math.sin(at.a) * mine[0], p.y - at.y + Math.cos(at.a) * mine[0]) < 1.5)) { room(m - 1.2); break; }
+        for (const o of near) { const gap = o.v || (o.id >= FIRST && !this.taken(o.id) && this.drivers[o.id - FIRST]?.way === w) ? 0.3 : 0.02, half = halfOf(o.color), deep = depth(at, mine, o, half) + gap; if (deep > 0 && deep > depth(c, mine, o, half) + gap + 0.01) { room(m); break scan; } } // away from somebody is always fine
       }
       const was = c.v; c.v = want > c.v ? Math.min(want, c.v + GAS * dt) : Math.max(want, c.v - BRAKE * dt); if (c.v < 0.15 && want < 0.15) c.v = 0;
-      if (c.v > 0) d.stuck = 0; else d.stuck ||= t;
-      if (d.stuck && t - d.stuck > 25_000) this.elsewhere(d, people);
+      if (c.v === 0) d.stuck ||= t;
+      if (d.stuck && t - d.stuck > 15_000) this.elsewhere(d, people);
       if (c.v === 0 && was === 0 && d.stuck && t - d.stuck > 300) continue;
-      d.at = (d.at + c.v * dt) % w.n;
-      const k = Math.max(0, 1 - c.v * dt * 0.25); d.ox *= k; d.oy *= k; d.oa *= k;
-      const i = here(d.at), j = (i + 1) % w.n, f = d.at - Math.floor(d.at);
-      c.x = w.x[i] + (w.x[j] - w.x[i]) * f + d.ox; c.y = w.y[i] + (w.y[j] - w.y[i]) * f + d.oy; c.a = (w.a[i] + turn(w.a[j] - w.a[i]) * f + d.oa + 4 * Math.PI) % (2 * Math.PI);
+      const to = (d.at + c.v * dt) % w.n, k = Math.max(0, 1 - c.v * dt * 0.25), ox = d.ox * k, oy = d.oy * k, oa = d.oa * k;
+      const i = here(to), j = (i + 1) % w.n, f = to - Math.floor(to), next = { x: w.x[i] + (w.x[j] - w.x[i]) * f + ox, y: w.y[i] + (w.y[j] - w.y[i]) * f + oy, a: (w.a[i] + turn(w.a[j] - w.a[i]) * f + oa + 4 * Math.PI) % (2 * Math.PI) };
+      // Whatever it had in mind: not into another car
+      if (near.some((o) => { const deep = depth(next, mine, o, halfOf(o.color)); return deep > 0 && deep > depth(c, mine, o, halfOf(o.color)); })) { if (c.v) moved.add(c); c.v = 0; d.stuck ||= t; continue; }
+      d.at = to; d.ox = ox; d.oy = oy; d.oa = oa; Object.assign(c, next); if (c.v > 0.3) d.stuck = 0;
       moved.add(c);
     }
     return [...moved];
   }
   /** The way has been shut for long: they turn up at another place, where nobody looks. */
-  private elsewhere(d: Driver, people: { x: number; y: number }[]) {
+  private elsewhere(d: Driver, people: { x: number; y: number }[]): boolean {
     const c = d.car, i = Math.floor(this.dice() * d.way.n), x = d.way.x[i], y = d.way.y[i];
-    if ([...people, ...this.cars.filter((o) => o !== c && o.id >= FIRST)].some((p) => Math.hypot(p.x - x, p.y - y) < ('id' in p ? 12 : 70)) || people.some((p) => Math.hypot(p.x - c.x, p.y - c.y) < 25) || crashes(this.world, this.cars, c.id, x, y, d.way.a[i])) return;
-    Object.assign(d, { at: i, ox: 0, oy: 0, oa: 0, stuck: 0 });
+    if ([...people, ...this.cars.filter((o) => o !== c && o.id >= FIRST)].some((p) => Math.hypot(p.x - x, p.y - y) < ('id' in p ? 12 : 70)) || people.some((p) => Math.hypot(p.x - c.x, p.y - c.y) < 25) || crashes(this.world, this.cars, c.id, x, y, d.way.a[i])) return false;
+    Object.assign(d, { at: i, ox: 0, oy: 0, oa: 0, stuck: 0, taken: undefined }); c.v = 0; return true;
   }
 }

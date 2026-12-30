@@ -19,7 +19,7 @@ export class Net {
     private onMessage: (m: ServerMsg) => void,
     private onStatus: (s: Status) => void,
     private handover = HANDOVER,
-    private onSound: (data: Uint8Array) => void = () => {},
+    /** voice, or steps: see wire.ts */ private onSound: (data: Uint8Array) => void = () => {},
   ) {}
 
   start() { this.stop(); this.stopped = false; this.delay = 500; this.onStatus('connecting'); this.open(); }
