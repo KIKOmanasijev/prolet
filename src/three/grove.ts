@@ -1,10 +1,13 @@
 /** The small park beside the culture centre: slabs, low walls, long tables, the picket fence and the wooden playground. Where: shared/grove.ts. */
 import * as THREE from 'three';
-import { BARS, BOARDS, HOUSE, LEDGES, LODGE, PICKETS, SEESAW, SLIDE, STROLL } from '../../shared/grove.js';
+import { BARS, BOARDS, HOUSE, LEDGES, LODGE, PICKETS, SEESAW, SLIDE, SQUARES, STROLL } from '../../shared/grove.js';
 import { OX, OY, type Pt } from '../../shared/world.js';
 import { surface } from './assets.js';
 import { bend } from './land.js';
 import { many, Shape, type V3 } from './shape.js';
+
+/** The planks in the photo are dark; this makes them pine. */
+const LIGHT = new THREE.Color(2.5, 3.1, 3);
 
 export function grove() {
   const g = new THREE.Group(), wood = new Shape(), solid = new Shape(), steel = new Shape(), stone = new Shape();
@@ -12,14 +15,14 @@ export function grove() {
 
   /* ---- dark bands that divide the pale slabs of the walkway ---- */
   const across = (y: number) => { const xs: number[] = []; for (let i = 0, j = STROLL.length - 1; i < STROLL.length; j = i++) { const [ax, ay] = STROLL[j], [bx, by] = STROLL[i]; if (ay > y !== by > y) xs.push(ax + ((bx - ax) * (y - ay)) / (by - ay)); } return [Math.min(...xs), Math.max(...xs)]; };
-  stone.tint('#8d877d'); for (let y = -160; y > -232; y -= 6.6) { const [a, b] = across(y); for (let x = a + 0.3; x < b - 0.2; x += 1.5) { const e = Math.min(b - 0.1, x + 1.5), s = 0.27; stone.sheet([x + OX, 0.022, y + (x - a) * s + 1.1 + OY], [e + OX, 0.022, y + (e - a) * s + 1.1 + OY], [e + OX, 0.022, y + (e - a) * s + OY], [x + OX, 0.022, y + (x - a) * s + OY], 1.5); } }
+  stone.tint('#c9c2b6'); for (let y = -160; y > -232; y -= 6.6) { const [a, b] = across(y); if (SQUARES.some((q) => Math.abs(q[1] - y - 1) < 2.6)) continue; for (let x = a + 0.3; x < b - 0.2; x += 1.5) { const e = Math.min(b - 0.1, x + 1.5), s = 0.27; stone.sheet([x + OX, 0.022, y + (x - a) * s + 1.1 + OY], [e + OX, 0.022, y + (e - a) * s + 1.1 + OY], [e + OX, 0.022, y + (e - a) * s + OY], [x + OX, 0.022, y + (x - a) * s + OY], 1.5); } }
 
   /* ---- low walls of concrete ---- */
   for (const [a, b] of LEDGES) { stone.tint('#a9a59c').beam(a[0] + OX, a[1] + OY, b[0] + OX, b[1] + OY, 0.3, 0, 0.42, 1.5); stone.tint('#bdb9b0').beam(a[0] + OX, a[1] + OY, b[0] + OX, b[1] + OY, 0.42, 0.42, 0.5, 1.5); }
 
   /* ---- long tables between two benches: thin black frames, slats of warm wood ---- */
   { const q = new Shape(), f = new Shape(); const top = (z: number, w: number, h: number, n: number) => { for (let k = 0; k < n; k++) q.tint(PINE[k % 3]).box(-0.85, h - 0.04, z - w / 2 + (k * w) / n + 0.008, 0.85, h, z - w / 2 + ((k + 1) * w) / n - 0.008, 0.8); f.tint('#26282c'); for (const x of [-0.78, 0.78]) for (const s of [-1, 1]) f.box(x - 0.02, 0, z + s * (w / 2 - 0.04) - 0.02, x + 0.02, h - 0.04, z + s * (w / 2 - 0.04) + 0.02, 1, 'nsew'); f.box(-0.8, h - 0.08, z - 0.02, 0.8, h - 0.04, z + 0.02); };
-    top(0, 0.6, 0.76, 5); top(-0.62, 0.28, 0.46, 3); top(0.62, 0.28, 0.46, 3); const at = BOARDS.map(([x, y], i) => ({ x: x + OX, z: y + OY, turn: (i % 3 - 1) * 0.05 })); g.add(many(q.mesh(new THREE.MeshStandardMaterial({ ...surface('wood_planks'), vertexColors: true, roughness: 0.75 })), at), many(f.mesh(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0.5 })), at)); }
+    top(0, 0.6, 0.76, 5); top(-0.62, 0.28, 0.46, 3); top(0.62, 0.28, 0.46, 3); const at = BOARDS.map(([x, y], i) => ({ x: x + OX, z: y + OY, turn: (i % 3 - 1) * 0.05 })); g.add(many(q.mesh(new THREE.MeshStandardMaterial({ ...surface('wood_planks'), color: LIGHT, vertexColors: true, roughness: 0.75 })), at), many(f.mesh(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0.5 })), at)); }
 
   /* ---- pickets with a point, two rails, a thicker post every two metres ---- */
   for (const [a, b] of PICKETS) {
@@ -54,6 +57,6 @@ export function grove() {
   { const x = SEESAW[0] + OX, z = SEESAW[1] + OY; steel.tint('#2f6cc0').pipe([x - 1.4, 0.24, z], [x + 1.4, 0.72, z], 0.055, 0.055, 8, true); steel.pipe([x, 0, z - 0.25], [x, 0.48, z], 0.05, 0.05, 7); steel.pipe([x, 0, z + 0.25], [x, 0.48, z], 0.05, 0.05, 7); for (const s of [-1, 1]) { const y = 0.48 + s * 0.22; solid.tint('#f0c22e').box(x + s * 1.3 - 0.15, y + 0.04, z - 0.13, x + s * 1.3 + 0.15, y + 0.09, z + 0.13); steel.tint('#f0c22e').pipe([x + s * 0.95, y - 0.04, z], [x + s * 0.95, y + 0.32, z], 0.02, 0.02, 6); steel.pipe([x + s * 0.95, y + 0.32, z - 0.17], [x + s * 0.95, y + 0.32, z + 0.17], 0.02, 0.02, 6); } }
 
   for (const q of [wood, solid, steel, stone]) bend(q);
-  g.add(wood.mesh(new THREE.MeshStandardMaterial({ ...surface('wood_planks'), vertexColors: true, roughness: 0.75 })), solid.mesh(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45 })), steel.mesh(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.4, metalness: 0.3 })), stone.mesh(new THREE.MeshStandardMaterial({ ...surface('concrete'), vertexColors: true, roughness: 0.95 })));
+  g.add(wood.mesh(new THREE.MeshStandardMaterial({ ...surface('wood_planks'), color: LIGHT, vertexColors: true, roughness: 0.75 })), solid.mesh(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45 })), steel.mesh(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.4, metalness: 0.3 })), stone.mesh(new THREE.MeshStandardMaterial({ ...surface('concrete'), vertexColors: true, roughness: 0.95 })));
   return g;
 }
