@@ -22,7 +22,7 @@ export interface Host {
 interface Offer { n: number; from: string; to: string; what: Asked; at: number; item?: ItemId; drink?: number; /** they do not want to hear from this one */ quiet: boolean }
 interface Duel { a: string; b: string; at: number; hands: Map<string, number> }
 
-const RICH = 1_000_000, GAP = 1200, FRIENDS = 600_000;
+const RICH = 1_000_000_000, GAP = 1200, FRIENDS = 600_000;
 const pair = (a: string, b: string) => [a, b].sort().join();
 
 export class Together {

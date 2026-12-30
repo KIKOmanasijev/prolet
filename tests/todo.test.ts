@@ -8,7 +8,7 @@ import { ROD } from '../shared/bag.js';
 import { engineOf, parkedCars, SHOWN } from '../shared/cars.js';
 import { BITES_AFTER, caught, FISH, FISHING, PULL } from '../shared/fish.js';
 import { costOf, forSaleAt, tradeIn } from '../shared/garage.js';
-import { PARCEL, type Job } from '../shared/jobs.js';
+import { type Job } from '../shared/jobs.js';
 import { MAP, type ServerMsg } from '../shared/protocol.js';
 import { clockOf, medalOf, RACES } from '../shared/race.js';
 import { ALL, dayOf, TASKS, todays } from '../shared/tasks.js';
@@ -30,11 +30,11 @@ function town(dice: () => number = () => 0.5) {
 const bar = (() => { for (let y = OY - 4; y < OY + 14; y++) for (let x = OX - 4; x < OX + 23; x++) if (atBar(x + 0.5, y + 0.5) && !blocked(world, x + 0.5, y + 0.5)) return { x: x + 0.5, y: y + 0.5 }; throw new Error('no bar'); })();
 
 test('food goes from the bar to somebody in town, warm pays more than cold, and then the next one waits', () => {
-  const { enter } = town(), a = enter('Ana'); a.say({ t: 'work', k: 'deliver' }); expect(a.job()).toBeFalsy();
+  const { room, enter } = town(), a = enter('Ana'); a.say({ t: 'work', k: 'deliver' }); expect(a.job()).toBeFalsy();
   a.go(bar.x, bar.y); a.say({ t: 'work', k: 'deliver' }); const j = a.job()!; expect(j).toMatchObject({ k: 'deliver', act: 'Предај ја храната' }); expect(blocked(world, j.x, j.y)).toBe(false);
   const had = a.coins(); a.say({ t: 'work' }); expect(a.coins()).toBe(had); a.go(j.x, j.y); a.say({ t: 'work' }); expect(a.coins()).toBe(had); // nobody is that fast
-  a.say({ t: 'work' }, 15_000); const warm = a.coins() - had; expect(warm).toBeGreaterThan(PARCEL.base); expect(a.job()!.act).toMatch(/следната/); a.say({ t: 'work' }); expect(a.job()!.act).toMatch(/следната/);
-  a.go(bar.x, bar.y); a.say({ t: 'work' }); const k = a.job()!; expect(k.act).toBe('Предај ја храната'); a.go(k.x, k.y); a.say({ t: 'work' }, 400_000); expect(a.coins() - had - warm).toBeLessThan(warm); a.say({ t: 'quit' }); expect(a.job()).toBeNull();
+  a.say({ t: 'work' }, 15_000); const warm = a.coins() - had; expect(warm).toBeGreaterThan(40); expect(a.c.last('graded')!.g).toBe(0); expect(a.job()!.act).toMatch(/следната/); a.say({ t: 'work' }); expect(a.job()!.act).toMatch(/следната/);
+  a.go(bar.x, bar.y); a.say({ t: 'work' }); expect(a.job()!.wait).toBe(true); for (let i = 0; i < 16; i++) { clock += 1000; room.tick(); } const k = a.job()!; expect(k.act).toBe('Предај ја храната'); a.go(k.x, k.y); a.say({ t: 'work' }, 400_000); expect(a.coins() - had - warm).toBeLessThan(warm); a.say({ t: 'quit' }); expect(a.job()).toBeNull();
 });
 
 test('one can stand at every fishing spot, with the river in front', () => {

@@ -6,7 +6,8 @@ import { VERSION } from './update.js';
 const $ = <E extends HTMLElement>(s: string) => document.querySelector(s) as E, SEEN = 'prolet-news';
 const box = $<HTMLDialogElement>('#news'), button = $('#version');
 const el = (tag: string, text: string) => Object.assign(document.createElement(tag), { textContent: text });
-export const reading = () => box.open;
+/** This, or the careers. */
+export const reading = () => !!document.querySelector('dialog[open]');
 /** `before`: runs when it opens, to stop walking. */
 export function news(before: () => void) {
   let seen = ''; try { seen = localStorage.getItem(SEEN) ?? ''; } catch { /* storage blocked */ }

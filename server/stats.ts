@@ -3,7 +3,7 @@ import { readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { DRINKS } from '../shared/drinks.js';
 import type { Counted, TownStats } from '../shared/stats.js';
 
-interface Kept { since: string; visits: number; most: number; mostOn: string; days: Record<string, number>; walked: number; driven: number; fives: number; rockets: number; drinks: number[] }
+interface Kept { since: string; visits: number; most: number; mostOn: string; days: Record<string, number>; walked: number; driven: number; fives: number; rockets: number; drinks: number[]; /** pieces of work by career and grade, minutes, dismissals, den made and spent */ jobs?: Record<string, number> }
 const DAYS = 14, SAVE = 60_000;
 const calendar = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Skopje', year: 'numeric', month: '2-digit', day: '2-digit' });
 const count = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : 0);
@@ -16,13 +16,15 @@ export class Stats {
     let s: Partial<Kept> = {};
     if (file) try { s = JSON.parse(readFileSync(file, 'utf8')) ?? {}; } catch { /* the first start */ }
     const days: Record<string, number> = {}; for (const [d, n] of Object.entries(s.days ?? {})) if (/^\d{4}-\d\d-\d\d$/.test(d)) days[d] = count(n);
-    this.k = { since: typeof s.since === 'string' ? s.since : this.day(), visits: count(s.visits), most: count(s.most), mostOn: typeof s.mostOn === 'string' ? s.mostOn : '', days, walked: count(s.walked), driven: count(s.driven), fives: count(s.fives), rockets: count(s.rockets), drinks: DRINKS.map((_, i) => count(s.drinks?.[i])) };
+    const jobs: Record<string, number> = {}; for (const [k, n] of Object.entries(s.jobs ?? {}).slice(0, 200)) if (/^[\w:]{1,30}$/.test(k)) jobs[k] = count(n);
+    this.k = { since: typeof s.since === 'string' ? s.since : this.day(), visits: count(s.visits), most: count(s.most), mostOn: typeof s.mostOn === 'string' ? s.mostOn : '', days, walked: count(s.walked), driven: count(s.driven), fives: count(s.fives), rockets: count(s.rockets), drinks: DRINKS.map((_, i) => count(s.drinks?.[i])), ...(Object.keys(jobs).length && { jobs }) };
   }
   private day(ago = 0) { return calendar.format(this.now() - ago * 86_400_000); }
 
   add(what: Counted, n = 1) {
     this.dirty = true;
-    if (what !== 'visits') { this.k[what] += n; return; }
+    if (what.startsWith('job:')) { const j = (this.k.jobs ??= {}), k = what.slice(4); j[k] = Math.round(((j[k] ?? 0) + n) * 100) / 100; return; }
+    if (what !== 'visits') { this.k[what as Exclude<Counted, `job:${string}` | 'visits'>] += n; return; }
     this.k.visits += n; const d = this.day(); this.k.days[d] = (this.k.days[d] ?? 0) + n;
     for (const old of Object.keys(this.k.days).sort().slice(0, -DAYS)) delete this.k.days[old];
   }

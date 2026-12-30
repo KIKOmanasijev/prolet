@@ -10,8 +10,7 @@ export const TASKS: Task[] = [
 ];
 /** On top, for all three. */
 export const ALL = { den: 150, xp: 30 };
-/** The day in town, which begins at midnight there. */
-export const dayOf = (now: number) => Math.floor((now + 3_600_000) / 86_400_000);
+export { dayOf } from './clock.js';
 let known = -1, list: Task[] = [];
 export function todays(day: number): Task[] {
   if (day === known) return list;
