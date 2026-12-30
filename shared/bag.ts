@@ -24,33 +24,33 @@ interface Hands { table: number | null; car?: number | null; leash?: boolean; la
 /** Why this cannot be in the hand now, or null when it can. */
 export function handsFull(p: Hands, thing: number): string | null {
   if (!thing) return null;
-  if (p.car != null) return 'Get out of the car first';
-  if (p.leash) return 'Your hand holds the leash';
-  if (thing === UMBRELLA && p.table !== null) return 'Not at the table';
-  if (thing === GUITAR && p.laptop) return 'Put the laptop away first';
+  if (p.car != null) return 'Прво излези од колата';
+  if (p.leash) return 'Во раката го држиш поводникот';
+  if (thing === UMBRELLA && p.table !== null) return 'Не на маса';
+  if (thing === GUITAR && p.laptop) return 'Прво тргни го лаптопот';
   return null;
 }
 
 /** Everything a bag can hold. `n`: these get used up. */
 export interface Item { name: string; about: string; wear?: number; hand?: number; deed?: Deed; n?: true }
 export const ITEMS = {
-  laptop: { name: 'Laptop', about: 'Opens on the table in front of you' },
-  bank: { name: 'Power bank', about: "Emil's Anker 90W, when it is around" },
-  jacket: { name: 'Jacket', about: 'Put it on or take it off', wear: JACKET },
-  umbrella: { name: 'Umbrella', about: 'Open it over your head', hand: UMBRELLA },
-  guitar: { name: 'Guitar', about: 'Play. Two guitars play together', hand: GUITAR },
-  camera: { name: 'Camera', about: 'Takes a picture you can keep', deed: 'photo' },
-  santa: { name: 'Santa hat', about: 'Ho ho ho', wear: SANTA },
-  shades: { name: 'Sunglasses', about: 'Also at night', wear: SHADES },
-  treat: { name: 'Dog treat', about: 'Serdzho forgives everything for one', deed: 'treat', n: true },
-  rocket: { name: 'Firework', about: 'Outside only. Everybody sees it', deed: 'firework', n: true },
-  wine: { name: 'Mulled wine', about: 'Греено вино', hand: WINE, n: true },
-  cocoa: { name: 'Hot chocolate', about: 'Топло чоколадо', hand: COCOA, n: true },
-  donut: { name: 'Doughnut', about: 'Крофна', hand: DONUT, n: true },
-  ginger: { name: 'Gingerbread', about: 'Медењак', hand: GINGER, n: true },
-  chestnuts: { name: 'Roast chestnuts', about: 'Печени костени', hand: CHESTNUTS, n: true },
-  floss: { name: 'Candyfloss', about: 'Шеќерна волна', hand: FLOSS, n: true },
-  gift: { name: 'Gift', about: 'Who knows what is inside', hand: GIFT, n: true },
+  laptop: { name: 'Лаптоп', about: 'Се отвора на масата пред тебе' },
+  bank: { name: 'Пауербанк', about: 'Anker 90W, кога е тука Emil' },
+  jacket: { name: 'Јакна', about: 'Облечи ја или соблечи ја', wear: JACKET },
+  umbrella: { name: 'Чадор', about: 'Отвори го над глава', hand: UMBRELLA },
+  guitar: { name: 'Гитара', about: 'Свири. Две гитари свират заедно', hand: GUITAR },
+  camera: { name: 'Фотоапарат', about: 'Слика што можеш да ја зачуваш', deed: 'photo' },
+  santa: { name: 'Капа на Дедо Мраз', about: 'Хо хо хо', wear: SANTA },
+  shades: { name: 'Очила за сонце', about: 'И навечер', wear: SHADES },
+  treat: { name: 'Посластица за куче', about: 'За една, Серџо сѐ простува', deed: 'treat', n: true },
+  rocket: { name: 'Огномет', about: 'Само надвор. Го гледаат сите', deed: 'firework', n: true },
+  wine: { name: 'Греано вино', about: 'Греено вино', hand: WINE, n: true },
+  cocoa: { name: 'Топло чоколадо', about: 'Топло чоколадо', hand: COCOA, n: true },
+  donut: { name: 'Крофна', about: 'Крофна', hand: DONUT, n: true },
+  ginger: { name: 'Медењак', about: 'Медењак', hand: GINGER, n: true },
+  chestnuts: { name: 'Печени костени', about: 'Печени костени', hand: CHESTNUTS, n: true },
+  floss: { name: 'Шеќерна волна', about: 'Шеќерна волна', hand: FLOSS, n: true },
+  gift: { name: 'Подарок', about: 'Кој знае што има внатре', hand: GIFT, n: true },
 } satisfies Record<string, Item>;
 export type ItemId = keyof typeof ITEMS;
 export const IDS = Object.keys(ITEMS) as ItemId[];

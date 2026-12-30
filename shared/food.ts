@@ -1,5 +1,5 @@
 /** What the kitchen of Prolet makes. Served only at its own tables. */
-export const FOODS = ['Pide', 'Pizza', 'Chicken breast with rice'] as const;
+export const FOODS = ['Пиде', 'Пица', 'Пилешко со ориз'] as const;
 /** Denars, by the index in FOODS. */
 export const FOOD_PRICES = [90, 130, 150];
 /** Health a meal gives back, and how long a plate stays on the table at most, in ms. */

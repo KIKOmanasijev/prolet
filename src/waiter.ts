@@ -20,14 +20,14 @@ const HEADING_TO = (dx: number, dy: number) => (Math.round(Math.atan2(dx, dy) / 
 
 const RANTS = {
   bartender: [
-    ['Hey {n}! I was listening to that!', 'Eight hours on my feet and I can\'t have one song?', 'Ајде, fine. But the next one is mine.'],
-    ['Who touched my radio?! {n}!', 'That was THE song, бре!', 'You want a DJ? Bring your own!'],
-    ['{n}, I just found that station!', 'Do I come to your work and change your music?', 'Леле… customers.'],
+    ['Еј, {n}! Го слушав тоа!', 'Осум часа на нозе, а ни една песна да не чујам?', 'Ајде, добро. Ама следната е моја.'],
+    ['Кој го чепна радиото?! {n}!', 'Тоа беше најдобрата песна, бре!', 'Сакаш диџеј? Донеси си свој!'],
+    ['{n}, штотуку ја најдов таа станица!', 'Јас ти доаѓам ли на работа да ти менувам музика?', 'Леле… гости.'],
   ],
   waiter: [
-    ['Ало, {n}! That was my song!', 'I carry your coffee and you kill my music?', 'Your next macchiato is coming cold.'],
-    ['{n}, не може така!', 'Nobody touches the radio while I\'m working!', 'I can\'t carry a tray without rhythm!'],
-    ['Seriously, {n}? THIS?', 'My grandma has a better taste in music!', 'Fine. Leave it. I\'ll suffer.'],
+    ['Ало, {n}! Тоа ми беше песната!', 'Јас ти носам кафе, а ти ми ја гасиш музиката?', 'Следното макијато ти доаѓа ладно.'],
+    ['{n}, не може така!', 'Никој не го чепка радиото додека работам!', 'Не можам да носам послужавник без ритам!'],
+    ['Сериозно, {n}? ОВА?', 'Баба ми има подобар вкус за музика!', 'Добро. Остави. Ќе трпам.'],
   ],
 };
 const LINE = 3300;
@@ -45,7 +45,7 @@ class Rant {
  * You always come first in your own browser, so nobody else can keep him from you.
  */
 export class Waiter {
-  readonly name = 'Andrej';
+  readonly name = 'Андреј';
   readonly body: Motion;
   readonly bartender = new Bartender();
   moving = false;
@@ -121,13 +121,13 @@ export class Waiter {
         const wants = this.wants(guest!) !== null;
         if ((wants || (guest!.drink === NOTHING && (!t.had || this.answered))) && !(mine && this.called)) {
           this.asked.add(t.id);
-          if (!wants) { this.say(now, 'No problem, just call me!'); return this.rest(); }
+          if (!wants) { this.say(now, 'Нема проблем, само викни!'); return this.rest(); }
           return this.fetch(now, guest!);
         }
         if (!arrived) return;
         this.face(guest!, dt);
-        if (!t.since) { t.since = now; this.called = this.answered = false; this.say(now, `Hi ${guest!.name}! What will you have?`, 60_000); }
-        else if (now - t.since > (mine ? 45_000 : 15_000)) { this.asked.add(t.id); this.say(now, 'Take your time, call me!'); this.rest(); }
+        if (!t.since) { t.since = now; this.called = this.answered = false; this.say(now, `Здраво, ${guest!.name}! Што ќе земеш?`, 60_000); }
+        else if (now - t.since > (mine ? 45_000 : 15_000)) { this.asked.add(t.id); this.say(now, 'Полека, викни ме!'); this.rest(); }
         return;
       }
       case 'fetch':
@@ -173,7 +173,7 @@ export class Waiter {
   }
 
   private fetch(now: number, g: Guest) {
-    const what = this.wants(g)!; this.say(now, `${what >= DISH ? FOODS[what - DISH] : DRINKS[what]} for ${g.name}, coming up!`);
+    const what = this.wants(g)!; this.say(now, `${what >= DISH ? FOODS[what - DISH] : DRINKS[what]} за ${g.name}, веднаш!`);
     this.task = { k: 'fetch', id: g.id, drink: what, since: 0 };
     this.path = this.route((x, y) => Math.hypot(x - PICKUP.x, y - PICKUP.y));
   }
@@ -235,7 +235,7 @@ const REST = { x: LANE, y: OY + 6.4, heading: 0 }, HANDOVER = { x: OX + 5.6, y: 
 
 /** The bartender. Makes what the waiter asks for and puts it on the bar; polishes glasses in between. */
 export class Bartender {
-  readonly name = 'Bartender';
+  readonly name = 'Шанкер';
   x = REST.x; y = REST.y;
   private speech: string | undefined;
   private now = 0;
@@ -254,8 +254,8 @@ export class Bartender {
     if (this.job?.done) { this.next = drink; return; } // finishes what a guest is waiting for first
     this.ready = null;
     this.job = { drink, stage: 'go', since: 0 };
-    this.say(now, drink >= DISH ? 'Straight from the oven, one moment!' : drink < 5 ? 'One moment, fresh coffee!' : 'Right away!');
-    if (drink === 4) this.say(now, 'Tea, right away!');
+    this.say(now, drink >= DISH ? 'Право од фурна, само момент!' : drink < 5 ? 'Момент, свежо кафе!' : 'Веднаш!');
+    if (drink === 4) this.say(now, 'Чај, веднаш!');
   }
   cancel() { this.next = null; if (!this.job?.done) this.job = null; this.ready = null; }
   /** A guest at the bar wants one to go. */
@@ -268,9 +268,9 @@ export class Bartender {
   hello(now: number, line: number) { this.say(now, HELLOS[line % HELLOS.length], 3400); }
   /** Is there a table for three? `free` is its name. */
   tables(now: number, line: number, free: string | null) { this.say(now, free ? `${HAVE[line % HAVE.length]} „${free}“.` : NONE[line % NONE.length], 4800); }
-  thank(now: number) { this.say(now, 'There you go!', 1800); }
+  thank(now: number) { this.say(now, 'Повели!', 1800); }
   /** Nothing to complain about. */
-  approve(now: number, station: string) { if (!this.job) this.say(now, `${station}? Good choice!`); }
+  approve(now: number, station: string) { if (!this.job) this.say(now, `${station}? Добар избор!`); }
   private say(now: number, text: string, ms = 2600) { this.speech = text; this.bubbleUntil = now + ms; }
 
   update(dt: number, now: number) {

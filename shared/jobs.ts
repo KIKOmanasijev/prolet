@@ -29,7 +29,7 @@ export const JOBS = ['waiter', 'dog', 'taxi', 'police', 'clean'] as const;
 export type JobKind = (typeof JOBS)[number];
 /** Something somebody dropped: 0 paper, 1 a can, 2 a bottle, 3 a banana skin. */
 export interface Litter { x: number; y: number; what: number }
-export const LITTER = ['paper', 'can', 'bottle', 'banana skin'];
+export const LITTER = ['хартија', 'лименка', 'шише', 'лушпа од банана'];
 /** What I have to do now. */
 export interface Job {
   k: JobKind; text: string; /** where, and how close */ x: number; y: number; r: number;
@@ -61,12 +61,12 @@ export const fareOf = (metres: number) => Math.max(FARE.least, Math.min(FARE.mos
  */
 export const LAW = { limit: 14, over: 2500, sight: 160, near: 13, hold: 3000, chase: 60_000, ride: 90_000, jail: 30_000, peace: 180_000, fine: 50, pay: 120, xp: 30, base: 40, metre: 0.3, least: 60, most: 160, callXp: 18, door: 11 };
 export const callPay = (metres: number) => Math.max(LAW.least, Math.min(LAW.most, Math.round((LAW.base + LAW.metre * metres) / 5) * 5));
-export const CRIMES = ['ate a whole tray of baklava and ran', 'sings turbo-folk at three in the morning', 'gave the Wi-Fi password of Prolet away', 'parked in the fountain', 'fed Serdzho ten sausages', 'sold rice from Strumica as Kočani rice', 'left without paying for a macchiato', 'sprayed a heart on the police station', 'whistled at an officer'];
+export const CRIMES = ['изеде цела тава баклава и избега', 'пее турбо-фолк во три сабајле', 'ја кажа лозинката за Wi-Fi на Пролет', 'паркира во фонтаната', 'му даде на Серџо десет колбаси', 'продаде струмички ориз како кочански', 'не плати макијато', 'нацрта срце на полициската станица', 'му свирна на полицаец'];
 /** Where taxis stop: a spot on the road, metres from Prolet. */
 export const STOPS: [string, Pt][] = [
   ['Пролет', [-5.5, -4]], ['Стоковна', [-107.5, -238]], ['Културен центар', [30.5, -98]], ['Плоштад', [-47.5, -58]], ['Аптека Зегин', [94.5, 78]],
-  ['Mr Black', [-9.5, 100]], ['Пошта', [-49.5, -30]], ['Буре', [-121.5, -130]], ['Училиште', [-171.5, 90]], ['Парк Асном', [-7.5, -184]],
-  ['Трговски центар', [-107.5, -214]], ['Lollipop', [54.5, -16]], ['Ловен Дом', [102.5, 0]],
+  ['Мистер Блек', [-9.5, 100]], ['Пошта', [-49.5, -30]], ['Буре', [-121.5, -130]], ['Училиште', [-171.5, 90]], ['Парк Асном', [-7.5, -184]],
+  ['Трговски центар', [-107.5, -214]], ['Лолипоп', [54.5, -16]], ['Ловен Дом', [102.5, 0]],
 ];
 export const NAMES = ['Марија', 'Стојан', 'Елена', 'Никола', 'Ивана', 'Борис', 'Сања', 'Дарко', 'Катерина', 'Филип', 'Тања', 'Зоран', 'Ангела', 'Владо', 'Симона', 'Перо'];
 export const drinkName = (d: number) => DRINKS[d].toLowerCase();

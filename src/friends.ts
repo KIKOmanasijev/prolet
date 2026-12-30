@@ -4,7 +4,7 @@ import { DRINKS, TO_GO } from '../shared/drinks.js';
 import { isPig } from '../shared/look.js';
 import { atBar, atStation, blocked, type World } from '../shared/world.js';
 import type { ClientMsg, Player, ServerMsg } from '../shared/protocol.js';
-import { AMOUNTS, beats, cannot, GIVABLE, HANDS, HANDS_EN, HELLO, NICE, reachOf, SHOWN, STRAY, TOUCH, type Act, type Asked, type Shown } from '../shared/together.js';
+import { AMOUNTS, beats, cannot, GIVABLE, HANDS, HELLO, NICE, reachOf, SHOWN, STRAY, TOUCH, type Act, type Asked, type Shown } from '../shared/together.js';
 import type { Burst } from './bursts.js';
 import type { Canvas } from './canvas.js';
 import * as fx from './effects.js';
@@ -49,7 +49,7 @@ export class Friends {
   constructor(hud: HTMLElement, private p: Page) {
     this.wheel = new Wheel(hud, p.touch);
     this.card.id = 'offer'; this.card.className = 'panel'; this.card.hidden = true; this.card.setAttribute('role', 'alertdialog'); hud.append(this.card);
-    const b = this.button; b.id = 's-people'; b.className = 'slot'; b.hidden = true; b.setAttribute('aria-label', 'Do something with somebody'); b.append(Object.assign(document.createElement('kbd'), { textContent: 'G' }), Object.assign(document.createElement('canvas'), { width: 16, height: 16 }));
+    const b = this.button; b.id = 's-people'; b.className = 'slot'; b.hidden = true; b.setAttribute('aria-label', 'Направи нешто со некого'); b.append(Object.assign(document.createElement('kbd'), { textContent: 'G' }), Object.assign(document.createElement('canvas'), { width: 16, height: 16 }));
     b.querySelector('canvas')!.getContext('2d')!.drawImage(wheelIcon('people'), 0, 0); b.addEventListener('click', () => { b.blur(); this.key(); }); document.querySelector('#s-five')?.after(b);
     let list: unknown = []; try { list = JSON.parse(sessionStorage.getItem('prolet-blocked') ?? '[]'); } catch { /* storage blocked */ }
     this.blocked = new Set(Array.isArray(list) ? list.filter((x) => typeof x === 'string') : []);
@@ -79,7 +79,7 @@ export class Friends {
   /** The people in my own car are not drawn. */
   private mate() { const { me } = this.p; return me.car === null ? undefined : [...this.p.others.values()].find((q) => q.id !== this.p.id() && q.car === me.car); }
   /** G, or the button. */
-  key() { if (this.wheel.open) return this.wheel.close(); const m = this.mate(), a = m ? null : this.nearest(); if (m) this.open(m.id); else if (a) this.open(a.id); else this.p.toast(this.p.touch ? 'Walk up to somebody, or tap on them' : 'Walk up to somebody, or click on them'); }
+  key() { if (this.wheel.open) return this.wheel.close(); const m = this.mate(), a = m ? null : this.nearest(); if (m) this.open(m.id); else if (a) this.open(a.id); else this.p.toast(this.p.touch ? 'Приближи се до некого, или допри го' : 'Приближи се до некого, или кликни на него'); }
   /** A click or a tap; true when it was somebody. */
   tap(px: number, py: number, finger = false) { const a = this.at(px, py, finger); if (a) this.open(a.id); return !!a; }
 
@@ -92,7 +92,7 @@ export class Friends {
   }
   private around = '';
   /** Why not, or null. Whoever is on foot walks over by themselves. */
-  private no(what: Act, q: Player, drink?: number) { const { me } = this.p; return cannot(what, me, q, { drink, far: false }) ?? ((me.table !== null || me.car !== null) && this.far(q) > reachOf(what) && !(me.car !== null && q.car === me.car) ? 'Too far away' : null); }
+  private no(what: Act, q: Player, drink?: number) { const { me } = this.p; return cannot(what, me, q, { drink, far: false }) ?? ((me.table !== null || me.car !== null) && this.far(q) > reachOf(what) && !(me.car !== null && q.car === me.car) ? 'Предалеку е' : null); }
   private slice(icon: Slice['icon'], text: string, what: Act, q: Player, more: { note?: string; item?: ItemId; drink?: number; den?: number; off?: string | null } = {}): Slice {
     const { off, note, ...rest } = more; return { icon, text, note, off: off ?? this.no(what, q, more.drink), run: () => this.go(what, q.id, rest) };
   }
@@ -106,63 +106,63 @@ export class Friends {
   private person(q: Player): Slice[] {
     const { p } = this, { me } = p, name = q.name, w = wheelIcon;
     const things = GIVABLE.filter((id) => p.has(id) > 0), blocked = this.blocked.has(q.id), walks = this.lead === q.id || this.along.has(q.id), coins = p.coins();
-    const poor = (den: number) => (coins < den ? `You have ${coins} ден` : null), bar = me.table === null && (atBar(me.x, me.y, 1) || atStation(me.x, me.y, 1.5));
+    const poor = (den: number) => (coins < den ? `Имаш ${coins} ден` : null), bar = me.table === null && (atBar(me.x, me.y, 1) || atStation(me.x, me.y, 1.5));
     return [
-      { icon: w('wave'), text: 'Greet', sub: () => [
-        this.slice(w('wave'), 'Wave', 'wave', q), this.slice(w('say'), 'Kind word', 'nice', q), this.slice(w('shake'), 'Handshake', 'shake', q),
-        { icon: handIcon(), text: 'High five', off: me.car !== null || q.car != null ? 'Not in a car' : me.table !== null && this.far(q) > 2.4 ? 'Too far away' : null, run: () => this.reach(q.id, 1.5, 2.2, () => p.five(q.id)) }, this.slice(w('heart'), 'Hug', 'hug', q)] },
-      { icon: w('dance'), text: 'Do together', sub: () => [
-        this.slice(w('dance'), 'Dance', 'dance', q), this.slice(w('toast'), 'Raise a toast', 'toast', q), this.slice(w('scissors'), 'Rock paper', 'rps', q, { note: 'Rock, paper, scissors' }),
-        walks ? { icon: w('walk'), text: 'Walk alone', run: () => p.send({ t: 'part' }) } : this.slice(w('walk'), 'Walk with me', 'walk', q, { note: `${name} walks along until somebody turns off` }),
-        this.slice(w('chair'), 'To my table', 'table', q), this.slice(w('car'), 'Into my car', 'car', q)] },
-      { icon: w('coin'), text: 'Give money', off: this.no('money', q), sub: () => [...AMOUNTS.map((den) => this.slice(w('coin'), `${den} ден`, 'money', q, { den, off: poor(den), note: `You have ${coins} ден` })), { icon: w('dots'), text: OTHER, note: `You have ${coins} ден`, run: () => this.wheel.amount((den) => this.go('money', q.id, { den })) }] },
-      { icon: w('gift'), text: 'Give a thing', off: things.length ? this.no('thing', q) : 'Nothing in your bag to give. The market has things', sub: () => things.map((item) => this.slice(itemIcon(item), ITEMS[item].name, 'thing', q, { item, note: `${ITEMS[item].name}: you have ${p.has(item)}` })) },
-      { icon: w('drink'), text: 'Buy a drink', off: cannot('drink', bar ? { ...me, x: me.x, y: me.y } : me, q, { far: false }) ?? this.no('drink', q), sub: () => DRINKS.slice(0, me.table === null ? TO_GO : DRINKS.length).map((d, drink) => this.slice(thing(`menu${drink}`), d, 'drink', q, { drink, note: d })) },
-      { icon: w('dots'), text: 'More', sub: () => [
-        { icon: w('mute'), text: p.muted(q.id) ? 'Hear again' : 'Mute', note: 'Only for you', run: () => p.mute(q.id) },
-        { icon: w('stop'), text: blocked ? 'Allow asking' : 'Stop asking', note: blocked ? `${name} may ask you things again` : `No more questions from ${name}, who is not told`, run: () => this.block(q.id, !blocked) }] },
+      { icon: w('wave'), text: 'Поздрави', sub: () => [
+        this.slice(w('wave'), 'Мавни', 'wave', q), this.slice(w('say'), 'Убав збор', 'nice', q), this.slice(w('shake'), 'Ракувај се', 'shake', q),
+        { icon: handIcon(), text: 'Дај пет', off: me.car !== null || q.car != null ? 'Не во кола' : me.table !== null && this.far(q) > 2.4 ? 'Предалеку е' : null, run: () => this.reach(q.id, 1.5, 2.2, () => p.five(q.id)) }, this.slice(w('heart'), 'Гушни', 'hug', q)] },
+      { icon: w('dance'), text: 'Заедно', sub: () => [
+        this.slice(w('dance'), 'Танцувај', 'dance', q), this.slice(w('toast'), 'Наздрави', 'toast', q), this.slice(w('scissors'), 'Камен, хартија', 'rps', q, { note: 'Камен, хартија, ножици' }),
+        walks ? { icon: w('walk'), text: 'Оди сам', run: () => p.send({ t: 'part' }) } : this.slice(w('walk'), 'Оди со мене', 'walk', q, { note: `${name} оди со тебе додека некој не сврти` }),
+        this.slice(w('chair'), 'На мојата маса', 'table', q), this.slice(w('car'), 'Во мојата кола', 'car', q)] },
+      { icon: w('coin'), text: 'Дај пари', off: this.no('money', q), sub: () => [...AMOUNTS.map((den) => this.slice(w('coin'), `${den} ден`, 'money', q, { den, off: poor(den), note: `Имаш ${coins} ден` })), { icon: w('dots'), text: OTHER, note: `Имаш ${coins} ден`, run: () => this.wheel.amount((den) => this.go('money', q.id, { den })) }] },
+      { icon: w('gift'), text: 'Дај предмет', off: things.length ? this.no('thing', q) : 'Немаш што да дадеш. На пазарот има работи', sub: () => things.map((item) => this.slice(itemIcon(item), ITEMS[item].name, 'thing', q, { item, note: `${ITEMS[item].name}: имаш ${p.has(item)}` })) },
+      { icon: w('drink'), text: 'Почасти пијалак', off: cannot('drink', bar ? { ...me, x: me.x, y: me.y } : me, q, { far: false }) ?? this.no('drink', q), sub: () => DRINKS.slice(0, me.table === null ? TO_GO : DRINKS.length).map((d, drink) => this.slice(thing(`menu${drink}`), d, 'drink', q, { drink, note: d })) },
+      { icon: w('dots'), text: 'Повеќе', sub: () => [
+        { icon: w('mute'), text: p.muted(q.id) ? 'Врати звук' : 'Исклучи звук', note: 'Само за тебе', run: () => p.mute(q.id) },
+        { icon: w('stop'), text: blocked ? 'Дозволи барања' : 'Забрани барања', note: blocked ? `${name} пак може да те покани` : `Без барања од ${name}, а нема да дознае`, run: () => this.block(q.id, !blocked) }] },
     ];
   }
   /** Somebody who lives in every browser: the waiter, the regulars. */
   private regular(a: Actor): Slice[] {
-    const w = wheelIcon, id = a.id, far = this.p.me.car !== null ? 'Get out of the car first' : null, back = (lines: string[], k?: Shown) => setTimeout(() => { this.say(id, some(lines)); if (k) this.doing.set(id, { k, at: performance.now(), side: 0, with: this.p.id() }); }, 1100);
+    const w = wheelIcon, id = a.id, far = this.p.me.car !== null ? 'Прво излези од колата' : null, back = (lines: string[], k?: Shown) => setTimeout(() => { this.say(id, some(lines)); if (k) this.doing.set(id, { k, at: performance.now(), side: 0, with: this.p.id() }); }, 1100);
     return [
       ...this.p.special(id),
-      { icon: w('wave'), text: 'Wave', run: () => { this.p.send({ t: 'act', what: 'wave', to: id }); back(BACK, 'wave'); } },
-      { icon: w('say'), text: 'Kind word', run: () => { this.p.send({ t: 'act', what: 'nice', to: id }); back(THANKS, 'nice'); } },
-      { icon: w('news'), text: 'What is new?', off: far, run: () => this.reach(id, 1.6, 3, () => back(NEWS)) },
-      { icon: w('scissors'), text: 'Rock paper', note: 'Rock, paper, scissors', off: far, run: () => this.reach(id, 1.5, 3, () => this.hands(a.name, (mine) => this.show({ t: 'act', what: 'rps', a: this.p.id(), b: id, v: [mine, Math.floor(Math.random() * 3)] }))) },
+      { icon: w('wave'), text: 'Мавни', run: () => { this.p.send({ t: 'act', what: 'wave', to: id }); back(BACK, 'wave'); } },
+      { icon: w('say'), text: 'Убав збор', run: () => { this.p.send({ t: 'act', what: 'nice', to: id }); back(THANKS, 'nice'); } },
+      { icon: w('news'), text: 'Што има ново?', off: far, run: () => this.reach(id, 1.6, 3, () => back(NEWS)) },
+      { icon: w('scissors'), text: 'Камен, хартија', note: 'Камен, хартија, ножици', off: far, run: () => this.reach(id, 1.5, 3, () => this.hands(a.name, (mine) => this.show({ t: 'act', what: 'rps', a: this.p.id(), b: id, v: [mine, Math.floor(Math.random() * 3)] }))) },
     ];
   }
   private hands(title: string, pick: (hand: number) => void) {
     const icons = ['rock', 'paper', 'scissors'] as const, a = this.actor(this.p.id()), at = a && this.p.spot(a.x, 1.2, a.y);
-    this.wheel.show(title, undefined, icons.map((k, i) => ({ icon: wheelIcon(k), text: HANDS_EN[i], note: HANDS[i], run: () => pick(i) })), at?.[0] ?? innerWidth / 2, at?.[1] ?? innerHeight / 2); this.around = '';
+    this.wheel.show(title, undefined, icons.map((k, i) => ({ icon: wheelIcon(k), text: HANDS[i], run: () => pick(i) })), at?.[0] ?? innerWidth / 2, at?.[1] ?? innerHeight / 2); this.around = '';
   }
   private say(id: string, text: string, ms = 2600) { const q = this.p.others.get(id), until = performance.now() + ms; if (q) { q.bubble = text; q.bubbleUntil = until; } else this.said.set(id, { text, until }); }
 
   block(id: string, on: boolean) {
     if (on) this.blocked.add(id); else this.blocked.delete(id); try { sessionStorage.setItem('prolet-blocked', JSON.stringify([...this.blocked])); } catch { /* storage blocked */ }
-    this.p.send({ t: 'block', id, on }); this.p.toast(on ? `${this.p.others.get(id)?.name ?? 'They'} can no longer ask you things` : `${this.p.others.get(id)?.name ?? 'They'} may ask you things again`);
+    this.p.send({ t: 'block', id, on }); this.p.toast(on ? `Веќе нема да добиваш барања од ${this.p.others.get(id)?.name ?? 'тој играч'}` : `Пак ќе добиваш барања од ${this.p.others.get(id)?.name ?? 'тој играч'}`);
   }
   ignores(id: string) { return this.blocked.has(id); }
 
   /* ---------- questions ---------- */
   private words(from: string, m: { what: Asked; item?: ItemId; drink?: number }) {
     switch (m.what) {
-      case 'shake': return `${from} holds out a hand to you`; case 'hug': return `${from} would like to hug you`; case 'dance': return `${from} asks you to dance`; case 'toast': return `${from} raises a glass to you`;
-      case 'rps': return `${from} wants to play rock, paper, scissors`; case 'walk': return `${from} asks you to walk along`; case 'table': return `${from} invites you to the table`; case 'car': return `${from} offers you a ride`;
-      case 'drink': return `${from} wants to buy you: ${DRINKS[m.drink ?? 0].toLowerCase()}`; case 'thing': return `${from} wants to give you: ${m.item ? ITEMS[m.item].name.toLowerCase() : 'something'}`;
+      case 'shake': return `${from} ти подава рака`; case 'hug': return `${from} сака да те гушне`; case 'dance': return `${from} те кани на танц`; case 'toast': return `${from} наздравува со тебе`;
+      case 'rps': return `${from} сака „Камен, хартија, ножици“`; case 'walk': return `${from} те кани да прошетате`; case 'table': return `${from} те кани на маса`; case 'car': return `${from} ти нуди превоз`;
+      case 'drink': return `${from} сака да те почасти: ${DRINKS[m.drink ?? 0].toLowerCase()}`; case 'thing': return `${from} сака да ти даде: ${m.item ? ITEMS[m.item].name.toLowerCase() : 'нешто'}`;
     }
   }
   /** What E answers now, if somebody asked me something. */
-  question(): { label: string; x: number; y: number; run: () => void } | null { const q = this.asked[0], a = q && this.p.others.get(q.from); return q && a ? { label: 'Yes', x: a.x, y: a.y - 0.5, run: () => this.answer(true) } : null; }
+  question(): { label: string; x: number; y: number; run: () => void } | null { const q = this.asked[0], a = q && this.p.others.get(q.from); return q && a ? { label: 'Да', x: a.x, y: a.y - 0.5, run: () => this.answer(true) } : null; }
   answer(yes: boolean) { const q = this.asked.shift(); if (!q) return; this.p.here(); this.p.send({ t: 'reply', n: q.n, yes }); this.draw(); }
   private draw() {
     const q = this.asked[0]; this.card.hidden = !q; if (!q) return this.card.replaceChildren();
     const a = this.p.others.get(q.from), who = document.createElement('div'), row = document.createElement('div'), left = document.createElement('i'), text = document.createElement('span'); who.className = 'who'; row.className = 'row'; text.textContent = q.text;
     try { if (a) { const im = portrait({ look: a.look, wear: a.wear }), cv = Object.assign(document.createElement('canvas'), { width: im.width, height: im.height }); cv.getContext('2d')!.drawImage(im, 0, 0); who.append(cv); } } catch { /* without a face */ }
     const make = (cls: string, key: string, label: string, run: () => void) => { const b = document.createElement('button'); b.type = 'button'; b.className = `btn ${cls}`; if (key) b.append(Object.assign(document.createElement('kbd'), { textContent: key })); b.append(label); b.addEventListener('click', () => { b.blur(); run(); }); return b; };
-    who.append(text); row.append(make('yes', 'E', 'Yes', () => this.answer(true)), make('no', 'Z', 'No', () => this.answer(false)), make('small never', '', 'Stop asking', () => { this.answer(false); this.block(q.from, true); }));
+    who.append(text); row.append(make('yes', 'E', 'Да', () => this.answer(true)), make('no', 'Z', 'Не', () => this.answer(false)), make('small never', '', 'Забрани барања', () => { this.answer(false); this.block(q.from, true); }));
     left.style.animationDuration = `${Math.max(0, q.until - performance.now())}ms`; this.card.replaceChildren(who, row, left);
   }
 
@@ -173,19 +173,19 @@ export class Friends {
       case 'welcome': for (const id of this.blocked) p.send({ t: 'block', id, on: true }); this.asked = []; this.draw(); return false;
       case 'left': this.along.delete(m.id); if (this.lead === m.id) this.lead = null; this.doing.delete(m.id); return false;
       case 'offer':
-        if (m.from === p.id()) { p.toast(`Waiting for ${name(m.to)}…`); return true; }
+        if (m.from === p.id()) { p.toast(`Чекаме одговор: ${name(m.to)}…`); return true; }
         if (this.asked.some((q) => q.n === m.n)) return true;
         this.asked.push({ n: m.n, from: m.from, what: m.what, text: this.words(name(m.from), m), until: performance.now() + m.left }); p.info(this.asked.at(-1)!.text); this.draw(); p.sound('jingle', fx.jingle, p.me.x, p.me.y, 0.15); return true;
       case 'offered': {
         const mine = this.asked.findIndex((q) => q.n === m.n); if (mine >= 0) { this.asked.splice(mine, 1); this.draw(); return true; }
-        if (m.how === 'no') p.toast('Another time, maybe'); else if (m.how === 'late') p.toast('No answer'); return true;
+        if (m.how === 'no') p.toast('Можеби друг пат'); else if (m.how === 'late') p.toast('Нема одговор'); return true;
       }
       case 'act': this.show(m); return true;
       case 'duel': this.hands(name(m.with), (hand) => p.send({ t: 'pick', n: m.n, hand })); return true;
       case 'walk': {
         const mine = m.who === p.id(), led = m.lead === p.id(); this.way = [];
-        if (mine) { this.lead = m.on ? m.lead : null; p.toast(m.on ? `You walk along with ${name(m.lead)}. ${p.touch ? 'Move the stick' : 'Any walking key'} to go your own way.` : 'You go your own way'); }
-        if (led) { if (m.on) this.along.add(m.who); else this.along.delete(m.who); p.toast(m.on ? `${name(m.who)} walks along with you` : `${name(m.who)} goes their own way`); }
+        if (mine) { this.lead = m.on ? m.lead : null; p.toast(m.on ? `Одиш со ${name(m.lead)}. ${p.touch ? 'Помести ја палката' : 'Притисни WASD'} за да продолжиш по свое.` : 'Продолжуваш по свое'); }
+        if (led) { if (m.on) this.along.add(m.who); else this.along.delete(m.who); p.toast(m.on ? `${name(m.who)} оди со тебе` : `${name(m.who)} продолжи по свое`); }
         return true;
       }
       default: return false;
@@ -195,7 +195,7 @@ export class Friends {
   private show(m: Extract<ServerMsg, { t: 'act' }>) {
     const { p } = this, now = performance.now(), a = this.actor(m.a), b = m.b === undefined ? undefined : this.actor(m.b), me = p.id(), named = (id: string) => p.others.get(id)?.name ?? this.actor(id)?.name ?? '';
     const pair = m.what !== 'wave' && m.what !== 'nice'; this.doing.set(m.a, { k: m.what, at: now, with: m.b, side: 0, v: m.v }); if (pair && m.b) this.doing.set(m.b, { k: m.what, at: now, with: m.a, side: 1, v: m.v });
-    if (m.what === 'wave' || m.what === 'nice') { this.say(m.a, (m.what === 'wave' ? HELLO : NICE)[(m.line ?? 0) % (m.what === 'wave' ? HELLO : NICE).length]); if (m.b === me && m.a !== me) p.toast(m.what === 'wave' ? `${named(m.a)} waves at you` : `${named(m.a)} says something kind`); }
+    if (m.what === 'wave' || m.what === 'nice') { this.say(m.a, (m.what === 'wave' ? HELLO : NICE)[(m.line ?? 0) % (m.what === 'wave' ? HELLO : NICE).length]); if (m.b === me && m.a !== me) p.toast(m.what === 'wave' ? `${named(m.a)} ти мавта` : `${named(m.a)} ти кажа убав збор`); }
     if (!a) return; const x = b ? (a.x + b.x) / 2 : a.x, y = b ? (a.y + b.y) / 2 : a.y;
     const seat = !!a.seat, h = seat ? 1.1 : 1.5;
     if (m.what === 'hug') { p.burst({ kind: 'heart', x, y, h: 1.75, at: now + 500 }); p.sound('jingle', fx.jingle, x, y, 0.2, 0.4); }
@@ -205,7 +205,7 @@ export class Friends {
     if (m.what === 'shake') p.sound('bump', fx.bump, x, y, 0.06, 0.5);
     if (m.what === 'rps' && m.v && m.b) {
       const [i, j] = m.v, win = beats(i, j), b = m.b, mine = m.a === me ? win : m.b === me ? -win : null, other = m.a === me ? b : m.a;
-      setTimeout(() => { this.say(m.a, `${HANDS[i]}!`, 2000); this.say(b, `${HANDS[j]}!`, 2000); if (mine === null) return; p.toast(mine > 0 ? `${HANDS_EN[m.a === me ? i : j]} wins! You beat ${named(other)}.` : mine < 0 ? `${named(other)} wins this one` : 'The same again: nobody wins'); if (mine > 0) p.sound('jingle', fx.jingle, x, y, 0.35); }, 2150);
+      setTimeout(() => { this.say(m.a, `${HANDS[i]}!`, 2000); this.say(b, `${HANDS[j]}!`, 2000); if (mine === null) return; p.toast(mine > 0 ? `${HANDS[m.a === me ? i : j]} победува! Подобар си од ${named(other)}.` : mine < 0 ? `Овој пат победи ${named(other)}` : 'Исто: нема победник'); if (mine > 0) p.sound('jingle', fx.jingle, x, y, 0.35); }, 2150);
     }
   }
   /** Music plays where somebody dances. */
@@ -255,7 +255,7 @@ export class Friends {
     const e = this.errand, id = e?.id ?? this.lead; if (!id) return null;
     const { me, world } = this.p;
     if (Math.hypot(dx, dy) > 0.05) { this.errand = null; if (!e) { this.lead = null; this.p.send({ t: 'part' }); } return null; }
-    const a = this.actor(id); if (!a || me.table !== null || me.car !== null || (e && now > e.until)) { if (e) { this.errand = null; this.p.toast('That is too far'); } return null; }
+    const a = this.actor(id); if (!a || me.table !== null || me.car !== null || (e && now > e.until)) { if (e) { this.errand = null; this.p.toast('Предалеку е'); } return null; }
     const d = this.far(a);
     if (e && (d <= e.near || (d <= TOUCH - 0.3 && now > e.until - 5000))) { this.errand = null; e.run(); return null; }
     if (!e && d > STRAY + 5) { this.lead = null; this.p.send({ t: 'part' }); return null; }

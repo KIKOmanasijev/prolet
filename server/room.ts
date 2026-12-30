@@ -150,10 +150,10 @@ export class Room {
     car: (id) => { const p = this.locals.get(id)?.p; return p?.carSeat === 0 && p.car != null ? this.cars[p.car] : undefined; },
     fine: (id, fled) => {
       const l = this.locals.get(id); if (!l?.purse) return; this.jobs.leave(id, fled ? 60_000 : 90_000);
-      if (fled) return this.bill(l, STOP.fled, 'You fled from the police');
-      const den = Math.min(STOP.fine, l.purse.coins); const cell = this.jobs.caught(id); this.pay(l, -den, 0, 'Speeding fine'); this.earn(den, 'fines');
+      if (fled) return this.bill(l, STOP.fled, 'Бегство од полиција');
+      const den = Math.min(STOP.fine, l.purse.coins); const cell = this.jobs.caught(id); this.pay(l, -den, 0, 'Казна за брзина'); this.earn(den, 'fines');
       if (cell) return this.jobs.jail(id);
-      if (l.conn) this.tell(l.conn, { t: 'note', text: 'Good day. You were too fast: 50 is the limit in town. A fine this time, next time you go to jail!' });
+      if (l.conn) this.tell(l.conn, { t: 'note', text: 'Добар ден. Возеше пребрзо: во градот е 50. Овој пат казна, следниот пат в затвор!' });
     },
   });
   private droveAt = 0;
@@ -181,26 +181,26 @@ export class Room {
     this.tellPurse(l, what ? { den, xp, what } : undefined);
     const level = levelOf(u.xp); if (level === was) return;
     for (const o of this.locals.values()) if (o.purse === u) { o.p.level = level; this.changed(o); }
-    if (l.conn) this.toAll({ t: 'note', text: `${l.p.name} reached level ${level}: ${titleOf(level)}` });
+    if (l.conn) this.toAll({ t: 'note', text: `${l.p.name} стигна до ниво ${level}: ${titleOf(level)}` });
   }
   private pictures = new WeakMap<object, WeakMap<object, number>>();
   /** The photographer is paid for people they have not had in front of the camera for a while. */
   private pictured(l: Local, who: string[]) {
     if (!l.purse) return; let seen = this.pictures.get(l.purse), n = 0; if (!seen) this.pictures.set(l.purse, (seen = new WeakMap()));
     for (const id of who) { const u = this.locals.get(id)?.purse; if (!u || u === l.purse || this.now() - (seen.get(u) ?? -Infinity) < SHOT.again) continue; seen.set(u, this.now()); n++; }
-    if (n) this.pay(l, n * SHOT.den, n * SHOT.xp, n > 1 ? `A picture of ${n} people` : 'A good picture');
+    if (n) this.pay(l, n * SHOT.den, n * SHOT.xp, n > 1 ? `Слика со ${n} луѓе` : 'Добра слика');
   }
   /** Whatever the town gets, for everybody to see. Also for whoever writes other fines. */
   earn(den: number, what: Income) {
     if (den <= 0) return;
-    if (this.chest.add(den, what)) this.toAll({ t: 'note', text: 'The town chest is full: for ten minutes the town pays everybody\'s drinks!' });
+    if (this.chest.add(den, what)) this.toAll({ t: 'note', text: 'Касата на градот е полна: десет минути градот ги плаќа пијалаците на сите!' });
     this.toAll({ t: 'town', town: this.chest.read() });
   }
   /** Something to pay later. */
   bill(l: Local, den: number, what: string) {
     if (!l.purse) return;
     (l.purse.bills ??= []).push({ den, what }); this.purses.touch(); this.tellPurse(l);
-    if (l.conn) this.tell(l.conn, { t: 'note', text: `${what}: ${den} ден. Pay it under your money.` });
+    if (l.conn) this.tell(l.conn, { t: 'note', text: `${what}: ${den} ден. Плати во „Работа“.` });
   }
   /** Something hurts, or does good (less than 0). */
   private hurt(l: Local, n: number, why?: string): boolean {
@@ -213,7 +213,7 @@ export class Room {
     if (this.jobs.doing.has(p.id)) this.jobs.stop(p.id); if (p.car != null) this.alight(p); this.stand(p);
     this.place(p, SPAWN.x, SPAWN.y, 0); Object.assign(p, { moving: false, leash: false, hand: 0 }); l.hitAt = t; this.changed(l);
     if (l.conn) { this.tell(l.conn, { t: 'faint', x: p.x, y: p.y }); this.tellHealth(l); }
-    if (den) { this.pay(l, -den, 0, 'The doctor'); this.earn(den, 'doctor'); }
+    if (den) { this.pay(l, -den, 0, 'Доктор'); this.earn(den, 'doctor'); }
     return true;
   }
   /** One strikes at whoever stands closest. People at a table, in a car or in the cell are left alone. */
@@ -222,12 +222,12 @@ export class Room {
     if (!free(p) || t - (l.struckAt ?? -Infinity) < FIST.pause || t - (l.faintAt ?? -Infinity) < 3000) return;
     const row = t - (l.struckAt ?? -Infinity) < FIST.row ? (l.row ?? 0) + 1 : 1; l.struckAt = t;
     const far = (o: Local) => Math.hypot(o.p.x - p.x, o.p.y - p.y), o = [...this.locals.values()].filter((o) => o !== l && o.conn && o.purse && o.purse !== l.purse && free(o.p) && far(o) <= FIST.reach + 0.3).sort((a, b) => far(a) - far(b))[0]; if (!o) { l.row = 0; return; }
-    if (t - (o.faintAt ?? -Infinity) < FIST.mercy) { l.row = 0; if (l.conn) this.tell(l.conn, { t: 'note', text: `${o.p.name} has just come from the doctor. Leave them alone.` }); return; }
+    if (t - (o.faintAt ?? -Infinity) < FIST.mercy) { l.row = 0; if (l.conn) this.tell(l.conn, { t: 'note', text: `${o.p.name} штотуку доаѓа од доктор. Остави на мира.` }); return; }
     const missed = t - (o.leapt ?? -Infinity) < FIST.dodge, strong = !missed && row % 3 === 0, n = missed ? 0 : blow(levelOf(l.purse?.xp ?? 0), this.dice(), strong), d = far(o) || 1, push = missed ? 0 : strong ? 4.5 : 2.2; l.row = missed ? 0 : row;
     this.toNear(p, { t: 'punch', id: p.id, to: o.p.id, n, strong, dx: round(((o.p.x - p.x) / d) * push), dy: round(((o.p.y - p.y) / d) * push) });
-    if (!n || !this.hurt(o, n, `${p.name} hit you!`)) return;
+    if (!n || !this.hurt(o, n, `${p.name} те удри!`)) return;
     // Knocked out. Beating the same one again and again makes nobody famous
-    this.toAll({ t: 'note', text: `${p.name} knocked out ${o.p.name}` }); const k = o.p.id; if (t - (l.beat?.[k] ?? -Infinity) < FIST.again) return; (l.beat ??= {})[k] = t; this.pay(l, 0, FIST.xp, 'Won a fight');
+    this.toAll({ t: 'note', text: `${p.name} нокаутира: ${o.p.name}` }); const k = o.p.id; if (t - (l.beat?.[k] ?? -Infinity) < FIST.again) return; (l.beat ??= {})[k] = t; this.pay(l, 0, FIST.xp, 'Победа во тепачка');
   }
   /** Everybody on foot whom a car just hit. */
   private runsOver() {
@@ -235,7 +235,7 @@ export class Room {
     for (const l of [...this.locals.values()]) {
       const p = l.p; if (p.car != null || p.table !== null || t - (l.hitAt ?? -Infinity) < 3000) continue;
       const c = fast.find((c) => Math.abs(c.x - p.x) < 3 && Math.abs(c.y - p.y) < 3 && inCar(c, p.x, p.y, 0.2)); if (!c) continue;
-      l.hitAt = t; this.hurt(l, runOver(Math.abs(c.v)), 'A car hit you!');
+      l.hitAt = t; this.hurt(l, runOver(Math.abs(c.v)), 'Те удри кола!');
     }
   }
   /** Cars that rolled on without a driver: where they ended, somebody may have to pay for it. */
@@ -246,13 +246,13 @@ export class Room {
         const vx = e.vx * 0.6, vy = e.vy * 0.6; if (e.o && e.o.id !== CHASER && !this.players().some((q) => q.car === e.o!.id)) this.traffic.hit(e.o, vx, vy, 0);
         if (e.o) this.shaken(e.o.id, e.v * 0.6);
         this.toNear(e.car, { t: 'crash', id: e.by, x: e.car.x, y: e.car.y, v: round(e.v), ...(e.o && { o: e.o.id }), vx: round(vx), vy: round(vy) });
-        const den = Math.min(damage(e.v), l?.purse?.coins ?? 0); if (l && den > 0) { this.pay(l, -den, 0, 'Repair after the crash'); this.earn(den, 'repairs'); }
+        const den = Math.min(damage(e.v), l?.purse?.coins ?? 0); if (l && den > 0) { this.pay(l, -den, 0, 'Поправка по судирот'); this.earn(den, 'repairs'); }
       }
       if (l && l.p.car == null && !l.duty) this.parked(l, e.car.id);
     }
   }
   /** Everybody in this car feels the blow. */
-  private shaken(car: number, v: number) { for (const l of [...this.locals.values()]) if (l.p.car === car) this.hurt(l, crashHurts(v), 'That hurt!'); }
+  private shaken(car: number, v: number) { for (const l of [...this.locals.values()]) if (l.p.car === car) this.hurt(l, crashHurts(v), 'Тоа заболе!'); }
   private toNear(at: { x: number; y: number }, m: ServerMsg, except?: Local) { const text = JSON.stringify(m); for (const q of this.locals.values()) if (q.conn && q !== except && Math.hypot(q.p.x - at.x, q.p.y - at.y) < 70) all(q.conn, text); }
   /** Time heals, a chair faster than the street. */
   private heals() {
@@ -285,7 +285,7 @@ export class Room {
     }
     this.toNear(c, { t: 'crash', id: p.id, x: c.x, y: c.y, v: round(v), ...(near && { o: near.id }), vx: round(vx), vy: round(vy) }, l);
     const den = Math.min(damage(v), l.purse?.coins ?? 0);
-    if (den > 0 && t - (l.costAt ?? -Infinity) > 8000) { l.costAt = t; this.pay(l, -den, 0, 'Repair after the crash'); this.earn(den, 'repairs'); }
+    if (den > 0 && t - (l.costAt ?? -Infinity) > 8000) { l.costAt = t; this.pay(l, -den, 0, 'Поправка по судирот'); this.earn(den, 'repairs'); }
     this.shaken(c.id, v); if (near) this.shaken(near.id, v * 0.6);
   }
   /** The driver got out: is it a place that costs something, or in everybody's way? */
@@ -293,14 +293,14 @@ export class Room {
     const c = this.cars[car], place = zoneAt(c.x, c.y), t = this.now(); if ((l.drove ?? 0) < 8) return;
     if (!place && !inTheWay(c.x, c.y)) return;
     this.left.set(car, { id: l.p.id, place, until: 0, look: t + 60_000 + this.dice() * 90_000 });
-    if (l.conn) this.tell(l.conn, place ? { t: 'parked', place } : { t: 'note', text: 'The car stands in everybody\'s way. It will be towed if it stays there.' });
+    if (l.conn) this.tell(l.conn, place ? { t: 'parked', place } : { t: 'note', text: 'Колата им пречи на сите. Ако остане таму, ќе ја однесе пајакот.' });
   }
   private wardens() {
     const t = this.now();
     for (const [car, k] of this.left) {
       const l = this.locals.get(k.id); if (!l) { if (k.place) this.left.delete(car); else if (t >= k.look) this.tow(car); continue; } // nobody gets a bill while away
       if (t < Math.max(k.look, k.until && k.until + 30_000)) continue;
-      if (k.place) { this.left.delete(car); this.bill(l, PARKING.ticket, `Parking ticket, ${k.place}`); } else if (this.tow(car)) this.bill(l, PARKING.tow, 'Your car was towed');
+      if (k.place) { this.left.delete(car); this.bill(l, PARKING.ticket, `Казна за паркинг, ${k.place}`); } else if (this.tow(car)) this.bill(l, PARKING.tow, 'Пајакот ти ја однесе колата');
     }
   }
   /** Back to where it always stands, once that is free. */
@@ -312,25 +312,25 @@ export class Room {
   }
   private gives(l: Local, m: { to: unknown; den: unknown }) {
     const u = l.purse, den = m.den as number, t = this.now(); if (!u || !GIFTS.includes(den) || u.coins < den || l.chatTokens < 1) return;
-    if (m.to === 'town') { l.chatTokens--; this.pay(l, -den, Math.round(den / 10), 'For the town'); return this.earn(den, 'gifts'); }
+    if (m.to === 'town') { l.chatTokens--; this.pay(l, -den, Math.round(den / 10), 'За градот'); return this.earn(den, 'gifts'); }
     const i = m.to as number, a = Number.isInteger(i) ? ASKERS[i] : undefined; if (!a || Math.hypot(a.x - l.p.x, a.y - l.p.y) > ASK_REACH + 1) return;
     l.chatTokens--;
     const first = t - (l.helped?.[i] ?? -Infinity) > HELPED; (l.helped ??= {})[i] = t;
-    this.pay(l, -den, first ? 4 + den / 5 : 0, `For ${a.name}`);
+    this.pay(l, -den, first ? 4 + den / 5 : 0, `За ${a.name}`);
     if (l.conn) this.tell(l.conn, { t: 'thanks', to: i, line: Math.floor(this.dice() * a.thanks.length) });
-    if (first && this.dice() < 0.15) { this.pay(l, den * 2, 0, 'A stranger saw that and pays it back twice'); }
+    if (first && this.dice() < 0.15) { this.pay(l, den * 2, 0, 'Некој те виде и ти враќа двојно'); }
   }
   private settles(l: Local, what: unknown) {
     const u = l.purse; if (!u) return;
     if (what === 'parking') {
       const k = [...this.left].find(([, k]) => k.id === l.p.id && k.place && !k.until)?.[1]; if (!k) return;
-      if (u.coins < PARKING.price) { if (l.conn) this.tell(l.conn, { t: 'note', text: 'Not enough money for the parking meter.' }); return; }
-      k.until = this.now() + PARKING.lasts; this.pay(l, -PARKING.price, 0, 'Parking, ten minutes'); return this.earn(PARKING.price, 'parking');
+      if (u.coins < PARKING.price) { if (l.conn) this.tell(l.conn, { t: 'note', text: 'Немаш доволно за паркинг.' }); return; }
+      k.until = this.now() + PARKING.lasts; this.pay(l, -PARKING.price, 0, 'Паркинг, десет минути'); return this.earn(PARKING.price, 'parking');
     }
     if (what !== 'bills') return;
     let paid = 0; while (u.bills?.length && u.bills[0].den <= u.coins - paid) paid += u.bills.shift()!.den;
-    if (!paid) { if (l.conn && u.bills?.length) this.tell(l.conn, { t: 'note', text: 'Not enough money for the oldest bill yet.' }); return; }
-    this.pay(l, -paid, 0, u.bills?.length ? 'Some bills paid' : 'All bills paid'); this.earn(paid, 'tickets');
+    if (!paid) { if (l.conn && u.bills?.length) this.tell(l.conn, { t: 'note', text: 'Уште немаш доволно за најстарата сметка.' }); return; }
+    this.pay(l, -paid, 0, u.bills?.length ? 'Дел од сметките се платени' : 'Сите сметки се платени'); this.earn(paid, 'tickets');
   }
 
   /** A drink costs something, but nobody stays thirsty. */
@@ -339,7 +339,7 @@ export class Room {
     if (l.paid && t - l.paid.at < 20_000) { if (l.paid.drink === drink) return; u.coins += l.paid.den; u.drinks[l.paid.drink] = Math.max(0, u.drinks[l.paid.drink] - 1); } // changed their mind
     const usual = usualOf(u.drinks), price = priceOf(drink, u.xp, usual), free = u.coins < price || this.chest.treating;
     l.paid = { den: free ? 0 : price, at: t, drink }; u.drinks[drink]++;
-    this.pay(l, free ? 0 : -price, 0, free ? (this.chest.treating ? 'The town pays' : 'On the house') : price < PRICES[drink] ? 'Како и секогаш' : DRINKS[drink]);
+    this.pay(l, free ? 0 : -price, 0, free ? (this.chest.treating ? 'Плаќа градот' : 'Куќата части') : price < PRICES[drink] ? 'Како и секогаш' : DRINKS[drink]);
   }
 
   /** Tells whoever counts what happens in town: only sums, never who. */
@@ -407,8 +407,8 @@ export class Room {
         const food = cleanFood(m.food), u = l.purse;
         if (food === null || !u || p.table === null || world.tables[p.table].cafe || l.chatTokens < 1) return;
         l.chatTokens--; const no = (text: string) => this.tell(conn, { t: 'note', text });
-        if (p.food != null) return no('Finish your plate first.');
-        if (u.coins < FOOD_PRICES[food]) return no(`${FOODS[food]} costs ${FOOD_PRICES[food]} ден. You do not have that much.`);
+        if (p.food != null) return no('Прво изеди го тоа што е во чинијата.');
+        if (u.coins < FOOD_PRICES[food]) return no(`${FOODS[food]} чини ${FOOD_PRICES[food]} ден. Немаш толку.`);
         p.food = food; p.laptop = false; l.fedAt = this.now(); if (isOwner(p)) p.bank = false;
         this.pay(l, -FOOD_PRICES[food], 0, FOODS[food]); this.hurt(l, -MEAL_HEALS);
         return this.changed(l);
@@ -433,7 +433,7 @@ export class Room {
       case 'laptop': {
         const on = m.on === true;
         if (p.table === null || on === !!p.laptop || l.chatTokens < 1) return;
-        if (on && p.food != null) return this.tell(conn, { t: 'note', text: 'Your plate stands there. Finish it first.' });
+        if (on && p.food != null) return this.tell(conn, { t: 'note', text: 'Чинијата ти е на маса. Прво изеди.' });
         l.chatTokens--;
         p.laptop = on;
         if (on && p.hand === GUITAR) p.hand = 0;
@@ -457,9 +457,9 @@ export class Room {
         if (!Number.isInteger(m.c) || !c || p.table !== null || p.car != null || Math.hypot(c.x - p.x, c.y - p.y) > REACH + (isTraffic(c.id) ? 2.5 : 1.5)) return;
         const seat = this.freeCarSeat(c.id, p.id);
         if (seat < 0) return this.tell(conn, { t: 'full', what: 'car' });
-        if (seat === 0 && (l.purse?.bills?.length ?? 0) >= CLAMP) return this.tell(conn, { t: 'note', text: `You owe the town ${CLAMP} bills. Pay them under your money before you drive again.` });
+        if (seat === 0 && (l.purse?.bills?.length ?? 0) >= CLAMP) return this.tell(conn, { t: 'note', text: `Имаш ${CLAMP} неплатени сметки. Плати ги во „Работа“ за пак да возиш.` });
         if (seat === 0 && isTraffic(c.id) && !this.traffic.taken(c.id)) {
-          if (Math.abs(c.v) > 5) return this.tell(conn, { t: 'note', text: 'Too fast to get in. Step in front of it, and it stops.' });
+          if (Math.abs(c.v) > 5) return this.tell(conn, { t: 'note', text: 'Пребрзо се движи. Застани пред неа и ќе сопре.' });
           this.traffic.take(c.id); this.carMoved(c, true); this.jobs.lends(c);
         }
         this.board(p, c, seat);
@@ -469,12 +469,12 @@ export class Room {
       }
       case 'alight': {
         if (p.car == null) return;
-        if (held === 'car') return this.tell(conn, { t: 'note', text: 'The doors are locked. You are under arrest.' });
+        if (held === 'car') return this.tell(conn, { t: 'note', text: 'Вратите се заклучени. Уапсен си.' });
         const wheel = p.carSeat === 0 ? p.car : null, job = this.jobs.doing.get(id)?.k, v = this.cars[p.car]?.v ?? 0, rolls = wheel !== null && Math.abs(v) > 0.5;
         this.alight(p, rolls); l.hitAt = this.now(); l.duty = job === 'taxi' || job === 'police';
         this.changed(l);
         if (rolls) this.traffic.roll(this.cars[wheel], v, id); else if (wheel !== null && !l.duty) this.parked(l, wheel);
-        this.hurt(l, jumpHurts(Math.abs(v)), 'You jumped out of a moving car!');
+        this.hurt(l, jumpHurts(Math.abs(v)), 'Скокна од кола во движење!');
         return this.jobs.alighted(p);
       }
       case 'drive': {
@@ -538,7 +538,7 @@ export class Room {
         }
         l.chatTokens -= price;
         const uses = what === 'firework' ? 'rocket' : what === 'treat' ? 'treat' : what === 'photo' || what === 'timer' ? undefined : inHand(p.hand);
-        if (l.purse?.bag && uses && !take(l.purse, uses)) return this.tell(conn, { t: 'note', text: `You have no ${ITEMS[uses].name.toLowerCase()} left` });
+        if (l.purse?.bag && uses && !take(l.purse, uses)) return this.tell(conn, { t: 'note', text: `Веќе немаш: ${ITEMS[uses].name.toLowerCase()}` });
         if (what === 'firework') this.counted('rockets', 1);
         const who = isPress(p.look) && (what === 'photo' || what === 'timer') ? inPicture(p, Number(m.dx), Number(m.dy), this.players().filter((o) => o.car == null)).map((o) => o.id) : undefined;
         if (what === 'photo' && who) this.pictured(l, who);
@@ -547,7 +547,7 @@ export class Room {
         this.emit({ k: 'deed', ...did });
         if (what === 'eat' && this.now() - (l.ateAt ?? -Infinity) > 5000) { l.ateAt = this.now(); this.hurt(l, -FOOD); }
         if (what === 'eat' || what === 'gift') { p.hand = 0; this.changed(l); }
-        if (l.purse?.bag && what === 'gift') { const [id, n] = unwrap(l.purse, this.dice); this.tell(conn, { t: 'note', text: `Inside: ${ITEMS[id].name.toLowerCase()}${n > 1 ? `, ${n} of them` : ''}` }); }
+        if (l.purse?.bag && what === 'gift') { const [id, n] = unwrap(l.purse, this.dice); this.tell(conn, { t: 'note', text: `Внатре: ${ITEMS[id].name.toLowerCase()}${n > 1 ? `, ${n} парчиња` : ''}` }); }
         if (l.purse?.bag && uses) this.tellBag(l.purse);
         return;
       }
@@ -562,21 +562,21 @@ export class Room {
         const what = IDS.find((i) => i === m.id), stall = stallAt(p.x, p.y), price = stall && what ? STALLS[stall.v].sells.find(([i]) => i === what)?.[1] : undefined;
         if (!l.purse || !what || price === undefined || l.chatTokens < 1) return;
         l.chatTokens--;
-        if (l.purse.bag && !hasRoom(l.purse, what)) return this.tell(conn, { t: 'note', text: 'You have that already' });
-        if (l.purse.coins < price) return this.tell(conn, { t: 'note', text: `That costs ${price} ден, and you have ${l.purse.coins}. There is work in town!` });
+        if (l.purse.bag && !hasRoom(l.purse, what)) return this.tell(conn, { t: 'note', text: 'Тоа веќе го имаш' });
+        if (l.purse.coins < price) return this.tell(conn, { t: 'note', text: `Чини ${price} ден, а имаш ${l.purse.coins}. Во градот има работа!` });
         this.pay(l, -price, 0, ITEMS[what].name); put(l.purse, what); this.tellBag(l.purse);
         return this.tell(conn, { t: 'bought', id: what });
       }
       case 'round': {
         const table = this.players().filter((q) => q.table !== null && q.table === p.table), u = l.purse;
         if (!u || table.length < 2 || l.chatTokens < 1) return;
-        if (t - (l.roundAt ?? -Infinity) < 60_000) return this.tell(conn, { t: 'note', text: 'Drink up first! The next round in a minute.' });
+        if (t - (l.roundAt ?? -Infinity) < 60_000) return this.tell(conn, { t: 'note', text: 'Прво испијте! Следната тура е за една минута.' });
         l.chatTokens--;
         const cups = table.map((q) => ({ q, drink: q.drink !== null && q.drink >= 0 ? q.drink : usualOf(this.locals.get(q.id)?.purse?.drinks ?? [0]) ?? 0 })), price = cups.reduce((n, x) => n + PRICES[x.drink], 0);
-        if (u.coins < price) return this.tell(conn, { t: 'note', text: `This round costs ${price} ден, and you have ${u.coins}.` });
+        if (u.coins < price) return this.tell(conn, { t: 'note', text: `Турата чини ${price} ден, а имаш ${u.coins}.` });
         l.roundAt = t;
-        this.pay(l, -price, 5 * (table.length - 1), 'A round for the table');
-        for (const { q, drink } of cups) { const o = this.locals.get(q.id); if (!o) continue; q.drink = drink; this.drank(drink); this.changed(o); if (o.conn && o !== l) this.tell(o.conn, { t: 'note', text: `${p.name} buys this round. Наздравје!` }); }
+        this.pay(l, -price, 5 * (table.length - 1), 'Тура за масата');
+        for (const { q, drink } of cups) { const o = this.locals.get(q.id); if (!o) continue; q.drink = drink; this.drank(drink); this.changed(o); if (o.conn && o !== l) this.tell(o.conn, { t: 'note', text: `${p.name} ја плаќа оваа тура. Наздравје!` }); }
         return this.toAll({ t: 'round', ids: cups.map((x) => x.q.id) });
       }
       case 'phone':
@@ -729,7 +729,7 @@ export class Room {
     if (m.map !== MAP) {
       if (Number(m.v) >= 4) this.tell(conn, { t: 'reload' });
       else { // pages from before the town grew only know these two messages
-        this.tell(conn, { t: 'chat', id: '', name: 'Prolet', scope: 'all', text: 'The town was rebuilt! Refresh this page to come in.' });
+        this.tell(conn, { t: 'chat', id: '', name: 'Prolet', scope: 'all', text: 'Градот е обновен! Освежи ја страницата за да влезеш.' });
         this.tell(conn, { t: 'full', what: 'town' });
       }
       return conn.close(1008, 'old map');
@@ -740,7 +740,7 @@ export class Room {
     if (!before && this.players().length >= this.limits.players) { this.tell(conn, { t: 'full', what: 'town' }); return conn.close(1013, 'full'); }
 
     const p: Player = {
-      id, name: cleanText(m.name, MAX_NAME) || 'Guest', look: lookFor(cleanText(m.name, MAX_NAME), cleanLook(m.look)),
+      id, name: cleanText(m.name, MAX_NAME) || 'Гостин', look: lookFor(cleanText(m.name, MAX_NAME), cleanLook(m.look)),
       x: SPAWN.x, y: SPAWN.y, dir: 0, moving: false, table: null, seat: null, mic: false, drink: null,
       since: Math.max(this.now(), (before?.since ?? 0) + 1),
     };

@@ -402,16 +402,16 @@ export function buildWorld(): World {
 
   const tables = [
     // Left of the front door, between slatted benches: along the window, the last one under the painting
-    seated(0, 'First Table', 'booth', 18, -2, 1, 2, 'WE'), seated(1, 'Last Table', 'booth', 20, -2, 1, 2, 'WES'),
+    seated(0, 'Прва маса', 'booth', 18, -2, 1, 2, 'WE'), seated(1, 'Последна маса', 'booth', 20, -2, 1, 2, 'WES'),
     // Right of it: high tables with their end at the window
-    seated(2, 'High Table 1', 'high', 11, -2, 1, 2, 'WES'), seated(3, 'High Table 2', 'high', 8, -2, 1, 2, 'WE'), seated(4, 'High Table 3', 'high', 5, -2, 1, 2, 'WE'),
+    seated(2, 'Висока маса 1', 'high', 11, -2, 1, 2, 'WES'), seated(3, 'Висока маса 2', 'high', 8, -2, 1, 2, 'WE'), seated(4, 'Висока маса 3', 'high', 5, -2, 1, 2, 'WE'),
     // The dark shelf between the two pillars, and the round tables behind it
-    seated(5, 'Between the Pillars', 'ledge', 11, 2, 2, 1, 'N'),
-    seated(6, 'Round Table 1', 'round', 8, 3, 1, 1, 'NES'), seated(7, 'Round Table 2', 'round', 11, 3, 1, 1, 'WES'), seated(8, 'Round Table 3', 'round', 8, 6, 1, 1, 'NES'), seated(9, 'Round Table 4', 'round', 11, 6, 1, 1, 'NWE'),
+    seated(5, 'Меѓу столбовите', 'ledge', 11, 2, 2, 1, 'N'),
+    seated(6, 'Тркалезна маса 1', 'round', 8, 3, 1, 1, 'NES'), seated(7, 'Тркалезна маса 2', 'round', 11, 3, 1, 1, 'WES'), seated(8, 'Тркалезна маса 3', 'round', 8, 6, 1, 1, 'NES'), seated(9, 'Тркалезна маса 4', 'round', 11, 6, 1, 1, 'NWE'),
     // The dark room behind the bar, two by two
-    seated(10, 'Back Room 1', 'booth', 5, 8, 1, 2, 'WE'), seated(11, 'Back Room 2', 'booth', 9, 8, 1, 2, 'WE'), seated(12, 'Back Room 3', 'booth', 5, 11, 1, 2, 'WE'), seated(13, 'Back Room 4', 'booth', 9, 11, 1, 2, 'WE'),
+    seated(10, 'Задна соба 1', 'booth', 5, 8, 1, 2, 'WE'), seated(11, 'Задна соба 2', 'booth', 9, 8, 1, 2, 'WE'), seated(12, 'Задна соба 3', 'booth', 5, 11, 1, 2, 'WE'), seated(13, 'Задна соба 4', 'booth', 9, 11, 1, 2, 'WE'),
     // Smoking area
-    ...[-1, 2, 5, 8, 11].map((y, i) => makeTable(14 + i, `Smoking ${i + 1}`, OX - 2, OY + y, 2, true)),
+    ...[-1, 2, 5, 8, 11].map((y, i) => makeTable(14 + i, `Пушачи ${i + 1}`, OX - 2, OY + y, 2, true)),
   ];
   // The terraces of the cafés in the centre, in rows with room to walk between them
   for (const { cafe, area, tables: most } of TERRACES) {
@@ -469,7 +469,7 @@ export function buildWorld(): World {
     if (solid[k] || (y < -170 && tiles[k] === T.Road) || tables.some((t) => t.bench && Math.hypot(t.x - X, t.y - Y) < 2.5)) continue;
     props.push({ kind: 'bench', x: X, y: Y + 0.45, v: 0 });
     const dir: Dir = Math.abs(s) > Math.abs(c) ? (s > 0 ? 2 : 1) : c > 0 ? 0 : 3;
-    tables.push({ id: tables.length, name: 'Bench', x: X, y: Y, w: 0, h: 0, tall: false, smoke: false, look: 'plain', cafe: 'Bench', bench: true, seats: [-0.7, 0, 0.7].map((o) => ({ x: X + c * o + s * 0.05, y: Y - s * o + c * 0.05, dir, a })) });
+    tables.push({ id: tables.length, name: 'Клупа', x: X, y: Y, w: 0, h: 0, tall: false, smoke: false, look: 'plain', cafe: 'Клупа', bench: true, seats: [-0.7, 0, 0.7].map((o) => ({ x: X + c * o + s * 0.05, y: Y - s * o + c * 0.05, dir, a })) });
   }
   for (const [x, y] of [...LAMPS, ...CENTRE_LAMPS, ...GROVE_LAMPS]) if (!solid[idx(x + OX, y + OY)] && !(y < -170 && tiles[idx(Math.floor(x + OX), Math.floor(y + OY))] === T.Road)) add('lamp', x, y, 0, 1);
   for (const [x, y] of [...BINS, ...CENTRE_BINS, ...GROVE_BINS]) if (!solid[idx(x + OX, y + OY)] && !(y < -170 && tiles[idx(Math.floor(x + OX), Math.floor(y + OY))] === T.Road)) add('bin', x, y, 0, 1);
@@ -526,57 +526,57 @@ export function buildWorld(): World {
   const place = (name: string, sub: string, x0: number, y0: number, x1: number, y1: number): Place =>
     ({ name, sub, x0: x0 + OX, y0: y0 + OY, x1: x1 + OX, y1: y1 + OY });
   const places = [
-    place('Пролет', 'Smoking area', -4, -4, 3, 14),
-    place('Пролет', 'Prolet Bar', 3, -4, 23, 14),
+    place('Пролет', 'Дел за пушачи', -4, -4, 3, 14),
+    place('Пролет', 'Пролет бар', 3, -4, 23, 14),
     place('WC', 'Prolet', 16, 7, 19, 11),
-    place('La Cucina', 'Pizzeria', 23, -7, 34, 5),
-    place('Новогодишен базар', 'Christmas market', -15, -90, 25, -71),
-    place('Пред Пролет', 'In front of Prolet', -6, -12, 31, -4),
-    place('Никола Карев', 'Monument to Nikola Karev', 9, -42, 25, -26),
-    place('River', 'Coffee to go', -22, -61, -11, -53),
-    place('Детско игралиште', 'Playground', -16, -36, -2, -13),
-    place('Македонска Пошта', 'Post office', -90, -56, -46, 1),
-    place('Парк на кејот', 'Playground and shade', -46, -216, -12, -161),
-    place('Центар на културата „Бели мугри“', 'Culture centre', -34, -160, 13, -93),
-    place('Ловен Дом', 'Museum', 86, 12, 112, 40),
-    place('Плоштад', 'Square with the fountain', -26, -103, 33, -61),
-    place('Сетек', 'Appliance store', -60, 31, -46, 42),
-    place('Uni Konzum', 'Book store', 68, 104, 78, 114),
-    place('ПЗУ Др Ленче', 'Doctor', 76, 52, 91, 64),
-    place('Phyrmata Bazata', 'Museum', 88, -88, 100, -72),
-    place('Mr Black', 'Café bar', -13, 100, 14, 130),
-    place('Два Другара', 'Restaurant', 59, 45, 65, 60),
-    place('Аптека Зегин', 'Pharmacy', 101, 74, 114, 90),
-    place('Буре', 'Café bar', -141, -162, -122, -131),
-    place('Војни Отсек', 'Apartments', 14, 84, 54, 106),
-    place('Полициска станица', 'Police station', 90, 115, 130, 160),
-    place('Спортски терени', 'Sports pitches', -144, 92, -100, 130),
-    place('Паркинг', 'Car park on Nikola Karev', -20, 11, -5, 66),
-    place('ул. Никола Карев', 'Nikola Karev Street', -30, 72, -4, 130),
-    place('ул. Маршал Тито', 'Marshal Tito Street', -58, -62, -38, 66),
-    place('ул. Маршал Тито', 'Marshal Tito Street', -80, -170, -54, -62),
-    place('Кочанска Река', 'Kočanska River', -47, -86, -26, 68),
-    place('Парк на Револуцијата', "Revolution's Park", -40, -170, 34, -70),
-    place('Парк на Револуцијата', "Revolution's Park", -30, -86, 51, -3),
-    place('Кеј на Револуцијата', 'Revolution Quay', 6, -170, 48, -118),
-    place('ул. Тодосија Паунов', 'Todosija Paunov Street', 34, -118, 72, 60),
-    place('бул. Стево Теодосиевски', 'Stevo Teodosievski Boulevard', -144, 62, 84, 88),
-    place('ул. 4-ти Јули', '4th of July Street', 88, -170, 112, 12),
-    place('ул. Тодосија Паунов', 'Todosija Paunov Street', 72, 60, 112, 116),
-    place('ул. Тодосија Паунов', 'Todosija Paunov Street', 100, 90, 176, 160),
-    place('Крушарско Маало', 'Krušarsko Maalo', -144, -120, -58, 62),
-    place('Фонтана на Оризот', 'Rice fountain', -172, -258, -155, -233),
-    place('Стоковна куќа', 'Department store', -163, -293, -120, -256),
-    place('Мост кај Стоковната', 'Bridge', -116, -305, -76, -286),
-    place('Трговски центар', 'Shopping centre', -186, -286, -106, -163),
-    place('Кочанска Река', 'Kočanska River', -150, -350, -45, -160),
-    place('Парк на Револуцијата', "Revolution's Park", -78, -285, 6, -140),
-    place('ул. Маршал Тито', 'Marshal Tito Street', -165, -350, -72, -165),
-    place('Парк Асном', 'ASNOM Park', -36, -350, 112, -190),
-    place('ул. Димитар Влахов', 'Dimitar Vlahov Street', -240, -350, -186, -140),
-    place('СОУ „Љупчо Сантов“', 'High school', -246, 78, -180, 130),
+    place('Ла Кучина', 'Пицерија', 23, -7, 34, 5),
+    place('Новогодишен базар', 'Новогодишен пазар', -15, -90, 25, -71),
+    place('Пред Пролет', 'Пред Пролет', -6, -12, 31, -4),
+    place('Никола Карев', 'Споменик на Никола Карев', 9, -42, 25, -26),
+    place('Ривер', 'Кафе за носење', -22, -61, -11, -53),
+    place('Детско игралиште', 'Детско игралиште', -16, -36, -2, -13),
+    place('Македонска Пошта', 'Пошта', -90, -56, -46, 1),
+    place('Парк на кејот', 'Игралиште и сенка', -46, -216, -12, -161),
+    place('Центар на културата „Бели мугри“', 'Дом на култура', -34, -160, 13, -93),
+    place('Ловен Дом', 'Музеј', 86, 12, 112, 40),
+    place('Плоштад', 'Плоштад со фонтаната', -26, -103, 33, -61),
+    place('Сетек', 'Бела техника', -60, 31, -46, 42),
+    place('Уни Конзум', 'Книжарница', 68, 104, 78, 114),
+    place('ПЗУ Др Ленче', 'Доктор', 76, 52, 91, 64),
+    place('Фрмата Базата', 'Музеј', 88, -88, 100, -72),
+    place('Мистер Блек', 'Кафе-бар', -13, 100, 14, 130),
+    place('Два Другара', 'Ресторан', 59, 45, 65, 60),
+    place('Аптека Зегин', 'Аптека', 101, 74, 114, 90),
+    place('Буре', 'Кафе-бар', -141, -162, -122, -131),
+    place('Војни Отсек', 'Станови', 14, 84, 54, 106),
+    place('Полициска станица', 'Полициска станица', 90, 115, 130, 160),
+    place('Спортски терени', 'Спортски терени', -144, 92, -100, 130),
+    place('Паркинг', 'Паркинг на Никола Карев', -20, 11, -5, 66),
+    place('ул. Никола Карев', 'ул. Никола Карев', -30, 72, -4, 130),
+    place('ул. Маршал Тито', 'ул. Маршал Тито', -58, -62, -38, 66),
+    place('ул. Маршал Тито', 'ул. Маршал Тито', -80, -170, -54, -62),
+    place('Кочанска Река', 'Кочанска Река', -47, -86, -26, 68),
+    place('Парк на Револуцијата', 'Парк на Револуцијата', -40, -170, 34, -70),
+    place('Парк на Револуцијата', 'Парк на Револуцијата', -30, -86, 51, -3),
+    place('Кеј на Револуцијата', 'Кеј на Револуцијата', 6, -170, 48, -118),
+    place('ул. Тодосија Паунов', 'ул. Тодосија Паунов', 34, -118, 72, 60),
+    place('бул. Стево Теодосиевски', 'бул. Стево Теодосиевски', -144, 62, 84, 88),
+    place('ул. 4-ти Јули', 'ул. 4-ти Јули', 88, -170, 112, 12),
+    place('ул. Тодосија Паунов', 'ул. Тодосија Паунов', 72, 60, 112, 116),
+    place('ул. Тодосија Паунов', 'ул. Тодосија Паунов', 100, 90, 176, 160),
+    place('Крушарско Маало', 'Крушарско Маало', -144, -120, -58, 62),
+    place('Фонтана на Оризот', 'Фонтана со оризот', -172, -258, -155, -233),
+    place('Стоковна куќа', 'Стоковна куќа', -163, -293, -120, -256),
+    place('Мост кај Стоковната', 'Мост', -116, -305, -76, -286),
+    place('Трговски центар', 'Трговски центар', -186, -286, -106, -163),
+    place('Кочанска Река', 'Кочанска Река', -150, -350, -45, -160),
+    place('Парк на Револуцијата', 'Парк на Револуцијата', -78, -285, 6, -140),
+    place('ул. Маршал Тито', 'ул. Маршал Тито', -165, -350, -72, -165),
+    place('Парк Асном', 'Парк АСНОМ', -36, -350, 112, -190),
+    place('ул. Димитар Влахов', 'ул. Димитар Влахов', -240, -350, -186, -140),
+    place('СОУ „Љупчо Сантов“', 'Средно училиште', -246, 78, -180, 130),
     ...SOUTH_PLACES.map(([name, sub, x0, y0, x1, y1]) => place(name, sub, x0, y0, x1, y1)),
-    place('Кочани', 'Town centre', -OX, -OY, W - OX, H - OY),
+    place('Кочани', 'Центар', -OX, -OY, W - OX, H - OY),
   ];
   return { tiles, solid, buildings, props, tables, places };
 }

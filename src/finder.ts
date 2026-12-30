@@ -8,11 +8,11 @@ export class Finder {
   open = false; private look = 0; private box = document.createElement('div'); private white = document.createElement('div'); private button = document.createElement('button'); private read: HTMLOutputElement; private count: HTMLElement; private focus: HTMLElement; private timer = 0; private last = 0;
   constructor(private cam: Camera, touch: boolean) {
     const key = (k: string) => (touch ? '' : ` [${k}]`);
-    Object.assign(this.button, { id: 's-cam', className: 'slot', type: 'button', hidden: true }); this.button.setAttribute('aria-label', 'Camera'); this.button.innerHTML = '<kbd>C</kbd><canvas width="16" height="16"></canvas>';
+    Object.assign(this.button, { id: 's-cam', className: 'slot', type: 'button', hidden: true }); this.button.setAttribute('aria-label', 'Фотоапарат'); this.button.innerHTML = '<kbd>C</kbd><canvas width="16" height="16"></canvas>';
     this.button.querySelector('canvas')!.getContext('2d')!.drawImage(itemIcon('camera'), 0, 0); document.querySelector('#s-five')!.after(this.button);
     this.button.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); this.toggle(); });
     this.box.id = 'finder'; this.box.hidden = true; this.white.id = 'flash';
-    this.box.innerHTML = `<div class="frame"><i></i><i></i><i></i><i></i><div class="focus"></div><output></output><div class="count"></div><div class="tools"><button type="button" class="btn" data-do="less" aria-label="Zoom out">−</button><button type="button" class="btn" data-do="more" aria-label="Zoom in">+</button><button type="button" class="btn" data-do="look">Film${key('F')}</button><button type="button" class="btn shoot" data-do="shoot">Shoot${key('Space')}</button><button type="button" class="btn" data-do="timer">3, 2, 1${key('T')}</button><button type="button" class="btn" data-do="close">Close${key('C')}</button></div></div>`;
+    this.box.innerHTML = `<div class="frame"><i></i><i></i><i></i><i></i><div class="focus"></div><output></output><div class="count"></div><div class="tools"><button type="button" class="btn" data-do="less" aria-label="Оддалечи">−</button><button type="button" class="btn" data-do="more" aria-label="Приближи">+</button><button type="button" class="btn" data-do="look">Филм${key('F')}</button><button type="button" class="btn shoot" data-do="shoot">Сликај${key('Space')}</button><button type="button" class="btn" data-do="timer">3, 2, 1${key('T')}</button><button type="button" class="btn" data-do="close">Затвори${key('C')}</button></div></div>`;
     this.read = this.box.querySelector('output')!; this.count = this.box.querySelector('.count')!; this.focus = this.box.querySelector('.focus')!; document.body.append(this.box, this.white);
     this.box.addEventListener('click', (e) => { const b = (e.target as Element).closest<HTMLElement>('[data-do]'); if (b) { b.blur(); this.act(b.dataset.do!); } });
   }
@@ -39,7 +39,7 @@ export class Finder {
   }
   private paint() { for (const c of document.querySelectorAll<HTMLElement>('#world, #game')) c.style.filter = this.open ? this.grade.css : ''; }
   /** What the little numbers say. people: how many are in the picture. */
-  tell(zoom: number, people: number) { const t = `${this.grade.name}   ${zoom.toFixed(1)}×   ƒ1.8  1/250  ISO 400\n${people ? `${people} in the picture` : ''}`; if (this.read.textContent !== t) this.read.textContent = t; this.focus.classList.toggle('sharp', people > 0); }
+  tell(zoom: number, people: number) { const t = `${this.grade.name}   ${zoom.toFixed(1)}×   ƒ1.8  1/250  ISO 400\n${people ? `${people} на сликата` : ''}`; if (this.read.textContent !== t) this.read.textContent = t; this.focus.classList.toggle('sharp', people > 0); }
   /** Somebody took a picture of me. */
   dazzle() { this.white.classList.remove('on'); void this.white.offsetWidth; this.white.classList.add('on'); }
 }

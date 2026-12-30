@@ -4,7 +4,7 @@ import { girlName, lookFor, pigName, pressName } from '../shared/names.js';
 
 test('names of girls are recognised, in both alphabets', () => {
   for (const n of ['Bojana', 'bojana', 'Бојана', 'Ана', 'Ana Marija', 'Билјана', 'Весна', 'Ќерка', 'Živka', 'Meri', 'Ines', 'BOJANA_99']) expect(girlName(n), n).toBe(true);
-  for (const n of ['Emil', 'Bojan', 'Бојан', 'Никола', 'Nikola', 'Luka', 'Илија', 'Tomica', 'Goce', 'Kiko', 'Saša', 'Саша', 'Ѓорѓи', '', 'a', '123', '☕']) expect(girlName(n), n).toBe(false);
+  for (const n of ['Emil', 'Bojan', 'Бојан', 'Никола', 'Nikola', 'Luka', 'Илија', 'Томица', 'Гоце', 'Kiko', 'Saša', 'Саша', 'Ѓорѓи', '', 'a', '123', '☕']) expect(girlName(n), n).toBe(false);
 });
 
 test('one name is a pig', () => {

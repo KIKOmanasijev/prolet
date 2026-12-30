@@ -4,7 +4,7 @@ import type { Actor } from './render.js';
 import { handIcon } from './items.js';
 import { bankIcon, micIcon, mutedIcon } from './sprites.js';
 
-export const FONT = '"Pixelify Sans", monospace';
+export const FONT = '"Rubik Variable", sans-serif';
 export function label(c: Ctx, str: string, x: number, y: number, size: number, color: string) {
   c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.font = `600 ${size}px ${FONT}`; c.lineJoin = 'round'; c.lineWidth = Math.max(3, size / 4);
   c.strokeStyle = '#16101c'; c.strokeText(str, x, y); c.fillStyle = color; c.fillText(str, x, y);

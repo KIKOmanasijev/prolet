@@ -1,6 +1,6 @@
 :root {
-  --ink: #12101f; --blue: rgba(52, 68, 140, .94); --edge: #8b9be0; --deep: #232c63; --gold: #ffe57a; --px: 3px;
-  font-family: 'Pixelify Sans', monospace; font-weight: 600; font-variant-ligatures: none; color: #fff; -webkit-font-smoothing: none;
+  --ink: #12101f; --blue: rgba(26, 31, 58, .95); --edge: rgba(255, 255, 255, .16); --deep: rgba(0, 0, 0, .3); --gold: #ffe57a; --px: 3px;
+  font-family: 'Rubik Variable', system-ui, sans-serif; font-weight: 500; color: #fff; -webkit-font-smoothing: antialiased; --seen: 0 1px 2px rgba(0, 0, 0, .95), 0 0 5px rgba(0, 0, 0, .75);
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -18,19 +18,17 @@ body:has(#loading:not([hidden])) #join { padding-bottom: 90px; }
 body:has(#hud:not([hidden])) #loading { left: 50%; right: auto; bottom: auto; top: 57%; width: min(520px, 92vw); transform: translateX(-50%); border: var(--px) solid var(--edge); padding-bottom: 14px; }
 #game { position: fixed; inset: 0; width: 100vw; height: 100dvh; touch-action: none; }
 h2, p { margin: 0; }
-body, button, input { text-shadow: 2px 0 var(--ink), -2px 0 var(--ink), 0 2px var(--ink), 0 -2px var(--ink), 1px 1px var(--ink), -1px -1px var(--ink), 1px -1px var(--ink), -1px 1px var(--ink); }
+/* Words right on the town need a shadow, words in a panel do not */
+#log, #online, #place, #slot-name, #toast, .tag, .credit { text-shadow: var(--seen); }
 
-/* The notched, double-edged blue box used for every menu */
-.panel, .slot, .btn, #corner > canvas, .panel input {
-  border: 0; border-radius: 0; margin: var(--px);
-  box-shadow: 0 calc(-1 * var(--px)) var(--ink), 0 var(--px) var(--ink), calc(-1 * var(--px)) 0 var(--ink), var(--px) 0 var(--ink),
-    inset 0 var(--px) var(--edge), inset var(--px) 0 var(--edge), inset 0 calc(-1 * var(--px)) var(--deep), inset calc(-1 * var(--px)) 0 var(--deep);
-}
+/* Panels, buttons and fields */
+.panel, .slot, .btn, #corner > canvas, .panel input { border: 0; border-radius: 10px; margin: 2px; box-shadow: inset 0 0 0 1px var(--edge), 0 2px 8px rgba(0, 0, 0, .35); }
+.panel { border-radius: 16px; box-shadow: inset 0 0 0 1px var(--edge), 0 10px 30px rgba(0, 0, 0, .45); }
 .panel { background: var(--blue); color: #fff; padding: 20px; }
 .panel h2 { font-size: 26px; color: var(--gold); font-weight: 600; line-height: 1.1; }
 
 .btn, .slot { font: inherit; color: #fff; cursor: pointer; touch-action: manipulation; }
-.btn { background: #4a5cb4; padding: 10px 16px; font-size: 19px; min-height: 44px; }
+.btn { background: #3b4a8f; padding: 10px 16px; font-size: 19px; min-height: 44px; }
 .btn:focus-visible { background: #6478d8; color: var(--gold); outline: 0; }
 @media (hover: hover) { .btn:hover { background: #6478d8; color: var(--gold); } .slot:hover { background: #6478d8; } }
 .btn:focus-visible, .slot:focus-visible, input:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
@@ -62,7 +60,7 @@ body, button, input { text-shadow: 2px 0 var(--ink), -2px 0 var(--ink), 0 2px va
 #hud { pointer-events: none; position: fixed; inset: 0; z-index: 2; }
 #hud button, #hud form { pointer-events: auto; }
 #hotbar { position: absolute; left: max(12px, env(safe-area-inset-left)); top: calc(26px + env(safe-area-inset-top)); display: flex; gap: 4px; }
-.slot { width: 54px; height: 54px; background: rgba(52, 68, 150, .82); position: relative; padding: 0; display: grid; place-items: center; }
+.slot { width: 54px; height: 54px; background: rgba(30, 36, 68, .9); position: relative; padding: 0; display: grid; place-items: center; }
 .slot canvas { width: 32px; height: 32px; }
 .slot kbd { position: absolute; left: 6px; top: 3px; font: inherit; font-size: 13px; }
 .slot:focus-visible { background: #6478d8; }
@@ -280,3 +278,20 @@ body:has(#job:not([hidden])) #place { display: none; } body:has(#job:not([hidden
 @media (max-height: 600px) and (max-width: 559px) { #logo { width: 170px; } .screen { gap: 8px; padding: 8px; } #join-form { gap: 7px; padding: 10px; } #join-form .look .btn { height: 28px; } #join-form #name { padding: 7px 12px; } #enter { padding: 8px 16px; font-size: 21px; } #mic-note { font-size: 14px; } #stats { display: none; } }
 /* With the dishes the menu has four rows: on a phone held sideways they need all the height there is */
 @media (max-height: 480px) and (pointer: coarse) { #menu .menu-head { display: none; } }
+
+/* Does anybody hear me? Always in sight above the bar */
+#mic-state { display: none; }
+#s-mic.mute, #talk.mute { background: #a3262c; --edge: #ff9d94; } #s-mic.on, #talk.on { background: #2f9e4d; --edge: #a5f0b5; }
+#talk { align-content: center; justify-items: center; } #talk small { font-size: 11px; line-height: 1; margin-top: -2px; } #talk canvas { width: 36px !important; height: 36px !important; }
+#voice-list h3 { grid-column: 1 / -1; margin: 6px 0 0; font-size: 14px; font-weight: 600; color: #b9c2ea; }
+@media (min-width: 721px) and (pointer: fine) {
+  #mic-state { position: absolute; z-index: 2; left: 50%; transform: translateX(-50%); bottom: calc(80px + env(safe-area-inset-bottom)); display: flex; align-items: center; gap: 8px; padding: 7px 8px 7px 14px; border: 0; border-radius: 20px; background: rgba(20, 22, 38, .92); box-shadow: inset 0 0 0 1px rgba(255, 130, 120, .6); color: #fff; font: inherit; font-size: 15px; white-space: nowrap; cursor: pointer; }
+  #mic-state i { width: 10px; height: 10px; border-radius: 5px; background: #ff5a4f; } #mic-state b { font-weight: 600; } #mic-state span { color: var(--gold); } #mic-state u { text-decoration: none; font-size: 13px; padding: 4px 10px; border-radius: 12px; background: rgba(255, 255, 255, .14); } #mic-state:hover u { background: rgba(255, 255, 255, .28); }
+  #mic-state.live { box-shadow: inset 0 0 0 1px rgba(110, 230, 140, .6); } #mic-state.live i { background: #4fe07a; } #mic-state.live span { color: #c9f7d4; }
+  #hud:has(#nudge:not([hidden]), .choices:not([hidden])) #mic-state { display: none; } #slot-name { top: -66px; }
+}
+/* Messages are readable on anything they lie on */
+#toast { padding: 7px 16px; border-radius: 12px; background: rgba(18, 16, 31, .88); font-size: 18px; text-shadow: none; }
+#thumbs { position: static !important; }
+#table-panel li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 10px; } #table-panel li span { grid-area: 2 / 1; white-space: normal; font-size: 14px; line-height: 1.2; } #table-panel li .btn { grid-area: 1 / 2 / 3; }
+@media (hover: hover) and (min-width: 900px) and (min-height: 481px) { #toast { top: 20px; } #chat:not(.open) { width: min(430px, calc(50vw - 200px)); } }

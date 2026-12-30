@@ -11,7 +11,7 @@ export function inPicture<P extends { id: string; x: number; y: number }>(from: 
 /** The same grading for the screen (css) and for the picture that is kept, because not every browser can put a filter on a canvas. */
 export interface Grade { name: string; css: string; sepia: number; colour: number; contrast: number }
 const grade = (name: string, sepia: number, colour: number, contrast: number): Grade => ({ name, sepia, colour, contrast, css: sepia || colour !== 1 || contrast !== 1 ? `sepia(${sepia}) saturate(${colour}) contrast(${contrast})` : 'none' });
-export const GRADES = [grade('Colour', 0, 1, 1), grade('Black and white', 0, 0, 1.2), grade('Golden hour', 0.35, 1.45, 1.05), grade('Old film', 0.85, 0.8, 0.92)];
+export const GRADES = [grade('Боја', 0, 1, 1), grade('Црно-бело', 0, 0, 1.2), grade('Златен час', 0.35, 1.45, 1.05), grade('Стар филм', 0.85, 0.8, 0.92)];
 export function develop(px: Uint8ClampedArray, { sepia: s, colour: k, contrast: c }: Grade) {
   const o = 1 - s, clip = (v: number) => (v < 0 ? 0 : v > 255 ? 255 : v);
   for (let i = 0; i < px.length; i += 4) {

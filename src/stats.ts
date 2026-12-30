@@ -18,22 +18,22 @@ export class Mine {
   private save() { this.at = Date.now(); try { localStorage.setItem('prolet-mine', JSON.stringify(this.n)); } catch { /* storage blocked */ } }
 }
 
-/** 640 m, 3.4 km, 128 km */
-export const way = (m: number) => (m < 950 ? `${Math.round(m / 10) * 10} m` : `${(m / 1000).toFixed(m < 99_500 ? 1 : 0)} km`);
-const many = (n: number, one: string, more: string) => `${n.toLocaleString('en')} ${n === 1 ? one : more}`;
+/** 640 м, 3.4 км, 128 km */
+export const way = (m: number) => (m < 950 ? `${Math.round(m / 10) * 10} м` : `${(m / 1000).toFixed(m < 99_500 ? 1 : 0)} км`);
+const many = (n: number, one: string, more: string) => `${n.toLocaleString('de-DE')} ${n === 1 ? one : more}`;
 /** One line per number, the number itself first. */
 export function lines(s: TownStats): [string, string][] {
-  const out: [string, string][] = [[many(s.today, 'visit', 'visits'), 'today'], [s.visits.toLocaleString('en'), 'in total'], [many(s.most, 'person', 'people'), 'at once at most'], [many(s.drinks, 'drink', 'drinks'), 'served']];
-  if (s.favourite !== null && DRINKS[s.favourite]) out.push([DRINKS[s.favourite], 'is the favourite']);
-  if (s.walked >= 100) out.push([way(s.walked), 'walked']);
-  if (s.driven >= 100) out.push([way(s.driven), 'driven']);
-  if (s.fives) out.push([many(s.fives, 'high five', 'high fives'), 'given']);
+  const out: [string, string][] = [[many(s.today, 'посета', 'посети'), 'денес'], [s.visits.toLocaleString('de-DE'), 'посети досега'], [many(s.most, 'човек', 'луѓе'), 'најмногу одеднаш'], [many(s.drinks, 'пијалак', 'пијалаци'), 'послужени']];
+  if (s.favourite !== null && DRINKS[s.favourite]) out.push([DRINKS[s.favourite], 'е омилен пијалак']);
+  if (s.walked >= 100) out.push([way(s.walked), 'пешачење']);
+  if (s.driven >= 100) out.push([way(s.driven), 'возење']);
+  if (s.fives) out.push([many(s.fives, '„дај пет“', '„дај пет“'), 'поделени']);
   return out;
 }
 export function own(n: Mine['n']): string {
   if (!n.visits) return '';
-  const parts = [many(n.visits, 'visit', 'visits'), n.drinks ? many(n.drinks, 'drink', 'drinks') : '', n.walked >= 10 ? `${way(n.walked)} walked` : '', n.driven >= 10 ? `${way(n.driven)} driven` : ''].filter(Boolean);
-  return `You so far: ${parts.join(', ')}`;
+  const parts = [many(n.visits, 'посета', 'посети'), n.drinks ? many(n.drinks, 'пијалак', 'пијалаци') : '', n.walked >= 10 ? `${way(n.walked)} пешачење` : '', n.driven >= 10 ? `${way(n.driven)} возење` : ''].filter(Boolean);
+  return `Ти досега: ${parts.join(', ')}`;
 }
 /** Fills the box and keeps it fresh while the start page shows. */
 export function showStats(box: HTMLElement, mine: Mine, showing: () => boolean) {
@@ -41,7 +41,7 @@ export function showStats(box: HTMLElement, mine: Mine, showing: () => boolean) 
   const draw = (s: TownStats | null) => {
     const all: HTMLElement[] = [];
     if (s) {
-      all.push(line(s.here ? 'here' : 'here empty', s.here ? many(s.here, 'person', 'people') : 'Nobody', s.here ? `in town now${s.seated ? `, ${s.seated} at a table` : ''}` : 'in town yet. Be the first!', true));
+      all.push(line(s.here ? 'here' : 'here empty', s.here ? many(s.here, 'човек', 'луѓе') : 'Никој', s.here ? `во градот сега${s.seated ? `, ${s.seated} на маса` : ''}` : 'во градот. Биди прв!', true));
       if (s.visits) for (const [a, b] of lines(s)) all.push(line('', a, b));
     }
     const me = own(mine.n); if (me) all.push(line('own', '', me));

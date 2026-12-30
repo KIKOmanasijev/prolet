@@ -1,6 +1,5 @@
-import '@fontsource/pixelify-sans/latin-600.css';
-import '@fontsource/pixelify-sans/latin-ext-600.css';
-import './fonts/cyrillic.css';
+import { dateOf } from './when.js';
+import '@fontsource-variable/rubik';
 import './style.css';
 import { Atlas, type Pin } from './atlas.js';
 import { legs, slope } from '../shared/heights.js';
@@ -107,22 +106,22 @@ async function loadSolid(anyway = false, tries = 0) {
     const { View3D } = await import('./three/view.js');
     const gl = $<HTMLCanvasElement>('#world');
     solid = await View3D.create(world, gl, { touch, night, anyway: anyway || navigator.webdriver }, building);
-    solid.dist = back; if (!navigator.webdriver) solid.onStruggle = () => flat('The 3D view is too much for this device, so here is the map. ' + (touch ? 'View on your phone' : 'V') + ' tries it again.');
+    solid.dist = back; if (!navigator.webdriver) solid.onStruggle = () => flat('3D-приказот е претежок за овој уред, затоа еве ја мапата. ' + (touch ? '„Поглед“ во телефонот' : 'V') + ' пробува повторно.');
     gl.hidden = !wantSolid;
-    solid.onLost = () => toast('The graphics card took a break: here is the map until it is back');
+    solid.onLost = () => toast('Графичката картичка застана за момент: еве ја мапата додека се врати');
     if (me.seat !== null) faceTable(); else if (playing && !navigator.webdriver) solid.behind([0, -Math.PI / 2, Math.PI / 2, Math.PI][me.dir]);
   } catch (e) {
     console.warn('3D', e);
     const soft = (e as Error).name === 'NoCard' || /WebGL/i.test(String((e as Error).message));
     if (tries < 1 && !soft) { clearTimeout(slow); loadingSolid = false; await new Promise((ok) => setTimeout(ok, 1500)); return loadSolid(anyway, tries + 1); }
-    flat('This device cannot show the 3D view well, so here is the map');
+    flat('Овој уред не може добро да прикаже 3D, затоа еве ја мапата');
   }
   clearTimeout(slow); loadingSolid = false; $('#loading').hidden = true;
 }
 function toggleView() {
   wantSolid = !wantSolid; gaveUp = false; save(); stopWalking(); drawHotbar();
   $('#world').hidden = !wantSolid || !solid;
-  toast(wantSolid ? 'Behind your shoulder' : 'From above');
+  toast(wantSolid ? 'Поглед зад рамото' : 'Поглед одозгора');
   if (wantSolid) void loadSolid(true); else ctx.clearRect(0, 0, canvas.width, canvas.height);
 }
 /** Sitting down: look over your own shoulder at the table. */
@@ -176,7 +175,7 @@ function saved() { try { return JSON.parse(localStorage.getItem('prolet') ?? '{}
   if (Number.isInteger(s.closer) && Math.abs(s.closer) < 10) renderer.zoom = s.closer;
 }
 function save() {
-  try { localStorage.setItem('prolet', JSON.stringify({ everyone: !me.near, bag: bag.keep(), wear: me.wear, name: me.name, look: me.look, picked: bodyPicked, music, volume: radio.volume, around: ambient.volume, closer: renderer.zoom, view: wantSolid || gaveUp ? '3d' : 'map', back: solid?.dist ?? back })); } catch { /* storage blocked */ }
+  try { localStorage.setItem('prolet', JSON.stringify({ everyone: !me.near, hold: holdTalk, bag: bag.keep(), wear: me.wear, name: me.name, look: me.look, picked: bodyPicked, music, volume: radio.volume, around: ambient.volume, closer: renderer.zoom, view: wantSolid || gaveUp ? '3d' : 'map', back: solid?.dist ?? back })); } catch { /* storage blocked */ }
 }
 /** One secret per tab: it lets a reconnect continue as the same person. */
 const key = (() => {
@@ -211,23 +210,23 @@ const updater = new Updater(
   (left) => {
     if (!playing) return;
     const n = $('#update'); n.hidden = false;
-    n.querySelector('b')!.textContent = left === null ? 'A new version is here' : `A new version is here: refresh in ${left}`;
-    n.querySelector('span')!.textContent = left === null ? 'The screen will refresh by itself in a moment. You stay where you are.' : 'The screen goes dark for a moment, then you are back in the same spot.';
+    n.querySelector('b')!.textContent = left === null ? 'Има нова верзија' : `Има нова верзија: освежување за ${left}`;
+    n.querySelector('span')!.textContent = left === null ? 'Екранот сам ќе се освежи за момент. Остануваш каде што си.' : 'Екранот ќе се затемни за момент, па повторно си на истото место.';
   },
 );
 
 function onStatus(s: Status) {
   if (s === 'online') { hum(); return block(null); }
   if (s === 'connecting') return;
-  if (s === 'offline') return toast('Connection lost. Coming back…');
+  if (s === 'offline') return toast('Врската се прекина. Се поврзувам повторно…');
   leaveLocally();
   if (s === 'old') {
     // Once by itself; a page that is still old after that has to be refreshed by hand
     if (updater.go(`map after ${MAP}`)) return;
-    return block('The town was rebuilt', 'Refresh this page to come in.', 'Try again');
+    return block('Градот е обновен', 'Освежи ја страницата за да влезеш.', 'Обиди се повторно');
   }
-  if (s === 'replaced') block('You are in another tab', 'The town is open with this same character somewhere else.', 'Continue here');
-  if (s === 'full') block('The town is full', 'Too many people are here right now. Try again in a moment.', 'Try again');
+  if (s === 'replaced') block('Веќе си во друг прозорец', 'Градот е отворен на друго место со истиот лик.', 'Продолжи тука');
+  if (s === 'full') block('Градот е полн', 'Моментално има премногу луѓе. Обиди се повторно за малку.', 'Обиди се повторно');
 }
 
 function onMessage(m: ServerMsg) {
@@ -254,7 +253,7 @@ function onMessage(m: ServerMsg) {
       tune({ s, at: m.at });
       if (!m.by) return;
       const now = performance.now();
-      info(`${m.by} put on ${STATIONS[s].name}`);
+      info(`${m.by} пушти ${STATIONS[s].name}`);
       if (m.mad) waiter.argue(m.mad.who, m.by, m.mad.line, now); else waiter.bartender.approve(now, STATIONS[s].name);
       return;
     }
@@ -264,7 +263,7 @@ function onMessage(m: ServerMsg) {
     case 'moves': for (const [id, x, y, d, on] of m.m) stepped(id, x, y, d, on === 1); return;
     case 'cars': carSteps(m.c); return;
     case 'chat': {
-      say(m.scope === 'table' ? `${m.name} (whispers)` : m.name, m.text);
+      say(m.scope === 'table' ? `${m.name} (шепоти)` : m.name, m.text);
       const b = others.get(m.id);
       if (b) { b.bubble = m.text; b.bubbleUntil = performance.now() + 4000 + m.text.length * 60; }
       return;
@@ -274,7 +273,7 @@ function onMessage(m: ServerMsg) {
       if (!b) return;
       b.bubble = YELLS[m.line] ?? YELLS[0]; b.bubbleUntil = now + 2200; b.yellUntil = now + 900;
       dog.yell(b.body, now);
-      info(`${m.id === myId ? 'You' : b.name} yelled at Serdzho`);
+      info(`${m.id === myId ? 'Ти му викна' : `${b.name} му викна`} на Серџо`);
       return;
     }
     case 'jump': { const b = others.get(m.id); if (b && m.id !== myId) b.leapt = performance.now() + 150; return; } // their steps are shown that late, too
@@ -288,7 +287,7 @@ function onMessage(m: ServerMsg) {
       return;
     }
     case 'jail': return locked(m.left, m.x, m.y);
-    case 'job': if (m.job?.k === 'police' && work.job?.k !== 'police') toast(touch ? 'You are on patrol. The blue button is the siren.' : 'You are on patrol. F is the siren.'); work.take(m.job, performance.now()); serving = false; if (m.job?.k !== 'waiter' || m.job.act?.startsWith('Pick') !== true) waiter.bartender.forget(); return;
+    case 'job': if (m.job?.k === 'police' && work.job?.k !== 'police') toast(touch ? 'Во патрола си. Синото копче е сирената.' : 'Во патрола си. F е сирената.'); work.take(m.job, performance.now()); serving = false; if (m.job?.k !== 'waiter' || m.job.act?.startsWith('Земи:') !== true) waiter.bartender.forget(); return;
     case 'guests': work.come([...m.g, ...ASKERS.map((a) => ({ ...a, table: null, seat: null, drink: null }))]); return;
     case 'town': town = m.town; return;
     case 'parked': return parked(m.place);
@@ -304,8 +303,8 @@ function onMessage(m: ServerMsg) {
     case 'bag': return bag.sync(m.items);
     case 'bought': return bought(m.id);
     case 'full':
-      if (m.what === 'car') return toast('This car is full');
-      toast('Every chair at this table is taken'); if (me.table === null && !me.mic) sound.closeMic();
+      if (m.what === 'car') return toast('Оваа кола е полна');
+      toast('Сите столчиња на оваа маса се зафатени'); if (me.table === null && !me.mic) sound.closeMic();
   }
   if (m.t === 'welcome' || (m.t === 'player' && m.p.id === myId)) refresh(); else refreshSoon();
 }
@@ -346,7 +345,7 @@ function upsert(p: Player, quiet = false) {
     me.drink = p.drink ?? null; me.food = p.food ?? null;
     me.laptop = !!p.laptop;
     me.bank = !!p.bank;
-    if (me.whisper !== !!p.whisper) { me.whisper = !!p.whisper; if (!me.whisper && p.table === null && p.car == null) info('You no longer whisper'); }
+    if (me.whisper !== !!p.whisper) { me.whisper = !!p.whisper; if (!me.whisper && p.table === null && p.car == null) info('Веќе не шепотиш'); }
     if (me.wear !== (p.wear ?? 0)) { me.wear = p.wear ?? 0; save(); }
     me.hand = p.hand ?? 0;
     bag.draw();
@@ -355,7 +354,7 @@ function upsert(p: Player, quiet = false) {
       me.car = p.car ?? null; me.carSeat = p.carSeat ?? null;
       stopWalking();
       if (me.car === null) { Object.assign(me, { x: p.x, y: p.y, moving: false }); others.get(myId)?.body.place(p.x, p.y); }
-      else if (got) toast(me.carSeat !== 0 ? `You are a passenger${touch ? '' : '. E gets out.'}` : touch ? 'You drive with your left thumb: up is gas, far up is faster than the limit, down is brake and reverse, sideways steers..' : 'You drive: W gas, hold Shift to go faster than the limit, S brake and reverse, A and D steer, Space handbrake, E gets out.');
+      else if (got) toast(me.carSeat !== 0 ? `Патник си${touch ? '' : '. Со E излегуваш.'}` : touch ? 'Возиш со левиот палец: нагоре е гас, најгоре е побрзо од ограничувањето, надолу е кочница и назад, а лево-десно вртиш.' : 'Возиш: W е гас, држи Shift за побрзо од ограничувањето, S е кочница и назад, A и D вртат, Space е рачна, а со E излегуваш.');
     }
     if (p.table !== me.table || p.seat !== me.seat) {
       const sat = p.table !== null && me.table === null;
@@ -364,10 +363,10 @@ function upsert(p: Player, quiet = false) {
       if (p.table === null) { me.mic &&= p.mic; if (!me.mic) dropMic(); }
       else if (sat) { me.mic = p.mic; applyMic(); }
     }
-  } else if (!quiet && !old) gossip('came to town', p.name);
-  else if (!quiet && old && p.table !== null && p.table === me.table && old.table !== p.table) info(`${p.name} joined the table`);
+  } else if (!quiet && !old) gossip('дојде во градот', p.name);
+  else if (!quiet && old && p.table !== null && p.table === me.table && old.table !== p.table) info(`${p.name} седна на масата`);
   if (!quiet && old && !!old.bank !== !!p.bank) bankNews(p);
-  if (!quiet && old && !!old.leash !== !!p.leash) info(p.leash ? `${p.id === myId ? 'You take' : `${p.name} takes`} Serdzho for a walk` : `${p.id === myId ? 'You let' : `${p.name} lets`} Serdzho go`);
+  if (!quiet && old && !!old.leash !== !!p.leash) info(p.leash ? `${p.id === myId ? 'Го водиш' : `${p.name} го води`} Серџо на прошетка` : `${p.id === myId ? 'Го пушти' : `${p.name} го пушти`} Серџо`);
   const now = performance.now(), track = old?.track ?? new Track(), body = old?.body ?? new Motion(world, p.x, p.y, p.dir);
   if (!old || old.table !== p.table || old.seat !== p.seat || (old.car ?? null) !== (p.car ?? null) || Math.hypot(old.x - p.x, old.y - p.y) > 6) {
     track.reset(p.x, p.y, now);
@@ -384,7 +383,7 @@ function removePlayer(id: string) {
   if (!p || id === myId) return;
   others.delete(id);
   sound.drop(id);
-  gossip('went home', p.name);
+  gossip('си отиде дома', p.name);
   refreshSoon();
 }
 
@@ -397,7 +396,8 @@ function gossip(what: string, name: string) {
   setTimeout(() => {
     const all = news.get(what)!;
     news.delete(what);
-    info(all.length > 3 ? `${all[0]}, ${all[1]} and ${all.length - 2} others ${what}` : `${all.join(' and ')} ${what}`);
+    if (all.length > 1) what = what.replace('дојде', 'дојдоа').replace('отиде', 'отидоа');
+    info(all.length > 3 ? `${all[0]}, ${all[1]} и уште ${all.length - 2} ${what}` : `${all.join(' и ')} ${what}`);
   }, 700);
 }
 
@@ -443,7 +443,7 @@ function refresh() {
   const box = $('#online');
   box.textContent = '';
   const total = document.createElement('em');
-  total.textContent = `${rest.length + 1} in town`; total.title = 'Everybody in town (Tab)'; total.addEventListener('click', () => board.show());
+  total.textContent = `Во градот: ${rest.length + 1}`; total.title = 'Сите во градот (Tab)'; total.addEventListener('click', () => board.show());
   box.append(total);
   // Whoever I can hear comes first
   const rank = (p: Body) => (muted.has(p.id) ? 0 : p.mic ? 0 : 100) + Math.min(99, apart(me, p));
@@ -451,11 +451,11 @@ function refresh() {
     const d = document.createElement('button');
     d.type = 'button';
     d.className = `who${p.mic ? ' live' : ''}${muted.has(p.id) ? ' muted' : ''}`;
-    d.title = muted.has(p.id) ? `Unmute ${p.name}` : `Mute ${p.name}`;
+    d.title = muted.has(p.id) ? `Врати звук: ${p.name}` : `Исклучи звук: ${p.name}`;
     d.setAttribute('aria-pressed', String(muted.has(p.id)));
     d.addEventListener('click', () => { d.blur(); toggleMute(p.id); refresh(); });
-    d.textContent = p.table === null ? `${p.name}${(p.level ?? 1) > 1 ? ` · level ${p.level}` : ''}` : `${p.name} · ${world.tables[p.table]?.name ?? 'table'}`;
-    if (p.level) d.title += `, level ${p.level}`;
+    d.textContent = p.table === null ? `${p.name}${(p.level ?? 1) > 1 ? ` · ниво ${p.level}` : ''}` : `${p.name} · ${world.tables[p.table]?.name ?? 'table'}`;
+    if (p.level) d.title += `, ниво ${p.level}`;
     box.append(d);
   }
 }
@@ -475,7 +475,7 @@ function sit(table: number) {
 async function getMic() {
   try { await sound.openMic(); return true; } catch (e) {
     const name = (e as DOMException).name;
-    toast(name === 'NotAllowedError' ? 'Microphone is blocked. Allow it in your browser settings.' : name === 'NotFoundError' ? 'No microphone found' : 'Could not open the microphone');
+    toast(name === 'NotAllowedError' ? 'Микрофонот е блокиран. Дозволи го во поставките на прелистувачот.' : name === 'NotFoundError' ? 'Не е пронајден микрофон' : 'Микрофонот не може да се вклучи');
     return false;
   }
 }
@@ -490,33 +490,35 @@ function toggleMute(id: string) {
   sound.mute(id, on);
   try { sessionStorage.setItem('prolet-muted', JSON.stringify([...muted])); } catch { /* storage blocked */ }
   const name = others.get(id)?.name ?? 'them';
-  toast(on ? `You no longer hear ${name}. Only you muted them.` : `You hear ${name} again`);
+  toast(on ? `${name} веќе не се слуша. Ова важи само за тебе.` : `${name} повторно се слуша`);
   drawTable();
 }
 function applyMic() { if (sound.track) sound.track.enabled = me.mic; voice.setMic(sound.track); }
 function dropMic() { voice.setMic(null); sound.closeMic(); }
 
-const audience = () => (me.call ? `${others.get(me.call)?.name ?? 'The one you call'} and whoever stands next to you` : me.whisper ? (me.table !== null ? 'Only your table' : 'Only this car') : me.near ? 'People around you' : 'Everyone in town');
+const audience = () => (me.call ? `${others.get(me.call)?.name ?? 'Соговорникот'} и луѓето до тебе` : me.whisper ? (me.table !== null ? 'само твојата маса' : 'само во колата') : me.near ? 'луѓето околу тебе' : 'сите во градот');
 /** The microphone button: who I talk with, and the microphone itself. */
 const voiceMenu = $('#voice');
 const VOICE: [string, () => string, () => string, () => boolean, () => void][] = [
-  ['#v-near', () => 'People around me', () => 'Louder when closer, silent far away', () => me.near, () => setNear(true)],
-  ['#v-all', () => 'Everyone in town', () => 'Hear and talk to all who chose this too', () => !me.near, () => setNear(false)],
-  ['#v-mic', () => (me.mic ? 'Turn my mic off' : 'Turn my mic on'), () => (me.mic ? 'You keep hearing the others' : 'Nobody hears you now'), () => false, () => void toggleMic()],
-  ['#v-whisper', () => (me.whisper ? 'Stop whispering' : 'Whisper'), () => (me.table !== null ? 'Only your table hears you' : 'Only this car hears you'), () => me.whisper, () => setWhisper(!me.whisper)],
+  ['#v-mic', () => (me.mic ? 'Исклучи го микрофонот' : 'Вклучи го микрофонот'), () => (me.mic ? 'И понатаму ги слушаш другите' : 'Сега никој не те слуша'), () => false, () => void toggleMic()],
+  ['#v-near', () => 'Луѓето околу мене', () => 'Погласно одблизу, тивко оддалеку', () => me.near, () => setNear(true)],
+  ['#v-all', () => 'Сите во градот', () => 'Се слушате со сите што го избрале истото', () => !me.near, () => setNear(false)],
+  ['#v-open', () => 'Постојано вклучен', () => (touch ? 'Допри за да вклучиш, допри за да исклучиш' : 'K го вклучува, K го исклучува'), () => !holdTalk, () => setHold(false)],
+  ['#v-hold', () => (touch ? 'Држи за да зборуваш' : 'Држи K за да зборуваш'), () => 'Те слушаат само додека држиш', () => holdTalk, () => setHold(true)],
+  ['#v-whisper', () => (me.whisper ? 'Престани да шепотиш' : 'Шепоти'), () => (me.table !== null ? 'Те слуша само твојата маса' : 'Те слушаат само во колата'), () => me.whisper, () => setWhisper(!me.whisper)],
 ];
 function drawVoice() {
-  $('#voice-now').textContent = me.mic ? `Your mic is on. ${audience()} can hear you.` : 'Your mic is off.';
+  $('#voice-now').textContent = me.mic ? `Микрофонот е вклучен. Те слушаат: ${audience()}.` : 'Микрофонот е исклучен. Никој не те слуша.';
   $('#v-whisper').hidden = me.table === null && me.car === null;
   for (const [sel, name, more, on] of VOICE) { const b = $(sel); b.querySelector('b')!.textContent = name(); b.querySelector('small')!.textContent = more(); if (sel !== '#v-mic') b.setAttribute('aria-pressed', String(on())); }
 }
 /** Whispering: only the people at my table or in my car hear me; I still hear everyone. It ends when I get up. */
 function setWhisper(on: boolean) {
-  if (on && me.table === null && me.car === null) return toast('Sit down at a table first, then you can whisper');
+  if (on && me.table === null && me.car === null) return toast('Прво седни на маса, па можеш да шепотиш');
   if (on === me.whisper) return;
   me.whisper = on; // before the server says so: the direct lines to everybody else close right now
   net.send({ t: 'whisper', on });
-  toast(on ? `You whisper: only ${me.table !== null ? 'your table' : 'this car'} hears and reads you` : `${audience()} can hear you again`);
+  toast(on ? `Шепотиш: те слушаат и читаат само ${me.table !== null ? 'на твојата маса' : 'во колата'}` : `Повторно те слушаат: ${audience()}`);
   refresh();
 }
 $('#t-whisper').addEventListener('click', () => { $('#t-whisper').blur(); setWhisper(!me.whisper); });
@@ -526,7 +528,7 @@ function setNear(near: boolean) {
   if (near === me.near) return;
   me.near = near; save();
   net.send({ t: 'reach', near });
-  toast(near ? 'You talk with the people around you' : 'You talk with everyone in town');
+  toast(near ? 'Зборуваш со луѓето околу тебе' : 'Зборуваш со сите во градот');
   refresh();
 }
 VOICE.forEach(([sel], i) => $(sel).addEventListener('click', () => { $(sel).blur(); pickVoice(i); }));
@@ -538,15 +540,38 @@ aroundRow.addEventListener('pointerup', () => aroundRow.blur());
 drawAround();
 $('#voice-close').addEventListener('click', () => { voiceMenu.hidden = true; });
 function drawTalkNotes() {
-   $('#mic-note').textContent = `Your mic is off when you enter. ${touch ? 'The mic button' : 'K'} turns it on, so ${me.near ? 'people near you' : 'everyone in town'} can hear you.`;
+   $('#mic-note').textContent = `Влегуваш со исклучен микрофон. ${touch ? 'Копчето со микрофон' : 'Копчето K'} го вклучува, па те слушаат ${me.near ? 'луѓето околу тебе' : 'сите во градот'}.`;
 }
+
+/** Talking only while K, or the button on a phone, is held. On the phone line the microphone stays open. */
+let holdTalk = saved().hold === true, pressing = false;
+function setHold(on: boolean) {
+  if (on === holdTalk) return; holdTalk = on; save(); if (on && me.mic && !me.call) { setMic(false); wantMic = false; }
+  toast(on ? `Држи ${touch ? 'го копчето' : 'K'} додека зборуваш` : touch ? 'Копчето го вклучува и исклучува микрофонот' : 'K го вклучува и исклучува микрофонот'); refresh();
+}
+async function talkDown() {
+  if (!holdTalk || me.call) return toggleMic();
+  pressing = true; if (micBusy || me.mic) return;
+  micBusy = true; sound.unlock(); const ok = await getMic(); micBusy = false;
+  if (ok && pressing) setMic(true); else if (!me.mic) dropMic();
+}
+function talkUp() { pressing = false; if (holdTalk && !me.call && me.mic) setMic(false); }
+/** Always in sight: does anybody hear me, and how do I change that. */
+function drawMicState() {
+  const b = $('#mic-state'); b.classList.toggle('live', me.mic);
+  b.querySelector('b')!.textContent = me.mic ? 'Микрофонот е вклучен' : 'Микрофонот е исклучен';
+  b.querySelector('span')!.textContent = me.mic ? `Те слушаат: ${audience()}` : holdTalk ? 'Држи K за да зборуваш' : 'Притисни K за да зборуваш';
+  $('#talk small').textContent = me.mic ? 'Те слушаат' : holdTalk ? 'Држи' : 'Исклучен';
+  for (const s of ['#talk', '#s-mic']) $(s).classList.toggle('mute', !me.mic);
+}
+$('#mic-state').addEventListener('click', () => { $('#mic-state').blur(); toggleVoice(); });
 
 let toldNear = false;
 function setMic(on: boolean) {
   me.mic = on; if (on) nudge.hide();
   if (on || !touch) applyMic(); else dropMic(); // a phone plays everything quietly as long as a microphone is open
   net.send({ t: 'mic', on });
-  if (on && me.table === null && !toldNear) { toldNear = true; toast(`Your mic is on. ${audience()} can hear you.${touch ? '' : ' K turns it off.'}`); }
+  if (on && !holdTalk && me.table === null && !toldNear) { toldNear = true; toast(`Микрофонот е вклучен. Те слушаат: ${audience()}.${touch ? '' : ' Со K го исклучуваш.'}`); }
   refresh();
 }
 
@@ -575,7 +600,7 @@ async function toggleMic() {
 /* ---------- ordering from the waiter ---------- */
 
 const menu = $('#menu');
-[...DRINKS, 'Nothing for now'].forEach((name, i) => {
+[...DRINKS, 'Засега ништо'].forEach((name, i) => {
   const b = document.createElement('button'), k = document.createElement('kbd');
   b.className = 'btn';
   k.textContent = `${i + 1}`;
@@ -598,8 +623,8 @@ FOODS.forEach((name, i) => {
 });
 function eat(i: number) {
   if (menu.hidden || kiosk || cafeOf(me.table)) return;
-  if (me.food !== null) return toast('Finish your plate first');
-  if (work.purse && work.purse.coins < FOOD_PRICES[i]) return toast(`${FOODS[i]} costs ${FOOD_PRICES[i]} ден. You do not have that much.`);
+  if (me.food !== null) return toast('Прво изеди го тоа што е во чинијата');
+  if (work.purse && work.purse.coins < FOOD_PRICES[i]) return toast(`${FOODS[i]} чини ${FOOD_PRICES[i]} ден. Немаш толку.`);
   const mine = others.get(myId); me.food = i; if (mine) mine.food = i;
   if (me.drink === null) { me.drink = NOTHING; if (mine) mine.drink = NOTHING; net.send({ t: 'order', drink: NOTHING }); }
   net.send({ t: 'meal', food: i }); waiter.answer(); menu.hidden = true;
@@ -608,8 +633,8 @@ function eat(i: number) {
 let kiosk = false;
 function openKiosk() { stopWalking(); kiosk = true; }
 function drawMenu() {
-  $('#menu-title').textContent = kiosk ? 'River' : cafeOf(me.table) ?? waiter.name;
-  menu.querySelector('p')!.textContent = kiosk ? `Hi ${me.name}! Something hot to go?` : `Hi ${me.name}! What will you ${cafeOf(me.table) ? 'drink' : 'have'}?`;
+  $('#menu-title').textContent = kiosk ? 'Ривер' : cafeOf(me.table) ?? waiter.name;
+  menu.querySelector('p')!.textContent = kiosk ? `Здраво, ${me.name}! Нешто топло за носење?` : `Здраво, ${me.name}! Што ќе ${cafeOf(me.table) ? 'пиеш' : 'земеш'}?`;
   $('#menu-face').replaceChildren(face(kiosk || cafeOf(me.table) ? STATION_MAN : WAITER));
   for (const b of menu.querySelectorAll<HTMLElement>('.food')) b.hidden = kiosk || !!cafeOf(me.table);
   menu.querySelectorAll<HTMLElement>('#menu-list .btn:not(.food)').forEach((b, i) => { b.hidden = kiosk && i >= TO_GO && i < DRINKS.length; const s = b.querySelector('.price'); if (s && work.purse) s.textContent = `${priceOf(i, work.purse.xp, work.purse.usual)} ден`; });
@@ -620,7 +645,7 @@ function order(i: number) {
     kiosk = false; menu.hidden = true;
     if (i >= TO_GO) return;
     net.send({ t: 'takeaway', drink: i }); tally.add('drinks', 1);
-    return info(`River: one ${DRINKS[i].toLowerCase()} to go`);
+    return info(`Ривер: ${DRINKS[i].toLowerCase()} за носење`);
   }
   again = false;
   // Ordering the same again still sends him to the bar
@@ -631,12 +656,12 @@ function order(i: number) {
   net.send({ t: 'order', drink: me.drink });
   menu.hidden = true;
 }
-$('#t-order').addEventListener('click', () => { $('#t-order').blur(); if (cafeOf(me.table)) { again = true; return; } waiter.call(); toast(`${waiter.name} is on the way`); });
+$('#t-order').addEventListener('click', () => { $('#t-order').blur(); if (cafeOf(me.table)) { again = true; return; } waiter.call(); toast(`${waiter.name} доаѓа`); });
 
 /* ---------- laptop ---------- */
 
 function toggleLaptop() {
-  if (me.table === null || onBench()) return toast('Sit down at a table first, then take out your laptop');
+  if (me.table === null || onBench()) return toast('Прво седни на маса, па извади го лаптопот');
   net.send({ t: 'laptop', on: !me.laptop });
 }
 $('#t-laptop').addEventListener('click', () => { $('#t-laptop').blur(); toggleLaptop(); });
@@ -654,18 +679,18 @@ function findBank(): BankUse {
   return rest.some((p) => p.bank) ? 'busy' : 'take';
 }
 function toggleBank() {
-  if (bankUse === 'busy') { const p = [...others.values()].find((q) => q.bank); return toast(p && isOwner(p) ? `${OWNER} is charging a laptop with it` : `${p?.name ?? 'Somebody'} has the power bank now`); }
+  if (bankUse === 'busy') { const p = [...others.values()].find((q) => q.bank); return toast(p && isOwner(p) ? `${OWNER} полни лаптоп со него` : `Пауербанкот сега е кај ${p?.name ?? 'некого'}`); }
   if (bankUse) return net.send({ t: 'bank', on: bankUse === 'take' });
-  toast(isOwner(me) ? 'Open your laptop first, then plug in the power bank' : `Find ${OWNER} to borrow the power bank`);
+  toast(isOwner(me) ? 'Прво отвори го лаптопот, па приклучи го пауербанкот' : `Најди го ${OWNER} за да го позајмиш пауербанкот`);
 }
 function bankLabel() {
-  if (isOwner(me)) return me.bank ? 'Unplug the power bank' : 'Charge your laptop';
-  return me.bank ? 'Give the power bank back' : bankUse === 'busy' ? 'Power bank: taken' : `Borrow ${OWNER}'s ${BANK}`;
+  if (isOwner(me)) return me.bank ? 'Исклучи го пауербанкот' : 'Наполни го лаптопот';
+  return me.bank ? 'Врати го пауербанкот' : bankUse === 'busy' ? 'Пауербанкот е зафатен' : `Позајми ${BANK} од ${OWNER}`;
 }
 function bankNews(p: Player) {
-  const mine = p.id === myId, who = mine ? 'You' : p.name;
-  if (isOwner(p)) info(p.bank ? `${who} plugged the ${BANK} into ${mine ? 'your' : 'a'} laptop` : `${who} unplugged the power bank`);
-  else info(p.bank ? `${who} borrowed ${OWNER}'s ${BANK}` : `${OWNER} has the power bank back from ${mine ? 'you' : p.name}`);
+  const mine = p.id === myId, who = mine ? 'Ти' : p.name;
+  if (isOwner(p)) info(p.bank ? `${who} приклучи ${BANK} на ${mine ? 'твојот ' : ''}лаптоп` : `${who} го исклучи пауербанкот`);
+  else info(p.bank ? `${who} позајми ${BANK} од ${OWNER}` : `${mine ? 'Ти му го врати' : `${p.name} му го врати`} пауербанкот на ${OWNER}`);
 }
 
 /* ---------- the bag ---------- */
@@ -689,8 +714,8 @@ function useItem(id: ItemId) {
   sound.unlock();
   if (id === 'laptop') return toggleLaptop();
   if (id === 'bank') return toggleBank();
-  if (me.car !== null) return toast('Get out of the car first');
-  if (it.wear === JACKET && press()) return toast('Your own shirt stays on');
+  if (me.car !== null) return toast('Прво излези од колата');
+  if (it.wear === JACKET && press()) return toast('Твојата маица останува на тебе');
   if (it.wear) return net.send({ t: 'wear', wear: me.wear ^ it.wear });
   if (it.hand) {
     if (me.hand === it.hand) {
@@ -700,16 +725,16 @@ function useItem(id: ItemId) {
     }
     const why = handsFull({ table: me.table, car: me.car, leash: !!others.get(myId)?.leash, laptop: me.laptop }, it.hand);
     if (why) return toast(why);
-    if (it.n) toast(it.hand === GIFT ? 'Use it once more to open it' : 'Use it once more to have it');
+    if (it.n) toast(it.hand === GIFT ? 'Употреби го уште еднаш за да го отвориш' : 'Употреби го уште еднаш за да го земеш');
     return net.send({ t: 'hand', hand: it.hand });
   }
-  if (it.deed === 'treat') { if (Math.hypot(dog.x - me.x, dog.y - me.y) > 4) return toast('Serdzho is too far away to smell it'); spending.set('treat', id); return net.send({ t: 'deed', what: 'treat' }); }
+  if (it.deed === 'treat') { if (Math.hypot(dog.x - me.x, dog.y - me.y) > 4) return toast('Серџо е предалеку за да го намириса'); spending.set('treat', id); return net.send({ t: 'deed', what: 'treat' }); }
   if (it.deed === 'photo' && press()) { closePanels(); return finder.toggle(); }
   if (it.deed === 'photo') { closePanels(); return net.send({ t: 'deed', what: 'photo' }); }
   if (it.deed === 'firework') {
-    if (me.table !== null) return toast('Get up first');
-    if (inStation(me.x, me.y)) return toast('Not in a police station! Go outside.');
-    if (indoors(me.x, me.y)) return toast('Not in here! The bartender would kill you. Go outside.');
+    if (me.table !== null) return toast('Прво стани');
+    if (inStation(me.x, me.y)) return toast('Не во полициска станица! Излези надвор.');
+    if (indoors(me.x, me.y)) return toast('Не тука внатре! Шанкерот ќе се налути. Излези надвор.');
     const a = others.get(myId)?.body.angle ?? 0, far = FLIGHT * 0.78;
     closePanels(); spending.set('firework', id);
     return net.send({ t: 'deed', what: 'firework', dx: Math.sin(a) * far, dy: Math.cos(a) * far });
@@ -728,15 +753,15 @@ function did(m: Extract<ServerMsg, { t: 'deed' }>) {
     bursts.push({ kind: 'rocket', x: m.x, y: m.y, tx: m.tx, ty: m.ty, at: now, seed: Math.floor(m.x * 71 + m.y * 13 + m.tx * 7) % 9973 });
     const [l, s] = from(m.tx, m.ty, 120); sound.effect('whoosh', fx.whoosh, l * 0.25, s); sound.effect('boom', boom, l * 0.5, s, RISE_TIME);
     sound.bark(...fromDog());
-  } else if (m.what === 'photo') { bursts.push({ kind: 'flash', x, y, h: 1.5, at: now }); sound.effect('shutter', fx.shutter, loud * 0.4, side); if (mine) setTimeout(() => { snapping = true; }, LASTS.flash + 60); if (p) p.aimUntil = now + 1100; if (m.who?.includes(myId)) { finder.dazzle(); toast(`${p?.name ?? 'Somebody'} took a picture of you`); } }
-  else if (m.what === 'timer') { say('3', 1000); for (const k of [2, 1]) setTimeout(() => { if (p) { p.bubble = String(k); p.bubbleUntil = performance.now() + 1000; } }, (3 - k) * 1000); if (p) p.aimUntil = now + SHOT.timer + 900; setTimeout(() => { for (const id of m.who ?? []) { const o = others.get(id); if (o) { o.bubble = 'Сирење!'; o.bubbleUntil = performance.now() + 1500; } } }, SHOT.timer - 700); sound.effect('shutter', fx.shutter, loud * 0.1, side); if (m.who?.includes(myId)) toast(`Smile! ${p?.name ?? 'Somebody'} takes a picture of you`); }
+  } else if (m.what === 'photo') { bursts.push({ kind: 'flash', x, y, h: 1.5, at: now }); sound.effect('shutter', fx.shutter, loud * 0.4, side); if (mine) setTimeout(() => { snapping = true; }, LASTS.flash + 60); if (p) p.aimUntil = now + 1100; if (m.who?.includes(myId)) { finder.dazzle(); toast(`${p?.name ?? 'Некој'} те фотографира`); } }
+  else if (m.what === 'timer') { say('3', 1000); for (const k of [2, 1]) setTimeout(() => { if (p) { p.bubble = String(k); p.bubbleUntil = performance.now() + 1000; } }, (3 - k) * 1000); if (p) p.aimUntil = now + SHOT.timer + 900; setTimeout(() => { for (const id of m.who ?? []) { const o = others.get(id); if (o) { o.bubble = 'Сирење!'; o.bubbleUntil = performance.now() + 1500; } } }, SHOT.timer - 700); sound.effect('shutter', fx.shutter, loud * 0.1, side); if (m.who?.includes(myId)) toast(`Насмевни се! ${p?.name ?? 'Некој'} те фотографира`); }
   else if (m.what === 'eat') { sound.effect('bite', fx.bite, loud * 0.35, side); say(['Њам!', 'Мммм…', 'Вкусно!'][Math.floor(m.x * 10) % 3]); const fast = mine ? rush.eat(item, now) : null; if (fast) toast(fast); }
-  else if (m.what === 'treat') { dog.treat(now); if (mine) toast('Serdzho loves you now'); }
+  else if (m.what === 'treat') { dog.treat(now); if (mine) toast('Серџо сега те обожава'); }
   else if (m.what === 'gift') {
     bursts.push({ kind: 'paper', x, y, h: 1.3, at: now }); sound.effect('jingle', fx.jingle, loud * 0.5, side); say('Подарок!');
     if (mine && !bag.counted) {
       const wish = (['santa', 'shades'] as ItemId[]).filter((id) => !bag.has.has(id)), all: [ItemId, number][] = [['rocket', 3], ['treat', 4], ['ginger', 2], ...wish.map((id) => [id, 1] as [ItemId, number])], [id, n] = all[Math.floor(Math.random() * all.length)];
-      bag.add(id, n); toast(`Inside: ${ITEMS[id].name.toLowerCase()}${n > 1 ? `, ${n} of them` : ''}`);
+      bag.add(id, n); toast(`Внатре: ${ITEMS[id].name.toLowerCase()}${n > 1 ? `, ${n} парчиња` : ''}`);
     }
   }
 }
@@ -745,7 +770,7 @@ const press = () => isPress(lookFor(me.name, me.look));
 /** Where I look, on the map. */
 const ahead = (): [number, number] => { const v = deep(); if (v) return [-Math.sin(v.yaw), -Math.cos(v.yaw)]; const a = others.get(myId)?.body.angle ?? 0; return [Math.sin(a), Math.cos(a)]; };
 const finder = new Finder({
-  ready: () => { if (me.car !== null || jailed) { toast(jailed ? 'Not in here' : 'Get out of the car first'); return false; } closePanels(); if (!atlasBox.hidden) closeAtlas(); if (mobile.open) mobile.back(); return true; },
+  ready: () => { if (me.car !== null || jailed) { toast(jailed ? 'Не тука внатре' : 'Прво излези од колата'); return false; } closePanels(); if (!atlasBox.hidden) closeAtlas(); if (mobile.open) mobile.back(); return true; },
   shoot: (timer) => { const [dx, dy] = ahead(); me.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 2 : 1) : dy > 0 ? 0 : 3; if (me.table === null) net.send({ t: 'move', x: me.x, y: me.y, d: me.dir, m: me.moving }); net.send({ t: 'deed', what: timer ? 'timer' : 'photo', dx, dy }); },
   zoom: (step) => { const v = deep(); if (v) v.zoom(step > 0 ? 0.8 : 1.25); else zoomBy(step); },
 }, touch);
@@ -761,8 +786,8 @@ function develop(flat: boolean) {
   if (!flat) c.drawImage(gl, 0, 0, w, h);
   if (flat || !mine) c.drawImage(canvas, 0, 0, w, h); // no names on a photographer's picture
   if (mine) { const im = c.getImageData(0, 0, w, h); graded(im.data, finder.grade); c.putImageData(im, 0, 0); }
-  c.font = `600 ${Math.round(h / 28)}px "Pixelify Sans", monospace`; c.textAlign = 'right'; c.lineWidth = 4; c.strokeStyle = '#16101c'; c.fillStyle = '#ffe57a';
-  const when = `${press() ? `© ${PRESS_WORD} · ` : ''}Пролет, ${new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}`; c.strokeText(when, w - 14, h - 14); c.fillText(when, w - 14, h - 14);
+  c.font = `600 ${Math.round(h / 28)}px "Rubik Variable", sans-serif`; c.textAlign = 'right'; c.lineWidth = 4; c.strokeStyle = '#16101c'; c.fillStyle = '#ffe57a';
+  const when = `${press() ? `© ${PRESS_WORD} · ` : ''}Пролет, ${dateOf(new Date())}`; c.strokeText(when, w - 14, h - 14); c.fillText(when, w - 14, h - 14);
   const url = cv.toDataURL('image/jpeg', 0.9);
   $<HTMLImageElement>('#photo-img').src = url; $<HTMLAnchorElement>('#photo-save').href = url; $('#photo').hidden = false;
 }
@@ -785,36 +810,36 @@ function talkToBartender() {
   if (ask.open) return ask.close();
   const j = waiter.bartender, say = (what: Say) => { net.send({ t: 'move', x: me.x, y: me.y, d: me.dir, m: false }); net.send({ t: 'say', what }); };
   stopWalking(); closePanels();
-  ask.show(j.name, `Hi ${me.name}! What can I do for you?`, face(BARTENDER), [
-    { text: SAY.hi, note: 'Say hi', run: () => say('hi') },
-    { text: SAY.table, note: 'Is there a table for three?', run: () => say('table') },
-    work.job ? { text: 'Доста за денес', note: 'Stop working', run: () => net.send({ t: 'quit' }) } : { text: 'Има ли работа?', note: 'Serve guests: 40 ден and tips', run: () => { net.send({ t: 'move', x: me.x, y: me.y, d: me.dir, m: false }); net.send({ t: 'work', k: 'waiter' }); } },
-    { text: 'За понеси', note: 'Something to take away', run: takeaway, stay: true },
-    { text: 'Радио', note: 'Change the music', run: openStations },
+  ask.show(j.name, `Здраво, ${me.name}! Што можам да направам за тебе?`, face(BARTENDER), [
+    { text: SAY.hi, note: 'Само поздрав', run: () => say('hi') },
+    { text: SAY.table, note: 'Има ли маса за тројца?', run: () => say('table') },
+    work.job ? { text: 'Доста за денес', note: 'Престани со работа', run: () => net.send({ t: 'quit' }) } : { text: 'Има ли работа?', note: 'Служи гости: 40 ден и бакшиш', run: () => { net.send({ t: 'move', x: me.x, y: me.y, d: me.dir, m: false }); net.send({ t: 'work', k: 'waiter' }); } },
+    { text: 'За понеси', note: 'Нешто за носење', run: takeaway, stay: true },
+    { text: 'Радио', note: 'Смени ја музиката', run: openStations },
   ], me);
 }
 /** What there is to do at the police station. Nobody is shown behind the counter: a voice answers from the duty room. */
 function police(d: NonNullable<ReturnType<typeof spotAt>>): Use {
-  const use = (label: string, run: () => void): Use => ({ label, tap: `Tap E: ${label.toLowerCase()}`, x: d.x, y: d.y, hint: !ask.open, run: () => { if (ask.open) return ask.close(); stopWalking(); closePanels(); sound.unlock(); run(); } });
+  const use = (label: string, run: () => void): Use => ({ label, tap: `Допри: ${label.toLowerCase()}`, x: d.x, y: d.y, hint: !ask.open, run: () => { if (ask.open) return ask.close(); stopWalking(); closePanels(); sound.unlock(); run(); } });
   const answer = (text: string, note: string, reply: string) => ({ text, note, stay: true, run: () => ask.say(reply) });
-  if (d.what === 'cell') return use(shut.has(d.cell) ? 'Open the cell' : 'Shut the cell', () => { sound.effect('gate', fx.jingle, 0.25); if (!shut.delete(d.cell)) { shut.add(d.cell); toast('Behind bars. Good thing you have the key: E lets you out.'); } });
-  if (d.what === 'ticket') return use('Take a number', () => { ticket++; toast(`Your number is ${ticket}. Now serving: ${ticket - 1}.`); });
-  if (d.what === 'booth') return use('Report at the booth', () => ask.show('Пријавница', 'Good day. What brings you here?', null, [
-    answer('На шалтер', 'To the counter', 'Through the front door, the counter is straight ahead.'),
-    answer('За документи', 'For documents', 'Through the front door, then to the left. Take a number.'),
-    answer('Само гледам', 'Just looking', 'Look as long as you like. Mind the flowers.'),
+  if (d.what === 'cell') return use(shut.has(d.cell) ? 'Отвори ја ќелијата' : 'Затвори ја ќелијата', () => { sound.effect('gate', fx.jingle, 0.25); if (!shut.delete(d.cell)) { shut.add(d.cell); toast('Зад решетки си. Среќа што го имаш клучот: со E излегуваш.'); } });
+  if (d.what === 'ticket') return use('Земи број', () => { ticket++; toast(`Твојот број е ${ticket}. На ред е: ${ticket - 1}.`); });
+  if (d.what === 'booth') return use('Пријави се на портирница', () => ask.show('Пријавница', 'Добар ден. По каков повод?', null, [
+    answer('На шалтер', 'До шалтерот', 'Низ главната врата, шалтерот е право напред.'),
+    answer('За документи', 'За документи', 'Низ главната врата, па лево. Земи број.'),
+    answer('Само гледам', 'Само гледам', 'Гледај колку сакаш. Внимавај на цвеќињата.'),
   ], me));
-  if (d.what === 'board') return use('Read the notice board', () => ask.show('Важни броеви', '192 police, 193 fire brigade, 194 ambulance, 112 every emergency.', null, [{ text: 'Во ред', note: 'Got it', run: () => {} }], me));
-  return use('Ring the bell', () => { sound.effect('bell', fx.jingle, 0.5); ask.show('Дежурна служба', `Good day, ${me.name}. How can we help?`, null, [
-    answer('Изгубив нешто', 'I lost something', 'What we have in lost property: three umbrellas, one glove and a set of keys. None of them yours?'),
-    answer('Сакам да пријавам', 'I want to report something', 'Noted, with date and time. Thank you for telling us.'),
-    answer('Серџо лае', 'Serdzho is barking again', 'We know. The whole town knows. Give him a treat.'),
-    { text: 'Довидување', note: 'Goodbye', run: () => {} },
+  if (d.what === 'board') return use('Прочитај ја огласната табла', () => ask.show('Важни броеви', '192 полиција, 193 пожарна, 194 брза помош, 112 за секоја итна состојба.', null, [{ text: 'Во ред', note: 'Јасно', run: () => {} }], me));
+  return use('Заѕвони', () => { sound.effect('bell', fx.jingle, 0.5); ask.show('Дежурна служба', `Добар ден, ${me.name}. Како можеме да помогнеме?`, null, [
+    answer('Изгубив нешто', 'Изгубив нешто', 'Кај изгубени работи имаме: три чадори, една ракавица и клучеви. Ништо твое?'),
+    answer('Сакам да пријавам', 'Сакам да пријавам нешто', 'Запишано, со датум и час. Благодариме што пријави.'),
+    answer('Серџо лае', 'Серџо пак лае', 'Знаеме. Цел град знае. Дај му нешто вкусно.'),
+    { text: 'Довидување', note: 'Пријатно', run: () => {} },
   ], me); });
 }
 let ticket = 41;
 /** Always in front of his taxi at the bus station, always with a cigarette. The game's own body, nobody's portrait. */
-const CABBIE = { id: 'cabbie', name: 'Mika', outfit: { look: [1, 3, 0, 5, 3, 0, 0, 0] as Look, camo: true }, x: DRIVER_AT.x, y: DRIVER_AT.y, heading: 1 as const, angle: DRIVER_AT.angle, smoking: true };
+const CABBIE = { id: 'cabbie', name: 'Мика', outfit: { look: [1, 3, 0, 5, 3, 0, 0, 0] as Look, camo: true }, x: DRIVER_AT.x, y: DRIVER_AT.y, heading: 1 as const, angle: DRIVER_AT.angle, smoking: true };
 const HIS_TAXI = { id: -1, ...TAXI_AT, color: STICKERS, names: '', mine: false, talking: false, lights: false };
 /* ---------- the police ---------- */
 
@@ -824,7 +849,7 @@ function locked(left: number, x: number, y: number) {
   const was = jailed; jailed = left ? performance.now() + left : 0;
   if (!left) { shut.delete(JAIL); if (was) sound.effect('gate', fx.jingle, 0.25); return; }
   leaving = null; closePanels(); stopWalking(); shut.add(JAIL); Object.assign(me, { x, y, vx: 0, vy: 0, moving: false }); others.get(myId)?.body.place(x, y); sound.effect('gate', fx.jingle, 0.35);
-  toast(`Behind bars for speeding. You are free in ${Math.ceil(left / 1000)} seconds.`);
+  toast(`Зад решетки поради брзо возење. На слобода си за ${Math.ceil(left / 1000)} секунди.`);
 }
 const inPatrol = () => me.car === PATROL.id && me.carSeat === 0;
 function toggleSiren() { if (inPatrol()) net.send({ t: 'siren', on: !others.get(myId)?.siren }); }
@@ -838,7 +863,7 @@ function sirens(now: number) {
   const [l, s] = on?.id === myId ? [0.55, 0] : from((on?.body ?? chasing!).x, (on?.body ?? chasing!).y, 130); wailed = now + WAIL; sound.effect('siren', wail, l * 0.3, s);
 }
 function takeaway() {
-  ask.show(waiter.bartender.name, 'What shall I make you to go?', face(BARTENDER), DRINKS.slice(0, TO_GO).map((name, i) => ({ text: name, note: `${work.purse ? priceOf(i, work.purse.xp, work.purse.usual) : PRICES[i]} ден`, icon: thing(`menu${i}`), run: () => {
+  ask.show(waiter.bartender.name, 'Што да ти направам за носење?', face(BARTENDER), DRINKS.slice(0, TO_GO).map((name, i) => ({ text: name, note: `${work.purse ? priceOf(i, work.purse.xp, work.purse.usual) : PRICES[i]} ден`, icon: thing(`menu${i}`), run: () => {
     togo = true;
     waiter.bartender.togo(performance.now(), i, () => { togo = false; if (atBar(me.x, me.y, 0.8) && me.table === null) net.send({ t: 'takeaway', drink: i }); });
   } })), me);
@@ -846,7 +871,7 @@ function takeaway() {
 /** The server took the money: it is in the bag. */
 function bought(id: ItemId) {
   const it = ITEMS[id] as Item; bag.add(id); sound.effect('coins', fx.coins, 0.4);
-  if (ask.open) ask.say(`Повелете! ${it.name} is in your bag (${touch ? 'tap the bag' : 'Q'}). You have ${bag.coins} ден.`);
+  if (ask.open) ask.say(`Повели! ${it.name} е во торбата${touch ? '' : ' (Q)'}. Имаш ${bag.coins} ден.`);
   if (it.hand && !me.hand && !handsFull({ table: me.table, car: me.car, leash: !!others.get(myId)?.leash }, it.hand)) net.send({ t: 'hand', hand: it.hand });
 }
 
@@ -869,17 +894,17 @@ function openWork() {
   if (ask.open) return ask.close();
   stopWalking(); closePanels(); const p = work.purse; if (!p) return;
   const taxi = [...cars.values()].filter((c) => c.color === TAXI && !riders(c.id).length).sort((a, b) => Math.hypot(a.x - me.x, a.y - me.y) - Math.hypot(b.x - me.x, b.y - me.y))[0], far = work.level < DRIVER, spot = { x: OX + 7.5, y: OY + 2.5 };
-  ask.show(`${p.coins} ден · Level ${work.level}`, `You have ${p.xp} points: ${work.next}. Sitting with others counts too. Below ${POOR} ден you get ${POCKET} every minute.`, null, [
-    ...(work.job ? [{ text: 'Доста за денес', note: 'Stop working', run: () => net.send({ t: 'quit' }) }] : [
-      { text: 'Келнер', note: 'Serve guests in Prolet: 40 ден and tips. Ask the bartender', run: () => guide('the bar', spot.x, spot.y) },
-      { text: 'Серџо', note: `Walk him around the park: ${DOGWALK.pay} ден. Take his leash`, run: () => guide('Serdzho', dog.x, dog.y) },
-      { text: 'Чист парк', note: `Pick up the litter in the park: ${TIDY.pay} ден. Begin at a bin`, run: () => { const b = [...bins].sort((p, q) => Math.hypot(p.x - me.x, p.y - me.y) - Math.hypot(q.x - me.x, q.y - me.y))[0]; guide('a bin in the park', b.x, b.y + 1); } },
-      { text: 'Такси', note: far ? `Drive passengers from level ${DRIVER}: 80 to 200 ден` : 'Drive passengers: 80 to 200 ден. Get into a yellow car', run: () => (taxi ? guide('the taxi', taxi.x, taxi.y) : toast('Somebody drives every taxi right now')) },
-      { text: 'Полицаец', note: work.level < OFFICER ? `Patrol in the police car from level ${OFFICER}: up to ${LAW.most} ден` : `Arrest people and catch speeding drivers: up to ${LAW.most} ден. Get into the police car`, run: () => { const c = cars.get(PATROL.id)!; if (riders(PATROL.id).length) toast('Somebody is on patrol right now'); else guide('the police car', c.x, c.y); } },
+  ask.show(`${p.coins} ден · Ниво ${work.level}`, `Имаш ${p.xp} поени: ${work.next}. Се брои и седењето со други. Под ${POOR} ден добиваш по ${POCKET} секоја минута.`, null, [
+    ...(work.job ? [{ text: 'Доста за денес', note: 'Престани со работа', run: () => net.send({ t: 'quit' }) }] : [
+      { text: 'Келнер', note: 'Служи гости во Пролет: 40 ден и бакшиш. Прашај го шанкерот', run: () => guide('шанкот', spot.x, spot.y) },
+      { text: 'Серџо', note: `Прошетај го низ паркот: ${DOGWALK.pay} ден. Земи го поводникот`, run: () => guide('Серџо', dog.x, dog.y) },
+      { text: 'Чист парк', note: `Собери го ѓубрето во паркот: ${TIDY.pay} ден. Почни од канта`, run: () => { const b = [...bins].sort((p, q) => Math.hypot(p.x - me.x, p.y - me.y) - Math.hypot(q.x - me.x, q.y - me.y))[0]; guide('канта во паркот', b.x, b.y + 1); } },
+      { text: 'Такси', note: far ? `Вози патници од ниво ${DRIVER}: од 80 до 200 ден` : 'Вози патници: од 80 до 200 ден. Влези во жолта кола', run: () => (taxi ? guide('таксито', taxi.x, taxi.y) : toast('Сите таксија моментално се зафатени')) },
+      { text: 'Полицаец', note: work.level < OFFICER ? `Патрола во полициска кола од ниво ${OFFICER}: до ${LAW.most} ден` : `Апси и фаќај брзи возачи: до ${LAW.most} ден. Влези во полициската кола`, run: () => { const c = cars.get(PATROL.id)!; if (riders(PATROL.id).length) toast('Некој веќе е во патрола'); else guide('полициската кола', c.x, c.y); } },
     ]),
-    ...(p.bills?.length ? [{ text: `Плати ${p.bills.reduce((s, b) => s + b.den, 0)} ден`, note: `Your bills: ${p.bills.map((b) => `${b.what} ${b.den}`).join(', ')}`, run: () => net.send({ t: 'pay', what: 'bills' }) }] : []),
-    ...(town ? [{ text: 'Каса на градот', note: `The town chest: ${town.coins} of ${town.goal} ден`, run: openTown, stay: true }] : []),
-    ...(me.car === null ? [{ text: 'Викни такси', note: 'Call a taxi with a real driver', run: callTaxi, stay: true }] : []),
+    ...(p.bills?.length ? [{ text: `Плати ${p.bills.reduce((s, b) => s + b.den, 0)} ден`, note: `Твоите сметки: ${p.bills.map((b) => `${b.what} ${b.den}`).join(', ')}`, run: () => net.send({ t: 'pay', what: 'bills' }) }] : []),
+    ...(town ? [{ text: 'Каса на градот', note: `Собрано: ${town.coins} од ${town.goal} ден`, run: openTown, stay: true }] : []),
+    ...(me.car === null ? [{ text: 'Викни такси', note: 'Такси со вистински возач', run: callTaxi, stay: true }] : []),
   ], me);
 }
 let town: Town | null = null;
@@ -887,21 +912,21 @@ const asked = () => net.send({ t: 'move', x: me.x, y: me.y, d: me.dir, m: false 
 function giveTo(to: number) {
   if (ask.open) return ask.close();
   stopWalking(); closePanels(); const a = ASKERS[to];
-  ask.show(a.name, a.say, null, [...GIFTS.map((den) => ({ text: `${den} ден`, note: den > (work.purse?.coins ?? 0) ? 'You do not have that much' : 'Give', run: () => { asked(); net.send({ t: 'give', to, den }); sound.effect('coins', fx.coins, 0.4); } })), { text: 'Друг пат', note: 'Another time', run: () => {} }], me);
+  ask.show(a.name, a.say, null, [...GIFTS.map((den) => ({ text: `${den} ден`, note: den > (work.purse?.coins ?? 0) ? 'Немаш толку' : 'Дај', run: () => { asked(); net.send({ t: 'give', to, den }); sound.effect('coins', fx.coins, 0.4); } })), { text: 'Друг пат', note: 'Затвори', run: () => {} }], me);
 }
 function parked(place: string) {
-  ask.show(`Паркинг · ${place}`, `This is a paid car park: ${PARKING.price} ден for ten minutes. A warden walks around, and a ticket costs ${PARKING.ticket} ден.`, null, [
-    { text: `Плати ${PARKING.price} ден`, note: 'Pay the meter', run: () => { net.send({ t: 'pay', what: 'parking' }); sound.effect('coins', fx.coins, 0.4); } },
-    { text: 'Само минута', note: 'Take the risk', run: () => {} },
+  ask.show(`Паркинг · ${place}`, `Паркингот се плаќа: ${PARKING.price} ден за десет минути. Има контрола, а казната е ${PARKING.ticket} ден.`, null, [
+    { text: `Плати ${PARKING.price} ден`, note: 'Плати паркинг', run: () => { net.send({ t: 'pay', what: 'parking' }); sound.effect('coins', fx.coins, 0.4); } },
+    { text: 'Само минута', note: 'Ризикувај', run: () => {} },
   ], me);
 }
 /** What the town has together, and what it is for. */
 function openTown() {
   const t = town; if (!t) return;
   const from = (Object.entries(t.from) as [Income, number][]).sort((a, b) => b[1] - a[1]).map(([k, den]) => `${INCOME[k]} ${den}`).join(', ');
-  ask.show(`Каса на градот · ${t.coins} of ${t.goal} ден`, `${t.treat ? 'The town pays the drinks right now! ' : 'When it is full, the town pays everybody\'s drinks for ten minutes. '}${from ? `So far from: ${from}.` : ''}`, null, [...GIFTS.slice(1).map((den) => ({ text: `Дај ${den} ден`, note: 'Give to the town', run: () => net.send({ t: 'give', to: 'town', den }) })), { text: 'Во ред', note: 'Close', run: () => {} }], me);
+  ask.show(`Каса на градот · ${t.coins} од ${t.goal} ден`, `${t.treat ? 'Градот сега ги плаќа пијалаците! ' : 'Кога ќе се наполни, градот десет минути ги плаќа пијалаците на сите. '}${from ? `Досега од: ${from}.` : ''}`, null, [...GIFTS.slice(1).map((den) => ({ text: `Дај ${den} ден`, note: 'Дај за градот', run: () => net.send({ t: 'give', to: 'town', den }) })), { text: 'Во ред', note: 'Затвори', run: () => {} }], me);
 }
-function callTaxi() { ask.show('Такси', 'Where to? You pay the driver when you arrive.', null, STOPS.map(([name], to) => ({ text: name, run: () => { net.send({ t: 'move', x: me.x, y: me.y, d: me.dir, m: false }); net.send({ t: 'taxi', to }); } })), me); }
+function callTaxi() { ask.show('Такси', 'Каде? На возачот му плаќаш кога ќе стигнеш.', null, STOPS.map(([name], to) => ({ text: name, run: () => { net.send({ t: 'move', x: me.x, y: me.y, d: me.dir, m: false }); net.send({ t: 'taxi', to }); } })), me); }
 $('#purse').addEventListener('click', () => { $('#purse').blur(); openWork(); });
 $('#t-round').addEventListener('click', () => { $('#t-round').blur(); net.send({ t: 'round' }); });
 /** The arrow in the box points where the goal is, the way I look now. */
@@ -926,7 +951,7 @@ function said(id: string, what: Say, line: number) {
 }
 function shop(v: number) {
   if (ask.open) return ask.close();
-  const stall = STALLS[v], purse = () => `You have ${bag.coins} ден.`;
+  const stall = STALLS[v], purse = () => `Имаш ${bag.coins} ден.`;
   stopWalking(); closePanels();
   ask.show(stall.name, purse(), null, stall.sells.map(([id, price]) => ({ text: ITEMS[id].name, note: `${price} ден`, icon: itemIcon(id), stay: true, run: () => {
     const why = bag.cannot(id, price);
@@ -945,9 +970,9 @@ const friends = new Friends($('#hud'), {
   avoid: (x, y) => { for (const c of cars.values()) if (Math.abs(c.x - x) < 3 && Math.abs(c.y - y) < 3 && inCar(c, x, y, 0.35)) return true; return false; },
   special: (id) => {
     const asker = ASKERS.findIndex((a) => a.id === id);
-    if (asker >= 0) return [{ icon: wheelIcon('coin'), text: 'Give money', off: Math.hypot(ASKERS[asker].x - me.x, ASKERS[asker].y - me.y) > ASK_REACH ? 'Come closer' : null, run: () => giveTo(asker) }];
-    if (id === 'bartender') return [{ icon: wheelIcon('drink'), text: 'Order', note: 'A drink, work, or other music', off: bar ? null : 'Come to the bar', run: talkToBartender }];
-    if (id === 'waiter') return [{ icon: wheelIcon('drink'), text: 'Order', off: me.table === null || cafeOf(me.table) ? 'Sit down at a table in Prolet first' : null, run: () => { waiter.call(); toast(`${waiter.name} is on the way`); } }];
+    if (asker >= 0) return [{ icon: wheelIcon('coin'), text: 'Дај пари', off: Math.hypot(ASKERS[asker].x - me.x, ASKERS[asker].y - me.y) > ASK_REACH ? 'Приближи се' : null, run: () => giveTo(asker) }];
+    if (id === 'bartender') return [{ icon: wheelIcon('drink'), text: 'Нарачај', note: 'Пијалак, работа или друга музика', off: bar ? null : 'Дојди до шанкот', run: talkToBartender }];
+    if (id === 'waiter') return [{ icon: wheelIcon('drink'), text: 'Нарачај', off: me.table === null || cafeOf(me.table) ? 'Прво седни на маса во Пролет' : null, run: () => { waiter.call(); toast(`${waiter.name} доаѓа`); } }];
     return [];
   },
 });
@@ -963,7 +988,7 @@ const inFive = (p: Body) => p.id !== myId && p.car == null && me.car === null &&
 function askedMe() { const now = performance.now(); for (const [id, f] of asks) { const p = others.get(id); if (f.to === myId && now - f.at < FIVE_WAIT && p && inFive(p) && !friends.ignores(id)) return p; } return null; }
 function nearest() { let best: Body | null = null, d = Infinity; for (const p of others.values()) if (inFive(p)) { const e = Math.hypot(p.body.x - me.x, p.body.y - me.y); if (e < d) { best = p; d = e; } } return best; }
 function highFive(p: Body | null = askedMe() ?? nearest()) {
-  if (!p) return toast('Walk up to somebody for a high five');
+  if (!p) return toast('Приближи се до некого за „Дај пет“');
   net.send({ t: 'move', x: me.x, y: me.y, d: me.dir, m: false });
   net.send({ t: 'five', to: p.id });
 }
@@ -973,8 +998,8 @@ function fived(a: string, b: string, hit: boolean) {
   if (!hit) {
     asks.set(a, { to: b, at: now });
     if (b === myId && friends.ignores(a)) return;
-    if (b === myId) { toast(`${p.name} wants a high five! ${touch ? 'Tap the green button.' : 'Press E.'}`); sound.effect('jingle', fx.jingle, 0.15); }
-    else if (a === myId) toast(`Your hand is up for ${q.name}`);
+    if (b === myId) { toast(`${p.name} вели „Дај пет“! ${touch ? 'Допри го зеленото копче.' : 'Притисни E.'}`); sound.effect('jingle', fx.jingle, 0.15); }
+    else if (a === myId) toast(`Чекаш „Дај пет“ од ${q.name}`);
     return;
   }
   asks.delete(a); asks.delete(b);
@@ -1008,7 +1033,7 @@ function struck(m: { id: string; to: string; n: number; strong: boolean; dx: num
   const p = others.get(m.id), q = others.get(m.to); if (!p || !q) return;
   fight.add(m.id, m.to, performance.now());
   const [loud, side] = m.id === myId || m.to === myId ? [1, 0] : from(q.body.x, q.body.y, 18);
-  if (m.n === 0) { sound.effect('whoosh', fx.whoosh, loud * 0.3, side); if (m.id === myId) toast('Missed!'); else if (m.to === myId) toast('You dodged it!'); return; }
+  if (m.n === 0) { sound.effect('whoosh', fx.whoosh, loud * 0.3, side); if (m.id === myId) toast('Промаши!'); else if (m.to === myId) toast('Избегна удар!'); return; }
   sound.effect(m.strong ? 'crash' : 'bump', m.strong ? fx.crash : fx.bump, loud * (m.strong ? 0.45 : 0.7), side);
   if (m.to === myId) { me.vx += m.dx; me.vy += m.dy; }
 }
@@ -1052,14 +1077,14 @@ volume.addEventListener('change', save);
 volume.addEventListener('pointerup', () => volume.blur()); // keys walk and choose stations again
 drawVolume();
 function drawStations() {
-  $('#stations-now').textContent = !music ? `Your radio is off. ${touch ? 'Your phone has a radio' : 'Press R'} to hear it.` : radio.state === 'silent' ? `${STATIONS[tuned.s].name} is not answering. Try another one?` : 'What shall we listen to?';
+  $('#stations-now').textContent = !music ? `Радиото ти е исклучено. ${touch ? 'Вклучи го во телефонот.' : 'Притисни R за да го слушаш.'}` : radio.state === 'silent' ? `${STATIONS[tuned.s].name} не работи во моментов. Да пробаме друго?` : 'Што ќе слушаме?';
   stations.querySelectorAll('#stations-list .btn').forEach((b, i) => b.setAttribute('aria-pressed', String(i === tuned.s)));
 }
 function openStations() { stopWalking(); closePanels(); drawStations(); $('#stations-face').replaceChildren(face(BARTENDER)); stations.hidden = false; }
 function choose(i: number) {
   if (stations.hidden || i >= STATIONS.length) return;
   stations.hidden = true;
-  if (i === tuned.s) return toast(`${STATIONS[i].name} is already on`);
+  if (i === tuned.s) return toast(`${STATIONS[i].name} веќе свири`);
   net.send({ t: 'move', x: me.x, y: me.y, d: me.dir, m: false }); // the server checks that we are at the bar
   net.send({ t: 'radio', s: i });
 }
@@ -1072,7 +1097,7 @@ function toggleMusic() {
   music = !music;
   save();
   if (music) { sound.unlock(); radio.play(tuned.s); } else radio.stop();
-  toast(music ? `Radio on: ${STATIONS[tuned.s].name}` : 'Radio off, only for you');
+  toast(music ? `Радиото е вклучено: ${STATIONS[tuned.s].name}` : 'Радиото е исклучено, само за тебе');
   drawHotbar(); drawStations();
 }
 
@@ -1114,15 +1139,15 @@ function ground(x: number, y: number) {
 let going: { x: number; y: number; name: string } | null = null;
 /** What keeps me from travelling, or null. */
 function stuck() {
-  if (jailed || (me.car === PATROL.id && me.carSeat !== 0 && [...others.values()].some((p) => p.siren))) return 'Not while the police has you';
-  return work.job && work.job.k !== 'waiter' ? 'Finish your job first, or stop it' : null;
+  if (jailed || (me.car === PATROL.id && me.carSeat !== 0 && [...others.values()].some((p) => p.siren))) return 'Не додека те држи полицијата';
+  return work.job && work.job.k !== 'waiter' ? 'Прво заврши ја работата, или откажи ја' : null;
 }
 function askTravel(x: number, y: number, name: string) {
   const no = stuck(); if (no) return toast(no);
   const to = ground(x, y);
-  if (!to) return toast('Nobody can walk there');
+  if (!to) return toast('Таму не може да се оди');
   going = { ...to, name }; atlas.flag = to; $('#atlas-go').hidden = false;
-  $('#atlas-where').textContent = name ? `Travel to ${name}?` : 'Travel to this spot?'; $('#atlas-yes').focus({ preventScroll: true });
+  $('#atlas-where').textContent = name ? `Да одиме: ${name}?` : 'Да одиме на ова место?'; $('#atlas-yes').focus({ preventScroll: true });
 }
 $('#atlas-no').addEventListener('click', () => { $('#atlas-go').hidden = true; atlas.flag = null; going = null; });
 /** Set out: up from the chair or out of the car first, and the server is asked for both. */
@@ -1143,7 +1168,7 @@ function travel(now: number) {
   Object.assign(me, { x, y, vx: 0, vy: 0, moving: false }); others.get(myId)?.body.place(x, y);
   net.send({ t: 'move', x, y, d: me.dir, m: false });
   const veil = $('#veil'); veil.classList.remove('go'); void veil.offsetWidth; veil.classList.add('go');
-  info(name ? `You are at ${name}` : 'You are there');
+  info(name ? `Стигна: ${name}` : 'Стигна');
 }
 $('#mini').addEventListener('click', () => { stopWalking(); openAtlas(); });
 $('#atlas-close').addEventListener('click', closeAtlas);
@@ -1154,10 +1179,10 @@ $('#atlas-people').addEventListener('click', () => { closeAtlas(); board.show();
 /* ---------- everybody in town, on Tab ---------- */
 
 function doing(p: Body) {
-  if (p.table !== null) return world.tables[p.table]?.name ?? 'At a table';
+  if (p.table !== null) return world.tables[p.table]?.name ?? 'На маса';
   const { x, y } = p.body, at = world.places.find((q) => x >= q.x0 && x < q.x1 && y >= q.y0 && y < q.y1)?.name, there = at ? ` · ${at}` : '';
-  const what = p.job ? { waiter: 'Waiter', taxi: 'Taxi driver', police: 'On patrol', dog: 'Walks Serdzho', clean: 'Cleans the park' }[p.job.k] : p.car != null ? ((p.id === myId ? me.carSeat : p.carSeat) === 0 ? 'Driving' : 'Rides along') : p.leash ? 'Walks Serdzho' : 'On foot';
-  return (p.call ? 'On the phone · ' : '') + what + there;
+  const what = p.job ? { waiter: 'Келнер', taxi: 'Таксист', police: 'Во патрола', dog: 'Го шета Серџо', clean: 'Го чисти паркот' }[p.job.k] : p.car != null ? ((p.id === myId ? me.carSeat : p.carSeat) === 0 ? 'Вози' : 'Патник') : p.leash ? 'Го шета Серџо' : 'Пеш';
+  return (p.call ? 'На телефон · ' : '') + what + there;
 }
 const board = new Board(
   () => [...others.values()].map((p) => { const mine = p.id === myId, level = mine ? work.level : p.level ?? 1, mic = mine ? me.mic : p.mic; return { id: p.id, name: p.name, me: mine, level, title: titleOf(level), doing: doing(p), far: Math.hypot(p.body.x - me.x, p.body.y - me.y), mic: !mic ? 'off' as const : (mine ? me.whisper : p.whisper) ? 'whisper' as const : 'on' as const, talking: p.talking, muted: muted.has(p.id), call: mobile.call?.id === p.id ? 'me' as const : p.call && !mine ? 'other' as const : null }; }),
@@ -1169,8 +1194,8 @@ const board = new Board(
 function travelTo(id: string) {
   const p = others.get(id); if (!p) return;
   const no = stuck(); if (no) return toast(no);
-  const to = ground(p.body.x, p.body.y); if (!to) return toast(`Nobody can walk to ${p.name} right now`);
-  setOut({ ...to, name: `${p.name}'s side` });
+  const to = ground(p.body.x, p.body.y); if (!to) return toast(`Сега не може да се стигне до ${p.name}`);
+  setOut({ ...to, name: `кај ${p.name}` });
 }
 
 /* ---------- the phone, on P ---------- */
@@ -1182,27 +1207,27 @@ $('#s-phone').append(glyph('phone'));
 const mobile: Phone = new Phone({
   parent: $('#hud'), button: $('#s-phone'), touch,
   apps: [
-    { name: 'Phone', icon: 'phone', look: ['#4fdc72', '#1fa347'], run: () => mobile.show('calls') },
-    { name: 'People', icon: 'people', look: ['#5cb2ff', '#1f6fe0'], run: away(() => board.show()) },
-    { name: 'Map', icon: 'map', look: ['#ffb14a', '#e8622c'], run: away(() => { stopWalking(); openAtlas(); }) },
-    { name: 'Work', icon: 'work', look: ['#ffd45c', '#d99a12'], run: away(openWork) },
-    { name: 'Radio', icon: 'radio', look: ['#ff5f8f', '#c9307a'], run: () => mobile.show('radio'), on: () => music },
-    { name: 'Bag', icon: 'bag', look: ['#c98f62', '#8a5630'], run: away(toggleBag) },
-    { name: 'Voice', icon: 'mic', look: ['#b58cff', '#6b3fd1'], run: away(toggleVoice), on: () => me.mic },
-    { name: 'Taxi', icon: 'taxi', look: ['#ffe14d', '#e0a800'], run: away(() => { if (me.car !== null) return toast('You sit in a car already'); stopWalking(); closePanels(); callTaxi(); }) },
-    { name: 'Invite', icon: 'invite', look: ['#4fd8d0', '#16918f'], run: () => void invite() },
-    { name: 'View', icon: 'eye', look: ['#8fa3c8', '#4b5d86'], run: toggleView, on: () => wantSolid },
-    { name: 'Settings', icon: 'settings', look: ['#a5a9b5', '#5b5f6b'], run: () => mobile.show('settings') },
-    { name: touch ? 'Help' : 'Keys', icon: 'help', look: ['#7d86ff', '#3d43c4'], run: () => mobile.show('help') },
+    { name: 'Телефон', icon: 'phone', look: ['#4fdc72', '#1fa347'], run: () => mobile.show('calls') },
+    { name: 'Луѓе', icon: 'people', look: ['#5cb2ff', '#1f6fe0'], run: away(() => board.show()) },
+    { name: 'Мапа', icon: 'map', look: ['#ffb14a', '#e8622c'], run: away(() => { stopWalking(); openAtlas(); }) },
+    { name: 'Работа', icon: 'work', look: ['#ffd45c', '#d99a12'], run: away(openWork) },
+    { name: 'Радио', icon: 'radio', look: ['#ff5f8f', '#c9307a'], run: () => mobile.show('radio'), on: () => music },
+    { name: 'Торба', icon: 'bag', look: ['#c98f62', '#8a5630'], run: away(toggleBag) },
+    { name: 'Глас', icon: 'mic', look: ['#b58cff', '#6b3fd1'], run: away(toggleVoice), on: () => me.mic },
+    { name: 'Такси', icon: 'taxi', look: ['#ffe14d', '#e0a800'], run: away(() => { if (me.car !== null) return toast('Веќе седиш во кола'); stopWalking(); closePanels(); callTaxi(); }) },
+    { name: 'Покани', icon: 'invite', look: ['#4fd8d0', '#16918f'], run: () => void invite() },
+    { name: 'Поглед', icon: 'eye', look: ['#8fa3c8', '#4b5d86'], run: toggleView, on: () => wantSolid },
+    { name: 'Поставки', icon: 'settings', look: ['#a5a9b5', '#5b5f6b'], run: () => mobile.show('settings') },
+    { name: touch ? 'Помош' : 'Копчиња', icon: 'help', look: ['#7d86ff', '#3d43c4'], run: () => mobile.show('help') },
   ],
   help: touch ? [
-    ['Stick', 'Walk or drive. Far up keeps running'], ['Screen', 'Drag to look around, two fingers zoom'], ['Green', 'What you can do where you stand'], ['Person', 'Tap somebody to do something with them'], ['Map', 'Tap it, then hold a spot to travel there'], ['Mic', 'Who hears you, and swapping the thumbs'],
+    ['Палка', 'Одење и возење. Најгоре е трчање'], ['Екран', 'Влечи за да гледаш наоколу, со два прста зумираш'], ['Зелено', 'Што можеш да направиш тука'], ['Човек', 'Допри некого за да направите нешто заедно'], ['Мапа', 'Допри ја, па задржи на место за да отидеш таму'], ['Микрофон', 'Вклучи, исклучи. Кој те слуша избираш во „Глас“'],
   ] : [
-    ['W A S D', 'Walk or drive'], ['Mouse', 'Drag to look around, scroll to zoom'], ['Shift', 'Run, or drive faster'], ['Space', 'Jump, or the handbrake'], ['E', 'Use what is close, sit down, talk to people'], ['P', 'Phone, and answering a call'], ['Z', 'Decline a call or a question'], ['K', 'Microphone on or off'], ['N', 'Whisper, at a table or in a car'], ['Enter', 'Chat'], ['Tab', 'Everybody in town'], ['M', 'Map'], ['Q', 'Bag'], ['J', 'Money and work'], ['G', 'Do something with somebody'], ['H', 'High five'], ['X', 'Hit'], ['L', 'Laptop, at a table'], ['R', 'Radio on or off'], ['V', '3D or from above'], ['I', 'Copy the invite link'],
+    ['W A S D', 'Одење или возење'], ['Глувче', 'Влечи за да гледаш наоколу, тркалцето зумира'], ['Shift', 'Трчање, или побрзо возење'], ['Space', 'Скок, или рачна кочница'], ['E', 'Користи што е блиску, седни, разговарај'], ['P', 'Телефон, и јавување на повик'], ['Z', 'Одбиј повик или прашање'], ['K', 'Зборувај: вклучи или исклучи микрофон'], ['N', 'Шепоти, на маса или во кола'], ['Enter', 'Пораки'], ['Tab', 'Сите во градот'], ['M', 'Мапа'], ['Q', 'Торба'], ['J', 'Пари и работа'], ['G', 'Направи нешто со некого'], ['H', 'Дај пет'], ['X', 'Удри'], ['L', 'Лаптоп, на маса'], ['R', 'Радио, вклучи или исклучи'], ['V', '3D или одозгора'], ['I', 'Копирај линк за покана'],
   ],
   sliders: [
-    { name: 'Radio volume', read: () => radio.volume, set: (v) => { radio.volume = v; drawVolume(); }, done: save },
-    { name: 'Sounds of the town', read: () => ambient.volume, set: (v) => { ambient.volume = v; drawAround(); }, done: save },
+    { name: 'Јачина на радиото', read: () => radio.volume, set: (v) => { radio.volume = v; drawVolume(); }, done: save },
+    { name: 'Звуци од градот', read: () => ambient.volume, set: (v) => { ambient.volume = v; drawAround(); }, done: save },
   ],
   contacts: () => [...others.values()].filter((p) => p.id !== myId).map((p) => ({ id: p.id, name: p.name, doing: doing(p), busy: !!p.call })).sort((a, b) => a.name.localeCompare(b.name) || (a.id < b.id ? -1 : 1)),
   face: (id) => { const p = others.get(id); return p ? face({ look: lookFor(p.name, p.look), wear: p.wear }) : null; },
@@ -1214,19 +1239,20 @@ const mobile: Phone = new Phone({
     refresh();
   },
   mic: () => me.mic, toggleMic: () => void toggleMic(), quiet: (id) => muted.has(id) || friends.ignores(id), refuse: (id) => friends.ignores(id),
+  talk: { hold: () => holdTalk, toggle: () => setHold(!holdTalk) },
   radio: { on: () => music, station: () => STATIONS[tuned.s].name, toggle: toggleMusic }, view: { solid: () => wantSolid, toggle: toggleView },
   sound: (name, make, loud) => sound.effect(name, make, loud), info: (text) => info(text),
   changed: () => { if (mobile?.open) { if (touch) stopWalking(); if (sheet) showSheet(false); } },
 });
 function togglePhone() { if (!mobile.open) { closePanels(); closeAtlas(); board.close(); if (!chatForm.hidden) closeChat(); } mobile.key(); }
 function pins(): Pin[] {
-  const list: Pin[] = [{ name: waiter.name, x: waiter.x, y: waiter.y, kind: 'staff' }, { name: waiter.bartender.name, x: waiter.bartender.x, y: waiter.bartender.y, kind: 'staff' }, { name: 'Serdzho', x: dog.x, y: dog.y, kind: 'dog' }];
+  const list: Pin[] = [{ name: waiter.name, x: waiter.x, y: waiter.y, kind: 'staff' }, { name: waiter.bartender.name, x: waiter.bartender.x, y: waiter.bartender.y, kind: 'staff' }, { name: 'Серџо', x: dog.x, y: dog.y, kind: 'dog' }];
   for (const r of regulars.list) list.push({ name: r.name, x: r.body.x, y: r.body.y, kind: 'regular' });
   for (const p of others.values()) if (p.id !== myId) list.push({ name: p.name, x: p.body.x, y: p.body.y, kind: 'player', talking: p.talking });
   for (const g of work.guests.values()) if (g.table === null) list.push({ name: g.name, x: g.x, y: g.y, kind: 'regular' });
   // The first ones get the best places for their names
-  if (work.job && work.job.r) list.push({ name: 'Your job', x: work.job.x, y: work.job.y, kind: 'dog' });
-  return [{ name: `${me.name} (you)`, x: me.x, y: me.y, kind: 'me' as const, talking: others.get(myId)?.talking }, ...list.reverse()];
+  if (work.job && work.job.r) list.push({ name: 'Твојата работа', x: work.job.x, y: work.job.y, kind: 'dog' });
+  return [{ name: `${me.name} (ти)`, x: me.x, y: me.y, kind: 'me' as const, talking: others.get(myId)?.talking }, ...list.reverse()];
 }
 // Whatever is open at the bottom pushes the microphone and the chat up
 const sheets = ['#table-panel', '#menu', '#stations', '#voice', '#ask', '#bag'].map((s) => $(s));
@@ -1256,7 +1282,7 @@ document.addEventListener('visibilitychange', () => void stayAwake());
 function drawTable() {
   const panel = $('#table-panel');
   if (me.table === null) sheet = false;
-  else if (phone.matches && !toldCup) { toldCup = true; toast('Tap the cup for your table'); }
+  else if (phone.matches && !toldCup) { toldCup = true; toast('Допри ја шолјата за твојата маса'); }
   panel.hidden = me.table === null || (phone.matches && !sheet);
   $('#s-table').setAttribute('aria-expanded', String(!panel.hidden));
   void stayAwake();
@@ -1270,24 +1296,24 @@ function drawTable() {
     li.append(a, b);
     if (id !== 'me') {
       const m = document.createElement('button'), on = muted.has(id);
-      m.type = 'button'; m.className = 'btn mute'; m.textContent = on ? 'Unmute' : 'Mute';
-      m.setAttribute('aria-pressed', String(on)); m.setAttribute('aria-label', `${on ? 'Unmute' : 'Mute'} ${name}`);
+      m.type = 'button'; m.className = 'btn mute'; m.textContent = on ? 'Врати звук' : 'Исклучи звук';
+      m.setAttribute('aria-pressed', String(on)); m.setAttribute('aria-label', `${on ? 'Врати звук' : 'Исклучи звук'} ${name}`);
       m.addEventListener('click', () => { m.blur(); toggleMute(id); });
       li.append(m);
     }
     ul.append(li);
   };
-  row('me', `${me.name} (you)`, me.mic ? (me.whisper ? 'whispering' : 'mic on') : 'mic off');
+  row('me', `${me.name} (ти)`, me.mic ? (me.whisper ? 'шепоти' : 'микрофон вклучен') : 'микрофон исклучен');
   for (const p of mates()) {
-    row(p.id, p.name, muted.has(p.id) ? 'muted by you' : `${p.mic ? (p.whisper ? 'whispering' : 'mic on') : 'mic off'}${voice.state(p.id) === 'connected' ? '' : ' · via server'}`);
+    row(p.id, p.name, muted.has(p.id) ? 'без звук кај тебе' : `${p.mic ? (p.whisper ? 'шепоти' : 'микрофон вклучен') : 'микрофон исклучен'}${voice.state(p.id) === 'connected' ? '' : ' · преку сервер'}`);
   }
-  $('#t-mic').textContent = me.mic ? 'Mic off' : 'Mic on';
+  $('#t-mic').textContent = me.mic ? 'Исклучи микрофон' : 'Вклучи микрофон';
   $('#t-mic').classList.toggle('live', me.mic);
-  $('#t-whisper').textContent = me.whisper ? 'Stop whispering' : onBench() ? 'Whisper on this bench' : 'Whisper to this table'; $('#t-leave').textContent = onBench() ? 'Get up' : 'Leave table'; $('#t-whisper').setAttribute('aria-pressed', String(me.whisper));
+  $('#t-whisper').textContent = me.whisper ? 'Престани да шепотиш' : onBench() ? 'Шепоти на клупата' : 'Шепоти на масата'; $('#t-leave').textContent = onBench() ? 'Стани' : 'Стани од маса'; $('#t-whisper').setAttribute('aria-pressed', String(me.whisper));
   for (const b of ['#t-order', '#t-laptop']) $(b).hidden = onBench();
-  $('#t-order').textContent = cafeOf(me.table) ? 'Order again' : `Call ${waiter.name}`;
+  $('#t-order').textContent = cafeOf(me.table) ? 'Нарачај пак' : `Викни ${waiter.name}`;
   $('#t-round').hidden = onBench() || !mates().length;
-  $('#t-laptop').textContent = me.laptop ? 'Close laptop' : 'Laptop on table';
+  $('#t-laptop').textContent = me.laptop ? 'Затвори лаптоп' : 'Извади лаптоп';
 }
 
 /* ---------- chat ---------- */
@@ -1309,7 +1335,7 @@ const info = (text: string) => line('info', text);
 function openChat() {
   if (sheet) showSheet(false);
   stopWalking();
-  chatForm.hidden = false; chatText.placeholder = !me.whisper ? 'Say to everyone' : me.table !== null ? 'Only to your table' : 'Only to this car';
+  chatForm.hidden = false; chatText.placeholder = !me.whisper ? 'Напиши им на сите' : me.table !== null ? 'Само за твојата маса' : 'Само за колата';
   chat.classList.add('open');
   log.scrollTop = log.scrollHeight;
   chatText.focus();
@@ -1359,7 +1385,7 @@ const chatIcon = sprite(16, 16, (r) => { r(1, 2, 14, 10, '#1c1420'); r(2, 3, 12,
 let braking: boolean | null = null;
 function drawHotbar() { whenArt(hotbar); }
 function hotbar() {
-  icon('#s-mic', micIcon(me.mic));
+  icon('#s-mic', micIcon(me.mic)); drawMicState();
   icon('#talk', micIcon(me.mic));
   $('#talk').classList.toggle('on', me.mic); for (const s of ['#talk', '#s-mic']) $(s).classList.toggle('whisper', me.whisper);
   icon('#s-table', me.table === null ? tableIcon() : cup());
@@ -1391,44 +1417,44 @@ function usable(): Use | null {
   if (me.car !== null) {
     const c = cars.get(me.car);
     const fast = Math.abs(c?.v ?? 0) > STEP_OUT;
-    return { label: fast ? 'Jump out' : 'Get out', x: me.x, y: me.y - 1.6, hint: !!c && !fast, run: () => net.send({ t: 'alight' }) };
+    return { label: fast ? 'Скокни надвор' : 'Излези', x: me.x, y: me.y - 1.6, hint: !!c && !fast, run: () => net.send({ t: 'alight' }) };
   }
-  if (jailed) return { label: `Behind bars: ${Math.max(0, Math.ceil((jailed - performance.now()) / 1000))} s`, x: me.x, y: me.y - 1.2, hint: true, run: () => toast('The door is locked. Wait until your time is over.') };
+  if (jailed) return { label: `Зад решетки: ${Math.max(0, Math.ceil((jailed - performance.now()) / 1000))} с`, x: me.x, y: me.y - 1.2, hint: true, run: () => toast('Вратата е заклучена. Почекај да ти истече времето.') };
   const five = askedMe();
-  if (five) return { label: `High five ${five.name}`, x: five.body.x, y: five.body.y - 0.5, hint: true, run: () => highFive(five) };
-  if (me.table !== null) return { label: onBench() ? 'Get up' : 'Leave table', tap: null, x: me.x, y: me.y, hint: false, run: stand };
-  if (work.job?.act && Math.hypot(work.job.x - me.x, work.job.y - me.y) <= work.job.r) { const j = work.job; return { label: serving ? 'One moment…' : j.act!, tap: serving ? null : undefined, x: j.x, y: j.y - 0.6, hint: true, run: doJob }; }
+  if (five) return { label: `Дај пет: ${five.name}`, x: five.body.x, y: five.body.y - 0.5, hint: true, run: () => highFive(five) };
+  if (me.table !== null) return { label: onBench() ? 'Стани' : 'Стани од маса', tap: null, x: me.x, y: me.y, hint: false, run: stand };
+  if (work.job?.act && Math.hypot(work.job.x - me.x, work.job.y - me.y) <= work.job.r) { const j = work.job; return { label: serving ? 'Само момент…' : j.act!, tap: serving ? null : undefined, x: j.x, y: j.y - 0.6, hint: true, run: doJob }; }
   // Somebody right in front of me counts more than a thing, unless the thing is closer; without a thing, anybody close will do
   const thing = usableThing(), who = friends.before(!thing);
-  if (who && (!thing || Math.hypot(who.x - me.x, who.y - me.y) < Math.hypot(thing.x - me.x, thing.y - me.y))) return { label: `Interact with ${who.name}`, tap: who.name, x: who.x, y: who.y - 0.5, hint: !friends.wheel.open, run: () => friends.open(who.id) };
+  if (who && (!thing || Math.hypot(who.x - me.x, who.y - me.y) < Math.hypot(thing.x - me.x, thing.y - me.y))) return { label: `Направи нешто со ${who.name}`, tap: who.name, x: who.x, y: who.y - 0.5, hint: !friends.wheel.open, run: () => friends.open(who.id) };
   return thing;
 }
 /** The same for things: tables, the bar, stalls, cars, Serdzho. */
 function usableThing(): Use | null {
   const holding = !!others.get(myId)?.leash, far = Math.hypot(dog.x - me.x, dog.y - me.y);
   const canLeash = !holding && !dog.sad && far < 2.2 && ![...others.values()].some((p) => p.leash);
-  const serdzho: Use = { label: 'Take Serdzho on the leash', tap: 'Walk Serdzho', x: dog.x, y: dog.y - 1.2, hint: true, run: () => net.send({ t: 'leash', on: true }) };
+  const serdzho: Use = { label: 'Земи го Серџо на поводник', tap: 'Прошетај го Серџо', x: dog.x, y: dog.y - 1.2, hint: true, run: () => net.send({ t: 'leash', on: true }) };
   // He is always around the tables, so there the closer of the two counts
   if (canLeash && near !== null) { const t = world.tables[near]; if (far < Math.hypot(t.x + t.w / 2 - me.x, t.y + t.h / 2 - me.y)) return serdzho; }
   // The bins of the park stand beside benches: there too the closer one counts
   const bin = work.job || !work.purse || holding ? undefined : bins.find((b) => Math.hypot(b.x - me.x, b.y - me.y) < TIDY.reach), seat = near === null ? null : world.tables[near];
-  if (bin && (!seat || Math.hypot(bin.x - me.x, bin.y - me.y) < Math.hypot(seat.x + seat.w / 2 - me.x, seat.y + seat.h / 2 - me.y))) return { label: `Clean the park: ${TIDY.pay} ден`, tap: 'Clean the park', x: bin.x, y: bin.y - 1.2, hint: true, run: () => { asked(); net.send({ t: 'work', k: 'clean' }); } };
-  if (near !== null) { const t = world.tables[near]; return { label: 'Sit down', x: t.x + t.w / 2, y: t.y, hint: true, run: () => sit(t.id) }; }
-  if (bar) return { label: 'Talk to the bartender', x: waiter.bartender.x, y: waiter.bartender.y - 0.4, hint: true, run: talkToBartender };
+  if (bin && (!seat || Math.hypot(bin.x - me.x, bin.y - me.y) < Math.hypot(seat.x + seat.w / 2 - me.x, seat.y + seat.h / 2 - me.y))) return { label: `Исчисти го паркот: ${TIDY.pay} ден`, tap: 'Исчисти го паркот', x: bin.x, y: bin.y - 1.2, hint: true, run: () => { asked(); net.send({ t: 'work', k: 'clean' }); } };
+  if (near !== null) { const t = world.tables[near]; return { label: 'Седни', x: t.x + t.w / 2, y: t.y, hint: true, run: () => sit(t.id) }; }
+  if (bar) return { label: 'Разговарај со шанкерот', x: waiter.bartender.x, y: waiter.bartender.y - 0.4, hint: true, run: talkToBartender };
   const asks_ = ASKERS.findIndex((a) => Math.hypot(a.x - me.x, a.y - me.y) < ASK_REACH);
-  if (asks_ >= 0) return { label: 'Give something', x: ASKERS[asks_].x, y: ASKERS[asks_].y - 1.2, hint: !ask.open, run: () => giveTo(asks_) };
+  if (asks_ >= 0) return { label: 'Дај нешто', x: ASKERS[asks_].x, y: ASKERS[asks_].y - 1.2, hint: !ask.open, run: () => giveTo(asks_) };
   const stall = stallAt(me.x, me.y);
-  if (stall) return { label: `Buy: ${STALLS[stall.v].name}`, x: stall.x + 0.5, y: stall.y - 0.4, hint: true, run: () => shop(stall.v) };
-  if (atStation(me.x, me.y)) return { label: 'Get a coffee to go', tap: 'Coffee to go', x: STATION.x, y: STATION.y - 0.6, hint: true, run: openKiosk };
+  if (stall) return { label: `Купи: ${STALLS[stall.v].name}`, x: stall.x + 0.5, y: stall.y - 0.4, hint: true, run: () => shop(stall.v) };
+  if (atStation(me.x, me.y)) return { label: 'Земи кафе за носење', tap: 'Кафе за носење', x: STATION.x, y: STATION.y - 0.6, hint: true, run: openKiosk };
   const desk = spotAt(me.x, me.y);
   if (desk) return police(desk);
   if (canLeash) return serdzho;
   const c = nearCar();
   if (c) {
     const free = !riders(c.id).some((p) => p.carSeat === 0);
-    return { label: isTraffic(c.id) && free ? `Take over: ${nameOf(c.color)} · ${engineOf(c.color).class}` : c.color === TAXI ? (free ? 'Drive the taxi' : 'Get into the taxi') : `${free ? 'Drive' : 'Get in'}: ${nameOf(c.color)} · ${engineOf(c.color).class}`, x: c.x, y: c.y - 1.4, hint: true, run: () => net.send({ t: 'board', c: c.id }) };
+    return { label: isTraffic(c.id) && free ? `Преземи: ${nameOf(c.color)}` : c.color === TAXI ? (free ? 'Вози го таксито' : 'Влези во таксито') : `${free ? 'Вози' : 'Влези'}: ${nameOf(c.color)} · ${engineOf(c.color).class}`, x: c.x, y: c.y - 1.4, hint: true, run: () => net.send({ t: 'board', c: c.id }) };
   }
-  if (holding) return { label: 'Let Serdzho go', x: me.x, y: me.y, hint: false, run: () => net.send({ t: 'leash', on: false }) };
+  if (holding) return { label: 'Пушти го Серџо', x: me.x, y: me.y, hint: false, run: () => net.send({ t: 'leash', on: false }) };
   return null;
 }
 function nearCar() {
@@ -1439,25 +1465,27 @@ function nearCar() {
 }
 function tableAction() {
   const u = usable();
-  if (u) u.run(); else toast('Nothing to use here. Walk up to a table, the bar, a market stall or a car.');
+  if (u) u.run(); else toast('Тука нема што да се користи. Приближи се до маса, шанк, тезга или кола.');
 }
 async function invite() {
   if (touch && navigator.share) { try { return await navigator.share({ title: document.title, url: location.origin }); } catch (e) { if ((e as DOMException).name === 'AbortError') return; } }
-  try { await navigator.clipboard.writeText(location.origin); toast('Invite link copied'); } catch { toast(location.origin); }
+  try { await navigator.clipboard.writeText(location.origin); toast('Линкот за покана е копиран'); } catch { toast(location.origin); }
 }
 const actions: [string, string, () => void][] = [
-  ['#s-mic', 'Microphone', toggleVoice], ['#s-table', 'Use', () => { if (phone.matches && me.table !== null) showSheet(!sheet); else tableAction(); }],
-  ['#s-chat', 'Chat', () => (chatForm.hidden ? openChat() : closeChat())], ['#s-phone', 'Phone', togglePhone],
-  ['#s-laptop', 'Laptop', toggleLaptop], ['#s-bank', 'Power bank', toggleBank], ['#s-yell', 'Yell at Serdzho', yell], ['#s-siren', 'Siren', toggleSiren], ['#s-five', 'High five', () => highFive()],
+  ['#s-mic', 'Микрофон', () => void toggleMic()], ['#s-table', 'Користи', () => { if (phone.matches && me.table !== null) showSheet(!sheet); else tableAction(); }],
+  ['#s-chat', 'Пораки', () => (chatForm.hidden ? openChat() : closeChat())], ['#s-phone', 'Телефон', togglePhone],
+  ['#s-laptop', 'Лаптоп', toggleLaptop], ['#s-bank', 'Пауербанк', toggleBank], ['#s-yell', 'Викни му на Серџо', yell], ['#s-siren', 'Сирена', toggleSiren], ['#s-five', 'Дај пет', () => highFive()],
 ];
 for (const [sel, name, run] of actions) {
   const b = $(sel);
   b.addEventListener('click', () => { b.blur(); run(); });
-  b.addEventListener('pointerenter', () => { $('#slot-name').textContent = sel === '#s-table' ? use?.label ?? 'Use' : sel === '#s-laptop' ? (me.laptop ? 'Put the laptop away' : 'Put your laptop on the table') : sel === '#s-bank' ? bankLabel() : name; });
+  b.addEventListener('pointerenter', () => { $('#slot-name').textContent = sel === '#s-table' ? use?.label ?? 'Користи' : sel === '#s-laptop' ? (me.laptop ? 'Тргни го лаптопот' : 'Стави го лаптопот на маса') : sel === '#s-bank' ? bankLabel() : name; });
   b.addEventListener('pointerleave', () => { $('#slot-name').textContent = ''; });
 }
 $('#t-mic').addEventListener('click', () => { $('#t-mic').blur(); void toggleMic(); });
-$('#talk').addEventListener('click', () => { $('#talk').blur(); toggleVoice(); });
+$('#talk').addEventListener('pointerdown', (e) => { if (holdTalk) { e.preventDefault(); void talkDown(); } });
+for (const ev of ['pointerup', 'pointercancel', 'pointerleave'] as const) $('#talk').addEventListener(ev, talkUp);
+$('#talk').addEventListener('click', () => { $('#talk').blur(); if (!holdTalk || me.call) void toggleMic(); });
 $('#t-leave').addEventListener('click', stand);
 
 function face(o: Outfit) {
@@ -1510,7 +1538,7 @@ function restStick() {
   if (!el.classList.contains('rest')) { el.classList.add('rest'); el.classList.remove('lock'); el.style.left = el.style.top = ''; $('#stick i').style.transform = ''; }
   if (el.classList.contains('on') !== runOn) el.classList.toggle('on', runOn);
 }
-function thumbs() { document.body.classList.toggle('swapped', swapped); $('#thumbs').textContent = swapped ? 'Thumbs: look left, walk right' : 'Thumbs: walk left, look right'; }
+function thumbs() { document.body.classList.toggle('swapped', swapped); $('#thumbs').textContent = swapped ? 'Палци: лево гледаш, десно одиш' : 'Палци: лево одиш, десно гледаш'; }
 $('#thumbs').hidden = !touch; thumbs();
 $('#thumbs').addEventListener('click', () => { swapped = !swapped; try { localStorage.setItem('prolet-thumbs', swapped ? 'swapped' : ''); } catch { /* storage blocked */ } thumbs(); stopWalking(); });
 /** The jump button; at the wheel it is the handbrake for as long as it is held. */
@@ -1545,7 +1573,7 @@ window.addEventListener('keydown', (e) => {
   if (!menu.hidden && FOOD_KEYS.includes(e.code)) return eat(FOOD_KEYS.indexOf(e.code));
   if (kiosk && e.code === 'Escape') { kiosk = false; return; }
   if (e.code === 'Space' && me.car !== null) { e.preventDefault(); held.add('Space'); return; }
-  if (!voiceMenu.hidden) { if (/^Digit[1-4]$/.test(e.code)) return pickVoice(Number(e.code.slice(5)) - 1); if (e.code === 'Escape') { voiceMenu.hidden = true; return; } }
+  if (!voiceMenu.hidden) { if (/^Digit[1-6]$/.test(e.code)) return pickVoice(Number(e.code.slice(5)) - 1); if (e.code === 'Escape') { voiceMenu.hidden = true; return; } }
   if (ask.open) { if (/^Digit[1-9]$/.test(e.code)) return ask.pick(Number(e.code.slice(5)) - 1); if (e.code === 'Escape') return ask.close(); }
   if (!$('#photo').hidden && e.code === 'Escape') { $('#photo').hidden = true; return; }
   if (bag.open) { if (/^Digit[1-9]$/.test(e.code)) return bag.pick(Number(e.code.slice(5)) - 1); if (e.code === 'Escape') return toggleBag(); }
@@ -1556,8 +1584,8 @@ window.addEventListener('keydown', (e) => {
   // Physical keys, so WASD also works with a Macedonian layout
   if (MOVES[e.code]) {
     e.preventDefault();
-    if (me.table !== null && !(deep() && TURNS[e.code])) { if (!e.repeat) toast('Press E to leave the table'); return; }
-    if (me.car !== null && me.carSeat !== 0 && !(deep() && TURNS[e.code])) { if (!e.repeat) toast('Only the driver steers. E gets out.'); return; }
+    if (me.table !== null && !(deep() && TURNS[e.code])) { if (!e.repeat) toast('Притисни E за да станеш од маса'); return; }
+    if (me.car !== null && me.carSeat !== 0 && !(deep() && TURNS[e.code])) { if (!e.repeat) toast('Само возачот управува. Со E излегуваш.'); return; }
     held.add(e.code);
     return;
   }
@@ -1565,7 +1593,7 @@ window.addEventListener('keydown', (e) => {
   if (e.repeat || document.activeElement instanceof HTMLButtonElement && (e.code === 'Enter' || e.code === 'Space')) return;
   if (e.code === 'KeyE') { e.preventDefault(); tableAction(); }
   if (e.code === 'KeyM') { if (atlasBox.hidden) openAtlas(); else closeAtlas(); }
-  if (e.code === 'KeyK') void toggleMic();
+  if (e.code === 'KeyK') void talkDown();
   if (e.code === 'KeyN') setWhisper(!me.whisper);
   if (e.code === 'KeyI') void invite();
   if (e.code === 'KeyR') toggleMusic();
@@ -1583,8 +1611,8 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'KeyV') toggleView();
   if (e.code === 'Enter' || e.code === 'KeyT') { e.preventDefault(); openChat(); }
 });
-window.addEventListener('keyup', (e) => { if (e.code === 'Tab') board.release(performance.now()); held.delete(e.code); if (e.code.startsWith('Shift')) held.delete('Shift'); });
-window.addEventListener('blur', () => { board.lost(); fingers.clear(); pinch = null; stopWalking(); });
+window.addEventListener('keyup', (e) => { if (e.code === 'Tab') board.release(performance.now()); if (e.code === 'KeyK') talkUp(); held.delete(e.code); if (e.code.startsWith('Shift')) held.delete('Shift'); });
+window.addEventListener('blur', () => { board.lost(); talkUp(); fingers.clear(); pinch = null; stopWalking(); });
 
 function zoomBy(step: number) {
   const v = deep(); if (v) { v.zoom(step > 0 ? 0.87 : 1.15); return save(); }
@@ -1706,7 +1734,7 @@ const shove = { x: 0, y: 0 };
 const health = new Health();
 function fainted(x: number, y: number) {
   health.faint(); leaving = null; closePanels(); stopWalking(); held.clear(); Object.assign(me, { x, y, vx: 0, vy: 0, moving: false }); others.get(myId)?.body.place(x, y);
-  setTimeout(() => toast('You fainted. The doctor brought you to Prolet: take a rest.'), 1500);
+  setTimeout(() => toast('Се онесвести. Докторот те донесе во Пролет: одмори малку.'), 1500);
 }
 const dash = new Dash(), calm = matchMedia('(prefers-reduced-motion: reduce)');
 /** What a crash feels like, v in m/s. */
@@ -1721,7 +1749,7 @@ function jolt(v: number, far = 0, side = 0) {
 function crashNear(m: { x: number; y: number; v: number; o?: number; vx: number; vy: number }) {
   const mine = me.car !== null && me.car === m.o, far = mine ? 0 : Math.hypot(m.x - me.x, m.y - me.y);
   jolt(m.v, far, sideOf(m.x, m.y));
-  if (mine && me.carSeat === 0) { shove.x = m.vx; shove.y = m.vy; toast('Somebody ran into you!'); }
+  if (mine && me.carSeat === 0) { shove.x = m.vx; shove.y = m.vy; toast('Некој те удри со кола!'); }
 }
 /** At the wheel: the car moves here and the server is told; as a passenger: ride along. */
 function ride(dt: number, now: number) {
@@ -1832,7 +1860,7 @@ function frame(now: number) {
     if (n !== near || b !== bar) { near = n; bar = b; if (!b) stations.hidden = true; drawHotbar(); }
     if (ask.open && Math.hypot(me.x - ask.spot.x, me.y - ask.spot.y) > 1.1) ask.close();
     drawJob(now); rush.draw($('#hud'), now); mobile.update(now); nudge.place(now, busyPanel() || mobile.open || friends.wheel.open || !menu.hidden || !atlasBox.hidden || board.open);
-    if (touch) { restStick(); const on = me.table === null && (me.car === null || me.carSeat === 0) && chatForm.hidden && menu.hidden && !busyPanel(), el = $('#jump'); if (el.hidden === on) el.hidden = !on; const brake = me.car !== null; if (brake !== braking) { braking = brake; icon('#jump', brake ? brakeIcon() : jumpIcon()); el.setAttribute('aria-label', brake ? 'Handbrake' : 'Jump'); } }
+    if (touch) { restStick(); const on = me.table === null && (me.car === null || me.carSeat === 0) && chatForm.hidden && menu.hidden && !busyPanel(), el = $('#jump'); if (el.hidden === on) el.hidden = !on; const brake = me.car !== null; if (brake !== braking) { braking = brake; icon('#jump', brake ? brakeIcon() : jumpIcon()); el.setAttribute('aria-label', brake ? 'Рачна кочница' : 'Скок'); } }
     for (const p of others.values()) {
       if (p.id === myId) Object.assign(p, { x: me.x, y: me.y, dir: me.dir, moving: me.moving, mic: me.mic, table: me.table, car: me.car, carSeat: me.carSeat });
       else if (p.car != null) { const c = cars.get(p.car); if (c) { const at = carAt(c, now); p.x = at.x; p.y = at.y; p.track.reset(at.x, at.y, now); } /* heard from where the car is */ }
@@ -1885,7 +1913,7 @@ function frame(now: number) {
     const bankNow = mine ? findBank() : null;
     if (bankNow !== bankUse) {
       bankUse = bankNow; drawHotbar();
-      if (bankNow === 'take' && !toldBank) { toldBank = true; toast(`${isOwner(me) ? 'Charge your laptop with your' : `${OWNER} lends a`} ${BANK}. ${touch ? 'Tap the battery.' : 'Press B.'}`); }
+      if (bankNow === 'take' && !toldBank) { toldBank = true; toast(`${isOwner(me) ? 'Наполни го лаптопот. Имаш' : `${OWNER} позајмува`} ${BANK}. ${touch ? 'Допри ја батеријата.' : 'Притисни B.'}`); }
     }
     const close = !!mine && !dog.sad && Math.hypot(dog.x - mine.x, dog.y - mine.y) < 2.8;
     if (close !== dogNear) { dogNear = close; $('#s-yell').hidden = !close; }
@@ -1957,7 +1985,7 @@ function showPlace(name: string, sub: string) {
   placeName = name;
   const el = $('#place');
   el.querySelector('b')!.textContent = name;
-  el.querySelector('span')!.textContent = sub;
+  el.querySelector('span')!.textContent = sub === name ? '' : sub;
   el.classList.add('show');
   clearTimeout(placeTimer);
   placeTimer = window.setTimeout(() => el.classList.remove('show'), 2600);
@@ -1970,7 +1998,7 @@ function nap() {
   if (idle < (me.table === null ? 20 : 120) * 60_000) return;
   leaveLocally();
   net.stop(true);
-  block('You dozed off', 'Nothing happened for a while, so your chair was given away.', 'Wake up');
+  block('Задрема', 'Подолго време ништо не се случи, па столчето го зеде друг.', 'Разбуди се');
 }
 document.addEventListener('visibilitychange', () => { hiddenAt = document.hidden ? Date.now() : 0; });
 // Talking, or listening to somebody, counts as being here
@@ -2017,9 +2045,9 @@ window.addEventListener('pageshow', (e) => { if (e.persisted && playing) { leave
 const nameInput = $<HTMLInputElement>('#name');
 nameInput.value = nameInput.value || me.name;
 $<HTMLButtonElement>('#enter').disabled = false;
-$('#enter').textContent = 'Enter Kočani';
+$('#enter').textContent = 'Влези како гостин';
 
-const LABELS = ['Skin', 'Hair', 'Hair color', 'Shirt', 'Pants', 'Beard', 'Glasses', 'Body'];
+const LABELS = ['Тен', 'Коса', 'Боја на коса', 'Маица', 'Панталони', 'Брада', 'Очила', 'Тело'];
 const rows = [7, 0, 1, 2, 3, 4, 5, 6].map((i) => {
   const label = LABELS[i];
   const row = document.createElement('div');
@@ -2031,9 +2059,9 @@ const rows = [7, 0, 1, 2, 3, 4, 5, 6].map((i) => {
     b.addEventListener('click', () => { me.look[i] = (me.look[i] + step + LOOK_SIZES[i]) % LOOK_SIZES[i]; me.look = cleanLook(me.look); if (i === 7) bodyPicked = true; drawPreview(); });
     return b;
   };
-  row.append(button('<', -1, 'Previous'), text, button('>', 1, 'Next'));
+  row.append(button('<', -1, 'Претходно'), text, button('>', 1, 'Следно'));
   $('#looks').append(row);
-  return () => { row.hidden = (i === 5 && isGirl(me.look)) || isPress(lookFor(nameInput.value, me.look)); text.textContent = i === 7 ? BODIES[me.look[7]] : i === 1 ? HAIR_STYLES[me.look[1]] : i > 4 ? `${label}: ${me.look[i] ? 'yes' : 'no'}` : label; };
+  return () => { row.hidden = (i === 5 && isGirl(me.look)) || isPress(lookFor(nameInput.value, me.look)); text.textContent = i === 7 ? BODIES[me.look[7]] : i === 1 ? HAIR_STYLES[me.look[1]] : i > 4 ? `${label}: ${me.look[i] ? 'да' : 'не'}` : label; };
 });
 let turn = 0;
 function drawPreview() {
@@ -2090,7 +2118,7 @@ function enter() {
   $('#join').hidden = true;
   $('#hud').hidden = false;
   drawHotbar();
-  info(touch ? `${swapped ? 'Right' : 'Left'} thumb walks, the other one looks around. Pull the stick far up to keep running, two fingers zoom. Tap on somebody to do something with them. A green button shows what you can do where you stand. The phone button has the rest: calls, map, work, bag, radio and settings. The microphone button also swaps the thumbs.` : 'Walk with WASD, drag the mouse to look around, hold Shift to run, Space jumps. E sits down, talks to people and uses things. P takes out your phone: calls, map, work, bag, radio, settings, and all the keys. K: microphone, Enter: chat, Tab: everybody in town.');
+  info(touch ? `Со ${swapped ? 'десниот' : 'левиот'} палец одиш, со другиот гледаш наоколу. Зеленото копче покажува што можеш да направиш тука. Допри некого за да направите нешто заедно. Сѐ друго е во телефонот: повици, мапа, работа, торба, радио и поставки.` : 'Одиш со WASD, гледаш наоколу со влечење на глувчето. E: седни, разговарај, користи. K: зборувај. Enter: напиши порака. P: телефон, со мапа, работа, поставки и сите копчиња.');
   if (sorry) setTimeout(() => toast(sorry), 3500); // after what the microphone has to say
   if (!before) tally.add('visits', 1);
   net.start();
@@ -2120,13 +2148,13 @@ if (before && me.name) {
   if (c && carAt) Object.assign(c, { x: carAt[0], y: carAt[1], a: carAt[2] });
   wantMic = want;
   enter();
-  toast('Updated to the new version');
+  toast('Новата верзија е тука');
   // The browser may keep the sound off until the first tap or key
   const wake = () => { sound.unlock(); if (music) radio.play(tuned.s); };
   for (const ev of ['pointerdown', 'keydown'] as const) window.addEventListener(ev, wake, { once: true, capture: true });
 }
 
-void document.fonts.load('600 20px "Pixelify Sans"', 'AБ').catch(() => {});
+void document.fonts.load('600 20px "Rubik Variable"', 'AБ').catch(() => {});
 requestAnimationFrame(frame);
 if (wantSolid) void loadSolid(); else $('#loading').hidden = true;
 if (import.meta.env.DEV) Object.assign(window, { town: { me, world, others, cars, dog, view: () => solid, night: (n: number) => { night = n; } } });

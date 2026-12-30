@@ -41,7 +41,7 @@ const YELLOW = '#f2b10f', BLUE = '#1b4a96', FIRST = 10;
 export const colorOf = (model: ModelId, paint: number) => FIRST + MODEL_IDS.indexOf(model) * PAINTS.length + paint;
 /** Which model it is and its paint; null for the Peugeots 408. */
 export const lookOf = (color: number): { model: ModelId; paint: string } | null => (color === TAXI ? { model: 'octavia', paint: YELLOW } : color === STICKERS ? { model: 'eclass', paint: BLUE } : color === COUPE ? { model: 'e92', paint: PAINTS[1] } : color < FIRST ? null : { model: MODEL_IDS[Math.floor((color - FIRST) / PAINTS.length)] ?? 'golf', paint: PAINTS[(color - FIRST) % PAINTS.length] });
-export const nameOf = (color: number) => { const l = lookOf(color); return color === TAXI ? 'taxi' : l ? MODELS[l.model] : color === POLICE ? 'police car' : 'Peugeot 408 GT'; };
+export const nameOf = (color: number) => { const l = lookOf(color); return color === TAXI ? 'taxi' : l ? MODELS[l.model] : color === POLICE ? 'полициска кола' : 'Peugeot 408 GT'; };
 /** What a car can do: how fast it gets and how it pulls away. */
 export const engineOf = (color: number): Engine => { const l = lookOf(color); return color === POLICE ? PATROL_ENGINE : ENGINES[l ? CLASSES[l.model] : 'medium']; };
 /** The more often here, the more often in town. */

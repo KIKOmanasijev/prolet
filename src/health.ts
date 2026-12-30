@@ -8,7 +8,7 @@ export class Health {
   private box = document.createElement('div'); private now: HTMLElement; private was: HTMLElement; private text: HTMLElement;
   private hurt: HTMLElement; private dark: HTMLElement;
   constructor() {
-    this.box.id = 'health'; this.box.setAttribute('role', 'meter'); this.box.setAttribute('aria-label', 'Health'); this.box.setAttribute('aria-valuemin', '0'); 
+    this.box.id = 'health'; this.box.setAttribute('role', 'meter'); this.box.setAttribute('aria-label', 'Здравје'); this.box.setAttribute('aria-valuemin', '0'); 
     this.box.innerHTML = '<i class="was"></i><i></i><b></b>'; [this.was, this.now, this.text] = [...this.box.children] as HTMLElement[]; document.querySelector('#purse')!.after(this.box);
     this.hurt = div('hurt', document.body); this.dark = div('faint', document.body); this.set(FULL, FULL);
   }

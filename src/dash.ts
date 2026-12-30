@@ -24,7 +24,7 @@ export class Dash {
       <text x="100" y="77" class="g" data-k="g"></text>
       <g data-k="needle"><path d="M97 112L99.1 24L100.9 24L103 112Z" class="needle"/></g><circle cx="100" cy="100" r="8" class="hub"/>
       <text x="100" y="121" class="kind" data-k="kind"></text>
-      <text x="100" y="142" class="kmh" data-k="kmh">0</text><text x="100" y="161" class="unit">km/h</text><text x="100" y="180" class="gear" data-k="gear">N</text>
+      <text x="100" y="142" class="kmh" data-k="kmh">0</text><text x="100" y="161" class="unit">км/ч</text><text x="100" y="180" class="gear" data-k="gear">N</text>
       <g data-k="sign" class="sign"><circle cx="42" cy="176" r="15"/><text x="42" y="177">50</text></g>
       <path data-k="heat" class="heat"/><g data-k="park" class="park"><rect x="144" y="162" width="28" height="28" rx="4"/><text x="158" y="177">P</text></g>`;
     this.box.append(svg);
@@ -46,7 +46,7 @@ export class Dash {
     this.kmh.textContent = String(n); this.kmh.classList.toggle('fast', n > LIMIT); this.sign.classList.toggle('on', n > LIMIT);
     { const r = 20, to = (Math.min(99.9, this.heat) / 100) * 360, a = (to * Math.PI) / 180; this.hot.setAttribute('d', this.heat < 5 ? '' : `M42 ${176 - r}A${r} ${r} 0 ${to > 180 ? 1 : 0} 1 ${(42 + Math.sin(a) * r).toFixed(1)} ${(176 - Math.cos(a) * r).toFixed(1)}`); }
     this.gear.textContent = v === 0 ? 'N' : gear ? String(gear) : 'R';
-    this.kind.textContent = car.class; this.kind.setAttribute('class', `kind ${car.class}-car`);
+    this.kind.textContent = { slow: 'бавна', medium: 'средна', fast: 'брза' }[car.class]; this.kind.setAttribute('class', `kind ${car.class}-car`);
     this.park.classList.toggle('on', speed < 15 && zoneAt(x, y) !== null);
   }
 }

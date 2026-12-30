@@ -382,7 +382,7 @@ export class Renderer {
       const [x, y] = at(s.dog.x, s.dog.y);
       if (x > -200 && y > -50 && x < width + 200 && y < height + 200) {
         const top = y - 34 * z;
-        text('Serdzho', x, top, size, '#ffc98a');
+        text('Серџо', x, top, size, '#ffc98a');
         if (s.dog.hint && !s.dog.bubble) text(s.dog.hint, x, top - 9 * k, size, '#ffe57a');
         if (s.dog.bubble) bubble(c, s.dog.bubble, x, top - 10 * k, size, k);
       }

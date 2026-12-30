@@ -3,7 +3,7 @@
 #wheel svg { display: block; width: 100%; aspect-ratio: 1; outline: 0; overflow: visible; filter: drop-shadow(0 5px 0 rgba(18, 16, 31, .55)); } #wheel svg.pop { animation: wheel .14s steps(4); } @keyframes wheel { from { transform: scale(.55); opacity: .3; } }
 #wheel .slice, #wheel .mid { cursor: pointer; } #wheel .slice > path:first-child { fill: rgba(52, 68, 140, .96); stroke: var(--ink); stroke-width: 4; }
 #wheel .slice.at > path:first-child { fill: #e0b52e; } #wheel .slice:active > path:first-child { fill: #fff0a0; } #wheel image { image-rendering: pixelated; pointer-events: none; }
-#wheel text { fill: #fff; font: 600 14.5px 'Pixelify Sans', monospace; text-anchor: middle; paint-order: stroke; stroke: var(--ink); stroke-width: 3px; stroke-linejoin: round; pointer-events: none; }
+#wheel text { fill: #fff; font: 600 14.5px 'Rubik Variable', sans-serif; text-anchor: middle; paint-order: stroke; stroke: var(--ink); stroke-width: 3px; stroke-linejoin: round; pointer-events: none; }
 #wheel .key { font-size: 11.5px; fill: var(--gold); } #wheel .more { fill: none; stroke: var(--gold); stroke-width: 3; pointer-events: none; }
 #wheel .slice.off { cursor: default; } #wheel .slice.off > path:first-child { fill: rgba(44, 46, 74, .94); } #wheel .slice.off :is(image, text) { opacity: .45; } #wheel .slice.off.at > path:first-child { fill: #4b4f78; }
 #wheel .mid circle { fill: #1d2450; stroke: var(--edge); stroke-width: 3; } #wheel .mid:hover circle { fill: #34448c; }
