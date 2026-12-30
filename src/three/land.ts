@@ -5,6 +5,7 @@
  */
 import * as THREE from 'three';
 import { CELL, FROM, ground, heightAt, ROWS, SIDE } from '../../shared/heights.js';
+import { DUG, pitInto } from '../../shared/pit.js';
 import { H as FULL_H, OX, OY, TOWN, W as FULL_W } from '../../shared/world.js';
 import { texture } from './assets.js';
 import { FAR, HILLS } from './hills-data.js';
@@ -17,7 +18,7 @@ table.minFilter = table.magFilter = THREE.LinearFilter; table.unpackAlignment = 
 table.clone = () => table; // every material asks for its own copy; one is enough
 export const LAND = { value: table };
 /** For the few shaders that are written by hand; they need the uniform `land: LAND`. */
-export const LANDED = `uniform sampler2D land; float landHeight(vec2 p){ return texture2D(land, (p - vec2(${FROM.x}., ${FROM.y}.)) / vec2(${(CELL * SIDE).toFixed(1)}, ${(CELL * ROWS).toFixed(1)}) + vec2(${(0.5 / SIDE).toFixed(8)}, ${(0.5 / ROWS).toFixed(8)})).r; }\n`;
+export const LANDED = `uniform sampler2D land; ${DUG}float landHeight(vec2 p){ return dug(p, texture2D(land, (p - vec2(${FROM.x}., ${FROM.y}.)) / vec2(${(CELL * SIDE).toFixed(1)}, ${(CELL * ROWS).toFixed(1)}) + vec2(${(0.5 / SIDE).toFixed(8)}, ${(0.5 / ROWS).toFixed(8)})).r); }\n`;
 
 const chunk = THREE.ShaderChunk as Record<string, string>, swap = (name: string, a: string, b: string) => { if (!chunk[name].includes(a)) throw new Error(`three.js changed ${name}`); chunk[name] = chunk[name].replace(a, b); };
 chunk.logdepthbuf_pars_vertex = '#define ON_LAND\n' + LANDED + chunk.logdepthbuf_pars_vertex; // in the vertex shader of everything that stands on the ground, before main; skies have none
@@ -60,7 +61,9 @@ export function bend(s: Shape, most = 5) {
 /** Everything beyond the map: the meadows between the last houses, then the real hills of Kočani and Plačkovica behind the plain. */
 export function makeLand() {
   const g = new THREE.Group(), cx = FAR.x + OX, cz = FAR.y + OY, C = 8, R = 584, near = new Shape(), at = new Map<number, number>(), n = Math.ceil(R / C);
-  const spot = (i: number, j: number) => { const key = (j + n) * 2000 + i + n; let k = at.get(key); if (k === undefined) { k = near.pos.length / 3; const x = cx + i * C, z = cz + j * C; near.pos.push(x, -0.35, z); near.nor.push(0, 1, 0); near.uv.push(x / 4.8, z / 4.8); near.col.push(1, 1, 1); at.set(key, k); } return k; };
+  // Its squares are too large for the step at Autowelt, so there it goes along the bottom
+  const low = (x: number, z: number) => { const [s, o] = pitInto(x, z); if (s < -65 || s > 157 || o < -10 || o > 110) return 0; const h = heightAt(x, z); let l = h; for (let i = -C; i <= C; i += 2) for (let j = -C; j <= C; j += 2) l = Math.min(l, heightAt(x + i, z + j)); return l - h; };
+  const spot = (i: number, j: number) => { const key = (j + n) * 2000 + i + n; let k = at.get(key); if (k === undefined) { k = near.pos.length / 3; const x = cx + i * C, z = cz + j * C; near.pos.push(x, -0.35 + low(x, z), z); near.nor.push(0, 1, 0); near.uv.push(x / 4.8, z / 4.8); near.col.push(1, 1, 1); at.set(key, k); } return k; };
   // A round meadow around the centre, and a long one along ул. Тодосија Паунов to the east
   const wide = (x: number, z: number) => x > W - 60 && x < EAST && z > OY - 330 && z < SOUTH;
   for (let j = -n; j < Math.ceil((SOUTH - cz) / C); j++) for (let i = -n; i < Math.ceil((EAST - cx) / C); i++) {

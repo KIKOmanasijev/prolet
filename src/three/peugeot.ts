@@ -13,7 +13,7 @@ export const AXLES = [-1.42, 1.37], WY = 0.355;
 
 /* ---- lines of the body ---- */
 /** Through all points, smooth, without swinging over. */
-function curve(p: Curve) {
+export function curve(p: Curve) {
   const n = p.length, d = p.slice(1).map((q, i) => (q[1] - p[i][1]) / (q[0] - p[i][0])), m = p.map((_, i) => (i === 0 ? d[0] : i === n - 1 ? d[n - 2] : d[i - 1] * d[i] <= 0 ? 0 : (2 * d[i - 1] * d[i]) / (d[i - 1] + d[i])));
   return (x: number) => {
     if (x <= p[0][0]) return p[0][1]; if (x >= p[n - 1][0]) return p[n - 1][1];
@@ -68,8 +68,8 @@ export function lion(c: Ctx, x: number, y: number, h: number, metal = '#c9ced3',
   c.strokeStyle = '#0c0d0f'; c.lineWidth = 3.4; for (const [a, b, d, e] of [[-2, -30, 12, -8], [10, -30, 19, 2], [-6, -18, 6, 2], [4, 2, 14, 22], [-16, -8, -8, -10]]) { c.beginPath(); c.moveTo(a, b); c.lineTo(d, e); c.stroke(); }
   c.restore();
 }
-const poly = (c: Ctx, at: (a: number, b: number) => [number, number], p: Curve, fill: string | CanvasGradient) => { c.beginPath(); p.forEach(([a, b], i) => { const [x, y] = at(a, b); if (i) c.lineTo(x, y); else c.moveTo(x, y); }); c.closePath(); c.fillStyle = fill; c.fill(); };
-const line = (c: Ctx, at: (a: number, b: number) => [number, number], p: Curve, w: number, color: string) => { c.beginPath(); p.forEach(([a, b], i) => { const [x, y] = at(a, b); if (i) c.lineTo(x, y); else c.moveTo(x, y); }); c.strokeStyle = color; c.lineWidth = w; c.lineJoin = c.lineCap = 'round'; c.stroke(); };
+export const poly = (c: Ctx, at: (a: number, b: number) => [number, number], p: Curve, fill: string | CanvasGradient) => { c.beginPath(); p.forEach(([a, b], i) => { const [x, y] = at(a, b); if (i) c.lineTo(x, y); else c.moveTo(x, y); }); c.closePath(); c.fillStyle = fill; c.fill(); };
+export const line = (c: Ctx, at: (a: number, b: number) => [number, number], p: Curve, w: number, color: string) => { c.beginPath(); p.forEach(([a, b], i) => { const [x, y] = at(a, b); if (i) c.lineTo(x, y); else c.moveTo(x, y); }); c.strokeStyle = color; c.lineWidth = w; c.lineJoin = c.lineCap = 'round'; c.stroke(); };
 function plate(c: Ctx, x: number, y: number, w: number, police: boolean) {
   const h = w * 0.215, box = (a: number, b: number, d: number, e: number, f: string) => { c.fillStyle = f; c.fillRect(a, b, d, e); };
   box(x - w / 2 - 5, y - h / 2 - 5, w + 10, h + 10, '#111214'); box(x - w / 2, y - h / 2, w, h, '#f4f4f1'); c.textAlign = 'center'; c.textBaseline = 'middle';
