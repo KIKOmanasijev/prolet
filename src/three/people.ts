@@ -7,7 +7,6 @@ import type { Actor } from '../render.js';
 import type { Outfit } from '../sprites.js';
 import { FIRST, texture, there, whole } from './assets.js';
 import * as P from './pose.js';
-import { together } from './together.js';
 import { santa, shades, type Fit } from './carry.js';
 import { borrowed, skirt, socks } from './wear.js';
 
@@ -211,7 +210,7 @@ export class Person {
     this.rig.apply(this.now); this.top.position.copy(this.rig.head); this.top.quaternion.copy(this.rig.facing);
     void this.mouth;
   }
-  private pose(a: Actor, t: number): P.Pose { if (a.smoking) return P.smoke(a.clock ?? t); const p = this.move(a, t); if (a.leap !== undefined && !a.seat) return P.leap(p, a.leap, a.speed ?? 0); if (a.act) return together(p, a.act); if (a.raise !== undefined) return P.raise(p, a.raise, t); if (a.hand && !/^(run|lower|sip)$/.test(a.anim)) return P.hold(p, a.hand, a.hand === 2 ? Date.now() / 1000 : t); return a.holds && !a.holds.tray && !a.npc && !a.seat && /^(idle|walk)$/.test(a.anim) ? P.carry(p) : p; }
+  private pose(a: Actor, t: number): P.Pose { if (a.smoking) return P.smoke(a.clock ?? t); const p = this.move(a, t); if (a.leap !== undefined && !a.seat) return P.leap(p, a.leap, a.speed ?? 0); if (a.raise !== undefined) return P.raise(p, a.raise, t); if (a.hand && !/^(run|lower|sip)$/.test(a.anim)) return P.hold(p, a.hand, a.hand === 2 ? Date.now() / 1000 : t); return a.holds && !a.holds.tray && !a.npc && !a.seat && /^(idle|walk)$/.test(a.anim) ? P.carry(p) : p; }
   private stride(a: Actor, phase: number) { return P.stride(phase, a.speed ?? (a.anim === 'run' ? 7 : 2.2), a.anim === 'run', this.rig.legs, this.rig.tall); }
   private move(a: Actor, t: number): P.Pose {
     const f = a.frame / 8, phase = a.phase ?? f;

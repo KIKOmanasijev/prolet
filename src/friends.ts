@@ -219,9 +219,9 @@ export class Friends {
       const a = spots.get(id), t = now - d.at, long = SHOWN[d.k], o = d.with === undefined ? undefined : spots.get(d.with), pair = GAP[d.k] !== undefined;
       if (t > long || (!a && t > 500) || (pair && t > 300 && (!o || (a && /^(walk|run|lower)$/.test(a.anim) && (a.speed ?? 0) > 0.6)))) { this.doing.delete(id); if (pair && d.with) this.doing.delete(d.with); continue; }
       if (!a) continue;
-      const moves = /^(walk|run|lower|traywalk)$/.test(a.anim), p0 = was.get(id)!, q0 = o && was.get(o.id)!; a.act = { k: d.k, t: t / 1000, side: d.side, v: d.v }; if (isPig(a.outfit.look) && a.raise === undefined && d.k !== 'dance') a.raise = 0.5;
+      const moves = /^(walk|run|lower|traywalk)$/.test(a.anim), p0 = was.get(id)!, q0 = o && was.get(o.id)!; a.act = { k: d.k, t: t / 1000, side: d.side, v: d.v }; if (isPig(a.outfit.look)) { if (d.k !== 'dance') a.raise ??= 0.5; } else if (!flat) a.raise ??= a.act;
       if (d.k === 'toast' && a.cup != null) { a.holds = { drink: a.cup, tray: false }; a.cup = null; }
-      if (moves || !q0) { if (moves) a.act = undefined; else if (flat) this.flat(a, t); continue; }
+      if (moves || !q0) { if (moves) { if (typeof a.raise === 'object') a.raise = undefined; a.act = undefined; } else if (flat) this.flat(a, t); continue; }
       const dx = q0.x - p0.x, dy = q0.y - p0.y, far = Math.hypot(dx, dy) || 1e-6, ease = smooth(t / 380) * smooth((long - t) / 420);
       if (d.k === 'dance' && !a.seat) {
         // Twice around each other, and back to where they began

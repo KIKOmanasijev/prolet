@@ -1,10 +1,10 @@
 /** How two people shake hands, hug, dance and the like. Both know their side; `gap` in ../friends.ts puts them as far apart as the hands here need. */
-import type { Actor } from '../render.js';
+import type { Act } from '../render.js';
 import { beats } from '../../shared/together.js';
 import type { Pose } from './pose.js';
 
 const TAU = Math.PI * 2;
-export function together(p: Pose, act: NonNullable<Actor['act']>): Pose {
+export function together(p: Pose, act: Act): Pose {
   const { t, side } = act, low = p.seated ? 0.27 : 0, still = { ...p, turn: 0, twist: 0 }, s = Math.sin, other = p.arms[1];
   switch (act.k) {
     case 'wave': return { ...still, nod: -0.06, arms: [{ to: [0.3 + 0.1 * s(t * 11), 0.18, 1.74 - low], palm: 0 }, other], grip: 0 };
