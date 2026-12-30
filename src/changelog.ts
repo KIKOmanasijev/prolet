@@ -4,6 +4,7 @@
  */
 export interface Release { v: string; date: string; title: string; news: string[] }
 export const CHANGELOG: Release[] = [
+  { v: '1.37.0', date: '2026-12-30', title: 'Shop windows', news: ['Shop windows across town show real rooms: mannequins, shelves, glass doors and lights.', 'By the park the shops sell what their signs say: loudspeakers, toys, glasses, shoes, computers.'] },
   { v: '1.36.0', date: '2026-12-30', title: 'Life on the streets', news: ['A round speedometer shows your speed, how hard you accelerate, and the gear. Cars are much faster.', 'Other cars drive around town. Crashes push cars away and cost a repair.', 'Some car parks cost money. Whoever does not pay risks a ticket, and a car left in the road is towed.', 'Give a little money to people who ask for it.', 'Parking, tickets and gifts fill the town chest. When it is full, the town pays everybody\'s drinks.'] },
   { v: '1.34.0', date: '2026-12-30', title: 'Real cars', news: ['Twenty models one meets in the streets here, from the Golf and the Passat to the good old Yugo.', 'In front of Prolet: a BMW E92, a BMW 520d, a Peugeot 407 and an Alfa Romeo Giulia.', 'Each has its own shape, lamps, wheels and badge.', 'Walk up to a car to see its name, get in and drive: every car in town can be driven.', 'Taxis are yellow Octavias now.'] },
   { v: '1.32.0', date: '2026-12-30', title: 'The sign over the door', news: ['White letters stand on the roof of Prolet, with a glass and a fork cut out of them.'] },
