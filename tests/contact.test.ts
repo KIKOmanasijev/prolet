@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { Impact, Walls } from '../src/three/contact.js';
+import { Impact, Walls, stumblePose } from '../src/three/contact.js';
 
 test('stone cap keeps the player clear from either side, including a boosted step', () => {
   const walls = new Walls();
@@ -27,4 +27,44 @@ test('contact gives one short recoil until the player pulls away', () => {
   bump.hit(900, 2);
   expect(bump.recoil(990)).toBeGreaterThan(0);
   expect(bump.recoil(1160)).toBe(0);
+});
+
+test('only a fast, direct sprint triggers a stumble, even late in the frame', () => {
+  const hit = new Impact();
+  hit.contact(0, 7, 0, 0.2, 0, true);
+  expect(hit.stumble(140)?.dip).toBeGreaterThan(0.7);
+  expect(hit.recoil(90)).toBe(0);
+  for (const [vx, vy, running] of [[2.2, 0, false], [4, 0, true], [5, 7, true], [7, 0, false]] as const) {
+    const bump = new Impact();
+    bump.contact(0, vx, vy, vx, 0, running);
+    expect(bump.stumble(140)).toBeUndefined();
+    expect(bump.recoil(90)).toBeGreaterThan(0);
+  }
+});
+
+test('holding forward never repeats a stumble, and cancellation clears the pose', () => {
+  const hit = new Impact();
+  for (let t = 0; t <= 1200; t += 50) hit.contact(t, 0, 14, 0, 14, true);
+  expect(hit.stumble(1300)).toBeUndefined();
+  hit.contact(1500, 0, 7, 0, 7, true);
+  expect(hit.stumble(1650)).toBeDefined();
+  hit.cancel();
+  expect(hit.stumble(1650)).toBeUndefined();
+  expect(hit.recoil(1650)).toBe(0);
+});
+
+test('one foot stays planted through a turn, the other steps back and recovers', () => {
+  const hit = new Impact();
+  hit.contact(0, 0, 7, 0, 7, true);
+  const pose: Parameters<typeof stumblePose>[0] = {
+    hip: 0.82, feet: [[0.1, 0, 0, 0], [0.1, 0, 0, 0]], arms: [{ swing: [0, 0] }, { swing: [0, 0] }],
+  };
+  const first = stumblePose(pose, hit.stumble(120)!, 0);
+  expect(first.hip).toBeLessThan(pose.hip);
+  expect(first.feet[0][2]).toBeGreaterThan(0);
+  expect(first.feet[0][1]).toBeLessThan(0);
+  expect(first.feet[1]).toEqual(pose.feet[1]);
+  expect(stumblePose(pose, hit.stumble(280)!, Math.PI / 2).feet[1]).toEqual(pose.feet[1]);
+  expect(pose.feet[0][2]).toBe(0);
+  expect(hit.stumble(600)).toBeUndefined();
 });

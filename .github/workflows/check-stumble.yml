@@ -1,0 +1,21 @@
+name: Check sprint stumble
+on:
+  push:
+    branches: [feat/sprint-stumble]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build
+      - run: npm test -- --maxWorkers=2 --testTimeout=20000
+        if: success() || failure()

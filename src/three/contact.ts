@@ -1,3 +1,5 @@
+import type { Pose } from './pose.js';
+
 type Edge = { x: number; y: number; dx: number; dy: number; length2: number; radius: number };
 
 /** The player is a disc. Index the actual wall beams once, in eight-metre squares. */
@@ -53,19 +55,70 @@ export class Walls {
   }
 }
 
+export interface Stumble {
+  dx: number; dy: number; foot: 0 | 1; dip: number; step: number; lift: number; reach: number;
+}
+
 export class Impact {
   private last = -Infinity;
   private start = -Infinity;
   private strength = 0;
-  hit(now: number, speed: number) {
-    if (now - this.last > 150 && now - this.start > 350 && speed > 1) {
+  private sprint?: { dx: number; dy: number; foot: 0 | 1; duration: number };
+
+  /** The blocked part of the step gives the contact normal, even when the
+   * player only reached the obstacle in the last fraction of the frame. */
+  contact(now: number, vx: number, vy: number, blockedX: number, blockedY: number, running: boolean, angle = 0) {
+    const lost = Math.hypot(blockedX, blockedY);
+    if (lost <= 0.05) return;
+    const dx = blockedX / lost, dy = blockedY / lost;
+    const normal = vx * dx + vy * dy;
+    const direct = running && normal >= 4.8 && normal >= 0.8 * Math.hypot(vx, vy);
+    this.hit(now, direct ? normal : Math.min(lost, normal), direct ? { dx, dy, foot: dy * Math.sin(angle) - dx * Math.cos(angle) > 0.25 ? 1 : 0 } : undefined);
+  }
+
+  hit(now: number, speed: number, direction?: { dx: number; dy: number; foot: 0 | 1 }) {
+    if (now - this.last > 150 && now - this.start > (this.sprint?.duration ?? 350) && speed > 1) {
       this.start = now;
-      this.strength = Math.min(1, speed / 6);
+      this.strength = Math.min(1, speed / (direction ? 8 : 6));
+      this.sprint = direction && { ...direction, duration: 420 + 180 * this.strength };
     }
     this.last = now;
   }
+
+  cancel() { this.start = -Infinity; this.sprint = undefined; }
+
   recoil(now: number) {
+    if (this.sprint) return 0;
     const t = (now - this.start) / 260;
     return t > 0 && t < 1 ? this.strength * Math.sin(Math.PI * t) * (1 - t) * 1.7 : 0;
   }
+
+  stumble(now: number): Stumble | undefined {
+    if (!this.sprint) return;
+    const { dx, dy, foot, duration } = this.sprint, t = (now - this.start) / duration;
+    if (t <= 0 || t >= 1) return;
+    const pulse = (a: number, b: number) => t <= a || t >= b ? 0 : this.strength * Math.sin(Math.PI * (t - a) / (b - a)) ** 2;
+    return { dx, dy, foot, reach: pulse(0, 0.52), dip: pulse(0, 0.64) + 0.25 * pulse(0.54, 1),
+      step: pulse(0.04, 1), lift: pulse(0.04, 0.38) + 0.72 * pulse(0.62, 1) };
+  }
+}
+
+/** Brace, sink onto the planted leg, then bring the recovery foot back. */
+export function stumblePose(p: Pose, h: Stumble, angle: number): Pose {
+  const forward = h.dx * Math.sin(angle) + h.dy * Math.cos(angle);
+  const right = -h.dx * Math.cos(angle) + h.dy * Math.sin(angle);
+  const feet: Pose['feet'] = [...p.feet];
+  const i = h.foot; // Keep the same recovery foot even if the player turns.
+  const [x, y, z, pitch, ...toes] = feet[i];
+  feet[i] = [x + (0.05 + 0.13 * Math.abs(right)) * h.step, y - 0.22 * forward * h.step,
+    z + 0.09 * h.lift, pitch - 0.18 * h.lift, ...toes];
+  return {
+    ...p, feet, hip: p.hip - 0.16 * h.dip,
+    back: (p.back ?? 0) + 0.11 * forward * h.step,
+    sway: (p.sway ?? 0) - 0.09 * right * h.step,
+    lean: (p.lean ?? 0) + forward * (0.21 * h.dip - 0.25 * h.reach - 0.12 * h.step),
+    twist: (p.twist ?? 0) + (i ? -1 : 1) * 0.18 * h.step,
+    nod: (p.nod ?? 0) + 0.24 * h.dip - 0.14 * h.reach,
+    wide: (p.wide ?? 0) + 0.76 * h.reach + 0.29 * h.step,
+  };
 }

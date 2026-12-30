@@ -54,6 +54,12 @@ export class Pig3D {
   update(a: Actor, dt: number, time: number, lift: number, every = 1) {
     const hit = a.reaction;
     this.root.position.set(a.x + (hit ? hit.x * hit.step * 0.16 : 0), lift + (hit?.lift ?? 0) * 0.06, a.y + (hit ? hit.y * hit.step * 0.16 : 0));
+    if (a.stumble) {
+      const h = a.stumble;
+      this.root.position.x -= h.dx * h.step * 0.14;
+      this.root.position.z -= h.dy * h.step * 0.14;
+      this.root.position.y += h.lift * 0.06;
+    }
     if (every > 1 && this.now && ++this.turn % every) { this.owed += dt; return; }
     dt += this.owed; this.owed = 0;
     const aim = a.angle ?? (a.heading * Math.PI) / 4; let d = (aim - this.angle) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2;
