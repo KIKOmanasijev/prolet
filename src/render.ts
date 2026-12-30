@@ -6,7 +6,7 @@ import { FENCES, SHADES, STILL } from '../shared/walk.js';
 import { chunk, CHUNK, DOG, have, pic } from './art.js';
 import { sprite, type Canvas, type Ctx } from './canvas.js';
 import { bubble, label, nameTag } from './labels.js';
-import { bankThing, dogSprite, FOOT_X, FOOT_Y, handAt, person, silhouette, thing, type AnimName, type DogAnim, type Heading, type Outfit } from './sprites.js';
+import { bankThing, dogSprite, footOf, handAt, person, silhouette, thing, type AnimName, type DogAnim, type Heading, type Outfit } from './sprites.js';
 import { THINGS } from './art.js';
 
 export const TILE = 32;
@@ -144,7 +144,7 @@ export class Renderer {
     const items: Item[] = this.rough && !have('things') ? [] : this.still.filter((i) => i.x > x0 && i.x < x1 && i.y > y0 && i.y < y1);
     for (const a of s.actors) {
       if (a.x < x0 || a.x > x1 || a.y < y0 || a.y > y1) continue;
-      if (!a.seat) this.castShadow(c, cx, cy, a.x, a.y, silhouette(a.outfit.apron ? 'staff' : 'guest', a.anim, a.heading, a.frame), FOOT_X, FOOT_Y, 8, s.night);
+      if (!a.seat) this.castShadow(c, cx, cy, a.x, a.y, silhouette(a.outfit, a.anim, a.heading, a.frame), ...footOf(a.outfit), 8, s.night);
       items.push({ x: a.x, y: a.seat && a.seat.dir !== 0 && a.seat.dir !== 3 ? a.y + 0.005 : a.y, draw: () => this.actor(c, a) });
       if (!a.seat || (a.cup == null && !a.laptop && !a.bank)) continue;
       const t = this.world.tables[a.seat.table], d = a.seat.dir, seat = a.seat, top = (t.tall ? 1.05 : 0.75) * RISE;
@@ -252,18 +252,18 @@ export class Renderer {
   private lift(a: Actor) { return a.seat && this.world.tables[a.seat.table].tall ? 0.27 * RISE : 0; }
 
   private actor(c: Ctx, a: Actor) {
-    const x = Math.round(a.x * TILE), y = Math.round((a.y - this.lift(a)) * TILE), set = a.outfit.apron ? 'staff' : 'guest';
-    const hand = a.holds ? handAt(set, a.anim, a.heading, a.frame, a.holds.tray ? 1 : 0) : null;
+    const x = Math.round(a.x * TILE), y = Math.round((a.y - this.lift(a)) * TILE), [fx, fy] = footOf(a.outfit);
+    const hand = a.holds ? handAt(a.outfit, a.anim, a.heading, a.frame, a.holds.tray ? 1 : 0) : null;
     const held = () => {
       if (!hand || !a.holds) return;
       const hx = (x + hand.x) / TILE, hy = (y + hand.y) / TILE;
       if (a.holds.tray) { this.put(c, 'drinktray', hx, hy - 0.05); this.put(c, `drink${a.holds.drink}`, hx, hy - 0.09); } else this.put(c, `drink${a.holds.drink}`, hx, hy + 0.12);
     };
     if (hand?.behind) held();
-    c.drawImage(person(a.outfit, a.anim, a.heading, a.frame, { blink: a.blink, open: a.talking && a.frame % 2 === 0 }), x - FOOT_X, y - FOOT_Y);
+    c.drawImage(person(a.outfit, a.anim, a.heading, a.frame, { blink: a.blink, open: a.talking && a.frame % 2 === 0 }), x - fx, y - fy);
     if (hand && !hand.behind) held();
     const t = a.hand ? heldThing(a.hand) : null;
-    if (t) { const q = a.hand === 2 ? { x: 0, y: a.seat ? -20 : -26 } : handAt(set, a.anim, a.heading, a.frame, 0), up = a.hand === 1 ? 14 : 0; c.drawImage(t.im, Math.round(x + q.x - t.x), Math.round(y + q.y - t.y - up), t.w, t.h); }
+    if (t) { const q = a.hand === 2 ? { x: 0, y: a.seat ? -20 : -26 } : handAt(a.outfit, a.anim, a.heading, a.frame, 0), up = a.hand === 1 ? 14 : 0; c.drawImage(t.im, Math.round(x + q.x - t.x), Math.round(y + q.y - t.y - up), t.w, t.h); }
   }
 
   private ripples(c: Ctx, cx: number, cy: number, w: number, h: number, time: number) {

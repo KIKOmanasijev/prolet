@@ -13,7 +13,9 @@ import { gpuName, isSoft, judge, type Quality } from './quality.js';
 import { CEILING, makeBar } from './bar.js';
 import { Cars3D } from './cars.js';
 import { Crowd } from './crowd.js';
+import { isPig } from '../../shared/look.js';
 import { Dog3D } from './dog.js';
+import { Pig3D, pigReady } from './pig.js';
 import { laying, makeGround } from './ground.js';
 import { makeNature, wind } from './nature.js';
 import { dressed, lightBodies, Person } from './people.js';
@@ -35,7 +37,7 @@ export class View3D {
   private sun = new THREE.DirectionalLight('#fff1dc', 4.2); private fill = new THREE.HemisphereLight('#cfe0f2', '#6b6a52', 0.35);
   private lamps: THREE.PointLight[] = []; private outdoor: THREE.Vector3[] = []; private indoor: THREE.Vector3[] = [];
   private lit: Lit[] = []; private sky!: THREE.ShaderMaterial; private env: THREE.PMREMGenerator; private envNight = -1; private envScene = new THREE.Scene(); private envMap: THREE.WebGLRenderTarget | null = null;
-  private people = new Map<string, Person>(); private dog: Dog3D | null = null; private grow: (x: number, z: number) => void = () => {}; private flow: (t: number) => void = () => {};
+  private people = new Map<string, Person | Pig3D>(); private dog: Dog3D | null = null; private grow: (x: number, z: number) => void = () => {}; private flow: (t: number) => void = () => {};
   private cars = new Cars3D(); private crowd = new Crowd(); private rope = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshStandardMaterial({ color: '#7a2a1c', roughness: 0.7 }));
   private onTables = new THREE.Group(); private placed = new Map<string, THREE.Object3D>();
   private near = 3.6; private eye = new THREE.Vector3(); private look = new THREE.Vector3(); private fresh = true; private last = 0; private inside = 0;
@@ -184,7 +186,7 @@ export class View3D {
     if (!me && !ride) { // the title screen drifts along the bar and over the river
       const t = time / 24000, x = OX + 6 + Math.sin(t) * 15, z = OY - 13.5 + Math.cos(t * 1.3) * 3.5; this.eye.set(x, 3.1 + Math.sin(t * 0.7) * 0.8, z); this.look.set(OX + 13 + Math.sin(t * 0.8) * 7, 1.7, OY + 0); cam.position.copy(this.eye); cam.lookAt(this.look); this.yaw = 0; this.inside += (0 - this.inside) * 0.05; return;
     }
-    const at = (ride ?? me)!, seated = !!me?.seat, h = ride ? 1.45 : me && seated ? 1.12 + this.lift(me) : 1.52, k = this.fresh ? 1 : 1 - Math.exp(-dt * 16);
+    const at = (ride ?? me)!, seated = !!me?.seat, h = ride ? 1.45 : me && seated ? 1.12 + this.lift(me) : me && isPig(me.outfit.look) ? 1.05 : 1.52, k = this.fresh ? 1 : 1 - Math.exp(-dt * 16);
     this.look.lerp(new THREE.Vector3(at.x, h, at.y), ride ? 1 : k);
     // A little over the right shoulder
     const want = ride ? 3.6 + this.dist * 0.95 : seated ? Math.min(this.dist, 5) : this.dist, cp = Math.cos(this.pitch), dir = new THREE.Vector3(Math.sin(this.yaw) * cp, Math.sin(this.pitch), Math.cos(this.yaw) * cp), side = ride ? 0 : Math.min(0.38, want * 0.1), o = this.look.clone().add(new THREE.Vector3(Math.cos(this.yaw) * side, 0.12, -Math.sin(this.yaw) * side));
@@ -224,8 +226,8 @@ export class View3D {
     const most = Math.round((this.q.quick ? 14 : 34) * Math.max(0.5, this.quality)); let made = 0;
     near.forEach(({ a }, i) => {
       let p = this.people.get(a.id); const me = a.id === s.me, hide = me && this.near < 0.75;
-      if ((!p || !p.same(a.outfit)) && (i < most || me) && (made < 3 || me) && dressed(a.outfit)) {
-        made++; if (p) this.scene.remove(p.root); const q = p = new Person(a.outfit); this.people.set(a.id, q); q.root.visible = false; this.scene.add(q.root); void prepared(q.root).then(() => { q.ready = true; });
+      if ((!p || !p.same(a.outfit)) && (i < most || me) && (made < 3 || me) && (isPig(a.outfit.look) ? pigReady(this.q.quick) : dressed(a.outfit))) {
+        made++; if (p) this.scene.remove(p.root); const q = p = isPig(a.outfit.look) ? new Pig3D(a.outfit) : new Person(a.outfit); this.people.set(a.id, q); q.root.visible = false; this.scene.add(q.root); void prepared(q.root).then(() => { q.ready = true; });
       }
       if (!p?.ready || (i >= most && !me)) { if (!hide) back.push(a); return; }
       seen.add(a.id); p.used = time; const d = Math.hypot(a.x - eye.x, a.y - eye.z), cast = shade > 0 && Math.hypot(a.x - sx, a.y - sz) < shade + 3;
@@ -254,14 +256,14 @@ export class View3D {
     const from = this.hand(p, 1), to = new THREE.Vector3(l.dx, 0.5, l.dy), d = from.distanceTo(to), mid = from.clone().add(to).multiplyScalar(0.5); mid.y = Math.max(0.05, mid.y - Math.max(0, 2 - d) * 0.4 - 0.06);
     this.rope.geometry.dispose(); this.rope.geometry = new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(from, mid, to), 14, 0.009, 5);
   }
-  private hand(p: Person, i: number) { return p.rig.hands[i].clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), p.root.rotation.y).add(p.root.position); }
+  private hand(p: Person | Pig3D, i: number) { return p.rig.hands[i].clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), p.root.rotation.y).add(p.root.position); }
 
   /** Drinks, laptops and batteries, as they come and go. */
   private tables(s: Scene) {
     const seen = new Set<string>(), put = (key: string, make: () => THREE.Object3D, x: number, y: number, z: number, turn = 0) => { let o = this.placed.get(key); if (!o) { o = make(); o.traverse((m) => { m.castShadow = true; m.receiveShadow = true; }); this.placed.set(key, o); this.onTables.add(o); } o.position.set(x, y, z); o.rotation.y = turn; seen.add(key); return o; };
     for (const a of s.actors) {
       if (a.holds) { const p = this.people.get(a.id); if (p?.root.visible) { const h = this.hand(p, a.holds.tray ? 1 : 0); if (!a.seat && !a.npc) put(`${a.id}g`, things.togo, h.x, h.y - 0.05, h.z, p.root.rotation.y); else if (a.holds.tray) { put(`${a.id}t`, things.tray, h.x, h.y + 0.015, h.z); put(`${a.id}h${a.holds.drink}`, () => drink(a.holds!.drink), h.x, h.y + 0.03, h.z); } else put(`${a.id}h${a.holds.drink}`, () => drink(a.holds!.drink), h.x, h.y - 0.05, h.z, p.root.rotation.y); } }
-      if (a.hand) { const p = this.people.get(a.id), code = a.hand; if (p?.root.visible) { const seed = a.id.charCodeAt(0) + a.id.charCodeAt(1), make = () => held(code, seed); if (code === GUITAR) { const r = p.root.rotation.y, up = (a.seat ? 0.78 : 1.03) + p.root.position.y, o = put(`${a.id}x${code}`, make, a.x + Math.sin(r) * 0.17, up, a.y + Math.cos(r) * 0.17, r); o.rotation.z = 0.24; } else { const h = this.hand(p, 0); put(`${a.id}x${code}`, make, h.x, h.y, h.z, p.root.rotation.y); } } }
+      if (a.hand) { const p = this.people.get(a.id), code = a.hand; if (p?.root.visible) { const seed = a.id.charCodeAt(0) + a.id.charCodeAt(1), make = () => held(code, seed); if (code === GUITAR) { const r = p.root.rotation.y, up = (a.seat ? 0.78 : p instanceof Pig3D ? 0.9 : 1.03) + p.root.position.y, o = put(`${a.id}x${code}`, make, a.x + Math.sin(r) * 0.17, up, a.y + Math.cos(r) * 0.17, r); o.rotation.z = 0.24; } else { const h = this.hand(p, 0); put(`${a.id}x${code}`, make, h.x, h.y, h.z, p.root.rotation.y); } } }
       if (!a.seat) continue;
       const t = this.world.tables[a.seat.table], d = a.seat.dir, top = t.tall ? 1.075 : 0.756, turn = (a.heading * Math.PI) / 4, fx = d === 1 ? -1 : d === 2 ? 1 : 0, fz = d === 0 ? 1 : d === 3 ? -1 : 0, rx = -fz, rz = fx; // forwards, and to their right
       const ex = d === 2 ? t.x : d === 1 ? t.x + t.w : a.x, ez = d === 0 ? t.y + 0.04 : d === 3 ? t.y + 0.96 : t.y + 0.5, at = (f: number, r: number): [number, number] => [ex + fx * f + rx * r, ez + fz * f + rz * r], in1 = t.tall ? 0.2 : 0.24;
@@ -288,7 +290,7 @@ export class View3D {
     const fade = (id: string, on: boolean) => { const v = this.hidden.get(id) ?? 0, n = v + ((on ? 1 : 0) - v) * (1 - Math.exp(-dt * 10)); this.hidden.set(id, n); return n; };
     const list: { d: number; draw: () => void }[] = [];
     for (const a of s.actors) {
-      const y = (a.seat ? 1.42 + this.lift(a) : 1.92), q = at(a.x, y, a.y); if (!q || q[2] > 32 || q[0] < -200 || q[0] > width + 200 || q[1] < -100 || q[1] > height + 200) continue;
+      const y = a.seat ? 1.42 + this.lift(a) : isPig(a.outfit.look) ? 1.2 : 1.92, q = at(a.x, y, a.y); if (!q || q[2] > 32 || q[0] < -200 || q[0] > width + 200 || q[1] < -100 || q[1] > height + 200) continue;
       const mine = a.id === s.me, o = mine ? 1 : fade(a.id, !this.behindWall(a.id, a.x, y, a.y)); if (o < 0.03) continue;
       const k = base * (mine ? 1.35 : Math.max(0.95, Math.min(1.75, 5.5 / q[2]))), size = Math.round(7.4 * k);
       list.push({ d: q[2], draw: () => { c.globalAlpha = o * Math.min(1, (32 - q[2]) / 6); if (!mine || a.talking || a.bubble || a.atTable) nameTag(c, a, q[0], q[1], size, k, mine, s.time); if (a.bubble) bubble(c, a.bubble, q[0], q[1] - 10 * k, size, k); c.globalAlpha = 1; } });

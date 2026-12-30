@@ -31,7 +31,7 @@ import { fromWeb } from './art-web.js';
 import { blinking, hash, Motion, RUN, sipping, Track, WALK } from './motion.js';
 import type { View3D } from './three/view.js';
 import { nightAt, Renderer, TILE, type Actor } from './render.js';
-import { bankIcon, cup, micIcon, noteIcon, person, portrait, sign, tableIcon, thing, yellIcon, type Outfit } from './sprites.js';
+import { bankIcon, cup, footOf, micIcon, noteIcon, person, portrait, sign, tableIcon, thing, yellIcon, type Outfit } from './sprites.js';
 import { Net, type Status } from './net.js';
 import { READY, Waiter } from './waiter.js';
 import { Voice } from './voice.js';
@@ -1486,6 +1486,8 @@ nameInput.value = nameInput.value || me.name;
 $<HTMLButtonElement>('#enter').disabled = false;
 $('#enter').textContent = 'Enter Kočani';
 
+/** Somebody who will be a pig in town, and does not see it coming: here he gets a body like everybody else's. */
+const secret = () => pigName(nameInput.value) && isPig(me.look);
 const LABELS = ['Skin', 'Hair', 'Hair color', 'Shirt', 'Pants', 'Beard', 'Glasses', 'Body'];
 const rows = [7, 0, 1, 2, 3, 4, 5, 6].map((i) => {
   const label = LABELS[i];
@@ -1495,19 +1497,20 @@ const rows = [7, 0, 1, 2, 3, 4, 5, 6].map((i) => {
   const button = (sym: string, step: number, name: string) => {
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'btn'; b.textContent = sym; b.setAttribute('aria-label', `${name} ${label.toLowerCase()}`);
-    b.addEventListener('click', () => { if (i === 7 && pigName(nameInput.value)) return; me.look[i] = (me.look[i] + step + LOOK_SIZES[i]) % LOOK_SIZES[i]; me.look = cleanLook(me.look); if (i === 7) bodyPicked = true; drawPreview(); });
+    b.addEventListener('click', () => { do me.look[i] = (me.look[i] + step + LOOK_SIZES[i]) % LOOK_SIZES[i]; while (secret()); me.look = cleanLook(me.look); if (i === 7) bodyPicked = true; drawPreview(); });
     return b;
   };
   row.append(button('<', -1, 'Previous'), text, button('>', 1, 'Next'));
   $('#looks').append(row);
-  return () => { const look = lookFor(nameInput.value, me.look); row.hidden = isPig(look) ? [0, 1, 2, 5, 6].includes(i) : i === 5 && isGirl(look); text.textContent = i === 7 ? BODIES[look[7]] : i === 1 ? HAIR_STYLES[me.look[1]] : i > 4 ? `${label}: ${me.look[i] ? 'yes' : 'no'}` : label; };
+  return () => { row.hidden = isPig(me.look) ? i !== 7 : i === 5 && isGirl(me.look); text.textContent = i === 7 ? BODIES[me.look[7]] : i === 1 ? HAIR_STYLES[me.look[1]] : i > 4 ? `${label}: ${me.look[i] ? 'yes' : 'no'}` : label; };
 });
 let turn = 0;
 function drawPreview() {
   const c = $<HTMLCanvasElement>('#preview').getContext('2d')!, walking = turn % 64 > 23;
   c.fillStyle = '#6f9550'; c.fillRect(0, 0, 56, 64); c.fillStyle = '#5f8543'; c.fillRect(0, 50, 56, 14);
   c.fillStyle = 'rgba(18,14,34,.25)'; c.fillRect(19, 55, 18, 4);
-  c.drawImage(person({ look: lookFor(nameInput.value, me.look) }, walking ? 'walk' : 'idle', walking ? Math.floor((turn % 64 - 24) / 5) % 8 : 0, walking ? turn % 8 : Math.floor(turn / 6) % 4), 4, 1);
+  const [fx, fy] = footOf({ look: me.look });
+  c.drawImage(person({ look: me.look }, walking ? 'walk' : 'idle', walking ? Math.floor((turn % 64 - 24) / 5) % 8 : 0, walking ? turn % 8 : Math.floor(turn / 6) % 4), 28 - fx, 57 - fy);
   for (const r of rows) r();
 }
 drawPreview();
@@ -1517,7 +1520,8 @@ $('#random').addEventListener('click', () => { me.look = randomLook(); byName = 
 /** The look from before the name changed the body, to go back to when it is typed on (Bojana, then Bojanko). */
 let byName: Look | null = null;
 function bodyFromName(typed = false) {
-  if (bodyPicked || pigName(nameInput.value)) return drawPreview();
+  if (secret()) me.look[7] = 0;
+  if (bodyPicked) return drawPreview();
   const want = girlName(nameInput.value) ? 1 : 0, now = isGirl(me.look) ? 1 : me.look[7];
   if (want === now || (!want && !typed)) return drawPreview();
   const [, hair, , , , beard] = (byName ??= [...me.look]);
