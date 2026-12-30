@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import type { DogAnim } from '../sprites.js';
 import { breath, drawn } from './assets.js';
+import { grow, type Bit } from './flesh.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0), F = V(0, 0, 1), R = V(-1, 0, 0);
 const ease = (t: number) => t * t * (3 - 2 * t), mix = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -58,8 +59,7 @@ export class Dog3D {
   private async build(quick: boolean) {
     const rest = this.rest; let at0 = performance.now(); const rest_ = async () => { if (performance.now() - at0 > 8) { await breath(); at0 = performance.now(); } };
     // What he is made of: round pieces from a to b in the space of a bone, with a colour
-    type Bit = { n: Name; a: THREE.Vector3; b: THREE.Vector3; r0: number; r1: number; c: number };
-    const bits: Bit[] = [], TAN = 0, DARK = 1, CREAM = 2, add = (n: Name, a: number[], b: number[], r0: number, r1: number, c: number) => bits.push({ n, a: V(...a).applyQuaternion(rest[n].q).add(rest[n].at), b: V(...b).applyQuaternion(rest[n].q).add(rest[n].at), r0, r1, c });
+    const bits: Bit[] = [], TAN = 0, DARK = 1, CREAM = 2, add = (n: Name, a: number[], b: number[], r0: number, r1: number, c: number) => bits.push({ n: NAMES.indexOf(n), a: V(...a).applyQuaternion(rest[n].q).add(rest[n].at), b: V(...b).applyQuaternion(rest[n].q).add(rest[n].at), r0, r1, c });
     // In every bone x is to his left, y runs along it; z is down for the body and the head
     add('back', [0, -0.05, 0.0], [0, 0.2, 0.0], 0.105, 0.108, DARK); add('back', [0.035, -0.04, 0.04], [0.03, 0.05, 0.03], 0.095, 0.1, TAN); add('back', [-0.035, -0.04, 0.04], [-0.03, 0.05, 0.03], 0.095, 0.1, TAN); add('back', [0, 0.15, 0.03], [0, 0.32, 0.045], 0.1, 0.12, TAN);
     add('front', [0, -0.2, 0.0], [0, 0.0, 0.0], 0.11, 0.115, DARK); add('front', [0, -0.12, 0.06], [0, 0.03, 0.055], 0.125, 0.12, TAN); add('front', [0, 0.05, 0.08], [0, 0.1, 0.03], 0.09, 0.075, CREAM);
@@ -70,35 +70,7 @@ export class Dog3D {
     for (const n of ['br', 'bl'] as const) { add(`${n}1`, [0, 0.0, 0], [0, 0.22, 0], 0.095, 0.05, TAN); add(`${n}2`, [0, 0, 0], [0, 0.23, 0], 0.046, 0.029, TAN); add(`${n}3`, [0, -0.01, 0], [0, -0.018, 0.045], 0.036, 0.032, CREAM); }
     add('t1', [0, 0, 0], [0, 0.13, 0], 0.042, 0.04, DARK); add('t2', [0, 0, 0], [0, 0.12, 0], 0.04, 0.036, TAN); add('t3', [0, 0, 0], [0, 0.1, 0], 0.036, 0.016, CREAM);
     for (const [n, s] of [['er', 1], ['el', -1]] as const) { add(n, [0, 0, 0.02], [s * 0.02, -0.005, -0.045], 0.032, 0.022, DARK); add(n, [s * 0.02, -0.005, -0.045], [s * 0.032, 0.03, -0.05], 0.02, 0.008, DARK); }
-    const dist = (b: Bit, p: THREE.Vector3) => { const dx = b.b.x - b.a.x, dy = b.b.y - b.a.y, dz = b.b.z - b.a.z, l = dx * dx + dy * dy + dz * dz || 1, t = Math.max(0, Math.min(1, ((p.x - b.a.x) * dx + (p.y - b.a.y) * dy + (p.z - b.a.z) * dz) / l)); return Math.hypot(p.x - b.a.x - dx * t, p.y - b.a.y - dy * t, p.z - b.a.z - dz * t) - b.r0 - (b.r1 - b.r0) * t; };
-    const field = (p: THREE.Vector3) => { let d = 9; for (const b of bits) { const e = dist(b, p), k = 0.034, h = Math.max(k - Math.abs(d - e), 0) / k; d = Math.min(d, e) - h * h * k * 0.25; } return d; };
-    // Surface nets: a point in every cell the skin goes through
-    const step = quick ? 0.027 : 0.021, lo = V(-0.24, -0.02, -0.72), nx = Math.ceil(0.48 / step), ny = Math.ceil(1.05 / step), nz = Math.ceil(1.42 / step), at = (i: number, j: number, k: number) => (k * (ny + 1) + j) * (nx + 1) + i, val = new Float32Array((nx + 1) * (ny + 1) * (nz + 1)), P = V();
-    for (let k = 0; k <= nz; k++) { await rest_(); for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) val[at(i, j, k)] = field(P.set(lo.x + i * step, lo.y + j * step, lo.z + k * step)); }
-    const cell = new Int32Array(val.length).fill(-1), pos: number[] = [], idx: number[] = [];
-    for (let k = 0; k < nz; k++) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
-      let n = 0, sx = 0, sy = 0, sz = 0; const c = [0, 1, 2, 3, 4, 5, 6, 7].map((q) => val[at(i + (q & 1), j + ((q >> 1) & 1), k + (q >> 2))]);
-      if (c.every((v) => v > 0) || c.every((v) => v <= 0)) continue;
-      for (let a = 0; a < 8; a++) for (const s of [1, 2, 4]) if (!(a & s) && c[a] > 0 !== c[a | s] > 0) { const t = c[a] / (c[a] - c[a | s]); n++; sx += (a & 1) + (s === 1 ? t : 0); sy += ((a >> 1) & 1) + (s === 2 ? t : 0); sz += (a >> 2) + (s === 4 ? t : 0); }
-      cell[at(i, j, k)] = pos.length / 3; pos.push(lo.x + (i + sx / n) * step, lo.y + (j + sy / n) * step, lo.z + (k + sz / n) * step);
-    }
-    const face = (a: number, b: number, c: number, d: number, flip: boolean) => { if (a < 0 || b < 0 || c < 0 || d < 0) return; if (flip) idx.push(a, c, b, a, d, c); else idx.push(a, b, c, a, c, d); };
-    for (let k = 1; k < nz; k++) for (let j = 1; j < ny; j++) for (let i = 1; i < nx; i++) {
-      const v = val[at(i, j, k)] <= 0;
-      if (v !== val[at(i + 1, j, k)] <= 0) face(cell[at(i, j - 1, k - 1)], cell[at(i, j, k - 1)], cell[at(i, j, k)], cell[at(i, j - 1, k)], !v);
-      if (v !== val[at(i, j + 1, k)] <= 0) face(cell[at(i - 1, j, k - 1)], cell[at(i - 1, j, k)], cell[at(i, j, k)], cell[at(i, j, k - 1)], !v);
-      if (v !== val[at(i, j, k + 1)] <= 0) face(cell[at(i - 1, j - 1, k)], cell[at(i, j - 1, k)], cell[at(i, j, k)], cell[at(i - 1, j, k)], !v);
-    }
-    const g = new THREE.BufferGeometry(), n = pos.length / 3, si = new Uint16Array(n * 4), sw = new Float32Array(n * 4), col = new Float32Array(n * 3), nor = new Float32Array(n * 3), uv = new Float32Array(n * 2), tone = ['#a8713a', '#33221a', '#dcc096'].map((c) => new THREE.Color(c));
-    for (let v = 0; v < n; v++) {
-      if (v % 50 === 0) await rest_();
-      P.set(pos[v * 3], pos[v * 3 + 1], pos[v * 3 + 2]); const e = 0.006, G = V(field(P.clone().add(V(e))) - field(P.clone().add(V(-e))), field(P.clone().add(V(0, e))) - field(P.clone().add(V(0, -e))), field(P.clone().add(V(0, 0, e))) - field(P.clone().add(V(0, 0, -e)))).normalize(); nor.set([G.x, G.y, G.z], v * 3);
-      const w = new Map<Name, number>(), c = new THREE.Color(0, 0, 0); let cs = 0;
-      for (const b of bits) { const d = Math.max(0, dist(b, P)), q = Math.exp(-((d / 0.022) ** 2)); w.set(b.n, Math.max(w.get(b.n) ?? 0, q)); const z = Math.exp(-(((d + (Math.sin(P.x * 90 + P.z * 60) + Math.sin(P.y * 110)) * 0.004) / 0.013) ** 2)) + 1e-9; c.r += tone[b.c].r * z; c.g += tone[b.c].g * z; c.b += tone[b.c].b * z; cs += z; }
-      const best = [...w].sort((a, b) => b[1] - a[1]).slice(0, 4), sum = best.reduce((s, b) => s + b[1], 0) || 1; best.forEach(([m, q], i) => { si[v * 4 + i] = NAMES.indexOf(m); sw[v * 4 + i] = q / sum; });
-      col.set([c.r / cs, c.g / cs, c.b / cs], v * 3); uv.set([P.x * 1.7 + P.y * 2.1, P.z * 1.9 + P.y * 0.9], v * 2);
-    }
-    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4)); g.setIndex(idx);
+    const g = await grow(bits, V(-0.24, -0.02, -0.72), [0.48, 1.05, 1.42], quick ? 0.027 : 0.021, ['#a8713a', '#33221a', '#dcc096'], rest_);
     for (const k of NAMES) { const b = new THREE.Bone(); b.name = k; this.bones.push(b); this.root.add(b); }
     const skel = new THREE.Skeleton(this.bones, this.bones.map(() => new THREE.Matrix4())), hair = drawn(256, 256, (c) => { const im = c.createImageData(256, 256); let s = 5; for (let i = 0; i < 65536; i++) { s = (s * 48271) % 2147483647; im.data.set([s % 256, s % 256, s % 256, 255], i * 4); } c.putImageData(im, 0, 0); }, false); hair.wrapS = hair.wrapT = THREE.RepeatWrapping;
     const layers = quick ? 5 : 9;

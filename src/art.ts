@@ -1,5 +1,6 @@
 /** Pictures rendered in Blender (see art/) and packed small (art/pack.ts). Each is fetched when something wants to draw it; until it is here, blanks and simple figures stand in. */
 import people from './art/people.json' with { type: 'json' };
+import pig from './art/pig.json' with { type: 'json' };
 import dog from './art/dog.json' with { type: 'json' };
 import things from './packed/things.json' with { type: 'json' };
 import { sprite, type Canvas } from './canvas.js';
@@ -11,10 +12,12 @@ type Anim = { at: number; frames: number; heads: number[] };
 type Set_ = { cols: number; anims: Record<string, Anim>; hands: number[][][] };
 export const PEOPLE = people as unknown as { cw: number; ch: number; ax: number; ay: number; guest: Set_; staff: Set_ };
 export const DOG = dog as { cw: number; ch: number; ax: number; ay: number; cols: number; anims: Record<'idle' | 'walk' | 'trot' | 'sit' | 'bark' | 'sad' | 'slink', { at: number; frames: number }> };
+/** Made by art/pig.ts. spots: crown, left eye, right eye and mouth in every picture, from the feet: x, y, and 1 when it can be seen */
+export const PIGS = pig as { cw: number; ch: number; ax: number; ay: number; cols: number; anims: Record<'idle' | 'talk' | 'walk' | 'run' | 'sit' | 'sittalk' | 'sip' | 'lower', { at: number; frames: number }>; spots: number[][] };
 /** x, y, width, height, the point it stands on, and which of SHEETS it is in */
 export const THINGS = things as unknown as Record<string, number[]>;
 
-const LAYERS = { guest: ['body', 'hair0', 'hair1', 'hair2', 'hair4', 'hair5', 'hair6', 'hair7', 'beard', 'glasses'], staff: ['body', 'apron', 'hair0', 'hair1'] };
+const LAYERS = { guest: ['body', 'hair0', 'hair1', 'hair2', 'hair4', 'hair5', 'hair6', 'hair7', 'beard', 'glasses', 'pig'], staff: ['body', 'apron', 'hair0', 'hair1'] };
 /** Small pictures for buttons and menus, the town, the cars. */
 export const SHEETS = ['ui', 'things', 'autos'] as const;
 export type PicName = (typeof SHEETS)[number] | 'dog' | 'roof' | 'map';

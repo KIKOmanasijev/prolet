@@ -36,7 +36,7 @@ In a big crowd everyone hears the nearest voices only, and the 3D view draws the
 
 3D view: walk with WASD, drag to look around, scroll to zoom; on a phone the left thumb walks and the right thumb looks.
 Things that move or can be used get a model in `src/three/` and a place in `View3D.draw()`. A new `PropKind` needs one in both views.
-A name like Bojana starts with a girl (`shared/names.ts`; there Martin Dimitrov is always a pig), until the player picks a body.
+A name like Bojana starts with a girl (`shared/names.ts`; there Martin Dimitrov is always a pig, on four legs, which he finds out in town), until the player picks a body.
 Hair for every body, skirts and dresses are fitted in `src/three/wear.ts`; the map view paints them in `girlCell()` of `src/tint.ts`.
 The people come from `art/humans.py` (Blender with the MPFB add-on; set `BLENDER_USER_RESOURCES` if it lives elsewhere),
 surfaces and furniture from `art/surfaces.sh`.
@@ -44,7 +44,7 @@ surfaces and furniture from `art/surfaces.sh`.
 The browser gets small copies of the art from `src/packed/`: after any change in `src/art/` or `src/art3d/` run `npm run pack` (a minute) and commit what it writes; a test reminds you.
 `npx tsx scripts/bench.ts load` and `run` measure loading and drawing, `scripts/weak-e2e.ts` tries browsers where something is missing.
 
-To change the art, run the scripts with Blender (`blender -b -P art/people.py`, `art/dog.py`, `art/things.py`, `art/town.py`).
+To change the art, run the scripts with Blender (`blender -b -P art/people.py`, `art/dog.py`, `art/things.py`, `art/town.py`). The pig needs no Blender: `npx tsx art/pig.ts` makes its map pictures from `src/three/pig-shape.ts`.
 After a map change run `npx tsx art/export.ts` before `art/town.py`. That also needs a higher `MAP` in
 `shared/protocol.ts`: pages that still have the old map are then told to reload, and the two never share a town.
 `shared/world.ts` holds Prolet itself (hall, smoking area, bar, tables) and its own block; `shared/town.ts` the streets,

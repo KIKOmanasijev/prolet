@@ -1,9 +1,9 @@
 import type { Dir } from '../shared/world.js';
 import { SANTA, JACKET, SHADES } from '../shared/bag.js';
 import { DRESS, HAIR_COLOR, isGirl, isPig, jacketOf, PANTS, PIG_SKIN, SHIRT, SKIN, SKIRT, TIGHTS, type Look } from '../shared/look.js';
-import { DOG, gaps, PEOPLE, pic, sheet, SHEETS, THINGS } from './art.js';
+import { DOG, gaps, PEOPLE, pic, PIGS, sheet, SHEETS, THINGS } from './art.js';
 import { mix, outlined, shade, sprite, type Canvas } from './canvas.js';
-import { girlCell, paintCell, pigFace, ramp, rim, type Rgb } from './tint.js';
+import { girlCell, paintCell, ramp, rgb, rim, type Rgb } from './tint.js';
 
 // Two halves: what was not used since the last swap is forgotten, so a crowd never repaints everybody at once
 let fresh = new Map<string, Canvas>(), old = new Map<string, Canvas>();
@@ -46,10 +46,31 @@ export function cell(set: 'guest' | 'staff', anim: AnimName, heading: Heading, f
   return a.at + h * a.frames + (frame % a.frames);
 }
 
+/** The point of its picture somebody stands on. */
+export const footOf = (o: Outfit): [number, number] => (isPig(o.look) ? [PIGS.ax, PIGS.ay] : [FOOT_X, FOOT_Y]);
+/** Which picture of the pig; its legs are short, so they move twice as fast as ours. */
+function pigCell(anim: AnimName, heading: Heading, frame: number, open = false) {
+  const a = PIGS.anims[anim === 'walk' || anim === 'run' || anim === 'sip' || anim === 'lower' ? anim : /^(sit|talk|type)$/.test(anim) ? (open ? 'sittalk' : 'sit') : open ? 'talk' : 'idle'], f = open ? 0 : anim === 'walk' || anim === 'run' ? frame * 2 : frame;
+  return a.at + heading * a.frames + (f % a.frames);
+}
+function pigPicture(o: Outfit, n: number, blink: boolean, shadow = false): Canvas {
+  const { cw, ch, ax, ay, cols } = PIGS, wear = o.wear ?? 0;
+  return memo(`pig${n}${wear}${wear & JACKET ? jacketOf(o.look) : ''}${blink}${shadow}`, () => {
+    const s = sheet('guest-pig'), px = new Uint8ClampedArray(cw * ch * 4), [cx, cy, , lx, ly, l, rx, ry, r] = PIGS.spots[n]; if (!s) return blank(cw, ch);
+    const dot = (x: number, y: number, c: string) => { const q = rgb(c); x += ax; y += ay; if (x >= 0 && y >= 0 && x < cw && y < ch) px.set([...q, 255], (y * cw + x) * 4); };
+    paintCell(px, s, (n % cols) * cw, Math.floor(n / cols) * ch, cw, ch, [undefined, PIG_SKIN, wear & JACKET ? jacketOf(o.look) : PIG_SKIN, '#6d4c48', '#dd8793', blink ? shade(PIG_SKIN, -0.25) : '#1d1418'].map((c) => c && R(c)) as (Rgb[] | undefined)[]);
+    if (wear & SHADES) for (const [x, y, on] of [[lx, ly, l], [rx, ry, r]]) if (on) for (let i = -1; i < 2; i++) for (let j = -1; j < 1; j++) dot(x + i, y + j, '#08070c');
+    if (wear & SANTA) { for (let i = -4; i < 5; i++) for (let j = 0; j < 2; j++) dot(cx + i, cy + j, '#f6f1e6'); for (let j = 1; j < 7; j++) for (let i = -4 + Math.floor(j * 0.8); i < 5 - Math.floor(j * 0.5); i++) dot(cx + i, cy - j, i < 0 ? '#a01a24' : '#c8202c'); dot(cx + 2, cy - 7, '#f6f1e6'); dot(cx + 3, cy - 7, '#f6f1e6'); dot(cx + 3, cy - 6, '#f6f1e6'); }
+    if (shadow) { for (let i = 0; i < px.length; i += 4) if (px[i + 3]) px.set([18, 14, 34], i); } else rim(px, cw, ch, 0.48);
+    return sprite(cw, ch, (_, c) => { const im = c.createImageData(cw, ch); im.data.set(px); c.putImageData(im, 0, 0); });
+  });
+}
+
 export function person(o: Outfit, anim: AnimName, heading: Heading, frame: number, face: { blink?: boolean; open?: boolean } = {}): Canvas {
+  if (isPig(o.look)) return pigPicture(o, pigCell(anim, heading, frame, face.open), !!face.blink);
   const set = o.apron ? 'staff' : 'guest', n = cell(set, anim, heading, frame);
   return memo(`p${o.look.join()}${o.apron ?? ''}w${o.wear ?? 0}|${n}|${face.blink ? 1 : 0}${face.open ? 1 : 0}`, () => {
-    const [s, hair, hc, sh, pa, beard, glasses, body] = o.look, before = gaps(), girl = isGirl(o.look), pig = isPig(o.look), skirt = girl && !o.apron && body >= SKIRT, skin = pig ? PIG_SKIN : SKIN[s], hairC = pig ? PIG_SKIN : HAIR_COLOR[hc], wear = o.wear ?? 0, santa = !!(wear & SANTA), hat = santa ? '#c8202c' : SHIRT[(sh + 3) % SHIRT.length], top = santa ? 6 : pig ? 3 : hair;
+    const [s, hair, hc, sh, pa, beard, glasses, body] = o.look, before = gaps(), girl = isGirl(o.look), skirt = girl && !o.apron && body >= SKIRT, skin = SKIN[s], hairC = HAIR_COLOR[hc], wear = o.wear ?? 0, santa = !!(wear & SANTA), hat = santa ? '#c8202c' : SHIRT[(sh + 3) % SHIRT.length], top = santa ? 6 : hair;
     const x = (n % PEOPLE[set].cols) * PERSON_W, y = Math.floor(n / PEOPLE[set].cols) * PERSON_H, px = new Uint8ClampedArray(PERSON_W * PERSON_H * 4);
     const put = (layer: string, ...colors: string[]) => { const q = sheet(`${set}-${layer}`); if (q) paintCell(px, q, x, y, PERSON_W, PERSON_H, [undefined, ...colors.map(R)]); };
     const colors = [skin, wear & JACKET ? jacketOf(o.look) : SHIRT[sh], skirt ? TIGHTS : PANTS[pa], '#3a2a24', face.blink ? shade(skin, -0.25) : '#2c2430', face.open ? '#5a1f24' : girl ? mix(skin, '#c2304f', 0.65) : shade(skin, -0.3), body === DRESS ? SHIRT[sh] : PANTS[pa]], figureSheet = sheet(`${set}-body`);
@@ -58,8 +79,7 @@ export function person(o: Outfit, anim: AnimName, heading: Heading, frame: numbe
     if (o.apron) put('apron', o.apron);
     if (beard) put('beard', hairC);
     if (top !== 3) put(`hair${top}`, hairC, hat, santa ? '#f6f1e6' : shade(hat, -0.25));
-    if (pig && figureSheet) { const a = PEOPLE[set].anims[anim]; pigFace(px, figureSheet, x, y, PERSON_W, PERSON_H, a.heads[Math.floor((n - a.at) / a.frames)], R(PIG_SKIN), R(shade(PIG_SKIN, -0.22)), !!(wear & SHADES)); }
-    else if (glasses || wear & SHADES) put('glasses', wear & SHADES ? '#08070c' : '#2a2630');
+    if (glasses || wear & SHADES) put('glasses', wear & SHADES ? '#08070c' : '#2a2630');
     if (gaps() !== before) return figure(skin, o.apron ? '#1b1c20' : wear & JACKET ? jacketOf(o.look) : SHIRT[sh], PANTS[pa], hairC);
     rim(px, PERSON_W, PERSON_H, 0.48);
     return sprite(PERSON_W, PERSON_H, (_, c) => { const im = c.createImageData(PERSON_W, PERSON_H); im.data.set(px); c.putImageData(im, 0, 0); });
@@ -67,8 +87,9 @@ export function person(o: Outfit, anim: AnimName, heading: Heading, frame: numbe
 }
 
 /** Black outline of a body, laid on the ground as its shadow. */
-export function silhouette(set: 'guest' | 'staff', anim: AnimName, heading: Heading, frame: number): Canvas {
-  const n = cell(set, anim, heading, frame), s = sheet(`${set}-body`);
+export function silhouette(o: Outfit, anim: AnimName, heading: Heading, frame: number): Canvas {
+  if (isPig(o.look)) return pigPicture(o, pigCell(anim, heading, frame), false, true);
+  const set = o.apron ? 'staff' : 'guest', n = cell(set, anim, heading, frame), s = sheet(`${set}-body`);
   if (!s) return blank(PERSON_W, PERSON_H);
   return memo(`s${set}${n}`, () => sprite(PERSON_W, PERSON_H, (_, c) => {
     const x0 = (n % PEOPLE[set].cols) * PERSON_W, y0 = Math.floor(n / PEOPLE[set].cols) * PERSON_H, im = c.createImageData(PERSON_W, PERSON_H);
@@ -86,8 +107,9 @@ export function dogSprite(anim: DogAnim, heading: Heading, frame: number, shadow
   }));
 }
 /** Where a hand is, in pixels from the feet; `behind` when the body is in front of it. hand 0 is the right one. */
-export function handAt(set: 'guest' | 'staff', anim: AnimName, heading: Heading, frame: number, hand: 0 | 1) {
-  const [x, y, behind] = PEOPLE[set].hands[cell(set, anim, heading, frame)][hand];
+export function handAt(o: Outfit, anim: AnimName, heading: Heading, frame: number, hand: 0 | 1) {
+  if (isPig(o.look)) { const s = PIGS.spots[pigCell(anim, heading, frame)]; return { x: s[9], y: s[10], behind: !s[11] }; } // in its mouth
+  const set = o.apron ? 'staff' : 'guest', [x, y, behind] = PEOPLE[set].hands[cell(set, anim, heading, frame)][hand];
   return { x, y, behind: behind === 1 };
 }
 
