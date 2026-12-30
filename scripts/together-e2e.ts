@@ -1,6 +1,6 @@
 /** The wheel between two people: money, a thing, a dance, a no, a game and a walk, in Chrome. npx tsx scripts/together-e2e.ts <url> [3d|map] [phone] */
 import { mkdirSync } from 'node:fs';
-import { chromium, type Page } from 'playwright-core';
+import { chromium } from 'playwright-core';
 import { MAP } from '../shared/protocol.js';
 import { OX, OY } from '../shared/world.js';
 const [url, view = '3d', size = ''] = process.argv.slice(2), phone = size === 'phone'; mkdirSync('snapshots', { recursive: true });
@@ -18,7 +18,7 @@ async function person(name: string, x: number, y: number, dir: number) {
 }
 type P = Awaited<ReturnType<typeof person>>;
 const shot = (p: P, n: string) => p.page.screenshot({ path: `snapshots/together-${view}${phone ? '-phone' : ''}-${n}.png` }), wait = (ms: number) => a.page.waitForTimeout(ms);
-const slice = async (p: P, name: string) => { const g = p.page.locator('#wheel .slice', { hasText: name }).first(); if (phone) await g.tap(); else await g.click(); await p.page.waitForTimeout(250); };
+const slice = async (p: P, name: string) => { const g = p.page.locator(`#wheel .slice[aria-label*="${name}"]`).first(); if (phone) await g.tap(); else await g.click(); await p.page.waitForTimeout(250); };
 const open = async (p: P, name: string) => { if (phone) await p.page.locator('#s-people').tap(); else await p.page.keyboard.press('KeyG'); await p.page.waitForSelector('#wheel:not([hidden])'); check((await p.page.getAttribute('#wheel svg', 'aria-label')) === name, `the wheel is around ${name}`); };
 const answer = async (p: P, yes: boolean) => { await p.page.waitForSelector('#offer:not([hidden])'); if (phone) await p.page.locator(yes ? '#offer .yes' : '#offer .no').tap(); else await p.page.keyboard.press(yes ? 'KeyE' : 'KeyX'); await p.page.waitForTimeout(250); };
 
@@ -34,7 +34,7 @@ await wait(8500); for (const [group, act, at] of [['Greet', 'Handshake', 900], [
 await open(b, 'Ana'); await slice(b, 'together'); await slice(b, 'Rock'); await answer(a, true); await wait(300); await shot(a, '9-hands'); await slice(a, 'Paper'); await slice(b, 'Rock'); await wait(700); await shot(a, '9-shake'); await wait(1500); await Promise.all([shot(a, '9-won'), shot(b, '9-lost')]); check(/You beat Bojan/.test((await a.page.textContent('#toast')) ?? ''), 'paper beats rock');
 await wait(2200); await open(a, 'Bojan'); await slice(a, 'together'); await slice(a, 'Walk'); await answer(b, true);
 const far = () => { const p = (o: P) => { const id = o.got.find((m) => m.t === 'welcome').id; return id; }, seen = (id: string, o: P) => { for (let i = o.got.length - 1; i >= 0; i--) { const m = o.got[i]; if (m.t === 'moves') { const s = m.m.find((q: any[]) => q[0] === id); if (s) return { x: s[1], y: s[2] }; } } return null; }; return [seen(p(a), b), seen(p(b), a)]; };
-if (!phone) { await a.page.keyboard.down('KeyW'); await wait(2600); await shot(b, '10-walk'); await a.page.keyboard.up('KeyW'); await wait(1200); const [x, y] = far(); check(!!x && !!y && Math.hypot(x.x - y.x, x.y - y.y) < 2.5 && Math.hypot(x.x - OX - 12, x.y - OY + 7.2) > 3, `Bojan walks along: ${JSON.stringify([x, y])}`); await b.page.keyboard.press('KeyS', { delay: 300 }); await wait(400); check(b.got.filter((m) => m.t === 'walk').at(-1).on === false, 'until he turns off'); }
+if (!phone) { await a.page.keyboard.down('KeyA'); await wait(2600); await shot(b, '10-walk'); await a.page.keyboard.up('KeyA'); await wait(1200); const [x, y] = far(); check(!!x && !!y && Math.hypot(x.x - y.x, x.y - y.y) < 2.5 && Math.hypot(x.x - OX - 12, x.y - OY + 7.2) > 3, `Bojan walks along: ${JSON.stringify([x, y])}`); await b.page.keyboard.press('KeyS', { delay: 300 }); await wait(400); check(b.got.filter((m) => m.t === 'walk').at(-1).on === false, 'until he turns off'); }
 // Blocked: no more questions
 await open(b, 'Ana'); await slice(b, 'More'); await shot(b, '11-more'); await slice(b, 'Stop'); await open(a, 'Bojan'); await slice(a, 'Greet'); await slice(a, 'Handshake'); await wait(700); check(!(await b.page.isVisible('#offer')), 'no question from somebody who was stopped');
 await b.page.evaluate('0'); if (!phone) { await a.page.keyboard.press('KeyG'); await a.page.keyboard.press('Escape'); check(!(await a.page.isVisible('#wheel')), 'Escape closes it'); await a.page.keyboard.press('KeyG'); await a.page.mouse.click(8, 690); check(!(await a.page.isVisible('#wheel')), 'and so does a click beside it'); }
