@@ -105,7 +105,8 @@ everything on the graphics card, puts houses level on their slope, and draws the
 `server/stats.ts` counts visits, drinks, metres and high fives, never names. On the server they are kept in `/var/lib/prolet/stats.json`,
 `/api/stats` shows them. Your own numbers (`src/stats.ts`) stay in your browser.
 
-A click on the small map, or holding Tab, opens the big one (`src/atlas.ts`): places, and everybody in town by name.
+A click on the small map, or M, opens the big one (`src/atlas.ts`): places, and everybody in town by name. Tab shows the scoreboard
+(`src/board.ts`): level, what they do, mute, and travel to them. K is the microphone.
 
 Q opens the bag (`shared/bag.ts`, `src/bag.ts`): laptop, power bank, jacket, umbrella, guitar, camera, dog treats, fireworks, and what the
 Christmas market sells for denars. What is worn or held is on the Player, so everybody sees it; the bag and the money stay in the browser.

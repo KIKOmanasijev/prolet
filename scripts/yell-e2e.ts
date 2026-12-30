@@ -50,5 +50,5 @@ check((await d.log()).includes('Phone yelled at Serdzho') && (await m.log()).inc
 await d.page.waitForTimeout(3600); await d.shot('4-slinks'); check((await d.sounds()).split('whine').at(-1) === '', 'no more barking');
 await d.page.keyboard.press('KeyL'); await d.page.waitForTimeout(500); check((await d.page.textContent('#t-laptop')) === 'Take out laptop', 'L puts it away');
 await d.page.keyboard.press('KeyE'); await d.page.waitForTimeout(1200); check(await d.mic(), 'the microphone stays on after getting up');
-await d.page.keyboard.press('KeyM'); await d.page.waitForTimeout(300); check(!(await d.mic()), 'M switches it off');
+await d.page.keyboard.press('KeyK'); await d.page.waitForTimeout(300); check(!(await d.mic()), 'K switches it off');
 console.log(bad ? `PROBLEMS: ${bad}` : 'PASS'); await browser.close(); process.exit(bad ? 1 : 0);
