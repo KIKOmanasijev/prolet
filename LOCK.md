@@ -5,6 +5,5 @@ Written by `scripts/claim.mjs` on `main`; do not edit by hand. This file is publ
 | Id | Who | Works on | Areas | Version | Since | Last sign of life |
 | --- | --- | --- | --- | --- | --- | --- |
 | c8dba5 | Daniel Trajcov | town appears sooner: fewer and cheaper graphics programs | src/three/ready.ts, src/three/pool.ts, src/three/view.ts, src/three/shade.ts, src/three/smoke.ts, src/three/exhaust.ts, src/three/farsun.ts | 1.110.0 | 2026-12-30T20:29:10Z | 2026-12-30T21:06:34Z |
-| 30e139 | KIKOmanasijev | own a stall, kiosk or shop: prices, books, rivals | shared/economy.ts, shared/firms.ts, server/firms.ts, src/firms.ts, src/firms.css, src/three/firmsigns.ts, tests/firms.test.ts | 1.127.0 | 2026-12-30T21:47:32Z | 2026-12-30T22:22:40Z |
 | cddcb1 | KIKOmanasijev | fines with a due date, prison terms and night street races | shared/law.ts, server/law.ts, server/streetrace.ts, src/law.ts, src/law.css, tests/law.test.ts, tests/streetrace.test.ts | 1.124.0 | 2026-12-30T21:47:34Z | 2026-12-30T22:15:51Z |
 | 7b87c3 | KIKOmanasijev | photographer: take pictures of the town and sell them, roles at events | shared/photo.ts, server/photo.ts, src/photo.ts | 1.126.0 | 2026-12-30T22:15:56Z | 2026-12-30T22:15:56Z |
