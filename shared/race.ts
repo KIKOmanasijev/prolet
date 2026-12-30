@@ -19,7 +19,7 @@ const round = (way: number, from: number): Pt[] => { const w = ways[way]; return
 export const RACES: Race[] = [
   race('Круг околу паркот', 'По кејот нагоре, па назад покрај реката', round(0, 460)),
   race('Западен круг', 'Кус круг со две кружни раскрсници', round(1, 60)),
-  race('До Автовелт', 'По големата улица, покрај Лукоил', [...B, ...C, ...D, ...E1, ...E2.slice(0, 1)]),
+  race('До Аутовелт', 'По големата улица, покрај Лукоил', [...B, ...C, ...D, ...E1, ...E2.slice(0, 1)]),
 ];
 /** 0 gold, 1 silver, 2 bronze, or 3 for none. */
 export const medalOf = (race: Race, ms: number) => { const i = race.limits.findIndex((l) => ms <= l); return i < 0 ? 3 : i; };

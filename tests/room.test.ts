@@ -380,3 +380,11 @@ test('the photographer: one look, their shirt always seen, and paid once for eve
   const n = a.c.got.length; b.say({ t: 'deed', what: 'timer', dx: 0, dy: 1 }); expect(a.c.got.length).toBe(n); // nobody else
   clock += 6000; b.say({ t: 'deed', what: 'photo', dx: 0, dy: 1 }); expect(a.c.last('deed')!.who).toBeUndefined();
 });
+
+test('running into somebody pushes them, but only from close by and not all the time', () => {
+  const [r] = town(), a = enter(r, 'Ana'), b = enter(r, 'Bojan');
+  a.say({ t: 'move', x: 60, y: 70, d: 2, m: true }); b.say({ t: 'move', x: 60.5, y: 70, d: 2, m: false });
+  a.say({ t: 'bump', to: b.id, v: 6 }); expect(b.c.last('bump')).toMatchObject({ id: a.id, to: b.id, vx: 6, vy: 0 });
+  const n = b.c.got.filter((m) => m.t === 'bump').length; a.say({ t: 'bump', to: b.id, v: 1 }); a.say({ t: 'bump', to: 'nobody', v: 6 }); expect(b.c.got.filter((m) => m.t === 'bump').length).toBe(n);
+  b.say({ t: 'move', x: 66, y: 70, d: 2, m: false }); a.say({ t: 'bump', to: b.id, v: 900 }); expect(b.c.got.filter((m) => m.t === 'bump').length).toBe(n);
+});
