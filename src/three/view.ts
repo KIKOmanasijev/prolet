@@ -13,6 +13,7 @@ import { arrive, breath, go, loadStamps, modest, picture, prepared, setPrepare }
 import { gpuName, isSoft, judge, type Quality } from './quality.js';
 import { CEILING, makeBar } from './bar.js';
 import { Cars3D } from './cars.js';
+import { Oil } from './oil.js';
 import { Crowd } from './crowd.js';
 import { isPig } from '../../shared/look.js';
 import { Dog3D } from './dog.js';
@@ -46,7 +47,7 @@ export class View3D {
   private lamps: THREE.PointLight[] = []; private outdoor: THREE.Vector3[] = []; private indoor: THREE.Vector3[] = [];
   private lit: Lit[] = []; private sky!: THREE.ShaderMaterial; private env: THREE.PMREMGenerator; private envNight = -1; private envScene = new THREE.Scene(); private envMap: THREE.WebGLRenderTarget | null = null;
   private people = new Map<string, Person | Pig3D>(); private was = new Map<string, Person | Pig3D>(); private dog: Dog3D | null = null; private grow: (x: number, z: number) => void = () => {}; private flow: (t: number) => void = () => {};
-  private cars = new Cars3D(); private crowd = new Crowd(); private rope = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshStandardMaterial({ color: '#7a2a1c', roughness: 0.7 }));
+  private cars = new Cars3D(); private oil = new Oil(); private crowd = new Crowd(); private rope = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshStandardMaterial({ color: '#7a2a1c', roughness: 0.7 }));
   private onTables = new THREE.Group(); private placed = new Map<string, THREE.Object3D>();
   private near = 3.6; private eye = new THREE.Vector3(); private look = new THREE.Vector3(); private fresh = true; private last = 0; private inside = 0;
   private quality = 1; private slow = 0; private frames = 0; private bad = 0; private count = 0;
@@ -79,7 +80,7 @@ export class View3D {
     await count(loadStamps());
     const town = await count(makeTown(v.lit, quick)), bar = await count(makeBar(world, v.lit)), ground = await count(makeGround(quick, laid)), street = await count(makeStreet(world, v.lit, quick)), station = makeStation(v.lit), park = await count(makePark(world, v.lit)), nature = await count(makeNature(world, quick, ground.bed)), picture_ = await count(sky);
     v.flow = ground.tick; v.grow = nature.grow; v.trees = nature.look; cells(town); cells(street.group); still(ground.group); v.indoors = bar.group.children.filter((o) => (o as THREE.Group).isGroup); v.outdoor = street.lamps; v.indoor = [...bar.lamps, ...station.lamps]; v.station = station.group; v.gates = station.tick; v.doors = bar.tick;
-    s.add(ground.group, town, bar.group, station.group, park, street.group, nature.group, v.onTables, v.cars.root, v.crowd.root, v.rope); v.rope.frustumCulled = false; v.rope.castShadow = true; v.rope.visible = false;
+    s.add(ground.group, town, bar.group, station.group, park, street.group, nature.group, v.onTables, v.cars.root, v.oil.mesh, v.crowd.root, v.rope); v.rope.frustumCulled = false; v.rope.castShadow = true; v.rope.visible = false;
     // Sky: the photo by day, stars by night
     picture_.wrapS = THREE.RepeatWrapping;
     v.sky = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { map: { value: picture_ }, night: { value: 0 }, turn: { value: 0.24 }, boost: { value: 1 } },
@@ -223,7 +224,7 @@ export class View3D {
     if (++this.count === 3) { go(); void Dog3D.make(this.q.quick).then(async (d) => { await prepared(d.root); this.dog = d; this.scene.add(d.root); }); }
     arrive(); this.size(width, height);
     const me = s.actors.find((a) => a.id === s.me), ride = s.me ? s.cars?.find((q) => q.mine) : undefined, x = ride?.x ?? me?.x ?? s.camX, z = ride?.y ?? me?.y ?? s.camY;
-    this.place(s, me, ride, dt, time); this.doors(s.actors, this.camera.position, dt, !this.q.quick); this.cars.update(s.cars ?? [], dt, s.night, x, z); this.siren.update(s.cars ?? [], time); this.light(s, x, z); this.grow(x, z); this.flow(time); wind.value = time / 1000; drops.uniforms.time.value = time / 1000;
+    this.place(s, me, ride, dt, time); this.doors(s.actors, this.camera.position, dt, !this.q.quick); this.cars.update(s.cars ?? [], dt, s.night, x, z); this.oil.update(s.cars ?? [], dt); this.siren.update(s.cars ?? [], time); this.light(s, x, z); this.grow(x, z); this.flow(time); wind.value = time / 1000; drops.uniforms.time.value = time / 1000;
 
     const cam = this.camera, eye = cam.position, shade = this.sun.castShadow ? this.sun.shadow.camera.right : 0, sx = this.sun.target.position.x, sz = this.sun.target.position.z;
 
