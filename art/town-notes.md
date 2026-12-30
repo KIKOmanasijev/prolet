@@ -307,3 +307,12 @@ A round picture taken about 85 m over the river beside the culture centre. The s
 
 - OpenStreetMap has the bus station (node 444537575, "Автобуска станица Кочани") 187 m east and 235 m south of Prolet, past the edge of the map.
 - So its shelter stands at the last corner of ул. Тодосија Паунов one can walk to (shared/busstop.ts). The shelter, the towns on the timetable, the taxi with stickers and Mika, its driver, are made up.
+
+## Beside Prolet: La Cucina, the yard, the playground, 30 December 2026 (ten photos by a contributor, looked at only)
+
+- **seen**: the pale floor above Prolet with its balcony, windows and air conditioners; La Cucina, a dark glass pavilion under a grey-brown upper floor, with a white bear, black café tables, red crates and white pebbles along the deck; the wooden pickets with green sheets and the sign LA CUCINA; the yard with parked cars behind it; the brick chimney, the brown wooden pole with wires; the playground on dark rubber with green gate frames, a red slide and a yellow one; yellow leaves on the grass.
+- **from OpenStreetMap**: the outlines of the houses, the places of benches and bins, the playground.
+- **estimated**: all heights and the widths of windows and fence panels, judged by eye.
+- **made up**: the inside of La Cucina, which cars stand in the yard, the word "кафе" in place of a coffee brand. Trees are still green although the photos show late autumn.
+- River, the coffee kiosk, was moved to the north end of the promenade, by the bridge, on a contributor's word.
+- `src/three/park.ts`; the pieces of the map view are redrawn by `art/strip.ts`, not rendered.

@@ -116,7 +116,7 @@ export function corners() {
   sign(-47.6, -5.6, No, ['stop'], 3.1); sign(-50.6, 42.5, No, ['round', 'zebra']); sign(-52.6, 57.2, S, ['stop']); sign(-41.6, 58.4, S, ['stop']); sign(35.7, -101.4, S, ['main', 'zebra'], 3.1); sign(27.4, -123.6, No, ['zebra']); sign(39.2, -120.9, We, ['zebra']); void E;
 
   /* ---- poles and the many wires over the street ---- */
-  const pole: [number, number, number][] = [[22.8, -111.5, 9], [35.6, -122.7, 8.4], [46.9, -113.2, 8.4], [57.5, -122.6, 8], [19.6, -128, 8.6], [36.9, -88, 8.4], [71, -122.8, 8]];
+  const pole: [number, number, number][] = [[22.8, -111.5, 9], [35.6, -122.7, 8.4], [46.9, -113.2, 8.4], [57.5, -122.6, 8], [19.6, -128, 8.6], [39.6, -88, 8.4], [71, -122.8, 8]];
   for (const [x, y, h] of pole) { wood.tint('#6d5c4a').pipe(at([x, y]), at([x, y], h), 0.15, 0.1, 8); iron.tint('#5d6064').box(x + OX - 0.7, h - 0.5, y + OY - 0.04, x + OX + 0.7, h - 0.42, y + OY + 0.04); }
   { const [x, y] = pole[0]; iron.tint('#b9b5ab').box(x + OX - 0.22, 2.6, y + OY + 0.14, x + OX + 0.22, 3.2, y + OY + 0.34); }
   const wire = (i: number, j: number, n: number) => { const [ax, ay, ah] = pole[i], [bx, by, bh] = pole[j], ha = heightAt(ax + OX, ay + OY), hb = heightAt(bx + OX, by + OY); iron.tint('#1f2124'); for (let q = 0; q < n; q++) { const o = (q % 3) * 0.55 - 0.55, d = Math.floor(q / 3) * 0.35, K = 8, W = (t: number): V3 => { const x = ax + (bx - ax) * t + o + OX, z = ay + (by - ay) * t + OY; return [x, ah + ha + (bh + hb - ah - ha) * t - 0.42 - d - Math.sin(Math.PI * t) * (0.5 + 0.12 * q) - heightAt(x, z), z]; }; for (let k = 0; k < K; k++) iron.pipe(W(k / K), W((k + 1) / K), 0.011, 0.011, 3); } };

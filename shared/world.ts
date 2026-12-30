@@ -115,7 +115,8 @@ export const BUILDINGS: [BuildingStyle, number, Pt[], string?][] = [
   ['house', 0, [[43.6, 27], [43, 13.5], [37, 14], [37, 22.55], [42, 22], [42, 27]], 'villa'],
   ['shop', 0, [[50, 27], [48.6, 4.5], [42.6, 5.2], [43, 13.5], [43.6, 27]], 'villa-pavilion'], // the white offices in front of it, towards the street
   ['shop', 0, [[51, 33], [50, 27], [33, 27], [33, 34]], 'villa-annex'],
-  ['shop', 0, [[37, 22.55], [37, 5], [31, 6], [31, 20], [24, 20], [24, 24]], 'villa-shed'],
+  ['house', 0, [[36, 14.3], [36, 5], [24.4, 5.2], [24.4, 14.5]], 'villa-north'], // two floors over the yard, windows in brick red
+  ['shop', 0, [[37, 22.55], [37, 14.5], [31, 14.5], [31, 20], [24, 20], [24, 24]], 'villa-shed'],
   ['house', 0, [[-8, 35], [-1, 35], [-1, 56], [-8, 56]], 'w849622322'],
   ['apartment', 0, [[-1, 44], [18, 44], [18, 57], [-1, 56]], 'w853300193'],
   ['apartment', 1, [[18, 44], [39, 44], [39, 57], [18, 57]], 'w853300194'],
@@ -137,7 +138,7 @@ const HEDGES: Pt[] = Array.from({ length: 26 }, (_, i) => [2 + i * 1.5, 72] as P
 
 const BENCHES: Pt[] = [
   [2, -61], [-4, -61], [25, -65], [19, -64], [24, -51], [3, -48], [13, -33], [21, -33], [31, -33], [28, -20],
-  [20, -22], [12, -18], [6, -28], [18, -77], [12, -77], [-4, -74], [-20, -83],
+  [20, -22], [12, -18], [6, -28], [12, -36], [18, -37], [29, -34], [26, -22], [17, -24], [9, -19], [3, -30], [0, -47], [18, -77], [12, -77], [-4, -74], [-20, -83],
 ];
 const LAMPS: Pt[] = [
   [38, -40], [50, -4], [27, -62], [9, -24], [-9, -22], [-15, -44], [-20, -60], [14, -47], [36, -23], [24, -8],
@@ -148,7 +149,7 @@ const LAMPS: Pt[] = [
 ];
 /** Market stalls around the fountain, facing south. v: what they sell. */
 const MARKET: [number, number, number][] = [[-9, -84, 0], [-4, -84, 1], [6, -84, 2], [11, -84, 3], [-12, -78, 2], [-12, -73, 3], [22, -85, 1], [22, -79, 0]];
-const BINS: Pt[] = [[36, -43], [15, -29], [12, -40], [8, -16], [-10, -10]];
+const BINS: Pt[] = [[36, -43], [15, -29], [19, -31], [12, -40], [8, -16], [-10, -10]];
 
 export interface World {
   tiles: Uint8Array;
@@ -296,7 +297,8 @@ export function layGround(S = 1) {
 
   // Prolet: the pavement in front, both rooms, walls and doors
   rect(-6, -11, 30, -5, T.Paver);
-  rect(24, -3, 32, 3, T.Paver);
+  rect(23, -7, 33, 4, T.Paver); // La Cucina
+  poly([[34.5, -6], [49, -7.2], [50.5, 3.4], [34.5, 4.6]], T.Road); // the yard beside it
   rect(-4, -4, 22, 13, T.Wall);
   rect(-3, -2, 2, 12, T.Floor); rect(3, 0, 3, 0, T.Floor); // where people smoke, and its door
   rect(14, -4, 15, -3, T.Floor); rect(4, -2, 21, 1, T.Floor); // the front door, and the long room at the window
@@ -388,12 +390,12 @@ export function buildWorld(): World {
   add('monument', 17, -33, 0, 3); block(OX + 16, OY - 34, 3);
   SIGNS.forEach((g, i) => { if (g.stand && !g.gone) { props.push({ kind: 'sign', x: OX + g.x, y: OY + g.y, v: i }); block(Math.floor(OX + g.x - 0.5), Math.floor(OY + g.y - 0.2), 1); } });
   add('postbox', -55, -26, 0, 1);
-  add('kiosk', -17, -40, 0, 0); block(OX - 19, OY - 42, 4, 3);
-  add('kiosk', 28, 1, 1, 0); block(OX + 26, OY - 1, 4, 3); // La Cucina, east of Prolet
+  add('kiosk', -16, -57, 0, 0); block(OX - 18, OY - 59, 4, 3); // River, at the end of the promenade by the bridge
+  block(OX + 23, OY - 5, 11, 10); for (const x of [24.3, 26.3, 30.2, 31.4, 33.2]) at(x, -5.6); // La Cucina, east of Prolet, and its tables
   // The Christmas market around the fountain: wooden stalls and a tree
   for (const [x, y, v] of MARKET) { add('stall', x, y, v, 0); block(OX + x - 1, OY + y - 1, 3, 2); }
   add('xmas', 1, -86, 0, 1);
-  add('swing', -9, -36, 0, 3); add('swing', -8, -28, 1, 3); add('slide', -7, -20, 0, 2);
+  add('swing', -7, -18, 0, 3); add('slide', -8, -24, 0, 2); add('slide', -11, -43, 1, 2);
   // The fountain of the centre is a pool, not jets: nobody walks through it
   each((tx, ty) => { const x = tx + 0.5 - OX, y = ty + 0.5 - OY; if (inside(x, y, RICE) || (x > STAIRS[0][0] && x < STAIRS[1][0] && y > STAIRS[0][1] - 0.4 && y < STAIRS[1][1] + 0.4)) solid[idx(tx, ty)] = 1; });
   for (const [x, y] of TOWERS) for (const j of [-1, 0]) for (const i of [-1, 0]) at(x + i + 0.5, y + j + 0.5);
@@ -454,11 +456,11 @@ export function buildWorld(): World {
     place('Пролет', 'Smoking area', -4, -4, 3, 14),
     place('Пролет', 'Prolet Bar', 3, -4, 23, 14),
     place('WC', 'Prolet', 16, 7, 19, 11),
-    place('La Cucina', 'Pizzeria', 23, -5, 33, 4),
+    place('La Cucina', 'Pizzeria', 23, -7, 34, 5),
     place('Новогодишен базар', 'Christmas market', -15, -90, 25, -71),
     place('Пред Пролет', 'In front of Prolet', -6, -12, 31, -4),
     place('Никола Карев', 'Monument to Nikola Karev', 9, -42, 25, -26),
-    place('River', 'Coffee to go', -20, -47, -10, -36),
+    place('River', 'Coffee to go', -22, -61, -11, -53),
     place('Детско игралиште', 'Playground', -16, -36, -2, -13),
     place('Македонска Пошта', 'Post office', -90, -56, -46, 1),
     place('Центар на културата „Бели мугри“', 'Culture centre', -34, -160, 13, -93),
@@ -527,8 +529,8 @@ export function stallAt(x: number, y: number) {
   for (const [a, b, v] of MARKET) { const e = Math.hypot(OX + a + 0.5 - x, OY + b + 1 - y); if (e < d) { d = e; best = { x: OX + a, y: OY + b, v }; } }
   return best;
 }
-/** The window of River, the coffee kiosk in the park. */
-export const STATION = { x: OX - 17, y: OY - 39 };
+/** The window of River, the coffee kiosk by the bridge. */
+export const STATION = { x: OX - 16, y: OY - 56 };
 /** Standing at that window, close enough to get a coffee to go. */
 export const atStation = (x: number, y: number, slack = 0) => Math.abs(x - STATION.x) < 2.4 + slack && y > STATION.y - 0.2 && y < STATION.y + 2.2 + slack;
 /** How far a spot is from the bar's walls; 0 inside. */

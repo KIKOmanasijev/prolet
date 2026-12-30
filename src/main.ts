@@ -12,7 +12,8 @@ import { assist, drive, inCar, parkedCars, PATROL, POLICE, REACH, roll, STICKERS
 import { BODIES, cleanLook, HAIR_STYLES, isGirl, LOOK_SIZES, randomGirl, randomLook, type Look } from '../shared/look.js';
 import { girlName, lookFor } from '../shared/names.js';
 import { ID_LEN, MAX_TARGETS, pack, packAll } from '../shared/audio.js';
-import { resume, Updater, VERSION } from './update.js';
+import { resume, Updater } from './update.js';
+import { news as whatsNew, reading } from './news.js';
 import { apart, loudness, mates as together, mayLink, RANGE, townwide, WORTH } from '../shared/hearing.js';
 import { BANK, inReach, isOwner, OWNER } from '../shared/bank.js';
 import { DRINKS, NOTHING, TO_GO } from '../shared/drinks.js';
@@ -20,7 +21,7 @@ import { cleanStation, STATIONS, type Tuned } from '../shared/radio.js';
 import { YELLS } from '../shared/yell.js';
 import { FLIGHT, GIFT, GUITAR, handsFull, cleanWear, indoors, ITEMS, STALLS, type Item, type ItemId } from '../shared/bag.js';
 import { DRIVER_AT, TAXI_AT } from '../shared/busstop.js';
-import { INMATE, inStation, JAIL, out, shut, spotAt } from '../shared/station.js';
+import { inStation, JAIL, shut, spotAt } from '../shared/station.js';
 import { FIVE_REACH, FIVE_WAIT, SAY, type Say } from '../shared/greet.js';
 import { Ask } from './ask.js';
 import { Bag } from './bag.js';
@@ -624,7 +625,7 @@ function bankNews(p: Player) {
 const ask = new Ask();
 const isOn = (id: ItemId) => { const i = ITEMS[id] as Item; return id === 'laptop' ? me.laptop : id === 'bank' ? me.bank : i.wear ? !!(me.wear & i.wear) : !!i.hand && me.hand === i.hand; };
 const bag = new Bag(saved().bag, () => save(), useItem, isOn, () => { const before = gaps(), im = person({ look: lookFor(me.name, me.look), wear: me.wear }, 'idle', 0, 0); if (gaps() !== before) nextArt(() => bag.draw()); return im; });
-const busyPanel = () => !stations.hidden || !voiceMenu.hidden || ask.open || bag.open;
+const busyPanel = () => !stations.hidden || !voiceMenu.hidden || ask.open || bag.open || reading();
 function closePanels() { stations.hidden = voiceMenu.hidden = true; ask.close(); if (bag.open) { bag.show(false); drawHotbar(); } }
 function toggleBag() {
   const on = !bag.open;
@@ -745,8 +746,6 @@ function police(d: NonNullable<ReturnType<typeof spotAt>>): Use {
   ], me); });
 }
 let ticket = 41;
-/** Sits out his time in the first cell and looks through the bars: the game's own body and face, nobody's portrait. */
-const CUNATA = (() => { const [x, y] = out(INMATE.u, INMATE.v); return { id: 'cunata', name: 'Cunata', outfit: { look: [1, 3, 1, 6, 0, 0, 0, 0] as Look, fat: true }, x: x + OX, y: y + OY, heading: 3 as const, angle: Math.PI * 0.75 }; })();
 /** Always in front of his taxi at the bus station, always with a cigarette. The game's own body, nobody's portrait. */
 const CABBIE = { id: 'cabbie', name: 'Mika', outfit: { look: [1, 3, 0, 5, 3, 0, 0, 0] as Look, camo: true }, x: DRIVER_AT.x, y: DRIVER_AT.y, heading: 1 as const, angle: DRIVER_AT.angle, smoking: true };
 const HIS_TAXI = { id: -1, ...TAXI_AT, color: STICKERS, names: '', mine: false, talking: false, lights: false };
@@ -916,7 +915,7 @@ STATIONS.forEach((s, i) => {
 });
 $('#stations-close').addEventListener('click', () => { stations.hidden = true; });
 /* Only this player's own loudness: the station is shared, the volume is not */
-$('#version').textContent = VERSION;
+whatsNew(() => { if (playing) { stopWalking(); closePanels(); } });
 const volume = $<HTMLInputElement>('#volume');
 function drawVolume() { volume.value = String(Math.round(radio.volume * 100)); $('#volume-val').textContent = `${volume.value}%`; }
 volume.addEventListener('input', () => { radio.volume = Number(volume.value) / 100; drawVolume(); });
@@ -1322,7 +1321,7 @@ const typing = () => document.activeElement instanceof HTMLInputElement;
 
 window.addEventListener('keydown', (e) => {
   lastInput = Date.now();
-  if (!playing || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (!playing || reading() || e.ctrlKey || e.metaKey || e.altKey) return;
   if (typing()) { if (e.code === 'Escape') closeChat(); return; }
   if (!$('#blocker').hidden) return;
   if (e.code === 'Tab') { e.preventDefault(); if (e.repeat) return; if (atlasBox.hidden) openAtlas(true); else closeAtlas(); return; }
@@ -1632,7 +1631,6 @@ function frame(now: number) {
     waiter.update(dt, now, [...[...others.values()].filter((p) => !cafeOf(p.table) && (p.table === null || p.body.down >= 1)).map((p) => ({ id: p.id, name: p.name, table: p.table, x: p.x, y: p.y, drink: p.drink })), ...regulars.list.filter((r) => !cafeOf(r.table) && (r.table === null || r.body.down >= 1)).map((r) => ({ id: r.id, name: r.name, table: r.table, x: r.body.x, y: r.body.y, drink: r.table === null ? null : r.drink, regular: true }))], myId);
     const staff = { seat: null, atTable: false, mic: false, talking: false, npc: true }, j = waiter.bartender;
     actors.push({ ...staff, id: 'waiter', name: waiter.name, outfit: WAITER, x: waiter.x, y: waiter.y, ...waiter.pose(now), heading: waiter.body.heading, phase: waiter.body.cycle, speed: waiter.body.speed, blink: blinking('waiter', clock), bubble: waiter.bubble, holds: waiter.carry === null ? null : { drink: waiter.carry, tray: true } });
-    actors.push({ ...staff, ...CUNATA, anim: 'idle', frame: Math.floor(now / 400) % 4, blink: blinking('cunata', clock) });
     actors.push({ ...staff, ...CABBIE, anim: 'idle', frame: Math.floor(now / 400) % 4, blink: blinking('cabbie', clock), clock: now / 1000 });
     actors.push({ ...staff, id: 'bartender', name: j.name, outfit: BARTENDER, x: j.x, y: j.y, ...j.pose(now, now), heading: j.heading, blink: blinking('bartender', clock), bubble: j.bubble, holds: j.holding === null ? null : { drink: j.holding, tray: false } });
     if (kiosk && !atStation(me.x, me.y, 1)) kiosk = false;

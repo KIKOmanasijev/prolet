@@ -117,7 +117,8 @@
 
   <div id="turn" role="alert"><div class="phone"></div><b>Turn your phone sideways</b><p>The town needs the wide screen. If nothing happens, switch off the rotation lock of your phone.</p><button type="button" class="btn" id="turn-full">Full screen</button></div>
 
-  <div id="version" aria-hidden="true"></div>
+  <button type="button" id="version" aria-haspopup="dialog" title="What is new"></button>
+  <dialog id="news" class="panel" aria-labelledby="news-title"><h2 id="news-title">What is new</h2><div id="news-list" tabindex="-1"></div><button type="button" class="btn" id="news-close" autofocus>Close</button></dialog>
   <div id="veil" aria-hidden="true"></div>
   <div id="update" class="panel" role="status" hidden><b></b><span></span></div>
   <div id="toast" role="status"></div>

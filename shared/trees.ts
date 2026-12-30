@@ -18,9 +18,9 @@ export const TREES: [number, number, number][] = [
   [19.5, -61, PLANE], [28, -60, PLANE], [32.5, -61, LINDEN], [29.5, -49, PLANE], [35, -44, LINDEN], [26, -44, PLANE], [22, -38.5, LINDEN],
   // The middle and the south, in front of Prolet: spruces with birches between them, slim maples to the west
   [6, -34, BIRCH], [-7, -28, LINDEN], [22, -30.5, SPRUCE], [33, -33, SPRUCE], [37.5, -29.5, LINDEN], [40.5, -27, LINDEN],
-  [-1.5, -17, PLANE], [4, -19.5, PLANE], [10.5, -20.5, SPRUCE], [19, -18, SPRUCE], [24.5, -21.5, SPRUCE], [13.5, -17, BIRCH], [8, -13, LINDEN], [23, -14, SPRUCE], [28, -16, BIRCH], [34, -20, CHESTNUT],
+  [-1.5, -17, PLANE], [4, -19.5, PLANE], [10.5, -20.5, PLANE], [19, -18, CHESTNUT], [24.5, -21.5, CEDAR], [13.5, -17, BIRCH], [8, -13, LINDEN], [28, -16, BIRCH], [34, -20, CHESTNUT],
   // Old chestnuts and lindens at the street, on the car park and in front of the villa
-  [43, -41, LINDEN], [38.5, -36, LINDEN], [40, -21.5, CHESTNUT], [42, -13, CHESTNUT], [46, -9.5, CHESTNUT], [50.5, -12, CHESTNUT], [51.5, -1, CHESTNUT], [55, 5, LINDEN],
+  [43, -41, LINDEN], [38.5, -36, LINDEN], [40, -21.5, CHESTNUT], [42, -13, CHESTNUT], [46, -10, SPRUCE], [45, 3.8, SPRUCE], [47.5, 3.6, SPRUCE], [50.5, -12, CHESTNUT], [51.5, -1, CHESTNUT], [55, 5, LINDEN],
   // The quay: round lindens between the sunshades, two young ones, and the willow south of Prolet
   [-17, -41, YOUNG], [-15.5, -30, YOUNG], [-14.5, -23.5, LINDEN], [-13, -18, YOUNG], [-12.5, -12, LINDEN], [-11.5, -5.5, LINDEN],
   [-12, 1.5, LINDEN], [-13, 8, WILLOW], [-13.5, 14, LINDEN], [-14.5, 19.5, LINDEN], [-15.5, 26, YOUNG], [-16.5, 32, LINDEN], [-17.5, 38.5, LINDEN], [-18.5, 45, LINDEN], [-19, 52, LINDEN],
