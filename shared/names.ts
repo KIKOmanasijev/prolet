@@ -1,4 +1,4 @@
-import { PIG, type Look } from './look.js';
+import { PIG, PRESS_LOOK, PRESS_WORD, type Look } from './look.js';
 
 /** Guesses from a name whether to start with a girl. Only a first suggestion: everybody can change it. */
 const LATIN: Record<string, string> = { а: 'a', б: 'b', в: 'v', г: 'g', д: 'd', ѓ: 'g', ђ: 'dj', е: 'e', ж: 'z', з: 'z', ѕ: 'dz', и: 'i', ј: 'j', й: 'j', к: 'k', л: 'l', љ: 'lj', м: 'm', н: 'n', њ: 'nj', о: 'o', п: 'p', р: 'r', с: 's', т: 't', ќ: 'k', ћ: 'c', у: 'u', ф: 'f', х: 'h', ц: 'c', ч: 'c', џ: 'dz', ш: 's', щ: 'st', ъ: 'a', ь: '', ю: 'ju', я: 'ja' };
@@ -11,8 +11,9 @@ const WOMEN = new Set('ines karmen carmen elizabet elizabeth beti betty meri mer
 const words = (name: string) => name.normalize('NFC').toLowerCase().split(/[^\p{L}\p{M}]+/u).filter(Boolean).map((w) => [...w].map((c) => LATIN[c] ?? c).join('').normalize('NFD').replace(/\p{M}/gu, ''));
 
 export const pigName = (name: string) => words(name).join(' ') === 'martin dimitrov';
-/** What somebody of this name really looks like: one name is always a pig, whatever was picked, and nobody else is. */
-export const lookFor = (name: string, look: Look): Look => (pigName(name) ? ([...look.slice(0, 5), 0, look[6], PIG] as Look) : look);
+export const pressName = (name: string) => /^\p{L}+$/u.test(name.trim()) && words(name).join('') === PRESS_WORD; // not vkr2
+/** What somebody of this name really looks like: one name is always a pig and one always the photographer, whatever was picked, and nobody else is. */
+export const lookFor = (name: string, look: Look): Look => (pressName(name) ? ([...PRESS_LOOK] as Look) : pigName(name) ? ([...look.slice(0, 5), 0, look[6], PIG] as Look) : look);
 
 export function girlName(name: string) {
   const first = words(name)[0] ?? '';

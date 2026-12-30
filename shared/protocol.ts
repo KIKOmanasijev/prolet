@@ -62,7 +62,7 @@ export type ClientMsg =
   /** from the bag: put clothes on or off, take something in the hand, or do something once */
   | { t: 'wear'; wear: number }
   | { t: 'hand'; hand: number }
-  | { t: 'deed'; what: Deed; /** a rocket: how far away it bursts */ dx?: number; dy?: number }
+  | { t: 'deed'; what: Deed; /** a rocket: how far away it bursts; the photographer's camera: where it points */ dx?: number; dy?: number }
   /** begin serving in Prolet, or do what the job asks for right here */
   | { t: 'work'; k?: 'waiter' }
   | { t: 'quit' }
@@ -118,7 +118,7 @@ export type ServerMsg =
   /** somebody talks to the bartender; `line` picks her answer from greet.ts */
   | { t: 'say'; id: string; what: Say; line: number }
   /** somebody did something from the bag at x, y; a rocket bursts over tx, ty */
-  | { t: 'deed'; id: string; what: Deed; x: number; y: number; tx: number; ty: number }
+  | { t: 'deed'; id: string; what: Deed; x: number; y: number; tx: number; ty: number; /** who is in the photographer's picture */ who?: string[] }
   | ({ t: 'purse' } & Purse)
   | { t: 'job'; job: Job | null }
   /** the police has locked me up here, for so many milliseconds; 0: free again */

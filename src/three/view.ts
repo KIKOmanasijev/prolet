@@ -45,7 +45,7 @@ const STOOL = 0.27, SUN = new THREE.Vector3(0.46, 0.78, 0.43).normalize();
 export class NoCard extends Error { name = 'NoCard'; }
 
 export class View3D {
-  yaw = 0; pitch = 0.2; /** metres behind the player */ dist = 3.6;
+  yaw = 0; pitch = 0.2; /** metres behind the player */ dist = 3.6; /** looking through a camera: how many times closer everything is; 0: not */ lens = 0;
   private renderer: THREE.WebGLRenderer; private scene = new THREE.Scene(); private camera = new THREE.PerspectiveCamera(58, 1, 0.08, 12_000);
   private sun = new THREE.DirectionalLight('#fff1dc', 4.2); private fill = new THREE.HemisphereLight('#cfe0f2', '#6b6a52', 0.35);
   private doors: Awaited<ReturnType<typeof makeBar>>['tick'] = () => {};
@@ -140,8 +140,11 @@ export class View3D {
 
   /** Direction on the map for a push on the stick or keys: x to the right, y towards the viewer. */
   steer(dx: number, dy: number): [number, number] { const c = Math.cos(this.yaw), s = Math.sin(this.yaw); return [dx * c + dy * s, -dx * s + dy * c]; }
-  turn(dx: number, dy: number) { this.yaw -= dx; this.pitch = Math.max(-0.35, Math.min(1.25, this.pitch + dy)); }
-  zoom(by: number) { this.dist = Math.max(1.3, Math.min(9, this.dist * by)); }
+  turn(dx: number, dy: number) { const k = Math.max(1, this.lens); this.yaw -= dx / k; this.pitch = Math.max(this.lens ? -0.9 : -0.35, Math.min(1.25, this.pitch + dy / k)); }
+  /** Up to the eye with the camera, or down again. */
+  peer(on: boolean) { this.lens = on ? 1 : 0; if (on) this.pitch = Math.min(this.pitch, 0.05); else this.pitch = Math.max(-0.35, this.pitch); }
+  private angle() { return this.camera.aspect < 1 ? 72 : 58; }
+  zoom(by: number) { if (this.lens) { this.lens = Math.max(1, Math.min(6, this.lens / by)); return; } this.dist = Math.max(1.3, Math.min(9, this.dist * by)); }
   /** Slowly swings behind somebody who walks. */
   follow(vx: number, vy: number, dt: number) {
     const sp = Math.hypot(vx, vy); if (sp < 0.5) return;
@@ -170,7 +173,7 @@ export class View3D {
   private size(w: number, h: number) {
     const css = this.canvas; if (this.count % 15 === 0 || !this.wide[0]) this.wide = [css.clientWidth || w, css.clientHeight || h];
     const [W0, H0] = this.wide, dpr = Math.min(this.q.dpr, window.devicePixelRatio || 1, Math.sqrt(this.q.pixels / (W0 * H0))) * this.quality, a = Math.round(W0 * dpr), b = Math.round(H0 * dpr);
-    if (css.width !== a || css.height !== b) { this.renderer.setPixelRatio(1); this.renderer.setSize(a, b, false); this.camera.aspect = W0 / H0; this.camera.fov = W0 < H0 ? 72 : 58; this.camera.updateProjectionMatrix(); }
+    if (css.width !== a || css.height !== b) { this.renderer.setPixelRatio(1); this.renderer.setSize(a, b, false); this.camera.aspect = W0 / H0; this.camera.fov = this.angle(); this.camera.updateProjectionMatrix(); }
   }
   /** Fewer pixels when the computer has to work hard for them, more again when it does not. When that is not enough: no shadows, then the map. */
   private pace(ms: number) {
@@ -185,7 +188,7 @@ export class View3D {
   calm = false; private seenAt = new THREE.Matrix4(); private restless = 0;
   private rest(s: Scene) {
     const e = this.camera.matrixWorld.elements, o = this.seenAt.elements, eye = this.camera.position, close = (x: number, y: number, d: number) => Math.hypot(x - eye.x, y - eye.z) < d;
-    if (e.some((v, i) => Math.abs(v - o[i]) > 0.0015) || s.actors.some((a) => !/^(idle|sit|talk|type|sip|work)$/.test(a.anim) && close(a.x, a.y, 11)) || s.bursts?.length || (s.dog && /walk|trot|slink|bark/.test(s.dog.anim) && close(s.dog.x, s.dog.y, 11)) || s.cars?.some((c) => c.mine || (c.siren && close(c.x, c.y, 90)) || (c.names && close(c.x, c.y, 45))) || s.actors.some((a) => a.raise !== undefined || a.leap !== undefined || a.hand === GUITAR)) this.restless = s.time;
+    if (e.some((v, i) => Math.abs(v - o[i]) > 0.0015) || s.actors.some((a) => !/^(idle|sit|talk|type|sip|work)$/.test(a.anim) && close(a.x, a.y, 11)) || s.bursts?.length || (s.dog && /walk|trot|slink|bark/.test(s.dog.anim) && close(s.dog.x, s.dog.y, 11)) || s.cars?.some((c) => c.mine || (c.siren && close(c.x, c.y, 90)) || (c.names && close(c.x, c.y, 45))) || s.actors.some((a) => a.raise !== undefined || a.leap !== undefined || a.hand === GUITAR) || this.lens) this.restless = s.time;
     this.seenAt.copy(this.camera.matrixWorld); const calm = s.time - this.restless > 700; if (calm !== this.calm) { this.calm = calm; this.slow = this.frames = 0; } // another speed is measured anew
   }
 
@@ -223,7 +226,8 @@ export class View3D {
     const at = (ride ?? me)!, seated = !!me?.seat, h = ride ? 1.45 : me && seated ? 1.12 + this.lift(me) : me && isPig(me.outfit.look) ? 1.05 : 1.52, floor = rise(at.x, at.y), up = floor + (me?.air ?? 0) * 0.45, k = this.fresh ? 1 : 1 - Math.exp(-dt * 16);
     this.look.lerp(new THREE.Vector3(at.x, h + up + heightAt(at.x, at.y), at.y), ride ? 1 : k);
     // A little over the right shoulder
-    const want = ride ? 3.6 + this.dist * 0.95 : seated ? Math.min(this.dist, 5) : this.dist, cp = Math.cos(this.pitch), dir = new THREE.Vector3(Math.sin(this.yaw) * cp, Math.sin(this.pitch), Math.cos(this.yaw) * cp), side = ride ? 0 : Math.min(0.38, want * 0.1), o = this.look.clone().add(new THREE.Vector3(Math.cos(this.yaw) * side, 0.12, -Math.sin(this.yaw) * side));
+    const wide = this.angle(), f = this.lens > 1 ? (Math.atan(Math.tan((wide * Math.PI) / 360) / this.lens) * 360) / Math.PI : wide; if (Math.abs(cam.fov - f) > 0.01) { cam.fov += (f - cam.fov) * (1 - Math.exp(-dt * 14)); cam.updateProjectionMatrix(); }
+    const want = this.lens ? 0 : ride ? 3.6 + this.dist * 0.95 : seated ? Math.min(this.dist, 5) : this.dist, cp = Math.cos(this.pitch), dir = new THREE.Vector3(Math.sin(this.yaw) * cp, Math.sin(this.pitch), Math.cos(this.yaw) * cp), side = ride || this.lens ? 0 : Math.min(0.38, want * 0.1), o = this.look.clone().add(new THREE.Vector3(Math.cos(this.yaw) * side, 0.12, -Math.sin(this.yaw) * side));
     if (this.high(o.x, o.z) > o.y - heightAt(o.x, o.z)) o.copy(this.look);
     const under = this.roofed(at.x, at.y); let free = want;
     for (let d = 0.1; d <= want + 0.25; d += 0.08) {

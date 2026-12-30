@@ -17,6 +17,9 @@ import { Dash } from './dash.js';
 import { Health } from './health.js';
 import { wheelIcon } from './wheel-icons.js';
 import { Fight } from './fight.js';
+import { Finder } from './finder.js';
+import { develop as graded, inPicture, SHOT } from '../shared/photo.js';
+import { isPress, PRESS_WORD } from '../shared/look.js';
 import { FIST, STEP_OUT } from '../shared/health.js';
 import { BODIES, cleanLook, HAIR_STYLES, isGirl, LOOK_SIZES, randomGirl, randomLook, type Look } from '../shared/look.js';
 import { girlName, lookFor } from '../shared/names.js';
@@ -28,7 +31,7 @@ import { BANK, inReach, isOwner, OWNER } from '../shared/bank.js';
 import { DRINKS, NOTHING, TO_GO } from '../shared/drinks.js';
 import { cleanStation, STATIONS, type Tuned } from '../shared/radio.js';
 import { YELLS } from '../shared/yell.js';
-import { FLIGHT, GIFT, GUITAR, handsFull, cleanWear, indoors, ITEMS, STALLS, type Item, type ItemId } from '../shared/bag.js';
+import { CAMERA, FLIGHT, GIFT, JACKET, GUITAR, handsFull, cleanWear, indoors, ITEMS, STALLS, type Item, type ItemId } from '../shared/bag.js';
 import { DRIVER_AT, TAXI_AT } from '../shared/busstop.js';
 import { inStation, JAIL, shut, spotAt } from '../shared/station.js';
 import { FIVE_REACH, FIVE_WAIT, SAY, type Say } from '../shared/greet.js';
@@ -125,7 +128,7 @@ function faceTable() { if (solid && me.table !== null && !navigator.webdriver) s
 
 /* ---------- state ---------- */
 
-interface Body extends Player { track: Track; body: Motion; talking: boolean; bubble?: string; bubbleUntil: number; /** when the laptop was last opened or closed */ lidAt: number; yellUntil: number; /** when the last jump began, and whether the feet are off the ground */ leapt: number; up?: boolean }
+interface Body extends Player { track: Track; body: Motion; talking: boolean; bubble?: string; bubbleUntil: number; /** the photographer has the camera at the eye */ aimUntil?: number; /** when the laptop was last opened or closed */ lidAt: number; yellUntil: number; /** when the last jump began, and whether the feet are off the ground */ leapt: number; up?: boolean }
 const others = new Map<string, Body>(); // everyone, including me once welcomed
 let myId = '';
 const me = { name: '', look: randomLook() as Look, x: SPAWN.x, y: SPAWN.y, dir: 0 as Dir, moving: false, vx: 0, vy: 0, table: null as number | null, seat: null as number | null, mic: false, near: true, whisper: false, wear: 0, hand: 0, drink: null as number | null, laptop: false, bank: false, car: null as number | null, carSeat: null as number | null, call: null as string | null };
@@ -371,7 +374,7 @@ function upsert(p: Player, quiet = false) {
     else if (old && old.table !== null) body.stand();
     else body.place(p.x, p.y);
   }
-  others.set(p.id, { ...p, track, body, talking: false, bubble: old?.bubble, bubbleUntil: old?.bubbleUntil ?? 0, lidAt: old && !quiet && !!old.laptop !== !!p.laptop ? now : old?.lidAt ?? -1e9, yellUntil: old?.yellUntil ?? 0, leapt: old?.leapt ?? -1e9 });
+  others.set(p.id, { ...p, track, body, talking: false, bubble: old?.bubble, bubbleUntil: old?.bubbleUntil ?? 0, aimUntil: old?.aimUntil, lidAt: old && !quiet && !!old.laptop !== !!p.laptop ? now : old?.lidAt ?? -1e9, yellUntil: old?.yellUntil ?? 0, leapt: old?.leapt ?? -1e9 });
 }
 
 function removePlayer(id: string) {
@@ -669,6 +672,7 @@ function useItem(id: ItemId) {
   if (id === 'laptop') return toggleLaptop();
   if (id === 'bank') return toggleBank();
   if (me.car !== null) return toast('Get out of the car first');
+  if (it.wear === JACKET && press()) return toast('Your own shirt stays on');
   if (it.wear) return net.send({ t: 'wear', wear: me.wear ^ it.wear });
   if (it.hand) {
     if (me.hand === it.hand) {
@@ -682,6 +686,7 @@ function useItem(id: ItemId) {
     return net.send({ t: 'hand', hand: it.hand });
   }
   if (it.deed === 'treat') { if (Math.hypot(dog.x - me.x, dog.y - me.y) > 4) return toast('Serdzho is too far away to smell it'); spending.set('treat', id); return net.send({ t: 'deed', what: 'treat' }); }
+  if (it.deed === 'photo' && press()) { closePanels(); return finder.toggle(); }
   if (it.deed === 'photo') { closePanels(); return net.send({ t: 'deed', what: 'photo' }); }
   if (it.deed === 'firework') {
     if (me.table !== null) return toast('Get up first');
@@ -705,7 +710,8 @@ function did(m: Extract<ServerMsg, { t: 'deed' }>) {
     bursts.push({ kind: 'rocket', x: m.x, y: m.y, tx: m.tx, ty: m.ty, at: now, seed: Math.floor(m.x * 71 + m.y * 13 + m.tx * 7) % 9973 });
     const [l, s] = from(m.tx, m.ty, 120); sound.effect('whoosh', fx.whoosh, l * 0.25, s); sound.effect('boom', boom, l * 0.5, s, RISE_TIME);
     sound.bark(...fromDog());
-  } else if (m.what === 'photo') { bursts.push({ kind: 'flash', x, y, h: 1.5, at: now }); sound.effect('shutter', fx.shutter, loud * 0.4, side); if (mine) setTimeout(() => { snapping = true; }, LASTS.flash + 60); }
+  } else if (m.what === 'photo') { bursts.push({ kind: 'flash', x, y, h: 1.5, at: now }); sound.effect('shutter', fx.shutter, loud * 0.4, side); if (mine) setTimeout(() => { snapping = true; }, LASTS.flash + 60); if (p) p.aimUntil = now + 1100; if (m.who?.includes(myId)) { finder.dazzle(); toast(`${p?.name ?? 'Somebody'} took a picture of you`); } }
+  else if (m.what === 'timer') { say('3', 1000); for (const k of [2, 1]) setTimeout(() => { if (p) { p.bubble = String(k); p.bubbleUntil = performance.now() + 1000; } }, (3 - k) * 1000); if (p) p.aimUntil = now + SHOT.timer + 900; setTimeout(() => { for (const id of m.who ?? []) { const o = others.get(id); if (o) { o.bubble = 'Сирење!'; o.bubbleUntil = performance.now() + 1500; } } }, SHOT.timer - 700); sound.effect('shutter', fx.shutter, loud * 0.1, side); if (m.who?.includes(myId)) toast(`Smile! ${p?.name ?? 'Somebody'} takes a picture of you`); }
   else if (m.what === 'eat') { sound.effect('bite', fx.bite, loud * 0.35, side); say(['Њам!', 'Мммм…', 'Вкусно!'][Math.floor(m.x * 10) % 3]); const fast = mine ? rush.eat(item, now) : null; if (fast) toast(fast); }
   else if (m.what === 'treat') { dog.treat(now); if (mine) toast('Serdzho loves you now'); }
   else if (m.what === 'gift') {
@@ -716,14 +722,29 @@ function did(m: Extract<ServerMsg, { t: 'deed' }>) {
     }
   }
 }
+/** Am I the photographer? */
+const press = () => isPress(lookFor(me.name, me.look));
+/** Where I look, on the map. */
+const ahead = (): [number, number] => { const v = deep(); if (v) return [-Math.sin(v.yaw), -Math.cos(v.yaw)]; const a = others.get(myId)?.body.angle ?? 0; return [Math.sin(a), Math.cos(a)]; };
+const finder = new Finder({
+  ready: () => { if (me.car !== null || jailed) { toast(jailed ? 'Not in here' : 'Get out of the car first'); return false; } closePanels(); if (!atlasBox.hidden) closeAtlas(); if (mobile.open) mobile.back(); return true; },
+  shoot: (timer) => { const [dx, dy] = ahead(); me.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 2 : 1) : dy > 0 ? 0 : 3; if (me.table === null) net.send({ t: 'move', x: me.x, y: me.y, d: me.dir, m: me.moving }); net.send({ t: 'deed', what: timer ? 'timer' : 'photo', dx, dy }); },
+  zoom: (step) => { const v = deep(); if (v) v.zoom(step > 0 ? 0.8 : 1.25); else zoomBy(step); },
+}, touch);
+function peering() {
+  finder.offer(playing && press() && me.car === null && !jailed); const v = deep(); if (v && !!v.lens !== finder.open) v.peer(finder.open);
+  if (finder.open) { const [dx, dy] = ahead(); finder.tell(v?.lens ?? 1, inPicture({ id: myId, x: me.x, y: me.y }, dx, dy, [...others.values()].filter((o) => o.car == null).map((o) => ({ id: o.id, x: o.body.x, y: o.body.y }))).length); }
+}
 let snapping = false;
 /** Everything on the screen, as one picture to keep. */
 function develop(flat: boolean) {
+  const mine = finder.open;
   const gl = $<HTMLCanvasElement>('#world'), w = Math.min(1600, canvas.width), h = Math.round((w * canvas.height) / canvas.width), cv = Object.assign(document.createElement('canvas'), { width: w, height: h }), c = cv.getContext('2d')!;
   if (!flat) c.drawImage(gl, 0, 0, w, h);
-  c.drawImage(canvas, 0, 0, w, h);
+  if (flat || !mine) c.drawImage(canvas, 0, 0, w, h); // no names on a photographer's picture
+  if (mine) { const im = c.getImageData(0, 0, w, h); graded(im.data, finder.grade); c.putImageData(im, 0, 0); }
   c.font = `600 ${Math.round(h / 28)}px "Pixelify Sans", monospace`; c.textAlign = 'right'; c.lineWidth = 4; c.strokeStyle = '#16101c'; c.fillStyle = '#ffe57a';
-  const when = `Пролет, ${new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}`; c.strokeText(when, w - 14, h - 14); c.fillText(when, w - 14, h - 14);
+  const when = `${press() ? `© ${PRESS_WORD} · ` : ''}Пролет, ${new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}`; c.strokeText(when, w - 14, h - 14); c.fillText(when, w - 14, h - 14);
   const url = cv.toDataURL('image/jpeg', 0.9);
   $<HTMLImageElement>('#photo-img').src = url; $<HTMLAnchorElement>('#photo-save').href = url; $('#photo').hidden = false;
 }
@@ -1486,6 +1507,8 @@ window.addEventListener('keydown', (e) => {
   if (typing()) { if (e.code === 'Escape') closeChat(); return; }
   if (!$('#blocker').hidden) return;
   if (friends.wheel.key(e)) return;
+  if (finder.open && !$('#photo').hidden && /^(Escape|Space|Enter)$/.test(e.code)) { e.preventDefault(); if (!e.repeat) $('#photo').hidden = true; return; }
+  if (finder.key(e.code, e.repeat)) return e.preventDefault();
   if (e.code === 'Tab') { e.preventDefault(); if (!e.repeat) { closeAtlas(); board.press(performance.now()); } return; }
   if (board.open && e.code === 'Escape') return board.close();
   if (e.code === 'KeyP') { if (!e.repeat) togglePhone(); return; }
@@ -1527,6 +1550,7 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'KeyG') friends.key();
   if (e.code === 'KeyZ') friends.answer(false);
   if (e.code === 'KeyX') strike();
+  if (e.code === 'KeyC') finder.toggle();
   if (e.code === 'KeyB') toggleBank();
   if (e.code === 'KeyJ') openWork();
   if (e.code === 'KeyV') toggleView();
@@ -1738,7 +1762,7 @@ function walk(dt: number, now: number, body?: Motion) {
   if (v) {
     for (const k of held) if (TURNS[k]) { v.turn(TURNS[k] * dt * 2.1, 0); lookedAt = now; }
     // The camera swings behind you by itself, unless you just looked around
-    if (me.moving && now - lookedAt > 1200 && !navigator.webdriver) v.follow(me.vx, me.vy, dt);
+    if (me.moving && !finder.open && now - lookedAt > 1200 && !navigator.webdriver) v.follow(me.vx, me.vy, dt);
   }
   if ((me.moving && now - sentAt > 90) || me.moving !== sentMoving) {
     sentAt = now; sentMoving = me.moving;
@@ -1800,7 +1824,7 @@ function frame(now: number) {
       const togo = p.table === null && p.drink !== null && p.drink >= 0 ? p.drink : null;
       const five = fiveOf(p, now), leap = p.table === null ? leapOf(p, now) : null;
       actors.push({
-        id: p.id, name: p.name, outfit: { look: lookFor(p.name, p.look), wear: p.wear, ...(p.job?.k === 'waiter' && { apron: '#33323c' }) }, x: b.x + (five?.dx ?? 0), y: b.y + (five?.dy ?? 0), anim, frame, heading: five?.angle === undefined ? b.heading : (Math.round(five.angle / (Math.PI / 4)) + 8) % 8, angle: five?.angle ?? b.angle, hand: p.hand, raise: five?.raise, leap: leap?.leap, air: leap?.air, phase: b.cycle, speed: b.speed, down: b.down, blink: blinking(p.id, clock),
+        id: p.id, name: p.name, outfit: { look: lookFor(p.name, p.look), wear: p.wear, ...(p.job?.k === 'waiter' && { apron: '#33323c' }) }, x: b.x + (five?.dx ?? 0), y: b.y + (five?.dy ?? 0), anim, frame, heading: five?.angle === undefined ? b.heading : (Math.round(five.angle / (Math.PI / 4)) + 8) % 8, angle: five?.angle ?? b.angle, hand: p.hand || (isPress(lookFor(p.name, p.look)) && !seated && p.table === null && !p.leash && togo === null && !p.job?.drink ? CAMERA : p.hand), aims: now < (p.aimUntil ?? 0) || (p.id === myId && finder.open), raise: five?.raise, leap: leap?.leap, air: leap?.air, phase: b.cycle, speed: b.speed, down: b.down, blink: blinking(p.id, clock),
         seat: b.seated && p.table !== null ? { table: p.table, dir: world.tables[p.table].seats[p.seat ?? 0].dir } : null,
         atTable: p.table !== null || p.mic, mic: p.mic, bank: p.bank, muted: muted.has(p.id), talking: p.talking, bubble: p.bubble,
         laptop: seated ? lid : null, cup: sip === null ? served : null, holds: sip !== null ? { drink: served!, tray: false } : p.job?.drink !== undefined ? { drink: p.job.drink, tray: true } : togo !== null ? { drink: togo, tray: false } : null,
@@ -1855,7 +1879,7 @@ function frame(now: number) {
     if (tap && sitButton.textContent !== tap) sitButton.textContent = tap;
     const beside = !!others.get(myId) && !!nearest(); if (beside === $('#s-five').hidden) $('#s-five').hidden = !beside;
     fight.near(me.table === null && me.car === null && !jailed && [...others.values()].some((p) => p.id !== myId && p.table === null && p.car == null && Math.hypot(p.body.x - me.x, p.body.y - me.y) < FIST.reach));
-    strum();
+    strum(); peering();
     if (togo && !atBar(me.x, me.y, 0.8)) { togo = false; waiter.bartender.forget(); }
   } else {
     // Title screen: drift around the bar
@@ -1888,7 +1912,7 @@ function frame(now: number) {
     bursts: bursts = bursts.filter((b) => now - b.at < LASTS[b.kind]),
     actors, me: playing ? myId : null, camX, camY, time: now, night,
     ready: playing && waiter.bartender.ready !== null ? { drink: waiter.bartender.ready, ...READY } : null,
-    small: touch ? dpr : undefined, hint: touch || !playing || !use || !use.hint || !menu.hidden || busyPanel() ? null : { x: use.x, y: use.y, label: `[E] ${use.label}` },
+    small: touch ? dpr : undefined, hint: touch || finder.open || !playing || !use || !use.hint || !menu.hidden || busyPanel() ? null : { x: use.x, y: use.y, label: `[E] ${use.label}` },
     goal: playing && work.job?.r ? { x: work.job.x, y: work.job.y } : null,
     cars: [HIS_TAXI, ...[...cars.values()].map((c) => {
       const at = carAt(c, now), in_ = playing && taken.has(c.id) ? riders(c.id) : [];
@@ -1934,7 +1958,7 @@ function leaveLocally() {
   stations.hidden = true;
   dropMic();
   Object.assign(me, { table: null, seat: null, mic: false, drink: null, laptop: false, bank: false, car: null, carSeat: null });
-  kiosk = false; friends.reset();
+  kiosk = false; friends.reset(); finder.offer(false);
   bankUse = null; $('#s-bank').hidden = true;
   dogNear = false; $('#s-yell').hidden = $('#s-siren').hidden = true; jailed = 0; shut.delete(JAIL);
   menu.hidden = true;
@@ -1980,14 +2004,15 @@ const rows = [7, 0, 1, 2, 3, 4, 5, 6].map((i) => {
   };
   row.append(button('<', -1, 'Previous'), text, button('>', 1, 'Next'));
   $('#looks').append(row);
-  return () => { row.hidden = i === 5 && isGirl(me.look); text.textContent = i === 7 ? BODIES[me.look[7]] : i === 1 ? HAIR_STYLES[me.look[1]] : i > 4 ? `${label}: ${me.look[i] ? 'yes' : 'no'}` : label; };
+  return () => { row.hidden = (i === 5 && isGirl(me.look)) || isPress(lookFor(nameInput.value, me.look)); text.textContent = i === 7 ? BODIES[me.look[7]] : i === 1 ? HAIR_STYLES[me.look[1]] : i > 4 ? `${label}: ${me.look[i] ? 'yes' : 'no'}` : label; };
 });
 let turn = 0;
 function drawPreview() {
   const c = $<HTMLCanvasElement>('#preview').getContext('2d')!, walking = turn % 64 > 23;
   c.fillStyle = '#6f9550'; c.fillRect(0, 0, 56, 64); c.fillStyle = '#5f8543'; c.fillRect(0, 50, 56, 14);
   c.fillStyle = 'rgba(18,14,34,.25)'; c.fillRect(19, 55, 18, 4);
-  c.drawImage(person({ look: me.look }, walking ? 'walk' : 'idle', walking ? Math.floor((turn % 64 - 24) / 5) % 8 : 0, walking ? turn % 8 : Math.floor(turn / 6) % 4), 4, 1);
+  const special = isPress(lookFor(nameInput.value, me.look)); $('#random').hidden = special; // one look only
+  c.drawImage(person({ look: special ? lookFor(nameInput.value, me.look) : me.look }, walking ? 'walk' : 'idle', walking ? Math.floor((turn % 64 - 24) / 5) % 8 : 0, walking ? turn % 8 : Math.floor(turn / 6) % 4), 4, 1);
   for (const r of rows) r();
 }
 drawPreview();

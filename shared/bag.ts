@@ -7,9 +7,11 @@ import { BAR } from './world.js';
 export const JACKET = 1, SANTA = 2, SHADES = 4;
 /** Player.hand: one of these, or 0 for nothing. */
 export const UMBRELLA = 1, GUITAR = 2, WINE = 3, COCOA = 4, DONUT = 5, GINGER = 6, CHESTNUTS = 7, FLOSS = 8, GIFT = 9;
+/** In the photographer's hand when there is nothing else; not sent, everybody knows. */
+export const CAMERA = 10;
 export const isFood = (hand: number) => hand >= WINE && hand <= FLOSS;
 /** Things done once, which everybody around sees. */
-export const DEEDS = ['photo', 'treat', 'firework', 'eat', 'gift'] as const;
+export const DEEDS = ['photo', 'treat', 'firework', 'eat', 'gift', /** a picture in three seconds */ 'timer'] as const;
 export type Deed = (typeof DEEDS)[number];
 /** How far a rocket may fly, in metres. */
 export const FLIGHT = 28;
