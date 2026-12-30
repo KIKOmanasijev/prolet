@@ -98,7 +98,8 @@ const LOTS: [number, Pt[]][] = [
   [CONCRETE, [[646, 425], [716, 428], [700, 470], [650, 466]]], [ROAD, [[500, 402], [660, 421], [650, 432], [574, 424], [500, 412]]], // Жито Ориз
   [GRAVEL, [[215, 303], [262, 316], [262, 321], [214, 309]]], // the platform
 ];
-export const COURTS: [number, Pt[]][] = [[CONCRETE, [spot(142.6, -44.6), spot(148.7, -44.6), spot(148.7, -47.8), spot(142.6, -47.8)]], [COURT, [[1983, 147], [1984, 161], [2009, 161], [2009, 147]]], [COURT, [[1989, 75], [1987, 132], [2011, 133], [2013, 75]]], [COURT, [[777, 98.5], [788, 116], [797, 110], [799, 108.5], [787, 91]]]];
+export const COURTS: [number, Pt[]][] = [[CONCRETE, [spot(142.6, -44.6), spot(148.7, -44.6), spot(148.7, -47.8), spot(142.6, -47.8)]], [COURT, [[1983, 147], [1984, 161], [2009, 161], [2009, 147]]], [COURT, [[1989, 75], [1987, 132], [2011, 133], [2013, 75]]], [COURT, [[777, 98.5], [788, 116], [797, 110], [799, 108.5], [787, 91]]],
+  [PAVER, [[1256, 146.4], [1276, 149.1], [1275.8, 150.6], [1255.8, 147.9]]]]; // the strip with the sign of Макпетрол, between the road and the pumps
 /** Lawns one can walk on. */
 export const LAWNS: Pt[][] = [[[1979, 72], [2226, 66], [2236, 108], [2152, 160], [2098, 186], [2000, 211], [1978, 212]], [...beside(E2, -15), ...beside(E2, 15).reverse()], [[1905, 212], [2000, 214], [2040, 208], [2130, 178], [2136, 188], [2070, 230], [2000, 240], [1905, 230]], [...beside(F, -13), ...beside(F, 13).reverse()], [[700, 88], [752, 170], [778, 157], [828, 120], [850, 108], [800, 75]],
   // The grass on both sides of every street: nobody bumps into the end of a pavement
@@ -139,13 +140,13 @@ export const BEDS: [Pt[], number, number][] = [[A, 70, 110], [B, 9, long(B) - 9]
 export type FenceKind = 'parapet' | 'mesh' | 'pipe' | 'iron' | 'white' | 'mural' | 'glass' | 'wood' | 'wall' | 'rail';
 export const SOUTH_FENCES: [FenceKind, Pt[]][] = [
   ['parapet', beside(part(B, 26, 283), 12)], ['mesh', beside(part(C, 44, 344), 12.2)],
-  ['pipe', beside(part(C, 236, 344), -8.6)], ['white', beside(part(C, 236, 342), -12.6)],
+  ['pipe', beside(part(C, 252, 344), -8.6)], ['white', beside(part(C, 236, 342), -12.6)],
   ['iron', beside(part(B, 106, 126), -13.2)], ['wood', [[976, 164], [1012, 167]]], ['rail', [[899, 146], [932, 150.6]]],
   ['mesh', beside(part(E1, 20, 80), 11.8)], ['mesh', beside(part(E1, 90, 118), 11.8)],
   ['mural', beside(part(E1, 238, 376), -12)], ['wall', beside(part(E1, 112, 156), -11.8)],
   ['pipe', beside(part(E2, STEP.from, STEP.to), STEP.o - 0.4)], ['glass', beside(part(E2, 12, 98), -13.6)], ['glass', [[1411.5, 145], [1410.5, 128.5]]],
   ['white', beside(part(E2, 112, 205), -11)], ['white', beside(part(E2, 262, 330), -11)], ['white', beside(part(E2, 344, 398), -11)], ['mesh', beside(part(E2, 412, 426), -11)], ['mesh', beside(part(E2, 440, 505), -11)],
-  ['white', [[1978, 212], [2000, 210.5], [2040, 203], [2092, 187.5], [2110, 181]]], ['iron', [[2110, 181], [2129.5, 173.5]]], ['iron', [[2141, 169.5], [2154, 163.5], [2236, 113.5]]],
+  ['white', [[1978, 212], [2000, 210.5], [2040, 203], [2092, 187.5], [2110, 181]]], ['iron', [[2110, 181], [2129.5, 173.5]]], ['iron', [[2141, 169.5], [2154, 163.5], [2232.4, 115.7]]],
   ['mesh', [[1980.5, 144.5], [1981, 163.5], [2011.5, 163.5]]], ['mesh', [[2015.5, 74], [2014, 134.5]]],
   ['wood', [[648, 422.5], [661, 424]]], ['wood', [[671, 424.5], [712, 428]]],
 ];
@@ -222,7 +223,7 @@ export const SOUTH_LAMPS: [number, number, number, number][] = [
   ...[[B, 22, long(B) - 14], [C, 20, long(C) - 14], [D, 14, 40], [E1, 16, long(E1) - 8], [A, 76, 110]].flatMap(([p, a, b]) => { const out: [number, number, number, number][] = []; for (let s = a as number; s < (b as number); s += 29) { const q = along(p as Pt[], s); out.push([q.x, q.y, Math.atan2(q.ux, -q.uy), 2]); } return out; }),
   ...Array.from({ length: 15 }, (_, i): [number, number, number, number] => { const q = along(E2, 14 + i * 35, -8.2); return [q.x, q.y, Math.atan2(q.ux, -q.uy), 1]; }), ...Array.from({ length: 6 }, (_, i): [number, number, number, number] => { const q = along(F, 14 + i * 32, 5); return [q.x, q.y, Math.atan2(-q.ux, q.uy), 1]; }),
   [249.5, 254, 0.4, 6], [1396, 158.4, 0.4, 6],
-];
+].map(([x, y, a, n]) => (Math.hypot(x - 1336.1, y - 149.3) < 1 ? [1338.2, 149.6, a, n] : Math.hypot(x - 1836, y - 203) < 1 ? [1832.2, 202.6, a, n] : [x, y, a, n])); // two of them would stand in the mouth of a side street
 /** White bars across the street: x0, y0, x1, y1. */
 export const southStripes = (() => {
   const out: [number, number, number, number][] = [], over = (p: Pt[], s: number, o0: number, o1: number) => { for (let o = o0; o <= o1; o += 0.95) { const a = at(p, s - 1.5, o), b = at(p, s + 1.5, o); out.push([...a, ...b]); } };
@@ -251,8 +252,8 @@ export const FLAGS: { x: number; y: number; c: string }[] = [
 ];
 /** Signs on posts of their own; what is on them is drawn in src/three/south.ts. */
 export const PYLONS: { id: 'lukoil' | 'stokomak' | 'gym' | 'mak' | 'autowelt' | 'gate' | 'tigar' | 'keramika' | 'shelter' | 'orev'; x: number; y: number; turn: number; half: number }[] = [
-  { id: 'lukoil', x: 893.5, y: 117.4, turn: 1.2, half: 1.1 }, { id: 'stokomak', x: 954.6, y: 112.6, turn: 1.45, half: 0.3 }, { id: 'gym', x: 969.5, y: 118, turn: 0.12, half: 1.4 }, { id: 'mak', x: 1257, y: 144.4, turn: 1.6, half: 0.4 }, { id: 'autowelt', x: 1350, y: 163.6, turn: 1.45, half: 0.8 },
-  { id: 'gate', x: 2135.2, y: 169.8, turn: 0.32, half: 0 }, { id: 'tigar', x: 1618.6, y: 174.4, turn: 0.12, half: 0.2 }, { id: 'keramika', x: 1658, y: 177, turn: 0.12, half: 0.3 }, { id: 'shelter', x: 2121, y: 197.6, turn: 0.45, half: 1.9 }, { id: 'orev', x: 652, y: 420.6, turn: 3.2, half: 1 },
+  { id: 'lukoil', x: 893.5, y: 117.4, turn: 1.2, half: 1.1 }, { id: 'stokomak', x: 954.6, y: 112.6, turn: 1.45, half: 0.3 }, { id: 'gym', x: 969.5, y: 118, turn: 0.12, half: 1.4 }, { id: 'mak', x: 1259.3, y: 147.6, turn: 1.6, half: 0.4 }, { id: 'autowelt', x: 1350, y: 163.6, turn: 1.45, half: 0.8 },
+  { id: 'gate', x: 2135.2, y: 169.8, turn: 0.32, half: 0 }, { id: 'tigar', x: 1618.6, y: 174.4, turn: 0.12, half: 0.2 }, { id: 'keramika', x: 1658, y: 177, turn: 0.12, half: 0.3 }, { id: 'shelter', x: 2121.6, y: 198.7, turn: 0.45, half: 1.9 }, { id: 'orev', x: 650.4, y: 419.75, turn: 3.2, half: 1 },
 ];
 
 /* ---------- where one can go ---------- */
