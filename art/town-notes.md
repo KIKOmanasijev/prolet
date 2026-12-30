@@ -405,7 +405,7 @@ From street pictures of June 2026, looked at only, taken every ten metres from t
 - **Not walkable:** the street goes on for about 190 m to the roundabout in the west. The map ends at x -272; the first 50 m beyond it are only drawn.
 - The northern part, from the lane up to Браќа Ставреви, was not looked at again. The map view still has the old roofs and ground here until somebody with Blender runs art/export.ts and art/town.py.
 
-## Poles, signs and lamps off the roads (1.101.0)
+## Poles, signs and lamps off the roads (1.99.4)
 
 Everything solid between 0.3 and 2.1 m was measured against the ground, centre and south, and the hits were compared with street pictures (June 2026, looked at only). `tests/standing.test.ts` does this on every run; `MEANT` in it lists what stands on asphalt on purpose. Things less than half a metre from the kerb pass.
 
