@@ -8,7 +8,7 @@ import { Ambient, around, footOn } from './ambient.js';
 import { Pacer } from './pacer.js';
 import { Mine, showStats } from './stats.js';
 import { atBar, atStation, blocked, buildWorld, COUNTER, fromBar, H, OX, OY, SPAWN, stallAt, STATION, W, type Dir } from '../shared/world.js';
-import { assist, crashes, drive, inCar, nameOf, outline, PATROL, REACH, roll, STICKERS, TAXI, type Car, type CarStep } from '../shared/cars.js';
+import { assist, crashes, drive, engineOf, inCar, nameOf, outline, PATROL, REACH, roll, STICKERS, TAXI, type Car, type CarStep } from '../shared/cars.js';
 import { isTraffic, townCars } from '../shared/traffic.js';
 import { ASK_REACH, ASKERS, GIFTS, INCOME, PARKING, type Income, type Town } from '../shared/streets.js';
 import { Dash } from './dash.js';
@@ -1250,7 +1250,7 @@ function usable(): Use | null {
   const c = nearCar();
   if (c) {
     const free = !riders(c.id).some((p) => p.carSeat === 0);
-    return { label: c.color === TAXI ? (free ? 'Drive the taxi' : 'Get into the taxi') : `${free ? 'Drive' : 'Get in'}: ${nameOf(c.color)}`, x: c.x, y: c.y - 1.4, hint: true, run: () => net.send({ t: 'board', c: c.id }) };
+    return { label: c.color === TAXI ? (free ? 'Drive the taxi' : 'Get into the taxi') : `${free ? 'Drive' : 'Get in'}: ${nameOf(c.color)} · ${engineOf(c.color).class}`, x: c.x, y: c.y - 1.4, hint: true, run: () => net.send({ t: 'board', c: c.id }) };
   }
   if (holding) return { label: 'Let Serdzho go', x: me.x, y: me.y, hint: false, run: () => net.send({ t: 'leash', on: false }) };
   return null;
@@ -1564,7 +1564,7 @@ function solidFor(x: number, y: number) {
 function walk(dt: number, now: number, body?: Motion) {
   // The ones that drive by themselves are where one sees them, also for whoever runs into them
   for (const c of cars.values()) if (isTraffic(c.id)) { const { x, y, a } = carAt(c, now); c.x = x; c.y = y; c.a = a; }
-  dash.draw(me.car !== null && me.carSeat === 0 ? cars.get(me.car)?.v ?? 0 : null, dt, me.x, me.y);
+  dash.draw(me.car !== null && me.carSeat === 0 ? cars.get(me.car)?.v ?? 0 : null, dt, me.x, me.y, engineOf(cars.get(me.car ?? -1)?.color ?? 0));
   if (me.car !== null) return ride(dt, now);
   const v = deep(); if (runOn && (!v || me.table !== null)) runOn = false;
   let dx = stick?.dx ?? 0, dy = stick?.dy ?? (runOn ? -1 : 0);
@@ -1718,7 +1718,7 @@ function frame(now: number) {
       drawMini();
       const talking = [...others.values()].some((p) => p.talking && (p.id === myId || loudness(me, p) > 0.1));
       radio.mix(fromBar(me.x, me.y), talking);
-      ambient.mix(around(me.x, me.y, night, me.car === null ? null : cars.get(me.car)?.v ?? 0), talking, (x, y) => sideOf(me.x + x, me.y + y, 1));
+      ambient.mix(around(me.x, me.y, night, me.car === null ? null : cars.get(me.car)?.v ?? 0, engineOf(cars.get(me.car ?? -1)?.color ?? 0).top), talking, (x, y) => sideOf(me.x + x, me.y + y, 1));
       if (++beats % 3 === 0) syncVoice(); else setLevels(sound.known());
       for (const li of document.querySelectorAll<HTMLElement>('#table-panel li')) li.classList.toggle('talking', !!others.get(li.dataset.id === 'me' ? myId : li.dataset.id!)?.talking);
       const p = world.places.find((q) => me.x >= q.x0 && me.x < q.x1 && me.y >= q.y0 && me.y < q.y1);
