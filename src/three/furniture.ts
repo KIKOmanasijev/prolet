@@ -1,23 +1,15 @@
 /** What stands on the pavements of Kočani: the bent lamps of the park, benches, bins, road signs, the fountains, wires over the river. */
 import * as THREE from 'three';
 import { BALL, PLUM, YOUNG } from '../../shared/trees.js';
-import { CENTRE_PATHS, CENTRE_QUAYS, CENTRE_WALKS } from '../../shared/centre.js';
 import { ALLEY, FOUNTAINS } from '../../shared/looks.js';
-import { idx, inMap, OX, OY, PARK_PATHS, PAVED_PATHS, T, type Pt, type World } from '../../shared/world.js';
+import { idx, inMap, OX, OY, T, towards, type Pt, type World } from '../../shared/world.js';
 import { busts, karev } from './landmarks.js';
 import { stature } from './nature.js';
 import { many, Shape, type V3 } from './shape.js';
 import type { Lit } from './town.js';
 
 /** 0: bent steel, in the park and on the square. 1: silver with two heads, along the river. 2: tall, on the streets. */
-export function lampKind(x: number, y: number) { const a = x - OX, b = y - OY; return b > 58 || a > 53 || a < -61 ? 2 : a < -31 && a < -20 + b * 0.05 ? 1 : 0; }
-
-/** Where a thing at x, y looks when it faces the nearest path, and how that path runs. */
-function towards(x: number, y: number) {
-  let best = { d: 1e9, a: 0 };
-  for (const p of [...PARK_PATHS, ...PAVED_PATHS, ALLEY, ...CENTRE_WALKS, ...CENTRE_QUAYS, ...CENTRE_PATHS, [[-160, -262], [-159, -163]] as Pt[]]) for (let i = 1; i < p.length; i++) { const ax = p[i - 1][0] + OX, ay = p[i - 1][1] + OY, bx = p[i][0] + OX, by = p[i][1] + OY, l = Math.hypot(bx - ax, by - ay), t = Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / (l * l))), d = Math.hypot(ax + (bx - ax) * t - x, ay + (by - ay) * t - y); if (d < best.d) { const s = (bx - ax) * (y - ay) - (by - ay) * (x - ax) > 0 ? 1 : -1; best = { d, a: Math.atan2((by - ay) * s, -(bx - ax) * s) }; } }
-  return best;
-}
+export function lampKind(x: number, y: number) { const a = x - OX, b = y - OY; return b > 58 || a > 51 || a < -61 ? 2 : a < -31 && a < -20 + b * 0.05 ? 1 : 0; }
 
 export function makeFurniture(world: World, lit: Lit[]) {
   const g = new THREE.Group(), of = (k: string) => world.props.filter((p) => p.kind === k), lights: THREE.Vector3[] = [];
@@ -33,14 +25,14 @@ export function makeFurniture(world: World, lit: Lit[]) {
   for (const s of [-1, 1]) { quay.pipe([0, 4.1, 0], [0, 4.5, s * 0.75], 0.03, 0.03, 6); for (let k = 0; k < 9; k++) { const a = k * 0.6, b = a + 0.6, r = 0.2 - k * 0.018, q = 0.2 - (k + 1) * 0.018; quay.pipe([0, 4.1 + Math.sin(a) * r, s * (0.28 + Math.cos(a) * r)], [0, 4.1 + Math.sin(b) * q, s * (0.28 + Math.cos(b) * q)], 0.014, 0.014, 4); } quay.box(-0.12, 4.47, s * 1 - 0.3, 0.12, 4.55, s * 1 + 0.3); bulb1.box(-0.09, 4.455, s * 1 - 0.24, 0.09, 4.47, s * 1 + 0.24); }
   const tall = new Shape().tint('#7f8c9c'), bulb2 = new Shape(); tall.pipe([0, 0, 0], [0, 7.8, 0], 0.09, 0.05, 8); tall.lathe(0, 0, 0, [[0.17, 0], [0.16, 0.9], [0.1, 1]], 10); for (const s of [-1, 1]) { tall.pipe([0, 7.6, 0], [0, 8.1, s * 1.1], 0.035, 0.035, 6); tall.box(-0.13, 8.05, s * 1.35 - 0.35, 0.13, 8.17, s * 1.35 + 0.35); bulb2.box(-0.1, 8.03, s * 1.35 - 0.28, 0.1, 8.05, s * 1.35 + 0.28); }
   [[bent, bulb0], [quay, bulb1], [tall, bulb2]].forEach(([q, b], k) => {
-    const at = lamps.filter((l) => l.kind === k).map(({ p }) => { const z = p.y - 0.45, t = towards(p.x, z), turn = k === 0 ? t.a : t.d < 12 ? t.a : 0, a = k ? 0 : 1.6, h = [3.9, 4.3, 5][k]; lights.push(new THREE.Vector3(p.x + Math.sin(turn) * a, h, z + Math.cos(turn) * a)); return { x: p.x, z, turn }; });
+    const at = lamps.filter((l) => l.kind === k).map(({ p }) => { const z = p.y - 0.45, t = towards(p.x - OX, z - OY), turn = k === 0 ? t.a : t.d < 12 ? t.a : 0, a = k ? 0 : 1.6, h = [3.9, 4.3, 5][k]; lights.push(new THREE.Vector3(p.x + Math.sin(turn) * a, h, z + Math.cos(turn) * a)); return { x: p.x, z, turn }; });
     one(q, at); one(b, at, glow, false);
   });
 
-  /* ---- benches: warm slats on boxes of dark steel, every second one with a back; bins with the same slats ---- */
-  const seats = of('bench').map((p) => ({ x: p.x, z: p.y - 0.45, turn: towards(p.x, p.y - 0.45).a }));
-  const bench = (back: boolean) => { const q = new Shape(); for (const s of [-1, 1]) q.tint('#33363b').box(s * 0.92 - 0.16, 0, -0.24, s * 0.92 + 0.16, 0.4, 0.24); q.box(-1.05, 0.34, -0.2, 1.05, 0.4, 0.2); for (let k = 0; k < 5; k++) q.tint(['#b8713c', '#c27c46', '#ad6834'][k % 3]).box(-1.12, 0.41, -0.245 + k * 0.1, 1.12, 0.455, -0.155 + k * 0.1); if (back) { for (const s of [-0.7, 0.7]) q.tint('#33363b').box(s - 0.03, 0.4, -0.3, s + 0.03, 0.86, -0.25); for (const [a, b] of [[-1.05, -0.4], [0.4, 1.05]]) for (let k = 0; k < 3; k++) q.tint(['#b8713c', '#c27c46', '#ad6834'][k]).box(a, 0.53 + k * 0.12, -0.25, b, 0.62 + k * 0.12, -0.215); } return q; };
-  one(bench(true), seats.filter((_, i) => i % 2)); one(bench(false), seats.filter((_, i) => !(i % 2)));
+  /* ---- benches: warm slats on boxes of dark steel, with a back in two halves; bins with the same slats ---- */
+  const seats = world.tables.filter((t) => t.bench).map((t) => ({ x: t.x, z: t.y, turn: t.seats[0].a! })), bench = new Shape(); { const q = bench;
+    for (const s of [-1, 1]) q.tint('#33363b').box(s * 0.92 - 0.16, 0, -0.24, s * 0.92 + 0.16, 0.4, 0.24); q.box(-1.05, 0.34, -0.2, 1.05, 0.4, 0.2); for (let k = 0; k < 5; k++) q.tint(['#b8713c', '#c27c46', '#ad6834'][k % 3]).box(-1.12, 0.41, -0.245 + k * 0.1, 1.12, 0.455, -0.155 + k * 0.1); for (const s of [-0.7, 0.7]) q.tint('#33363b').box(s - 0.03, 0.4, -0.3, s + 0.03, 0.86, -0.25); for (const [a, b] of [[-1.05, -0.4], [0.4, 1.05]]) for (let k = 0; k < 3; k++) q.tint(['#b8713c', '#c27c46', '#ad6834'][k]).box(a, 0.53 + k * 0.12, -0.25, b, 0.62 + k * 0.12, -0.215); }
+  one(bench, seats);
   const bin = new Shape(); bin.tint('#33363b'); for (const x of [-0.22, 0.22]) for (const z of [-0.22, 0.22]) bin.box(x - 0.025, 0, z - 0.025, x + 0.025, 0.95, z + 0.025); bin.box(-0.26, 0.93, -0.26, 0.26, 0.97, 0.26); bin.box(-0.2, 0.08, -0.2, 0.2, 0.7, 0.2); for (let k = 0; k < 4; k++) { const a = -0.19 + k * 0.127; bin.tint(k % 2 ? '#b8713c' : '#c27c46'); bin.box(a - 0.05, 0.1, 0.2, a + 0.05, 0.74, 0.225); bin.box(a - 0.05, 0.1, -0.225, a + 0.05, 0.74, -0.2); bin.box(0.2, 0.1, a - 0.05, 0.225, 0.74, a + 0.05); bin.box(-0.225, 0.1, a - 0.05, -0.2, 0.74, a + 0.05); }
   one(bin, of('bin').map((p) => ({ x: p.x, z: p.y - 0.45, turn: 0.17 })));
 

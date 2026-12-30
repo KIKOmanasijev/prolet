@@ -6,7 +6,7 @@
 import { ALLEY, FOUNTAINS, inside, STEPS } from './looks.js';
 import { BED, BEYOND, GREEN, LANES, open as reached, POSTS, SIDES, spot } from './paunov.js';
 import { bumps, WING } from './station.js';
-import { BAYS, BILLBOARD, FENCES, FRONT, ISLANDS, PERGOLA, RING, RIVERSIDE, ROUND, SHADES } from './walk.js';
+import { BAYS, BILLBOARD, FENCES, FRONT, GATEPOST, ISLANDS, PERGOLA, RING, RIVERSIDE, ROUND, SHADES } from './walk.js';
 import { CEDAR, surveyed, TREES } from './trees.js';
 import { CENTRE_BENCHES, CENTRE_BINS, CENTRE_LAMPS, CENTRE_PARKINGS, CENTRE_PATHS, CENTRE_QUAYS, CENTRE_STREETS, CENTRE_WALKS, CONTAINERS, HUTS, LAWN, NORTH, PAVED, PLAYGROUNDS, RICE, RICE_LAMPS, STAIRS, TOWERS, TOWER_LAWN, ZONE } from './centre.js';
 import { CENTRE_TREES, TERRACES } from './centre-looks.js';
@@ -21,9 +21,9 @@ export enum T {
 
 export type Pt = [number, number];
 export type Dir = 0 | 1 | 2 | 3; // down, left, right, up
-export interface Seat { x: number; y: number; dir: Dir }
+export interface Seat { x: number; y: number; dir: Dir; /** where it faces in radians, if not exactly that way: 0 south, π/2 east */ a?: number }
 /** tall: a high table for one drink each, with bar stools. smoke: in the smoking area. */
-export interface Table { id: number; name: string; x: number; y: number; w: number; /** how far it runs from north to south */ h: number; tall: boolean; smoke: boolean; look: TableLook; seats: Seat[]; /** stands outside, on the terrace of this café */ cafe?: string }
+export interface Table { id: number; name: string; x: number; y: number; w: number; /** how far it runs from north to south */ h: number; tall: boolean; smoke: boolean; look: TableLook; seats: Seat[]; /** stands outside, on the terrace of this café */ cafe?: string; /** a bench without a table: nobody serves there */ bench?: true }
 /** booth: oak on steel between benches, high: the same but tall, round: tall on three legs, ledge: the shelf between the pillars */
 export type TableLook = 'plain' | 'booth' | 'high' | 'round' | 'ledge';
 export type PropKind =
@@ -79,12 +79,14 @@ const QUAYS: Pt[][] = [
 ];
 const PLAYGROUND: Pt[] = [[-16, -51], [-10, -13], [-2, -14], [-10, -51]];
 
+/** The narrow lane past La Cucina and Prolet. */
+const LANE: Pt[] = [[50, -9], [-7, -4]];
 export const PARK_PATHS: Pt[][] = [
   [[-40, -165], [-32, -130], [-24, -91], [-19, -67], [-12, -32], [-7, -4]],
   [[-7, -4], [17, -27]], [[17, -27], [15, -38], [12, -55], [9, -70]],
   [[33, -74], [9, -70], [-19, -67]], [[41, -40], [12, -55]], [[12, -55], [-12, -32]],
   [[-12, -32], [17, -27]], [[-12, -32], [15, -38]], [[15, -38], [41, -40]], [[17, -27], [41, -40]],
-  [[50, -9], [-7, -4]], [[17, -27], [50, -9]],
+  LANE, [[17, -27], [50, -9]],
 ];
 export const PAVED_PATHS: Pt[][] = [
   [[50, -9], [42.5, -12], [41, -17], [36.8, -38], [35, -45.5], [29.2, -70], [27.8, -78], [24.6, -95], [26, -101], [25, -104]],
@@ -136,11 +138,13 @@ const PLANTERS: Pt[] = [[-10, -88], [-5, -87], [11, -89], [21, -94], [20, -68], 
 const HEDGES: Pt[] = Array.from({ length: 26 }, (_, i) => [2 + i * 1.5, 72] as Pt);
 
 const BENCHES: Pt[] = [
-  [2, -61], [-4, -61], [25, -65], [19, -64], [24, -51], [3, -48], [13, -33], [21, -33], [31, -33], [28, -20],
-  [20, -22], [12, -18], [6, -28], [12, -36], [18, -37], [29, -34], [26, -22], [17, -24], [9, -19], [3, -30], [0, -47], [18, -77], [12, -77], [-4, -74], [-20, -83],
+  [2, -61], [-4, -61], [25, -65], [19, -64], [24, -51], [3, -48], [31, -33], [28, -20],
+  [20, -22], [12, -18], [6, -28], [29, -34], [26, -22], [17, -24], [9, -19], [3, -30], [0, -47], [18, -77], [12, -77], [-4, -74], [-20, -83],
 ];
+/** The benches around the monument stand on the edge of the paving and face it: degrees, 0 east, 90 south. */
+const AROUND = [343, 12, 148, 174, 278], MIDDLE: Pt = [17, -34];
 const LAMPS: Pt[] = [
-  [38, -40], [50, -4], [27, -62], [9, -24], [-9, -22], [-15, -44], [-20, -60], [14, -47], [36, -23], [24, -8],
+  [38, -40], [51.6, -7.8], [27, -62], [9, -24], [-9, -22], [-15, -44], [-15.5, -60], [14, -47], [36, -23], [24, -8],
   [-9, -7], [-13, 16], [-3, 34], [-17, 38], [-10, 62], [20, 62], [45, 62], [-33, 10], [-34, 32], [-40, -45],
   [-34, -18], [10, -63], [-18, -76], [25, -80], [4, -14], [-2, -9],
   [-63, -92], [-62, -128], [-68, -156], [-62, -124], [-30, -120], [-36, -148], [21, -122], [-2, -157], [62, -115], [90, -115], [89, -90], [94, -60],
@@ -148,7 +152,7 @@ const LAMPS: Pt[] = [
 ];
 /** Market stalls around the fountain, facing south. v: what they sell. */
 const MARKET: [number, number, number][] = [[-9, -84, 0], [-4, -84, 1], [6, -84, 2], [11, -84, 3], [-12, -78, 2], [-12, -73, 3], [22, -85, 1], [22, -79, 0]];
-const BINS: Pt[] = [[36, -43], [15, -29], [19, -31], [12, -40], [8, -16], [-10, -10]];
+const BINS: Pt[] = [[36, -43], [23, -35], [10, -32], [12, -40], [8, -16], [-10, -10]];
 
 export interface World {
   tiles: Uint8Array;
@@ -173,6 +177,24 @@ function seated(id: number, name: string, look: TableLook, x: number, y: number,
   for (const s of sides) for (let i = 0; i < (s === 'N' || s === 'S' ? w : h); i++) seats.push(s === 'N' ? { x: X + i + 0.5, y: Y - 0.35, dir: 0 } : s === 'S' ? { x: X + i + 0.5, y: Y + h + 0.35, dir: 3 } : s === 'W' ? { x: X - off, y: Y + i + 0.5, dir: 2 } : { x: X + w + off, y: Y + i + 0.5, dir: 1 });
   return { id, name, x: X, y: Y, w, h, tall: look !== 'booth', smoke: false, look, seats };
 }
+
+/** Where a thing at x, y (from Prolet) looks when it faces the nearest path; at: the middle of that path, r: half its width, if known. */
+export function towards(x: number, y: number) {
+  let best = { d: 1e9, a: 0, r: 0, at: [0, 0] as Pt };
+  for (const [paths, r] of [[PARK_PATHS, 1.5], [PAVED_PATHS, 1.7], [[ALLEY], 3], [[...CENTRE_WALKS, ...CENTRE_QUAYS, ...CENTRE_PATHS, [[-160, -262], [-159, -163]]], 0]] as [Pt[][], number][]) for (const p of paths) for (let i = 1; i < p.length; i++) {
+    const [ax, ay] = p[i - 1], [bx, by] = p[i], l = Math.hypot(bx - ax, by - ay), t = Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / (l * l))), at: Pt = [ax + (bx - ax) * t, ay + (by - ay) * t], d = Math.hypot(at[0] - x, at[1] - y);
+    if (d < best.d) { const s = (bx - ax) * (y - ay) - (by - ay) * (x - ax) > 0 ? 1 : -1; best = { d, a: Math.atan2((by - ay) * s, -(bx - ax) * s), r, at }; }
+  }
+  return best;
+}
+/** Every bench: its middle from Prolet and where it faces. Those beside a path stand along its edge. */
+const benches = (): [number, number, number][] => [
+  ...AROUND.map((g): [number, number, number] => { const t = (g * Math.PI) / 180; return [MIDDLE[0] + Math.cos(t) * 6.4, MIDDLE[1] + Math.sin(t) * 6.4, Math.atan2(-Math.cos(t), -Math.sin(t))]; }),
+  ...[...BENCHES, ...CENTRE_BENCHES].map(([x, y]): [number, number, number] => {
+    const { a, d, r, at } = towards(x + 0.5, y + 0.5), k = r + 0.2, X = at[0] - Math.sin(a) * k, Y = at[1] - Math.cos(a) * k;
+    return r && d < 4 && towards(X, Y).d > k - 0.1 ? [X, Y, a] : [x + 0.5, y + 0.5, a];
+  }),
+];
 
 /** Slatted benches along the wall and back to back, instead of chairs. */
 export const onBench = (t: Table, d: Dir) => t.smoke ? d === 0 || d === 3 : t.look === 'booth' && (t.id === 0 ? d === 1 : t.id === 1 ? d === 1 || d === 2 : d === (t.id % 2 ? 1 : 2));
@@ -228,7 +250,8 @@ export function layGround(S = 1) {
   poly(PARK, T.Grass);
   poly(PLAYGROUND, T.Sand);
   // Light granite slabs, like the square
-  for (const p of PARK_PATHS) line(p, 3, T.Plaza);
+  for (const p of PARK_PATHS) if (p !== LANE) line(p, 3, T.Plaza);
+  line(LANE, 1.8, T.Paver);
   line(ALLEY, 6, T.Plaza);
   near([[17, -34]], 8, (tx, ty, x, y) => { if (Math.hypot(x - 17, y + 34) < 7.2) tiles[idx(tx, ty)] = T.Plaza; });
 
@@ -295,9 +318,10 @@ export function layGround(S = 1) {
   poly(WING, T.Floor);
 
   // Prolet: the pavement in front, both rooms, walls and doors
-  rect(-6, -11, 30, -5, T.Paver);
-  rect(23, -7, 33, 4, T.Paver); // La Cucina
-  poly([[34.5, -6], [49, -7.2], [50.5, 3.4], [34.5, 4.6]], T.Road); // the yard beside it
+  rect(-6, -11, 23, -5, T.Paver);
+  rect(23, -7, 35, 4, T.Paver); // La Cucina
+  poly([[34.5, -6], [51, -7.4], [54.3, 4.5], [61.4, 28], [51, 27.4], [49.7, 4.6], [34.5, 4.6]], T.Road); // the yard beside it, open to the street, and the bays along the offices
+  rect(50, -2, 53, 0, T.Grass); rect(54, 4, 56, 6, T.Grass); // the beds of its two old trees
   rect(-4, -4, 22, 13, T.Wall);
   rect(-3, -2, 2, 12, T.Floor); rect(3, 0, 3, 0, T.Floor); // where people smoke, and its door
   rect(14, -4, 15, -3, T.Floor); rect(4, -2, 21, 1, T.Floor); // the front door, and the long room at the window
@@ -388,7 +412,7 @@ export function buildWorld(): World {
   add('monument', 17, -33, 0, 3); block(OX + 16, OY - 34, 3);
   SIGNS.forEach((g, i) => { if (g.stand && !g.gone) { props.push({ kind: 'sign', x: OX + g.x, y: OY + g.y, v: i }); block(Math.floor(OX + g.x - 0.5), Math.floor(OY + g.y - 0.2), 1); } });
   add('postbox', -55, -26, 0, 1);
-  add('kiosk', -16, -57, 0, 0); block(OX - 18, OY - 59, 4, 3); // River, at the end of the promenade by the bridge
+  add('kiosk', -19, -57, 0, 0); block(OX - 21, OY - 59, 4, 3); // River, at the end of the promenade by the bridge
   block(OX + 23, OY - 5, 11, 10); for (const x of [24.3, 26.3, 30.2, 31.4, 33.2]) at(x, -5.6); // La Cucina, east of Prolet, and its tables
   // The Christmas market around the fountain: wooden stalls and a tree
   for (const [x, y, v] of MARKET) { add('stall', x, y, v, 0); block(OX + x - 1, OY + y - 1, 3, 2); }
@@ -398,9 +422,15 @@ export function buildWorld(): World {
   each((tx, ty) => { const x = tx + 0.5 - OX, y = ty + 0.5 - OY; if (inside(x, y, RICE) || (x > STAIRS[0][0] && x < STAIRS[1][0] && y > STAIRS[0][1] - 0.4 && y < STAIRS[1][1] + 0.4)) solid[idx(tx, ty)] = 1; });
   for (const [x, y] of TOWERS) for (const j of [-1, 0]) for (const i of [-1, 0]) at(x + i + 0.5, y + j + 0.5);
   for (const [x, y, w, d] of HUTS) for (let j = -d / 2; j < d / 2; j++) for (let i = -w / 2; i < w / 2; i++) at(x + i + 0.5, y + j + 0.5);
-  for (const [x, y] of [...CONTAINERS, ...RICE_LAMPS]) at(x, y);
+  for (const [x, y] of [...CONTAINERS, ...RICE_LAMPS, GATEPOST]) at(x, y);
   LAWN.forEach(([x, y], i) => { const [u, v] = LAWN[(i + 1) % LAWN.length]; for (let t = 0; t < 1; t += 0.05) at(x + (u - x) * t, y + (v - y) * t); });
-  for (const [x, y] of [...BENCHES, ...CENTRE_BENCHES]) if (!solid[idx(x + OX, y + OY)] && !(y < -170 && tiles[idx(Math.floor(x + OX), Math.floor(y + OY))] === T.Road)) add('bench', x, y, 0, 0);
+  for (const [x, y, a] of benches()) {
+    const X = x + OX, Y = y + OY, k = idx(Math.floor(X), Math.floor(Y)), s = Math.sin(a), c = Math.cos(a);
+    if (solid[k] || (y < -170 && tiles[k] === T.Road) || tables.some((t) => t.bench && Math.hypot(t.x - X, t.y - Y) < 2.5)) continue;
+    props.push({ kind: 'bench', x: X, y: Y + 0.45, v: 0 });
+    const dir: Dir = Math.abs(s) > Math.abs(c) ? (s > 0 ? 2 : 1) : c > 0 ? 0 : 3;
+    tables.push({ id: tables.length, name: 'Bench', x: X, y: Y, w: 0, h: 0, tall: false, smoke: false, look: 'plain', cafe: 'Bench', bench: true, seats: [-0.7, 0, 0.7].map((o) => ({ x: X + c * o + s * 0.05, y: Y - s * o + c * 0.05, dir, a })) });
+  }
   for (const [x, y] of [...LAMPS, ...CENTRE_LAMPS]) if (!solid[idx(x + OX, y + OY)] && !(y < -170 && tiles[idx(Math.floor(x + OX), Math.floor(y + OY))] === T.Road)) add('lamp', x, y, 0, 1);
   for (const [x, y] of [...BINS, ...CENTRE_BINS]) if (!solid[idx(x + OX, y + OY)] && !(y < -170 && tiles[idx(Math.floor(x + OX), Math.floor(y + OY))] === T.Road)) add('bin', x, y, 0, 1);
 
@@ -527,7 +557,7 @@ export function stallAt(x: number, y: number) {
   return best;
 }
 /** The window of River, the coffee kiosk by the bridge. */
-export const STATION = { x: OX - 16, y: OY - 56 };
+export const STATION = { x: OX - 19, y: OY - 56 };
 /** Standing at that window, close enough to get a coffee to go. */
 export const atStation = (x: number, y: number, slack = 0) => Math.abs(x - STATION.x) < 2.4 + slack && y > STATION.y - 0.2 && y < STATION.y + 2.2 + slack;
 /** How far a spot is from the bar's walls; 0 inside. */

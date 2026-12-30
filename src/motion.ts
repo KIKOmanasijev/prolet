@@ -1,4 +1,4 @@
-import { blocked, type Dir, type World } from '../shared/world.js';
+import { blocked, type Dir, type Seat, type World } from '../shared/world.js';
 import { strideOf } from './gait.js';
 import { HEADING, type AnimName, type Heading } from './sprites.js';
 
@@ -61,13 +61,16 @@ export class Track {
 }
 
 const SIT_TIME = 0.42, REST = 0.3;
+/** Where a seat faces, in radians, and as one of eight directions. */
+export const facing = (s: Pick<Seat, 'dir' | 'a'>) => s.a ?? (HEADING[s.dir] * Math.PI) / 4;
+const eighth = (s: Seat) => ((Math.round(facing(s) / (Math.PI / 4)) + 8) % 8) as Heading;
 /** What a body looks like while its owner is only a position and a chair number. */
 export class Motion {
   heading: Heading; phase = 0; speed = 0;
   /** where in their step the legs of the 3D view are. Standing people have both feet under them, and set off from there */ cycle = REST;
   /** where the feet really go, in radians */ angle: number;
   /** chair and how far down into it: 0 standing, 1 seated */ down = 0;
-  private seat: (P & { dir: Dir }) | null = null;
+  private seat: Seat | null = null;
   private from: P | null = null;
   private path: P[] = [];
   private chasing = false;
@@ -82,11 +85,11 @@ export class Motion {
   get busy() { return this.chasing || this.path.length > 0 || (this.down > 0 && this.down < 1); }
   get seated() { return this.down > 0; }
 
-  sit(seat: P & { dir: Dir }, instantly = false) {
+  sit(seat: Seat, instantly = false) {
     this.seat = seat; this.chasing = false; this.from = null;
     const path = instantly ? null : findPath(this.world, this, seat);
     if (path && path.length < 26) { path.pop(); this.path = path; return; }
-    this.path = []; this.x = seat.x; this.y = seat.y; this.down = 1; this.heading = HEADING[seat.dir]; this.angle = (this.heading * Math.PI) / 4;
+    this.path = []; this.x = seat.x; this.y = seat.y; this.down = 1; this.heading = eighth(seat); this.angle = facing(seat);
   }
   stand() { this.path = []; if (this.seat) this.chasing = true; }
   /** Gets up if needed, then walks around things to a spot. For people nobody steers, like the regulars. */
@@ -106,9 +109,9 @@ export class Motion {
         this.down = Math.min(1, this.down + dt / SIT_TIME);
         const k = Math.min(1, this.down * 1.6);
         this.x = this.from.x + (this.seat.x - this.from.x) * k; this.y = this.from.y + (this.seat.y - this.from.y) * k;
-        this.turn(HEADING[this.seat.dir], dt, 0.03);
+        this.turn(eighth(this.seat), dt, 0.03);
       }
-      if (this.down > 0) { this.speed = 0; this.phase = 0; this.cycle = REST; this.angle = (HEADING[this.seat.dir] * Math.PI) / 4; return; }
+      if (this.down > 0) { this.speed = 0; this.phase = 0; this.cycle = REST; this.angle = facing(this.seat); return; }
     } else if (this.chasing) {
       if (this.down > 0) { this.down = Math.max(0, this.down - dt / SIT_TIME); this.speed = 0; return; }
       this.seat = null; this.from = null;
