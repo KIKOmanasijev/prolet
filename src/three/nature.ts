@@ -7,6 +7,7 @@ import { GREEN } from '../../shared/paunov.js';
 import { BALL, BIRCH, CHESTNUT, WILLOW } from '../../shared/trees.js';
 import { breath, drawn, surface } from './assets.js';
 import { Shape, type V3 } from './shape.js';
+import { WIDE } from './farsun.js';
 
 export const wind = { value: 0 };
 /** Leaves move a little, more at the top of a crown. */
@@ -24,19 +25,22 @@ function sway(m: THREE.Material, much: number) {
 }
 
 /** A twig full of leaves, bright and dark ones over each other. */
-const leaves = (needles: boolean, hue: number) => drawn(512, 512, (c) => {
-  const r = rng(needles ? 5 : 9);
+const leaves = (needles: boolean, hue: number, fine: boolean) => drawn(fine ? 1024 : 512, fine ? 1024 : 512, (c) => {
+  const r = rng(needles ? 5 : 9); if (fine) c.scale(2, 2);
   c.clearRect(0, 0, 512, 512);
   if (needles) {
     for (let k = 0; k < 7; k++) { const y = 60 + k * 62, w = 235 - k * 6; c.strokeStyle = '#4a3a28'; c.lineWidth = 6; c.beginPath(); c.moveTo(256 - w, y + 30); c.quadraticCurveTo(256, y - 30, 256 + w, y + 30); c.stroke();
       for (let i = 0; i < 1050; i++) { const t = r() * 2 - 1, x = 256 + t * w, Y = y + 30 - (1 - t * t) * 30; c.strokeStyle = `hsl(${hue + r() * 26},${28 + r() * 18}%,${14 + r() * 20}%)`; c.lineWidth = 2.6 + r() * 1.6; c.beginPath(); c.moveTo(x, Y); c.lineTo(x + (r() - 0.5) * 34 + t * 14, Y + (r() - 0.36) * (50 + r() * 46)); c.stroke(); } }
     return;
   }
-  for (let i = 0; i < 900; i++) {
-    const a = r() * Math.PI * 2, d = Math.sqrt(r()) * 228 * (0.72 + 0.28 * Math.sin(a * 5 + 1)), x = 256 + Math.cos(a) * d, y = 256 + Math.sin(a) * d, s = 9 + r() * 9, t = i / 900;
-    c.save(); c.translate(x, y); c.rotate(r() * 7);
-    const g = c.createLinearGradient(-s, 0, s, 0), l = 13 + t * 13 + r() * 9, h = hue + (r() - 0.5) * 22; g.addColorStop(0, `hsl(${h},36%,${l}%)`); g.addColorStop(0.5, `hsl(${h + 4},38%,${l + 6}%)`); g.addColorStop(0.52, `hsl(${h},36%,${l - 3}%)`); g.addColorStop(1, `hsl(${h},36%,${l + 2}%)`);
-    c.fillStyle = g; c.beginPath(); c.moveTo(0, -s * 1.15); c.bezierCurveTo(s * 1.05, -s * 0.6, s * 0.75, s * 0.6, 0, s * 0.95); c.bezierCurveTo(-s * 0.75, s * 0.6, -s * 1.05, -s * 0.6, 0, -s * 1.15); c.fill(); c.restore();
+  // Twigs first, then leaves from the dark inside to the bright outside; each has a rib, and one half turned to the light
+  c.lineCap = 'round'; for (let i = 0; i < 26; i++) { const a = r() * 6.283, d = 120 + r() * 100; c.strokeStyle = '#3b2f22'; c.lineWidth = 1.5 + r() * 2; c.beginPath(); c.moveTo(256 + Math.cos(a) * 20, 256 + Math.sin(a) * 20); c.quadraticCurveTo(256 + Math.cos(a + 0.4) * d * 0.5, 256 + Math.sin(a + 0.4) * d * 0.5, 256 + Math.cos(a) * d, 256 + Math.sin(a) * d); c.stroke(); }
+  const all = 1500; for (let i = 0; i < all; i++) {
+    const a = r() * Math.PI * 2, d = Math.sqrt(r()) * 232 * (0.66 + 0.2 * Math.sin(a * 5 + 1) + 0.14 * Math.sin(a * 11 + 2)), x = 256 + Math.cos(a) * d, y = 256 + Math.sin(a) * d, s = 6.5 + r() * 7, t = i / all, w = 0.6 + r() * 0.4, old = r() < 0.05;
+    c.save(); c.translate(x, y); c.rotate(r() * 7); c.scale(w, 1);
+    const l = 11 + t * t * 18 + r() * 8, h = old ? 58 + r() * 14 : hue + (r() - 0.5) * 26, q = 30 + r() * 16, g = c.createLinearGradient(-s, -s * 0.4, s, s * 0.4); g.addColorStop(0, `hsl(${h - 6},${q}%,${l + 7}%)`); g.addColorStop(0.46, `hsl(${h},${q}%,${l + 3}%)`); g.addColorStop(0.56, `hsl(${h + 6},${q}%,${l - 1}%)`); g.addColorStop(1, `hsl(${h + 8},${q}%,${Math.max(5, l - 4)}%)`);
+    c.fillStyle = g; c.beginPath(); c.moveTo(0, -s * 1.35); c.bezierCurveTo(s * 0.5, -s * 0.95, s * 1.05, -s * 0.1, s * 0.55, s * 0.6); c.quadraticCurveTo(s * 0.25, s * 0.95, 0, s); c.quadraticCurveTo(-s * 0.25, s * 0.95, -s * 0.55, s * 0.6); c.bezierCurveTo(-s * 1.05, -s * 0.1, -s * 0.5, -s * 0.95, 0, -s * 1.35); c.fill();
+    c.strokeStyle = `hsla(${h - 8},${q}%,${l + 14}%,.55)`; c.lineWidth = 0.7; c.beginPath(); c.moveTo(0, -s * 1.1); c.lineTo(0, s * 1.25); for (let k = -1; k < 2; k++) { c.moveTo(0, k * s * 0.4 + s * 0.2); c.lineTo(s * 0.5, k * s * 0.4 - s * 0.12); c.moveTo(0, k * s * 0.4 + s * 0.2); c.lineTo(-s * 0.5, k * s * 0.4 - s * 0.12); } c.stroke(); c.restore();
   }
 });
 
@@ -145,6 +149,11 @@ class Kind {
     leaf.forEach((g, i) => add(g, leafy, i ? FAR[i - 1] : 0, i === leaf.length - 1 ? 1e9 : FAR[i], depth));
     if (wood) { add(wood, bark!, 0, FAR[0]); add(wood, bark!, FAR[0], 1e9); }
   }
+  /** All of them once more, simple and for the wide shadows only. */
+  wide(group: THREE.Group) {
+    const n = this.x.length, last = this.to.filter((t) => t.to > 1e8); if (!n) return;
+    for (const { o } of last) { const w = new THREE.InstancedMesh(o.geometry, o.material, n); (w.instanceMatrix.array as Float32Array).set(this.m); w.castShadow = true; w.frustumCulled = false; w.layers.set(WIDE); if (o.customDepthMaterial) { const d = w.customDepthMaterial = o.customDepthMaterial.clone(); d.alphaTest *= 0.6; } group.add(w); }
+  }
   /** Those in front of the eye (fx, fz: where it looks, cos: half of what it sees), and those close enough to throw a shadow into the picture. */
   fill(x: number, z: number, fx: number, fz: number, cos: number) {
     for (const { o, from, to } of this.to) {
@@ -159,12 +168,14 @@ class Kind {
 }
 
 export async function makeNature(world: World, quick: boolean, bed: (x: number, z: number) => number | null) {
-  const all: Kind[] = [], group = new THREE.Group(), bark = surface('bark_brown_02'), green = leaves(false, 92), needle = leaves(true, 105);
+  const all: Kind[] = [], group = new THREE.Group(), bark = surface('bark_brown_02'), green = leaves(false, 92, !quick), needle = leaves(true, 105, !quick);
   const wood = new THREE.MeshStandardMaterial({ ...bark, vertexColors: true, roughness: 1, color: '#cfc4b4' });
   const white = new THREE.MeshStandardMaterial({ normalMap: bark.normalMap, vertexColors: true, roughness: 0.85, color: '#e6e3da' });
   const leafy = (map: THREE.Texture, cut = 0.42) => { const m = new THREE.MeshStandardMaterial({ map, vertexColors: true, roughness: 0.75, side: THREE.DoubleSide, alphaTest: cut, alphaToCoverage: true }); return sway(m, 0.006); };
   // Both sides of a leaf card have the same light, or the crown looks like confetti
-  const one = (m: THREE.Material, glow = 1) => { const old = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { old.call(m, s, r); s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', 'vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;')
+  const one = (m: THREE.Material, glow = 1) => { const old = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { old.call(m, s, r); s.fragmentShader = s.fragmentShader
+    // Leaves right in front of the eye would hide everything: they thin out
+    .replace('#include <alphatest_fragment>', 'diffuseColor.a *= smoothstep(.5, 2.4, length(vViewPosition));\n#include <alphatest_fragment>').replace('#include <normal_fragment_begin>', 'vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;')
     // The sun shines through a leaf that hangs before it
     .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
 #if NUM_DIR_LIGHTS > 0
@@ -206,5 +217,5 @@ export async function makeNature(world: World, quick: boolean, bed: (x: number, 
     }
     lawn.count = n; lawn.instanceMatrix.needsUpdate = lawn.instanceColor!.needsUpdate = true;
   };
-  return { group, grow, look };
+  return { group, grow, look, wide: () => { for (const k of all) k.wide(group); } };
 }

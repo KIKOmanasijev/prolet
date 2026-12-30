@@ -46,6 +46,8 @@ import { DISH } from '../../shared/food.js';
 const drink = (what: number) => (what >= DISH ? food(what - DISH, 3) : poured(what));
 import { cells, LIT, Meter, sorted } from './tune.js';
 import { lean, SIGHT, tend, undone } from './lean.js';
+import { FarSun } from './farsun.js';
+import { Lens } from './lens.js';
 
 type Ride = NonNullable<Scene['cars']>[number];
 
@@ -72,20 +74,22 @@ export class View3D {
   /** Runs when it is too slow even with everything turned down. */ onStruggle = () => {};
   private station!: THREE.Object3D; private gates: (dt: number) => void = () => {}; private smoke!: THREE.Points; private smoker = new Smoker(); private siren = new SirenLight(); private shade = new Shade(); private touch!: Touch; private rain!: Rain; private grey = 0; private envGrey = 0; private trees: (x: number, z: number, fx: number, fz: number, wide: number) => void = () => {}; private indoors: THREE.Object3D[] = []; private meter: Meter; private cable = new THREE.Vector3();
 
-  private lasting: THREE.Object3D[] = [];
+  private lasting: THREE.Object3D[] = []; private farsun: FarSun | null = null; private eyes: Lens | null = null; private dark = 0;
   private q: Quality;
   private constructor(private world: World, private canvas: HTMLCanvasElement, touch: boolean, anyway: boolean) {
-    const gl = canvas.getContext('webgl2', { antialias: true, alpha: false, depth: true, stencil: false, powerPreference: 'high-performance' }); if (!gl) throw new Error('no WebGL 2');
+    // Which card it is decides how the canvas is made, so a small one asks first
+    const ask = document.createElement('canvas').getContext('webgl2'), first = ask ? gpuName(ask) : ''; ask?.getExtension('WEBGL_lose_context')?.loseContext(); const fine = !judge(first, navigator.hardwareConcurrency || 8, (navigator as { deviceMemory?: number }).deviceMemory ?? 8, touch).quick;
+    const gl = canvas.getContext('webgl2', { antialias: !fine, alpha: false, depth: true, stencil: false, powerPreference: 'high-performance' }); if (!gl) throw new Error('no WebGL 2');
     const gpu = gpuName(gl), mem = (navigator as { deviceMemory?: number }).deviceMemory ?? 8;
     if (isSoft(gpu) && !anyway) throw new NoCard(gpu);
     this.q = judge(gpu, navigator.hardwareConcurrency || 8, mem, touch); modest(this.q.quick); lightBodies(this.q.quick); this.cars.quick = this.q.quick;
     this.renderer = new THREE.WebGLRenderer({ canvas, context: gl, antialias: true });
     this.renderer.debug.checkShaderErrors = import.meta.env.DEV; // asking whether a program is fine makes the browser wait for it
     canvas.addEventListener('webglcontextlost', () => { this.lost = true; this.losses++; this.onLost(); });
-    canvas.addEventListener('webglcontextrestored', () => { if (this.losses > 3) return; this.envNight = -1; this.envMap = null; this.env = new THREE.PMREMGenerator(this.renderer); this.cars.reset(); this.lost = false; });
+    canvas.addEventListener('webglcontextrestored', () => { if (this.losses > 3) return; this.envNight = -1; this.envMap = null; this.env = new THREE.PMREMGenerator(this.renderer); this.cars.reset(); this.farsun?.again(); this.lost = false; });
     this.renderer.toneMapping = THREE.CustomToneMapping; /* air.ts */ this.renderer.toneMappingExposure = 0.78;
     this.renderer.shadowMap.enabled = this.q.shadow > 0; this.renderer.shadowMap.type = THREE.PCFShadowMap; this.renderer.shadowMap.autoUpdate = false;
-    this.env = new THREE.PMREMGenerator(this.renderer); this.meter = new Meter(gl);
+    this.env = new THREE.PMREMGenerator(this.renderer); this.meter = new Meter(gl); if (fine) { this.eyes = new Lens(this.renderer); this.farsun = new FarSun(this.renderer); this.farsun.follow(this.sun, SUN); }
   }
 
   /** The whole town is built before the first frame, with stamps for pictures; people, furniture and sharp pictures follow. night: 0 to 1. anyway: also without a graphics card. */
@@ -100,6 +104,7 @@ export class View3D {
     v.south = new South(quick, v.lit, ground.paint); s.add(v.south.group);
     v.flow = ground.tick; v.grow = nature.grow; v.trees = nature.look; cells(town); cells(street.group); cells(ground.group, 180); v.indoors = bar.group.children.filter((o) => (o as THREE.Group).isGroup); v.outdoor = street.lamps; v.indoor = [...bar.lamps, ...station.lamps]; v.station = station.group; v.lasting = [town, street.group, bar.group, station.group, park, nature.group]; v.gates = station.tick; v.doors = bar.tick;
     s.add(ground.group, town, bar.group, station.group, park, street.group, nature.group, v.onTables, v.cars.root, v.oil.mesh, v.litter.root, v.crowd.root, v.rope); v.rope.frustumCulled = false; v.rope.castShadow = true; v.rope.visible = false;
+    if (v.farsun) { for (const o of v.lasting) if (o !== nature.group) FarSun.cast(o); nature.wide(); }
     // Sky: the photo by day, stars by night
     picture_.wrapS = THREE.RepeatWrapping;
     v.sky = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { map: { value: picture_ }, night: { value: 0 }, turn: { value: 0.24 }, boost: { value: 1 }, grey: { value: 0 }, below: { value: 0 } },
@@ -128,7 +133,7 @@ export class View3D {
     v.surround(o.night); v.size(canvas.clientWidth || 800, canvas.clientHeight || 600);
     const stand = v.standIn();
     await Promise.race([prepared(s), new Promise((ok) => setTimeout(ok, 8000))]);
-    try { v.renderer.shadowMap.needsUpdate = true; v.renderer.render(s, v.camera); } finally { s.remove(stand); }
+    try { v.renderer.shadowMap.needsUpdate = true; v.shoot(); } finally { s.remove(stand); }
     progress(1);
     return v;
   }
@@ -189,6 +194,10 @@ export class View3D {
   private size(w: number, h: number) {
     const css = this.canvas; if (this.count % 15 === 0 || !this.wide[0]) this.wide = [css.clientWidth || w, css.clientHeight || h];
     const [W0, H0] = this.wide, dpr = Math.min(this.q.dpr, window.devicePixelRatio || 1, Math.sqrt(this.q.pixels / (W0 * H0))) * this.quality, a = Math.round(W0 * dpr), b = Math.round(H0 * dpr);
+    if (this.eyes) { // drawn with fewer pixels than the page has, and sharpened up to them
+      const full = Math.min(this.q.dpr, window.devicePixelRatio || 1), k = Math.min(full, Math.sqrt(this.q.pixels / (W0 * H0))) * this.quality, A = Math.round(W0 * full), B = Math.round(H0 * full);
+      this.eyes.size(Math.round(W0 * k), Math.round(H0 * k)); if (css.width !== A || css.height !== B) { this.renderer.setPixelRatio(1); this.renderer.setSize(A, B, false); this.camera.aspect = W0 / H0; this.camera.fov = this.angle(); this.camera.updateProjectionMatrix(); } return;
+    }
     if (css.width !== a || css.height !== b) { this.renderer.setPixelRatio(1); this.renderer.setSize(a, b, false); this.camera.aspect = W0 / H0; this.camera.fov = this.angle(); this.camera.updateProjectionMatrix(); }
   }
   /** Fewer pixels when the computer has to work hard for them, more again when it does not. When that is not enough: no shadows, then the map. */
@@ -217,7 +226,7 @@ export class View3D {
     const on = this.lamps.filter((l) => l.intensity > 0), c = this._d.set(0, 0, 0); if (!on.length) { LIT.value.set(0, 0, 0, 0); return; }
     for (const l of on) c.add(l.position); c.divideScalar(on.length); const r = Math.max(...on.map((l) => l.position.distanceTo(c) + l.distance)); c.applyMatrix4(this.camera.matrixWorldInverse); LIT.value.set(c.x, c.y, c.z, r);
   }
-  private lampsAt = new THREE.Vector3(1e9, 0, 0); private _c = new THREE.Color();
+  private lampsIn = 0; private lampsAt = new THREE.Vector3(1e9, 0, 0); private _c = new THREE.Color();
   private light(s: Scene, x: number, z: number) {
     const n = s.night, day = 1 - n;
     const w = weather(Date.now()); this.grey = Math.min(1, w.rain + w.wet * 0.35); AIR.value.set(w.wet, w.rain, (s.time / 1000) % 1000, 0); this.sky.uniforms.grey.value = this.grey; const g = this.grey;
@@ -228,12 +237,13 @@ export class View3D {
     const fog = this.scene.fog as THREE.FogExp2; fog.density = 0.00095 * (1 + 2.2 * g); fog.color.set('#b7c9d9').lerp(this._c.set('#9aa5ae'), g).lerp(this._c.set('#0b101c'), n); drops.uniforms.light.value = 0.25 + 0.75 * day;
     this.renderer.toneMappingExposure = 0.82 + 0.33 * k;
     // The nearest lamps really shine
-    if (Math.hypot(this.lampsAt.x - x, this.lampsAt.z - z) > 0.12 || this.lampsAt.y !== n) {
+    if (Math.hypot(this.lampsAt.x - x, this.lampsAt.z - z) > 0.12 || this.lampsAt.y !== n || Math.abs(this.lampsIn - k) > 0.02) {
+      this.lampsIn = k; const sunny = Math.max(k, Math.min(1, n * 4)); // by day nobody outside sees what the lamps in the bar do
       this.lampsAt.set(x, n, z);
       const want: { p: THREE.Vector3; i: number; d: number }[] = [], add = (p: THREE.Vector3, i: number) => { const d = Math.hypot(p.x - x, p.z - z); if (d < 26) want.push({ p, i, d }); };
-      for (const p of this.indoor) add(p, 11); if (n > 0.05) for (const p of this.outdoor) add(p, 26 * n);
+      for (const p of this.indoor) add(p, 11 * sunny); if (n > 0.05) for (const p of this.outdoor) add(p, 26 * n);
       want.sort((a, b) => a.d - b.d);
-      this.lamps.forEach((l, i) => { const q = want[i]; if (!q) { l.intensity = 0; return; } l.position.copy(q.p); l.position.y += heightAt(q.p.x, q.p.z); const edge = want[this.lamps.length]?.d ?? 26; l.intensity = q.i * Math.min(1, (edge - q.d) / 2.5 + 0.15); });
+      this.lamps.forEach((l, i) => { const q = want[i]; if (!q || q.i < 0.3) { l.intensity = 0; return; } l.position.copy(q.p); l.position.y += heightAt(q.p.x, q.p.z); const edge = want[this.lamps.length]?.d ?? 26; l.intensity = q.i * Math.min(1, (edge - q.d) / 2.5 + 0.15); });
     }
     // Shadows only around the player, in whole texels so they do not shimmer
     const r = this.sun.shadow.camera.right, tex = (2 * r) / this.sun.shadow.mapSize.x, f = 0.35 * r, cx = Math.round((x - Math.sin(this.yaw) * f) / tex) * tex, cz = Math.round((z - Math.cos(this.yaw) * f) / tex) * tex;
@@ -267,10 +277,15 @@ export class View3D {
   draw(c: Ctx, width: number, height: number, s: Scene) {
     try { this.paint(c, width, height, s); } catch (e) { console.error('3D', e); this.lost = true; this.losses = 9; this.onStruggle(); } // the map still works
   }
+  /** One picture of everything as it stands. */
+  private shoot() {
+    if (!this.eyes) { this.renderer.render(this.scene, this.camera); return; }
+    this.eyes.rich = this.quality > 0.7; this.eyes.draw(this.scene, this.camera, this.dark, this.lens ? 14 : Math.max(1.5, this.near), this.lens > 1.5 ? 6 : 0);
+  }
   private paint(c: Ctx, width: number, height: number, s: Scene) {
     const dt = Math.min(0.1, (s.time - this.last) / 1000 || 0.016), time = s.time; this.pace(time - this.last); this.last = time;
     if (++this.count === 3) { go(); for (const o of this.lasting) lean(o); void Dog3D.make(this.q.quick).then(async (d) => { await prepared(d.root); this.dog = d; this.scene.add(d.root); }); }
-    arrive(); tend(); this.size(width, height); SIGHT.pixel = (2 * Math.tan((this.camera.fov * Math.PI) / 360)) / this.canvas.height; SIGHT.eye.copy(this.camera.position);
+    arrive(); tend(); this.size(width, height); SIGHT.pixel = (2 * Math.tan((this.camera.fov * Math.PI) / 360)) / (this.eyes?.height || this.canvas.height); SIGHT.eye.copy(this.camera.position);
     const me = s.actors.find((a) => a.id === s.me), ride = s.me ? s.cars?.find((q) => q.mine) : undefined, x = ride?.x ?? me?.x ?? s.camX, z = ride?.y ?? me?.y ?? s.camY;
     this.place(s, me, ride, dt, time); this.camera.updateMatrixWorld(); this.view.setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(this.camera.projectionMatrix, this.camera.matrixWorldInverse)); this.doors(s.actors, this.camera.position, dt, !this.q.quick); this.south?.update(x, z, time); this.cars.update(x > SHOWN[0].x - 400 ? [...(s.cars ?? []), ...FOR_SALE] : s.cars ?? [], dt, s.night, x, z, this.inSight); this.oil.update(s.cars ?? [], dt); this.litter.update(s.litter); this.siren.update(s.cars ?? [], time); this.light(s, x, z); this.grow(x, z); this.flow(time); wind.value = time / 1000; drops.uniforms.time.value = time / 1000;
 
@@ -310,7 +325,7 @@ export class View3D {
     // Whoever moves takes the shadows along in every picture, or falls into the old one; while all stand, every second or third will do
     if (this.shade.due([s.actors, s.cars ?? [], s.dog ? [{ id: 0, x: s.dog.x, y: s.dog.y }] : []], sx, sz, shade * 1.65 + 3 /* the light comes at a slant, so its square reaches further on the ground */, this.inside > 0.9 || s.night > 0.9 ? 3 : 2) || this.count < 5) this.renderer.shadowMap.needsUpdate = true;
     this.touch.update(s, x, z); this.rain.update(eye, time / 1000, this.inside > 0.5 ? 0 : AIR.value.y, 1 - 0.75 * s.night);
-    this.shines(); this.meter.begin(); this.renderer.render(this.scene, this.camera); this.meter.end();
+    this.shines(); this.dark = s.night; this.meter.begin(); this.shoot(); this.meter.end();
     this.labels(c, s, width, height, dt); this.rest(s);
   }
 
