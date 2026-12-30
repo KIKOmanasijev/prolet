@@ -221,11 +221,11 @@ export function peugeot(model: Model): Parts {
   net(matte, 40, 3, (i, j) => nose(i * 2 - 1, mix(0.19, 0.3, j)), () => [0, 0, -1], map.front); net(matte, 40, 9, (i, j) => tail(i * 2 - 1, mix(0.21, 0.595, j)), () => [0, 0, 1], map.back);
   net(paint_, 40, 15, (i, j) => { const u = i * 2 - 1, y = mix(0.3, lip(zn(u), u)[1], j), p = nose(u, y); return j === 1 ? [p[0], y, zn(u)] : p; }, () => [0, 0, -1], map.front);
   net(paint_, 40, 12, (i, j) => { const u = i * 2 - 1, y = mix(0.595, lip(zt(u), u)[1], j), p = tail(u, y); return j === 1 ? [p[0], y, zt(u)] : p; }, () => [0, 0, 1], map.back);
-  net(paint_, 32, 14, (i, j) => { const u = i * 2 - 1; return lip(mix(zn(u), -0.98, j), u); }, upY, map.top);
-  net(paint_, 24, 6, (i, j) => { const u = i * 2 - 1; return lip(mix(2.0, zt(u), j), u); }, upY, map.top);
+  net(paint_, 40, 14, (i, j) => { const u = i * 2 - 1; return lip(mix(zn(u), -0.98, j), u); }, upY, map.top);
+  net(paint_, 40, 6, (i, j) => { const u = i * 2 - 1; return lip(mix(2.0, zt(u), j), u); }, upY, map.top);
   // Windscreen, roof, rear window: a painted pillar on either side of the glass
   const span = (z0: number, z1: number, n: number, pane: boolean) => { const edge = (z: number) => (pane ? 1 - 0.055 / railX(Math.max(-0.92, z)) : 1);
-    net(pane ? glass : paint_, 24, n, (i, j) => { const z = mix(z0, z1, j); return lip(z, (i * 2 - 1) * edge(z)); }, upY, map.top);
+    net(pane ? glass : paint_, 40, n, (i, j) => { const z = mix(z0, z1, j); return lip(z, (i * 2 - 1) * edge(z)); }, upY, map.top);
     if (pane) for (const s of [-1, 1]) net(paint_, 2, n, (i, j) => { const z = mix(z0, z1, j); return lip(z, s * mix(edge(z), 1, i)); }, upY, plain); };
   span(-0.98, -0.12, 14, true); span(-0.12, 1.58, 24, false); span(1.58, 2.0, 8, true);
   // The edge at the end of the roof with its two ears
