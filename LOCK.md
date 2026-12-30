@@ -4,3 +4,4 @@ Written by `scripts/claim.mjs` on `main`; do not edit by hand. This file is publ
 
 | Id | Who | Works on | Areas | Version | Since | Last sign of life |
 | --- | --- | --- | --- | --- | --- | --- |
+| 2b57f7 | Ivan Sandev | trial of the claims script | - | 1.21.0 | 2026-12-30T11:09:30Z | 2026-12-30T11:09:30Z |
