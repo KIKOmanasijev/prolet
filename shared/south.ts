@@ -189,7 +189,7 @@ export const ADMIRAL_CARS: [number, number, number][] = [0, 1].map(nosed);
 /** Leaning posts along the kerb there, from the last car to the far side of the roundabout, with a gap for the zebra crossing. */
 export const BOLLARDS: Pt[] = (() => {
   const end = long(A), out: Pt[] = []; for (let s = ADMIRAL_ROW + 17; s < end - 1; s += 1.9) if (Math.abs(s - 113) > 2.4) out.push(at(A, s, 8.65));
-  const [x, y, , r] = RINGS[0]; for (let i = 0; i < 9; i++) { const t = Math.PI + 0.24 - i * 0.118; out.push([x + Math.cos(t) * (r + 0.6), y - Math.sin(t) * (r + 0.6)]); } out.push(at(A, ADMIRAL_ROW + 16.6, 10.4), at(A, ADMIRAL_ROW + 16.6, 12.6)); return out;
+  const [x, y, , r] = RINGS[0]; for (let i = 0; i < 8; i++) { const t = Math.PI + 0.594 - i * 0.118; /* no further: there the street comes in */ out.push([x + Math.cos(t) * (r + 0.6), y - Math.sin(t) * (r + 0.6)]); } out.push(at(A, ADMIRAL_ROW + 16.6, 10.4), at(A, ADMIRAL_ROW + 16.6, 12.6)); return out;
 })();
 /** Cars that one can drive, on ordinary bays: x, y, heading in radians. */
 export const SOUTH_CARS: [number, number, number][] = [
