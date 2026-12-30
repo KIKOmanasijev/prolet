@@ -51,6 +51,7 @@ import { gaps, nextArt, pic, setArt, want, whenArt } from './art.js';
 import { fromWeb } from './art-web.js';
 import { blinking, facing, hash, height, Motion, RUN, sipping, Track, WALK } from './motion.js';
 import type { View3D } from './three/view.js';
+import { nextSight, type Sight } from './sight.js';
 import { nightAt, Renderer, TILE, type Actor } from './render.js';
 import { bankIcon, brakeIcon, cup, jumpIcon, micIcon, noteIcon, person, portrait, sign, tableIcon, thing, yellIcon, type Outfit } from './sprites.js';
 import { Net, type Status } from './net.js';
@@ -81,7 +82,8 @@ const canvas = $<HTMLCanvasElement>('#game');
 const ctx = canvas.getContext('2d') as Ctx;
 
 /* ---------- the view from behind: loaded while the title screen shows, the map from above is there until then ---------- */
-let solid: View3D | null = null, wantSolid = true, loadingSolid = false;
+let solid: View3D | null = null, wantSolid = true, loadingSolid = false, first = false;
+const inside3d = (): Sight => (solid?.first ?? first ? 'first' : '3d'), seen = (): Sight => (wantSolid ? inside3d() : 'map');
 const deep = () => (wantSolid && !solid?.lost ? solid : null);
 /** The map stands in with little until the 3D view is there; when that takes long, with everything. */
 let patience = 6000;
@@ -101,7 +103,7 @@ async function loadSolid(anyway = false, tries = 0) {
     const { View3D } = await import('./three/view.js');
     const gl = $<HTMLCanvasElement>('#world');
     solid = await View3D.create(world, gl, { touch, night, anyway: anyway || navigator.webdriver }, building);
-    solid.dist = back; if (!navigator.webdriver) solid.onStruggle = () => flat('The 3D view is too much for this device, so here is the map. ' + (touch ? 'The eye button' : 'V') + ' tries it again.');
+    solid.see(first, back); if (!navigator.webdriver) solid.onStruggle = () => flat('The 3D view is too much for this device, so here is the map. ' + (touch ? 'The eye button' : 'V') + ' tries it again.');
     gl.hidden = !wantSolid;
     solid.onLost = () => toast('The graphics card took a break: here is the map until it is back');
     if (me.seat !== null) faceTable(); else if (playing && !navigator.webdriver) solid.behind([0, -Math.PI / 2, Math.PI / 2, Math.PI][me.dir]);
@@ -114,9 +116,9 @@ async function loadSolid(anyway = false, tries = 0) {
   clearTimeout(slow); loadingSolid = false; $('#loading').hidden = true;
 }
 function toggleView() {
-  wantSolid = !wantSolid; gaveUp = false; save(); stopWalking(); drawHotbar();
+  const to = gaveUp ? inside3d() : nextSight(seen()); wantSolid = to !== 'map'; first = to === 'first'; if (wantSolid) solid?.see(first); gaveUp = false; save(); stopWalking(); drawHotbar();
   $('#world').hidden = !wantSolid || !solid;
-  toast(wantSolid ? 'Behind your shoulder' : 'From above');
+  toast({ first: 'Through your own eyes', '3d': 'Behind your shoulder', map: 'From above' }[to]);
   if (wantSolid) void loadSolid(true); else ctx.clearRect(0, 0, canvas.width, canvas.height);
 }
 /** Sitting down: look over your own shoulder at the table. */
@@ -165,12 +167,12 @@ function saved() { try { return JSON.parse(localStorage.getItem('prolet') ?? '{}
   me.near = s.everyone !== true; // people around me, unless the whole town was chosen
   me.wear = cleanWear(s.wear);
   if (typeof s.around === 'number' && s.around >= 0 && s.around <= 1) ambient.volume = s.around;
-  if (s.view === 'map') wantSolid = false;
+  if (s.view === 'map') wantSolid = false; first = s.view === 'first';
   if (s.back > 1 && s.back < 10) back = s.back;
   if (Number.isInteger(s.closer) && Math.abs(s.closer) < 10) renderer.zoom = s.closer;
 }
 function save() {
-  try { localStorage.setItem('prolet', JSON.stringify({ everyone: !me.near, bag: bag.keep(), wear: me.wear, name: me.name, look: me.look, picked: bodyPicked, music, volume: radio.volume, around: ambient.volume, closer: renderer.zoom, view: wantSolid || gaveUp ? '3d' : 'map', back: solid?.dist ?? back })); } catch { /* storage blocked */ }
+  try { localStorage.setItem('prolet', JSON.stringify({ everyone: !me.near, bag: bag.keep(), wear: me.wear, name: me.name, look: me.look, picked: bodyPicked, music, volume: radio.volume, around: ambient.volume, closer: renderer.zoom, view: gaveUp ? inside3d() : seen(), back: solid?.dist ?? back })); } catch { /* storage blocked */ }
 }
 /** One secret per tab: it lets a reconnect continue as the same person. */
 const key = (() => {
@@ -1577,7 +1579,7 @@ canvas.addEventListener('pointermove', (e) => {
   $('#stick i').style.transform = `translate(${dx * k}px, ${dy * k}px)`;
   stick.lock = (me.car !== null || !!deep()) && dy < -105 && Math.abs(dx) < 60; $('#stick').classList.toggle('lock', stick.lock);
 });
-for (const ev of ['pointerup', 'pointercancel'] as const) canvas.addEventListener(ev, (e) => { fingers.delete(e.pointerId); if (fingers.size < 2) pinch = null;
+for (const ev of ['pointerup', 'pointercancel'] as const) canvas.addEventListener(ev, (e) => { fingers.delete(e.pointerId); if (fingers.size < 2 && pinch) { pinch = null; save(); }
   if (gaze?.id === e.pointerId) {
     if (gaze.far <= 8 && ev === 'pointerup' && performance.now() - gaze.at < 500 && !friends.tap(e.clientX, e.clientY, e.pointerType !== 'mouse')) { const p = solid?.pick(e.clientX, e.clientY); if (p) tap(...p); }
     gaze = null; canvas.style.cursor = '';
@@ -1991,7 +1993,7 @@ function enter() {
   $('#join').hidden = true;
   $('#hud').hidden = false;
   drawHotbar();
-  info(touch ? `${swapped ? 'Right' : 'Left'} thumb walks, the other one looks around. Pull the stick far up to keep running, two fingers zoom. Tap on somebody to do something with them. A green button shows what you can do where you stand. Your money under the map opens the work. The microphone button also swaps the thumbs.` : 'Walk with WASD, drag the mouse to look around, hold Shift to run, Space jumps. E sits down, talks to people and uses things, Q: your bag, J: money and work, E or a click on somebody: do something with them, H: high five, X: hit, M: map, Tab: everybody in town. K: microphone on or off (its button chooses who hears you), N at a table: whisper, Enter: chat, L: laptop, V: map view, scroll: zoom.');
+  info(touch ? `${swapped ? 'Right' : 'Left'} thumb walks, the other one looks around. Pull the stick far up to keep running, two fingers zoom. Tap on somebody to do something with them. A green button shows what you can do where you stand. Your money under the map opens the work. The microphone button also swaps the thumbs.` : 'Walk with WASD, drag the mouse to look around, hold Shift to run, Space jumps. E sits down, talks to people and uses things, Q: your bag, J: money and work, E or a click on somebody: do something with them, H: high five, X: hit, M: map, Tab: everybody in town. K: microphone on or off (its button chooses who hears you), N at a table: whisper, Enter: chat, L: laptop, V: own eyes, over the shoulder or map, scroll: zoom.');
   if (sorry) setTimeout(() => toast(sorry), 3500); // after what the microphone has to say
   if (!before) tally.add('visits', 1);
   net.start();

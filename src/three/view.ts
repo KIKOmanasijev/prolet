@@ -46,6 +46,7 @@ export class NoCard extends Error { name = 'NoCard'; }
 
 export class View3D {
   yaw = 0; pitch = 0.2; /** metres behind the player */ dist = 3.6;
+  /** Through your own eyes. */ first = false; /** how far the zoom is pulled out: 1 is all the way in */ private reach = 3.6;
   private renderer: THREE.WebGLRenderer; private scene = new THREE.Scene(); private camera = new THREE.PerspectiveCamera(58, 1, 0.08, 12_000);
   private sun = new THREE.DirectionalLight('#fff1dc', 4.2); private fill = new THREE.HemisphereLight('#cfe0f2', '#6b6a52', 0.35);
   private doors: Awaited<ReturnType<typeof makeBar>>['tick'] = () => {};
@@ -129,16 +130,18 @@ export class View3D {
 
   /** Direction on the map for a push on the stick or keys: x to the right, y towards the viewer. */
   steer(dx: number, dy: number): [number, number] { const c = Math.cos(this.yaw), s = Math.sin(this.yaw); return [dx * c + dy * s, -dx * s + dy * c]; }
-  turn(dx: number, dy: number) { this.yaw -= dx; this.pitch = Math.max(-0.35, Math.min(1.25, this.pitch + dy)); }
-  zoom(by: number) { this.dist = Math.max(1.3, Math.min(9, this.dist * by)); }
+  turn(dx: number, dy: number) { this.yaw -= dx; this.pitch = this.first ? Math.max(-1.3, Math.min(1.4, this.pitch + dy)) : Math.max(-0.35, Math.min(1.25, this.pitch + dy)); }
+  /** All the way in is through your own eyes. */
+  zoom(by: number) { const to = Math.max(1, Math.min(9, this.reach * by)); this.see(to < 1.2, Math.max(1.3, to)); this.reach = to; }
+  see(first: boolean, dist = this.dist) { this.first = first; this.dist = dist; this.reach = first ? 1 : dist; this.turn(0, 0); }
   /** Slowly swings behind somebody who walks. */
   follow(vx: number, vy: number, dt: number) {
-    const sp = Math.hypot(vx, vy); if (sp < 0.5) return;
+    const sp = Math.hypot(vx, vy); if (sp < 0.5 || this.first) return;
     let d = Math.atan2(-vx, -vy) - this.yaw; d = Math.atan2(Math.sin(d), Math.cos(d));
     if (Math.abs(d) < 2.3) this.yaw += Math.sin(d) * dt * 0.95 * Math.min(1, sp / 3);
   }
   /** Stays behind a car. a: its heading on the map. */
-  chase(a: number, dt: number) { const d = -a - this.yaw; this.yaw += Math.atan2(Math.sin(d), Math.cos(d)) * (1 - Math.exp(-dt * 2.6)); }
+  chase(a: number, dt: number) { const d = -a - this.yaw; this.yaw += Math.atan2(Math.sin(d), Math.cos(d)) * (1 - Math.exp(-dt * (this.first ? 9 : 2.6))); }
   behind(angle: number) { this.yaw = angle + Math.PI; }
 
   /** Where something h metres above a spot is on the page, or null when it is behind the camera. */
@@ -215,6 +218,11 @@ export class View3D {
     const want = ride ? 3.6 + this.dist * 0.95 : seated ? Math.min(this.dist, 5) : this.dist, cp = Math.cos(this.pitch), dir = new THREE.Vector3(Math.sin(this.yaw) * cp, Math.sin(this.pitch), Math.cos(this.yaw) * cp), side = ride ? 0 : Math.min(0.38, want * 0.1), o = this.look.clone().add(new THREE.Vector3(Math.cos(this.yaw) * side, 0.12, -Math.sin(this.yaw) * side));
     if (this.high(o.x, o.z) > o.y - heightAt(o.x, o.z)) o.copy(this.look);
     const under = this.roofed(at.x, at.y); let free = want;
+    if (this.first) { // from the eyes; the cars have no inside, so there from above the bonnet
+      const x = at.x + (ride ? Math.sin(ride.a) * 0.78 : -Math.sin(this.yaw) * 0.16), z = at.y - (ride ? Math.cos(ride.a) * 0.78 : Math.cos(this.yaw) * 0.16);
+      cam.position.set(x, ride ? heightAt(x, z) + rise(x, z) + 1.32 : this.look.y + 0.2, z); cam.lookAt(cam.position.clone().addScaledVector(dir, -4)); this.near = 0.35; this.fresh = false;
+      this.inside += ((under ? 1 : 0) - this.inside) * (1 - Math.exp(-dt * 3)); return;
+    }
     for (let d = 0.1; d <= want + 0.25; d += 0.08) {
       const x = o.x + dir.x * d, z = o.z + dir.z * d, y = o.y + dir.y * d - heightAt(x, z), hit = [[0.16, 0], [-0.16, 0], [0, 0.16], [0, -0.16]].some(([a, b]) => { const q = this.high(x + a, z + b); return q > 0 && (under ? !this.door(x, y, z) : y < q); });
       if (hit || y < 0.22 + (under ? up : 0) || (under && y > CEILING + up - 0.3)) { free = Math.max(0.35, d - 0.2); break; }
@@ -248,16 +256,16 @@ export class View3D {
     near.sort((a, b) => a.d - b.d);
     const most = Math.round((this.q.quick ? 14 : 34) * Math.max(0.5, this.quality)); let made = 0;
     near.forEach(({ a }, i) => {
-      let p = this.people.get(a.id); const me = a.id === s.me, hide = me && this.near < 0.75;
+      let p = this.people.get(a.id); const me = a.id === s.me, own = me && this.first, hide = me && this.near < 0.75 && !(own && !isPig(a.outfit.look));
       if ((!p || !p.same(a.outfit)) && (i < most || me) && (made < 3 || me) && (isPig(a.outfit.look) ? pigReady(this.q.quick) : dressed(a.outfit))) {
         made++; if (p?.ready) this.was.set(a.id, p); else if (p) this.scene.remove(p.root); const q = p = isPig(a.outfit.look) ? new Pig3D(a.outfit) : new Person(a.outfit); this.people.set(a.id, q); q.used = time; q.root.visible = false; this.scene.add(q.root);
         void Promise.race([prepared(q.root), new Promise((ok) => setTimeout(ok, 3000))]).then(() => { q.ready = true; });
       }
       // In the old clothes until the new ones are ready
       const old = this.was.get(a.id); if (old) { if (p?.ready) { this.scene.remove(old.root); this.was.delete(a.id); } else p = old; }
-      if (!p?.ready || (i >= most && !me)) { if (!hide) back.push(a); return; }
+      if (!p?.ready || (i >= most && !me)) { if (!hide && !own) back.push(a); return; }
       seen.add(a.id); p.used = time; const d = Math.hypot(a.x - eye.x, a.y - eye.z), cast = shade > 0 && Math.hypot(a.x - sx, a.y - sz) < shade + 3;
-      p.root.visible = !hide; p.update(a, dt, time, this.lift(a), p.every(d)); p.detail(d < 13, cast);
+      p.root.visible = !hide; if (me && p instanceof Person) p.headless(own); p.update(own && !a.seat && a.raise === undefined ? { ...a, angle: this.yaw - Math.PI } : a, dt, time, this.lift(a), p.every(d)); p.detail(d < 13, cast);
     });
     this.crowd.draw(back, this.lifts);
     for (const [id, p] of this.people) if (!seen.has(id)) { p.root.visible = false; if (time - p.used > 20_000) { this.scene.remove(p.root); this.people.delete(id); } }
@@ -319,20 +327,23 @@ export class View3D {
     const fade = (id: string, on: boolean) => { const v = this.hidden.get(id) ?? 0, n = v + ((on ? 1 : 0) - v) * (1 - Math.exp(-dt * 10)); this.hidden.set(id, n); return n; };
     const list: { d: number; draw: () => void }[] = [];
     for (const a of s.actors) {
+      if (this.first && a.id === s.me) continue;
       const y = a.seat ? 1.42 + this.lift(a) : (isPig(a.outfit.look) ? 1.2 : 1.92) + (a.air ?? 0), q = at(a.x, y, a.y); if (!q || q[2] > 32 || q[0] < -200 || q[0] > width + 200 || q[1] < -100 || q[1] > height + 200) continue;
       const mine = a.id === s.me, o = mine ? 1 : fade(a.id, !this.behindWall(a.id, a.x, y, a.y)); if (o < 0.03) continue;
       const k = base * (mine ? 1.35 : Math.max(0.95, Math.min(1.75, 5.5 / q[2]))), size = Math.round(7.4 * k);
       list.push({ d: q[2], draw: () => { c.globalAlpha = o * Math.min(1, (32 - q[2]) / 6); if (!mine || a.talking || a.bubble || a.atTable) nameTag(c, a, q[0], q[1], size, k, mine, s.time); if (a.bubble) bubble(c, a.bubble, q[0], q[1] - 10 * k, size, k); c.globalAlpha = 1; } });
     }
     for (const r of s.cars ?? []) {
-      const q = r.names ? at(r.x, 1.95, r.y) : null; if (!q || q[2] > 40) continue;
+      const q = r.names && !(this.first && r.mine) ? at(r.x, 1.95, r.y) : null; if (!q || q[2] > 40) continue;
       const k = base * Math.max(0.95, Math.min(1.6, 8 / q[2])); list.push({ d: q[2], draw: () => nameTag(c, { name: r.names, talking: r.talking } as Actor, q[0], q[1], Math.round(7.4 * k), k, r.mine, s.time) });
     }
     if (s.bursts?.length) { const far = (height / 2) / Math.tan((this.camera.fov * Math.PI) / 360); drawBursts(c, s.bursts.filter((b) => { const [x, h, y] = b.kind === 'rocket' ? [b.tx, HIGH, b.ty] : [b.x, b.h, b.y]; return !this.covered(x, h, y) && !(b.kind === 'rocket' && this.inside > 0.5); }), s.time, (x, h, y) => { const q = at(x, h, y); return q && q[2] < 120 ? [q[0], q[1], far / q[2]] : null; }); }
     if (s.dog) { const g = s.dog, q = at(g.x, 1.12, g.y); if (q && q[2] < 26) { const o = fade('dog', !this.behindWall('dog', g.x, 0.8, g.y)), k = base * Math.max(0.95, Math.min(1.6, 5 / q[2])), size = Math.round(7.4 * k); if (o > 0.03) list.push({ d: q[2], draw: () => { c.globalAlpha = o; label(c, 'Serdzho', q[0], q[1], size, '#ffc98a'); if (g.hint && !g.bubble) label(c, g.hint, q[0], q[1] - 10 * k, size, '#ffe57a'); if (g.bubble) bubble(c, g.bubble, q[0], q[1] - 10 * k, size, k); c.globalAlpha = 1; } }); } }
     list.sort((a, b) => b.d - a.d).forEach((l) => l.draw());
     if (s.goal) { const q = at(s.goal.x, 2.5 + Math.sin(s.time / 260) * 0.12, s.goal.y); if (q) { const k = Math.max(7, Math.min(20, 90 / q[2])) * base; c.fillStyle = '#ffcf3a'; c.strokeStyle = '#12101f'; c.lineWidth = 2 * base; c.beginPath(); c.moveTo(q[0], q[1] + k); c.lineTo(q[0] - k * 0.75, q[1]); c.lineTo(q[0] + k * 0.75, q[1]); c.closePath(); c.stroke(); c.fill(); } }
-    if (s.hint) { const q = at(s.hint.x, (s.cars?.some((r) => r.mine) ? 2.35 : 1.5) + Math.sin(s.time / 260) * 0.03, s.hint.y + 0.5); if (q) label(c, s.hint.label, q[0], q[1], Math.round(9 * base * 1.2), '#ffe57a'); }
+    // What floats over my own head is right in front of my own eyes
+    if (s.hint && this.first && (s.cars?.some((r) => r.mine) || s.actors.some((a) => a.id === s.me && a.x === s.hint!.x))) label(c, s.hint.label, width / 2, height * 0.62, Math.round(9 * base * 1.2), '#ffe57a');
+    else if (s.hint) { const q = at(s.hint.x, (s.cars?.some((r) => r.mine) ? 2.35 : 1.5) + Math.sin(s.time / 260) * 0.03, s.hint.y + 0.5); if (q) label(c, s.hint.label, q[0], q[1], Math.round(9 * base * 1.2), '#ffe57a'); }
   }
 }
 void W; void H;
