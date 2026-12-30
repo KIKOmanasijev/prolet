@@ -1,7 +1,7 @@
 /**
  * Who hears whom, sitting or not. A voice is clear within arm's reach of a table, a murmur two
  * tables away and gone at the other end of the room; a wall takes most of it away.
- * Whoever keeps to the whole town (the normal case) also hears everybody else who does, however far.
+ * That is the normal case; whoever chooses the whole town also hears everybody else who did, however far.
  * Your own table, and everybody in the same car, is always at full volume.
  * Whoever whispers is heard there and nowhere else, but still hears the others.
  */

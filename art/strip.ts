@@ -7,12 +7,12 @@ import { createCanvas, loadImage, type SKRSContext2D } from '@napi-rs/canvas';
 import clip from 'polygon-clipping';
 import { existsSync, writeFileSync } from 'node:fs';
 import { lookOf } from '../shared/looks.js';
-import { BED, BEYOND, GREEN, ROWS, spot } from '../shared/paunov.js';
+import { BED, BEYOND, GREEN, spot } from '../shared/paunov.js';
 import { EDGE } from '../shared/size.js';
 import { BOOTH, BUNKS, CELLS, CHAIRS, CONIFERS, COUNTER_AT, BARS, DEEP, DESK, FRONT, GLOBES, into, out, POLES, REAR, RAMP, ROOMS, STATION_ID, STEPS, TICKETS, WALLS, WING } from '../shared/station.js';
 import { inside } from '../shared/looks.js';
 import { stripes } from '../shared/stripes.js';
-import { FENCES, RING, STILL } from '../shared/walk.js';
+import { FENCES, RING } from '../shared/walk.js';
 import { BUILDINGS, H, layGround, OX, OY, T, W, type Pt } from '../shared/world.js';
 
 const P = 32, A = 'src/art', S = 8, cols = W / 32, rows = H / 30, oldCols = (OX + EDGE.x) / 32, oldRows = (OY + EDGE.y) / 30;
@@ -37,7 +37,6 @@ function town(c: SKRSContext2D, x0: number, y0: number) {
   const house = (p: Pt[], id: string) => { const l = lookOf(id, 'house', p), h = (3.4 + Math.min(l.floors - 1, 5) * 1.3) * 0.84, base = clip.intersection([p], [p.map(([x, y]): Pt => [x, y + h])]).map((q) => q[0].slice(0, -1) as Pt[])[0] ?? p; fill(base.map(([x, y]) => [x + 0.8, y + 0.5]), 'rgba(20,18,40,.28)'); for (let u = 0; u <= h * P; u += 2) fill(base, l.wall, u); for (let f = 1; f <= l.floors; f++) fill(base, 'rgba(0,0,0,0)', (h * P * f) / l.floors - 6, 'rgba(60,45,45,.35)'); fill(base, l.tiles, h * P, '#3a3336'); };
   const box = ([a, b, d, e]: readonly number[], color: string, up = 0, line = '') => { const p: Pt[] = [out(a, b), out(d, b), out(d, e), out(a, e)]; for (let u = 0; u < up; u += 2) fill(p, '#6b625c', u); fill(p, color, up, line); };
   const bed = (o: number): [Pt, Pt] => [spot(BED.from, BED.mid + o), spot(BED.to, BED.mid + o)], [a, b] = bed(-BED.half), [d, e] = bed(BED.half); if (x0 + 32 > OX + EDGE.x) { fill([a, b, e, d], '#a8a499', 0); const [f, g] = bed(-0.5), [h, i] = bed(0.5); fill([f, g, i, h], '#d0ccc0'); }
-  ROWS.forEach(([s, o], i) => { const q = (u: number, v: number) => spot(s + u, o + v); fill([q(-2.1, -0.95), q(2.1, -0.95), q(2.1, 0.95), q(-2.1, 0.95)], i < 2 ? '#f1f1ee' : ['#b9bcc0', '#a7191b', '#23364f', '#e6e5e0', '#4a7d92'][i % 5], 0, '#24262a'); fill([q(-1.3, -0.75), q(1, -0.75), q(1, 0.75), q(-1.3, 0.75)], '#2b333b'); fill([q(-0.8, -0.7), q(0.5, -0.7), q(0.5, 0.7), q(-0.8, 0.7)], i < 1 ? '#1d4fd0' : '#8f9296'); });
   // The station from above, without its roof
   fill(WING, '#b9b6ae'); box(STEPS, '#c9c5ba', 8); box(RAMP, '#c9c5ba', 6); box([ROOMS[0], 0, ROOMS[1], DEEP], '#cdb48f'); for (const [u, w] of [[0, 19.9], [24.9, 26.7], [28.9, FRONT]]) box([u, -3.4, w, -0.1], '#5f8c3e', 0, '#a59f93');
   box([ROOMS[0], COUNTER_AT[0], ROOMS[1], COUNTER_AT[1]], '#d9b77f', 14, '#5f4527'); box(DESK, '#d9b77f', 12, '#5f4527'); box(TICKETS, '#2b4f9a', 18); for (const [u, v, w, q] of CHAIRS) for (let k = u; k < w - 0.4; k += 0.6) box([k, v, k + 0.48, q], '#26282c', 6); for (const q of BUNKS) box(q, '#4b5a6e', 8, '#2b2d31');
@@ -81,7 +80,7 @@ for (const j of [12, 13, 14]) for (const i of [9, 10, 11]) {
   c.strokeStyle = '#f4f4f0'; c.lineWidth = 0.48 * P; for (const [a, b, d, e] of bars) if (inside(a, b, FORK) || Math.hypot(a - 45, b - 74) < 8) { c.beginPath(); c.moveTo((a + OX - i * 32) * P, (b + OY - j * 30) * P); c.lineTo((d + OX - i * 32) * P, (e + OY - j * 30) * P); c.stroke(); }
   writeFileSync(file, await cv.encode('webp', 84)); m.drawImage(cv, i * 64, j * 60, 64, 60); made++;
 }
-// La Cucina, the yard beside it, the crates in front of Prolet, the playground
+// La Cucina, the yard beside it, the playground
 const YARD: Pt[] = [[22.9, -7], [34.4, -7], [50.5, -8.6], [50.5, 4.4], [37, 4.4], [37, 14.5], [24, 14.5], [24, 5], [22.9, 5]], PLAY: Pt[] = [[-16, -51], [-10, -51], [-2, -14], [-10, -13]];
 for (const j of [9, 10, 11, 12]) for (const i of [7, 8, 9, 10]) {
   const file = `${A}/ground-${i}-${j}.webp`, cv = createCanvas(1024, 960), c = cv.getContext('2d'), at = (x: number, y: number): Pt => [(x + OX - i * 32) * P, (y + OY - j * 30) * P]; c.drawImage(await loadImage(file), 0, 0);
@@ -91,10 +90,13 @@ for (const j of [9, 10, 11, 12]) for (const i of [7, 8, 9, 10]) {
   const house = BUILDINGS.find((b) => b[3] === 'villa-north')![2]; fill(rect(24.8, 5.4, 37, 14.8), 'rgba(20,18,40,.28)'); solid(house, '#e3d8d0', '#85898f', 100);
   fill(rect(23, -6.4, 34.2, -4.4), '#77726a'); fill(rect(22.9, -6.6, 34.2, -6.4), '#dedad0'); solid(rect(22.9, -4.4, 34, -1.7), '#23262b', '#5d5348', 70); solid(rect(22.7, -0.6, 34.2, 4.8), '#b8ab98', '#b7bbbf', 130);
   for (const x of [24.3, 26.3, 31.4, 33.2]) { const [a, b] = at(x, -5.4); c.fillStyle = '#1f2226'; c.beginPath(); c.arc(a, b - 18, 11, 0, 7); c.fill(); for (const d of [-20, 20]) c.fillRect(a + d - 6, b - 14, 12, 12); } solid(rect(30, -6.3, 30.45, -5.9), '#a51d17', '#d32a22', 28);
-  for (const [x, y, a, k] of STILL.filter(([x, y]) => inside(x, y, YARD))) { const q = (l: number, w: number): Pt => [x + Math.sin(a) * l + Math.cos(a) * w, y - Math.cos(a) * l + Math.sin(a) * w], b = (l0: number, l1: number, w: number) => [q(l0, -w), q(l1, -w), q(l1, w), q(l0, w)]; fill(b(-2.1, 2.1, 0.95), ['#8f2320', '#23364f', '#b9bcc0', '#1c1d20', '#e6e5e0', '#4a7d92'][k], 0, '#24262a'); fill(b(-1.5, 0.9, 0.78), '#2b333b'); fill(b(-1, 0.4, 0.72), '#8f9296'); }
-  c.lineWidth = 5; for (const [kind, a, b] of FENCES) { const col = { bars: '#1f2226', pickets: '#8a8073', stones: '#a0978a', rail: '#a5875f' }[kind as string]; if (!col) continue; const [ax, ay] = at(...a), [bx, by] = at(...b); c.strokeStyle = 'rgba(20,18,40,.3)'; c.beginPath(); c.moveTo(ax, ay); c.lineTo(bx, by); c.stroke(); c.strokeStyle = col; c.beginPath(); c.moveTo(ax, ay - 26); c.lineTo(bx, by - 26); c.stroke(); if (kind === 'rail') { const n = Math.max(2, Math.round((b[0] - a[0]) / 3.6) + 1); for (let k = 0; k < n; k++) { const x = a[0] + 0.6 + ((b[0] - a[0] - 1.2) * k) / (n - 1); solid(rect(x - 0.6, a[1] - 0.2, x + 0.6, a[1] + 0.2), '#87a07d', '#9db592', 16); } } }
+  c.lineWidth = 5; for (const [kind, a, b] of FENCES) { const col = { bars: '#1f2226', pickets: '#8a8073', stones: '#a0978a' }[kind as string]; if (!col) continue; const [ax, ay] = at(...a), [bx, by] = at(...b); c.strokeStyle = 'rgba(20,18,40,.3)'; c.beginPath(); c.moveTo(ax, ay); c.lineTo(bx, by); c.stroke(); c.strokeStyle = col; c.beginPath(); c.moveTo(ax, ay - 26); c.lineTo(bx, by - 26); c.stroke(); }
   for (const [x, y] of [[-8, -24], [-11, -43]]) { solid(rect(x - 0.1, y - 0.2, x + 1.1, y + 1), '#9c5b2a', '#c9252b', 80); solid(rect(x + 1.1, y + 0.1, x + 3.1, y + 0.7), y < -30 ? '#c9a01a' : '#a51d22', y < -30 ? '#f0c51e' : '#c9252b', 10); }
   writeFileSync(file, await cv.encode('webp', 84)); m.drawImage(cv, i * 64, j * 60, 64, 60); made++;
 }
 writeFileSync(`${A}/mini.webp`, await mini.encode('webp', 90));
+// The large map, five pixels a metre, from all the pieces: it has to grow with the town
+const big = createCanvas(W * 5, H * 5), b = big.getContext('2d'); b.imageSmoothingQuality = 'high';
+for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) b.drawImage(await loadImage(`${A}/ground-${i}-${j}.webp`), i * 160, j * 150, 160, 150);
+writeFileSync(`${A}/atlas.webp`, await big.encode('webp', 80));
 console.log(made, 'pieces; surfaces', [...patch.keys()].map((t) => T[t]).join(' '));

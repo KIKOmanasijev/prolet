@@ -1,0 +1,53 @@
+/** Money, levels, and what one can do for them. The server decides; browsers only show it. Denars. */
+import type { Look } from './look.js';
+import { DRINKS } from './drinks.js';
+import type { Pt } from './world.js';
+
+/** What everybody begins with, and how much of the money from before there were wages one may bring along. */
+export const START = 300, CARRIED = 1000;
+/** Whoever has less than this gets a little every minute, so nobody is ever stuck. */
+export const POOR = 100, POCKET = 10;
+/** By the index in DRINKS. */
+export const PRICES = [40, 30, 30, 50, 30, 60, 30, 70];
+/** What each level needs. */
+export const LEVELS = [0, 50, 130, 250, 400, 700, 1100, 1700];
+export const TITLES = ['Гостин', 'Гостин', 'Редовен', 'Редовен', 'Кочанец', 'Кочанец', 'Домаќин', 'Легенда'];
+/** From here on the bar knows your usual drink (half price), and you may work as a taxi driver. */
+export const USUAL = 3, DRIVER = 5;
+export const levelOf = (xp: number) => { let l = 1; while (l < LEVELS.length && xp >= LEVELS[l]) l++; return l; };
+export const titleOf = (level: number) => TITLES[Math.max(0, Math.min(TITLES.length, level) - 1)];
+/** 0 to 1: how far to the next level. */
+export const toNext = (xp: number) => { const l = levelOf(xp); return l >= LEVELS.length ? 1 : (xp - LEVELS[l - 1]) / (LEVELS[l] - LEVELS[l - 1]); };
+/** The drink somebody has most often, once they had it a few times. */
+export const usualOf = (drinks: number[]) => { const most = Math.max(...drinks); return most >= 3 ? drinks.indexOf(most) : null; };
+export const priceOf = (drink: number, xp: number, usual: number | null) => (levelOf(xp) >= USUAL && usual === drink ? PRICES[drink] / 2 : PRICES[drink]);
+
+export const JOBS = ['waiter', 'dog', 'taxi'] as const;
+export type JobKind = (typeof JOBS)[number];
+/** What I have to do now. */
+export interface Job {
+  k: JobKind; text: string; /** where, and how close */ x: number; y: number; r: number;
+  /** what E does there; without it, being there is enough */ act?: string;
+  /** I carry this, or fetch it from the bar */ drink?: number;
+  /** milliseconds left, of how many */ left?: number; of?: number;
+  /** done and all, for a walk */ n?: [number, number];
+}
+/** Somebody who waits for a waiter or a taxi. */
+export interface Customer { id: string; name: string; look: Look; x: number; y: number; dir: 0 | 1 | 2 | 3; table: number | null; seat: number | null; drink: number | null; say?: string }
+export interface Purse { coins: number; xp: number; usual: number | null; /** what just came or went, and why */ got?: { den: number; xp: number; what: string } }
+
+/** Waiter: pay, the most that can come on top, how long a drink stays warm; a cold one pays half. */
+export const WAGE = 40, TIP = 30, WARM = 45_000, WAITER_XP = 12;
+/** A walk with Serdzho: how many places, pay, and how long he sleeps afterwards. */
+export const WALK = { stops: 5, pay: 70, xp: 30, rest: 180_000 };
+/** A ride costs this at least and at most, every bump takes something off. */
+export const FARE = { base: 40, metre: 0.45, least: 80, most: 200, bump: 10, xp: 20, near: 13 };
+export const fareOf = (metres: number) => Math.max(FARE.least, Math.min(FARE.most, Math.round((FARE.base + FARE.metre * metres) / 5) * 5));
+/** Where taxis stop: a spot on the road, metres from Prolet. */
+export const STOPS: [string, Pt][] = [
+  ['Пролет', [-5.5, -4]], ['Стоковна', [-107.5, -238]], ['Културен центар', [30.5, -98]], ['Плоштад', [-47.5, -58]], ['Аптека Зегин', [94.5, 78]],
+  ['Mr Black', [-9.5, 100]], ['Пошта', [-49.5, -30]], ['Буре', [-121.5, -130]], ['Училиште', [-171.5, 90]], ['Парк Асном', [-7.5, -184]],
+  ['Трговски центар', [-107.5, -214]], ['Lollipop', [54.5, -16]], ['Ловен Дом', [102.5, 0]],
+];
+export const NAMES = ['Марија', 'Стојан', 'Елена', 'Никола', 'Ивана', 'Борис', 'Сања', 'Дарко', 'Катерина', 'Филип', 'Тања', 'Зоран', 'Ангела', 'Владо', 'Симона', 'Перо'];
+export const drinkName = (d: number) => DRINKS[d].toLowerCase();

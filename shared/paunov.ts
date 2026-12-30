@@ -15,7 +15,7 @@ export const onStreet = (x: number, y: number) => { const s = (x - 106) * U[0] +
 export const open = (x: number, y: number) => { if (x < EDGE.x && y < EDGE.y) return true; const s = (x - 106) * U[0] + (y - 96) * U[1], o = (x - 106) * U[1] - (y - 96) * U[0]; return s > -12 && s < 82 && o > -47 && o < 12; };
 /** The carriageways with their rows of parked cars, and the pavements: from, to (metres to the right), how wide. */
 export const LANES: [number, number][] = [[-7.65, 7.5], [0.9, 6.8]], SIDES: [number, number][] = [[-14.6, 7], [7.8, 7]];
-/** The cars that are always parked there: along the street, to the right. The first one, in front of the station, belongs to the police. */
+/** The cars parked there: along the street, to the right. The first one, in front of the station, belongs to the police. */
 export const ROWS: [number, number][] = [...[34, 39.5, 45, 51, 62].map((s): [number, number] => [s, -10.2]), ...[17, 22.3, 27.5, 33, 38.6, 44, 49.6, 55, 60.5, 66].map((s): [number, number] => [s, 3.1])];
 export const POSTS = [14, 45, 78, 108];
 /** Between the carriageways: a raised bed behind a low wall of stacked concrete. */

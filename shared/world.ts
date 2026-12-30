@@ -4,11 +4,11 @@
  * relative to Prolet, x to the east and y to the south.
  */
 import { ALLEY, FOUNTAINS, inside, STEPS } from './looks.js';
-import { BED, BEYOND, GREEN, LANES, open as reached, POSTS, ROWS, SIDES, spot } from './paunov.js';
+import { BED, BEYOND, GREEN, LANES, open as reached, POSTS, SIDES, spot } from './paunov.js';
 import { bumps, WING } from './station.js';
-import { BAYS, BILLBOARD, FENCES, ISLANDS, PERGOLA, RING, RIVERSIDE, ROUND, SHADES, STILL, under } from './walk.js';
+import { BAYS, BILLBOARD, FENCES, FRONT, ISLANDS, PERGOLA, RING, RIVERSIDE, ROUND, SHADES } from './walk.js';
 import { CEDAR, surveyed, TREES } from './trees.js';
-import { CENTRE_BENCHES, CENTRE_BINS, CENTRE_LAMPS, CENTRE_PARKINGS, CENTRE_PATHS, CENTRE_QUAYS, CENTRE_STREETS, CENTRE_WALKS, CONTAINERS, HUTS, LAWN, NORTH, PAVED, PLAYGROUNDS, RICE, RICE_LAMPS, STAIRS, TOWER_LAWN, ZONE } from './centre.js';
+import { CENTRE_BENCHES, CENTRE_BINS, CENTRE_LAMPS, CENTRE_PARKINGS, CENTRE_PATHS, CENTRE_QUAYS, CENTRE_STREETS, CENTRE_WALKS, CONTAINERS, HUTS, LAWN, NORTH, PAVED, PLAYGROUNDS, RICE, RICE_LAMPS, STAIRS, TOWERS, TOWER_LAWN, ZONE } from './centre.js';
 import { CENTRE_TREES, TERRACES } from './centre-looks.js';
 import { EDGE, H, OX, OY, W } from './size.js';
 import { OUTER, PARKINGS, PITCHES, PROMENADES, SIGNS, STREETS, WALKS } from './town.js';
@@ -141,7 +141,7 @@ const BENCHES: Pt[] = [
 ];
 const LAMPS: Pt[] = [
   [38, -40], [50, -4], [27, -62], [9, -24], [-9, -22], [-15, -44], [-20, -60], [14, -47], [36, -23], [24, -8],
-  [-9, -7], [18, -11], [-13, 16], [-3, 34], [-17, 38], [-10, 62], [20, 62], [45, 62], [-33, 10], [-34, 32], [-40, -45],
+  [-9, -7], [-13, 16], [-3, 34], [-17, 38], [-10, 62], [20, 62], [45, 62], [-33, 10], [-34, 32], [-40, -45],
   [-34, -18], [10, -63], [-18, -76], [25, -80], [4, -14], [-2, -9],
   [-63, -92], [-62, -128], [-68, -156], [-62, -124], [-30, -120], [-36, -148], [21, -122], [-2, -157], [62, -115], [90, -115], [89, -90], [94, -60],
   [-95, -50], [-117, -30], [-106, 25], [-90, 63], [-118, 63], [-138, 63], [-101, 82], [-60, 110], [-27, 104], [-8, 100], [-9, 116], [50, 104], [88, 64], [108, 88], [-103, 118], [-50, -26], [-55, -8],
@@ -331,16 +331,17 @@ export function buildWorld(): World {
   for (let s = BED.from; s < BED.to; s += 0.4) for (const o of [-0.3, 0.3]) { const [x, y] = spot(s, BED.mid + o); if (inMap(Math.floor(x + OX), Math.floor(y + OY))) block(Math.floor(x + OX), Math.floor(y + OY)); }
 
   // What stands along it, and the land beyond the edge of the town
-  for (const [s, o] of ROWS) for (const a of [-1.8, -0.9, 0, 0.9, 1.8]) for (const b of [-0.6, 0.6]) { const [x, y] = spot(s + a, o + b); if (inMap(Math.floor(x + OX), Math.floor(y + OY))) block(Math.floor(x + OX), Math.floor(y + OY)); }
   for (const s of POSTS) { const [x, y] = spot(s, 6.6); if (inMap(Math.floor(x + OX), Math.floor(y + OY))) block(Math.floor(x + OX), Math.floor(y + OY)); }
   for (const p of GREEN) if (p.kind === 'tree') block(Math.floor(p.x), Math.floor(p.y - 0.3));
   each((tx, ty) => { if (!reached(tx + 0.5 - OX, ty + 0.5 - OY)) solid[idx(tx, ty)] = 1; });
 
-  // Cars that are always parked, gates and fences, sunshades and the covered terrace
+  // Gates and fences, sunshades and the covered terrace
   const at = (x: number, y: number) => block(Math.floor(x + OX), Math.floor(y + OY));
-  for (const c of STILL) for (const [x, y] of under(c)) at(x, y);
   for (const [, a, b] of FENCES) for (let t = 0; t <= 1; t += 0.05) at(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t);
-  for (const [x, y] of [...SHADES, ...PERGOLA, BILLBOARD]) at(x, y);
+  for (const [x, y] of [...SHADES, ...PERGOLA, BILLBOARD, FRONT.post, FRONT.covered, [FRONT.covered[0] - 1.35, FRONT.covered[1] + 0.5] as Pt, FRONT.ash]) at(x, y);
+  // The frames around Prolet's terrace
+  for (const [a, b] of FRONT.panels) for (let x = a + 0.1; x < b; x += 0.4) at(x, FRONT.z);
+  for (let y = FRONT.side[0]; y < FRONT.side[1]; y += 0.4) at(FRONT.x1, y);
 
   const tables = [
     // Left of the front door, between slatted benches: along the window, the last one under the painting
@@ -395,6 +396,7 @@ export function buildWorld(): World {
   add('swing', -7, -18, 0, 3); add('slide', -8, -24, 0, 2); add('slide', -11, -43, 1, 2);
   // The fountain of the centre is a pool, not jets: nobody walks through it
   each((tx, ty) => { const x = tx + 0.5 - OX, y = ty + 0.5 - OY; if (inside(x, y, RICE) || (x > STAIRS[0][0] && x < STAIRS[1][0] && y > STAIRS[0][1] - 0.4 && y < STAIRS[1][1] + 0.4)) solid[idx(tx, ty)] = 1; });
+  for (const [x, y] of TOWERS) for (const j of [-1, 0]) for (const i of [-1, 0]) at(x + i + 0.5, y + j + 0.5);
   for (const [x, y, w, d] of HUTS) for (let j = -d / 2; j < d / 2; j++) for (let i = -w / 2; i < w / 2; i++) at(x + i + 0.5, y + j + 0.5);
   for (const [x, y] of [...CONTAINERS, ...RICE_LAMPS]) at(x, y);
   LAWN.forEach(([x, y], i) => { const [u, v] = LAWN[(i + 1) % LAWN.length]; for (let t = 0; t < 1; t += 0.05) at(x + (u - x) * t, y + (v - y) * t); });
@@ -403,6 +405,7 @@ export function buildWorld(): World {
   for (const [x, y] of [...BINS, ...CENTRE_BINS]) if (!solid[idx(x + OX, y + OY)] && !(y < -170 && tiles[idx(Math.floor(x + OX), Math.floor(y + OY))] === T.Road)) add('bin', x, y, 0, 1);
 
   // Every tree where it was seen. Where the game has a wall, a road or a path instead, the nearest free spot does
+  add('tree', FRONT.tree[0], FRONT.tree[1], 0, 1); // in a hole in the paving
   for (const [x, y, v] of [...TREES, ...CENTRE_TREES]) {
     let best: Pt | null = null, near = 4.6;
     for (let j = -4; j <= 4; j++) for (let i = -4; i <= 4; i++) {

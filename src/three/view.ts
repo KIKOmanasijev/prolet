@@ -221,7 +221,7 @@ export class View3D {
     if (++this.count === 3) { go(); void Dog3D.make(this.q.quick).then(async (d) => { await prepared(d.root); this.dog = d; this.scene.add(d.root); }); }
     arrive(); this.size(width, height);
     const me = s.actors.find((a) => a.id === s.me), ride = s.me ? s.cars?.find((q) => q.mine) : undefined, x = ride?.x ?? me?.x ?? s.camX, z = ride?.y ?? me?.y ?? s.camY;
-    this.place(s, me, ride, dt, time); this.doors(s.actors, this.camera.position, dt, !this.q.quick); this.cars.update(s.cars ?? [], dt, s.night); this.light(s, x, z); this.grow(x, z); this.flow(time); wind.value = time / 1000; drops.uniforms.time.value = time / 1000;
+    this.place(s, me, ride, dt, time); this.doors(s.actors, this.camera.position, dt, !this.q.quick); this.cars.update(s.cars ?? [], dt, s.night, x, z); this.light(s, x, z); this.grow(x, z); this.flow(time); wind.value = time / 1000; drops.uniforms.time.value = time / 1000;
 
     const cam = this.camera, eye = cam.position, shade = this.sun.castShadow ? this.sun.shadow.camera.right : 0, sx = this.sun.target.position.x, sz = this.sun.target.position.z;
 
@@ -276,7 +276,7 @@ export class View3D {
   private tables(s: Scene) {
     const seen = new Set<string>(), put = (key: string, make: () => THREE.Object3D, x: number, y: number, z: number, turn = 0) => { let o = this.placed.get(key); if (!o) { o = make(); o.traverse((m) => { m.castShadow = true; m.receiveShadow = true; }); this.placed.set(key, o); this.onTables.add(o); } o.position.set(x, y, z); o.rotation.y = turn; seen.add(key); return o; };
     for (const a of s.actors) {
-      if (a.holds) { const p = this.people.get(a.id); if (p?.root.visible) { const h = this.hand(p, a.holds.tray ? 1 : 0); if (!a.seat && !a.npc) put(`${a.id}g`, things.togo, h.x, h.y - 0.05, h.z, p.root.rotation.y); else if (a.holds.tray) { put(`${a.id}t`, things.tray, h.x, h.y + 0.015, h.z); put(`${a.id}h${a.holds.drink}`, () => drink(a.holds!.drink), h.x, h.y + 0.03, h.z); } else put(`${a.id}h${a.holds.drink}`, () => drink(a.holds!.drink), h.x, h.y - 0.05, h.z, p.root.rotation.y); } }
+      if (a.holds) { const p = this.people.get(a.id); if (p?.root.visible) { const h = this.hand(p, a.holds.tray ? 1 : 0); if (!a.seat && !a.npc && !a.holds.tray) put(`${a.id}g`, things.togo, h.x, h.y - 0.05, h.z, p.root.rotation.y); else if (a.holds.tray) { put(`${a.id}t`, things.tray, h.x, h.y + 0.015, h.z); put(`${a.id}h${a.holds.drink}`, () => drink(a.holds!.drink), h.x, h.y + 0.03, h.z); } else put(`${a.id}h${a.holds.drink}`, () => drink(a.holds!.drink), h.x, h.y - 0.05, h.z, p.root.rotation.y); } }
       if (a.hand) { const p = this.people.get(a.id), code = a.hand; if (p?.root.visible) { const seed = a.id.charCodeAt(0) + a.id.charCodeAt(1), make = () => held(code, seed); if (code === GUITAR) { const r = p.root.rotation.y, up = (a.seat ? 0.78 : p instanceof Pig3D ? 0.9 : 1.03) + p.root.position.y, o = put(`${a.id}x${code}`, make, a.x + Math.sin(r) * 0.17, up, a.y + Math.cos(r) * 0.17, r); o.rotation.z = 0.24; } else { const h = this.hand(p, 0); put(`${a.id}x${code}`, make, h.x, h.y, h.z, p.root.rotation.y); } } }
       if (!a.seat) continue;
       const t = this.world.tables[a.seat.table], d = a.seat.dir, top = t.tall ? 1.075 : 0.756, turn = (a.heading * Math.PI) / 4, fx = d === 1 ? -1 : d === 2 ? 1 : 0, fz = d === 0 ? 1 : d === 3 ? -1 : 0, rx = -fz, rz = fx; // forwards, and to their right
@@ -316,6 +316,7 @@ export class View3D {
     if (s.bursts?.length) { const far = (height / 2) / Math.tan((this.camera.fov * Math.PI) / 360); drawBursts(c, s.bursts.filter((b) => { const [x, h, y] = b.kind === 'rocket' ? [b.tx, HIGH, b.ty] : [b.x, b.h, b.y]; return !this.covered(x, h, y) && !(b.kind === 'rocket' && this.inside > 0.5); }), s.time, (x, h, y) => { const q = at(x, h, y); return q && q[2] < 120 ? [q[0], q[1], far / q[2]] : null; }); }
     if (s.dog) { const g = s.dog, q = at(g.x, 1.12, g.y); if (q && q[2] < 26) { const o = fade('dog', !this.behindWall('dog', g.x, 0.8, g.y)), k = base * Math.max(0.95, Math.min(1.6, 5 / q[2])), size = Math.round(7.4 * k); if (o > 0.03) list.push({ d: q[2], draw: () => { c.globalAlpha = o; label(c, 'Serdzho', q[0], q[1], size, '#ffc98a'); if (g.hint && !g.bubble) label(c, g.hint, q[0], q[1] - 10 * k, size, '#ffe57a'); if (g.bubble) bubble(c, g.bubble, q[0], q[1] - 10 * k, size, k); c.globalAlpha = 1; } }); } }
     list.sort((a, b) => b.d - a.d).forEach((l) => l.draw());
+    if (s.goal) { const q = at(s.goal.x, 2.5 + Math.sin(s.time / 260) * 0.12, s.goal.y); if (q) { const k = Math.max(7, Math.min(20, 90 / q[2])) * base; c.fillStyle = '#ffcf3a'; c.strokeStyle = '#12101f'; c.lineWidth = 2 * base; c.beginPath(); c.moveTo(q[0], q[1] + k); c.lineTo(q[0] - k * 0.75, q[1]); c.lineTo(q[0] + k * 0.75, q[1]); c.closePath(); c.stroke(); c.fill(); } }
     if (s.hint) { const q = at(s.hint.x, (s.cars?.some((r) => r.mine) ? 2.35 : 1.5) + Math.sin(s.time / 260) * 0.03, s.hint.y + 0.5); if (q) label(c, s.hint.label, q[0], q[1], Math.round(9 * base * 1.2), '#ffe57a'); }
   }
 }

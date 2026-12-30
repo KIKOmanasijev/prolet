@@ -255,6 +255,14 @@ The map now reaches the square with the rice fountain, the bridge at Стоко�
 - **not in the game**: the square lies 1.2 m lower than the street, with seat steps in the north; here it is level. The podium has two shop levels at the car park; here one.
 - The street that OpenStreetMap draws through the towers runs under their deck.
 
+## Corrected after a drone panorama, 30 December 2026 (macedoniafromabove.mk/kocani, looked at only)
+
+A round picture taken about 85 m over the river beside the culture centre. The spot and direction of the drone were calculated from seven corners of known buildings; laid flat on the ground the picture then agrees with OpenStreetMap to about one to three metres near the river, worse on the slopes. Nothing of the picture is in the game.
+- **seen**: the green metal roof of the culture centre with its dark strip along the river and the hipped tower; red metal roofs and the red and white mast south of ул. 22ри Октомври; the house with the round green roof on the quay; brown and orange roofs on both quays; the row of young trees between ул. Маршал Тито and the promenade, one by one; plums, ball trees and birches on the car park; the kiosk there; the red rubber playground; where the stream runs; trees along the quay.
+- **new houses** (`hill-…`, `quay-13`): 29 on the slopes east and west, missing in OpenStreetMap. Roof, colour and storeys seen; position about three metres, up to eight for `hill-c`, `hill-d` and `hill-qa`, which were moved so that they do not stand in a street or a neighbour. Windows and doors are guessed.
+- **removed**: the hall `w1044336438` on ул. 22ри Октомври (its look was a guess): the picture shows bushes and parked cars. The path from the quay up to ул. Тошо Арсов: a closed row of houses stands there; the street now goes round to ул. 4-ти Јули, its line between the houses is estimated.
+- **not corrected**: the houses across from the culture centre stand about four metres too far east; the heights of the eastern slope seem too great.
+
 ## ул. АСНОМ and ул. Маршал Тито, 30 December 2026 (Street View of June 2026, looked at only)
 
 - ул. Тодосија Паунов is level; ул. АСНОМ beside Тошо Комерц climbs steeply from its first metres (about 25 %, an estimate from the picture). `WAYS` in `shared/heights.ts`
@@ -262,6 +270,10 @@ The map now reaches the square with the rice fountain, the bridge at Стоко�
 - ул. Маршал Тито between NLB and the roundabout, seen: one way south, two lanes with arrows, slanted parking along the river behind a hatched corner, a worn yellow zigzag by Декордом, no-entry signs, zebra and roundabout signs. `SLANT` in `shared/walk.ts`; widths by eye from OSM and the pictures
 - the west roundabout, seen: white stones, a black and orange kerb, shrubs in pots, one tall lamp with several arms. Which shrub stands where is a guess
 - the billboard has an invented advertisement
+
+## In front of Prolet, 30 December 2026 (two photos by a maintainer, looked at only)
+
+**seen**, looking out from the door: large grey tiles; a light strip with PROLET BAR printed on it again and again; green steel frames with wire mesh and a brown rail, green planters on small wheels behind some of them; an opening towards the park with pale granite slabs outside; a tall dark steel post beside it; a large tree in a square hole in the paving; a table under a grey cover and a round black one at the east end; a round grey ashtray; a dark awning with СКОПСКО on its edge. `FRONT` in `shared/walk.ts`, `src/three/front.ts`. Lengths are estimates; the west end was not on the photos.
 
 ## Inside Prolet, 30 December 2026 (the owner of this repo's own photos, looked at only)
 
@@ -284,3 +296,9 @@ The map now reaches the square with the rice fountain, the bridge at Стоко�
 - Roundabout at Тодосија Паунов: radii of lawn, cobbles and asphalt (7.4, 10.6, 16 m) from the satellite picture and OpenStreetMap, plants and wall from Street View of June 2026. To the north two lanes with a paved island between them.
 - South of the boulevard the satellite heights showed a hill of two metres, which is blocks and trees. It is levelled in shared/heights.ts.
 - The map view there uses stand-ins from art/strip.ts until somebody with Blender runs art/export.ts and art/town.py.
+
+## Peugeot 408, 30 December 2026
+
+- The patrol car in front of the station (`PATROL` in shared/cars.ts) is modelled in src/three/peugeot.ts: 4.69 x 1.85 x 1.48 m, wheelbase 2.79 m. The Macedonian police got 120 of them in December 2025 ([360 степени](https://360stepeni.mk/foto-mvr-dobi-120-novi-pezhoa-opremeni-so-sovremena-tehnologija-i-tetra-sistemi/)); markings after press photos, in the version without the chequered band.
+- The white 408 GT in front of Ginger is not a real sighting, it was wished for. Both can be driven.
+- After a change to the model: `npx tsx art/peugeot.ts` makes the pictures for the map view, then `npm run pack`.

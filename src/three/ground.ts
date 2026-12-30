@@ -132,7 +132,10 @@ export async function makeGround(quick: boolean, laid: Promise<Laid>) {
 
   await breath();
   /* ---- the bottom: grass, with the stream winding through it ---- */
-  const floor = new Shape(), water = new Shape(), grid: V3[][] = [], n = 16, mid = (y: number, a: number, b: number) => (a + b) / 2 + Math.sin(y / 13) * 2.4, half = (y: number) => 4.3 + 0.7 * Math.sin(y / 6);
+  const floor = new Shape(), water = new Shape(), grid: V3[][] = [], n = 16, winds = (y: number, a: number, b: number) => (a + b) / 2 + Math.sin(y / 13) * 2.4,
+    // How it really runs between the two bridges, seen from a drone: y, x
+    RUN = [[-300, -96], [-290, -88], [-280, -84], [-270, -79], [-260, -76], [-250, -75], [-240, -74.5], [-230, -73], [-220, -70.5], [-210, -66.5], [-200, -62], [-190, -57.5], [-180, -53.5], [-170, -50.5], [-160, -49.5], [-150, -48.5], [-140, -47], [-130, -46.5], [-120, -46], [-110, -45], [-100, -43], [-90, -41.5]],
+    mid = (y: number, a: number, b: number) => { const k = (y + 300) / 10, i = Math.floor(k); if (i < 0 || i >= RUN.length - 1) { const w = winds(y, a, b), [e, s] = i < 0 ? RUN[0] : RUN[RUN.length - 1], t = Math.min(1, Math.abs(y - e) / 14); return s + (w - s) * t; } const x = RUN[i][1] + (RUN[i + 1][1] - RUN[i][1]) * (k - i); return Math.max(a + 4, Math.min(b - 4, x)); }, half = (y: number) => (y > -300 && y < -90 ? 2.6 : 4.3) + 0.7 * Math.sin(y / 6);
   for (let y = -OY; y <= H - OY; y += 1) {
     const yy = Math.min(129, y), [a, b] = across(RIVER, yy), m = mid(y, a, b), r = half(y), row: V3[] = [];
     for (let i = 0; i <= n; i++) {

@@ -1,4 +1,4 @@
-/** In front of Prolet and beside it, from photos of December 2026: the upper floors of the row, La Cucina, the green crates, the fence of the yard, the playground, leaves on the lawn. Sizes are judged by doors and people. */
+/** In front of Prolet and beside it, from photos of December 2026: the upper floors of the row, La Cucina, the fence of the yard, the playground, leaves on the lawn. Sizes are judged by doors and people. */
 import * as THREE from 'three';
 import { FENCES } from '../../shared/walk.js';
 import { idx, OX, OY, T, type World } from '../../shared/world.js';
@@ -6,7 +6,7 @@ import { drawn, surface } from './assets.js';
 import { Shape, type V3 } from './shape.js';
 import type { Lit } from './town.js';
 
-const X = OX, Z = OY, IRON = '#1f2226', GREEN = '#1f4a38', SAGE = '#9db592', LEAF = '#4fc22e', RED = '#c9252b';
+const X = OX, Z = OY, IRON = '#1f2226', GREEN = '#1f4a38', LEAF = '#4fc22e', RED = '#c9252b';
 
 export async function makePark(world: World, lit: Lit[]) {
   const g = new THREE.Group(), plaster = await surface('painted_plaster_wall');
@@ -32,7 +32,6 @@ export async function makePark(world: World, lit: Lit[]) {
   pane(18.6, N, 20.2, N, 4.4, 5.7, '#8e9297'); pane(11.4, N, 12.6, N, 4.6, 5.7, '#8e9297', 1); pane(6.6, N, 8.6, N, 3.55, 5.75, '#8e9297'); for (const z of [2, 6, 10]) pane(3.4, z, 3.4, z + 1.5, 4.4, 5.7, '#8e9297'); for (const x of [6, 11, 17]) pane(x, 13.1, x + 1.5, 13.1, 4.4, 5.7, '#8e9297');
   cooler(4.4, 5.1, N); cooler(9.4, 3.62, N); cooler(-1.2, 0.1, -2.55, 1.25);
   box(plain, '#cfcdc8', 4, 3.36, N - 1, 11, 3.48, N); steel.tint('#a9acb0'); for (const y of [3.6, 4.45]) { steel.pipe([X + 4, y, Z + N - 0.96], [X + 11, y, Z + N - 0.96], 0.018, 0.018, 5); for (const x of [4, 11]) steel.pipe([X + x, y, Z + N - 0.96], [X + x, y, Z + N], 0.018, 0.018, 5); } for (let x = 4; x <= 11.01; x += 0.14) steel.pipe([X + x, 3.48, Z + N - 0.96], [X + x, 4.45, Z + N - 0.96], 0.008, 0.008, 4);
-  board(1.9, 0.19, '#ddcfad', '#3a3a3a', 'СКОПСКО', [[-1.2, 2.52, -4.42], [7.3, 2.52, -4.48], [19.4, 2.52, -4.36]], 0, '900 44px Arial, sans-serif');
 
   /* ---- the half above La Cucina: grey-brown plaster, a balcony cut into the corner, a shallow tin roof ---- */
   const F = -1.7, B = '#d6c9b5';
@@ -71,8 +70,6 @@ export async function makePark(world: World, lit: Lit[]) {
     if (kind === 'pickets') for (let i = 0; i < n; i++) { const s0 = (i / n) * l, s1 = ((i + 1) / n) * l; wall.tint('#bdb09c'); post(wall, s0, 1.05, 0.08); for (const y of [0.3, 0.75]) bar(wall, s0, s1, 0.06, y, y + 0.09); for (let s = s0 + 0.16; s < s1 - 0.05; s += 0.17) bar(wall, s, s + 0.085, 0.04, 0.05, 0.95);
       steel.tint(GREEN); if (i % 2 === 0) post(steel, s0 + 0.12, 2, 0.025); for (let y = 1.1; y < 2; y += 0.15) bar(steel, s0, s1, 0.006, y, y + 0.006); for (let s = s0; s < s1; s += 0.15) bar(steel, s, s + 0.006, 0.006, 1.05, 1.97); if (i < 3) { both.tint('#1f7a5c'); bar(both, s0 + 0.1, s1 - 0.02, 0.02, 0.95, 1.55); } }
     if (kind === 'stones') for (let s = 0, k = 0; s < l; s += 0.42, k++) for (let r = 0; r < 3; r++) { const o = r % 2 ? 0.2 : 0; if (s + o + 0.4 > l) continue; wall.tint(['#b3aa9a', '#c9bfb0', '#9e9686', '#bcb1a1'][(k * 3 + r) % 4]); bar(wall, s + o, s + o + 0.4, 0.34 + ((k * 7 + r) % 3) * 0.03, r * 0.2, r * 0.2 + 0.19); }
-    if (kind === 'rail') { const m = Math.max(2, Math.round(l / 3.6) + 1); for (let i = 0; i < m; i++) { const s = 0.6 + ((l - 1.2) * i) / (m - 1), [x, z] = P(s); plain.tint(SAGE).box(x - 0.6, 0.08, z - 0.2, x + 0.6, 0.58, z + 0.2); plain.tint('#87a07d').box(x - 0.63, 0.53, z - 0.23, x + 0.63, 0.59, z + 0.23); plain.tint('#332a21').box(x - 0.56, 0.59, z - 0.16, x + 0.56, 0.6, z + 0.16); steel.tint('#6d7075'); for (const d of [-0.5, 0.5]) steel.box(x + d - 0.03, 0, z - 0.03, x + d + 0.03, 1.02, z + 0.03); }
-      plain.tint('#a5875f'); bar(plain, 0, l, 0.1, 1.02, 1.07); steel.tint('#8b8e92'); for (let y = 0.2; y < 1; y += 0.13) bar(steel, 0, l, 0.005, y, y + 0.005); for (let s = 0; s < l; s += 0.13) bar(steel, s, s + 0.005, 0.005, 0.1, 1.02); }
   }
 
   /* ---- the brick chimney of the house by the yard, and the brown pole at the path ---- */

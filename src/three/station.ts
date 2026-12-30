@@ -1,6 +1,5 @@
 /** The police station's wing along the street, as it stands there (Street View, June 2026, and Wikimedia Commons, 2023; looked at only), and its rooms, which are a guess. The wing behind is in town.ts. */
 import * as THREE from 'three';
-import { ROWS, spot } from '../../shared/paunov.js';
 import { BARS, BOOTH, BUNKS, CELLS, CHAIRS, CONIFERS, COUNTER_AT, DEEP, DESK, DOOR, FRONT, GLOBES, INNER, out, POLES, PORCHES, RAMP, RISE, ROOMS, shut, SIDE_DOOR, STEPS, SUNK, TICKETS } from '../../shared/station.js';
 import { OX, OY } from '../../shared/world.js';
 import { drawn, surface } from './assets.js';
@@ -186,13 +185,7 @@ export function makeStation(lit: Lit[]) {
   const ribs = drawn(128, 32, (c) => { const g = c.createLinearGradient(0, 0, 64, 0); g.addColorStop(0, '#c98a72'); g.addColorStop(0.72, '#c08069'); g.addColorStop(0.8, '#8d5343'); g.addColorStop(0.9, '#d79c85'); g.addColorStop(1, '#c98a72'); for (const x of [0, 64]) { c.save(); c.translate(x, 0); c.fillStyle = g; c.fillRect(0, 0, 64, 32); c.restore(); } }); ribs.wrapS = ribs.wrapT = THREE.RepeatWrapping;
   group.add(skin.mesh(mat({ normalMap: plaster.normalMap, roughness: 0.95 })), trim.mesh(mat({ roughness: 0.75 })), metal.mesh(mat({ roughness: 0.5, metalness: 0.3 })), glass.mesh(mat({ roughness: 0.12, metalness: 0.1, envMapIntensity: 1.3 })), slab.mesh(mat({ normalMap: plaster.normalMap, roughness: 0.95 })), lawn.mesh(mat({ ...surface('leafy_grass'), roughness: 1 })), roof.mesh(mat({ map: ribs, roughness: 0.6, metalness: 0.15 })), green.mesh(mat({ roughness: 1, side: THREE.DoubleSide, flatShading: true })), clear.mesh(pane(), false, false));
 
-  /* ---- the car of the police among the parked ones: letters, and the lights on the roof ---- */
-  const all = new THREE.Group(); all.add(group);
-  const badge = text(['ПОЛИЦИЈА'], 512, 100, '#f1f1ee', '#1c49a8', 0.85);
-  { const [s, o] = ROWS[0], [x, y] = spot(s, o), car = new THREE.Group(), q = new Shape(); car.position.set(x + OX, 0, y + OY); car.rotation.y = Math.atan2(0.685, 0.7285);
-    q.tint('#2a2c31').box(-0.5, 1.45, -0.12, 0.5, 1.49, 0.12); q.tint('#1d4fd0').box(-0.5, 1.49, -0.11, 0.5, 1.59, 0.11); car.add(q.mesh(mat({ roughness: 0.25 })));
-    for (const d of [-1, 1]) { const p = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 0.26), badge); p.position.set(d * 0.93, 0.66, 0); p.rotation.y = (d * Math.PI) / 2; car.add(p); } all.add(car); }
-  return { group: all, lamps, tick: (dt: number) => gates.forEach((g, i) => { const to = shut.has(i) ? 0 : -1.5; g.rotation.y += (to - g.rotation.y) * (1 - Math.exp(-dt * 9)); g.updateMatrix(); }) };
+  return { group, lamps, tick: (dt: number) => gates.forEach((g, i) => { const to = shut.has(i) ? 0 : -1.5; g.rotation.y += (to - g.rotation.y) * (1 - Math.exp(-dt * 9)); g.updateMatrix(); }) };
 }
 /** One upright stone of the kerb. */
 function stone2(s: Shape, u: number, v: number, d: number) { s.tint(['#a8a194', '#989184', '#b3ad9f'][Math.floor(Math.abs(u * 31 + v * 17)) % 3]).box(u, -0.2, v, u + 0.18, 0.24 + d, v + 0.13, 1, 'unsew'); }

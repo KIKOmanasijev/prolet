@@ -1,8 +1,9 @@
 import { drawBursts, type Burst } from './bursts.js';
 import { heldThing } from './items.js';
 import { BAR, fromBar, H, OX, OY, ROOF, onBench, T, W, idx, inMap, type Prop, type World } from '../shared/world.js';
-import { facing, HALF } from '../shared/cars.js';
-import { FENCES, SHADES, STILL } from '../shared/walk.js';
+import { autoOf, HALF } from '../shared/cars.js';
+import { TAXI } from '../shared/cars.js';
+import { FENCES, FRONT, SHADES } from '../shared/walk.js';
 import { chunk, CHUNK, DOG, have, pic } from './art.js';
 import { sprite, type Canvas, type Ctx } from './canvas.js';
 import { bubble, label, nameTag } from './labels.js';
@@ -33,6 +34,7 @@ export interface Scene {
   actors: Actor[]; me: string | null; camX: number; camY: number; time: number; night: number;
   /** on a phone: its pixels per dot, so that names stay readable */ small?: number;
   /** what E does here, and the spot it floats above */ hint: { x: number; y: number; label: string } | null;
+  /** where my job wants me to go */ goal?: { x: number; y: number } | null;
   dog?: { x: number; y: number; anim: DogAnim; heading: Heading; frame: number; phase?: number; bubble?: string; hint?: string } | null;
   /** rockets, flashes and the like */ bursts?: Burst[];
   /** drink waiting on the bar */ ready?: { drink: number; x: number; y: number } | null;
@@ -72,8 +74,17 @@ export class Renderer {
         this.still.push({ x: s.x, y: s.y + (s.dir === 3 ? 0.02 : -0.02), draw: (c) => this.put(c, `back${s.dir}`, s.x, s.y) });
       }
     }
-    // Cars that are always parked, gates and fences, sunshades: only here until the picture of the town is made again
-    for (const [x, y, a, color] of STILL) this.still.push({ x: x + OX, y: y + OY + (Math.abs(Math.cos(a)) * HALF.l + Math.abs(Math.sin(a)) * HALF.w) * 0.55, draw: (c, s) => { this.carShadow(c, x + OX, y + OY, a, s.night); this.put(c, `auto${color * 16 + facing(a)}`, x + OX, y + OY); } });
+    // Gates and fences, sunshades: only here until the picture of the town is made again
+    // The green frames around Prolet's terrace, with their planters, the steel post, the covered table and the ashtray
+    { const Y = (y: number, up: number) => (y + OY - up * RISE) * TILE, X = (x: number) => (x + OX) * TILE;
+      for (const [a, b, planter] of FRONT.panels) this.still.push({ x: (a + b) / 2 + OX, y: FRONT.z + OY, draw: (c) => {
+        if (planter) { c.fillStyle = '#55665a'; c.fillRect(X(a + 0.1), Y(FRONT.z, 0.62), (b - a - 0.2) * TILE, 0.5 * RISE * TILE); }
+        c.fillStyle = 'rgba(107,125,112,.35)'; c.fillRect(X(a), Y(FRONT.z, 1.1), (b - a) * TILE, RISE * TILE);
+        c.fillStyle = '#6b7d70'; for (const x of [a, b - 0.08]) c.fillRect(X(x), Y(FRONT.z, 1.1), 0.08 * TILE, 1.1 * RISE * TILE); c.fillRect(X(a), Y(FRONT.z, 0.16), (b - a) * TILE, 0.07 * TILE);
+        c.fillStyle = '#6a5647'; c.fillRect(X(a), Y(FRONT.z, 1.2), (b - a) * TILE, 0.13 * TILE); } });
+      this.still.push({ x: FRONT.x1 + OX, y: FRONT.side[1] + OY, draw: (c) => { c.fillStyle = 'rgba(107,125,112,.6)'; c.fillRect(X(FRONT.x1 - 0.05), Y(FRONT.side[0], 1.1), 0.1 * TILE, (FRONT.side[1] - FRONT.side[0] + 1.1 * RISE) * TILE); c.fillStyle = '#6a5647'; c.fillRect(X(FRONT.x1 - 0.1), Y(FRONT.side[0], 1.2), 0.2 * TILE, (FRONT.side[1] - FRONT.side[0]) * TILE); } });
+      const stand = ([x, y]: readonly [number, number], w: number, h: number, colour: string) => this.still.push({ x: x + OX, y: y + OY, draw: (c) => { c.fillStyle = colour; c.fillRect(X(x - w / 2), Y(y, h), w * TILE, h * RISE * TILE); } });
+      stand([FRONT.post[0] + 0.5, FRONT.post[1] + 0.5], 0.28, 4.9, '#4a4540'); stand(FRONT.ash, 0.26, 0.72, '#8e9296'); stand(FRONT.covered, 1.4, 0.8, '#9a9ea6'); stand([FRONT.covered[0] - 1.35, FRONT.covered[1] + 0.5], 0.72, 0.75, '#2a2c30'); }
     for (const [kind, [ax, ay], [bx, by]] of FENCES) this.still.push({ x: (ax + bx) / 2 + OX, y: Math.max(ay, by) + OY, draw: (c) => { const low = kind === 'slabs', h = low ? 0.5 : 1.3; c.strokeStyle = low ? '#e6e3da' : kind === 'wall' ? '#cfc8b8' : '#3b3e44'; c.lineWidth = low || kind === 'wall' ? 4 : 2; for (const q of low ? [h] : [0.2, h * 0.6, h]) { c.beginPath(); c.moveTo((ax + OX) * TILE, (ay + OY - q * RISE) * TILE); c.lineTo((bx + OX) * TILE, (by + OY - q * RISE) * TILE); c.stroke(); } } });
     for (const [x, y] of SHADES) this.still.push({ x: x + OX, y: y + OY + 1, draw: (c) => { c.fillStyle = '#efe6cf'; c.fillRect((x + OX - 1.3) * TILE, (y + OY - 2.6) * TILE, 2.6 * TILE, 2 * TILE); c.strokeStyle = '#b9ab88'; c.lineWidth = 1; c.beginPath(); c.moveTo((x + OX - 1.3) * TILE, (y + OY - 2.6) * TILE); c.lineTo((x + OX + 1.3) * TILE, (y + OY - 0.6) * TILE); c.moveTo((x + OX + 1.3) * TILE, (y + OY - 2.6) * TILE); c.lineTo((x + OX - 1.3) * TILE, (y + OY - 0.6) * TILE); c.stroke(); } });
   }
@@ -183,7 +194,7 @@ export class Renderer {
       this.carShadow(c, car.x, car.y, car.a, s.night);
       // Sorted by the corner nearest the bottom of the screen
       const low = car.y + (Math.abs(Math.cos(car.a)) * HALF.l + Math.abs(Math.sin(car.a)) * HALF.w) * 0.55;
-      items.push({ x: car.x, y: low, draw: () => this.put(c, `auto${car.color * 16 + facing(car.a)}`, car.x, car.y) });
+      items.push({ x: car.x, y: low, draw: () => this.put(c, autoOf(car.color, car.a), car.x, car.y) });
     }
     if (s.ready) { const r = s.ready; items.push({ x: r.x, y: r.y + 0.6, draw: () => this.put(c, `drink${r.drink}`, r.x, r.y - 1.05 * RISE) }); }
     this.smoke(items, s, x0, x1, y0, y1);
@@ -362,6 +373,8 @@ export class Renderer {
         }
       }
     }
+    for (const car of s.cars ?? []) if (car.color === TAXI) { const [x, y] = at(car.x, car.y); text('TAXI', x, y - 26 * z, size, '#ffcf3a'); }
+    if (s.goal) { const [x, y] = at(s.goal.x, s.goal.y), up = (44 + Math.round(Math.sin(s.time / 220) * 4)) * z; c.fillStyle = '#ffcf3a'; c.strokeStyle = '#12101f'; c.lineWidth = 2 * z; c.beginPath(); c.moveTo(x, y - up + 12 * z); c.lineTo(x - 8 * z, y - up); c.lineTo(x + 8 * z, y - up); c.closePath(); c.stroke(); c.fill(); }
     if (s.hint) {
       const [x, y] = at(s.hint.x, s.hint.y);
       text(s.hint.label, x, y - (30 + Math.round(Math.sin(s.time / 220) * 2)) * z, Math.round(size * 1.15), '#ffe57a');

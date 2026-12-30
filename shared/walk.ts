@@ -1,6 +1,6 @@
 /**
  * What stands along the streets around the park, as seen on the walk of 29 December 2026 (art/town-notes.md): bays with
- * cars that are always parked there, gates, low fences, sunshades. Metres from Prolet. None of these outlines are measured;
+ * the cars parked there, gates, low fences, sunshades. Metres from Prolet. None of these outlines are measured;
  * they are set out in the order and the rough sizes that were seen.
  */
 import { CENTRE_TREES } from './centre-looks.js';
@@ -28,7 +28,7 @@ export const RING = { x: 71, y: 74.2, r: 7.4, stones: 10.6, road: 16 };
 export const ISLANDS: [number, number][][] = [[[68.4, 57.6], [74.4, 58.2], [69.2, 51.5]], [[47, 73], [55.2, 72.6], [54.8, 77.2], [47, 74.6]], [[85.6, 81.6], [83, 86.4], [92.4, 91]]];
 export const ROUND = { x: -66.5, y: 79.5, r: 6.8, road: 6.4 };
 
-/** A car that nobody drives: x, y, heading (0 north, π/2 east), colour. */
+/** A car in a bay, one of those in cars.ts: x, y, heading (0 north, π/2 east), colour. */
 export type Still = [number, number, number, number];
 const PAINT = [2, 0, 4, 1, 3, 2, 4, 5, 3, 0, 1];
 /** Noses to the park, one bay left free now and then to walk through. */
@@ -44,24 +44,21 @@ const inCentre = [
   ...Array.from({ length: 8 }, (_, i): Still => [-204.4 + i * 2.7, -162.3, i % 3 ? 0 : Math.PI, PAINT[(i * 4 + 1) % PAINT.length]]),
 ].filter(([x, y], i) => i % 5 !== 3 && !CENTRE_TREES.some(([a, b]) => Math.abs(a - x) < 2.6 && Math.abs(b - y) < 1.5));
 export const STILL: Still[] = [
-  [37.4, -4.1, 1.66, 0], [42.6, -4.6, 1.48, 4], [36.4, 2, 0, 4], [39.2, 2.1, 0.05, 4], [42, 2, Math.PI, 2], [46.6, -4.9, 1.6, 3], // the yard beside La Cucina
   ...inBays, ...inCentre,
   ...[0, 2, 4].map((i): Still => [...bay(i), SLANT.a, [3, 1, 2][i / 2]]),
   // Along the river side of ул. Маршал Тито, and square to the boulevard under the lindens
   ...([[-52, -46, 0.24], [-41, -43, 0.16], [-19, -39.9, 0.08], [-13.5, -39.6, 0.08], [-8, -39.6, 0], [3, -39.6, 0], [8.5, -39.6, 0], [46, -42.7, 0.17]] as const).map(([y, x, a], i): Still => [x, y, -a, PAINT[(i * 4) % PAINT.length]]),
   ...[8, 10.7, 13.4, 24, 26.7, 32.1, 37, 39.7, 42.4].map((x, i): Still => [x, 64.4, i % 3 ? 0 : Math.PI, PAINT[(i * 5 + 1) % PAINT.length]]),
+  [37.4, -4.1, 1.66, 0], [42.4, -4.5, 1.48, 4], [36.4, 2, 0, 4], [39.2, 2.1, 0.05, 4], [42, 2, Math.PI, 2], [47.2, -4.9, 1.6, 3], // the yard beside La Cucina
 ];
-/** The square metres a parked car covers. */
-export const under = ([x, y, a]: Still): Pt[] => { const p: Pt[] = []; for (let l = -1.8; l <= 1.8; l += 0.45) for (let w = -0.7; w <= 0.7; w += 0.35) p.push([x + Math.sin(a) * l + Math.cos(a) * w, y - Math.cos(a) * l + Math.sin(a) * w]); return p; };
 
 /** gate: iron, two wings. wall: plastered, with an iron gate in the middle. slabs: a chain on small white slabs. */
-/** bars: around the playground, with a gate between two pieces. pickets: concrete, with green wire above. stones: a low wall. rail: a wooden rail on green crates, in front of Prolet. */
-export const FENCES: ['gate' | 'wall' | 'slabs' | 'bars' | 'pickets' | 'stones' | 'rail', Pt, Pt][] = [
+/** bars: around the playground, with a gate between two pieces. pickets: concrete, with green wire above. stones: a low wall. They are drawn in src/three/park.ts. */
+export const FENCES: ['gate' | 'wall' | 'slabs' | 'bars' | 'pickets' | 'stones', Pt, Pt][] = [
   ['gate', [43.2, -86.1], [44, -81.4]], ['gate', [46.6, -69.4], [47.2, -66.6]], // between the houses across from the park
   ['wall', [27.7, -133.7], [24.8, -138.7]], ['gate', [-70.2, -123.4], [-71.6, -127]], // Кеј на Револуцијата; Pace Garden
   ['bars', [-2.4, -14.4], [-5.4, -28.6]], ['bars', [-6.7, -34.8], [-6.9, -35.6]], ['bars', [-7.8, -39.8], [-10, -50.6]], ['bars', [-10, -50.6], [-13.4, -50.6]], ['bars', [-2.4, -14.4], [-5.8, -14]],
   ['pickets', [34.4, -6.3], [48, -7.5]], ['stones', [38.5, -36.8], [43.4, -14.6]],
-  ['rail', [-3, -5.9], [6.4, -5.9]], ['rail', [8.4, -5.9], [12.4, -5.9]], ['rail', [17.6, -5.9], [22, -5.9]],
   ['slabs', [-55.6, -43], [-54.1, -30]], ['slabs', [-53.2, -22], [-51.7, -10]], // the lawn of the post office
 ];
 /** Cream sunshades of the cafés on the quay, with a table and chairs under each. */
@@ -72,3 +69,12 @@ export const PERGOLA: Pt[] = [[-69.5, -92], [-64.5, -92], [-65.5, -85.5], [-69.5
 export const BILLBOARD: Pt = [21.5, -116.5];
 /** Posts at the kerb, most of them leaning. */
 export const BOLLARDS: Pt[] = [...Array.from({ length: 16 }, (_, i): Pt => [5 + i * 2.9, 82.6]), ...Array.from({ length: 24 }, (_, i): Pt => [-139 + i * 2.8, 66.2]), ...Array.from({ length: 13 }, (_, i): Pt => [26 - i * 1.53, -116.5 - i * 2.6]), ...Array.from({ length: 5 }, (_, i): Pt => [27.6 - i * 0.35, -101.5 - i * 2.4])];
+/**
+ * The terrace in front of Prolet, from a maintainer's photos of 30 December 2026: green steel frames with wire mesh and a wooden rail on
+ * top, planters on wheels behind some of them, an opening towards the park, and one side shut off from the neighbour.
+ * Each panel: from, to, and whether a planter stands behind it.
+ */
+export const FRONT = { z: -9.5, x0: -4, x1: 22.5, gap: [13.1, 16.6], panels: [
+  [-4, -2, true], [-2, 1.4, false], [1.4, 3.4, true], [3.4, 6.8, false], [6.8, 8.8, true], [8.8, 11, true], [11, 13.1, true], // west of the opening
+  [16.6, 18.6, true], [18.6, 20.5, false], [20.5, 22.5, true],
+] as [number, number, boolean][], /** the side towards La Cucina */ side: [-9.5, -5] as Pt, /** the linden in the paving, and the tall steel post */ tree: [19, -11] as Pt, post: [16, -12.6] as Pt, /** a table under its winter cover, and an ashtray */ covered: [20.7, -7.2] as Pt, ash: [12.6, -8.7] as Pt };
