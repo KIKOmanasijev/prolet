@@ -5,6 +5,7 @@
 export interface Release { v: string; date: string; title: string; news: string[] }
 export const CHANGELOG: Release[] = [
   { v: '1.61.0', date: '2026-12-30', title: 'Smoother, and a blue Mercedes', news: ['The game starts more smoothly, and new cars on the road no longer make it stop.', 'The taxi at the bus station is now a blue Mercedes with stickers.', 'On a phone, voices of others are much louder.', 'On small screens, buttons and boxes no longer lie on top of each other.'] },
+  { v: '1.59.1', date: '2026-12-30', title: 'One way along the park', news: ['Cars on ул. Тодосија Паунов along the park and the river now drive one way, to the north.', 'They come back to the roundabout down the street on the other bank.'] },
   { v: '1.59.0', date: '2026-12-30', title: 'The shops along the river', news: ['The houses on Кеј на Револуцијата, across from the river, look as they do today.', 'Every shop there has its own front, sign and awning.', 'The street there is level now, and you step into the shops straight from the pavement.', 'The hill behind the houses is lower and rises more gently.'] },
   { v: '1.58.0', date: '2026-12-30', title: 'Do things together', news: [
     'Press E in front of somebody, or click or tap on them: a wheel shows what you can do.',
