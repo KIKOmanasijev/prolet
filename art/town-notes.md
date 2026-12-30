@@ -305,8 +305,11 @@ A round picture taken about 85 m over the river beside the culture centre. The s
 
 ## Bus station
 
-- OpenStreetMap has the bus station (node 444537575, "Автобуска станица Кочани") 187 m east and 235 m south of Prolet, past the edge of the map.
-- So its shelter stands at the last corner of ул. Тодосија Паунов one can walk to (shared/busstop.ts). The shelter, the towns on the timetable, the taxi with stickers and Mika, its driver, are made up.
+- OpenStreetMap has the bus station (node 444537575, "Автобуска станица Кочани") 187 m east and 235 m south of Prolet. Since the map reaches there it stands in its real place: `BUS_YARD` in `shared/south.ts`, drawn in `src/three/landmarks-south.ts` (street and satellite pictures of June 2026, looked at only).
+- **seen** from the street: the blue passage with its sign between Јана and Жито Маркети; the row Нова Трговија from north to south: Sport Life, Камел with a fruit stall, Аптека Росица, Борче Моторс, the food kiosk Јана; the red letters НОВА ТРГОВИЈА on white squares on its roof; yellow bays for taxis.
+- **seen** from above: the asphalt yard, the long white roof on its west side with buses in front of it, buses along the back of the shops, a small building behind Жито, the way in from the south.
+- **estimated**: all sizes and positions in the yard, to a few metres. **guessed**: how the buses and the small building look, there are no street pictures inside the yard; the posts under the roof.
+- **made up**: the shelter and the towns on its timetable, the taxi with stickers and Mika, its driver (`shared/busstop.ts`).
 
 ## Beside Prolet: La Cucina, the yard, the playground, 30 December 2026 (ten photos by a contributor, looked at only)
 

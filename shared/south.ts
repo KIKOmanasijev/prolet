@@ -269,7 +269,7 @@ export const SOUTH_PLACES: [string, string, number, number, number, number][] = 
   ['Лукоил', 'Petrol station', 886, 108, 958, 152], ['Premium Gym', 'Gym', 966, 116, 1014, 170], ['Макпетрол', 'Petrol station', 1208, 132, 1294, 176], ['Autowelt', 'Cars for sale', 1406, 160, 1492, 232], ['Autowelt', 'Cars for sale', 1406, 112, 1508, 160],
   ['ТехноМаркет и Жито', 'Shops', 712, 160, 770, 212], ['ОУ „Малина Попиванова“', 'Primary school', 690, 40, 850, 172], ['РУЕН', 'Factory', 1016, 118, 1216, 220], ['Кузе Моторс', 'Vehicle inspection', 1612, 140, 1676, 184],
   ['СОУ „Гошо Викентиев“', 'High school', 1976, 60, 2238, 178], ['Жито Ориз', 'Rice factory', 430, 392, 720, 475], ['ул. Индустриска', 'Industriska Street', 560, 344, 745, 430],
-  ['ул. Тодосија Паунов', 'Todosija Paunov Street', 176, 160, 262, 268], ['ул. Тодосија Паунов', 'Todosija Paunov Street', 200, 60, 2400, 345],
+  ['ул. Тодосија Паунов', 'Todosija Paunov Street', 138, 158, 262, 268], ['ул. Тодосија Паунов', 'Todosija Paunov Street', 200, 60, 2400, 345],
 ];
 /** The same on the big map. */
 export const SOUTH_PINS: [string, string, number, number][] = [
