@@ -106,7 +106,9 @@ function inside(k: Parts) {
   glass(logo, 3.42, 4.1, HIGH + 0.2, HIGH + 2.4); for (let u = RACK[0]; u < RACK[2] - 0.2; u += 1.9) glass(S_, FRONT - 0.3 - u - 1.84, FRONT - 0.3 - u, LOW + 0.35, LOW + 2.55, '#2a2b2d'); glass(E_, 0.5, 2.1, LOW + 0.3, LOW + 2.4, '#2a2b2d');
 
   /* ceiling: bare beams with green strips, white louvres, tubes of light, a black duct along the middle */
-  hard.tint('#e9e7e1'); hard.quad([-0.2, CEILING, 0], [FRONT + 0.2, CEILING, 0], [FRONT + 0.2, CEILING, DEEP], [-0.2, CEILING, DEEP]);
+  hard.tint('#e9e7e1'); const front = chain(0).slice(1, -1); // round like the house
+  for (let i = 1; i < front.length; i++) { const [p, q] = [front[i - 1], front[i]]; hard.quad([q[0], CEILING, q[1]], [p[0], CEILING, p[1]], [FRONT / 2, CEILING, 3.2], [FRONT / 2, CEILING, 3.2]); }
+  hard.quad([-0.2, CEILING, 3.2], [FRONT + 0.2, CEILING, 3.2], [FRONT + 0.2, CEILING, DEEP], [-0.2, CEILING, DEEP]);
   for (const u of [2.6, 5.6, 9.1, 12.6, 16.1]) { box(hard, CONCRETE, u - 0.2, CEILING - 0.32, 0.5, u + 0.2, CEILING, DEEP - 0.3); for (const e of [-0.21, 0.2]) box(lamp, LIME, u + e, CEILING - 0.3, 0.6, u + e + 0.01, CEILING - 0.24, DEEP - 0.4); }
   box(hard, CONCRETE, 0.3, CEILING - 0.55, MID - 0.25, FRONT - 0.3, CEILING, MID + 0.25); box(lamp, LIME, 0.3, CEILING - 0.5, MID + 0.25, FRONT - 0.3, CEILING - 0.42, MID + 0.262); box(lamp, LIME, 0.3, CEILING - 0.5, MID - 0.262, FRONT - 0.3, CEILING - 0.42, MID - 0.25);
   hard.tint('#1b1c1e').pipe([0.4, CEILING - 0.36, MID + 0.62], [FRONT - 0.4, CEILING - 0.36, MID + 0.62], 0.27, 0.27, 16); for (let u = 1.4; u < FRONT; u += 1.5) { hard.tint('#2b2d2f').pipe([u - 0.04, CEILING - 0.36, MID + 0.62], [u + 0.04, CEILING - 0.36, MID + 0.62], 0.29, 0.29, 16); if (Math.round(u) % 3 === 0) box(shine, '#8f9396', u + 0.5, CEILING - 0.66, MID + 0.5, u + 0.9, CEILING - 0.61, MID + 0.74); }

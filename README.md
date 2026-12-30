@@ -4,7 +4,7 @@ A small multiplayer town: walk around central Kočani, sit at a table in Prolet,
 
 - `shared/`: the map (real OpenStreetMap geometry, 1 tile = 1 metre), looks and message types
 - `server/`: the WebSocket town server, one process for everybody; it keeps a few totals and nothing about anybody
-- `src/three/`: the 3D view (three.js) from behind your own back; `src/render.ts` is the map view. V or the eye button switches
+- `src/three/`: the 3D view (three.js) from behind your own back or through your own eyes; `src/render.ts` is the map view. V or „Поглед“ in the phone goes through the three
 - `src/`: movement, waiter and bartender, voice (browser to browser WebRTC), interface
 - `art/`: Blender scripts that render every picture in `src/art/` for the map view (ground, furniture, people, drinks), all with the same camera and sun,
   and make the people of the 3D view in `src/art3d/`

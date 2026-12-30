@@ -404,3 +404,24 @@ From street pictures of June 2026, looked at only, taken every ten metres from t
 - **Guessed:** backs of the houses, insides of the shops, colours of the cars. The posters are our own simplified drawings without the person on one of them. The board of a dentist with a person's name was left out, as were plates and house numbers.
 - **Not walkable:** the street goes on for about 190 m to the roundabout in the west. The map ends at x -272; the first 50 m beyond it are only drawn.
 - The northern part, from the lane up to Браќа Ставреви, was not looked at again. The map view still has the old roofs and ground here until somebody with Blender runs art/export.ts and art/town.py.
+
+## Poles, signs and lamps off the roads (1.99.4)
+
+Everything solid between 0.3 and 2.1 m was measured against the ground, centre and south, and the hits were compared with street pictures (June 2026, looked at only). `tests/standing.test.ts` does this on every run; `MEANT` in it lists what stands on asphalt on purpose. Things less than half a metre from the kerb pass.
+
+- **Moved to where the pictures show them:** four signs at the two roundabouts, the red and white posts (now one row along the hatched lines, seven of them), the no entry sign at VMRO (turned to the traffic it is for), the zebra sign in the shopping street (to 23.5, -135), and the Макпетрол sign, on a strip between the road and the pumps.
+- **Half a metre back from the kerb:** the zebra signs at (36.2, -101.4) and (-51.1, 42.5), the wire pole at (19.1, -128).
+- **Moved to the nearest edge:** the lamps at (48, -8.1) and (-94, -47).
+- **South:** lamps at (1338.2, 149.6) and (1832.2, 202.6), the yellow shelter, the board of the rice factory, and the ends of two fences that ran over a side street and a car park.
+- **Removed:** one bin container at (-47.6, -6); it is not on the pictures and stood inside a sign.
+- **Not changed:** the zebra sign at (39.2, -120.9) was not found on the pictures. The pole of InnoVerse at (-251.6, -101.2) still stands on the asphalt.
+
+## Premium Gym beside Lukoil (1.102.0)
+
+From street pictures and the pictures the gym shows publicly, looked at only. Plan, walls and machines in `shared/gym.ts`, how it looks in `src/three/gym.ts`, how one moves on a machine in `src/three/gym-moves.ts`, who may in `server/gym.ts`. The house keeps its place in `shared/south.ts`.
+
+- **Seen:** the white house with round corners, bands of white panels and green glass, the glass gable and the black shelters on the roof, the black sign with white weights, green heartbeat and the name, the grill and the pharmacy below, the umbrellas. Inside: the hall behind the windows with treadmills in a row, bikes and steppers, dark rubber floor, light ceiling with beams and green strips, green columns with a round top, the black wall with the sign, steps with steel rails down to the rear hall with its grey and light squares, black walls and small high windows, the racks with red and black discs, benches, dumbbells in front of a mirror, green slats, the green bar with stools, tables, the doors marked MAN, WOMAN and EXIT, the turnstile.
+- **Estimated:** the sizes of the halls and the height between them, how many machines of each kind there are and where exactly each one stands.
+- **Guessed, no picture shows it:** the way in from the street and the stairs up (here a black tower with a green door on the side to Lukoil), the rooms behind MAN and WOMAN (closed), the other floors (closed), the backs of the house.
+- No punching bag is in any of the pictures, so there is none. People in the pictures were not copied.
+- The ground behind the house was made level as far as the rear hall reaches; the bank down to the red hall is a little further south.

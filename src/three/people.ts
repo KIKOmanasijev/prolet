@@ -216,6 +216,8 @@ export class Person {
     m.geometry.computeBoundingBox(); const b = m.geometry.boundingBox!.clone().applyMatrix4(unpacked(m)), c = b.getCenter(new THREE.Vector3()).sub(this.rig.skull), s = b.getSize(new THREE.Vector3());
     return { x: c.x, y: c.y, z: c.z, w: s.x, h: s.y, d: s.z };
   }
+  /** Seen through their own eyes: without the head and what sits on it. */
+  headless(on: boolean) { if (this.top.visible === on) { this.top.visible = !on; this.root.getObjectByName('head')?.scale.setScalar(on ? 0.001 : 1); } }
   same(o: Outfit) { return JSON.stringify(o) === this.key; }
 
   /** How often bones move: from far away every second or third picture is enough. d: metres to the eye. */

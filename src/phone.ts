@@ -19,7 +19,7 @@ export interface Pocket {
   /** a talk begins (with whom) or is over (null) */ talks(id: string | null): void;
   mic(): boolean; toggleMic(): void; /** I do not want to hear from this one */ quiet(id: string): boolean; /** not at all */ refuse(id: string): boolean;
   radio: { on(): boolean; station(): string; toggle(): void };
-  view: { solid(): boolean; toggle(): void };
+  view: { solid(): boolean; /** which one it is */ says(): string; toggle(): void };
   talk: { hold(): boolean; toggle(): void };
   sound(name: string, make: (rate: number) => Float32Array<ArrayBuffer>, loud: number): void; info(text: string): void;
   /** opened, closed, or another view */ changed(): void;
@@ -227,7 +227,7 @@ export class Phone {
   private draw(anyway = false) {
     if (!this.open) return;
     const c = this.call ?? this.ended, people = this.screen === 'calls' && !c ? this.at.contacts() : [];
-    const now = JSON.stringify([c && [c.id, 'is' in c ? c.is : c.why], this.screen, this.mode, this.missed, this.at.mic(), this.at.radio.on(), this.at.radio.station(), this.at.view.solid(), this.at.talk.hold(), this.at.profile(), people, this.past.length, this.tape?.is, this.mails, this.playing]);
+    const now = JSON.stringify([c && [c.id, 'is' in c ? c.is : c.why], this.screen, this.mode, this.missed, this.at.mic(), this.at.radio.on(), this.at.radio.station(), this.at.view.says(), this.at.talk.hold(), this.at.profile(), people, this.past.length, this.tape?.is, this.mails, this.playing]);
     if (this.tape?.is === 'records') { const t = this.page.querySelector('.lasts'); if (t) put(t, this.spoken()); }
     if (this.call?.is === 'on') { const t = this.page.querySelector('.lasts'); if (t) put(t, lasted(performance.now() - this.call.since)); }
     if (now === this.last && !anyway) return; this.last = now;
@@ -269,7 +269,7 @@ export class Phone {
   private radio() { const r = this.at.radio; return [this.head('Радио'), make('div', 'disc', glyph('radio')), make('p', 'station', r.station()), make('p', 'none', 'Сите во градот ја слушаат истата станица. Ја менува шанкерот во Пролет.'), this.toggle('Радио', r.on() ? 'Се слуша' : 'Исклучено, само за тебе', r.on(), () => r.toggle()), this.slide(this.at.sliders[0])]; }
   private settings() {
     const modes = make('div', 'modes'); for (const [m, icon, name] of MODES) { const b = this.tap(make('button', '', glyph(icon), make('span', '', name)), () => this.setMode(m)); b.setAttribute('aria-pressed', String(m === this.mode)); modes.append(b); }
-    return [this.head('Поставки'), make('h3', '', 'Кога некој ти се јавува'), modes, make('p', 'none', MODES.find(([m]) => m === this.mode)![3]), make('h3', '', 'Микрофон'), this.toggle(this.at.touch ? 'Држи за да зборуваш' : 'Држи K за да зборуваш', this.at.talk.hold() ? 'Те слушаат само додека држиш' : 'Исклучено: микрофонот останува вклучен додека не го исклучиш', this.at.talk.hold(), () => this.at.talk.toggle()), make('h3', '', 'Звук'), ...this.at.sliders.map((s) => this.slide(s)), make('h3', '', 'Слика'), this.toggle('3D-приказ', this.at.view.solid() ? 'Гледаш зад рамото' : 'Го гледаш градот одозгора', this.at.view.solid(), () => this.at.view.toggle())];
+    return [this.head('Поставки'), make('h3', '', 'Кога некој ти се јавува'), modes, make('p', 'none', MODES.find(([m]) => m === this.mode)![3]), make('h3', '', 'Микрофон'), this.toggle(this.at.touch ? 'Држи за да зборуваш' : 'Држи K за да зборуваш', this.at.talk.hold() ? 'Те слушаат само додека држиш' : 'Исклучено: микрофонот останува вклучен додека не го исклучиш', this.at.talk.hold(), () => this.at.talk.toggle()), make('h3', '', 'Звук'), ...this.at.sliders.map((s) => this.slide(s)), make('h3', '', 'Слика'), this.toggle('Поглед', this.at.view.says(), this.at.view.solid(), () => this.at.view.toggle())];
   }
   private help() { const l = make('dl'); for (const [k, what] of this.at.help) l.append(make('dt', '', k), make('dd', '', what)); return [this.head(this.at.touch ? 'Како се игра' : 'Копчиња'), l]; }
   private spoken() { return `${lasted((this.tape!.got / LINE) * 1000)} / ${lasted(LONGEST * 1000)}`; }

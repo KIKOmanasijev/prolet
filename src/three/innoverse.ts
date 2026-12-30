@@ -105,7 +105,7 @@ export function innoverse(lit: Lit[], floor: (p: Pt) => number) {
   for (let t = 56; t < VLAHOV_END; t += 1.9) kerb(t, -2.85, '#b8352c');
 
   /* ---- poles: concrete, one with cabinets, orange ones standing in a tyre; wires from one to the next ---- */
-  const tops: V3[] = INNO_POLES.concrete.map((p, i) => { stand(p, (x, z) => { hard.tint('#a9a69c').pipe([x, -0.3, z], [x, 8.8, z], 0.17, 0.11, 10, true); iron.tint('#54585b').box(x - 0.6, 8.3, z - 0.04, x + 0.6, 8.38, z + 0.04);
+  const tops: V3[] = INNO_POLES.concrete.map((p, i) => { stand(p, (x, z) => { hard.tint('#a9a69c').pipe([x, -0.3, z], [x, 8.8, z], 0.2, 0.11, 10, true); iron.tint('#54585b').box(x - 0.6, 8.3, z - 0.04, x + 0.6, 8.38, z + 0.04);
     if (i === 1) { hard.tint('#c5c8c6').box(x - 0.42, 0.9, z - 0.2, x - 0.16, 1.9, z + 0.25); hard.tint('#aeb2b0').box(x - 0.4, 2.2, z - 0.15, x - 0.15, 2.7, z + 0.2); } }); const [x, z] = M(p); return [x, heightAt(x, z) + 8.4, z]; });
   for (const p of INNO_POLES.orange) stand(p, (x, z) => { iron.tint('#d8662a').pipe([x, 0, z], [x, 2.5, z], 0.035, 0.035, 8, true); hard.tint('#222326').lathe(x, 0, z, [[0.16, 0], [0.33, 0.03], [0.34, 0.16], [0.16, 0.2]], 16); hard.tint('#8f8a80').lathe(x, 0.1, z, [[0.18, 0], [0, 0.02]], 10); });
   wires.tint('#1c1e20'); levelled([wires], 0, () => { const cable = (a: V3, b: V3, sag: number) => { const Q = (t: number): V3 => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - Math.sin(t * Math.PI) * sag, a[2] + (b[2] - a[2]) * t]; for (let i = 0; i < 8; i++) wires.pipe(Q(i / 8), Q((i + 1) / 8), 0.013, 0.013, 4); };

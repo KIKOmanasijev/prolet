@@ -79,6 +79,7 @@ import { against, BUMP, hop, HOP, push } from './move.js';
 import { beats as beatsOf, HAND_OVER, jumpHeight, lasts, planVault, vaultPoint, type Vault } from './vault.js';
 import { blinking, facing, GO, hash, LANDS, Motion, RUN, sipping, Track } from './motion.js';
 import type { View3D } from './three/view.js';
+import { nextSight, type Sight } from './sight.js';
 import { nightAt, Renderer, TILE, type Actor } from './render.js';
 import { bankIcon, brakeIcon, cup, jumpIcon, micIcon, person, portrait, sign, tableIcon, thing, yellIcon, type Outfit } from './sprites.js';
 import { Net, type Status } from './net.js';
@@ -109,7 +110,8 @@ const canvas = $<HTMLCanvasElement>('#game');
 const ctx = canvas.getContext('2d') as Ctx;
 
 /* ---------- the view from behind: loaded while the title screen shows, the map from above is there until then ---------- */
-let solid: View3D | null = null, wantSolid = true, loadingSolid = false;
+let solid: View3D | null = null, wantSolid = true, loadingSolid = false, first = false;
+const inside3d = (): Sight => (solid?.first ?? first ? 'first' : '3d'), seen = (): Sight => (wantSolid ? inside3d() : 'map');
 const deep = () => (wantSolid && !solid?.lost ? solid : null);
 /** The map stands in with little until the 3D view is there; when that stands still for so long, with everything. Not merely because it is slow: fetching and unpacking the whole map as well would make a slow device slower still. */
 let patience = 6000;
@@ -132,7 +134,7 @@ async function loadSolid(anyway = false, tries = 0) {
     const gl = $<HTMLCanvasElement>('#world');
     chairs3 = await import('./three/chairs.js');
     solid = await View3D.create(world, gl, { touch, night, anyway: anyway || navigator.webdriver }, watch);
-    solid.dist = back; if (!navigator.webdriver) solid.onStruggle = () => flat('3D-приказот е претежок за овој уред, затоа еве ја мапата. ' + (touch ? '„Поглед“ во телефонот' : 'V') + ' пробува повторно.');
+    solid.see(first, back); if (!navigator.webdriver) solid.onStruggle = () => flat('3D-приказот е претежок за овој уред, затоа еве ја мапата. ' + (touch ? '„Поглед“ во телефонот' : 'V') + ' пробува повторно.');
     gl.hidden = !wantSolid;
     solid.onLost = () => toast('Графичката картичка застана за момент: еве ја мапата додека се врати');
     if (me.seat !== null) faceTable(); else if (playing && !navigator.webdriver) solid.behind([0, -Math.PI / 2, Math.PI / 2, Math.PI][me.dir]);
@@ -144,10 +146,11 @@ async function loadSolid(anyway = false, tries = 0) {
   }
   clearTimeout(slow); loadingSolid = false; $('#loading').hidden = true;
 }
+const SEEN: Record<Sight, string> = { first: 'Поглед низ твоите очи', '3d': 'Поглед зад рамото', map: 'Поглед одозгора' };
 function toggleView() {
-  wantSolid = !wantSolid; gaveUp = false; save(); stopWalking(); drawHotbar();
+  const to = gaveUp ? inside3d() : nextSight(seen()); wantSolid = to !== 'map'; first = to === 'first'; if (wantSolid) solid?.see(first); gaveUp = false; save(); stopWalking(); drawHotbar();
   $('#world').hidden = !wantSolid || !solid;
-  toast(wantSolid ? 'Поглед зад рамото' : 'Поглед одозгора');
+  toast(SEEN[to]);
   if (wantSolid) void loadSolid(true); else ctx.clearRect(0, 0, canvas.width, canvas.height);
 }
 /** Sitting down: look over your own shoulder at the table. */
@@ -202,12 +205,12 @@ function saved() { try { return JSON.parse(localStorage.getItem('prolet') ?? '{}
   me.near = s.everyone !== true; // people around me, unless the whole town was chosen
   me.wear = cleanWear(s.wear);
   if (typeof s.around === 'number' && s.around >= 0 && s.around <= 1 && (s.heard || s.around !== 0.6)) ambient.volume = s.around; // 0.6 was the loud start before 1.86.1, when hardly anybody could change it
-  if (s.view === 'map') wantSolid = false;
+  if (s.view === 'map') wantSolid = false; first = s.view === 'first';
   if (s.back > 1 && s.back < 10) back = s.back;
   if (Number.isInteger(s.closer) && Math.abs(s.closer) < 10) renderer.zoom = s.closer;
 }
 function save() {
-  try { localStorage.setItem('prolet', JSON.stringify({ everyone: !me.near, hold: holdTalk, bag: bag.keep(), wear: me.wear, name: me.name, look: me.look, picked: bodyPicked, music, volume: radio.volume, around: ambient.volume, heard: 1, closer: renderer.zoom, view: wantSolid || gaveUp ? '3d' : 'map', back: solid?.dist ?? back })); } catch { /* storage blocked */ }
+  try { localStorage.setItem('prolet', JSON.stringify({ everyone: !me.near, hold: holdTalk, bag: bag.keep(), wear: me.wear, name: me.name, look: me.look, picked: bodyPicked, music, volume: radio.volume, around: ambient.volume, heard: 1, closer: renderer.zoom, view: gaveUp ? inside3d() : seen(), back: solid?.dist ?? back })); } catch { /* storage blocked */ }
 }
 /** One secret per tab: it lets a reconnect continue as the same person. */
 const key = (() => {
@@ -1391,7 +1394,7 @@ const mobile: Phone = new Phone({
   help: touch ? [
     ['Палка', 'Одење и возење. Најгоре е трчање'], ['Екран', 'Влечи за да гледаш наоколу, со два прста зумираш'], ['Зелено', 'Што можеш да направиш тука'], ['Човек', 'Допри некого за да направите нешто заедно'], ['Мапа', 'Допри ја, па задржи на место за да отидеш таму'], ['Микрофон', 'Вклучи, исклучи. Кој те слуша избираш во „Глас“'],
   ] : [
-    ['W A S D', 'Одење или возење'], ['Глувче', 'Влечи за да гледаш наоколу, тркалцето зумира'], ['Shift', 'Трчање, или побрзо возење'], ['Space', 'Скок, или рачна кочница'], ['E', 'Користи што е блиску, седни, разговарај'], ['O', 'Земи или врати стол'], ['P', 'Телефон, и јавување на повик'], ['Z', 'Одбиј повик или прашање'], ['K', 'Зборувај: вклучи или исклучи микрофон'], ['N', 'Шепоти, на маса или во кола'], ['Enter', 'Пораки'], ['Tab', 'Сите во градот'], ['M', 'Мапа'], ['Q', 'Торба'], ['J', 'Пари и работа'], ['G', 'Направи нешто со некого'], ['H', 'Дај пет'], ['X', 'Удри'], ['L', 'Лаптоп, на маса'], ['R', 'Радио; во кола: следна станица'], ['V', '3D или одозгора'], ['I', 'Копирај линк за покана'],
+    ['W A S D', 'Одење или возење'], ['Глувче', 'Влечи за да гледаш наоколу, тркалцето зумира'], ['Shift', 'Трчање, или побрзо возење'], ['Space', 'Скок, или рачна кочница'], ['E', 'Користи што е блиску, седни, разговарај'], ['O', 'Земи или врати стол'], ['P', 'Телефон, и јавување на повик'], ['Z', 'Одбиј повик или прашање'], ['K', 'Зборувај: вклучи или исклучи микрофон'], ['N', 'Шепоти, на маса или во кола'], ['Enter', 'Пораки'], ['Tab', 'Сите во градот'], ['M', 'Мапа'], ['Q', 'Торба'], ['J', 'Пари и работа'], ['G', 'Направи нешто со некого'], ['H', 'Дај пет'], ['X', 'Удри'], ['L', 'Лаптоп, на маса'], ['R', 'Радио; во кола: следна станица'], ['V', 'Поглед: твоите очи, зад рамото или одозгора'], ['I', 'Копирај линк за покана'],
   ],
   sliders: [
     { name: 'Јачина на радиото', read: () => radio.volume, set: (v) => { radio.volume = v; drawVolume(); }, done: save },
@@ -1417,7 +1420,7 @@ const mobile: Phone = new Phone({
   },
   mic: () => me.mic, toggleMic: () => void toggleMic(), quiet: (id) => muted.has(id) || friends.ignores(id), refuse: (id) => friends.ignores(id),
   talk: { hold: () => holdTalk, toggle: () => setHold(!holdTalk) },
-  radio: { on: () => (me.car !== null ? carTunes.has(me.car) : music), station: () => STATIONS[me.car !== null ? carTunes.get(me.car) ?? 0 : tuned.s].name, toggle: () => { if (me.car !== null) carDial(); else toggleMusic(); } }, view: { solid: () => wantSolid, toggle: toggleView },
+  radio: { on: () => (me.car !== null ? carTunes.has(me.car) : music), station: () => STATIONS[me.car !== null ? carTunes.get(me.car) ?? 0 : tuned.s].name, toggle: () => { if (me.car !== null) carDial(); else toggleMusic(); } }, view: { solid: () => wantSolid, says: () => SEEN[seen()], toggle: toggleView },
   sound: (name, make, loud) => sound.effect(name, make, loud, 0, 0, false), info: (text) => info(text),
   changed: () => { if (mobile?.open) { if (touch) stopWalking(); if (sheet) showSheet(false); } },
 });
@@ -1919,7 +1922,7 @@ canvas.addEventListener('pointermove', (e) => {
   $('#stick i').style.transform = `translate(${dx * k}px, ${dy * k}px)`;
   stick.lock = (me.car !== null || !!deep()) && dy < -105 && Math.abs(dx) < 60; $('#stick').classList.toggle('lock', stick.lock);
 });
-for (const ev of ['pointerup', 'pointercancel'] as const) canvas.addEventListener(ev, (e) => { fingers.delete(e.pointerId); if (fingers.size < 2) pinch = null;
+for (const ev of ['pointerup', 'pointercancel'] as const) canvas.addEventListener(ev, (e) => { fingers.delete(e.pointerId); if (fingers.size < 2 && pinch) { pinch = null; save(); }
   if (gaze?.id === e.pointerId) {
     if (gaze.far <= 8 && ev === 'pointerup' && performance.now() - gaze.at < 500 && !friends.tap(e.clientX, e.clientY, e.pointerType !== 'mouse')) { const p = solid?.pick(e.clientX, e.clientY); if (p) tap(...p); }
     gaze = null; canvas.style.cursor = '';
