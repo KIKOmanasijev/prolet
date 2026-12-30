@@ -17,7 +17,7 @@ function town() {
   const wait = (s: number) => { for (let i = 0; i < s * 8; i++) { clock += 125; room.drive(); if (i % 8 === 0) room.tick(); } };
   return { room, enter, wait };
 }
-const car = parkedCars()[13], w = ways[2], at = 150; // a straight piece of road to the east
+const car = parkedCars()[13], w = ways[1], at = 150; // a straight piece of road to the east
 const onRoad = (p: ReturnType<ReturnType<typeof town>['enter']>, v: number) => { p.go(car.x - 1.8, car.y); p.say({ t: 'board', c: car.id }); p.say({ t: 'drive', c: car.id, x: w.x[at], y: w.y[at], a: w.a[at], v }); };
 const cars = (c: Fake) => c.got.flatMap((m) => (m.t === 'cars' ? m.c : [])).filter((s) => s[0] === car.id);
 
