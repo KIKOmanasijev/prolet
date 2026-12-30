@@ -1,0 +1,18 @@
+# Prolet
+
+## After a release: email the maintainers
+
+A push to `main` deploys to https://prolet.hristijan.dev by itself, usually in under two minutes. When you pushed a new version (the `version` in `package.json` went up) and you have a Gmail tool that can send:
+
+1. **Wait until it is live.** The JavaScript of the live page must contain the new version and the commit you pushed:
+   ```sh
+   v="v$(node -p "require('./package.json').version") $(git rev-parse --short=7 HEAD)"
+   u=https://prolet.hristijan.dev; for j in $(curl -s $u/ | grep -oE 'assets/[^"]+\.js' | sort -u); do curl -s "$u/$j" | grep -qF "$v" && echo "live: $v" && break; done
+   ```
+   Nothing printed: not live yet, try again for up to five minutes. Still nothing: send no email, tell your user that the deployment did not arrive.
+2. **Send one email to all maintainers**, subject `Prolet <version> is live: <the main change>`. Write the changelog in plain words: what is new for players, what was fixed, what is known not to work. No secrets, no code. Say that Claude sent it and for whom.
+3. **Once per version.** Whoever pushed it sends it. Look in the sent mail for that version first; a push that does not raise the version gets no email.
+
+The maintainers are the GitHub users `ivansandev`, `KIKOmanasijev` and `emilgorgijev`. This repository is public, so their addresses are **not** written here: they are in `CLAUDE.local.md`, which git ignores. If that file or an address is missing, ask your user, never guess, and save the answer there. Never commit the addresses.
+
+Without a Gmail tool: skip the email and mention it to your user.
