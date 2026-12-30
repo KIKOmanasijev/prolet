@@ -20,6 +20,8 @@ export interface Car { id: number; x: number; y: number; a: number; v: number; c
 
 /** Colours 0 to 5 are plain cars. A taxi is a yellow one with a sign on the roof, the last two are Peugeots 408 with models of their own. */
 export const TAXI = 6, POLICE = 7, GT = 8;
+/** A taxi that nobody drives, covered in stickers: see busstop.ts. */
+export const STICKERS = 9;
 /** x, y relative to Prolet, heading, colour. Along Никола Карев, then the cars that stood around town. */
 const PARKED: [number, number, number, number][] = [
   ...[[7, 0], [13, 1], [19, 2], [25, 3], [33, 4], [39, 5], [46, 0], [52, 1]].map(([y, c]) => {
@@ -48,7 +50,7 @@ export const parkedCars = (): Car[] => all.map((c, id) => ({ id, v: 0, at: 0, ..
 /** The patrol car's number, and where it belongs. */
 export const PATROL = parkedCars().find((c) => c.color === POLICE)!;
 /** Which of the pictures of the map view a car has. */
-export const autoOf = (color: number, a: number) => `auto${(color === TAXI ? 4 : color > TAXI ? color - 1 : color) * 16 + facing(a)}`;
+export const autoOf = (color: number, a: number) => `auto${(color === TAXI || color === STICKERS ? 4 : color > TAXI ? color - 1 : color) * 16 + facing(a)}`;
 
 /** Points along a car's edge, for bumping into walls. */
 export function outline(x: number, y: number, a: number, grow = 0) {

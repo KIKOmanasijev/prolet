@@ -8,6 +8,8 @@ export const SHIRT = ['#c0392b', '#2e6fbf', '#3f8f4a', '#d98e2b', '#7a4fb0', '#3
 export const JACKETS = ['#434a5e', '#74482f', '#4b6a44', '#355488'];
 export const jacketOf = (l: Look) => JACKETS[l[3] % JACKETS.length];
 export const PANTS = ['#2f4270', '#3a3a44', '#6a5238', '#4d5b3a', '#7a7f8c', '#7b2f36'];
+/** Camouflage: nobody can choose it, see busstop.ts. */
+export const CAMO = ['#6f7348', '#3f4a2c', '#a39468', '#2b2a20'];
 export const HAIR_STYLES = ['Short', 'Long', 'Spiky', 'Bald', 'Cap', 'Bun', 'Beanie', 'Curly'];
 export const BODIES = ['Boy', 'Girl', 'Girl in a skirt', 'Girl in a dress'];
 /** The pig is not a body to choose, and cleanLook takes it away: only a name gives it, see lookFor in names.ts. */

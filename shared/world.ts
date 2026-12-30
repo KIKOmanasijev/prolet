@@ -6,6 +6,7 @@
 import { ALLEY, FOUNTAINS, inside, STEPS } from './looks.js';
 import { BED, BEYOND, GREEN, LANES, open as reached, POSTS, SIDES, spot } from './paunov.js';
 import { bumps, WING } from './station.js';
+import { STANDS } from './busstop.js';
 import { BAYS, BILLBOARD, FENCES, FRONT, ISLANDS, PERGOLA, RING, RIVERSIDE, ROUND, SHADES } from './walk.js';
 import { CEDAR, surveyed, TREES } from './trees.js';
 import { CENTRE_BENCHES, CENTRE_BINS, CENTRE_LAMPS, CENTRE_PARKINGS, CENTRE_PATHS, CENTRE_QUAYS, CENTRE_STREETS, CENTRE_WALKS, CONTAINERS, HUTS, LAWN, NORTH, PAVED, PLAYGROUNDS, RICE, RICE_LAMPS, STAIRS, TOWERS, TOWER_LAWN, ZONE } from './centre.js';
@@ -330,6 +331,7 @@ export function buildWorld(): World {
 
   // What stands along it, and the land beyond the edge of the town
   for (const s of POSTS) { const [x, y] = spot(s, 6.6); if (inMap(Math.floor(x + OX), Math.floor(y + OY))) block(Math.floor(x + OX), Math.floor(y + OY)); }
+  for (const p of STANDS) block(Math.floor(p.x), Math.floor(p.y)); // the bus station, its taxi and the driver
   for (const p of GREEN) if (p.kind === 'tree') block(Math.floor(p.x), Math.floor(p.y - 0.3));
   each((tx, ty) => { if (!reached(tx + 0.5 - OX, ty + 0.5 - OY)) solid[idx(tx, ty)] = 1; });
 
@@ -484,6 +486,7 @@ export function buildWorld(): World {
     place('ул. Тодосија Паунов', 'Todosija Paunov Street', 34, -118, 72, 60),
     place('бул. Стево Теодосиевски', 'Stevo Teodosievski Boulevard', -144, 62, 84, 88),
     place('ул. 4-ти Јули', '4th of July Street', 88, -170, 112, 12),
+    place('Автобуска станица', 'Bus station', 138, 149, 156, 160),
     place('ул. Тодосија Паунов', 'Todosija Paunov Street', 72, 60, 112, 116),
     place('ул. Тодосија Паунов', 'Todosija Paunov Street', 100, 90, 176, 160),
     place('Крушарско Маало', 'Krušarsko Maalo', -144, -120, -58, 62),

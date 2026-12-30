@@ -1,10 +1,11 @@
 /** The cars of the town. Anyone can drive them, so they are placed anew in every picture. */
 import * as THREE from 'three';
 import type { Scene } from '../render.js';
-import { POLICE, TAXI } from '../../shared/cars.js';
+import { POLICE, STICKERS, TAXI } from '../../shared/cars.js';
 import { drawn } from './assets.js';
 import { paint as picture, peugeot, SHEET, type Model } from './peugeot.js';
 import { Shape, type V3 } from './shape.js';
+import { stickers } from './stickers.js';
 
 /** A car, front towards -z. 4.3 m long. */
 export function car(kind: number) {
@@ -36,7 +37,7 @@ export function car(kind: number) {
   }
   black.tint('#17181a'); black.box(-0.5, 0.36, -L - 0.03, 0.5, 0.56, -L + 0.1); black.box(-0.84, 0.17, -L + 0.12, 0.84, 0.3, L - 0.12); black.box(-0.62, 0.32, L - 0.08, 0.62, 0.44, L + 0.03);
   chrome.tint('#e8e8e4'); chrome.box(-0.26, 0.42, -L - 0.045, 0.26, 0.53, -L - 0.03); chrome.box(-0.26, 0.56, L + 0.0, 0.26, 0.67, L + 0.025); chrome.tint('#a8abb0');
-  return { body, glass, black, chrome, front, back };
+  return { body, glass, black, chrome, front, back, rows };
 }
 /** Shares the light between faces that meet at a soft edge. */
 export function soften(g: THREE.BufferGeometry, angle = 0.6) {
@@ -45,8 +46,8 @@ export function soften(g: THREE.BufferGeometry, angle = 0.6) {
   for (const l of at.values()) for (const i of l) { let x = 0, y = 0, z = 0; for (const j of l) if (n.getX(i) * n.getX(j) + n.getY(i) * n.getY(j) + n.getZ(i) * n.getZ(j) > angle) { x += n.getX(j); y += n.getY(j); z += n.getZ(j); } const d = Math.hypot(x, y, z) || 1; out.set([x / d, y / d, z / d], i * 3); }
   g.setAttribute('normal', new THREE.BufferAttribute(out, 3)); return g;
 }
-/** Colours 0 to 6 are painted cars, 6 is a taxi; 7 and 8 are the Peugeots 408 of the police and the GT, see shared/cars.ts. */
-const COLORS = ['#7d1f1d', '#23364f', '#a9adb1', '#1c1d20', '#e6e5e0', '#7b4a22', '#f2b10f', '#eceef0', '#f1f2f2'], OWN: Model[] = ['police', 'gt'];
+/** Colours 0 to 6 are painted cars, 6 is a taxi; 7 and 8 are the Peugeots 408 of the police and the GT, 9 is the taxi with stickers, see shared/cars.ts. */
+const COLORS = ['#7d1f1d', '#23364f', '#a9adb1', '#1c1d20', '#e6e5e0', '#7b4a22', '#f2b10f', '#eceef0', '#f1f2f2', '#f2b10f'], OWN: Model[] = ['police', 'gt'];
 
 type Car = NonNullable<Scene['cars']>[number];
 const FAR = 200; // metres
@@ -55,7 +56,7 @@ interface Ride { a: number; x: number; z: number; v: number; pitch: number; roll
 export class Cars3D {
   readonly root = new THREE.Group();
   private kinds: THREE.InstancedMesh[][] = []; private beams: THREE.InstancedMesh; private glare: THREE.InstancedMesh; private rides = new Map<number, Ride>(); private signs: THREE.InstancedMesh;
-  private static MAX = 120; private own: (THREE.InstancedMesh[] | null)[] = OWN.map(() => null); private wait = 0;
+  private static MAX = 120; private own: (THREE.InstancedMesh[] | null)[] = OWN.map(() => null); private wait = 0; private stuck: THREE.InstancedMesh | null = null;
   constructor() {
     const chrome = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.25, metalness: 0.9 }), dark = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7 }), pane = new THREE.MeshStandardMaterial({ color: '#0d1114', roughness: 0.06, metalness: 0.2 }), white = new THREE.MeshStandardMaterial({ color: '#dfe6ea', roughness: 0.1, metalness: 0.3 }), red = new THREE.MeshStandardMaterial({ color: '#7a0c0c', roughness: 0.2 }), paint = new THREE.MeshPhysicalMaterial({ roughness: 0.42, metalness: 0.55, clearcoat: 1, clearcoatRoughness: 0.06 });
     const all = (g: THREE.BufferGeometry, m: THREE.Material, solid = true) => { const o = new THREE.InstancedMesh(g, m, Cars3D.MAX); o.count = 0; o.frustumCulled = false; o.castShadow = o.receiveShadow = solid; o.instanceMatrix.setUsage(THREE.DynamicDrawUsage); this.root.add(o); return o; };
@@ -84,8 +85,9 @@ export class Cars3D {
 
   /** Seen from x, z: what stands far off in the haze is left out. */
   update(cars: Car[], dt: number, night: number, x: number, z: number) {
-    const n = [0, 0, 0], M = new THREE.Matrix4(), P = new THREE.Vector3(), Q = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, 'YXZ'), one = new THREE.Vector3(1, 1, 1), C = new THREE.Color(); let on = 0, taxis = 0; const own = OWN.map(() => 0);
+    const n = [0, 0, 0], M = new THREE.Matrix4(), P = new THREE.Vector3(), Q = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, 'YXZ'), one = new THREE.Vector3(1, 1, 1), C = new THREE.Color(); let on = 0, taxis = 0, stuck = 0; const own = OWN.map(() => 0);
     if (++this.wait > 30 && this.wait % 15 === 0) { const k = this.own.findIndex((o) => !o); if (k >= 0) this.own[k] = this.build(k); }
+    if (!this.stuck && cars.some((c) => c.color === STICKERS && Math.hypot(c.x - x, c.y - z) < 90)) { const s = stickers(car(0).rows), o = this.stuck = new THREE.InstancedMesh(soften(s.geometry, 0.7), s.material, 1); o.count = 0; o.frustumCulled = false; o.receiveShadow = true; this.root.add(o); }
     for (const c of cars) {
       if (Math.hypot(c.x - x, c.y - z) > FAR) { this.rides.delete(c.id); continue; }
       // The body dips when braking and leans in a bend
@@ -103,11 +105,13 @@ export class Cars3D {
       M.compose(P.set(c.x, 0, c.y), Q.setFromEuler(E.set(r.pitch, -c.a, r.roll)), one);
       for (const o of this.kinds[kind]) o.setMatrixAt(i, M);
       this.kinds[kind][0].setColorAt(i, C.set(COLORS[c.color % COLORS.length]));
-      if (c.color === TAXI) this.signs.setMatrixAt(taxis++, M);
+      if (c.color === STICKERS) this.stuck?.setMatrixAt(stuck++, M);
+      if (c.color === TAXI || c.color === STICKERS) this.signs.setMatrixAt(taxis++, M);
       if (c.lights && night > 0.05) { M.compose(P, Q.setFromEuler(E.set(0, -c.a, 0)), one); this.beams.setMatrixAt(on, M); this.glare.setMatrixAt(on++, M); }
     }
     this.kinds.forEach((l, k) => l.forEach((o) => { o.count = n[k]; o.instanceMatrix.needsUpdate = true; if (o.instanceColor) o.instanceColor.needsUpdate = true; }));
     this.own.forEach((l, k) => l?.forEach((o) => { o.count = own[k]; o.instanceMatrix.needsUpdate = true; }));
+    if (this.stuck) { this.stuck.count = stuck; this.stuck.instanceMatrix.needsUpdate = true; }
     this.signs.count = taxis; this.signs.instanceMatrix.needsUpdate = true;
     for (const o of [this.beams, this.glare]) { o.count = on; o.instanceMatrix.needsUpdate = true; }
     (this.beams.material as THREE.MeshBasicMaterial).opacity = 0.6 * night;

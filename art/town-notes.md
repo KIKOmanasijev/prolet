@@ -302,3 +302,8 @@ A round picture taken about 85 m over the river beside the culture centre. The s
 - The patrol car in front of the station (`PATROL` in shared/cars.ts) is modelled in src/three/peugeot.ts: 4.69 x 1.85 x 1.48 m, wheelbase 2.79 m. The Macedonian police got 120 of them in December 2025 ([360 степени](https://360stepeni.mk/foto-mvr-dobi-120-novi-pezhoa-opremeni-so-sovremena-tehnologija-i-tetra-sistemi/)); markings after press photos, in the version without the chequered band.
 - The white 408 GT in front of Ginger is not a real sighting, it was wished for. Both can be driven.
 - After a change to the model: `npx tsx art/peugeot.ts` makes the pictures for the map view, then `npm run pack`.
+
+## Bus station
+
+- OpenStreetMap has the bus station (node 444537575, "Автобуска станица Кочани") 187 m east and 235 m south of Prolet, past the edge of the map.
+- So its shelter stands at the last corner of ул. Тодосија Паунов one can walk to (shared/busstop.ts). The shelter, the towns on the timetable, the taxi with stickers and Mika, its driver, are made up.
