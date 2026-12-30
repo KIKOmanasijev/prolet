@@ -1,9 +1,20 @@
 /**
  * How high the ground is, in metres above the floor of Prolet. The town rises to the east and north: ул. АСНОМ beside
- * Тошо Комерц climbs ten metres in sixty. Real terrain from art/heights.ts, made level around Prolet itself.
+ * Тошо Комерц climbs seven metres in thirty. Real terrain from art/heights.ts, made level around Prolet itself.
  */
 import { GRID, HEIGHTS } from './heights-data.js';
 import { OX, OY } from './world.js';
+
+/**
+ * The satellites see hills but no streets, so the streets that were looked at from the ground are set here: x, y, height,
+ * then how far to either side it is that high and over how many metres it goes back to the terrain. Later ones win.
+ * Measured on the pictures of June 2026 (art/town-notes.md): Тодосија Паунов is level, ул. АСНОМ starts right at the crossing.
+ */
+export const WAYS: [[number, number, number][], number, number][] = [
+  [[[-66, 79, -1.98], [-30, 74, -1.75], [10, 74, -1.5], [50, 74, -1.3], [71, 74, -1.15], [84, 80, -1], [106, 96, -0.6], [150, 143, 0], [200, 197, 0.6]], 13, 24],
+  [[[-12, -186, 2.1], [7, -155, 1], [24, -126, 0.5], [30, -116, 0.42], [32, -105, 0.38], [38, -75, 0.3], [46, -41, 0.24], [53, -9, 0.18], [58, 10, 0], [64, 28, -0.35], [67, 40, -0.7], [66, 57, -1.2]], 9, 20],
+  [[[30, -116.7, 0.42], [34, -117, 0.55], [38, -117.2, 1.3], [44, -117.5, 2.75], [52, -117.9, 4.8], [60, -118.3, 6.8], [66, -118.6, 7.9], [74, -119, 8.9], [94, -120, 10.45]], 5, 13],
+];
 
 /** The table the game reads: a spot every CELL metres, in map coordinates. The 3D view gives the same one to the graphics card. */
 export const CELL = 4, SIDE = 273, FROM = { x: OX + GRID.x + GRID.step, y: OY + GRID.y + GRID.step };
@@ -14,8 +25,14 @@ export const ground = (() => {
   for (let j = 0; j < SIDE; j++) for (let i = 0; i < SIDE; i++) {
     const a = Math.floor(i / k), b = Math.floor(j / k), u = w[i % k], v = w[j % k]; let h = 0;
     for (let q = 0; q < 4; q++) for (let p = 0; p < 4; p++) h += u[p] * v[q] * cm[Math.min(n - 1, b + q) * n + Math.min(n - 1, a + p)];
-    const x = FROM.x + i * CELL - OX, y = FROM.y + j * CELL - OY, d = Math.hypot(Math.max(-6 - x, 0, x - 33), Math.max(-11 - y, 0, y - 15)), s = Math.max(0, Math.min(1, (d - 6) / 22));
-    out[j * SIDE + i] = (h / 100) * s * s * (3 - 2 * s);
+    const x = FROM.x + i * CELL - OX, y = FROM.y + j * CELL - OY; h /= 100;
+    for (const [p, half, fade] of WAYS) {
+      let near = 1e9, up = 0;
+      for (let k = 1; k < p.length; k++) { const [ax, ay, a] = p[k - 1], [bx, by, b] = p[k], ex = bx - ax, ey = by - ay, t = Math.max(0, Math.min(1, ((x - ax) * ex + (y - ay) * ey) / (ex * ex + ey * ey))), d = Math.hypot(ax + ex * t - x, ay + ey * t - y); if (d < near) { near = d; up = a + (b - a) * t; } }
+      const t = Math.max(0, Math.min(1, 1 - (near - half) / fade)); h += (up - h) * t * t * (3 - 2 * t);
+    }
+    const d = Math.hypot(Math.max(-6 - x, 0, x - 33), Math.max(-11 - y, 0, y - 15)), s = Math.max(0, Math.min(1, (d - 6) / 22));
+    out[j * SIDE + i] = h * s * s * (3 - 2 * s);
   }
   return out;
 })();

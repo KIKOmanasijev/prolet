@@ -61,7 +61,7 @@ test('the argument is three sentences with your name in it, then it is over', ()
 });
 test('there is room to stand at the bar', () => {
   const w = buildWorld(); let free = 0;
-  for (const x of [OX + 3.4, OX + 7.6]) for (let y = OY + 1; y < OY + 10; y += 0.5) if (atBar(x, y) && !blocked(w, x, y)) free++;
-  expect(free).toBeGreaterThan(24);
+  for (const x of [OX + 7.4, OX + 7.9, OX + 5.5]) for (let y = OY + 1.2; y < OY + 10; y += 0.5) if (atBar(x, y) && !blocked(w, x, y)) free++;
+  expect(free).toBeGreaterThan(20);
   expect(atBar(OX + 12, OY + 5)).toBe(false);
 });

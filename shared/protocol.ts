@@ -61,6 +61,7 @@ export type ClientMsg =
   | { t: 'say'; what: Say }
   /** at Serdzho */
   | { t: 'yell' }
+  | { t: 'jump' }
   | { t: 'radio'; s: number }
   | { t: 'chat'; scope: Scope; text: string }
   | { t: 'sig'; to: string; data: Signal }
@@ -80,6 +81,8 @@ export type ServerMsg =
   | ({ t: 'radio'; /** who changed it; missing when we only catch up */ by?: string; mad?: Mad | null } & Tuned)
   /** somebody shouted at Serdzho; `line` picks the words from yell.ts */
   | { t: 'yell'; id: string; line: number }
+  /** somebody close by jumps */
+  | { t: 'jump'; id: string }
   /** one asks another for a high five; `hit` when the other one had asked already */
   | { t: 'five'; from: string; to: string; hit: boolean }
   /** somebody talks to the bartender; `line` picks her answer from greet.ts */
@@ -91,7 +94,10 @@ export type ServerMsg =
   | { t: 'reload' };
 
 /** Raise this whenever the map or the tables change. */
-export const MAP = 11;
+export const MAP = 12;
+
+/** A jump: how long it takes in ms, and how far away it is still told. */
+export const LEAP = 800, LEAP_SEEN = 70;
 
 /** Close code: the same player connected somewhere else. */
 export const REPLACED = 4001;

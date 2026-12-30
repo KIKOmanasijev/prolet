@@ -34,7 +34,7 @@ await a.page.waitForTimeout(1200); check(!(await a.page.isVisible('#table-panel'
 await a.page.keyboard.press('KeyE'); await a.page.waitForSelector('#table-panel:not([hidden])');
 await b.page.waitForTimeout(3500);
 const heard: [number, number][] = [], note = async () => { await b.page.waitForTimeout(700); heard.push([Math.round(Math.hypot(b.at.x - 14.5, b.at.y + 0.5) * 10) / 10, Math.round((await b.vol()) * 100) / 100]); };
-await note(); await walk(b.page, 'KeyA', () => b.at.x < 12.3); await walk(b.page, 'KeyS', () => b.at.y > -4.6); await note(); await walk(b.page, 'KeyS', () => b.at.y > -1.4); await note();
+await note(); await walk(b.page, 'KeyS', () => b.at.y > -4.6); await note(); await walk(b.page, 'KeyS', () => b.at.y > -1.4); await note();
 await b.page.screenshot({ path: 'snapshots/near-2-walker.png' });
 console.log('     metres from the talker, volume:', JSON.stringify(heard));
 check(heard[0][1] > 0 && heard[0][1] < heard[1][1] && heard[1][1] < heard[2][1] + 0.001 && heard[2][1] > 0.3, 'a walker hears the table, louder when closer');

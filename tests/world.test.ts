@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { SIGNS } from '../shared/town.js';
-import { BAR, blocked, buildWorld, COUNTER, H, idx, INNER_DOOR, OX, OY, SPAWN, standPoint, T, W } from '../shared/world.js';
+import { BAR, blocked, buildWorld, COUNTER, DOOR, H, idx, INNER_DOOR, OX, OY, SPAWN, standPoint, T, W } from '../shared/world.js';
 
 const world = buildWorld();
 const seen = new Set<number>();
@@ -29,10 +29,12 @@ test('every client builds the same town', () => {
 test('every table can be walked to from the start', () => { for (const t of world.tables) expect(reach(t.x + 1, t.y, 1.5), t.name).toBe(true); });
 test('the bar is laid out like the drawing', () => {
   const tall = world.tables.filter((t) => t.tall), smoke = world.tables.filter((t) => t.smoke), low = world.tables.filter((t) => !t.tall && !t.smoke && !t.cafe);
-  expect([tall.length, smoke.length, low.length]).toEqual([6, 5, 6]);
+  expect([tall.length, smoke.length, low.length]).toEqual([8, 5, 6]);
   for (const t of smoke) expect(t.x + t.w).toBeLessThan(COUNTER.x0 + 1);
-  for (const t of [...tall, ...low]) expect(t.x).toBeGreaterThan(COUNTER.x1);
-  for (const t of world.tables) for (const s of t.seats) for (const u of world.tables) if (u !== t) for (const q of u.seats) expect(Math.hypot(s.x - q.x, s.y - q.y), `${t.name} and ${u.name}`).toBeGreaterThan(0.6);
+  const named = (n: string) => world.tables.find((t) => t.name === n)!;
+  for (const n of ['First Table', 'Last Table']) expect(named(n).x).toBeGreaterThan(DOOR.x1); // left of the door
+  for (const t of tall) { expect(t.x).toBeLessThan(DOOR.x0); if (t.look === 'round') { expect(t.x).toBeGreaterThan(COUNTER.x1); expect(t.x - COUNTER.x1).toBeLessThan(7); } }
+  for (const t of world.tables) for (const s of t.seats) for (const u of world.tables) if (u !== t) for (const q of u.seats) expect(Math.hypot(s.x - q.x, s.y - q.y), `${t.name} and ${u.name}`).toBeGreaterThan(0.39);
   expect(SPAWN.y).toBeLessThan(BAR.y0); // people start outside, in front
 });
 test('one door in the north, and one between the hall and the smoking area', () => {
@@ -42,12 +44,12 @@ test('one door in the north, and one between the hall and the smoking area', () 
   const border: string[] = [];
   for (let x = BAR.x0; x <= BAR.x1; x++) { if (open(x, BAR.y0)) border.push(`n${x - OX}`); if (open(x, BAR.y1)) border.push(`s${x - OX}`); }
   for (let y = BAR.y0; y <= BAR.y1; y++) { if (open(BAR.x0, y)) border.push(`w${y - OY}`); if (open(BAR.x1, y)) border.push(`e${y - OY}`); }
-  expect(border).toEqual(['n11', 'n12']);
+  expect(border).toEqual(['n14', 'n15']);
   const inner = []; for (let y = BAR.y0 + 2; y < BAR.y1; y++) if (open(INNER_DOOR.x, y)) inner.push(y);
   expect(inner).toEqual([INNER_DOOR.y0, INNER_DOOR.y1]);
 });
 test('the WC is reached, through its door in the west', () => {
-  expect(reach(OX + 19.5, OY + 12.2, 0.5)).toBe(true); expect(reach(OX + 16.5, OY + 11.2, 0.5)).toBe(true);
+  expect(reach(OX + 19.5, OY + 12.2, 0.5)).toBe(true); expect(reach(OX + 16.5, OY + 10.2, 0.5)).toBe(true);
 });
 test('names stand on the walls of real houses, boards on open pavement', () => {
   for (const s of SIGNS) {

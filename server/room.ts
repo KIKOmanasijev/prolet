@@ -12,7 +12,7 @@ import { cleanLook } from '../shared/look.js';
 import { lookFor } from '../shared/names.js';
 import { cleanStation, MAD_CHANCE, type Mad, type Tuned } from '../shared/radio.js';
 import { YELL_PAUSE, YELLS } from '../shared/yell.js';
-import { cleanText, MAP, MAX_CHAT, MAX_NAME, MAX_PLAYERS, REPLACED, type Player, type ServerMsg, type Signal, type Step } from '../shared/protocol.js';
+import { cleanText, LEAP, LEAP_SEEN, MAP, MAX_CHAT, MAX_NAME, MAX_PLAYERS, REPLACED, type Player, type ServerMsg, type Signal, type Step } from '../shared/protocol.js';
 
 export interface Conn { send(text: string): void; /** the same text for many people */ toMany?(text: string): void; sound(data: Uint8Array): void; close(code: number, reason: string): void }
 
@@ -28,6 +28,7 @@ export type BusMsg = { from: string } & (
   | { k: 'sig'; from_: string; to: string; data: Signal }
   | ({ k: 'radio'; by?: string; mad?: Mad | null } & Tuned)
   | { k: 'yell'; id: string; line: number }
+  | { k: 'jump'; id: string }
   | { k: 'cars'; c: CarStep[] }
   | { k: 'five'; a: string; b: string }
   | { k: 'say'; id: string; what: Say; line: number }
@@ -36,7 +37,7 @@ export type BusMsg = { from: string } & (
 );
 type Unsent = BusMsg extends infer M ? (M extends unknown ? Omit<M, 'from'> : never) : never;
 
-interface Local { /** the next drive may put the car anywhere: it was just taken */ fresh?: boolean; v: number; p: Player; conn: Conn | null; goneAt: number; tokens: number; chatTokens: number; at: number; soundTokens: number; soundAt: number; /** when they last ordered something */ drankAt?: number }
+interface Local { /** when they last jumped */ leapt?: number; /** the next drive may put the car anywhere: it was just taken */ fresh?: boolean; v: number; p: Player; conn: Conn | null; goneAt: number; tokens: number; chatTokens: number; at: number; soundTokens: number; soundAt: number; /** when they last ordered something */ drankAt?: number }
 
 const GRACE = 6_000; // a dropped connection may come back without anyone noticing
 const BEAT = 15_000;
@@ -280,6 +281,12 @@ export class Room {
         this.yelled(id, line);
         return this.emit({ k: 'yell', id, line });
       }
+      case 'jump': {
+        if (p.table !== null || p.car != null || t - (l.leapt ?? -Infinity) < LEAP - 150) return;
+        l.leapt = t;
+        this.leaps(id);
+        return this.emit({ k: 'jump', id });
+      }
       case 'radio': {
         const s = cleanStation(m.s);
         if (s === null || s === this.radio.s || p.table !== null || !atBar(p.x, p.y, 1) || l.chatTokens < 1) return;
@@ -516,6 +523,7 @@ export class Room {
         return;
       case 'radio': if (m.at > this.radio.at) this.tune({ s: m.s, at: m.at, by: m.by, mad: m.mad }); return;
       case 'yell': return this.yelled(m.id, m.line);
+      case 'jump': return this.leaps(m.id);
       case 'five': return this.five(m.a, m.b);
       case 'say': return this.toAll({ t: 'say', id: m.id, what: m.what, line: m.line });
       case 'deed': return this.toAll({ t: 'deed', id: m.id, what: m.what, x: m.x, y: m.y, tx: m.tx, ty: m.ty });
@@ -678,6 +686,11 @@ export class Room {
     this.toAll({ t: 'radio', ...m }, except);
   }
 
+  /** Only people who can see it hear of it. */
+  private leaps(id: string) {
+    const p = this.find(id), text = JSON.stringify({ t: 'jump', id } satisfies ServerMsg);
+    if (p) for (const l of this.locals.values()) if (l.conn && l.p !== p && Math.hypot(l.p.x - p.x, l.p.y - p.y) < LEAP_SEEN) all(l.conn, text);
+  }
   private yelled(id: string, line: number) { this.yelledAt = this.now(); this.toAll({ t: 'yell', id, line }); }
 
   /** Without a table or a car the whole town hears it; otherwise only people sitting there. */

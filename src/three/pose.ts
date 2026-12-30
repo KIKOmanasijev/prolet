@@ -1,6 +1,7 @@
 /** How bodies move: the poses of art/people.py, but smooth, and bent onto a real skeleton. */
 import * as THREE from 'three';
 import { LEGS, walker, type Legs } from '../gait.js';
+import { LANDS, UPWARD } from '../motion.js';
 
 type Foot = [side: number, forward: number, height: number, pitch: number, ...toes: number[]];
 /** swing: hanging from the shoulder; how far shoulder, elbow and wrist bend. to: the hand goes to a spot. turn: 1 = palm down. */
@@ -43,6 +44,12 @@ export function hold(p: Pose, hand: number, time: number): Pose {
   if (hand === 1) return { ...p, arms: [{ to: [0.15, 0.27, 1.17 - low], palm: 0 }, p.arms[1]], grip: 1 };
   if (hand === 2) { const s = Math.sin(time * 15.3); return { ...p, nod: 0.1 + 0.05 * Math.sin(time * 7.6), turn: 0.18, arms: [{ to: [0.02, 0.3, 1.0 - low + 0.045 * s], palm: 0 }, { to: [0.44, 0.33, 1.19 - low], palm: 0 }], grip: 0.55 }; }
   return { ...p, arms: [{ to: [0.17, 0.33, 1.06 - (p.seated ? 0.12 : 0)], palm: 0.25 }, p.arms[1]], grip: 0.8 };
+}
+/** A jump, k from 0 to 1: bend, up with the arms, knees drawn in, and soft on landing. On the run one leg stays in front. */
+export function leap(p: Pose, k: number, speed: number): Pose {
+  const u = cap((k - UPWARD) / (LANDS - UPWARD)), air = Math.sin(Math.PI * u), low = k < UPWARD ? ease(k / UPWARD) : k > LANDS ? 1 - ease((k - LANDS) / (1 - LANDS)) : Math.max(0, 1 - u * 6, (u - 0.9) * 7), run = Math.min(1, speed / 5), split = 0.24 * run * air, tuck = 0.17 * air;
+  const f = p.feet, foot = (i: number, z: number): Foot => [0.11, mix(f[i][1], z, air), mix(k < UPWARD || k > LANDS ? f[i][2] : 0, tuck * (i ? 1.25 : 0.8), air), mix(0, i ? 0.7 : 0.25, air)];
+  return { ...p, hip: 0.815 - 0.11 * low, lean: 0.03 + 0.16 * low + 0.1 * run * air, nod: -0.05 * air, twist: 0, feet: [foot(0, 0.06 + split), foot(1, -0.02 - split)], arms: [{ swing: [mix(-0.25, 0.75, air), 0.7] }, { swing: [mix(-0.25, 0.55, air), 0.8] }] };
 }
 /** A hand held up for a high five; k runs from 0, waiting, to 1, after the clap. */
 export function raise(p: Pose, k: number, time: number): Pose {

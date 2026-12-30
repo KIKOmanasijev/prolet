@@ -1,0 +1,212 @@
+/** Prolet's inside, from photos of the real one: the window room, bar, round tables, bottle shelves, dark room and WC. Metres from Prolet, x east, z south. */
+import * as THREE from 'three';
+import { OX as X, OY as Z, onBench, type World } from '../../shared/world.js';
+import { surface } from './assets.js';
+import * as print from './prints.js';
+import { many, Shape, type V3 } from './shape.js';
+
+export const NAVY = '#223750', CREAM = '#dcd3bf', BLACK = '#1c1d20', OAK = '#d6ae7e', PALE = '#e6e1d4';
+/** Cone lamps: over the bar, and in the dark room. */
+const CONES: [number, number, number][] = [[7.15, 3.6, 2.12], [7.15, 5.2, 2.12], [7.15, 6.8, 2.12], [5.5, 9.4, 1.9], [9.5, 9.4, 1.9], [5.5, 11.9, 1.9], [9.5, 11.9, 1.9]];
+/** Small square lamps in the ceiling. */
+const SPOTS: [number, number][] = [[4.6, 1.4], [6.8, 1.5], [9.6, 1.5], [12, 1.5], [13.4, -1.2], [15, 1.4], [16.7, 1.4], [18.9, 1.5], [21.2, 0.9], [21.2, -1.2], [10.6, -1.4], [6.6, -1.4], [15, 4], [15, 7], [15, 9.2], [18, 11], [20.6, 11]];
+
+export function furnish(world: World, C: number) {
+  const g = new THREE.Group(), std = (o: THREE.MeshStandardMaterialParameters) => new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.8, ...o });
+  const S = () => new Shape(), wall = S(), rough = S(), wood = S(), dark = S(), cloth = S(), chrome = S(), china = S(), misc = S(), glass = S(), floor = S(), old = S(), gold = S(), shine = S(), leaf = S(), glow = S(), paper = S(), plain = S();
+  const all = [wall, rough, wood, dark, cloth, chrome, china, misc, glass, floor, old, gold, shine, leaf, glow, paper, plain];
+  /** Draws around the origin, looking south, and puts it at a spot. */
+  const put = (x: number, z: number, turn: number, draw: () => void) => {
+    const from = all.map((s) => s.pos.length), c = Math.cos(turn), n = Math.sin(turn); draw();
+    all.forEach((s, i) => { for (let k = from[i]; k < s.pos.length; k += 3) { const [a, b, p, q] = [s.pos[k], s.pos[k + 2], s.nor[k], s.nor[k + 2]]; s.pos[k] = a * c + b * n + X + x; s.pos[k + 2] = b * c - a * n + Z + z; s.nor[k] = p * c + q * n; s.nor[k + 2] = q * c - p * n; } });
+  };
+  /** A box at a place inside. */
+  const box = (s: Shape, x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, m = 1.5, f?: string) => s.box(X + x0, y0, Z + z0, X + x1, y1, Z + z1, m, f);
+  const picture = (map: THREE.Texture, w: number, h: number, x: number, y: number, z: number, turn: number, o: { glow?: number; frame?: string; flat?: boolean } = {}) => {
+    const m = new THREE.MeshStandardMaterial({ map, roughness: 0.65, ...(o.glow ? { emissiveMap: map, emissive: '#fff', emissiveIntensity: o.glow } : {}) }), p = new THREE.PlaneGeometry(w, h); if (o.flat) p.rotateX(Math.PI / 2); p.rotateY(turn); g.add(new THREE.Mesh(p.translate(X + x, y, Z + z), m));
+    if (o.frame) put(x, z, turn, () => { for (const s of [-1, 1]) { const e = Math.min(0.045, h * 0.09); dark.tint(o.frame!); const f = o.frame === OAK ? wood : dark; f.tint(o.frame!); if (o.flat) { f.box(-w / 2 - e, y - 0.02, s * h / 2 - 0.03, w / 2 + e, y + 0.06, s * h / 2 + 0.03); f.box(s * w / 2 - 0.03, y - 0.02, -h / 2 - e, s * w / 2 + 0.03, y + 0.06, h / 2 + e); } else { f.box(-w / 2 - e, y + s * (h + e) / 2 - e / 2, -0.02, w / 2 + e, y + s * (h + e) / 2 + e / 2, 0.02); f.box(s * (w + e) / 2 - e / 2, y - h / 2 - e, -0.02, s * (w + e) / 2 + e / 2, y + h / 2 + e, 0.02); } } });
+  };
+
+  /* ---- floors and ceilings ---- */
+  const lay = (s: Shape, x0: number, z0: number, x1: number, z1: number, m: number, y = 0.008) => s.quad([X + x0, y, Z + z1], [X + x1, y, Z + z1], [X + x1, y, Z + z0], [X + x0, y, Z + z0], [x0 / m, -z1 / m, x1 / m, -z0 / m]);
+  lay(floor, 3.3, -2, 16.5, 2, 2.4); lay(floor, 3.3, 2, 16, 8, 2.4); lay(floor, 14, 8, 16, 10.4, 2.4); lay(floor, 14, -2.6, 16, -2, 2.4); lay(old, 16.8, -2, 22, 2.4, 1.2);
+  floor.tint('#e9ecec'); lay(floor, 16, 9, 22, 13, 2.4); wood.tint('#7d6650'); lay(wood, 3.7, 8, 11, 13, 1.6); wood.tint(OAK); box(wood, 6.95, 0, 7.92, 11, 0.035, 8.18); wood.tint('#a97a4c'); box(wood, 16.45, 0, -2, 16.82, 0.022, 2);
+  const roofed = (c: string, x0: number, z0: number, x1: number, z1: number, y = C) => { plain.tint(c); box(plain, x0, y, z0, x1, y + 0.04, z1, 2, 'd'); };
+  roofed('#2a4059', 3.3, -2, 22, 2); roofed('#f2f3f3', 3.3, 2, 16, 8); roofed('#f2f3f3', 13.6, 8, 16, 10.4); roofed('#22262a', 3.7, 8, 11, 13); roofed('#f2f3f3', 16, 9, 22, 13);
+
+  /* ---- walls ---- */
+  const side = (c: string, x0: number, z0: number, x1: number, z1: number, y0 = 0, y1 = C, s = c === NAVY ? plain : wall) => { s.tint(c); box(s, x0, y0, z0, x1, y1, z1, 2); };
+  side(NAVY, 21.94, -2, 22, 2); side(NAVY, 3.7, -2, 3.74, 0); side(NAVY, 3.7, 0, 3.74, 2, 2.4); side(NAVY, 16, 2, 18.3, 2.06); side(NAVY, 21.3, 2, 22, 2.06); side(NAVY, 18.3, 2, 21.3, 2.06, 2.62); side(NAVY, 18.3, 2, 21.3, 2.06, 0, 0.55); // storage, with a niche in its front
+  side('#f0f1ef', 18.3, 2.4, 21.3, 2.45, 0.5, 2.7, plain); side('#ece8de', 18.24, 2, 18.3, 2.45, 0.5, 2.7); side('#ece8de', 21.3, 2, 21.36, 2.45, 0.5, 2.7);
+  side('#fff', 15.95, 2, 16, 9, 0, C, rough); side('#fff', 13.6, 9.98, 16, 10.42, 2.44, C, rough); side('#fff', 13.58, 8.02, 14, 10.4, 2.44, C, rough); side('#fff', 15.95, 9, 16, 10, 2.12, C, rough); side('#fff', 15.95, 9.98, 16, 10.42, 0, 2.44, rough); side(NAVY, 15.93, 2, 16.0, 2.12);
+  side(CREAM, 11, 8, 13.56, 8.06); side('#d9d6cc', 16, 8.95, 22, 9.0); side('#d9d6cc', 16, 10, 16.05, 13); side(CREAM, 3.7, 2.8, 3.74, 8, 0, 1.15); side(CREAM, 3.7, 2.8, 3.74, 8, 2.5);
+  for (const [a, y0, y1, b] of [[16, 0, C, 18.4], [18.4, 0, 1.9, 19.8], [18.4, 2.5, C, 19.8], [19.8, 0, C, 22]]) side('#e2e5e3', a, 12.95, b, 12.99, y0, y1, plain); side('#e2e5e3', 21.95, 9, 21.99, 13, 0, C, plain);
+  const NIGHT = '#23282b'; side(NIGHT, 3.7, 8, 3.76, 13); side(NIGHT, 3.7, 12.94, 11, 13); side(NIGHT, 10.94, 8.06, 11, 13); side(NIGHT, 3.7, 7.96, 6.95, 8.04, 0, 1.12); side(NIGHT, 3.7, 7.94, 11, 8.06, 2.62);
+  dark.tint(BLACK); box(dark, 3.7, 1.12, 7.9, 6.98, 1.17, 8.1);
+  dark.tint('#2b2c2f'); for (const z of [8.98, 9.96]) box(dark, 15.93, 0, z, 16.04, 2.14, z + 0.05); box(dark, 15.93, 2.09, 8.98, 16.04, 2.15, 10.01);
+  for (const [a, b] of [[3.7, 4], [8.6, 8.9], [13.7, 14], [16, 16.3], [21.8, 22]]) side(NAVY, a, -2, b, -1.97); side(NAVY, 3.7, -2, 22, -1.97, 2.7); side(NAVY, 3.7, -2, 14, -1.97, 0, 0.28); side(NAVY, 16, -2, 22, -1.97, 0, 0.28);
+  // Two pillars and the beams they carry
+  for (const x of [10.5, 13.5]) { side('#fff', x - 0.36, 2.14, x + 0.36, 2.86, 0, C, rough); side('#fff', x - 0.3, 2.8, x + 0.3, 8, 2.52, C, rough); }
+  side('#fff', 10.2, 2.2, 16, 2.8, 2.55, C, rough); side(PALE, 3.72, 2.02, 4.1, 2.55);
+
+  /* ---- ceiling of the window room ---- */
+  const patch = print.patchwork(); for (const [x, z, t, w] of [[8, -0.15, 0, 3], [14.7, -0.1, Math.PI, 3.4], [19.6, -0.1, 0, 2.6]]) picture(patch, w, 1.75, x, C - 0.03, z, t, { flat: true, frame: OAK, glow: 0.22 });
+  for (const [x, z] of SPOTS) { dark.tint('#2a2c30'); box(dark, x - 0.07, C - 0.012, z - 0.07, x + 0.07, C + 0.01, z + 0.07); glow.tint('#ffe2ad'); box(glow, x - 0.042, C - 0.018, z - 0.042, x + 0.042, C - 0.01, z + 0.042); }
+  for (const [x, z] of [[9, 4.4], [9.2, 6.6], [12, 5], [6, 5.4], [15, 5.4]]) { put(x, z, 0, () => { dark.tint('#4c4e50').lathe(0, C - 0.02, 0, [[0.16, 0], [0.17, 0.015], [0.17, 0.03]], 20); misc.tint('#232426').lathe(0, C - 0.015, 0, [[0, 0], [0.16, 0]], 20); }); }
+  dark.tint(BLACK); box(dark, 7.6, C - 0.12, 3.4, 7.64, C - 0.08, 7.2); for (const z of [3.7, 4.6, 5.8, 6.9]) { dark.pipe([X + 7.62, C - 0.1, Z + z], [X + 7.45, C - 0.3, Z + z], 0.035, 0.045, 10, true); glow.tint('#ffd9a0').pipe([X + 7.45, C - 0.302, Z + z], [X + 7.446, C - 0.305, Z + z], 0.034, 0.034, 10, true); }
+
+  /* ---- Christmas ---- */
+  const bow = (y: number, s = 1) => { shine.tint('#b3141c'); for (const k of [-1, 1]) { shine.quad([0, y, 0.02], [k * 0.13 * s, y - 0.06 * s, 0.05], [k * 0.14 * s, y + 0.07 * s, 0.03], [0, y + 0.015, 0.02]); shine.quad([0, y, 0.02], [k * 0.07 * s, y - 0.17 * s, 0.05], [k * 0.03 * s, y - 0.17 * s, 0.06], [-k * 0.01, y - 0.01, 0.02]); } };
+  const ball = (r: number): [number, number][] => Array.from({ length: 13 }, (_, i) => [Math.sin((i / 12) * Math.PI) * r, -Math.cos((i / 12) * Math.PI) * r]);
+  for (const [x, z, y, r] of [[13.9, 0.9, 2.42, 0.17], [8.8, 1.1, 2.45, 0.16], [6.1, 0.6, 2.5, 0.12], [6.4, 0.7, 2.47, 0.12], [18.9, 1.1, 2.42, 0.17], [9, 5.4, 2.45, 0.13], [12, 4.4, 2.45, 0.13]]) put(x, z, x, () => { shine.tint('#a80f18').lathe(0, y, 0, ball(r), 24); dark.tint('#777').pipe([0, y + r, 0], [0, C, 0], 0.003, 0.003, 4); bow(y + r + 0.03, r * 7); });
+  let seed = 5; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  /** Greenery between two spots, with small lights, and with bows or golden balls. */
+  const garland = (a: V3, b: V3, kind: 'gold' | 'bow' | 'flowers') => {
+    const l = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]), n = Math.ceil(l / 0.035);
+    for (let i = 0; i <= n; i++) { const t = i / n, p: V3 = [X + a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - Math.abs(Math.sin((t * l) * 1.4)) * 0.05, Z + a[2] + (b[2] - a[2]) * t], w = 0.07 + rnd() * 0.05;
+      for (let k = 0; k < 3; k++) { const u = rnd() * 6.3, v = rnd() * 3 - 1.5, d: V3 = [Math.cos(u) * Math.cos(v) * w, Math.sin(v) * w, Math.sin(u) * Math.cos(v) * w]; leaf.tint(['#1f4a2a', '#2c5a30', '#173a22', '#4b6b46'][Math.floor(rnd() * 4)]); leaf.tri([p[0] - d[2] * 0.22, p[1], p[2] + d[0] * 0.22], [p[0] + d[2] * 0.22, p[1], p[2] - d[0] * 0.22], [p[0] + d[0], p[1] + d[1], p[2] + d[2]]); }
+      if (i % 7 === 3) { glow.tint('#ffdf9e'); const q = 0.007, o = (rnd() - 0.5) * 0.1; glow.box(p[0] - q, p[1] + o - q, p[2] + 0.05 - q, p[0] + q, p[1] + o + q, p[2] + 0.05 + q); }
+      if (kind === 'gold' && i % 22 === 11) gold.tint('#d8b35a').lathe(p[0], p[1] - 0.1 - rnd() * 0.05, p[2] + 0.05, ball(0.05 + rnd() * 0.035), 14);
+      if (kind === 'flowers' && i % 3 === 1) cloth.tint(i % 2 ? '#f0ebe0' : '#c98a8f').lathe(p[0] + (rnd() - 0.5) * 0.12, p[1], p[2] + (rnd() - 0.5) * 0.12, [[0, 0], [0.03, 0.012], [0.042, 0.03], [0.02, 0.024], [0, 0.02]], 7);
+      if (kind === 'bow' && i % 5 === 2) shine.tint('#b3141c').lathe(p[0] + (rnd() - 0.5) * 0.14, p[1] + (rnd() - 0.5) * 0.1, p[2] + (rnd() - 0.5) * 0.14, ball(0.017), 6); }
+  };
+  garland([4, 2.72, -1.86], [13.8, 2.72, -1.86], 'gold'); garland([16.2, 2.72, -1.86], [21.8, 2.72, -1.86], 'gold');
+  garland([7, 2.6, 7.88], [11, 2.6, 7.88], 'bow'); garland([7, 2.6, 7.88], [7, 1.3, 7.88], 'bow'); garland([13.98, 2.46, 4.0], [13.98, 1.02, 3.96], 'flowers'); garland([13.6, 2.5, 3.98], [14.0, 2.5, 4.0], 'flowers');
+
+  /* ---- the bar: a long counter towards the tables, a short one towards the smoking door ---- */
+  const T = 1.08, slab = (x0: number, z0: number, x1: number, z1: number) => { misc.tint('#3a3936'); box(misc, x0, T, z0, x1, T + 0.055, z1); };
+  dark.tint('#191b1f'); box(dark, 6.3, 0, 2.15, 6.88, T, 7.95); box(dark, 4.1, 0, 2.15, 6.3, T, 2.7); slab(6.15, 2.05, 6.97, 7.95); slab(3.75, 2.05, 6.15, 2.78);
+  cloth.tint('#33475f'); for (let z = 2.24; z < 7.9; z += 0.72) { box(cloth, 6.88, 0.16, z, 6.895, 0.98, Math.min(7.9, z + 0.62)); } for (let x = 4.2; x < 6.7; x += 0.68) box(cloth, x, 0.16, 2.135, x + 0.6, 0.98, 2.15);
+  dark.tint('#1f2023'); box(dark, 3.76, 0, 2.8, 4.5, 0.9, 7.9); misc.tint('#8f9294'); box(misc, 3.76, 0.9, 2.8, 4.54, 0.94, 7.9);
+  // Espresso machine at the back, with its cups on top
+  put(4.14, 5.4, Math.PI / 2, () => { const h = 0.94; chrome.tint('#d4d7da'); chrome.box(-0.5, h + 0.08, -0.26, 0.5, h + 0.2, 0.26); chrome.box(-0.5, h + 0.2, -0.26, 0.5, h + 0.52, 0.02); chrome.box(-0.5, h + 0.4, 0, 0.5, h + 0.52, 0.22); for (const s of [-0.28, 0, 0.28]) { dark.tint('#222').pipe([s, h + 0.3, 0.13], [s, h + 0.4, 0.13], 0.045, 0.045, 12, true); dark.pipe([s, h + 0.31, 0.15], [s, h + 0.29, 0.36], 0.016, 0.02, 8, true); } for (const s of [-0.42, 0.42]) chrome.pipe([s, h + 0.4, 0.22], [s, h + 0.14, 0.28], 0.008, 0.007, 6); for (let k = 0; k < 16; k++) china.tint('#f3f0ea').lathe(-0.4 + (k % 8) * 0.115, h + 0.52, -0.15 + Math.floor(k / 8) * 0.13, [[0.026, 0], [0.041, 0.05], [0.036, 0.05], [0.02, 0.01]], 10); });
+  put(4.14, 6.4, Math.PI / 2, () => { dark.tint('#2a2b2e').box(-0.1, 0.94, -0.16, 0.1, 1.24, 0.16); glass.box(-0.08, 1.24, -0.1, 0.08, 1.45, 0.08); misc.tint('#3a2416').box(-0.07, 1.25, -0.09, 0.07, 1.38, 0.07); });
+  put(4.14, 3.5, Math.PI / 2, () => { chrome.tint('#c5c8cb'); chrome.box(-0.35, 0.945, -0.24, 0.35, 0.95, 0.24); chrome.pipe([0, 0.94, -0.2], [0, 1.2, -0.2], 0.014); chrome.pipe([0, 1.2, -0.2], [0, 1.16, 0.02], 0.012); });
+  // Taps: chrome arch with the badges of the beers
+  put(6.6, 4.35, Math.PI / 2, () => { chrome.tint('#e2e4e6'); const y = T + 0.055; for (const s of [-0.3, 0.3]) { chrome.lathe(s, y, 0, [[0.06, 0], [0.06, 0.015], [0.036, 0.03], [0.036, 0.42]], 18); } chrome.pipe([-0.36, y + 0.42, 0], [0.36, y + 0.42, 0], 0.045, 0.045, 18, true); for (let k = 0; k < 5; k++) { const s = -0.28 + k * 0.14; chrome.tint('#cfd2d5').pipe([s, y + 0.42, 0.04], [s, y + 0.36, 0.1], 0.011, 0.01, 8); china.tint(['#e9e3cf', '#2f6b3a', '#e9e3cf', '#8a2a22', '#24406e'][k]).pipe([s, y + 0.53, 0.035], [s, y + 0.53, 0.05], 0.055, 0.055, 20, true); dark.tint('#222').pipe([s, y + 0.44, 0.03], [s, y + 0.5, 0.04], 0.012); } bow(y + 0.4, 0.8); dark.tint('#2b2c2e').box(-0.36, y, 0.06, 0.36, y + 0.02, 0.2); });
+  for (const [z, x, n] of [[3.3, 6.45, 9], [3.62, 6.45, 6]]) for (let k = 0; k < n; k++) china.tint('#f1eee7').lathe(X + x, T + 0.055 + k * 0.02, Z + z, [[0.03, 0], [0.082, 0.014], [0.083, 0.018], [0, 0.006]], 18);
+  put(6.5, 2.95, 0, () => { dark.tint('#2f3134').lathe(0, T + 0.055, 0, [[0.09, 0], [0.13, 0.13], [0.125, 0.13], [0.085, 0.01]], 16); });
+  put(5.1, 2.4, 0, () => { wood.tint(OAK).box(-0.22, T + 0.056, -0.14, 0.22, T + 0.13, 0.14); });
+  // The radio stays where people look for it
+  put(6.55, 5.3, Math.PI / 2, () => { const h = T + 0.055; wood.tint('#8a4a2c').box(-0.24, h, -0.12, 0.24, h + 0.26, 0.12); dark.tint('#1c1a18').box(-0.21, h + 0.04, 0.12, 0.04, h + 0.22, 0.125); gold.tint('#d9c08a').pipe([0.14, h + 0.13, 0.12], [0.14, h + 0.13, 0.145], 0.045, 0.04, 16, true); });
+  // Black rack over the counter: bottles on it, wine glasses hanging under it
+  dark.tint('#17181a'); for (const x of [5.95, 6.4]) { for (const y of [2.0, 2.42]) dark.pipe([X + x, y, Z + 3], [X + x, y, Z + 7.8], 0.012, 0.012, 6); for (const z of [3, 4.6, 6.2, 7.8]) dark.pipe([X + x, 1.98, Z + z], [X + x, C, Z + z], 0.012, 0.012, 6); } for (let z = 3; z < 7.9; z += 0.4) dark.pipe([X + 5.95, 2.0, Z + z], [X + 6.4, 2.0, Z + z], 0.008, 0.008, 5); box(dark, 5.96, 2.0, 3, 6.39, 2.012, 7.8);
+  garland([6.42, 2.46, 3], [6.42, 2.46, 7.8], 'bow'); for (const z of [3.2, 5.4, 7.5]) put(6.46, z, Math.PI / 2, () => bow(2.42, 1.1));
+  const bottleOf = (h: number, w: number, body: string, label: string) => { const b = new Shape(); b.tint(body).lathe(0, 0, 0, [[0, 0], [w, 0], [w, h * 0.6], [w * 0.36, h * 0.77], [w * 0.36, h], [0, h]], 8); b.tint(label).lathe(0, 0, 0, [[w * 1.03, h * 0.16], [w * 1.03, h * 0.48]], 8); b.tint('#222').lathe(0, 0, 0, [[w * 0.42, h * 0.92], [w * 0.42, h * 1.01], [0, h * 1.01]], 7); return b; };
+  const bottles: { x: number; y: number; z: number; size: number }[][] = [[], [], [], [], []], MAKE = [[0.27, 0.031, '#4a2a12', '#d8b04a'], [0.27, 0.031, '#28502c', '#e9e3cf'], [0.31, 0.038, '#cfd8d4', '#3f6a90'], [0.32, 0.037, '#8a5a1c', '#1e1a16'], [0.3, 0.036, '#1d2a20', '#efe8d4']] as const;
+  const stand = (k: number, x: number, y: number, z: number, size = 1) => bottles[k].push({ x: X + x, y, z: Z + z, size });
+  for (let k = 0; k < 66; k++) stand((k * 7) % 5, 6.05 + (k % 3) * 0.13, 2.012, 3.08 + k * 0.071, 0.85 + ((k * 5) % 4) * 0.07);
+  const stem = new Shape(); stem.lathe(0, 0, 0, [[0.032, 0], [0.004, -0.004], [0.004, -0.075], [0.03, -0.1], [0.034, -0.13], [0.028, -0.17]], 9);
+  const glassy = () => new THREE.MeshPhysicalMaterial({ color: '#dfe9ec', roughness: 0.05, transparent: true, opacity: 0.32, depthWrite: false, side: THREE.DoubleSide, envMapIntensity: 1.8 });
+  const stems: { x: number; y: number; z: number }[] = []; for (let k = 0; k < 120; k++) stems.push({ x: X + 6.02 + (k % 4) * 0.105, y: 1.985, z: Z + 3.1 + Math.floor(k / 4) * 0.155 }); g.add(many(stem.mesh(glassy(), false, false), stems, false));
+  // Bottles of spirits on the back counter, in front of the window to the smoking area
+  for (let k = 0; k < 12; k++) stand((k * 3) % 5, 3.88, 0.94, 6.75 + k * 0.095);
+
+  /* ---- shelves with beer between the round tables and the way to the WC ---- */
+  /** One stretch along x, l long, looking south from z 0; back: the wall behind it, else one looks through. */
+  const beer = (x: number, z: number, turn: number, l: number, back: boolean) => {
+    const h = l / 2, D = 0.4, n = Math.max(1, Math.round(l / 1.35)), c = Math.cos(turn), q = Math.sin(turn);
+    put(x, z, turn, () => {
+      dark.tint('#17191c').box(-h, 0, -D, h, 1.02, -0.02); dark.tint('#22252a'); for (let k = 0; k < Math.round(l / 0.32); k++) dark.box(-h + k * 0.32 + 0.01, 0.04, -0.02, Math.min(h, -h + k * 0.32 + 0.31), 1.0, -0.008);
+      wood.tint(OAK); wood.box(-h, 1.02, -D - 0.02, h, 1.06, 0.02); wood.box(-h, 2.38, -D - 0.02, h, 2.44, 0.02); for (const y of [1.39, 1.72, 2.05]) wood.box(-h, y, -D + 0.03, h, y + 0.03, -0.02);
+      for (let i = 0; i <= n; i++) { const u = -h + 0.03 + (i / n) * (l - 0.06); wood.box(u - 0.03, 1.02, -D - 0.02, u + 0.03, 2.44, 0.02); }
+      if (back) plain.tint('#e9e2d0').box(-h, 1.02, -D - 0.02, h, 2.44, -D); glow.tint('#ffcf8a'); for (const y of [1.385, 1.715, 2.045, 2.375]) glow.box(-h + 0.08, y - 0.006, -0.06, h - 0.08, y, -0.045);
+    });
+    for (let r = 0; r < 4; r++) for (let k = 0; k * 0.083 < l - 0.2; k++) { const a = -h + 0.11 + k * 0.083, b = k % 2 ? -0.12 : -0.25; if (Math.abs(((a + h) / (l / n)) % 1 - 0.5) < 0.5 - 0.05 / (l / n)) stand(k % 9 === 4 ? 1 : r === 2 ? 4 : 0, x + a * c + b * q, [1.06, 1.42, 1.75, 2.08][r], z + b * c - a * q, r === 2 ? 0.84 : 0.94); }
+  };
+  beer(13.98, 6, Math.PI / 2, 3.96, false); beer(13.98, 9.2, Math.PI / 2, 2.4, true); beer(14.97, 10.0, Math.PI, 1.94, true);
+
+  /* ---- the niche beside the last table ---- */
+  wood.tint(OAK); for (const [a, b, c, d] of [[18.24, 0.5, 18.34, 2.72], [21.26, 0.5, 21.36, 2.72], [18.24, 2.64, 21.36, 2.72], [18.24, 0.5, 21.36, 0.58]]) box(wood, a, b, 1.96, c, d, 2.42); for (const y of [0.98, 1.42, 1.88]) box(wood, 18.34, y, 2.02, 21.26, y + 0.045, 2.4);
+  for (let k = 0; k < 9; k++) stand((k * 3 + 1) % 5, 18.55 + k * 0.13, 0.58, 2.24); for (let k = 0; k < 6; k++) stand([4, 3, 4, 2, 4, 1][k], 19.7 + k * 0.12, 1.025, 2.26, 1.02);
+  for (let k = 0; k < 9; k++) glass.lathe(X + 18.6 + k * 0.11, 1.466, Z + 2.24, [[0.03, 0], [0.036, 0.1], [0.033, 0.1], [0.027, 0.01]], 10); for (let k = 0; k < 6; k++) stand(4, 19.9 + k * 0.1, 1.465, 2.27, 0.95);
+  const sheetOf = (i: number, w: number, h: number, x: number, y: number, z: number, turn: number, tilt = 0) => put(x, z, turn, () => paper.quad([-w / 2, y, 0], [w / 2, y, 0], [w / 2, y + h, -tilt], [-w / 2, y + h, -tilt], [i / 5, 0, (i + 1) / 5, 1]));
+  [[0, 18.7], [1, 19.02], [0, 19.34], [1, 20.9]].forEach(([i, x]) => sheetOf(i, 0.27, 0.36, x, 1.93, 2.2, Math.PI, 0.1)); stand(4, 19.62, 1.925, 2.24, 1.1);
+  put(20.7, 2.22, Math.PI, () => { const y = 1.025; china.tint('#eceae2').box(-0.2, y, -0.12, 0.2, y + 0.07, 0.16); china.box(-0.18, y + 0.07, -0.12, 0.18, y + 0.13, 0.0); dark.tint('#222').pipe([-0.23, y + 0.15, -0.06], [0.23, y + 0.15, -0.06], 0.022, 0.022, 10, true); for (let r = 0; r < 3; r++) for (let k = 0; k < 9; k++) dark.box(-0.15 + k * 0.035, y + 0.072, 0.03 + r * 0.04, -0.128 + k * 0.035, y + 0.085, 0.052 + r * 0.04); paper.quad([-0.1, y + 0.15, -0.07], [0.1, y + 0.15, -0.07], [0.1, y + 0.3, -0.1], [-0.1, y + 0.3, -0.1], [0.61, 0, 0.64, 0.1]); });
+  const shrub = (x: number, z: number, y: number, r: number, tones: string[], n: number, long: number) => put(x, z, 0, () => { dark.tint('#17181a').lathe(0, y, 0, [[0, 0], [r * 0.75, 0], [r, r * 1.7], [r * 0.9, r * 1.7], [r * 0.85, r * 1.5], [0, r * 1.5]], 18); for (let k = 0; k < n; k++) { const a = k * 2.4, h = y + r * 1.5 + (k / n) * long * 1.1, up = 0.25 + (k / n) * 0.9, l = long * (0.75 + rnd() * 0.3), w = l * 0.13, c = Math.cos(a), s = Math.sin(a), P = (t: number, v: number, e: number): V3 => [c * t - s * v, h + e, s * t + c * v]; leaf.tint(tones[k % tones.length]); const m = l * 0.5; leaf.quad(P(0, -w * 0.3, 0), P(m, -w, m * up), P(m, w, m * up), P(0, w * 0.3, 0)); leaf.tri(P(m, -w, m * up), P(l, 0, l * up * 0.62), P(m, w, m * up)); } if (long > 0.3) misc.tint('#5b3a2e').pipe([0, y + r, 0], [0, y + r * 1.5 + long * 1.1, 0], 0.012, 0.007, 6); });
+  shrub(9.72, 1.86, 0, 0.15, ['#5a1c2a', '#3f1520', '#7a2a35', '#4a2a2c'], 17, 0.52); shrub(18.45, 2.22, 1.925, 0.05, ['#3f7a35', '#5a9a45'], 10, 0.1); shrub(21.05, 2.22, 0.58, 0.05, ['#3f7a35', '#5a9a45'], 10, 0.1); shrub(4.05, 1.72, 0, 0.17, ['#2f6238', '#3f7a45', '#25502d'], 16, 0.5);
+
+  /* ---- seats ---- */
+  const cushion = (c: string, x0: number, y0: number, z0: number, x1: number, y1: number, z1: number) => { cloth.tint(c); const r = 0.02; cloth.box(x0, y0, z0, x1, y1 - r, z1); cloth.sheet([x0 + r, y1, z1 - r], [x1 - r, y1, z1 - r], [x1 - r, y1, z0 + r], [x0 + r, y1, z0 + r]); cloth.sheet([x0, y1 - r, z1], [x1, y1 - r, z1], [x1 - r, y1, z1 - r], [x0 + r, y1, z1 - r]); cloth.sheet([x1, y1 - r, z0], [x0, y1 - r, z0], [x0 + r, y1, z0 + r], [x1 - r, y1, z0 + r]); cloth.sheet([x1, y1 - r, z1], [x1, y1 - r, z0], [x1 - r, y1, z0 + r], [x1 - r, y1, z1 - r]); cloth.sheet([x0, y1 - r, z0], [x0, y1 - r, z1], [x0 + r, y1, z1 - r], [x0 + r, y1, z0 + r]); };
+  /** Wooden arms around a soft shell. */
+  const armchair = (c: string) => { cushion(c, -0.24, 0.36, -0.22, 0.24, 0.45, 0.24); cloth.tint(c); const n = 8, P = (i: number, y: number, r: number): V3 => { const b = -Math.PI * (0.81 - 0.62 * (i / n)); return [Math.cos(b) * r, y, Math.sin(b) * r * 0.95 + 0.02]; };
+    for (let i = 0; i < n; i++) { cloth.quad(P(i, 0.5, 0.25), P(i + 1, 0.5, 0.25), P(i + 1, 0.8, 0.3), P(i, 0.8, 0.3)); cloth.quad(P(i + 1, 0.5, 0.29), P(i, 0.5, 0.29), P(i, 0.8, 0.33), P(i + 1, 0.8, 0.33)); cloth.quad(P(i, 0.8, 0.3), P(i + 1, 0.8, 0.3), P(i + 1, 0.8, 0.33), P(i, 0.8, 0.33)); }
+    plain.tint('#a87848'); for (const s of [-1, 1]) { plain.pipe([s * 0.29, 0.66, -0.16], [s * 0.3, 0.64, 0.24], 0.02, 0.024, 8, true); plain.pipe([s * 0.3, 0.65, 0.2], [s * 0.27, 0, 0.27], 0.02, 0.014, 8); plain.pipe([s * 0.26, 0.6, -0.2], [s * 0.24, 0, -0.3], 0.02, 0.014, 8); plain.pipe([s * 0.27, 0.34, 0.24], [s * 0.24, 0.34, -0.26], 0.014, 0.014, 6); } };
+  /** Slats from end to end, w wide. */
+  const bench = (w: number, c: string) => { wood.tint(OAK); for (let k = 0; k < 4; k++) wood.box(-w / 2, 0.36, -0.24 + k * 0.125, w / 2, 0.385, -0.135 + k * 0.125); for (let k = 0; k < 5; k++) { const y = 0.47 + k * 0.095, z = -0.27 - k * 0.012; wood.box(-w / 2, y, z - 0.022, w / 2, y + 0.082, z); } dark.tint(BLACK); for (const s of [-1, 0, 1]) { const x = s * (w / 2 - 0.12); dark.box(x - 0.02, 0, -0.3, x + 0.02, 0.36, -0.26); dark.box(x - 0.02, 0, 0.2, x + 0.02, 0.36, 0.24); dark.box(x - 0.02, 0.32, -0.3, x + 0.02, 0.36, 0.24); dark.beam(x - 0.02, -0.33, x + 0.02, -0.33, 0.03, 0.3, 0.95); } for (let k = 0; k < Math.round(w); k++) cushion(c, -w / 2 + k * (w / Math.round(w)) + 0.015, 0.385, -0.24, -w / 2 + (k + 1) * (w / Math.round(w)) - 0.015, 0.455, 0.24); };
+  /** Oak legs, a ring for the feet and a curved wooden back. */
+  const tallChair = (c: string) => { const h = 0.72; cloth.tint(c).lathe(0, h - 0.07, 0, [[0, 0], [0.2, 0], [0.22, 0.03], [0.2, 0.065], [0, 0.075]], 20); wood.tint('#cf9c66'); plain.tint('#a87848'); for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) plain.pipe([a * 0.13, h - 0.07, b * 0.13], [a * 0.23, 0, b * 0.23], 0.019, 0.013, 8); dark.tint(BLACK); for (let k = 0; k < 20; k++) { const a = (k / 20) * 6.2832, b = ((k + 1) / 20) * 6.2832; dark.pipe([Math.cos(a) * 0.23, 0.27, Math.sin(a) * 0.23], [Math.cos(b) * 0.23, 0.27, Math.sin(b) * 0.23], 0.008, 0.008, 5); }
+    const n = 8, P = (i: number, y: number, r: number): V3 => { const a = -Math.PI / 2 + (i / n - 0.5) * 1.75; return [Math.cos(a) * r, y, Math.sin(a) * r]; }; for (let i = 0; i < n; i++) { const e = (k: number) => 0.05 * Math.abs(k / n - 0.5) ** 2 * 4; wood.quad(P(i, h + 0.13 + e(i), 0.215), P(i + 1, h + 0.13 + e(i + 1), 0.215), P(i + 1, h + 0.33 - e(i + 1), 0.225), P(i, h + 0.33 - e(i), 0.225)); wood.quad(P(i + 1, h + 0.13 + e(i + 1), 0.235), P(i, h + 0.13 + e(i), 0.235), P(i, h + 0.33 - e(i), 0.245), P(i + 1, h + 0.33 - e(i + 1), 0.245)); wood.quad(P(i, h + 0.33 - e(i), 0.225), P(i + 1, h + 0.33 - e(i + 1), 0.225), P(i + 1, h + 0.33 - e(i + 1), 0.245), P(i, h + 0.33 - e(i), 0.245)); } wood.box(-0.04, h - 0.05, -0.245, 0.04, h + 0.25, -0.222); };
+  const stool = (c: string, wooden: boolean) => { const h = 0.72, s = wooden ? plain : dark; cushion(c, -0.19, h - 0.08, -0.19, 0.19, h, 0.19); s.tint(wooden ? '#a87848' : BLACK); if (wooden) { for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) s.pipe([a * 0.15, h - 0.08, b * 0.15], [a * 0.2, 0, b * 0.2], 0.02, 0.015, 8); for (const k of [-1, 1]) { s.box(-0.18, 0.24, k * 0.18 - 0.01, 0.18, 0.27, k * 0.18 + 0.01); s.box(k * 0.18 - 0.01, 0.3, -0.18, k * 0.18 + 0.01, 0.33, 0.18); } } else for (const a of [-1, 1]) for (const b of [-1, 1]) { s.box(a * 0.17 - 0.012, 0, b * 0.17 - 0.012, a * 0.17 + 0.012, h - 0.08, b * 0.17 + 0.012); if (a > 0) s.box(-0.17, 0.2, b * 0.17 - 0.01, 0.17, 0.22, b * 0.17 + 0.01); if (b > 0) s.box(a * 0.17 - 0.01, 0.2, -0.17, a * 0.17 + 0.01, 0.22, 0.17); } };
+  const napkins = (x: number, z: number, y: number, turn: number, c = '#efeeea') => put(x, z, turn, () => { china.tint(c).box(-0.07, y, -0.055, 0.07, y + 0.14, 0.055); china.tint('#fbfaf6').box(-0.05, y + 0.14, -0.015, 0.05, y + 0.165, 0.015); dark.tint('#333').box(-0.03, y + 0.045, 0.055, 0.03, y + 0.105, 0.057); });
+  const TURN = [0, -Math.PI / 2, Math.PI / 2, Math.PI], TEAL = '#3f6478', YELLOW = '#c99a34', GREEN = '#55665a', PINK = '#c4a294', BROWN = '#4a3a35';
+  for (const t of world.tables) {
+    if (t.cafe) continue;
+    const x0 = t.x - X, z0 = t.y - Z, cx = x0 + t.w / 2, cz = z0 + t.h / 2, back = t.id >= 10;
+    if (t.look === 'booth') {
+      wood.tint(back ? '#a98058' : OAK); box(wood, x0 + 0.04, 0.71, z0 + 0.06, x0 + 0.96, 0.755, z0 + 1.94, 1.3); dark.tint(BLACK);
+      put(cx, cz, 0, () => { for (const z of [-0.62, 0.62]) { for (const s of [-1, 1]) dark.pipe([s * 0.12, 0.7, z], [s * 0.36, 0, z], 0.032, 0.032, 4); dark.box(-0.2, 0.67, z - 0.035, 0.2, 0.71, z + 0.035); } dark.box(-0.02, 0.62, -0.62, 0.02, 0.66, 0.62); });
+      napkins(cx - 0.05, z0 + 0.35, 0.755, 0.4); sheetOf(2, 0.12, 0.17, cx + 0.12, 0.755, z0 + 0.55, 0.5, 0.05); sheetOf(2, 0.12, 0.17, cx + 0.12, 0.755, z0 + 0.5, 0.5 + Math.PI, 0.05);
+      for (const s of 'WE') if (onBench(t, s === 'E' ? 1 : 2)) put(s === 'E' ? x0 + 1.3 : x0 - 0.3, cz, s === 'E' ? -Math.PI / 2 : Math.PI / 2, () => bench(1.9, back ? '#5b5f5c' : t.id === 0 ? TEAL : GREEN));
+      t.seats.forEach((s, i) => { if (!onBench(t, s.dir)) put(s.x - X, s.y - Z, TURN[s.dir], () => armchair(back ? ['#7c8076', '#6a6f6a'][i % 2] : i % 2 ? TEAL : YELLOW)); });
+    }
+    if (t.smoke) {
+      wood.tint(OAK); box(wood, x0 + 0.03, 0.71, z0 + 0.05, x0 + t.w - 0.03, 0.755, z0 + 0.95, 1.3); dark.tint(BLACK);
+      put(cx, cz, 0, () => { for (const x of [-t.w / 2 + 0.35, t.w / 2 - 0.35]) { for (const s of [-1, 1]) dark.pipe([x, 0.7, s * 0.12], [x, 0, s * 0.36], 0.032, 0.032, 4); dark.box(x - 0.035, 0.67, -0.2, x + 0.035, 0.71, 0.2); } dark.box(-t.w / 2 + 0.35, 0.62, -0.02, t.w / 2 - 0.35, 0.66, 0.02); });
+      china.tint('#6f7f84').lathe(X + cx + 0.12, 0.755, Z + cz + 0.05, [[0, 0], [0.055, 0], [0.062, 0.03], [0.05, 0.03], [0.045, 0.008], [0, 0.008]], 16); napkins(x0 + 0.3, cz, 0.755, 0.3);
+      put(cx, z0 - 0.35, 0, () => bench(t.w - 0.04, GREEN)); put(cx, z0 + 1.35, Math.PI, () => bench(t.w - 0.04, GREEN));
+      for (const s of t.seats) if (!onBench(t, s.dir)) put(s.x - X, s.y - Z, TURN[s.dir], () => armchair('#565b5e'));
+    }
+    if (t.look === 'high') {
+      wood.tint(OAK); box(wood, x0 + 0.02, 1.03, z0 + 0.02, x0 + 0.98, 1.075, z0 + 1.98, 1.3); dark.tint(BLACK);
+      for (const z of [z0 + 0.14, z0 + 1.8]) { for (const x of [x0 + 0.1, x0 + 0.84]) box(dark, x, 0, z, x + 0.06, 1.03, z + 0.06); box(dark, x0 + 0.1, 0.97, z, x0 + 0.9, 1.03, z + 0.06); box(dark, x0 + 0.1, 0, z, x0 + 0.9, 0.04, z + 0.06); } box(dark, x0 + 0.47, 0.97, z0 + 0.14, x0 + 0.53, 1.03, z0 + 1.86);
+      napkins(cx, z0 + 0.4, 1.075, 0.3 + t.id, t.id % 2 ? '#1f2023' : '#efeeea');
+      t.seats.forEach((s, i) => put(s.x - X, s.y - Z, TURN[s.dir], () => (s.dir === 3 ? stool('#2b2c30', false) : tallChair(i % 3 === 1 ? '#8f9a8d' : PINK))));
+    }
+    if (t.look === 'round') {
+      wood.tint('#dfae72').lathe(X + cx, 1.03, Z + cz, [[0, 0], [0.455, 0], [0.475, 0.012], [0.475, 0.034], [0.46, 0.045]], 36); const top = 1.0755, n = 30; for (let k = 0; k < n; k++) { const a = (k / n) * 6.2832, b = ((k + 1) / n) * 6.2832, i = wood.pos.length; wood.tri([X + cx, top, Z + cz], [X + cx + Math.cos(b) * 0.462, top, Z + cz + Math.sin(b) * 0.462], [X + cx + Math.cos(a) * 0.462, top, Z + cz + Math.sin(a) * 0.462]); for (let q = 0; q < 3; q++) { wood.uv[(i / 3 + q) * 2] = wood.pos[i + q * 3] / 1.3; wood.uv[(i / 3 + q) * 2 + 1] = wood.pos[i + q * 3 + 2] / 1.3; } }
+      put(cx, cz, 0.4, () => { dark.tint(BLACK); for (let k = 0; k < 3; k++) { const a = k * 2.0944, c = Math.cos(a), s = Math.sin(a); dark.pipe([c * 0.09, 1.03, s * 0.09], [c * 0.34, 0, s * 0.34], 0.03, 0.03, 4); dark.pipe([c * 0.26, 0.33, s * 0.26], [Math.cos(a + 2.0944) * 0.26, 0.33, Math.sin(a + 2.0944) * 0.26], 0.01, 0.01, 5); } }); napkins(cx + 0.03, cz - 0.02, 1.075, 0.7 + t.id);
+      t.seats.forEach((s, i) => put(s.x - X, s.y - Z, TURN[s.dir], () => stool([YELLOW, '#5f7382', BROWN][(i + t.id) % 3], (i + t.id) % 3 === 2)));
+    }
+    if (t.look === 'ledge') {
+      misc.tint('#3d3a36'); box(misc, 10.84, 1.03, 2.03, 13.16, 1.075, 2.62); dark.tint(BLACK); for (const x of [10.9, 13.04]) for (const z of [2.1, 2.5]) box(dark, x, 0, z, x + 0.05, 1.03, z + 0.05); for (const z of [2.1, 2.5]) { box(dark, 10.9, 0.24, z, 13.09, 0.29, z + 0.05); box(dark, 10.9, 0.97, z, 13.09, 1.03, z + 0.05); }
+      t.seats.forEach((s) => put(s.x - X, s.y - Z, TURN[s.dir], () => { cloth.tint(BROWN).lathe(0, 0.65, 0, [[0, 0], [0.18, 0], [0.195, 0.03], [0.18, 0.065], [0, 0.07]], 20); plain.tint('#8a6440'); for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) plain.pipe([a * 0.12, 0.65, b * 0.12], [a * 0.2, 0, b * 0.2], 0.018, 0.013, 8); }));
+      // The golden telephone, and a small Santa
+      put(12.0, 2.42, Math.PI + 0.25, () => { const y = 1.075; gold.tint('#d7a94e'); gold.lathe(0, y, 0, [[0.115, 0], [0.12, 0.02], [0.07, 0.04], [0.045, 0.1], [0.05, 0.13], [0, 0.135]], 22); gold.pipe([0, y + 0.07, 0.05], [0, y + 0.085, 0.085], 0.055, 0.055, 22, true); dark.tint('#e9dfc6').pipe([0, y + 0.083, 0.082], [0, y + 0.087, 0.09], 0.035, 0.035, 18, true); for (const s of [-1, 1]) { gold.pipe([s * 0.05, y + 0.12, 0], [s * 0.065, y + 0.2, 0], 0.01, 0.014, 8); gold.pipe([s * 0.1, y + 0.215, 0], [s * 0.12, y + 0.165, 0], 0.02, 0.036, 14, true); } gold.pipe([-0.1, y + 0.215, 0], [0.1, y + 0.215, 0], 0.014, 0.014, 10, true); for (let k = 0; k < 16; k++) { const a = k * 1.3; gold.pipe([-0.12 - k * 0.008, y + 0.012 + Math.cos(a) * 0.008, 0.03 + Math.sin(k * 0.4) * 0.05], [-0.128 - k * 0.008, y + 0.012 + Math.cos(a + 1.3) * 0.008, 0.03 + Math.sin(k * 0.4 + 0.4) * 0.05], 0.007, 0.007, 5); } });
+      put(12.85, 2.4, Math.PI, () => { const y = 1.075; cloth.tint('#a8232a').lathe(0, y, 0, [[0.09, 0], [0.1, 0.05], [0.06, 0.17], [0, 0.18]], 16); cloth.tint('#e3b99a').lathe(0, y + 0.215, 0, ball(0.045), 14); cloth.tint('#f4f1ea').lathe(0, y + 0.185, 0.02, ball(0.044), 12); cloth.lathe(0, y + 0.245, 0, [[0.05, 0], [0.052, 0.02], [0.04, 0.025]], 14); cloth.tint('#a8232a').lathe(0, y + 0.265, 0, [[0.044, 0], [0, 0.12]], 14); });
+    }
+  }
+  for (const z of [6.75, 7.45]) put(7.24, z, Math.PI / 2, () => stool(BROWN, true)); put(21.45, 1.35, 0.7 + Math.PI, () => armchair(TEAL));
+
+  /* ---- on the walls ---- */
+  picture(print.abstract(), 0.72, 0.9, 21.92, 1.72, -0.1, -Math.PI / 2, { frame: '#141416' });
+  picture(print.graffiti(), 0.95, 1.18, 15.92, 1.62, 5.2, -Math.PI / 2); picture(print.words('ТОАЛЕТ', 256, 72, '#4a2f1f', '#d9b98a', '700 44px Georgia, serif'), 0.36, 0.1, 15.93, 1.72, 3.2, -Math.PI / 2, { frame: '#2e1d13' });
+  picture(print.poster(), 1.12, 1.54, 12.05, 1.72, 7.98, Math.PI, { frame: '#5a2422' });
+  picture(print.hills(), 1.5, 0.85, 7.6, 1.68, 12.88, Math.PI, { glow: 0.75, frame: '#0f1012' }); picture(print.hills(), 0.5, 0.29, 10.72, 1.45, 7.62, Math.PI, { glow: 0.7, frame: '#0f1012' });
+  china.tint('#eceae4'); box(china, 7.1, 2.36, 12.66, 8.1, 2.66, 12.94); dark.tint('#777'); box(dark, 7.14, 2.36, 12.65, 8.06, 2.39, 12.7);
+  picture(print.words('EXIT', 256, 96, '#dfeee3', '#176b3a', '800 70px Arial, sans-serif'), 0.4, 0.15, 3.78, 2.56, 1, Math.PI / 2, { glow: 0.5, frame: '#cfd2d0' }); sheetOf(3, 0.34, 0.46, 3.76, 1.4, -0.35, Math.PI / 2);
+  put(3.98, -0.32, 0, () => { dark.tint('#222').lathe(0, 0, 0, [[0.11, 0], [0.12, 0.5], [0.112, 0.5], [0.105, 0.02]], 16); for (const [a, c] of [[0, '#7a1c22'], [2, '#1d1e22'], [4, '#33414f']] as const) { cloth.tint(c).pipe([Math.cos(a) * 0.05, 0.08, Math.sin(a) * 0.05], [Math.cos(a) * 0.09, 0.78, Math.sin(a) * 0.09], 0.012, 0.035, 8, true); wood.tint('#4b3322').pipe([Math.cos(a) * 0.09, 0.78, Math.sin(a) * 0.09], [Math.cos(a) * 0.1, 0.9, Math.sin(a) * 0.1], 0.011); } });
+  put(3.82, -1.2, Math.PI / 2, () => { dark.tint('#8d8f92').box(-0.4, 1.72, 0, 0.4, 1.76, 0.03); for (const [x, c] of [[-0.24, '#24262b'], [0.12, '#33262e']] as const) { cloth.tint(c); cloth.box(x - 0.17, 0.85, 0.01, x + 0.17, 1.62, 0.13); cloth.box(x - 0.09, 1.62, 0.02, x + 0.09, 1.74, 0.09); } });
+  // Charging station and flyers beside the pillar
+  china.tint('#f0efea'); box(china, 9.36, 0, 2.2, 9.86, 1.32, 2.7); picture(print.charger(), 0.48, 1.24, 9.61, 0.68, 2.19, Math.PI);
+  for (const [i, y] of [[4, 1.32], [0, 1.53], [4, 1.74]]) { china.tint(i ? '#eadfe2' : '#cfc6ae'); box(china, 9.46, y, 2.3, 9.8, y + 0.2, 2.62); sheetOf(i, 0.3, 0.19, 9.63, y + 0.005, 2.295, Math.PI); }
+  // Black speakers with a white ape on top, as in the corner behind the round tables
+  dark.tint('#1b1c1e'); box(dark, 11.08, 0, 7.5, 11.5, 0.55, 7.92); box(dark, 11.12, 0.55, 7.55, 11.46, 1.05, 7.9); put(11.29, 7.72, Math.PI, () => { misc.tint('#33353a'); for (const [y, r] of [[0.28, 0.15], [0.78, 0.12]]) misc.pipe([0, y, 0.2], [0, y, 0.225 - (y > 0.5 ? 0.04 : 0)], r, r * 0.9, 18, true); china.tint('#f4f3ee'); china.lathe(0, 1.05, 0, [[0.1, 0], [0.13, 0.06], [0.1, 0.2], [0.05, 0.24]], 14); china.lathe(0, 1.35, 0.03, ball(0.075), 14); for (const s of [-1, 1]) { china.pipe([s * 0.08, 1.24, 0], [s * 0.15, 1.12, 0.08], 0.034, 0.03, 8, true); china.pipe([s * 0.15, 1.12, 0.08], [s * 0.05, 1.3, 0.1], 0.03, 0.025, 8, true); } });
+  // Rack at the way into the dark room
+  dark.tint('#17181a'); for (const x of [10.32, 10.96]) for (const z of [7.62, 7.9]) box(dark, x - 0.015, 0, z - 0.015, x + 0.015, 2.6, z + 0.015); for (const y of [0.3, 0.78, 1.22, 1.72, 2.14]) { wood.tint('#bd9468'); box(wood, 10.32, y, 7.62, 10.96, y + 0.03, 7.9); } for (let k = 0; k < 5; k++) stand((k * 2) % 5, 10.42 + k * 0.11, 1.75, 7.76); shrub(10.62, 7.76, 2.17, 0.055, ['#3f7a35', '#2c5a30'], 12, 0.16); china.tint('#e7e0d0'); box(china, 10.45, 0.81, 7.66, 10.8, 0.99, 7.86);
+  for (const [x, z, y] of CONES) put(x, z, 0, () => { dark.tint('#141517').lathe(0, y, 0, [[0.17, 0], [0.165, 0.02], [0.05, 0.13], [0.03, 0.2], [0, 0.205]], 24); dark.pipe([0, y + 0.2, 0], [0, C, 0], 0.005, 0.005, 5); dark.lathe(0, C - 0.03, 0, [[0.05, 0], [0.05, 0.03]], 12); glow.tint('#ffdca6').lathe(0, y + 0.02, 0, ball(0.04), 12); });
+
+  MAKE.forEach(([h, w, body, label], i) => g.add(many(bottleOf(h, w, body, label).mesh(std({ roughness: 0.15 }), false), bottles[i], false)));
+
+  /* ---- WC ---- */
+  for (const p of world.props) { const x = p.x - X, z = p.y - Z;
+    if (p.kind === 'toilet') put(x, z - 0.5, 0, () => { china.tint('#f4f3ef').lathe(0, 0, 0, [[0.13, 0], [0.11, 0.2], [0.2, 0.38], [0.2, 0.42], [0, 0.43]], 20); china.box(-0.2, 0.36, -0.42, 0.2, 0.78, -0.2); });
+    if (p.kind === 'sink') put(x, z - 0.55, 0, () => { china.tint('#f4f3ef').lathe(0, 0, 0, [[0.09, 0], [0.07, 0.6], [0.25, 0.75], [0.26, 0.84], [0.22, 0.84], [0.05, 0.74]], 20); chrome.tint('#c9ccd0').pipe([0, 0.84, -0.2], [0, 1.0, -0.2], 0.014); chrome.pipe([0, 1.0, -0.2], [0, 0.98, -0.06], 0.012); chrome.tint('#dfe6ea').box(-0.3, 1.2, -0.36, 0.3, 1.9, -0.35); }); }
+
+  const plaster = surface('painted_plaster_wall'), add = (s: Shape, m: THREE.Material, cast = true) => { if (!s.empty) g.add(s.mesh(m, cast)); };
+  add(wall, std({ ...plaster, roughness: 0.9 })); add(rough, std({ ...print.relief(), bumpScale: 1.6, roughness: 0.85 })); add(wood, std({ map: print.oak(), roughness: 0.5 })); add(plain, std({ roughness: 0.9 })); add(dark, std({ roughness: 0.42, metalness: 0.55 })); add(cloth, std({ roughness: 0.95 })); add(chrome, std({ roughness: 0.16, metalness: 0.95 })); add(china, std({ roughness: 0.2 })); add(misc, std({ roughness: 0.45 }));
+  add(floor, std({ map: print.slabs(), roughness: 0.55 }), false); add(old, std({ map: print.oldTiles(), roughness: 0.5 }), false); add(gold, std({ roughness: 0.22, metalness: 0.9 })); add(shine, std({ roughness: 0.14, metalness: 0.55 })); add(leaf, std({ roughness: 0.75 }), false); add(paper, std({ map: print.papers(), roughness: 0.8 }), false);
+  add(glow, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }), false); if (!glass.empty) g.add(glass.mesh(glassy(), false, false));
+  const lamps = [...CONES.map(([x, z, y]) => new THREE.Vector3(X + x, y - 0.06, Z + z)), ...SPOTS.filter((_, i) => ![10, 11, 4].includes(i)).map(([x, z]) => new THREE.Vector3(X + x, C - 0.35, Z + z)), new THREE.Vector3(X + 9, 2.4, Z + 5), new THREE.Vector3(X + 12, 2.4, Z + 5)];
+  return { group: g, lamps };
+}

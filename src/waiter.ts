@@ -10,7 +10,7 @@ type Task =
   | { k: 'fetch'; id: string; drink: number; since: number } | { k: 'bring'; id: string; drink: number; since: number };
 
 const X0 = BAR.x0, Y0 = BAR.y0, CW = BAR.x1 - BAR.x0 + 1, CH = BAR.y1 - BAR.y0 + 1; // the waiter works inside
-export const HOME = { x: OX + 8.5, y: OY + 5.85 };
+export const HOME = { x: OX + 7.5, y: OY + 2.85 };
 /** where the bartender puts what is ready, and where the waiter stands to take it */
 export const PICKUP = { x: OX + 7.5, y: OY + 4.85 }, READY = { x: OX + 6.62, y: OY + 4.62 };
 const SPEED = 2.6, REACH = 620;
@@ -218,8 +218,8 @@ export class Waiter {
 }
 
 const LANE = OX + 5.5; // the narrow way between her counters
-/** where each drink is made: the espresso machine in the north, the bottles or the beer tap in the south */
-const STATION = [0, 0, 0, 0, 0, 1, 1, 2].map((k) => [{ x: LANE, y: OY + 3.4, heading: 4 }, { x: OX + 5.2, y: OY + 8.9, heading: 0 }, { x: LANE, y: OY + 8.9, heading: 0 }][k]);
+/** where each drink is made: the espresso machine and the bottles stand behind her, the beer taps on the counter */
+const STATION = [0, 0, 0, 0, 0, 1, 1, 2].map((k) => [{ x: OX + 5.25, y: OY + 5.3, heading: 6 }, { x: OX + 5.25, y: OY + 6.9, heading: 6 }, { x: OX + 5.75, y: OY + 3.6, heading: 2 }][k]);
 const REST = { x: LANE, y: OY + 6.4, heading: 0 }, HANDOVER = { x: OX + 5.6, y: OY + 4.75, heading: 2 };
 
 /** The bartender. Makes what the waiter asks for and puts it on the bar; polishes glasses in between. */

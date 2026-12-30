@@ -7,6 +7,10 @@ export const WALK = 2.2, RUN = 7;
 /** Ground covered by one full cycle (two steps) of the drawn walk and run in art/people.py, for the map view; feet slide if these are wrong. */
 export const STRIDE = { walk: 1.2, run: 1.94 };
 
+/** How high the feet are during a jump; k runs from 0 to 1. The knees bend before and after. */
+export const UPWARD = 0.09, LANDS = 0.87;
+export const height = (k: number) => { const u = (k - UPWARD) / (LANDS - UPWARD); return u <= 0 || u >= 1 ? 0 : 0.5 * 4 * u * (1 - u); };
+
 type P = { x: number; y: number };
 
 /** Shortest way for feet between two spots; null when there is none nearby. */

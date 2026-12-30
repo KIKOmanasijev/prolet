@@ -2,6 +2,7 @@
  * Cars anyone can drive. The driver's browser moves the car and the server passes it on;
  * the others ride along. Metres in map tiles, `a` is the heading: 0 north, π/2 east.
  */
+import { bay, SLANT } from './walk.js';
 import { blocked, H, idx, inMap, OX, OY, W, type PropKind, type World } from './world.js';
 
 /** Seat 0 is the driver's. */
@@ -23,7 +24,7 @@ const PARKED: [number, number, number, number][] = [
     const x = y < 13 ? -7.5 : y < 32 ? -7.5 - ((y - 13) / 19) * 2.5 : y < 51 ? -10 - ((y - 32) / 19) * 3 : -13 - ((y - 51) / 11) * 2;
     return [x - 2.2, y, y % 2 ? Math.PI : 0, c] as [number, number, number, number];
   }),
-  [-39, 36, 0, 0], [-38, 20, 0, 1], [-43, -30, 0, 2], [48, -44, 0, 3], [43, -66, 0, 4], [58, 0, 0, 5],
+  ...[1, 3].map((i, c): [number, number, number, number] => [bay(i)[0] - 0.5, bay(i)[1] + 1, SLANT.a, c]), [-43, -30, 0, 2], [48, -44, 0, 3], [43, -66, 0, 4], [58, 0, 0, 5],
   [-46, 106, 0, 0], [-42, 106, 0, 1], [-36, 106, 0, 3], [-32, 106, 0, 2], [-44, 117, 0, 4], [-40, 117, 0, 5], [-54, 126, 0, 0], [-78, 96, 0, 1], [-86, 91, 0, 2], [-92, 91, 0, 3], [-104, 90, 0, 1],
   [-70, -132, 0, 5], [-62.5, -100, 0, 1], [98, -70, 0, 2], [95, -100, 0, 0],
 ];

@@ -105,7 +105,9 @@ export const LOOKS: Record<string, Look> = {
   'row-10': { floors: 1, low: 3.5, wall: '#e4dfd2', plinth: '#8a8378', trim: '#d9d1bf', frame: '#efece5', front: [270, 225], up: '.', ground: '=ES', side: 'w.', roof: 'flat', tiles: '#b9b2a4', terrace: '#6b4630', shops: '=oc' },
 
   // Across from the culture centre, from ул. АСНОМ north. Here the first letter of a wall is its northern end, too
-  'kej-1': HOUSE('#cdb48c', 4, '=BwBB', '=SESS', { low: 3.5, front: [240, 150], trim: '#e6dcc6', rail: 'stone', railing: '#e9e0cc', tiles: '#8a4a38', shops: '=ccee', awning: '#ecebe4', side: 'wBwB', ac: 0.4 }),
+  'kej-1': HOUSE('#c9b394', 3, '=BwBB', '=SSES', { low: 3.5, front: [240], trim: '#d6c4a6', rail: 'stone', railing: '#d3bf9e', roof: 'gable', rise: 3, tiles: '#96492f', shops: '=ccce', awning: '#f3f1ea', side: 'w.w', ac: 0.4 }),
+  // Up ул. АСНОМ behind it: grey render that was never painted, long balconies full of flowers
+  'asnom-1': HOUSE('#a89c86', 3, 'BBwB', 'wDww', { front: [180, 270], trim: '#8f8472', rail: 'bars', railing: '#8a3a2c', roof: 'gable', rise: 2.2, tiles: '#4b4a48', chimneys: 2, ac: 0.2 }),
   'kej-2': { floors: 1, low: 3.7, wall: '#efeee9', plinth: '#8a8378', trim: '#d9d5ca', frame: '#e8e8e6', front: [240], up: '.', ground: '=SEES', side: '.', roof: 'flat', tiles: '#b9b2a4', terrace: '#4a4d52', shops: '=oocc' },
   'kej-3': HOUSE('#f0eee8', 2, '=WBW', '=SES', { low: 3.4, front: [240], shops: '=ccc', awning: '#e6dcc0', ac: 0.4 }),
   'kej-4': HOUSE('#a08a72', 3, '=BBBB', '=ADAA', { low: 3.8, front: [240], trim: '#e6e0d2', rail: 'stone', railing: '#efeae0', shops: '=excc', tiles: '#7a4a3a' }),
@@ -237,7 +239,7 @@ export const NAMES: Name[] = [
   { text: 'BOUTIQUE INDIGO', x: 76.6, y: 43, w: 4.2, z: 2.6, h: 0.65, bg: '#f4f3ef', fg: '#c62a26' },
   { text: 'УЈП КОЧАНИ', x: 50, y: 25, w: 3.4, z: 2.85, h: 0.5, bg: '#e9ecef', fg: '#1f3f77' }, // listed
   // Across from the culture centre, from ул. АСНОМ north
-  { text: 'ТОШО-КОМЕРЦ', x: 31.2, y: -125, w: 4.8, z: 2.7, h: 0.7, bg: '#1d2f5c', fg: '#ffffff' },
+  { text: 'ТОШО-КОМЕРЦ', x: 32.1, y: -124.3, w: 2.9, z: 2.7, h: 0.6, bg: '#1d2f5c', fg: '#ffffff' },
   { text: 'PODIUM', x: 22.6, y: -140.3, w: 3.4, z: 2.8, h: 0.65, bg: '#efeee9', fg: '#1b1b1d' },
   { text: 'NEXTGEN ACCOUNTING', x: 20.2, y: -144.4, w: 4.2, z: 2.8, h: 0.65, bg: '#17181b', fg: '#ffffff' },
   { text: 'МИЛА', x: 15.4, y: -152.7, w: 3.2, z: 2.7, h: 0.6, bg: '#e6dcc0', fg: '#6b3a2a' },
@@ -255,7 +257,7 @@ export const NAMES: Name[] = [
 ];
 
 /** Zebra crossings, from OpenStreetMap: the middle of each. */
-export const CROSSINGS: Pt[] = [[-113, -283], [-109, -294], [-131, -296], [-129, -307], [-83, -296], [-69, -283], [52, -10], [43, -42], [37, -76], [28, -106], [-50, -58], [-52, 59], [-60, 94], [-45, 73], [-3, 71], [-3, 78], [-13, 87], [33, -117], [-72, -162], [66, 51], [99, 87], [94, 95]];
+export const CROSSINGS: Pt[] = [[-113, -283], [-109, -294], [-131, -296], [-129, -307], [-83, -296], [-69, -283], [52, -10], [43, -42], [37, -76], [28, -106], [-50, -58], [-52, 59], [-60, 94], [-45, 73], [-3, 71], [-3, 78], [-13, 87], [33.6, -117], [-42, -5.5], [-49.8, -3.4], [-72, -162], [66, 51], [99, 87], [94, 95]];
 /** The fountain on the square and the one on the island of the boulevard: water comes straight out of the paving. */
 export const FOUNTAINS: Pt[][] = [[[-5, -82.6], [-3.5, -73.6], [5.9, -75.2], [4.4, -84.1]], [[-27.8, 72.2], [-27.9, 74.4], [-40.7, 74.4], [-40.6, 72.2]]];
 /** The travertine stairs in front of the culture centre; nobody walks through them. */

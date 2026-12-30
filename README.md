@@ -34,7 +34,8 @@ build leaves the old version running. Changes in `deploy/` itself, apart from `t
 In a big crowd everyone hears the nearest voices only, and the 3D view draws the nearest people in full and the rest simply.
 `npx tsx scripts/crowd.ts` fills a town with walking people to measure it.
 
-3D view: walk with WASD, drag to look around, scroll to zoom; on a phone the left thumb walks and the right thumb looks.
+3D view: walk with WASD, drag to look around, scroll to zoom, Space jumps (in a car it is the handbrake). A phone is held on its side:
+one thumb walks, the other looks around and has the jump button; pull the stick far up to keep running. The microphone menu swaps the thumbs.
 Phones have no keys: what E does shows there as a button (`usable()` in `src/main.ts`), and no text may name a key when `touch` is true. `scripts/mobile-e2e.ts` plays every place on four phone sizes and checks it.
 Things that move or can be used get a model in `src/three/` and a place in `View3D.draw()`. A new `PropKind` needs one in both views.
 A name like Bojana starts with a girl (`shared/names.ts`; there Martin Dimitrov is always a pig, on four legs, which he finds out in town), until the player picks a body.
@@ -48,7 +49,7 @@ The browser gets small copies of the art from `src/packed/`: after any change in
 To change the art, run the scripts with Blender (`blender -b -P art/people.py`, `art/dog.py`, `art/things.py`, `art/town.py`). The pig needs no Blender: `npx tsx art/pig.ts` makes its map pictures from `src/three/pig-shape.ts`.
 After a map change run `npx tsx art/export.ts` before `art/town.py`. That also needs a higher `MAP` in
 `shared/protocol.ts`: pages that still have the old map are then told to reload, and the two never share a town.
-`shared/world.ts` holds Prolet itself (hall, smoking area, bar, tables) and its own block; `shared/town.ts` the streets,
+`shared/world.ts` holds Prolet itself (window room, bar, dark room, smoking area, tables) and its own block; `shared/town.ts` the streets,
 houses and names on walls around it. `.art/` holds temporary render output.
 
 Voice goes through the WebSocket server at first and moves to a direct browser to browser link when

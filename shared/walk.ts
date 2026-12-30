@@ -11,6 +11,19 @@ export const BAYS: Pt[][] = [
   [[31, -97], [34.6, -79], [29.6, -78.1], [26, -96.1]], [[36.1, -72], [42.2, -46], [37.2, -45.1], [31.1, -71.1]], [[44.1, -38], [49.1, -15], [44.1, -14.1], [39.1, -37.1]],
   [[56, 10], [61.4, 28], [57.1, 28.9], [51.7, 10.9]],
 ];
+/**
+ * ул. Маршал Тито from NLB to the roundabout, measured on three pictures of June 2026: two lanes one way south, and cars at an
+ * angle along the river. The kerb there, and the way the cars point (north is 0).
+ */
+export const RIVERSIDE: Pt[] = [[-42, 9], [-38.4, 9], [-36.7, 15], [-37.3, 26], [-39, 46], [-41.4, 51.5], [-44.5, 54], [-48, 54], [-47, 40]];
+export const SLANT = { from: 27.6, step: 3.9, bays: 5, a: (140 * Math.PI) / 180, long: 5.4 };
+/** Where the kerb of the river side runs. */
+export const kerbAt = (y: number) => -36.7 - (y - 15) * 0.0742;
+/** The middle of bay i. */
+export const bay = (i: number): Pt => { const y = SLANT.from + (i + 0.5) * SLANT.step, l = 2.45; return [kerbAt(y) - Math.sin(SLANT.a) * l, y + Math.cos(SLANT.a) * l]; };
+/** The western roundabout: middle, island, and how wide the road around it is (OpenStreetMap). White stones, a striped kerb. */
+export const ROUND = { x: -66.5, y: 79.5, r: 6.8, road: 6.4 };
+
 /** A car that nobody drives: x, y, heading (0 north, π/2 east), colour. */
 export type Still = [number, number, number, number];
 const PAINT = [2, 0, 4, 1, 3, 2, 4, 5, 3, 0, 1];
@@ -28,6 +41,7 @@ const inCentre = [
 ].filter(([x, y], i) => i % 5 !== 3 && !CENTRE_TREES.some(([a, b]) => Math.abs(a - x) < 2.6 && Math.abs(b - y) < 1.5));
 export const STILL: Still[] = [
   ...inBays, ...inCentre,
+  ...[0, 2, 4].map((i): Still => [...bay(i), SLANT.a, [3, 1, 2][i / 2]]),
   // Along the river side of ул. Маршал Тито, and square to the boulevard under the lindens
   ...([[-52, -46, 0.24], [-41, -43, 0.16], [-19, -39.9, 0.08], [-13.5, -39.6, 0.08], [-8, -39.6, 0], [3, -39.6, 0], [8.5, -39.6, 0], [46, -42.7, 0.17]] as const).map(([y, x, a], i): Still => [x, y, -a, PAINT[(i * 4) % PAINT.length]]),
   ...[8, 10.7, 13.4, 24, 26.7, 32.1, 37, 39.7, 42.4].map((x, i): Still => [x, 64.4, i % 3 ? 0 : Math.PI, PAINT[(i * 5 + 1) % PAINT.length]]),
@@ -48,4 +62,4 @@ export const PERGOLA: Pt[] = [[-69.5, -92], [-64.5, -92], [-65.5, -85.5], [-69.5
 /** On a concrete post at the corner of the culture centre. */
 export const BILLBOARD: Pt = [21.5, -116.5];
 /** Posts at the kerb, most of them leaning. */
-export const BOLLARDS: Pt[] = [...Array.from({ length: 16 }, (_, i): Pt => [5 + i * 2.9, 82.6]), ...Array.from({ length: 24 }, (_, i): Pt => [-139 + i * 2.8, 66.2]), ...Array.from({ length: 13 }, (_, i): Pt => [26 - i * 1.53, -116.5 - i * 2.6])];
+export const BOLLARDS: Pt[] = [...Array.from({ length: 16 }, (_, i): Pt => [5 + i * 2.9, 82.6]), ...Array.from({ length: 24 }, (_, i): Pt => [-139 + i * 2.8, 66.2]), ...Array.from({ length: 13 }, (_, i): Pt => [26 - i * 1.53, -116.5 - i * 2.6]), ...Array.from({ length: 5 }, (_, i): Pt => [27.6 - i * 0.35, -101.5 - i * 2.4])];

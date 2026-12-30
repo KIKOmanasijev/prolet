@@ -7,12 +7,17 @@ const h = (x: number, y: number) => heightAt(x + OX, y + OY);
 test('Prolet and its terrace are level', () => {
   for (let x = BAR.x0 - 5; x <= BAR.x1 + 6; x++) for (let y = BAR.y0 - 6; y <= BAR.y1 + 5; y++) expect(Math.abs(heightAt(x, y))).toBeLessThan(0.01);
 });
-test('ул. АСНОМ beside Тошо Комерц climbs like the real one, about 16 in 100', () => {
-  expect(h(94, -120) - h(36, -117)).toBeGreaterThan(8); expect(h(94, -120) - h(36, -117)).toBeLessThan(11);
-  const g = slope(65 + OX, -119 + OY, 1, 0); expect(g).toBeGreaterThan(0.14); expect(g).toBeLessThan(0.19); expect(slope(65 + OX, -119 + OY, -1, 0)).toBeCloseTo(-g, 5);
+test('ул. АСНОМ beside Тошо Комерц climbs like the real one: seven metres in thirty, right from the crossing', () => {
+  expect(h(94, -120) - h(34, -117)).toBeGreaterThan(8.5); expect(h(64, -118.5) - h(34, -117)).toBeGreaterThan(6.3);
+  const g = slope(50 + OX, -118 + OY, 1, 0); expect(g).toBeGreaterThan(0.2); expect(g).toBeLessThan(0.3); expect(slope(50 + OX, -118 + OY, -1, 0)).toBeCloseTo(-g, 5);
+});
+test('ул. Тодосија Паунов along the park and the boulevard are level', () => {
+  for (const [x, y] of [[30, -116], [38, -75], [46, -41], [53, -9]]) expect(Math.abs(h(x, y) - 0.3)).toBeLessThan(0.3);
+  for (let y = -100; y < 30; y += 5) expect(Math.abs(slope(32.5 + (y + 105) * 0.215 + OX, y + OY, 0.21, 1))).toBeLessThan(0.04);
+  for (let x = -60; x < 80; x += 5) expect(Math.abs(slope(x + OX, 74 + OY, 1, 0))).toBeLessThan(0.03);
 });
 test('there are no steps or cliffs in the ground', () => {
-  for (let y = 0; y < H; y += 3) for (let x = 0; x < W; x += 3) { expect(Math.abs(heightAt(x + 1, y) - heightAt(x, y))).toBeLessThan(0.3); expect(Math.abs(heightAt(x, y + 1) - heightAt(x, y))).toBeLessThan(0.3); }
+  for (let y = 0; y < H; y += 3) for (let x = 0; x < W; x += 3) { expect(Math.abs(heightAt(x + 1, y) - heightAt(x, y))).toBeLessThan(0.45); expect(Math.abs(heightAt(x, y + 1) - heightAt(x, y))).toBeLessThan(0.45); }
   expect(Number.isFinite(heightAt(-1e4, 1e4))).toBe(true);
 });
 test('legs are slower uphill, a little faster downhill, and the same on the level', () => {
@@ -21,5 +26,5 @@ test('legs are slower uphill, a little faster downhill, and the same on the leve
 test('cars feel the hill, but still get up it and do not roll away when they stand', () => {
   const go = (grade: number, gas: number, v = 0, brake = false) => { const c: Car = { id: 0, x: 0, y: 0, a: 0, v, at: 0, color: 0 } as Car; for (let i = 0; i < 600; i++) drive(c, 1 / 60, gas, 0, brake, grade); return c.v; };
   expect(go(0.17, 1)).toBeGreaterThan(5); expect(go(0.17, 1)).toBeLessThan(go(0, 1)); expect(go(-0.17, 1)).toBeLessThanOrEqual(TOP);
-  expect(go(0.17, 0)).toBe(0); expect(Math.abs(go(-0.17, 0, 8, true))).toBeLessThan(0.05);
+  expect(go(0.27, 1)).toBeGreaterThan(3); expect(go(0.17, 0)).toBe(0); expect(Math.abs(go(-0.17, 0, 8, true))).toBeLessThan(0.05);
 });

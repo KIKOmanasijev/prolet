@@ -35,16 +35,16 @@ function shot(name: string, scene: Partial<Scene>, w = 1600, h = 1000) {
     for (let i = 0; i < 30; i++) r.draw(c, w, h, s);
   }));
 }
-const waiter: Actor = { ...walk(3, OX + 12, OY + 8.6, 2, 2, 'traywalk'), id: 'waiter', name: 'Andrej', outfit: { look: [1, 0, 0, 6, 1, 0, 0, 0], apron: '#33323c' }, npc: true };
+const waiter: Actor = { ...walk(3, OX + 11.4, OY + 5.4, 2, 2, 'traywalk'), id: 'waiter', name: 'Andrej', outfit: { look: [1, 0, 0, 6, 1, 0, 0, 0], apron: '#33323c' }, npc: true };
 const bartender: Actor = { ...walk(3, OX + 5.5, OY + 3.4, 4, 1, 'work'), id: 'bartender', name: 'Bartender', outfit: { look: [0, 1, 1, 8, 0, 0, 0, 1], apron: '#2f5a48' }, npc: true };
 shot('spawn', { actors: [walk(0, SPAWN.x, SPAWN.y, 0), walk(1, SPAWN.x + 3, SPAWN.y - 2, 7, 4), walk(2, SPAWN.x - 3, SPAWN.y - 1, 2, 3, 'run')], camX: SPAWN.x, camY: SPAWN.y, dog: { x: SPAWN.x + 2, y: SPAWN.y + 1.5, anim: 'sit', heading: 0, frame: 1 } });
-const full: Actor[] = [sit(0, 5, 0, { talking: true, anim: 'talk', frame: 1, bubble: 'Добро утро! Едно макијато?' }), sit(1, 5, 1, { anim: 'sip', frame: 3, cup: null, holds: { drink: 0, tray: false } }), sit(2, 5, 3, { mic: false }), sit(3, 5, 6, { muted: true }), sit(4, 9, 0), sit(5, 9, 1), sit(6, 9, 2, { laptop: 'open', anim: 'type' }), sit(7, 9, 3),
-  { ...sit(0, 13, 2), id: 'a', name: 'Горан' }, { ...sit(1, 13, 0), id: 'b', name: 'Ива' }, { ...sit(2, 0, 2), id: 'c', name: 'Сашо' }, { ...sit(5, 0, 1), id: 'd', name: 'Лина' }, { ...sit(6, 7, 0), id: 'e', name: 'Филип' }, { ...sit(7, 7, 3), id: 'f', name: 'Теа' },
+const full: Actor[] = [sit(0, 1, 0, { talking: true, anim: 'talk', frame: 1, bubble: 'Добро утро! Едно макијато?' }), sit(1, 1, 1, { anim: 'sip', frame: 3, cup: null, holds: { drink: 0, tray: false } }), sit(2, 1, 2, { mic: false }), sit(3, 0, 0, { muted: true }), sit(4, 3, 0), sit(5, 3, 1), sit(6, 3, 2, { laptop: 'open', anim: 'type' }), sit(7, 3, 4),
+  { ...sit(0, 16, 2), id: 'a', name: 'Горан' }, { ...sit(1, 16, 0), id: 'b', name: 'Ива' }, { ...sit(2, 8, 2), id: 'c', name: 'Сашо' }, { ...sit(5, 8, 0), id: 'd', name: 'Лина' }, { ...sit(6, 11, 0), id: 'e', name: 'Филип' }, { ...sit(7, 11, 3), id: 'f', name: 'Теа' },
   { ...waiter, holds: { drink: 7, tray: true }, bubble: 'Beer for Bojan!' }, bartender];
-const dog: Scene['dog'] = { x: OX + 12.5, y: OY + 12.4, anim: 'bark', heading: 2, frame: 2, bubble: 'Ав! Ав!' }, ready: Scene['ready'] = { drink: 5, x: OX + 6.62, y: OY + 4.62 };
+const dog: Scene['dog'] = { x: OX + 7.6, y: OY + 10.6, anim: 'bark', heading: 2, frame: 2, bubble: 'Ав! Ав!' }, ready: Scene['ready'] = { drink: 5, x: OX + 6.62, y: OY + 4.62 };
 shot('hall', { actors: full, camX: OX + 13, camY: OY + 5, dog, ready });
 shot('smoking', { actors: full, camX: OX + 3, camY: OY + 6, dog, ready });
-shot('wc', { actors: [...full, walk(1, OX + 19.4, OY + 12.2, 6), walk(5, OX + 16.2, OY + 11.6, 2)], camX: OX + 17, camY: OY + 8, dog, ready });
+shot('wc', { actors: [...full, walk(1, OX + 19.4, OY + 12.2, 6), walk(5, OX + 17.2, OY + 11.6, 2)], camX: OX + 17, camY: OY + 8, dog, ready });
 shot('whole', { actors: full, camX: OX + 9, camY: OY + 4.5, dog, ready }, 1440, 860);
 shot('night', { actors: full, camX: OX + 9, camY: OY + 5, night: 1, dog, ready });
 shot('roof', { actors: [walk(0, OX - 12, OY - 4, 2)], camX: OX + 6, camY: OY + 4 });
@@ -53,4 +53,4 @@ place('monument', 14, -28); place('street', -12, 40); place('post', -58, -2); pl
 place('bure', -131, -132); place('market', 3, -80); place('market-night', 3, -80, 1); place('cucina', 33, 5); place('parking', -12, 30); place('parking-night', -12, 30, 1); place('gsp', 100, 86); place('iris', -50, 45); place('station', -17, -36); place('pitch', -118, 105); place('north', 96, -100); place('west', -110, -52); place('post-night', -58, -2, 1);
 shot('phone', { actors: full, camX: OX + 9, camY: OY + 6 }, 1170, 2200);
 const lap = (i: number, seat: number, extra: Partial<Actor> = {}) => sit(i, 3, seat, { anim: 'type', frame: i % 4, laptop: 'open', ...extra }), t3 = world.tables[3];
-shot('laptops', { actors: [lap(0, 0), lap(1, 1, { laptop: 'half', anim: 'sit' }), lap(2, 2), lap(3, 3), lap(4, 4, { bank: true }), lap(5, 5, { talking: true, anim: 'talk', bubble: 'Марш!' })], camX: t3.x + 1.5, camY: t3.y + 1, dog: { x: t3.x + 4.6, y: t3.y + 2, anim: 'sad', heading: 6, frame: 1, bubble: 'Цвииии…' } }, 1000, 700);
+shot('laptops', { actors: [lap(0, 0), lap(1, 1, { laptop: 'half', anim: 'sit' }), lap(2, 2), lap(3, 3, { bank: true }), lap(4, 4, { talking: true, anim: 'talk', bubble: 'Марш!' })], camX: t3.x + 1.5, camY: t3.y + 1, dog: { x: t3.x + 4.6, y: t3.y + 2, anim: 'sad', heading: 6, frame: 1, bubble: 'Цвииии…' } }, 1000, 700);

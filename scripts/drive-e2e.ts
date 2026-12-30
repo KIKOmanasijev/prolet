@@ -56,7 +56,7 @@ async function driving() {
 }
 async function coffee() {
   const cof = await visitor('Vesna');
-  await hold(cof.page, 'KeyS', () => cof.at.y > -5.4); await run(cof, 'KeyA', () => cof.at.x < -6); await hold(cof.page, 'KeyA', () => cof.at.x < -7.3); await hold(cof.page, 'KeyW', () => cof.at.y < -12); await hold(cof.page, 'KeyA', () => cof.at.x < -9.3); /* between the sunshades and the park */ await run(cof, 'KeyW', () => cof.at.y < -34); await hold(cof.page, 'KeyA', () => cof.at.x < -11.2); await hold(cof.page, 'KeyW', () => cof.at.y < -37.3); await hold(cof.page, 'KeyA', () => cof.at.x < -16.3);
+  await hold(cof.page, 'KeyS', () => cof.at.y > -6.3); await run(cof, 'KeyA', () => cof.at.x < -6); await hold(cof.page, 'KeyA', () => cof.at.x < -6.6); await hold(cof.page, 'KeyW', () => cof.at.y < -12); await hold(cof.page, 'KeyA', () => cof.at.x < -9.3); /* between the sunshades and the park */ await run(cof, 'KeyW', () => cof.at.y < -34); await hold(cof.page, 'KeyA', () => cof.at.x < -11.2); await hold(cof.page, 'KeyW', () => cof.at.y < -37.3); await hold(cof.page, 'KeyA', () => cof.at.x < -16.3);
   await cof.page.keyboard.press('KeyE'); await cof.page.waitForTimeout(400); await cof.shot('6-kiosk');
   await cof.page.keyboard.press('Digit1'); await cof.page.waitForTimeout(500);
   check(typeof self(cof)?.drink === 'number' && self(cof).table === null, 'Vesna walks off with a coffee'); await cof.shot('7-coffee');
@@ -83,14 +83,14 @@ function dogComes(x: number, y: number) {
   throw new Error('he never comes here');
 }
 async function leash() {
-  const when = dogComes(11, 8);
+  const when = dogComes(7.5, 1.5);
   const v = await visitor('Dana', `const real = Date.now, shift = ${when} - real(); Date.now = () => real() + shift;`);
-  await inside(v.page, v.at); await hold(v.page, 'KeyS', () => v.at.y > 3.6); await hold(v.page, 'KeyA', () => v.at.x < 10.8); await hold(v.page, 'KeyS', () => v.at.y > 7.8);
+  await inside(v.page, v.at); await hold(v.page, 'KeyA', () => v.at.x < 8.8, v.at);
   await v.page.hover('#s-table'); // the slot says what E does right now
   for (let i = 0; i < 250 && !(await v.page.textContent('#slot-name'))!.includes('Serdzho'); i++) { await v.page.waitForTimeout(80); await v.page.dispatchEvent('#s-table', 'pointerenter'); }
   await v.page.keyboard.press('KeyE'); await v.page.waitForTimeout(500);
   check(self(v)?.leash === true, 'Dana has Serdzho on the leash');
-  await hold(v.page, 'KeyW', () => v.at.y < 1.2, v.at); await hold(v.page, 'KeyD', () => v.at.x > 11.4, v.at); await hold(v.page, 'KeyW', () => v.at.y < -5.5, v.at); await v.page.waitForTimeout(500); await v.shot('10-leash');
+  await hold(v.page, 'KeyD', () => v.at.x > 14.4, v.at); await hold(v.page, 'KeyW', () => v.at.y < -5.5, v.at); await v.page.waitForTimeout(500); await v.shot('10-leash');
   await v.page.keyboard.press('KeyE'); await v.page.waitForTimeout(500); check(!self(v)?.leash, 'and lets him go');
   check(/^v\d+\.\d+\.\d+/.test(await v.page.textContent('#version') ?? ''), 'the version is in the corner');
 }

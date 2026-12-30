@@ -4,7 +4,7 @@ import { parkedCars } from '../../shared/cars.js';
 import { CROSSINGS } from '../../shared/looks.js';
 import { stripes } from '../../shared/stripes.js';
 import { PARKINGS } from '../../shared/town.js';
-import { BAYS } from '../../shared/walk.js';
+import { BAYS, ROUND } from '../../shared/walk.js';
 import { H, OX, OY, T, W, type Pt } from '../../shared/world.js';
 import { simple } from './ground.js';
 import { bend } from './land.js';
@@ -25,7 +25,7 @@ export function makeRoads(id: Uint8Array, Z: number) {
       const a = p[i - 1].map((v) => (v + 0.5) / 2), b = p[i].map((v) => (v + 0.5) / 2), L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(L / 3));
       if (Math.min(a[0], b[0]) < 1.5 || Math.max(a[0], b[0]) > W - 1.5 || Math.min(a[1], b[1]) < 1.5 || Math.max(a[1], b[1]) > H - 1.5) continue;
       let from = 0; const at = (t: number): Pt => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], put = (s: number, e: number) => { if (e <= s) return; const [x0, z0] = at(s), [x1, z1] = at(e); kerb.tint(['#b9b5aa', '#aca89d', '#c2beb3'][part++ % 3]).beam(x0, z0, x1, z1, 0.15, -0.02, 0.09, 1); };
-      for (let k = 0; k < n; k++) { const [x, z] = at((k + 0.5) / n); if (cross.some(([cx, cz]) => Math.hypot(cx - x, cz - z) < 5.2)) { put(from, k / n); from = (k + 1) / n; } }
+      for (let k = 0; k < n; k++) { const [x, z] = at((k + 0.5) / n); if (Math.hypot(x - OX - ROUND.x, z - OY - ROUND.y) < ROUND.r + 0.8 || cross.some(([cx, cz]) => Math.hypot(cx - x, cz - z) < 5.2)) { put(from, k / n); from = (k + 1) / n; } }
       put(from, 1);
     }
   }

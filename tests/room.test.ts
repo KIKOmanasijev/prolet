@@ -3,7 +3,7 @@ import { joiner, split } from '../server/bus.js';
 import { Room, type BusMsg } from '../server/room.js';
 import { decode, encode, FRAME, pack } from '../shared/audio.js';
 import { parkedCars } from '../shared/cars.js';
-import { atBar, OX, OY, STATION, W } from '../shared/world.js';
+import { atBar, buildWorld, OX, OY, STATION, W } from '../shared/world.js';
 import { MAP, REPLACED, type ServerMsg } from '../shared/protocol.js';
 
 class Fake {
@@ -109,7 +109,7 @@ test('two instances giving away one chair end up agreeing', () => {
 });
 
 test('a full table says so, and bad input is ignored', () => {
-  const [r] = town(), people = Array.from({ length: 7 }, (_, i) => enter(r, `p${i}`));
+  const [r] = town(), people = Array.from({ length: buildWorld().tables[4].seats.length + 1 }, (_, i) => enter(r, `p${i}`));
   for (const p of people) p.say({ t: 'sit', table: 4, mic: false });
   expect(people.filter((p) => p.c.last('full'))).toHaveLength(1);
   const x = people[0];
@@ -348,4 +348,13 @@ test('visits, ways and drinks are counted once', () => {
   const c = enter(r, 'Ivan', { x: 60, y: 70 }); c.say({ t: 'move', x: 61, y: 70, d: 2, m: true }); c.say({ t: 'move', x: 160, y: 70, d: 2, m: true }); expect(n.walked).toBeCloseTo(1);
   c.say({ t: 'sit', table: 0, mic: false }); c.say({ t: 'order', drink: 1 }); c.say({ t: 'order', drink: 2 }); c.say({ t: 'order', drink: -1 }); expect(drinks).toEqual([1]);
   clock += 30_000; c.say({ t: 'order', drink: 2 }); expect(drinks).toEqual([1, 2]); void a;
+});
+
+for (const n of [1, 2]) test(`${n} instance(s): people close by see a jump, not twice at once, and not from a chair`, () => {
+  const rooms = town(n), a = enter(rooms[0], 'Ana', { x: 60, y: 70 }), b = enter(rooms[n - 1], 'Bojan', { x: 62, y: 70 }), far = enter(rooms[0], 'Ivan', { x: 200, y: 250 });
+  const jumps = (c: Fake) => c.got.filter((m) => m.t === 'jump').length;
+  a.say({ t: 'jump' }); a.say({ t: 'jump' });
+  expect([jumps(b.c), jumps(far.c), jumps(a.c)]).toEqual([1, 0, 0]); expect(b.c.last('jump')!.id).toBe(a.id);
+  clock += 900; a.say({ t: 'jump' }); expect(jumps(b.c)).toBe(2);
+  clock += 900; a.say({ t: 'sit', table: 0, mic: false }); a.say({ t: 'jump' }); expect(jumps(b.c)).toBe(2);
 });

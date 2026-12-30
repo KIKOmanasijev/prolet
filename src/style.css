@@ -203,3 +203,30 @@ body:has(#atlas:not([hidden])) #toast { display: none; }
   #menu-list .btn, :is(#stations-list, #voice-list, #ask-list) .btn { font-size: 14px; padding: 6px; gap: 5px; }
   #atlas-bar { gap: 2px; } #atlas-bar .btn { padding: 6px 8px; min-width: 40px; }
 }
+/* Thumbs on a phone: one walks, the other looks around and has the buttons; `swapped` mirrors them */
+#stick { border-radius: 50%; } #stick i { border-radius: 50%; }
+#stick.rest { left: calc(max(20px, env(safe-area-inset-left)) + 72px); top: auto; bottom: calc(var(--low, 12px) + 16px); margin: 0 0 0 -60px; opacity: .55; }
+#stick::before { content: ''; position: absolute; left: 50%; top: -46px; width: 14px; height: 14px; margin-left: -9px; border: solid rgba(255, 255, 255, .55); border-width: 4px 0 0 4px; transform: rotate(45deg); }
+#stick.rest::before { display: none; } #stick.lock::before, #stick.rest.on::before { display: block; border-color: var(--gold); } #stick.rest.on { opacity: .9; }
+#jump { position: absolute; right: calc(max(12px, env(safe-area-inset-right)) + 80px); bottom: calc(var(--low, 12px) + 6px); width: 76px; height: 76px; border-radius: 50%; touch-action: none; } #jump canvas { width: 44px; height: 44px; }
+#thumbs { width: 100%; }
+#turn { display: none; }
+@media (pointer: coarse) {
+  #hud:not(:has(#stick[hidden])) #chat:not(.open) { left: calc(max(20px, env(safe-area-inset-left)) + 160px); width: min(360px, calc(100vw - 370px)); }
+  .swapped #stick.rest { left: auto; right: calc(max(20px, env(safe-area-inset-right)) + 12px); margin: 0; }
+  .swapped #talk, .swapped #s-yell, .swapped #s-bank { right: auto; left: max(12px, env(safe-area-inset-left)); }
+  .swapped #jump { right: auto; left: calc(max(12px, env(safe-area-inset-left)) + 80px); }
+  .swapped #hud:not(:has(#stick[hidden])) #chat:not(.open) { left: calc(max(20px, env(safe-area-inset-left)) + 176px); }
+}
+/* In town a phone lies on its side */
+@media (pointer: coarse) and (orientation: portrait) and (max-width: 600px) {
+  .in-town #toast, .in-town #place { display: none; }
+  .in-town #turn { display: grid; align-content: center; justify-items: center; gap: 16px; position: fixed; inset: 0; z-index: 8; padding: 24px; background: #12101f; text-align: center; font-size: 19px; line-height: 1.35; } #turn b { font-size: 26px; color: var(--gold); } #turn p { max-width: 300px; }
+  #turn .phone { width: 58px; height: 100px; border: 5px solid #c9d2ff; box-shadow: 0 0 0 3px var(--ink); animation: tip 2.4s ease-in-out infinite; }
+}
+@keyframes tip { 0%, 25% { transform: none; } 60%, 100% { transform: rotate(-90deg); } }
+/* What can be done here: above the jump button, under the same thumb */
+@media (min-width: 600px) and (pointer: coarse) {
+  #sit { bottom: calc(var(--low) + 94px); } #hud:has(#sit:not([hidden])) #chat:not(.open) #log { width: auto; }
+  .swapped #sit { right: auto; left: calc(max(12px, env(safe-area-inset-left)) + 84px); }
+}

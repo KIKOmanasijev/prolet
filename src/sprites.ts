@@ -141,6 +141,14 @@ export const noteIcon = (on: boolean) => memo(`note${on}`, () => outlined(sprite
   if (!on) for (let i = 0; i < 12; i++) r(i, i, 2, 1, '#ff5f52');
 })));
 
+/** Jump: up, off the ground; at the wheel the same button is the handbrake. */
+export const jumpIcon = () => memo('jump', () => outlined(sprite(12, 12, (r) => {
+  r(5, 0, 2, 9, '#ffe57a'); r(4, 1, 4, 1, '#ffe57a'); r(3, 2, 6, 1, '#ffe57a'); r(2, 3, 8, 1, '#ffe57a'); r(1, 4, 10, 1, '#ffb84a'); r(5, 5, 2, 4, '#ffb84a'); r(1, 10, 10, 2, '#8fdc85');
+})));
+export const brakeIcon = () => memo('brake', () => outlined(sprite(12, 12, (r) => {
+  r(3, 0, 6, 1, '#ff5f52'); r(1, 1, 10, 10, '#ff5f52'); r(0, 3, 12, 6, '#ff5f52'); r(3, 11, 6, 1, '#c9372f'); r(4, 2, 5, 1, '#ffffff'); r(4, 2, 2, 8, '#ffffff'); r(8, 3, 1, 2, '#ffffff'); r(4, 5, 5, 1, '#ffffff');
+})));
+
 /** Shouting: a mouth and sound waves. */
 export const yellIcon = () => memo('yell', () => outlined(sprite(13, 12, (r) => {
   r(0, 4, 3, 4, '#ff9a5a'); r(3, 3, 2, 6, '#ff9a5a'); r(5, 2, 2, 8, '#ffb84a'); r(7, 1, 1, 10, '#ffe57a');

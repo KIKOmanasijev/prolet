@@ -86,6 +86,7 @@
       <div class="menu-head"><div><h2 id="voice-title">Voice and sound</h2><p id="voice-now"></p></div></div>
       <div id="voice-list"><button type="button" class="btn" id="v-all"><kbd>1</kbd><span><b></b><small></small></span></button><button type="button" class="btn" id="v-near"><kbd>2</kbd><span><b></b><small></small></span></button><button type="button" class="btn" id="v-mic"><kbd>3</kbd><span><b></b><small></small></span></button><button type="button" class="btn" id="v-whisper" hidden><kbd>4</kbd><span><b></b><small></small></span></button></div>
       <label class="volume-row" for="around">Café and town sounds <input type="range" id="around" min="0" max="100" step="5" /><output id="around-val" for="around"></output></label>
+      <button type="button" class="btn small" id="thumbs" hidden></button>
       <button type="button" class="btn small" id="voice-close">Close</button>
     </section>
     <section id="ask" class="panel choices" aria-labelledby="ask-title" hidden>
@@ -106,8 +107,11 @@
     </section>
     <button type="button" id="sit" class="btn" hidden>Sit down</button>
     <button id="talk" class="slot" aria-label="Microphone"><canvas width="16" height="16"></canvas></button>
-    <div id="stick" hidden><i></i></div>
+    <button id="jump" class="slot" aria-label="Jump" hidden><canvas width="16" height="16"></canvas></button>
+    <div id="stick" class="rest" hidden><i></i></div>
   </div>
+
+  <div id="turn" role="alert"><div class="phone"></div><b>Turn your phone sideways</b><p>The town needs the wide screen. If nothing happens, switch off the rotation lock of your phone.</p><button type="button" class="btn" id="turn-full">Full screen</button></div>
 
   <div id="version" aria-hidden="true"></div>
   <div id="toast" role="status"></div>

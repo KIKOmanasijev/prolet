@@ -254,3 +254,24 @@ The map now reaches the square with the rice fountain, the bridge at Стоко�
 - **guessed**: walls of the houses on the slope in the west, the school, trees deep inside the second park. Some looks on Димитар Влахов may have changed places with a neighbour.
 - **not in the game**: the square lies 1.2 m lower than the street, with seat steps in the north; here it is level. The podium has two shop levels at the car park; here one.
 - The street that OpenStreetMap draws through the towers runs under their deck.
+
+## ул. АСНОМ and ул. Маршал Тито, 30 December 2026 (Street View of June 2026, looked at only)
+
+- ул. Тодосија Паунов is level; ул. АСНОМ beside Тошо Комерц climbs steeply from its first metres (about 25 %, an estimate from the picture). `WAYS` in `shared/heights.ts`
+- АСНОМ, seen: concrete stairs with a grey rail on the north side, a garden wall, an orange picket fence, a green mesh fence, a gate of pallets; on the south side a low wall with a red end post and a red tin lean-to; a drain across the road, stop line, zebra, many overhead wires. `src/three/corners.ts`
+- ул. Маршал Тито between NLB and the roundabout, seen: one way south, two lanes with arrows, slanted parking along the river behind a hatched corner, a worn yellow zigzag by Декордом, no-entry signs, zebra and roundabout signs. `SLANT` in `shared/walk.ts`; widths by eye from OSM and the pictures
+- the west roundabout, seen: white stones, a black and orange kerb, shrubs in pots, one tall lamp with several arms. Which shrub stands where is a guess
+- the billboard has an invented advertisement
+
+## Inside Prolet, 30 December 2026 (the owner of this repo's own photos, looked at only)
+
+**seen** on eight photos; sizes are estimates. One enters from the north, looking south.
+
+- Left of the door: two oak tables along the window with slatted benches back to back between them, armchairs in yellow and teal, grey-blue patterned tiles, a dark blue end wall with an abstract print, and in the south wall a white niche in an oak frame with magazines, bottles, glasses and a typewriter. A wooden strip parts these tiles from the grey stone ones.
+- Right of the door: three high oak tables with their end at the window, wooden bar chairs with pink cushions, then the door to the smoking area with an EXIT sign, umbrellas and coats beside it.
+- Dark blue walls and ceiling as deep as the window tables, with patchwork panels in it; white ceiling behind. The line runs along two pillars of off-white relief plaster (netting, lace, blue and red flecks) with a dark shelf between them: golden telephone, Santa, stools. A charging station and a plant with dark red leaves stand at the right pillar.
+- Behind the pillars: four round tables on three black legs, square stools in yellow, grey-blue and brown, straight up to the bar. The bar is dark with blue panels in black frames, an L with its short leg to the north, chrome taps, a hanging rack with bottles and wine glasses, black cone lamps. The espresso machine stands under the window to the smoking area.
+- Shelves with beer bottles, a piece of their own: they begin about a metre behind the left pillar, run along the way to the WC and turn left at its end, up to the WC door. The kitchen is behind the wall with the poster.
+- Behind the bar on the left of the kitchen: a dark room with two times two tables, benches, a television.
+- The smoking area is closed with thick see-through nylon between steel posts; terrazzo floor; tables and slatted benches like those left of the door.
+- Ours, not theirs: every picture, poster and label is drawn for the game. The WC, the back of the smoking area and the kitchen were not on the photos.

@@ -17,6 +17,7 @@ def palette():
     add('wood', grain('wood', '#8a5a32', '#a9723f', (5, 5, 30))); add('woodx', grain('woodx', '#8a5a32', '#b07a45', (2, 30, 30))); add('dark', grain('dark', '#4c2f1c', '#653f25', (2, 30, 30))); add('pale', grain('pale', '#b98a56', '#cfa26c', (2, 30, 30)))
     add('log', grain('log', '#7b4a27', '#9c6537', (1.5, 25, 25))); add('logend', grain('logend', '#b98a56', '#d1a872', (20, 20, 20)))
     for k, c in dict(iron='#2b2f3a', steel='#aab0ba', white='#ece8dc', red='#a83228', green='#2e6b45', blue='#2f5fa8', yellow='#d9a63a', black='#17161a', cream='#e6d9b8', clay='#a5573a', soil='#3a2618', brass='#b98a3a', orange='#d9772b', gray='#83868c', paper='#d9d2bf').items(): add(k, flat(k, c, 0.35 if k in ('steel', 'brass') else 0.7, 0.6 if k in ('steel', 'brass') else 0))
+    for k, c in dict(navy='#24405e', coal='#26292d', plaster='#ddd6c6', oak='#c89a62', teal='#3f6478').items(): add(k, flat(k, c, 0.7))
     add('stone', grain('stone', '#8f9094', '#b3b3b2', (6, 6, 6))); add('stone2', grain('stone2', '#6f7278', '#8b8d92', (6, 6, 6))); add('bronze', grain('bronze', '#4c5a44', '#6f8264', (8, 8, 8), 0.5))
     add('bark', grain('bark', '#4a3423', '#6d5038', (18, 18, 4))); add('glass', flat('glass', '#243646', 0.15, spec=0.8)); add('lamp', flat('lamp', '#ffdf9a', emit=1.6)); add('screen', flat('screen', '#ffc85a', emit=1.2))
     for i, (a, b) in enumerate([('#2f6b2c', '#5f9a3b'), ('#2a6236', '#569052'), ('#4d7a26', '#86a83f'), ('#25604a', '#4f8d62')]): add(f'leaf{i}', grain(f'leaf{i}', a, b, (1.6, 1.6, 1.6), 0.8)); add(f'leafd{i}', flat(f'leafd{i}', a, 0.9))
@@ -232,6 +233,18 @@ def build(M, P, kind, v=0, w=3):
     elif kind == 'tall':                # a high table: one square top on one leg, top at 1.05
         C(0, 0, 0, 0.27, 0.04, 'iron'); C(0, 0, 0.04, 0.045, 0.94, 'iron'); B(-0.44, -0.40, 0.99, 0.44, 0.40, 1.05, 'woodx', 0.03)
         for i in range(1, 4): B(-0.43, -0.40 + i * 0.2 - 0.004, 1.0495, 0.43, -0.40 + i * 0.2 + 0.004, 1.052, 'dark', 0)
+    elif kind == 'long':                # Prolet's tables that run towards the window; origin: middle of the southern tile. v 0 low, 1 high, 2 the shelf between the pillars
+        if v == 2:
+            B(-1.15, -0.12, 0.99, 1.15, 0.45, 1.05, 'coal', 0.02)
+            for x in (-1.08, 1.03):
+                for y in (-0.06, 0.36): B(x, y, 0, x + 0.05, y + 0.05, 0.99, 'iron', 0)
+            B(-1.08, 0.36, 0.24, 1.08, 0.41, 0.29, 'iron', 0); C(0.0, 0.12, 1.05, 0.11, 0.05, 'brass', 0.06); C(0.0, 0.12, 1.1, 0.05, 0.09, 'brass'); L((-0.11, 0.12, 1.24), (0.11, 0.12, 1.24), 0.035, 0.035, 'brass'); C(0.8, 0.15, 1.05, 0.08, 0.16, 'red', 0.04); C(0.8, 0.15, 1.21, 0.045, 0.05, 'white'); C(0.8, 0.15, 1.26, 0.045, 0.1, 'red', 0.005)
+        else:
+            t = 1.05 if v else 0.75; B(-0.46, -0.44, t - 0.05, 0.46, 1.44, t, 'oak', 0.015)
+            for i in range(1, 5): B(-0.46 + i * 0.184 - 0.003, -0.43, t - 0.0005, -0.46 + i * 0.184 + 0.003, 1.43, t + 0.002, 'pale', 0)
+            for y in (-0.3, 1.2):
+                for x in (-1, 1): L((x * (0.36 if v else 0.12), y, t - 0.05), (x * 0.36, y, 0), 0.03, 0.03, 'iron')
+            B(0.04, 0.75, t, 0.18, 0.86, t + 0.13, 'white'); B(-0.2, 0.4, t, -0.08, 0.56, t + 0.01, 'paper', 0)
     elif kind == 'stool':
         C(0, 0, 0.66, 0.17, 0.06, 'dark', 0.18); C(0, 0, 0.715, 0.15, 0.01, 'woodx')
         for a in range(4): t = a * math.pi / 2 + math.pi / 4; L((math.cos(t) * 0.12, math.sin(t) * 0.12, 0.66), (math.cos(t) * 0.2, math.sin(t) * 0.2, 0), 0.02, 0.018, 'wood')
