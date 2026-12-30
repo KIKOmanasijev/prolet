@@ -18,6 +18,7 @@ import type { Gym } from './gym.js';
 import { into } from '../../shared/gym.js';
 import { landmarks } from './landmarks-south.js';
 import { cutGround, pitWall } from './pit.js';
+import { riverMask } from './rivermask.js';
 import { Shape, type V3 } from './shape.js';
 import { HOUSES, type Lit } from './town.js';
 import { still } from './tune.js';
@@ -93,7 +94,7 @@ export class South {
     const out = (x: number, y: number) => x > TOWN.w - 1 || y > TOWN.h - 1, COL: Record<number, string> = { 1: '#6f685a', 3: '#908d86', 4: '#4e4c48', 16: '#6d3a2a' };
     const strip = (p: Pt[], w: number, t: number, y: number) => { if (COL[t]) steps(p, 12, (a, b) => { const [ax, ay] = M(a), [bx, by] = M(b), x = (ax + bx) / 2, z = (ay + by) / 2; if (!out(x, z) || x > W || z > H) return; const l = Math.hypot(bx - ax, by - ay) || 1, nx = (-(by - ay) / l) * (w / 2), nz = ((bx - ax) / l) * (w / 2), e = 0.6 / l, X = (bx - ax) * e, Z = (by - ay) * e; get(key(x, z)).tint(COL[t]).quad([ax + nx - X, y, ay + nz - Z], [bx + nx + X, y, by + nz + Z], [bx - nx + X, y, by - nz + Z], [ax - nx - X, y, ay - nz - Z]); }); };
     let n = 0; laySouth({ line: (p, w, t) => strip(p, w, t, -0.26 + (n += 0.0004)), disc: (x, y, r, t) => strip([[x - r * 0.8, y], [x + r * 0.8, y]], r * 1.6, t, -0.26 + (n += 0.0004)), poly: (p, t) => { if (p.length !== 4 || Math.abs(p[2][0]) > 5000) { for (const [x, y] of p) if (COL[t] && Math.abs(x) < 5000 && out(...M([x, y])) && x + OX < W) get(key(...M([x, y]))); return; } const a: Pt = [(p[0][0] + p[3][0]) / 2, (p[0][1] + p[3][1]) / 2], b: Pt = [(p[1][0] + p[2][0]) / 2, (p[1][1] + p[2][1]) / 2]; strip([a, b], Math.hypot(p[3][0] - p[0][0], p[3][1] - p[0][1]), t, -0.26 + (n += 0.0004)); } });
-    const homes = new Map<string, [string, Pt[]][]>(); for (const h of SOUTH_BUILDINGS) { const [x, y] = M(mid(h[1])); if (!out(x, y)) { const k = key(TOWN.w + 1, y); (homes.get(k) ?? homes.set(k, []).get(k)!).push(h); get(k); continue; } const k = key(x, y); get(k); (homes.get(k) ?? homes.set(k, []).get(k)!).push(h); }
+    const homes = new Map<string, [string, Pt[]][]>(); for (const h of SOUTH_BUILDINGS) { const [x, y] = M(mid(h[1])); if (!out(x, y)) { const k = key(h[1][0][0] < 0 ? x : TOWN.w + 1, y); (homes.get(k) ?? homes.set(k, []).get(k)!).push(h); get(k); continue; } const k = key(x, y); get(k); (homes.get(k) ?? homes.set(k, []).get(k)!).push(h); }
     const plain = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, side: THREE.DoubleSide });
     for (const [k, s] of flat) {
       const [i, j] = k.split(',').map(Number), x = TOWN.w + i * SHEET, y = TOWN.h + j * SHEET, far = new THREE.Group(), blocks = new Shape(), houses = homes.get(k) ?? [];
@@ -138,16 +139,18 @@ export class South {
     const g = new THREE.Group(), m = this.material(), here = (x: number, y: number) => x >= c.x && x < c.x + SHEET && y >= c.y && y < c.y + SHEET, mine = (p: Pt) => here(...M(p));
     /* ---- the ground ---- */
     if (c.x >= TOWN.w || c.y >= TOWN.h) {
-      const S = this.quick ? 4 : 8, n = SHEET + 2 * RIM, { id, kerbs } = await this.sheet(c.x, c.y), tiles = new THREE.DataTexture(id, n * S, n * S, THREE.RedFormat), none = new THREE.DataTexture(new Uint8Array([0]), 1, 1, THREE.RedFormat); tiles.unpackAlignment = none.unpackAlignment = 1; tiles.needsUpdate = none.needsUpdate = true;
+      const S = this.quick ? 4 : 8, n = SHEET + 2 * RIM, { id, kerbs } = await this.sheet(c.x, c.y), tiles = new THREE.DataTexture(id, n * S, n * S, THREE.RedFormat), none = riverMask(c.x - RIM, c.y - RIM, n, n); tiles.unpackAlignment = 1; tiles.needsUpdate = true;
       const mat = this.paint(tiles, [c.x - RIM, c.y - RIM, n, n], none); c.trash.push(tiles, none, mat);
       const top = new THREE.Mesh(cutGround(new THREE.PlaneGeometry(SHEET, SHEET, SHEET / 4, SHEET / 4).rotateX(-Math.PI / 2).translate(c.x + SHEET / 2, 0, c.y + SHEET / 2)), mat); top.receiveShadow = true; g.add(top);
-      const kerb = new Shape(), paint = new Shape(), ring = (x: number, y: number) => RINGS.some(([a, b, r]) => Math.abs(Math.hypot(x - a - OX, y - b - OY) - r) < 1); let k = 0;
+      const kerb = new Shape(), ring = (x: number, y: number) => RINGS.some(([a, b, r]) => Math.abs(Math.hypot(x - a - OX, y - b - OY) - r) < 1); let k = 0;
       const zebra = southStripes.map(([a, b, x, y]) => M([(a + x) / 2, (b + y) / 2])).filter(([x, y]) => x > c.x - 5 && x < c.x + SHEET + 5 && y > c.y - 5 && y < c.y + SHEET + 5);
       for (const l of kerbs) steps(simple(l, 0.14), 3, (a, b) => { const x = (a[0] + b[0]) / 2, y = (a[1] + b[1]) / 2; k++; if (!here(x, y) || zebra.some(([u, v]) => Math.hypot(u - x, v - y) < 1.9)) return; const r = ring(x, y); kerb.tint(r ? ['#c9a13a', '#3b3a38'][k % 2] : STONE[k % 4]).beam(a[0], a[1], b[0], b[1], r ? 0.2 : 0.15, -0.02, r ? 0.16 : 0.09, 1); });
-      const bar = ([ax, ay, bx, by]: number[], w: number) => { const [x0, z0] = M([ax, ay]), [x1, z1] = M([bx, by]); if (!here((x0 + x1) / 2, (z0 + z1) / 2)) return; const l = Math.hypot(x1 - x0, z1 - z0) || 1, nx = (-(z1 - z0) / l) * w / 2, nz = ((x1 - x0) / l) * w / 2; paint.quad([x0 + nx, 0.014, z0 + nz], [x1 + nx, 0.014, z1 + nz], [x1 - nx, 0.014, z1 - nz], [x0 - nx, 0.014, z0 - nz]); };
+      if (!kerb.empty) g.add(bend(kerb, 3).mesh(m.kerb, false)); await breath();
+    }
+    {
+      const paint = new Shape(), bar = ([ax, ay, bx, by]: number[], w: number) => { const [x0, z0] = M([ax, ay]), [x1, z1] = M([bx, by]); if (!here((x0 + x1) / 2, (z0 + z1) / 2)) return; const l = Math.hypot(x1 - x0, z1 - z0) || 1, nx = (-(z1 - z0) / l) * w / 2, nz = ((x1 - x0) / l) * w / 2; paint.quad([x0 + nx, 0.014, z0 + nz], [x1 + nx, 0.014, z1 + nz], [x1 - nx, 0.014, z1 - nz], [x0 - nx, 0.014, z0 - nz]); };
       for (const s of southStripes) bar(s, 0.48); for (const s of southLines) bar(s, s[4]);
-      if (!kerb.empty) g.add(bend(kerb, 3).mesh(m.kerb, false)); if (!paint.empty) g.add(bend(paint, 2.5).mesh(m.line, false));
-      await breath();
+      if (!paint.empty) g.add(bend(paint, 2.5).mesh(m.line, false));
     }
 
     /* ---- what stands along the street ---- */

@@ -1,11 +1,12 @@
 /** Names, speech bubbles and hints, drawn over either picture of the town. */
 import type { Ctx } from './canvas.js';
 import type { Actor } from './render.js';
+import { FONT } from './font.js';
 import { handIcon } from './items.js';
 import { medal } from './medals.js';
 import { bankIcon, micIcon, mutedIcon } from './sprites.js';
 
-export const FONT = '"Rubik Variable", sans-serif';
+export { FONT };
 export function label(c: Ctx, str: string, x: number, y: number, size: number, color: string) {
   c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.font = `600 ${size}px ${FONT}`; c.lineJoin = 'round'; c.lineWidth = Math.max(3, size / 4);
   c.strokeStyle = '#16101c'; c.strokeText(str, x, y); c.fillStyle = color; c.fillText(str, x, y);

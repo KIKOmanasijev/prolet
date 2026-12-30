@@ -18,7 +18,7 @@ const buildings = BUILDINGS.map(([style, tone, p, id]) => {
   // Roofs are drawn further up the screen. Shrinking the base by that much keeps the whole house on its own plot.
   const base = clip.intersection([at(0)], [at(h * RISE)]).map((q) => q[0].slice(0, -1));
   if (!base.length) base.push(at(0)); // smaller than its roof is high: the kiosk on the corner
-  return { style, tone, h, base, floors: look.floors, wall: look.wall, low: look.base ?? look.wall, plinth: look.plinth, trim: look.trim, tiles: look.tiles, roof: look.roof, shop: /[SDgAV]/.test(look.ground), rail: /[BLGRC]/.test([look.up].flat().join('')), awning: look.awning };
+  return { style, tone, h, base, floors: look.floors, wall: look.wall, low: look.base ?? look.wall, plinth: look.plinth, trim: look.trim, tiles: look.tiles, roof: look.roof, shop: /[SDgAV]/.test(look.ground), rail: /[BLGRC]/.test([look.up].flat().join('')), awning: [look.awning].flat().find(Boolean) ?? undefined };
 });
 writeFileSync('.art/town.json', JSON.stringify({ S, W, H, OX, OY, buildings, props: w.props, tables: w.tables, signs: SIGNS, roof: ROOF, steps: STEPS, stripes: stripes((x, y) => ground[Math.floor((y + OY) * S) * W * S + Math.floor((x + OX) * S)] === T.Road) }));
 console.log(buildings.map((b) => `${b.style} ${b.base.map((q) => q.length)}`).join(', '), w.props.length, 'props');

@@ -4,14 +4,14 @@
  */
 import { sprite, type Canvas, type Ctx } from './canvas.js';
 import { CHUNK, pic, type Pic } from './art.js';
-import { FONT } from './labels.js';
+import { FONT } from './font.js';
 import { PICS, paintPics } from './south-pics.js';
 import { southFill, BEDS, BUS_YARD, CANOPIES, FLAGS, laySouth, part, PYLONS, RAILS, RINGS, SOUTH_BUILDINGS, SOUTH_FENCES, SOUTH_LAMPS, southLines, southStripes } from '../shared/south.js';
 import { southLook, SOUTH_SIGNS } from '../shared/south-looks.js';
 import { OX, OY, T, type Pt } from '../shared/world.js';
 
 /** The surfaces in south-ground.webp, 96 pixels each, and what they look like from far away. */
-export const SURFACES: [number, string][] = [[T.Grass, '#5f9444'], [T.Concrete, '#b0b0ae'], [T.Road, '#5d606b'], [T.Gravel, '#a89a82'], [T.Paver, '#b9a894'], [T.Court, '#a0523c'], [T.Plaza, '#c0b8aa'], [T.Sand, '#d8c48e']];
+export const SURFACES: [number, string][] = [[T.Grass, '#5f9444'], [T.Concrete, '#b0b0ae'], [T.Road, '#5d606b'], [T.Gravel, '#a89a82'], [T.Paver, '#b9a894'], [T.Court, '#a0523c'], [T.Plaza, '#c0b8aa'], [T.Sand, '#d8c48e'], [T.Bank, '#4f7f3a'], [T.Water, '#4c7f86'], [T.Pitch, '#3c8c59']];
 const HIGH = 0.84, LINE = '#3a3336', SHADE = 'rgba(20,18,40,.28)';
 type Box = [number, number, number, number];
 const boxOf = (p: Pt[]): Box => [Math.min(...p.map((q) => q[0])), Math.min(...p.map((q) => q[1])), Math.max(...p.map((q) => q[0])), Math.max(...p.map((q) => q[1]))];
@@ -90,4 +90,4 @@ export function southPiece(i: number, j: number, frame: number): Pic | null {
   at = frame; made.set(key, cv); if (made.size > 16) { const [old] = made.keys(); made.delete(old); } return cv;
 }
 /** The part of the map in south.webp: x, y, width, height in tiles, pixels per tile. */
-export const SOUTH_PIC = { x: 256, y: 130, w: 2368, h: 764, k: 2 };
+export const SOUTH_PIC = { x: 0, y: 130, w: 2624, h: 764, k: 2 };

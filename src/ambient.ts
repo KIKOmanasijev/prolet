@@ -4,7 +4,7 @@
  */
 import { TOP } from '../shared/cars.js';
 import { revs } from '../shared/speeds.js';
-import { across, BAR, H, OX, OY, RIVER, T, W, type World } from '../shared/world.js';
+import { across, BAR, H, OX, OY, RIVER, RIVER_END, T, W, type World } from '../shared/world.js';
 
 const RECORDED = { river: new URL('./sounds/river.mp3', import.meta.url).href, fountain: new URL('./sounds/fountain.mp3', import.meta.url).href, cafe: new URL('./sounds/cafe.mp3', import.meta.url).href, birds: new URL('./sounds/birds.mp3', import.meta.url).href };
 
@@ -130,7 +130,7 @@ export interface Around { /** right at the water one hears the single splashes t
 /** How loud everything is at this spot, each 0 to 1. */
 export function around(x: number, y: number, night: number, car: number | null, top = TOP): Around {
   const px = Math.max(BAR.x0 - x, 0, x - BAR.x1 - 1), py = Math.max(BAR.y0 - y, 0, y - BAR.y1 - 1), out = Math.hypot(px, py), inside = out === 0, near = (d: number, r: number) => Math.max(0, 1 - d / r) ** 2, open = (inside ? 0.12 : 1) * (car === null ? 1 : 0.45);
-  const [west, east] = across(RIVER, Math.max(-OY, Math.min(129, Math.min(H, y) - OY))), rx = x - OX, bank = Number.isFinite(west) ? Math.max(west - rx, 0, rx - east) : 99;
+  const [west, east] = across(RIVER, Math.max(-OY, Math.min(RIVER_END, Math.min(H, y) - OY))), rx = x - OX, bank = Number.isFinite(west) ? Math.max(west - rx, 0, rx - east) : 99;
   // Water carries far over the flat banks, but the houses swallow it after two rows
   const river = (1 / (1 + bank / 6.5)) * Math.min(1, Math.max(0, 48 - bank) / 22), side = bank < 0.5 ? 0 : west > rx ? 1 : -1;
   const square = Math.hypot(x - OX - 1.5, y - OY + 77.5);

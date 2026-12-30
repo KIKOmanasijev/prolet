@@ -19,6 +19,7 @@ import { OX, OY } from './world.js';
 export const WAYS: [[number, number, number][], number, number, 'less'?][] = [
   // South of the boulevard and behind the police station the satellites took blocks and trees for a hill of two metres: it is flat
   [[[-20, 112, -1.7], [50, 112, -1.15], [80, 122, -0.85], [130, 170, -0.45], [168, 208, -0.6]], 24, 18],
+  [[[-137, 132.5, -1.75], [-120, 132.5, -1.75]], 15, 9], // the football pitch of the schools is level
   [[[-66, 79, -1.98], [-30, 74, -1.75], [10, 74, -1.5], [50, 74, -1.3], [71, 74, -1.15], [84, 80, -1], [106, 96, -0.6], [150, 143, 0], [200, 197, 0.6]], 13, 24],
   // Кеј на Револуцијата and the park beside it are level. The satellites took the hill behind the houses for the street, up to
   // eight metres too high: the hill comes down by that much, then the park with the river, the other bank, the bridge and the street
