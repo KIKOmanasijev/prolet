@@ -17,7 +17,7 @@ let bad = 0; const check = (ok: boolean, what: string) => { console.log(ok ? 'ok
 const near = parkedCars().filter((c) => c.id !== PATROL.id).sort((a, b) => Math.hypot(a.x - PATROL.x, a.y - PATROL.y) - Math.hypot(b.x - PATROL.x, b.y - PATROL.y))[0];
 async function visitor(name: string, car: { id: number; x: number; y: number; a: number }, map: boolean, small = false) {
   const me = { map: MAP, x: car.x + Math.cos(car.a) * 1.6, y: car.y + Math.sin(car.a) * 1.6, dir: 3, table: null, seat: null, drink: null, laptop: false, bank: false, wantMic: false };
-  const page = await (await browser.newContext(small ? { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true } : { viewport: { width: 1000, height: 640 } })).newPage(), got: any[] = []; page.setDefaultTimeout(40_000);
+  const page = await (await browser.newContext(small ? { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true } : { viewport: { width: 1000, height: 640 } })).newPage(), got: any[] = []; page.setDefaultTimeout(40_000);
   page.on('pageerror', (e) => { bad++; console.log('ERROR', name, e.message); });
   page.on('websocket', (w) => w.on('framereceived', (f) => { try { got.push(JSON.parse(String(f.payload))); } catch { /* sound */ } }));
   await page.routeWebSocket(/./, (ws) => { const server = ws.connectToServer(); sockets.set(name, server); ws.onMessage((m) => { const t = String(m); if (hush.has(name) && /"t":"(drive|move)"/.test(t)) return; server.send(m); }); });
@@ -32,18 +32,18 @@ const until = async (p: Page, ok: () => boolean, ms = 8000) => { for (let i = 0;
 const cop = await visitor('Officer', PATROL, view === 'map', !!phone), fast = await visitor('Speedy', near, true); await cop.page.waitForTimeout(view === 'map' || phone ? 3000 : 9000);
 cop.send({ t: 'board', c: PATROL.id }); fast.send({ t: 'board', c: near.id });
 check(await until(cop.page, () => cop.last('job')?.job?.k === 'police'), 'getting into the patrol car starts the shift'); check(await cop.page.isVisible('#s-siren'), 'there is a button for the siren');
-await cop.page.waitForTimeout(700); await cop.page.screenshot({ path: `snapshots/police${phone && '-phone'}-1-call.png` });
+await cop.page.waitForTimeout(700); await cop.page.screenshot({ path: `snapshots/police-${phone || view}-1-call.png` });
 if (phone) await cop.page.tap('#s-siren'); else await cop.page.keyboard.press('KeyF');
 check(await until(cop.page, () => !!cop.mine()?.siren), phone ? 'the button turns the siren on' : 'F turns the siren on');
-for (let i = 0; i < 3; i++) { await cop.page.waitForTimeout(110); await cop.page.screenshot({ path: `snapshots/police${phone && '-phone'}-2-siren${i}.png` }); }
+for (let i = 0; i < 3; i++) { await cop.page.waitForTimeout(110); await cop.page.screenshot({ path: `snapshots/police-${phone || view}-2-siren${i}.png` }); }
 hush.add('Speedy'); hush.add('Officer');
 for (let i = 0; i < 32 && !cop.last('job')?.job?.text.includes('speeding'); i++) { fast.send({ t: 'drive', c: near.id, x: near.x, y: near.y, a: near.a, v: 13 }); await fast.page.waitForTimeout(150); }
 check(/Speedy is speeding|Stay close to Speedy/.test(cop.last('job').job.text), `the patrol car is told: ${cop.last('job').job.text}`);
-check(await until(cop.page, () => cop.last('job')?.job?.text.startsWith('Take Speedy') || inJail(fast.mine()?.x, fast.mine()?.y)), 'staying close catches them'); check(await until(fast.page, () => fast.mine()?.car === PATROL.id), 'they sit in the patrol car'); await cop.page.screenshot({ path: `snapshots/police${phone && '-phone'}-3-arrest.png` });
+check(await until(cop.page, () => cop.last('job')?.job?.text.startsWith('Take Speedy') || inJail(fast.mine()?.x, fast.mine()?.y)), 'staying close catches them'); check(await until(fast.page, () => fast.mine()?.car === PATROL.id), 'they sit in the patrol car'); await cop.page.screenshot({ path: `snapshots/police-${phone || view}-3-arrest.png` });
 await cop.page.waitForTimeout(3200); cop.send({ t: 'drive', c: PATROL.id, x: PATROL.x, y: PATROL.y, a: PATROL.a, v: 0 });
 check(await until(fast.page, () => fast.last('jail')?.left > 0), 'at the station they go into the cell'); hush.delete('Speedy'); await fast.page.waitForTimeout(700);
 await fast.page.keyboard.down('KeyW'); await fast.page.waitForTimeout(1500); await fast.page.keyboard.up('KeyW'); await fast.page.keyboard.down('KeyD'); await fast.page.waitForTimeout(1500); await fast.page.keyboard.up('KeyD');
-const moves = fast.got.filter((m) => m.t === 'player' && m.p.id === fast.last('welcome').id).at(-1).p; check(inJail(moves.x, moves.y), 'walking does not get them out'); await fast.page.screenshot({ path: `snapshots/police${phone && '-phone'}-4-cell.png` });
+const moves = fast.got.filter((m) => m.t === 'player' && m.p.id === fast.last('welcome').id).at(-1).p; check(inJail(moves.x, moves.y), 'walking does not get them out'); await fast.page.screenshot({ path: `snapshots/police-${phone || view}-4-cell.png` });
 check(cop.last('purse').got?.what === 'Speedy is behind bars', `the officer is paid: ${JSON.stringify(cop.last('purse').got)}`);
 check(await until(fast.page, () => fast.last('jail')?.left === 0, 32_000), 'after half a minute they are free');
 console.log(bad ? `PROBLEMS: ${bad}` : 'all good'); await browser.close(); process.exit(bad ? 1 : 0);
