@@ -37,6 +37,7 @@ export class View3D {
   yaw = 0; pitch = 0.2; /** metres behind the player */ dist = 3.6;
   private renderer: THREE.WebGLRenderer; private scene = new THREE.Scene(); private camera = new THREE.PerspectiveCamera(58, 1, 0.08, 12_000);
   private sun = new THREE.DirectionalLight('#fff1dc', 4.2); private fill = new THREE.HemisphereLight('#cfe0f2', '#6b6a52', 0.35);
+  private doors: Awaited<ReturnType<typeof makeBar>>['tick'] = () => {};
   private lamps: THREE.PointLight[] = []; private outdoor: THREE.Vector3[] = []; private indoor: THREE.Vector3[] = [];
   private lit: Lit[] = []; private sky!: THREE.ShaderMaterial; private env: THREE.PMREMGenerator; private envNight = -1; private envScene = new THREE.Scene(); private envMap: THREE.WebGLRenderTarget | null = null;
   private people = new Map<string, Person | Pig3D>(); private was = new Map<string, Person | Pig3D>(); private dog: Dog3D | null = null; private grow: (x: number, z: number) => void = () => {}; private flow: (t: number) => void = () => {};
@@ -72,7 +73,7 @@ export class View3D {
     const laid = laying(quick), sky = picture('sky.webp').catch(() => { const c = document.createElement('canvas'); c.width = c.height = 4; const g = c.getContext('2d')!; g.fillStyle = '#9db8d2'; g.fillRect(0, 0, 4, 4); return new THREE.CanvasTexture(c) as THREE.Texture; });
     await count(loadStamps());
     const town = await count(makeTown(v.lit, quick)), bar = await count(makeBar(world, v.lit)), ground = await count(makeGround(quick, laid)), street = await count(makeStreet(world, v.lit, quick)), nature = await count(makeNature(world, quick, ground.bed)), picture_ = await count(sky);
-    v.flow = ground.tick; v.grow = nature.grow; v.trees = nature.look; cells(town); cells(street.group); still(ground.group); v.indoors = bar.group.children.filter((o) => (o as THREE.Group).isGroup); v.outdoor = street.lamps; v.indoor = bar.lamps;
+    v.flow = ground.tick; v.grow = nature.grow; v.trees = nature.look; cells(town); cells(street.group); still(ground.group); v.indoors = bar.group.children.filter((o) => (o as THREE.Group).isGroup); v.outdoor = street.lamps; v.indoor = bar.lamps; v.doors = bar.tick;
     s.add(ground.group, town, bar.group, street.group, nature.group, v.onTables, v.cars.root, v.crowd.root, v.rope); v.rope.frustumCulled = false; v.rope.castShadow = true; v.rope.visible = false;
     // Sky: the photo by day, stars by night
     picture_.wrapS = THREE.RepeatWrapping;
@@ -206,7 +207,7 @@ export class View3D {
     this.inside += ((under ? 1 : 0) - this.inside) * (1 - Math.exp(-dt * 3));
   }
   /** The camera may look through the open doors. */
-  private door(x: number, y: number, z: number) { const a = x - OX, b = z - OY; return y < 2.35 && ((a > 14.1 && a < 15.9 && b < 0) || (a > 2.8 && a < 4.2 && b > 0.2 && b < 1.8)); }
+  private door(x: number, y: number, z: number) { const a = x - OX, b = z - OY; return y < 2.35 && ((a > 14.1 && a < 15.9 && b < 0) || (a > 2.8 && a < 4.2 && b > 0.1 && b < 1.1)); }
   private lift(a: Actor) { return a.air ? a.air : a.seat && this.world.tables[a.seat.table].tall ? STOOL : 0; }
 
   draw(c: Ctx, width: number, height: number, s: Scene) {
@@ -217,7 +218,7 @@ export class View3D {
     if (++this.count === 3) { go(); void Dog3D.make(this.q.quick).then(async (d) => { await prepared(d.root); this.dog = d; this.scene.add(d.root); }); }
     arrive(); this.size(width, height);
     const me = s.actors.find((a) => a.id === s.me), ride = s.me ? s.cars?.find((q) => q.mine) : undefined, x = ride?.x ?? me?.x ?? s.camX, z = ride?.y ?? me?.y ?? s.camY;
-    this.place(s, me, ride, dt, time); this.cars.update(s.cars ?? [], dt, s.night); this.light(s, x, z); this.grow(x, z); this.flow(time); wind.value = time / 1000; drops.uniforms.time.value = time / 1000;
+    this.place(s, me, ride, dt, time); this.doors(s.actors, this.camera.position, dt, !this.q.quick); this.cars.update(s.cars ?? [], dt, s.night); this.light(s, x, z); this.grow(x, z); this.flow(time); wind.value = time / 1000; drops.uniforms.time.value = time / 1000;
 
     const cam = this.camera, eye = cam.position, shade = this.sun.castShadow ? this.sun.shadow.camera.right : 0, sx = this.sun.target.position.x, sz = this.sun.target.position.z;
 

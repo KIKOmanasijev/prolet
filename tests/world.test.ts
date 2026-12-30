@@ -46,10 +46,10 @@ test('one door in the north, and one between the hall and the smoking area', () 
   for (let y = BAR.y0; y <= BAR.y1; y++) { if (open(BAR.x0, y)) border.push(`w${y - OY}`); if (open(BAR.x1, y)) border.push(`e${y - OY}`); }
   expect(border).toEqual(['n14', 'n15']);
   const inner = []; for (let y = BAR.y0 + 2; y < BAR.y1; y++) if (open(INNER_DOOR.x, y)) inner.push(y);
-  expect(inner).toEqual([INNER_DOOR.y0, INNER_DOOR.y1]);
+  expect(inner).toEqual([INNER_DOOR.y0]);
 });
 test('the WC is reached, through its door in the west', () => {
-  expect(reach(OX + 19.5, OY + 12.2, 0.5)).toBe(true); expect(reach(OX + 16.5, OY + 10.2, 0.5)).toBe(true);
+  expect(reach(OX + 18.5, OY + 7.7, 0.4)).toBe(true); expect(reach(OX + 17.5, OY + 9.5, 0.5)).toBe(true);
 });
 test('names stand on the walls of real houses, boards on open pavement', () => {
   for (const s of SIGNS) {

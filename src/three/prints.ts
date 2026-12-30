@@ -116,6 +116,35 @@ export const charger = () => drawn(256, 640, (c) => {
 export const papers = () => drawn(640, 160, (c) => {
   for (const [i, back, ink, text] of [[0, '#e9e4dc', '#8a2f3a', 'МОДА'], [1, '#1a1a1c', '#d9b24a', 'СТИЛ'], [2, '#efe6cf', '#5b4630', 'МЕНИ'], [3, '#f4f4f2', '#44617a', 'ИЗЛЕЗ'], [4, '#f3dfe4', '#b03048', 'НОВО']] as const) { c.fillStyle = back; c.fillRect(i * 128, 0, 128, 160); c.fillStyle = ink; c.font = '800 34px Arial, sans-serif'; c.textAlign = 'center'; c.fillText(text, i * 128 + 64, 40, 112); for (let k = 0; k < 6; k++) c.fillRect(i * 128 + 20, 64 + k * 14, 50 + ((k * 37 + i * 11) % 40), 4); }
 });
+/** Large stone-look wall tiles with light joints, 60 by 30 cm; 1.2 m each way. Tinted dark in the washroom. */
+export const slate = () => tiling(drawn(1024, 1024, (c) => {
+  const r = dice(23); for (let j = 0; j < 4; j++) for (let i = 0; i < 2; i++) { const v = 150 + r() * 16; c.save(); c.beginPath(); c.rect(i * 512, j * 256, 512, 256); c.clip(); c.fillStyle = `rgb(${v},${v},${v - 1})`; c.fillRect(i * 512, j * 256, 512, 256);
+    for (let k = 0; k < 130; k++) { const d = r() < 0.5; c.fillStyle = d ? 'rgba(96,98,100,.07)' : 'rgba(214,214,210,.07)'; c.beginPath(); c.ellipse(i * 512 + r() * 512, j * 256 + r() * 256, 12 + r() * 90, 6 + r() * 34, (r() - 0.5) * 0.8, 0, 7); c.fill(); } c.restore(); }
+  c.fillStyle = '#d9d8d2'; for (let k = 0; k < 2; k++) c.fillRect(k * 512 - 2, 0, 4, 1024); for (let k = 0; k < 4; k++) c.fillRect(0, k * 256 - 2, 1024, 4);
+}));
+/** Small patterned tiles in cream, brown and black, no two neighbours alike, 15 cm; 1.2 m each way. */
+export const motifs = () => tiling(drawn(1024, 1024, (c) => {
+  const r = dice(29), inks = ['#4a4038', '#6d5c4b', '#35302c', '#8a7763'], backs = ['#d8d0bf', '#c9bea8', '#e2dccd', '#b5a68e'];
+  for (let j = 0; j < 8; j++) for (let i = 0; i < 8; i++) { const s = 128, v = Math.floor(r() * 7), dark = r() < 0.3; c.save(); c.translate(i * s + 64, j * s + 64); c.beginPath(); c.rect(-64, -64, s, s); c.clip();
+    const a = inks[Math.floor(r() * 4)], b = backs[Math.floor(r() * 4)]; c.fillStyle = dark ? a : b; c.fillRect(-64, -64, s, s); c.fillStyle = c.strokeStyle = dark ? b : a; c.lineWidth = 5;
+    if (v === 0) for (let y = -2; y <= 2; y++) for (let x = -2; x <= 2; x++) { c.beginPath(); c.arc(x * 28, y * 28, 9, 0, 7); c.fill(); }
+    else if (v === 1) for (let k = -5; k < 6; k++) { c.beginPath(); c.moveTo(k * 26 - 64, -64); c.lineTo(k * 26 + 64, 64); c.moveTo(k * 26 + 64, -64); c.lineTo(k * 26 - 64, 64); c.stroke(); }
+    else if (v === 2) { for (let k = 0; k < 8; k++) { c.rotate(Math.PI / 4); c.beginPath(); c.ellipse(0, -34, 10, 26, 0, 0, 7); c.fill(); } ring(c, 0, 0, 60); }
+    else if (v === 3) for (let k = 1; k < 5; k++) c.strokeRect(-k * 14, -k * 14, k * 28, k * 28);
+    else if (v === 4) for (const [x, y] of [[-64, -64], [64, -64], [-64, 64], [64, 64]]) for (const q of [24, 42, 60]) ring(c, x, y, q);
+    else if (v === 5) for (let y = -2; y < 2; y++) for (let x = -2; x < 2; x++) { c.beginPath(); c.moveTo(x * 32, y * 32); c.lineTo(x * 32 + 32, y * 32); c.lineTo(x * 32, y * 32 + 32); c.fill(); }
+    else { c.beginPath(); c.moveTo(0, -58); c.lineTo(58, 0); c.lineTo(0, 58); c.lineTo(-58, 0); c.fill(); c.fillStyle = dark ? a : b; c.beginPath(); c.arc(0, 0, 26, 0, 7); c.fill(); c.fillStyle = dark ? b : a; c.beginPath(); c.arc(0, 0, 11, 0, 7); c.fill(); }
+    c.restore(); }
+  c.fillStyle = '#5b5249'; for (let k = 0; k < 8; k++) { c.fillRect(k * 128 - 2, 0, 4, 1024); c.fillRect(0, k * 128 - 2, 1024, 4); }
+}));
+/** Grey-brown veneer in upright strips, for doors; 1 m each way. */
+export const walnut = () => tiling(drawn(512, 512, (c) => {
+  const r = dice(37); for (let x = 0; x < 512;) { const w = 18 + r() * 46, v = r(); c.fillStyle = `rgb(${92 + v * 40},${78 + v * 35},${68 + v * 31})`; c.fillRect(x, 0, w + 1, 512); for (let k = 0; k < 9; k++) { c.fillStyle = `rgba(${r() < 0.5 ? '50,38,32' : '170,150,134'},.16)`; c.fillRect(x + r() * w, 0, 1 + r() * 2, 512); } x += w; }
+}));
+/** Speckled yellow-grey granite; 60 cm each way. */
+export const granite = () => tiling(drawn(512, 512, (c) => { const r = dice(41); c.fillStyle = '#b3a98c'; c.fillRect(0, 0, 512, 512); for (let k = 0; k < 5200; k++) { c.fillStyle = ['#8a8069', '#d3cbb0', '#4e483d', '#c0b594', '#2c2a26'][Math.floor(r() ** 1.3 * 5)]; c.beginPath(); c.ellipse(r() * 512, r() * 512, 1.5 + r() * 7, 1 + r() * 4, r() * 3, 0, 7); c.fill(); } }));
+/** The round plate on the WC door: a bird with a hat. */
+export const plate = () => drawn(128, 128, (c) => { c.fillStyle = '#d9cf9c'; c.beginPath(); c.arc(64, 64, 63, 0, 7); c.fill(); c.fillStyle = '#22201c'; c.beginPath(); c.ellipse(62, 74, 26, 17, 0.35, 0, 7); c.fill(); c.beginPath(); c.arc(80, 54, 12, 0, 7); c.fill(); c.fillRect(64, 40, 34, 5); c.fillRect(72, 26, 18, 16); c.beginPath(); c.moveTo(90, 52); c.lineTo(106, 58); c.lineTo(90, 60); c.fill(); c.fillRect(58, 88, 4, 18); c.fillRect(68, 88, 4, 18); });
 /** Oiled oak: long quiet grain without joints; 1.6 m along the boards. */
 export const oak = () => { const S = 1024, grain = (c: C, base: string, a: number) => { const r = dice(31); c.fillStyle = base; c.fillRect(0, 0, S, S);
   for (let k = 0; k < 420; k++) { const y = r() * S, d = r() < 0.6, w = 0.6 + r() * 3.2, h = (r() - 0.5) * 16; c.strokeStyle = d ? `rgba(92,58,26,${a * (0.3 + r() * 0.7)})` : `rgba(255,226,176,${a * (0.3 + r() * 0.7)})`; c.lineWidth = w; for (const o of [-S, 0, S]) { c.beginPath(); c.moveTo(0, y + o); c.bezierCurveTo(S * 0.3, y + o + h, S * 0.7, y + o - h, S, y + o); c.stroke(); } }

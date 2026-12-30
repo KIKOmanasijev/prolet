@@ -1251,7 +1251,7 @@ function tap(x: number, y: number, lift = 0) {
   if (me.table !== null || me.car !== null) return false;
   const c = nearCar();
   if (c && inCar(c, x, y + lift, 0.6)) { net.send({ t: 'board', c: c.id }); return true; }
-  if (bar && x > COUNTER.x0 && x < COUNTER.x1 + 1 && y > COUNTER.y0 - 1.5 && y < COUNTER.y1 + 1) { if (!ask.open) talkToBartender(); return true; }
+  if (bar && x > COUNTER.x0 - 1.2 && x < COUNTER.x1 + 1 && y > COUNTER.y0 - 1.5 && y < COUNTER.y1 + 1) { if (!ask.open) talkToBartender(); return true; }
   if (near !== null) {
     const t = world.tables[near];
     if (x > t.x - 1 && x < t.x + t.w + 1 && y > t.y - 2.2 && y < t.y + t.h + 1.2) { sit(near); return true; }
