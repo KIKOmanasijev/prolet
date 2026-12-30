@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { Scene } from '../render.js';
 import { COUPE, GT, lookOf, POLICE, STICKERS, TAXI, type ModelId } from '../../shared/cars.js';
+import { BEAM } from './beam.js';
 import { bmw, paint as paintBmw, SHEET as BMW, WHEELS } from './bmw.js';
 import { build as shape, paint as paintModel, SPECS } from './models.js';
 import { drawn, prepared } from './assets.js';
@@ -64,13 +65,13 @@ function whole(id: ModelId, fine: number) {
   out.setAttribute('feel', new THREE.BufferAttribute(feel, 2)); out.setIndex(index); const c = SPECS[id], front = c.front - c.len / 2; return hubs(out, [front, front + c.base], c.tyre, c.wid / 2 - 0.21);
 }
 /** Magenta in the picture is paint: it takes the colour of each car, `coat`, with all the light and shade painted over it. */
-/** Clear varnish over the colour, on the paint only, and flakes in it that catch the light one by one from close by; `plain`: without that layer, for cars further off and small graphics cards. */
+/** Clear varnish over the colour, on the paint only, and flakes in it that catch the light one by one from so close that each is bigger than a pixel, or the paint of a car that drives would flicker; `plain`: without that layer, for cars further off and small graphics cards. */
 function lacquer(map: THREE.Texture, plain: boolean) {
   const o = { map, vertexColors: true, side: THREE.DoubleSide, roughness: 1, metalness: 1 }, m = plain ? new THREE.MeshStandardMaterial(o) : new THREE.MeshPhysicalMaterial({ ...o, clearcoat: 1, clearcoatRoughness: 0.04 });
   m.onBeforeCompile = (q) => {
     q.vertexShader = q.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 feel; attribute vec3 coat; varying vec2 vFeel; varying vec3 vCoat, vBody;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvFeel = feel; vCoat = coat; vBody = position;');
     q.fragmentShader = q.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec2 vFeel; varying vec3 vCoat, vBody; ${NOISE}`)
-      .replace('#include <map_fragment>', '#include <map_fragment>\nfloat laid = max(0.0, min(diffuseColor.r, diffuseColor.b) - diffuseColor.g); diffuseColor.rgb = max(vec3(0.0), diffuseColor.rgb - laid * vec3(1.0, 0.0, 1.0)) + laid * vCoat; float dust = laid * smoothstep(.5, .16, vBody.y + .16 * vnoise(vBody.xz * 3.1 + vBody.y * 5.)) * .3; float flake = h21(floor(vBody.xz * 420.) + floor(vBody.y * 420.) * 17.) * smoothstep(9., 2., length(vViewPosition)); diffuseColor.rgb *= 1. + laid * (flake * flake * flake * .9 - .12); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.27, .24, .2), dust);')
+      .replace('#include <map_fragment>', '#include <map_fragment>\nfloat laid = max(0.0, min(diffuseColor.r, diffuseColor.b) - diffuseColor.g); diffuseColor.rgb = max(vec3(0.0), diffuseColor.rgb - laid * vec3(1.0, 0.0, 1.0)) + laid * vCoat; float dust = laid * smoothstep(.5, .16, vBody.y + .16 * vnoise(vBody.xz * 3.1 + vBody.y * 5.)) * .3; vec3 span = fwidth(vBody) * 420.; float flake = h21(floor(vBody.xz * 420.) + floor(vBody.y * 420.) * 17.); diffuseColor.rgb *= 1. + laid * ((flake * flake * flake - .25) * .9 * smoothstep(.7, .3, max(span.x, max(span.y, span.z))) - .12); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.27, .24, .2), dust);')
       .replace('#include <roughnessmap_fragment>', `float roughnessFactor = mix(vFeel.x${plain ? ' - laid * .1' : ' + laid * .06'}, .75, dust * 1.6);`).replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vFeel.y + laid * .34;')
       .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>${plain ? '' : '\nmaterial.clearcoat *= laid * (1. - 1.8 * dust);'}`);
   };
@@ -103,7 +104,7 @@ export class Cars3D {
     // Headlights: light on the road in front, and a glare around the lamps
     const add = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false };
     const cone = drawn(128, 256, (c) => { const p = c.createImageData(128, 256); for (let y = 0; y < 256; y++) for (let x = 0; x < 128; x++) { const t = 1 - y / 255, w = 0.24 + t * 0.7, u = Math.abs((x - 63.5) / 63.5) / w, a = Math.max(0, 1 - u * u) * Math.min(1, t * 9) * (1 - t) ** 1.5; p.data.set([255, 240, 208, 255 * a], (y * 128 + x) * 4); } c.putImageData(p, 0, 0); });
-    this.beams = all(new THREE.PlaneGeometry(6.5, 13).rotateX(-Math.PI / 2).translate(0, 0.03, -8.6), new THREE.MeshBasicMaterial({ ...add, map: cone, opacity: 0.6, polygonOffset: true, polygonOffsetFactor: -4 }), false);
+    this.beams = all(BEAM(), new THREE.MeshBasicMaterial({ ...add, map: cone, opacity: 0.6, polygonOffset: true, polygonOffsetFactor: -4 }), false);
     const spot = drawn(64, 64, (c) => { const r = c.createRadialGradient(32, 32, 1, 32, 32, 32); r.addColorStop(0, 'rgba(255,250,235,1)'); r.addColorStop(0.25, 'rgba(255,238,205,.45)'); r.addColorStop(1, 'rgba(255,230,190,0)'); c.fillStyle = r; c.fillRect(0, 0, 64, 64); });
     const two = new Shape(); for (const s of [-0.62, 0.62]) two.quad([s + 0.42, 0.24, -2.19], [s - 0.42, 0.24, -2.19], [s - 0.42, 1.08, -2.19], [s + 0.42, 1.08, -2.19]);
     this.glare = all(two.geometry(), new THREE.MeshBasicMaterial({ ...add, map: spot }), false);
