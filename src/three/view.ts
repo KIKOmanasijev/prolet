@@ -17,6 +17,8 @@ import { isPig } from '../../shared/look.js';
 import { Dog3D } from './dog.js';
 import { Pig3D, pigReady } from './pig.js';
 import { laying, makeGround } from './ground.js';
+import { heightAt } from '../../shared/heights.js';
+import { LAND, LANDED } from './land.js';
 import { makeNature, wind } from './nature.js';
 import { dressed, lightBodies, Person } from './people.js';
 import { drops, makeStreet } from './street.js';
@@ -33,7 +35,7 @@ export class NoCard extends Error { name = 'NoCard'; }
 
 export class View3D {
   yaw = 0; pitch = 0.2; /** metres behind the player */ dist = 3.6;
-  private renderer: THREE.WebGLRenderer; private scene = new THREE.Scene(); private camera = new THREE.PerspectiveCamera(58, 1, 0.08, 1500);
+  private renderer: THREE.WebGLRenderer; private scene = new THREE.Scene(); private camera = new THREE.PerspectiveCamera(58, 1, 0.08, 12_000);
   private sun = new THREE.DirectionalLight('#fff1dc', 4.2); private fill = new THREE.HemisphereLight('#cfe0f2', '#6b6a52', 0.35);
   private lamps: THREE.PointLight[] = []; private outdoor: THREE.Vector3[] = []; private indoor: THREE.Vector3[] = [];
   private lit: Lit[] = []; private sky!: THREE.ShaderMaterial; private env: THREE.PMREMGenerator; private envNight = -1; private envScene = new THREE.Scene(); private envMap: THREE.WebGLRenderTarget | null = null;
@@ -86,14 +88,14 @@ export class View3D {
         }` });
     const dome = new THREE.Mesh(new THREE.SphereGeometry(900, 40, 24), v.sky); dome.frustumCulled = false; dome.renderOrder = 50; /* only where nothing else is */ s.add(dome);
     v.envScene.add(new THREE.Mesh(new THREE.SphereGeometry(50, 32, 20), v.sky));
-    s.fog = new THREE.FogExp2('#b9cbdb', 0.0021);
+    s.fog = new THREE.FogExp2('#b9cbdb', 0.00095);
     v.sun.castShadow = v.q.shadow > 0; v.sun.shadow.mapSize.setScalar(v.q.shadow || 16); const c = v.sun.shadow.camera, r = quick ? 18 : 27; c.left = c.bottom = -r; c.right = c.top = r; c.near = 1; c.far = 130; v.sun.shadow.bias = -0.0004; v.sun.shadow.normalBias = 0.035; v.sun.shadow.radius = 2.5;
     s.add(v.sun, v.sun.target, v.fill);
     for (let i = 0; i < v.q.lamps; i++) { const l = new THREE.PointLight('#ffcf9c', 0, 13, 1.7); v.lamps.push(l); s.add(l); }
     // Smoke over the ashtrays
     const n = 9 * world.tables.filter((t) => t.smoke).length, g = new THREE.BufferGeometry(), at = new Float32Array(n * 3), id = new Float32Array(n * 2); world.tables.filter((t) => t.smoke).forEach((t, i) => { for (let k = 0; k < 9; k++) { at.set([t.x + t.w / 2 + 0.16, 0.8, t.y + 0.56], (i * 9 + k) * 3); id.set([k / 9 + i * 0.13, t.id], (i * 9 + k) * 2); } });
     g.setAttribute('position', new THREE.BufferAttribute(at, 3)); g.setAttribute('seed', new THREE.BufferAttribute(id, 2));
-    v.smoke = new THREE.Points(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { time: { value: 0 }, busy: { value: new Float32Array(32) } }, vertexShader: 'attribute vec2 seed; uniform float time; uniform float busy[32]; varying float a; void main(){ float t = fract(time * .22 + seed.x); vec3 p = position + vec3(sin(t * 7. + seed.y + time * .4) * .09 * t, t * 1.1, cos(t * 5. + seed.y) * .07 * t); a = (1. - t) * smoothstep(0., .1, t) * .16 * busy[int(seed.y + .5)]; vec4 v = modelViewMatrix * vec4(p, 1.); gl_PointSize = (30. + 260. * t) / -v.z; gl_Position = projectionMatrix * v; }', fragmentShader: 'varying float a; void main(){ float d = length(gl_PointCoord - .5) * 2.; gl_FragColor = vec4(vec3(.82), a * smoothstep(1., 0., d)); }' })); v.smoke.frustumCulled = false; s.add(v.smoke);
+    v.smoke = new THREE.Points(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { land: LAND, time: { value: 0 }, busy: { value: new Float32Array(32) } }, vertexShader: LANDED + 'attribute vec2 seed; uniform float time; uniform float busy[32]; varying float a; void main(){ float t = fract(time * .22 + seed.x); vec3 p = position + vec3(sin(t * 7. + seed.y + time * .4) * .09 * t, t * 1.1, cos(t * 5. + seed.y) * .07 * t); a = (1. - t) * smoothstep(0., .1, t) * .16 * busy[int(seed.y + .5)]; vec4 v = modelMatrix * vec4(p, 1.); v.y += landHeight(position.xz); v = viewMatrix * v; gl_PointSize = (30. + 260. * t) / -v.z; gl_Position = projectionMatrix * v; }', fragmentShader: 'varying float a; void main(){ float d = length(gl_PointCoord - .5) * 2.; gl_FragColor = vec4(vec3(.82), a * smoothstep(1., 0., d)); }' })); v.smoke.frustumCulled = false; s.add(v.smoke);
     s.traverse((o) => { if (!(o as THREE.Bone).isBone && !(o as THREE.Light).isLight && o !== v.onTables) { o.updateMatrix(); } });
     // The graphics card gets its programs ready beside the page
     v.surround(o.night); v.size(canvas.clientWidth || 800, canvas.clientHeight || 600);
@@ -128,8 +130,11 @@ export class View3D {
 
   /** The spot on the map under a point of the screen, at the height of a table. */
   pick(px: number, py: number): [number, number] | null {
+    // The ground is not flat: from the height of the spot it hits to the next guess
+    let up = heightAt(this.look.x, this.look.z), p: THREE.Vector3 | null = null;
     const r = this.canvas.getBoundingClientRect(), ray = new THREE.Raycaster(); ray.setFromCamera(new THREE.Vector2((px / r.width) * 2 - 1, 1 - (py / r.height) * 2), this.camera);
-    const p = ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.75), new THREE.Vector3()); return p ? [p.x, p.z] : null;
+    for (let i = 0; i < 4; i++) { p = ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.75 - up), new THREE.Vector3()); if (!p) break; up = heightAt(p.x, p.z); }
+    return p ? [p.x, p.z] : null;
   }
 
   private wide = [0, 0];
@@ -174,26 +179,26 @@ export class View3D {
       const want: { p: THREE.Vector3; i: number; d: number }[] = [], add = (p: THREE.Vector3, i: number) => { const d = Math.hypot(p.x - x, p.z - z); if (d < 26) want.push({ p, i, d }); };
       for (const p of this.indoor) add(p, 11); if (n > 0.05) for (const p of this.outdoor) add(p, 26 * n);
       want.sort((a, b) => a.d - b.d);
-      this.lamps.forEach((l, i) => { const q = want[i]; if (!q) { l.intensity = 0; return; } l.position.copy(q.p); const edge = want[this.lamps.length]?.d ?? 26; l.intensity = q.i * Math.min(1, (edge - q.d) / 2.5 + 0.15); });
+      this.lamps.forEach((l, i) => { const q = want[i]; if (!q) { l.intensity = 0; return; } l.position.copy(q.p); l.position.y += heightAt(q.p.x, q.p.z); const edge = want[this.lamps.length]?.d ?? 26; l.intensity = q.i * Math.min(1, (edge - q.d) / 2.5 + 0.15); });
     }
     // Shadows only around the player, in whole texels so they do not shimmer
     const r = this.sun.shadow.camera.right, tex = (2 * r) / this.sun.shadow.mapSize.x, f = 0.35 * r, cx = Math.round((x - Math.sin(this.yaw) * f) / tex) * tex, cz = Math.round((z - Math.cos(this.yaw) * f) / tex) * tex;
-    this.sun.target.position.set(cx, 0, cz); this.sun.position.set(cx, 0, cz).addScaledVector(SUN, 60);
+    const up = Math.round(heightAt(cx, cz) / tex) * tex; this.sun.target.position.set(cx, up, cz); this.sun.position.set(cx, up, cz).addScaledVector(SUN, 60);
   }
 
   private place(s: Scene, me: Actor | undefined, ride: Ride | undefined, dt: number, time: number) {
     const cam = this.camera;
     if (!me && !ride) { // the title screen drifts along the bar and over the river
-      const t = time / 24000, x = OX + 6 + Math.sin(t) * 15, z = OY - 13.5 + Math.cos(t * 1.3) * 3.5; this.eye.set(x, 3.1 + Math.sin(t * 0.7) * 0.8, z); this.look.set(OX + 13 + Math.sin(t * 0.8) * 7, 1.7, OY + 0); cam.position.copy(this.eye); cam.lookAt(this.look); this.yaw = 0; this.inside += (0 - this.inside) * 0.05; return;
+      const t = time / 24000, x = OX + 6 + Math.sin(t) * 15, z = OY - 13.5 + Math.cos(t * 1.3) * 3.5; this.eye.set(x, heightAt(x, z) + 3.1 + Math.sin(t * 0.7) * 0.8, z); this.look.set(OX + 13 + Math.sin(t * 0.8) * 7, 1.7, OY + 0); cam.position.copy(this.eye); cam.lookAt(this.look); this.yaw = 0; this.inside += (0 - this.inside) * 0.05; return;
     }
     const at = (ride ?? me)!, seated = !!me?.seat, h = ride ? 1.45 : me && seated ? 1.12 + this.lift(me) : me && isPig(me.outfit.look) ? 1.05 : 1.52, k = this.fresh ? 1 : 1 - Math.exp(-dt * 16);
-    this.look.lerp(new THREE.Vector3(at.x, h, at.y), ride ? 1 : k);
+    this.look.lerp(new THREE.Vector3(at.x, h + heightAt(at.x, at.y), at.y), ride ? 1 : k);
     // A little over the right shoulder
     const want = ride ? 3.6 + this.dist * 0.95 : seated ? Math.min(this.dist, 5) : this.dist, cp = Math.cos(this.pitch), dir = new THREE.Vector3(Math.sin(this.yaw) * cp, Math.sin(this.pitch), Math.cos(this.yaw) * cp), side = ride ? 0 : Math.min(0.38, want * 0.1), o = this.look.clone().add(new THREE.Vector3(Math.cos(this.yaw) * side, 0.12, -Math.sin(this.yaw) * side));
-    if (this.high(o.x, o.z) > o.y) o.copy(this.look);
+    if (this.high(o.x, o.z) > o.y - heightAt(o.x, o.z)) o.copy(this.look);
     const under = this.roofed(at.x, at.y); let free = want;
     for (let d = 0.1; d <= want + 0.25; d += 0.08) {
-      const x = o.x + dir.x * d, y = o.y + dir.y * d, z = o.z + dir.z * d, hit = [[0.16, 0], [-0.16, 0], [0, 0.16], [0, -0.16]].some(([a, b]) => { const q = this.high(x + a, z + b); return q > 0 && (under ? !this.door(x, y, z) : y < q); });
+      const x = o.x + dir.x * d, z = o.z + dir.z * d, y = o.y + dir.y * d - heightAt(x, z), hit = [[0.16, 0], [-0.16, 0], [0, 0.16], [0, -0.16]].some(([a, b]) => { const q = this.high(x + a, z + b); return q > 0 && (under ? !this.door(x, y, z) : y < q); });
       if (hit || y < 0.22 || (under && y > CEILING - 0.3)) { free = Math.max(0.35, d - 0.2); break; }
     }
     this.near += (free - this.near) * (this.fresh || free < this.near ? 1 - Math.exp(-dt * 40) : 1 - Math.exp(-dt * 5)); if (this.near > free) this.near = free; this.fresh = false;
@@ -281,12 +286,12 @@ export class View3D {
   private walls = new Map<string, boolean>(); private turnOf = 0;
   /** The same, asked only now and then for each of them. */
   private behindWall(id: string, x: number, y: number, z: number) { let v = this.walls.get(id); if (v === undefined || (this.count + this.turnOf++) % 6 === 0) this.walls.set(id, (v = this.covered(x, y, z))); return v; }
-  private covered(x: number, y: number, z: number) { const e = this.camera.position, d = Math.hypot(x - e.x, z - e.z), n = Math.ceil(d / 0.4); for (let i = 1; i < n; i++) { const t = i / n, px = e.x + (x - e.x) * t, py = e.y + (y - e.y) * t, pz = e.z + (z - e.z) * t; if (this.high(px, pz) > py && !this.door(px, py, pz)) { if (this.window(px, py, pz)) continue; return true; } } return false; }
+  private covered(x: number, y: number, z: number) { y += heightAt(x, z); const e = this.camera.position, d = Math.hypot(x - e.x, z - e.z), n = Math.ceil(d / 0.4); for (let i = 1; i < n; i++) { const t = i / n, px = e.x + (x - e.x) * t, py = e.y + (y - e.y) * t, pz = e.z + (z - e.z) * t; if (this.high(px, pz) > py - heightAt(px, pz) && !this.door(px, py, pz)) { if (this.window(px, py, pz)) continue; return true; } } return false; }
   private window(x: number, y: number, z: number) { const a = x - OX, b = z - OY; return y > 0.7 && y < 2.6 && (b < -1.9 || a < -2.9 || a > 21.9 || (a > 4.8 && a < 6.2 && b > 2)); }
 
   private labels(c: Ctx, s: Scene, width: number, height: number, dt: number) {
     c.clearRect(0, 0, width, height); this.turnOf = 0;
-    const p = new THREE.Vector3(), base = Math.max(1, Math.min(height / 430, width / (width < height ? 330 : 640))), at = (x: number, y: number, z: number): [number, number, number] | null => { p.set(x, y, z).applyMatrix4(this.camera.matrixWorldInverse); const d = -p.z; if (d < 0.2) return null; p.applyMatrix4(this.camera.projectionMatrix); return [((p.x + 1) / 2) * width, ((1 - p.y) / 2) * height, d]; };
+    const p = new THREE.Vector3(), base = Math.max(1, Math.min(height / 430, width / (width < height ? 330 : 640))), at = (x: number, y: number, z: number): [number, number, number] | null => { p.set(x, y + heightAt(x, z), z).applyMatrix4(this.camera.matrixWorldInverse); const d = -p.z; if (d < 0.2) return null; p.applyMatrix4(this.camera.projectionMatrix); return [((p.x + 1) / 2) * width, ((1 - p.y) / 2) * height, d]; };
     const fade = (id: string, on: boolean) => { const v = this.hidden.get(id) ?? 0, n = v + ((on ? 1 : 0) - v) * (1 - Math.exp(-dt * 10)); this.hidden.set(id, n); return n; };
     const list: { d: number; draw: () => void }[] = [];
     for (const a of s.actors) {

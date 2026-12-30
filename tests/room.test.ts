@@ -317,3 +317,35 @@ for (const n of [1, 2]) {
     b.say({ t: 'say', what: 'hi' }); a.say({ t: 'say', what: 'evil' }); expect(b.c.got.filter((m) => m.t === 'say')).toHaveLength(1);
   });
 }
+
+test('whispering: only the own table hears and reads it, everybody else is still heard, and it ends with getting up', () => {
+  const [r] = town(), a = enter(r, 'Ana'), b = enter(r, 'Bojan'), out = enter(r, 'Ivan'), sound = pack([b.id, out.id], encode(new Float32Array(FRAME).fill(0.3)));
+  const me = () => out.c.got.filter((m) => m.t === 'player' && m.p.id === a.id).at(-1) as any;
+  a.say({ t: 'whisper', on: true }); expect(me()).toBeUndefined(); // not on the street
+  a.say({ t: 'sit', table: 0, mic: true }); b.say({ t: 'sit', table: 0, mic: true }); out.say({ t: 'mic', on: true });
+  r.sound(a.c, sound); expect([b.c.heard.length, out.c.heard.length]).toEqual([1, 1]);
+  a.say({ t: 'whisper', on: true }); expect(me().p.whisper).toBe(true);
+  r.sound(a.c, sound); expect([b.c.heard.length, out.c.heard.length]).toEqual([2, 1]);
+  r.sound(out.c, pack([a.id], encode(new Float32Array(FRAME).fill(0.3)))); expect(a.c.heard.length).toBe(1);
+  // No direct line to anybody outside, in either direction
+  out.say({ t: 'sig', to: a.id, data: { k: 'retry' } }); a.say({ t: 'sig', to: out.id, data: { k: 'retry' } }); expect([a.c.last('sig'), out.c.last('sig')]).toEqual([undefined, undefined]);
+  b.say({ t: 'sig', to: a.id, data: { k: 'retry' } }); expect(a.c.last('sig')).toMatchObject({ from: b.id });
+  a.say({ t: 'chat', scope: 'table', text: 'тивко' }); expect(b.c.last('chat')?.text).toBe('тивко'); expect(out.c.last('chat')).toBeUndefined();
+  clock += 5000; a.say({ t: 'stand' }); expect(me().p.whisper).toBe(false); a.say({ t: 'mic', on: true });
+  r.sound(a.c, sound); expect(out.c.heard.length).toBe(2);
+});
+test('whispering works in a car and comes back after a lost connection', () => {
+  const [r] = town(), car = parkedCars()[0], a = enter(r, 'Ana', { x: car.x + 1.6, y: car.y }), b = enter(r, 'Bojan', { x: car.x + 1.6, y: car.y }), out = enter(r, 'Ivan');
+  a.say({ t: 'board', c: car.id }); b.say({ t: 'board', c: car.id }); a.say({ t: 'whisper', on: true }); a.say({ t: 'chat', scope: 'table', text: 'psst' });
+  expect(b.c.last('chat')?.text).toBe('psst'); expect(out.c.last('chat')).toBeUndefined();
+  a.say({ t: 'alight' }); expect((b.c.last('player') as any).p.whisper).toBe(false);
+  expect((enter(r, 'Emil', { table: 1, seat: 0, whisper: true }).c.last('welcome') as any).players.find((p: any) => p.name === 'Emil').whisper).toBe(true);
+  expect((enter(r, 'Goran', { whisper: true }).c.last('welcome') as any).players.find((p: any) => p.name === 'Goran').whisper).toBe(false);
+});
+test('visits, ways and drinks are counted once', () => {
+  const [r] = town(), n: Record<string, number> = {}, drinks: number[] = []; r.counted = (k, v) => { n[k] = (n[k] ?? 0) + v; }; r.drank = (i) => drinks.push(i);
+  const a = enter(r, 'Ana', { x: 60, y: 70 }); enter(r, 'Ana', { x: 60, y: 70 }); enter(r, 'Bojan', { again: true }); expect(n.visits).toBe(1); // a new connection, or a new version, is no new visit
+  const c = enter(r, 'Ivan', { x: 60, y: 70 }); c.say({ t: 'move', x: 61, y: 70, d: 2, m: true }); c.say({ t: 'move', x: 160, y: 70, d: 2, m: true }); expect(n.walked).toBeCloseTo(1);
+  c.say({ t: 'sit', table: 0, mic: false }); c.say({ t: 'order', drink: 1 }); c.say({ t: 'order', drink: 2 }); c.say({ t: 'order', drink: -1 }); expect(drinks).toEqual([1]);
+  clock += 30_000; c.say({ t: 'order', drink: 2 }); expect(drinks).toEqual([1, 2]); void a;
+});

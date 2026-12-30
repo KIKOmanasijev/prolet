@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { BED, spot } from '../../shared/paunov.js';
 import { OX, OY, W } from '../../shared/world.js';
 import { car, soften } from './cars.js';
+import { bend } from './land.js';
 import { Shape, type V3 } from './shape.js';
 
 const EDGE = W - OX, END = 150;
@@ -46,6 +47,7 @@ export function paunov() {
   const cars = parked(rows.map(([s, o], i) => { const [x, , z] = P(s, o); return { x, z, turn: o > 0 ? north : north + Math.PI, paint: paint[(i * 4 + (i >> 2)) % paint.length] }; }));
 
   const flat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, side: THREE.DoubleSide });
+  bend(ground, 4); bend(hard);
   g.add(ground.mesh(flat, false), hard.mesh(flat), conifer.mesh(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, flatShading: true })), steel.mesh(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, metalness: 0.2 })), cars);
   return g;
 }

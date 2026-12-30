@@ -20,6 +20,8 @@ NoNewPrivileges=yes
 ProtectSystem=strict
 ProtectHome=yes
 PrivateTmp=yes
+# /var/lib/prolet: the numbers on the start page
+StateDirectory=prolet
 
 [Install]
 WantedBy=multi-user.target

@@ -37,6 +37,7 @@
       <button class="btn big" id="enter" disabled>Loading Kočani…</button>
       <p id="mic-note"></p>
     </form>
+    <section id="stats" aria-label="The town in numbers" hidden></section>
     <p class="credit">Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors</p>
   </main>
 
@@ -69,7 +70,8 @@
       </form>
     </section>
     <section id="table-panel" class="panel" hidden><h2></h2><button type="button" class="btn small" id="t-close" aria-label="Close the table panel">X</button><ul></ul><div class="row"><button class="btn small" id="t-mic"></button><button class="btn small" id="t-leave">Leave table</button></div>
-      <div class="row"><button class="btn small" id="t-laptop"></button><button class="btn small" id="t-order">Call Andrej</button></div></section>
+      <div class="row"><button class="btn small" id="t-laptop"></button><button class="btn small" id="t-order">Call Andrej</button></div>
+      <div class="row"><button class="btn small" id="t-whisper" aria-pressed="false"></button></div></section>
     <section id="menu" class="panel choices" aria-labelledby="menu-title" hidden>
       <div class="menu-head"><span id="menu-face"></span><div><h2 id="menu-title">Andrej</h2><p></p></div></div>
       <div id="menu-list"></div>
@@ -82,7 +84,7 @@
     </section>
     <section id="voice" class="panel choices" aria-labelledby="voice-title" hidden>
       <div class="menu-head"><div><h2 id="voice-title">Voice and sound</h2><p id="voice-now"></p></div></div>
-      <div id="voice-list"><button type="button" class="btn" id="v-all"><kbd>1</kbd><span><b></b><small></small></span></button><button type="button" class="btn" id="v-near"><kbd>2</kbd><span><b></b><small></small></span></button><button type="button" class="btn" id="v-mic"><kbd>3</kbd><span><b></b><small></small></span></button></div>
+      <div id="voice-list"><button type="button" class="btn" id="v-all"><kbd>1</kbd><span><b></b><small></small></span></button><button type="button" class="btn" id="v-near"><kbd>2</kbd><span><b></b><small></small></span></button><button type="button" class="btn" id="v-mic"><kbd>3</kbd><span><b></b><small></small></span></button><button type="button" class="btn" id="v-whisper" hidden><kbd>4</kbd><span><b></b><small></small></span></button></div>
       <label class="volume-row" for="around">Café and town sounds <input type="range" id="around" min="0" max="100" step="5" /><output id="around-val" for="around"></output></label>
       <button type="button" class="btn small" id="voice-close">Close</button>
     </section>

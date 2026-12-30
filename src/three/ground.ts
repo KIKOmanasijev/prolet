@@ -3,12 +3,15 @@ import * as THREE from 'three';
 import { across, H, OX, OY, RIVER, ROADS, T, W } from '../../shared/world.js';
 import { STREETS } from '../../shared/town.js';
 import { makeAround } from './around.js';
-import { breath, layers, surface, texture } from './assets.js';
+import { breath, layers, surface } from './assets.js';
 import { lay, SLATE, type Laid } from './lay.js';
+import { bend, makeLand } from './land.js';
 import { makeRoads } from './roads.js';
 import { Shape, type V3 } from './shape.js';
 
 export const DEPTH = 3.6;
+/** Where the river drops over a low step, metres south of Prolet. */
+const WEIRS = [-118, -34, 47];
 /** Surfaces the ground is mixed from. */
 const NAMES = ['leafy_grass', 'sandy_gravel', 'pavement_03', 'concrete_tiles_02', 'asphalt_02', 'large_floor_tiles_02', 'wood_floor'];
 /** For every kind of tile: surface, metres per repeat, tint, roughness. */
@@ -54,10 +57,10 @@ export async function makeGround(quick: boolean, laid: Promise<Laid>) {
   const mat = new THREE.MeshStandardMaterial({ roughness: 1 });
   mat.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, { tiles: { value: tileMap }, hole: { value: hole }, diffs: { value: diff }, nors: { value: nor }, look: { value: kinds.map(([l, m, , r]) => new THREE.Vector3(l, 1 / m, r)) }, tint: { value: kinds.map(([, , c]) => new THREE.Vector3(...c)) } });
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vAt;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvAt = (modelMatrix * vec4(position, 1.)).xz;');
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vAt, vSlope;').replace('#include <project_vertex>', '#include <project_vertex>\nvSlope = vec2(landHeight(vAt + vec2(3., 0.)) - landHeight(vAt - vec2(3., 0.)), landHeight(vAt + vec2(0., 3.)) - landHeight(vAt - vec2(0., 3.))) / 6.;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvAt = (modelMatrix * vec4(position, 1.)).xz;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
       precision highp sampler2DArray;
-      varying vec2 vAt; uniform sampler2D tiles, hole; uniform sampler2DArray diffs, nors; uniform vec3 look[18]; uniform vec3 tint[18];
+      varying vec2 vAt, vSlope; uniform sampler2D tiles, hole; uniform sampler2DArray diffs, nors; uniform vec3 look[18]; uniform vec3 tint[18];
       vec3 gN; float gR; ${NOISE}
       int tileAt(ivec2 p){ return int(texelFetch(tiles, clamp(p, ivec2(0), ivec2(${w - 1}, ${h - 1})), 0).r * 255. + .5); }`)
       .replace('#include <map_fragment>', `
@@ -76,9 +79,9 @@ export async function makeGround(quick: boolean, laid: Promise<Laid>) {
         if (!same && road > 0.) { float e = smoothstep(.12, .4, road) * (1. - smoothstep(.6, .9, road)); col = mix(col, vec3(.40, .39, .37), e * .75); col *= 1. - .35 * smoothstep(.55, .75, road) * (1. - smoothstep(.8, 1., road)); }
         diffuseColor.rgb = col; }`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = gR;')
-      .replace('#include <normal_fragment_maps>', 'normal = normalize((viewMatrix * vec4(normalize(vec3(gN.x, gN.z * 1.2, -gN.y)), 0.)).xyz);');
+      .replace('#include <normal_fragment_maps>', 'normal = normalize((viewMatrix * vec4(normalize(normalize(vec3(gN.x, gN.z * 1.2, -gN.y)) + vec3(-vSlope.x, 0., -vSlope.y)), 0.)).xyz);');
   };
-  const flat = new THREE.PlaneGeometry(W, H, 1, 1).rotateX(-Math.PI / 2).translate(W / 2, 0, H / 2), top = new THREE.Mesh(flat, mat);
+  const flat = new THREE.PlaneGeometry(W, H, W / 2, H / 2).rotateX(-Math.PI / 2).translate(W / 2, 0, H / 2), top = new THREE.Mesh(flat, mat);
   top.receiveShadow = true; group.add(top);
 
   /* ---- walls of the channel ---- */
@@ -119,11 +122,12 @@ export async function makeGround(quick: boolean, laid: Promise<Laid>) {
   }
   // Where the river leaves the map
   for (const y of [-OY, 129]) { const [a, b] = across(RIVER, y), z = y + OY; walls.quad([a + OX - 2, -DEPTH - 0.6, z], [b + OX + 2, -DEPTH - 0.6, z], [b + OX + 2, 0.5, z], [a + OX - 2, 0.5, z], [0, 0, 8, 1.4]); walls.quad([b + OX + 2, -DEPTH - 0.6, z], [a + OX - 2, -DEPTH - 0.6, z], [a + OX - 2, 0.5, z], [b + OX + 2, 0.5, z], [0, 0, 8, 1.4]); }
+  for (const q of [walls, caps, rail, under]) bend(q);
   group.add(walls.mesh(conc), caps.mesh(capping), rail.mesh(steel), under.mesh(new THREE.MeshBasicMaterial({ color: '#0d0e0c' }), false, false));
 
   await breath();
   /* ---- the bottom: grass, with the stream winding through it ---- */
-  const floor = new Shape(), water = new Shape(), grid: V3[][] = [], n = 16, mid = (y: number, a: number, b: number) => (a + b) / 2 + Math.sin(y / 13) * 2.4, half = (y: number) => 3.6 + 0.7 * Math.sin(y / 6);
+  const floor = new Shape(), water = new Shape(), grid: V3[][] = [], n = 16, mid = (y: number, a: number, b: number) => (a + b) / 2 + Math.sin(y / 13) * 2.4, half = (y: number) => 4.3 + 0.7 * Math.sin(y / 6);
   for (let y = -OY; y <= H - OY; y += 1) {
     const yy = Math.min(129, y), [a, b] = across(RIVER, yy), m = mid(y, a, b), r = half(y), row: V3[] = [];
     for (let i = 0; i <= n; i++) {
@@ -142,18 +146,30 @@ export async function makeGround(quick: boolean, laid: Promise<Laid>) {
   void floor;
   for (let y = -OY; y < H - OY; y += 1) {
     const [a, b] = across(RIVER, Math.min(129, y)), [c, d] = across(RIVER, Math.min(129, y + 1)), l = -DEPTH - 0.02, m0 = mid(y, a, b), m1 = mid(y + 1, c, d), r0 = half(y) + 0.9, r1 = half(y + 1) + 0.9;
-    water.quad([m0 - r0 + OX, l, y + OY], [m1 - r1 + OX, l, y + 1 + OY], [m1 + r1 + OX, l, y + 1 + OY], [m0 + r0 + OX, l, y + OY]);
+    water.quad([m0 - r0 + OX, l, y + OY], [m1 - r1 + OX, l, y + 1 + OY], [m1 + r1 + OX, l, y + 1 + OY], [m0 + r0 + OX, l, y + OY]); { const n = water.uv.length; water.uv.splice(n - 8, 8, 0, 0, 0, 1, 1, 1, 1, 0); }
   }
   /** How high the grass at the bottom is. */
   const bed_ = (x: number, z: number) => { const y = z - OY, [a, b] = across(RIVER, Math.min(129, y)), X = x - OX, d = Math.abs(X - mid(y, a, b)) - half(y); return X < a + 0.4 || X > b - 0.4 || d < 0.35 ? null : -DEPTH + 0.1 + Math.sin(X * 1.7 + y * 0.6) * 0.07 + Math.sin(X * 0.7 - y * 0.35) * 0.1 + Math.min(0.5, d * 0.35); };
   const waves = new THREE.DataTexture(ripples, 256, 256); waves.minFilter = THREE.LinearMipmapLinearFilter; waves.magFilter = THREE.LinearFilter; waves.generateMipmaps = true; waves.anisotropy = 4; waves.needsUpdate = true; // bumps that tile
   waves.wrapS = waves.wrapT = THREE.RepeatWrapping;
-  const wet = new THREE.MeshStandardMaterial({ color: '#4a4c3e', roughness: 0.08, metalness: 0.1, normalMap: waves, normalScale: new THREE.Vector2(0.12, 0.12), transparent: true, opacity: 0.74 });
+  const wet = new THREE.MeshStandardMaterial({ color: '#5a5a45', roughness: 0.1, metalness: 0.05, normalMap: waves, normalScale: new THREE.Vector2(0.3, 0.3), transparent: true });
   const flow = { value: 0 };
-  wet.onBeforeCompile = (s) => { s.uniforms.flow = flow; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float flow;').replace('#include <uv_vertex>', '#include <uv_vertex>\nvNormalMapUv = (modelMatrix * vec4(position, 1.)).xz * vec2(.23, .11) - vec2(0., flow);'); };
+  wet.onBeforeCompile = (s) => { s.uniforms.flow = flow; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float flow; varying vec2 vAt, vBank;').replace('#include <uv_vertex>', '#include <uv_vertex>\nvAt = position.xz; vBank = uv; vNormalMapUv = vAt * vec2(.23, .11) - vec2(0., flow);');
+    // Shallow and quick over brown stones: glints and white threads where it runs over them, foam below the steps
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nuniform float flow; varying vec2 vAt, vBank; ${NOISE}`).replace('#include <map_fragment>', `{
+      float t = flow * 9., px = max(fwidth(vAt.x), fwidth(vAt.y)), fine = 1. - smoothstep(.03, .16, px), edge = min(vBank.x, 1. - vBank.x);
+      vec2 g = vAt * vec2(3.1, 2.3) + vnoise(vAt * 1.7) * .8; float peb = vnoise(g) * .6 + vnoise(g * 2.3 + 5.) * .4, deep = smoothstep(.02, .3, edge) * (.55 + .45 * vnoise(vAt * vec2(.3, .16)));
+      vec3 bed = mix(vec3(.075, .065, .045), vec3(.25, .215, .155), smoothstep(.3, .75, peb)); bed = mix(vec3(.135, .12, .085), bed, fine);
+      float bent = vAt.x + vnoise(vAt * .5) * .9, run = vnoise(vec2(bent * 5.5, vAt.y * .9 - t)) * vnoise(vec2(bent * 13., vAt.y * 2.6 - t * 2.3)), thread = smoothstep(.42, .72, run + (1. - deep) * .07) * smoothstep(.35, .7, vnoise(vAt * vec2(.6, .35) + 3.)) * .7;
+      float fall = 0.; for (int i = 0; i < 3; i++) { float d = vAt.y - float[3](${WEIRS.map((y) => (y + OY).toFixed(1)).join(', ')})[i]; fall = max(fall, step(0., d) * exp(-d * 1.1)); }
+      thread = max(thread * mix(.55, 1., fine), fall * smoothstep(.2, .7, vnoise(vec2(vAt.x * 5., vAt.y * 3. - t * 4.)) + fall * .35));
+      diffuseColor.rgb = mix(mix(bed, vec3(.045, .062, .052), deep * .8), vec3(.82, .88, .9), thread * .8); diffuseColor.a = smoothstep(0., .035, edge) * mix(.8, .97, max(deep, thread)); }`); };
   const stream = water.mesh(wet, false); group.add(bed, stream);
+  // Low steps of concrete across the bed; the water falls over them
+  const steps = new Shape().tint('#b7b1a4'); for (const y of WEIRS) { const [a, b] = across(RIVER, y), m = mid(y, a, b), r = half(y) + 1.6; steps.beam(m - r + OX, y + OY - 0.25, m + r + OX, y + OY - 0.25, 0.5, -DEPTH - 0.9, -DEPTH + 0.015, 2); }
+  group.add(bend(steps).mesh(capping, false));
   // A few stones in the stream
-  const rock = new THREE.MeshStandardMaterial({ ...stone, color: '#9a958a', roughness: 0.9 }), stones = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), rock, quick ? 120 : 420), M = new THREE.Matrix4(), E = new THREE.Euler(), Q = new THREE.Quaternion();
+  const rock = new THREE.MeshStandardMaterial({ ...stone, color: '#9a958a', roughness: 0.9 }), stones = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), rock, quick ? 200 : 640), M = new THREE.Matrix4(), E = new THREE.Euler(), Q = new THREE.Quaternion();
   for (let i = 0; i < stones.count; i++) { const f = (k: number) => { const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return v - Math.floor(v); }, y = -140 + f(1) * 205, [a, b] = across(RIVER, y), side = f(2) > 0.5 ? 1 : -1, r = 0.06 + f(3) ** 3 * 0.34; stones.setMatrixAt(i, M.compose(new THREE.Vector3(OX + mid(y, a, b) + side * (half(y) + 0.5 - f(4) ** 0.5 * 3.4), -DEPTH - 0.05, OY + y), Q.setFromEuler(E.set(f(5) * 6, f(6) * 6, 0)), new THREE.Vector3(r, r * 0.6, r * 0.85))); }
   stones.receiveShadow = true; stones.computeBoundingSphere(); group.add(stones);
 
@@ -169,24 +185,10 @@ export async function makeGround(quick: boolean, laid: Promise<Laid>) {
     }
     off -= l;
   }
-  group.add(paint.mesh(new THREE.MeshStandardMaterial({ color: '#d8d6cc', roughness: 0.8, transparent: true, opacity: 0.75, side: THREE.DoubleSide, depthWrite: false }), false));
+  group.add(bend(paint, 2.5).mesh(new THREE.MeshStandardMaterial({ color: '#d8d6cc', roughness: 0.8, transparent: true, opacity: 0.75, side: THREE.DoubleSide, depthWrite: false }), false));
 
   /* ---- beyond the map: meadows, then the hills around Kočani ---- */
-  const far = new THREE.PlaneGeometry(2400, 2400, 1, 1).rotateX(-Math.PI / 2).translate(W / 2, -0.35, H / 2), meadow = new THREE.MeshStandardMaterial({ map: texture('t/leafy_grass.webp'), color: new THREE.Color(0.6, 0.85, 0.42), roughness: 1 });
-  { const u = far.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i) * 500, u.getY(i) * 500); }
-  meadow.onBeforeCompile = (s) => { // not under the map, where it would fill the river
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vAt;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvAt = position.xz;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vAt;').replace('#include <map_fragment>', `if (vAt.x > 0. && vAt.y > 0. && vAt.x < ${W}. && vAt.y < ${H}.) discard;\n#include <map_fragment>`);
-  };
-  group.add(new THREE.Mesh(far, meadow), makeAround(quick), makeRoads(id, S));
-  const rows = 9, cols = 120, hill = new THREE.PlaneGeometry(1, 1, cols, rows), P = hill.attributes.position as THREE.BufferAttribute, C = new Float32Array(P.count * 3);
-  for (let j = 0; j <= rows; j++) for (let i = 0; i <= cols; i++) {
-    const a = (i / cols) * Math.PI * 2, r = 330 + j * 75, bumps = Math.sin(a * 3 + 1) * 0.35 + Math.sin(a * 7 + 2) * 0.22 + Math.sin(a * 17) * 0.1 + Math.sin(a * 31 + j) * 0.05, north = 0.65 + 0.5 * Math.max(0, -Math.cos(a - 0.3)), k = j / rows;
-    P.setXYZ(j * (cols + 1) + i, W / 2 + Math.sin(a) * r, -2 + Math.max(0, (0.75 + bumps) * north) * 150 * k ** 1.4 + Math.sin(a * 53 + j * 2) * 2 * k, H / 2 + Math.cos(a) * r);
-    const c = new THREE.Color().setHSL(0.17 + 0.09 * (Math.sin(a * 41 + j * 1.7) * Math.sin(a * 13 + j) > 0.12 ? 1 : 0), 0.24, 0.2 + Math.sin(a * 23 + j * 2.1) * 0.03 - (Math.sin(a * 41 + j * 1.7) * Math.sin(a * 13 + j) > 0.12 ? 0.07 : 0)); C.set([c.r, c.g, c.b], (j * (cols + 1) + i) * 3);
-  }
-  hill.setAttribute('color', new THREE.BufferAttribute(C, 3)); hill.computeVertexNormals();
-  group.add(new THREE.Mesh(hill, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, side: THREE.DoubleSide })));
+  group.add(makeLand(), makeAround(quick), makeRoads(id, S));
 
   return { group, bed: bed_, tick: (time: number) => { flow.value = (time / 9000) % 1000; } };
 }

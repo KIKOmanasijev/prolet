@@ -5,6 +5,7 @@ import * as wsLib from 'ws';
 import { WebSocketServer, type WebSocket } from 'ws';
 import { Bus } from './bus.js';
 import { MAX_PLAYERS } from '../shared/protocol.js';
+import { Stats } from './stats.js';
 import { Room, type Conn, type Limits } from './room.js';
 
 const STUN = { urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] };
@@ -35,14 +36,20 @@ function squeezer() {
 }
 const SMALL = 300; // bytes; below this squeezing is not worth it
 
-export function createApp(opts: { databaseUrl?: string; channel?: string; limits?: Limits; /** squeeze what goes to everybody */ squeeze?: boolean } = {}) {
+export function createApp(opts: { databaseUrl?: string; channel?: string; limits?: Limits; /** squeeze what goes to everybody */ squeeze?: boolean; /** where the numbers for the start page are kept */ stats?: string } = {}) {
   const instance = randomUUID().slice(0, 8);
   const room: Room = new Room(instance, (m) => bus.publish(m), iceServers, undefined, undefined, undefined, opts.limits ?? { players: MAX_PLAYERS });
   const bus = new Bus(opts.databaseUrl, opts.channel ?? 'prolet', instance, (m) => room.onBus(m), () => room.announce());
 
+  const stats = new Stats(opts.stats);
+  room.counted = (what, n) => { stats.add(what, n); if (what === 'visits') stats.crowd(room.players().length); };
+  room.drank = (i) => stats.drink(i);
+
   const server = http.createServer((req, res) => {
     res.setHeader('content-type', 'application/json');
-    res.end(JSON.stringify({ ok: true, here: room.players().length }));
+    const all = room.players();
+    if (req.url?.split('?')[0] === '/api/stats') { res.setHeader('cache-control', 'no-store'); res.end(JSON.stringify(stats.read(all.length, all.filter((p) => p.table !== null).length))); }
+    else res.end(JSON.stringify({ ok: true, here: all.length }));
     req.resume();
   });
   const wss = new WebSocketServer({ noServer: true, maxPayload: 32 * 1024, perMessageDeflate: opts.squeeze ? { serverNoContextTakeover: true, clientNoContextTakeover: true, threshold: Number.MAX_SAFE_INTEGER, concurrencyLimit: 32 } : false });
@@ -58,9 +65,10 @@ export function createApp(opts: { databaseUrl?: string; channel?: string; limits
   let timer: NodeJS.Timeout | null = null;
   const tick = () => {
     room.tick();
+    stats.crowd(room.players().length); stats.tick();
     const busy = room.size > 0 || wss.clients.size > 0;
     bus.check(busy);
-    if (!busy && timer) { clearInterval(timer); timer = null; }
+    if (!busy && timer) { clearInterval(timer); timer = null; stats.save(); }
   };
 
   wss.on('connection', (ws: WebSocket, req: http.IncomingMessage) => {
@@ -82,5 +90,5 @@ export function createApp(opts: { databaseUrl?: string; channel?: string; limits
     ws.on('error', () => {});
   });
 
-  return { server, room, bus, close: () => { if (timer) clearInterval(timer); bus.stop(); for (const c of wss.clients) c.terminate(); server.close(); } };
+  return { server, room, bus, stats, close: () => { stats.save(); if (timer) clearInterval(timer); bus.stop(); for (const c of wss.clients) c.terminate(); server.close(); } };
 }

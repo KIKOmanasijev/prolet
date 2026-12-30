@@ -10,6 +10,7 @@ export interface Player {
   x: number; y: number; dir: Dir; moving: boolean;
   table: number | null; seat: number | null;
   mic: boolean; /** talks and listens only to people around, not to the whole town */ near?: boolean;
+  /** only their own table or car hears them, see hearing.ts */ whisper?: boolean;
   /** a laptop is open on the table in front of them */ laptop?: boolean;
   /** has Emil's power bank, see bank.ts */ bank?: boolean;
   /** see drinks.ts; while not at a table, a coffee to go from Кафе станица */ drink: number | null;
@@ -29,13 +30,15 @@ export type Signal =
   | { k: 'retry' };
 
 export type ClientMsg =
-  | { t: 'hello'; /** the MAP this page was built with; positions only mean something on the same one */ map: number; /** 2: understands `moves`, 3: keeps the microphone on when getting up */ v?: number; key: string; name: string; look: Look; x: number; y: number; dir: Dir; table: number | null; seat: number | null; mic: boolean; near?: boolean; drink: number | null; laptop?: boolean; bank?: boolean; wear?: number; hand?: number; /** what was playing before we reconnected */ radio?: Tuned; car?: number | null; carSeat?: number | null }
+  | { t: 'hello'; /** the MAP this page was built with; positions only mean something on the same one */ map: number; /** 2: understands `moves`, 3: keeps the microphone on when getting up */ v?: number; key: string; name: string; look: Look; x: number; y: number; dir: Dir; table: number | null; seat: number | null; mic: boolean; near?: boolean; whisper?: boolean; /** not a new visit, only a new connection */ again?: boolean; drink: number | null; laptop?: boolean; bank?: boolean; wear?: number; hand?: number; /** what was playing before we reconnected */ radio?: Tuned; car?: number | null; carSeat?: number | null }
   | { t: 'move'; x: number; y: number; d: Dir; m: boolean }
   | { t: 'sit'; table: number; mic: boolean }
   | { t: 'stand' }
   | { t: 'order'; drink: number }
   | { t: 'mic'; on: boolean }
   | { t: 'reach'; near: boolean }
+  /** at a table or in a car: only the people there hear me from now on */
+  | { t: 'whisper'; on: boolean }
   | { t: 'laptop'; on: boolean }
   /** get into a car, or out of the one I am in */
   | { t: 'board'; c: number }

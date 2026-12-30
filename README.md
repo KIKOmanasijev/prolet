@@ -3,7 +3,7 @@
 A small multiplayer town: walk around central Kočani, sit at a table in Prolet, talk by voice or text.
 
 - `shared/`: the map (real OpenStreetMap geometry, 1 tile = 1 metre), looks and message types
-- `server/`: the WebSocket town server, one process for everybody; nothing is stored
+- `server/`: the WebSocket town server, one process for everybody; it keeps a few totals and nothing about anybody
 - `src/three/`: the 3D view (three.js) from behind your own back; `src/render.ts` is the map view. V or the eye button switches
 - `src/`: movement, waiter and bartender, voice (browser to browser WebRTC), interface
 - `art/`: Blender scripts that render every picture in `src/art/` for the map view (ground, furniture, people, drinks), all with the same camera and sun,
@@ -75,7 +75,22 @@ gone at 13, less through a wall. Your own table and car are always at full volum
 `scripts/car-voice-e2e.ts <dev url>` check this, `scripts/near-e2e.ts <url>` checks it in Chromium;
 `scripts/crowd.ts <url> 95 20` sends a crowd (use it on a local server, the crowd is visible to everyone).
 
-`src/ambient.ts` makes the sounds around you (café, river, fountain, birds, market, engine) in code; the microphone button has their volume.
+At a table N (or the button in the table box) is whispering: only the table hears and reads you, until you get up. The browser cuts its
+direct links to everybody else and the server passes nothing on. `scripts/whisper-e2e.ts <dev url>` checks it with real voices.
+
+`src/ambient.ts` makes the sounds around you: river, fountain, birds and café are recordings in `src/sounds/`, the market, the engine and
+footsteps are made in code. The river is louder at the weirs and comes from the side it is on. The microphone button has the volume.
+
+### Hills
+
+`shared/heights-data.ts` is the real height of the ground, made by `npx tsx art/heights.ts`; it is level around Prolet. `heightAt()` in
+`shared/heights.ts` gives it anywhere; walking and driving get slower uphill. The 3D view is still built flat: `src/three/land.ts` lifts
+everything on the graphics card, puts houses level on their slope, and draws the real hills around the valley.
+
+### Numbers on the start page
+
+`server/stats.ts` counts visits, drinks, metres and high fives, never names. On the server they are kept in `/var/lib/prolet/stats.json`,
+`/api/stats` shows them. Your own numbers (`src/stats.ts`) stay in your browser.
 
 A click on the small map, or holding Tab, opens the big one (`src/atlas.ts`): places, and everybody in town by name.
 
@@ -85,3 +100,7 @@ E at the bar talks to the bartender, H (or E, when asked) is a high five (`share
 
 Map data © OpenStreetMap contributors, ODbL. Mr Black, Буре, Аптека Зегин and Два Другара stand where https://zk.mk lists them.
 Surfaces, sky and furniture of the 3D view: Poly Haven (CC0). Bodies, clothes and hair: MakeHuman (CC0).
+Heights: Terrain Tiles by Mapzen on AWS, from SRTM (NASA, USGS) and other public sources.
+Sounds from Wikimedia Commons: "Forest lawn creek" (Dsw4), "Fountain in toulouse" (aldor), "Restaurant ambience" (stephan), all public domain, and
+"Réveil des oiseaux" (Joseph Sardin, CC0).
+Letters: Pixelify Sans, SIL Open Font License 1.1; `art/fix-font.py` makes the Cyrillic part, where К looked like Ќ.

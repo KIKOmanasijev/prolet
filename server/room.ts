@@ -3,10 +3,11 @@ import { cleanSay, FIVE_REACH, FIVE_WAIT, type Say } from '../shared/greet.js';
 import { atBar, atStation, blocked, buildWorld, H, SPAWN, standPoint, W, type Dir } from '../shared/world.js';
 import { door, parkedCars, REACH, SEATS, TOP, type Car, type CarStep } from '../shared/cars.js';
 import { decode, unpack } from '../shared/audio.js';
-import { apart, loudness, mates, RANGE, townwide, WORTH } from '../shared/hearing.js';
+import { apart, loudness, mates, mayLink, RANGE, townwide, WORTH } from '../shared/hearing.js';
 import { cleanHand, cleanWear, DEEDS, FLIGHT, GIFT, GUITAR, handsFull, indoors, isFood, UMBRELLA, type Deed } from '../shared/bag.js';
 import { cleanDrink, TO_GO } from '../shared/drinks.js';
 import { inReach, isOwner, keepsBank } from '../shared/bank.js';
+import type { Counted } from '../shared/stats.js';
 import { cleanLook } from '../shared/look.js';
 import { lookFor } from '../shared/names.js';
 import { cleanStation, MAD_CHANCE, type Mad, type Tuned } from '../shared/radio.js';
@@ -23,7 +24,7 @@ export type BusMsg = { from: string } & (
   | { k: 'left'; id: string; since: number }
   | { k: 'move'; id: string; x: number; y: number; d: Dir; m: boolean }
   | { k: 'moves'; m: Step[] }
-  | { k: 'chat'; id: string; name: string; table: number | null; text: string }
+  | { k: 'chat'; id: string; name: string; table: number | null; car?: number | null; text: string }
   | { k: 'sig'; from_: string; to: string; data: Signal }
   | ({ k: 'radio'; by?: string; mad?: Mad | null } & Tuned)
   | { k: 'yell'; id: string; line: number }
@@ -35,7 +36,7 @@ export type BusMsg = { from: string } & (
 );
 type Unsent = BusMsg extends infer M ? (M extends unknown ? Omit<M, 'from'> : never) : never;
 
-interface Local { /** the next drive may put the car anywhere: it was just taken */ fresh?: boolean; v: number; p: Player; conn: Conn | null; goneAt: number; tokens: number; chatTokens: number; at: number; soundTokens: number; soundAt: number }
+interface Local { /** the next drive may put the car anywhere: it was just taken */ fresh?: boolean; v: number; p: Player; conn: Conn | null; goneAt: number; tokens: number; chatTokens: number; at: number; soundTokens: number; soundAt: number; /** when they last ordered something */ drankAt?: number }
 
 const GRACE = 6_000; // a dropped connection may come back without anyone noticing
 const BEAT = 15_000;
@@ -86,6 +87,10 @@ export class Room {
     private limits: Limits = { players: MAX_PLAYERS },
   ) {}
 
+  /** Tells whoever counts what happens in town: only sums, never who. */
+  counted: (what: Counted, n: number) => void = () => {};
+  drank: (drink: number) => void = () => {};
+
   get size() { return this.locals.size; }
   get connected() { return this.byConn.size; }
   players() { return [...[...this.locals.values()].map((l) => l.p), ...[...this.remotes.values()].map((r) => r.p)]; }
@@ -112,8 +117,10 @@ export class Room {
     switch (m.t) {
       case 'move': {
         if (p.table !== null || p.car != null || !Number.isFinite(m.x) || !Number.isFinite(m.y)) return;
+        const [x, y] = [p.x, p.y];
         this.place(p, m.x, m.y, m.d);
         p.moving = m.m === true;
+        { const d = Math.hypot(p.x - x, p.y - y); if (d < 3) this.counted('walked', d); }
         return this.stepped(p, true);
       }
       case 'sit': {
@@ -136,6 +143,7 @@ export class Room {
         const drink = cleanDrink(m.drink);
         if (p.table === null || drink === null) return;
         p.drink = drink;
+        this.ordered(l, drink);
         return this.changed(l);
       }
       case 'mic':
@@ -146,6 +154,13 @@ export class Room {
         if (near === !!p.near || l.chatTokens < 1) return;
         l.chatTokens--;
         p.near = near;
+        return this.changed(l);
+      }
+      case 'whisper': {
+        const on = m.on === true && (p.table !== null || p.car != null);
+        if (on === !!p.whisper || (on && l.chatTokens < 1)) return; // always possible to stop
+        if (on) l.chatTokens--;
+        p.whisper = on;
         return this.changed(l);
       }
       case 'laptop': {
@@ -187,6 +202,7 @@ export class Room {
         if (!c || p.car !== m.c || p.carSeat !== 0 || ![m.x, m.y, m.a, m.v].every(Number.isFinite)) return;
         if (m.x < 0 || m.y < 0 || m.x > W || m.y > H) return;
         if (!l.fresh && Math.hypot(m.x - c.x, m.y - c.y) > 10) return; // no jumping across town
+        if (!l.fresh) this.counted('driven', Math.hypot(m.x - c.x, m.y - c.y));
         l.fresh = false;
         Object.assign(c, { x: round(m.x), y: round(m.y), a: Math.round(m.a * 1000) / 1000, v: round(Math.max(-TOP, Math.min(TOP, m.v))), at: Math.max(this.now(), c.at + 1) });
         this.carMoved(c, true);
@@ -205,6 +221,7 @@ export class Room {
         l.chatTokens--;
         p.drink = drink;
         p.hand = 0;
+        this.ordered(l, drink);
         return this.changed(l);
       }
       case 'wear': {
@@ -233,6 +250,7 @@ export class Room {
           tx = round(Math.max(0, Math.min(W, p.x + m.dx * k))); ty = round(Math.max(0, Math.min(H, p.y + m.dy * k)));
         }
         l.chatTokens -= price;
+        if (what === 'firework') this.counted('rockets', 1);
         const did = { id, what, x: p.x, y: p.y, tx, ty };
         this.toAll({ t: 'deed', ...did });
         this.emit({ k: 'deed', ...did });
@@ -243,7 +261,7 @@ export class Room {
         const other = this.find(m.to);
         if (!other || other === p || p.car != null || other.car != null || Math.hypot(p.x - other.x, p.y - other.y) > FIVE_REACH + 0.6 || l.chatTokens < 1) return;
         l.chatTokens--;
-        this.five(id, other.id);
+        if (this.five(id, other.id)) this.counted('fives', 1);
         return this.emit({ k: 'five', a: id, b: other.id });
       }
       case 'say': {
@@ -275,15 +293,15 @@ export class Room {
         const text = cleanText(m.text, MAX_CHAT);
         if (!text || l.chatTokens < 1) return;
         l.chatTokens--;
-        // Only pages from before 1.3 still talk to one table; it stays between them
-        const table = m.scope === 'table' ? p.table : null;
-        if (m.scope === 'table' && table === null) return;
-        this.chat(id, p.name, table, text);
-        return this.emit({ k: 'chat', id, name: p.name, table, text });
+        // Whoever whispers also writes only to their own table or car
+        const own = m.scope === 'table', table = own ? p.table : null, car = own && table === null ? p.car ?? null : null;
+        if (own && table === null && car === null) return;
+        this.chat(id, p.name, table, text, car);
+        return this.emit({ k: 'chat', id, name: p.name, table, car, text });
       }
       case 'sig': {
         const other = this.find(m.to);
-        if (!other || !(mates(p, other) || apart(p, other) < LINK || townwide(p, other)) || !validSignal(m.data)) return;
+        if (!other || !mayLink(p, other) || !(mates(p, other) || apart(p, other) < LINK || townwide(p, other)) || !validSignal(m.data)) return;
         const target = this.locals.get(m.to);
         if (target) { if (target.conn) this.tell(target.conn, { t: 'sig', from: id, data: m.data }); }
         else this.emit({ k: 'sig', from_: id, to: m.to, data: m.data });
@@ -341,7 +359,7 @@ export class Room {
       const d = apart(ear, p), close = d < RANGE;
       let before = 0;
       for (const q of all) {
-        if (q.p === ear) continue;
+        if (q.p === ear || (q.p.whisper && !mates(ear, q.p))) continue;
         const e = apart(ear, q.p);
         if (mates(ear, q.p) || (close ? e < d || (e === d && q.p.id < p.id) : e < RANGE || (townwide(ear, q.p) && (q.since < me.since || (q.since === me.since && q.p.id < p.id))))) if (++before >= most) return false;
       }
@@ -356,6 +374,7 @@ export class Room {
     const hit = this.fives.get(b)?.to === a;
     if (hit) { this.fives.delete(a); this.fives.delete(b); } else this.fives.set(a, { to: b, at: t });
     this.toAll({ t: 'five', from: a, to: b, hit });
+    return hit;
   }
 
   closed(conn: Conn) {
@@ -398,6 +417,7 @@ export class Room {
       else if (cleanDrink(m.drink) !== null && m.table == null) p.drink = cleanDrink(m.drink); // still holding a coffee to go
     }
     p.near = m.near === true;
+    p.whisper = m.whisper === true && (p.table !== null || p.car != null);
     p.wear = cleanWear(m.wear);
     p.hand = handsFull(p, cleanHand(m.hand)) ? 0 : cleanHand(m.hand);
     p.bank = m.bank === true && (!isOwner(p) || !!p.laptop) && !this.players().some((q) => q.id !== id && q.bank);
@@ -412,7 +432,10 @@ export class Room {
     if (isObj(on) && s !== null && Number.isFinite(on.at) && on.at > this.radio.at && on.at <= this.now() + 5000) { this.tune({ s, at: on.at }, id); this.emit({ k: 'radio', ...this.radio }); }
     this.tell(conn, { t: 'welcome', id, players: this.players(), ice: this.ice(), radio: this.radio, cars: this.cars.map(step) });
     this.changed(l);
+    if (!before && m.again !== true) this.counted('visits', 1);
   }
+  /** Somebody asked for a drink; changing one's mind right away is not another one. */
+  private ordered(l: Local, drink: number) { const t = this.now(); if (drink < 0 || t - (l.drankAt ?? -Infinity) < 20_000) return; l.drankAt = t; this.drank(drink); }
 
   /* ---------- other instances ---------- */
 
@@ -496,7 +519,7 @@ export class Room {
       case 'five': return this.five(m.a, m.b);
       case 'say': return this.toAll({ t: 'say', id: m.id, what: m.what, line: m.line });
       case 'deed': return this.toAll({ t: 'deed', id: m.id, what: m.what, x: m.x, y: m.y, tx: m.tx, ty: m.ty });
-      case 'chat': return this.chat(m.id, m.name, m.table, m.text);
+      case 'chat': return this.chat(m.id, m.name, m.table, m.text, m.car ?? null);
       case 'aud': {
         const data = Buffer.concat([Buffer.from(m.id), Buffer.from(m.b, 'base64')]), who = this.find(m.id);
         for (const to of m.to) { const l = this.locals.get(to); if (l && who && loudness(l.p, who) >= WORTH) l.conn?.sound(data); }
@@ -555,7 +578,7 @@ export class Room {
     const others = this.players().filter((q) => q.id !== p.id && q.car == null);
     const out = door(world, c, this.cars, p.carSeat ?? 0, (x, y) => !others.some((q) => Math.hypot(q.x - x, q.y - y) < 0.5));
     if (p.carSeat === 0 && c.v !== 0) { c.v = 0; c.at = Math.max(this.now(), c.at + 1); this.carMoved(c, true); }
-    Object.assign(p, { car: null, carSeat: null, x: round(out.x), y: round(out.y), moving: false });
+    Object.assign(p, { car: null, carSeat: null, x: round(out.x), y: round(out.y), moving: false, whisper: false });
     if (blocked(world, p.x, p.y)) Object.assign(p, standPoint(world, world.tables[0], 0));
   }
   /** Everybody in it goes along, also those on other instances, and everyone hears about it in the next batch. */
@@ -577,7 +600,7 @@ export class Room {
 
   private stand(p: Player) {
     if (p.table === null || p.seat === null) return;
-    Object.assign(p, standPoint(world, world.tables[p.table], p.seat), { table: null, seat: null, drink: null, laptop: false });
+    Object.assign(p, standPoint(world, world.tables[p.table], p.seat), { table: null, seat: null, drink: null, laptop: false, whisper: false });
     if (isOwner(p)) p.bank = false;
   }
 
@@ -657,10 +680,10 @@ export class Room {
 
   private yelled(id: string, line: number) { this.yelledAt = this.now(); this.toAll({ t: 'yell', id, line }); }
 
-  /** table === null means the whole town hears it; otherwise only people sitting there. */
-  private chat(id: string, name: string, table: number | null, text: string) {
-    const msg: ServerMsg = { t: 'chat', id, name, scope: table === null ? 'all' : 'table', text };
-    for (const l of this.locals.values()) if (l.conn && (table === null || l.p.table === table)) this.tell(l.conn, msg);
+  /** Without a table or a car the whole town hears it; otherwise only people sitting there. */
+  private chat(id: string, name: string, table: number | null, text: string, car: number | null = null) {
+    const own = table !== null || car !== null, msg: ServerMsg = { t: 'chat', id, name, scope: own ? 'table' : 'all', text };
+    for (const l of this.locals.values()) if (l.conn && (!own || (table !== null ? l.p.table === table : l.p.car === car))) this.tell(l.conn, msg);
   }
 
   private tell(conn: Conn, m: ServerMsg) { conn.send(JSON.stringify(m)); }

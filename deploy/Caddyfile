@@ -22,7 +22,8 @@ https:// {
 	tls {
 		on_demand
 	}
-	handle /api/ws* {
+	@town path /api/ws* /api/stats
+	handle @town {
 		reverse_proxy 127.0.0.1:3101 {
 			stream_close_delay 10m
 			lb_try_duration 5s

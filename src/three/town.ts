@@ -7,6 +7,8 @@ import { SIGNS } from '../../shared/town.js';
 import { breath, drawn, surface } from './assets.js';
 import { Builder, Side, sides } from './facade.js';
 import { culture, mast } from './landmarks.js';
+import { heightAt } from '../../shared/heights.js';
+import { floorOf, levelled } from './land.js';
 import { paunov } from './paunov.js';
 import { walk } from './walk.js';
 import { Shape, type V3 } from './shape.js';
@@ -16,15 +18,21 @@ const CULTURE = 'w37879846';
 
 export async function makeTown(lit: Lit[], quick: boolean) {
   const group = new THREE.Group(), [tiles, slate, plaster] = [surface('clay_roof_tiles_02'), surface('grey_roof_01'), surface('painted_plaster_wall')];
-  const b = new Builder(), walls: Side[] = [];
+  const b = new Builder(), walls: Side[] = [], floors = new Map<Side, number>(), parts = [b.walls, b.trim, b.roof, b.flat, b.metal, b.glass];
+  /** Level on its plot, with a plinth down to the ground where that falls away. */
+  const put = (p: Pt[], make: () => void) => {
+    const all = sides(p), signs = NAMES.filter((s) => all.some((w) => { const a = w.p(0, 0), e = w.p(1, 0), x = s.x + OX - a[0], z = s.y + OY - a[2], t = x * (e[0] - a[0]) + z * (e[2] - a[2]); return t > 0 && t < w.l && Math.abs(x * (e[2] - a[2]) - z * (e[0] - a[0])) < 1.2; })).map((s) => heightAt(s.x + OX, s.y + OY));
+    // Shops can be walked into from the street, so their floor is where the signs hang
+    const floor = signs.length ? signs.reduce((a, b) => a + b, 0) / signs.length + 0.05 : floorOf(p); walls.push(...all); for (const s of all) floors.set(s, floor); levelled(parts, floor, make);
+    for (const s of all) for (let k = 0, n = Math.max(1, Math.round(s.l / 5)); k < n; k++) { const a = s.p((s.l * k) / n, 0, 0.03), e = s.p((s.l * (k + 1)) / n, 0, 0.03), up = floor - heightAt(a[0], a[2]), to = floor - heightAt(e[0], e[2]); if (Math.max(up, to) < 0.06) continue; b.walls.tint('#a9a498').quad([a[0], -0.4, a[2]], [e[0], -0.4, e[2]], [e[0], Math.max(-0.4, to), e[2]], [a[0], Math.max(-0.4, up), a[2]], [0, 0, s.l / n / 3, 0.5]); }
+  };
   let n = 0;
   for (const [style, , outline, id] of BUILDINGS) {
     if (n++ % 12 === 11) await breath();
-    const p = outline.map(([x, y]): Pt => [x + OX, y + OY]); walls.push(...sides(p));
-    if (id === CULTURE) culture(b, p); else b.house(p, lookOf(id, style, outline));
+    const p = outline.map(([x, y]): Pt => [x + OX, y + OY]); put(p, () => { if (id === CULTURE) culture(b, p); else b.house(p, lookOf(id, style, outline)); });
   }
-  for (const [id, outline] of BEYOND) { const p = outline.map(([x, y]): Pt => [x + OX, y + OY]); walls.push(...sides(p)); b.house(p, lookOf(id, 'house', outline)); }
-  mast(b, OX - 86, OY - 24);
+  for (const [id, outline] of BEYOND) { const p = outline.map(([x, y]): Pt => [x + OX, y + OY]); put(p, () => b.house(p, lookOf(id, 'house', outline))); }
+  levelled(parts, heightAt(OX - 86, OY - 24), () => mast(b, OX - 86, OY - 24));
 
   /* ---- names on the walls, and small boards on the pavement ---- */
   const boards = SIGNS.filter((s) => s.stand && !s.gone), list: Name[] = [...NAMES, ...boards.map((s) => ({ ...s, w: 0.62, h: 0.9 }))], R = 64, rows = Math.ceil(list.length / 2), tall = (s: Name) => s.h ?? 0.7;
@@ -41,7 +49,7 @@ export async function makeTown(lit: Lit[], quick: boolean) {
     const x = s.x + OX, z = s.y + OY, h = s.h ?? 0.7; let best: { d: number; w: Side; at: number } | null = null;
     for (const w of walls) { const o = w.p(0, 0), e = w.p(1, 0), t = Math.max(0, Math.min(w.l, (x - o[0]) * (e[0] - o[0]) + (z - o[2]) * (e[2] - o[2]))), q = w.p(t, 0), d = Math.hypot(q[0] - x, q[2] - z); if (w.l > s.w * 0.6 && (!best || d < best.d)) best = { d, w, at: t }; }
     if (!best) return;
-    const { w, at } = best, m = Math.max(s.w / 2 + 0.1, Math.min(w.l - s.w / 2 - 0.1, at)); w.rect(names, m - s.w / 2, s.z, m + s.w / 2, s.z + h, 0.2, uv(i)); if (!s.round) w.box(back, m - s.w / 2 - 0.04, s.z - 0.04, m + s.w / 2 + 0.04, s.z + h + 0.04, 0, 0.19);
+    const { w, at } = best, m = Math.max(s.w / 2 + 0.1, Math.min(w.l - s.w / 2 - 0.1, at)); levelled([names, back], floors.get(w)!, () => { w.rect(names, m - s.w / 2, s.z, m + s.w / 2, s.z + h, 0.2, uv(i)); if (!s.round) w.box(back, m - s.w / 2 - 0.04, s.z - 0.04, m + s.w / 2 + 0.04, s.z + h + 0.04, 0, 0.19); });
   });
   boards.forEach((s, i) => { // a folding board, the kind that is carried in at night
     const x = s.x + OX, z = s.y + OY, u = uv(NAMES.length + i), w = 0.31, P = (a: number, y: number, o: number): V3 => [x + a, y, z + o];

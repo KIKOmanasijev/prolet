@@ -84,14 +84,16 @@ export function door(world: World, c: Car, cars: Iterable<Car>, seat: number, fr
   }
   return { x: c.x + sx * 2.4 * side, y: c.y + sy * 2.4 * side };
 }
-/** One step of driving. gas: -1 to 1, steer: -1 left to 1 right. */
-export function drive(c: Car, dt: number, gas: number, steer: number, brake: boolean) {
+/** One step of driving. gas: -1 to 1, steer: -1 left to 1 right, grade: how steep it climbs ahead, see heights.ts. */
+export function drive(c: Car, dt: number, gas: number, steer: number, brake: boolean, grade = 0) {
   const v = c.v;
   let acc = 0;
   if (brake) acc = -Math.sign(v) * Math.min(Math.abs(v) / dt, 16);
   else if (gas > 0) acc = v < -0.2 ? 12 : 6.5 * gas * (1 - Math.max(0, v) / TOP);
   else if (gas < 0) acc = v > 0.2 ? -12 : 4 * gas * (1 - Math.max(0, -v) / BACK);
   else acc = -Math.sign(v) * Math.min(Math.abs(v) / dt, 2.2); // rolling to a stop
+  // Uphill it is slower and downhill faster; standing, the handbrake holds it
+  if (grade && !brake && (gas || Math.abs(v) > 0.4)) acc -= 9.81 * grade * 1.4;
   c.v = Math.max(-BACK, Math.min(TOP, v + acc * dt));
   if (Math.abs(c.v) < 0.03 && !gas) c.v = 0;
   // Turning tighter when slow, like a real car with a wheelbase of 2.6 m

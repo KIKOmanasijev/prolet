@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { OX, OY } from '../../shared/world.js';
 import { BILLBOARD, BOLLARDS, FENCES, PERGOLA, SHADES, STILL } from '../../shared/walk.js';
+import { bend } from './land.js';
 import { parked } from './paunov.js';
 import { many, Shape, type V3 } from './shape.js';
 
@@ -44,6 +45,6 @@ export function walk() {
   /* ---- bollards; hardly one of them stands straight ---- */
   const post = new Shape().tint('#6f757c'); post.pipe([0, 0, 0], [0.09, 0.85, 0.02], 0.055, 0.05, 7, true); g.add(many(post.mesh(hard), BOLLARDS.map(([x, y], i) => ({ x: x + OX, z: y + OY, turn: i * 2.4 }))));
 
-  g.add(iron.mesh(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.5 })), stone.mesh(hard), cloth.mesh(soft));
+  bend(iron); bend(stone); g.add(iron.mesh(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.5 })), stone.mesh(hard), cloth.mesh(soft));
   return g;
 }

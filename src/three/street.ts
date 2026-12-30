@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { OX, OY, type World } from '../../shared/world.js';
 import { breath, drawn, surface } from './assets.js';
 import { makeFurniture, makeJets } from './furniture.js';
+import { LAND, LANDED } from './land.js';
 import { Shape, type V3 } from './shape.js';
 import type { Lit } from './town.js';
 
@@ -76,7 +77,7 @@ export async function makeStreet(world: World, lit: Lit[], quick: boolean) {
 
 /** Water shot straight up out of the paving; it falls back around the same spot. */
 export const drops = new THREE.ShaderMaterial({
-  uniforms: { time: { value: 0 }, light: { value: 1 } }, transparent: true, depthWrite: false,
-  vertexShader: `attribute vec2 seed; uniform float time; varying float a; void main(){ float t = fract(time * .62 + seed.x); float s = seed.y * 6.283 , r = .03 + .16 * fract(seed.y * 17.), T = t * .92; vec3 p = position + vec3(cos(s) * r * t, 4.5 * T - 4.9 * T * T, sin(s) * r * t); a = (1. - t) * .8; vec4 v = modelViewMatrix * vec4(p, 1.); gl_PointSize = clamp(52. / -v.z, 1., 12.); gl_Position = projectionMatrix * v; }`,
+  uniforms: { land: LAND, time: { value: 0 }, light: { value: 1 } }, transparent: true, depthWrite: false,
+  vertexShader: `${LANDED}attribute vec2 seed; uniform float time; varying float a; void main(){ float t = fract(time * .62 + seed.x); float s = seed.y * 6.283 , r = .03 + .16 * fract(seed.y * 17.), T = t * .92; vec3 p = position + vec3(cos(s) * r * t, 4.5 * T - 4.9 * T * T, sin(s) * r * t); a = (1. - t) * .8; vec4 v = modelMatrix * vec4(p, 1.); v.y += landHeight(position.xz); v = viewMatrix * v; gl_PointSize = clamp(52. / -v.z, 1., 12.); gl_Position = projectionMatrix * v; }`,
   fragmentShader: `uniform float light; varying float a; void main(){ float d = length(gl_PointCoord - .5) * 2.; if (d > 1.) discard; gl_FragColor = vec4(vec3(.86,.94,1.) * light, a * (1. - d) * .8); }`,
 });

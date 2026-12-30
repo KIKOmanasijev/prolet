@@ -3,6 +3,7 @@
  * tables away and gone at the other end of the room; a wall takes most of it away.
  * Whoever keeps to the whole town (the normal case) also hears everybody else who does, however far.
  * Your own table, and everybody in the same car, is always at full volume.
+ * Whoever whispers is heard there and nowhere else, but still hears the others.
  */
 import { BAR } from './world.js';
 
@@ -14,15 +15,18 @@ const WALL = 0.2;
 export const FAR = 0.7;
 /** Quieter than this is not worth sending through the server. */
 export const WORTH = 0.03;
-export interface Ear { x: number; y: number; table: number | null; car?: number | null; /** talks and listens only to people around */ near?: boolean }
+export interface Ear { x: number; y: number; table: number | null; car?: number | null; /** talks and listens only to people around */ near?: boolean; /** only the own table or car may hear this one */ whisper?: boolean }
 
 export const apart = (a: Ear, b: Ear) => Math.hypot(a.x - b.x, a.y - b.y);
 export const mates = (a: Ear, b: Ear) => (a.table !== null && a.table === b.table) || (a.car != null && a.car === b.car);
 const inside = (p: Ear) => p.x >= BAR.x0 && p.x < BAR.x1 && p.y >= BAR.y0 && p.y < BAR.y1;
-/** How loud `me` hears `other`, 0 to 1. */
 export const townwide = (a: Ear, b: Ear) => !a.near && !b.near;
+/** A direct line carries both voices, so somebody who whispers has one only with their own table. */
+export const mayLink = (a: Ear, b: Ear) => mates(a, b) || (!a.whisper && !b.whisper);
+/** How loud `me` hears `other`, 0 to 1. */
 export function loudness(me: Ear, other: Ear) {
   if (mates(me, other)) return 1;
+  if (other.whisper) return 0;
   return Math.max(townwide(me, other) ? FAR : 0, around(me, other));
 }
 function around(me: Ear, other: Ear) {

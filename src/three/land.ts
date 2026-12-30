@@ -1,0 +1,92 @@
+/**
+ * The lie of the land. Everything in the town is built as if the ground were flat; the graphics card then lifts every
+ * point by the height of the ground below it, so roads, trees, cars and people follow the hills by themselves.
+ * Only houses have to stay level: levelled() takes the slope out of them beforehand.
+ */
+import * as THREE from 'three';
+import { CELL, FROM, ground, heightAt, SIDE } from '../../shared/heights.js';
+import { H, OX, OY, W } from '../../shared/world.js';
+import { texture } from './assets.js';
+import { FAR, HILLS } from './hills-data.js';
+import { NOISE } from './ground.js';
+import { Shape } from './shape.js';
+
+const table = new THREE.DataTexture(Uint16Array.from(ground, (v) => THREE.DataUtils.toHalfFloat(v)), SIDE, SIDE, THREE.RedFormat, THREE.HalfFloatType);
+table.minFilter = table.magFilter = THREE.LinearFilter; table.unpackAlignment = 2; table.needsUpdate = true;
+table.clone = () => table; // every material asks for its own copy; one is enough
+export const LAND = { value: table };
+/** For the few shaders that are written by hand; they need the uniform `land: LAND`. */
+export const LANDED = `uniform sampler2D land; float landHeight(vec2 p){ return texture2D(land, (p - vec2(${FROM.x}., ${FROM.y}.)) / ${(CELL * SIDE).toFixed(1)} + ${(0.5 / SIDE).toFixed(8)}).r; }\n`;
+
+const chunk = THREE.ShaderChunk as Record<string, string>, swap = (name: string, a: string, b: string) => { if (!chunk[name].includes(a)) throw new Error(`three.js changed ${name}`); chunk[name] = chunk[name].replace(a, b); };
+chunk.logdepthbuf_pars_vertex = '#define ON_LAND\n' + LANDED + chunk.logdepthbuf_pars_vertex; // in the vertex shader of everything that stands on the ground, before main; skies have none
+swap('project_vertex', 'mvPosition = modelViewMatrix * mvPosition;', '\n#ifdef ON_LAND\nmvPosition = modelMatrix * mvPosition; mvPosition.y += landHeight(mvPosition.xz); mvPosition = viewMatrix * mvPosition;\n#else\nmvPosition = modelViewMatrix * mvPosition;\n#endif\n');
+swap('worldpos_vertex', 'worldPosition = modelMatrix * worldPosition;', 'worldPosition = modelMatrix * worldPosition;\n#ifdef ON_LAND\nworldPosition.y += landHeight(worldPosition.xz);\n#endif\n');
+for (const s of Object.values(THREE.ShaderLib)) if (s.vertexShader.includes('#include <logdepthbuf_pars_vertex>')) (s.uniforms as Record<string, unknown>).land = LAND;
+// Haze over the valley: far hills turn blue but never go away
+swap('fog_fragment', 'float fogFactor = 1.0 - exp( - fogDensity * fogDensity * vFogDepth * vFogDepth );', 'float fogFactor = .8 * ( 1. - exp( - fogDensity * vFogDepth ) );');
+
+// What is out of sight is found out with the height, too
+{ const F = THREE.Frustum.prototype, old = F.intersectsSphere, s = new THREE.Sphere(); F.intersectsSphere = function (q) { if (q.radius > 1e4) return old.call(this, q); s.center.copy(q.center); s.center.y += heightAt(q.center.x, q.center.z); s.radius = q.radius + Math.min(30, q.radius * 0.2); return old.call(this, s); }; }
+
+/** Everything `make` adds to these shapes keeps its form and stands with its floor at this height, whatever the slope. */
+export function levelled(shapes: Shape[], floor: number, make: () => void) {
+  const from = shapes.map((s) => s.pos.length); make();
+  shapes.forEach((s, k) => { for (let i = from[k]; i < s.pos.length; i += 3) s.pos[i + 1] += floor - heightAt(s.pos[i], s.pos[i + 2]); });
+}
+/** Where a house has its floor: a little above its lowest corner, so uphill it stands in the ground like the real ones. */
+export function floorOf(outline: [number, number][]) { const h = outline.map(([x, z]) => heightAt(x, z)), a = Math.min(...h); return a + (Math.max(...h) - a) * 0.35; }
+/** Cuts long pieces, so that they can bend with the ground. */
+export function bend(s: Shape, most = 5) {
+  const { pos, nor, uv, col } = s, out: number[] = [], mids = new Map<number, number>(), far = most * most, long = (a: number, b: number) => (pos[a * 3] - pos[b * 3]) ** 2 + (pos[a * 3 + 2] - pos[b * 3 + 2]) ** 2;
+  const mid = (a: number, b: number) => {
+    const key = Math.min(a, b) * 4194304 + Math.max(a, b); let m = mids.get(key); if (m !== undefined) return m;
+    m = pos.length / 3; for (const [list, n] of [[pos, 3], [nor, 3], [uv, 2], [col, 3]] as const) for (let i = 0; i < n; i++) list.push((list[a * n + i] + list[b * n + i]) / 2);
+    mids.set(key, m); return m;
+  };
+  const stack: number[] = []; for (let i = s.index.length - 1; i >= 0; i--) stack.push(s.index[i]);
+  while (stack.length) {
+    const a = stack.pop()!, b = stack.pop()!, c = stack.pop()!, ab = long(a, b), bc = long(b, c), ca = long(c, a), l = Math.max(ab, bc, ca);
+    if (l <= far) { out.push(a, b, c); continue; }
+    if (l === ab) { const m = mid(a, b); stack.push(c, b, m, c, m, a); } else if (l === bc) { const m = mid(b, c); stack.push(a, c, m, a, m, b); } else { const m = mid(c, a); stack.push(b, a, m, b, m, c); }
+  }
+  s.index = out; return s;
+}
+
+/** Everything beyond the map: the meadows between the last houses, then the real hills of Kočani and Plačkovica behind the plain. */
+export function makeLand() {
+  const g = new THREE.Group(), cx = FAR.x + OX, cz = FAR.y + OY, C = 8, R = 584, near = new Shape(), at = new Map<number, number>(), n = Math.ceil(R / C);
+  const spot = (i: number, j: number) => { const key = (j + n) * 1000 + i + n; let k = at.get(key); if (k === undefined) { k = near.pos.length / 3; const x = cx + i * C, z = cz + j * C; near.pos.push(x, -0.35, z); near.nor.push(0, 1, 0); near.uv.push(x / 4.8, z / 4.8); near.col.push(1, 1, 1); at.set(key, k); } return k; };
+  for (let j = -n; j < n; j++) for (let i = -n; i < n; i++) {
+    const x = cx + (i + 0.5) * C, z = cz + (j + 0.5) * C; if (Math.hypot(x - cx, z - cz) > R || (x > C && z > C && x < W - C && z < H - C)) continue;
+    const a = spot(i, j), b = spot(i + 1, j), c = spot(i + 1, j + 1), d = spot(i, j + 1); near.index.push(a, d, b, b, d, c);
+  }
+  const meadow = new THREE.MeshStandardMaterial({ map: texture('t/leafy_grass.webp'), color: new THREE.Color(0.6, 0.85, 0.42), roughness: 1 });
+  meadow.onBeforeCompile = (s) => { // not under the map, where it would fill the river
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vAt;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvAt = position.xz;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec2 vAt; ${NOISE}`).replace('#include <map_fragment>', `if (vAt.x > 0. && vAt.y > 0. && vAt.x < ${W}. && vAt.y < ${H}.) discard;\n#include <map_fragment>\n{ float dry = smoothstep(.35, .75, vnoise(vAt * .021) * .6 + vnoise(vAt * .09) * .4); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(.5, .4, .1))) * vec3(1.7, 1.35, .75), dry * .75); }`);
+  };
+  g.add(near.mesh(meadow, false));
+
+  const raw = Uint8Array.from(atob(HILLS), (c) => c.charCodeAt(0)), dm = new Int16Array(raw.buffer), { rings, spokes, from, to } = FAR, pos: number[] = [], ix: number[] = [];
+  for (let j = 0; j < rings; j++) for (let i = 0; i <= spokes; i++) {
+    const r = from * (to / from) ** (j / (rings - 1)), a = ((i % spokes) / spokes) * Math.PI * 2, x = cx + Math.sin(a) * r, z = cz + Math.cos(a) * r;
+    pos.push(x, dm[j * spokes + (i % spokes)] / 10 - (j ? 0.6 : 4) - heightAt(x, z), z); // the shader adds the height at the edge of the table
+    if (j && i) { const q = j * (spokes + 1) + i, p = q - spokes - 1; ix.push(p - 1, q - 1, p, p, q - 1, q); }
+  }
+  const hill = new THREE.BufferGeometry(); hill.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); hill.setIndex(ix);
+  // Lit by their true shape
+  { const p = hill.attributes.position as THREE.BufferAttribute, flat = p.array.slice(); for (let i = 0; i < p.count; i++) p.setY(i, p.getY(i) + heightAt(p.getX(i), p.getZ(i))); hill.computeVertexNormals(); (p.array as Float32Array).set(flat); }
+  const slope = new THREE.MeshStandardMaterial({ roughness: 1, side: THREE.DoubleSide });
+  slope.onBeforeCompile = (s) => {
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW; varying float vUp;').replace('#include <begin_vertex>', `#include <begin_vertex>\nvW = position - vec3(${cx}., 0., ${cz}.); vUp = normal.y;`);
+    // Dry grass with groves of pine on the slopes, oak woods higher up, small fields in the plain
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vW; varying float vUp; ${NOISE}`).replace('#include <map_fragment>', `{
+      float big = vnoise(vW.xz * .0021 + 9.), mid = vnoise(vW.xz * .009), small = vnoise(vW.xz * .045), up = smoothstep(18., 70., vW.y);
+      vec3 dry = mix(vec3(.30, .245, .115), vec3(.20, .185, .08), mid), wood = mix(vec3(.028, .05, .02), vec3(.06, .075, .03), small);
+      vec2 f = vW.xz * mat2(.94, .34, -.34, .94) / vec2(95., 48.); float k = h21(floor(f)); vec3 field = k < .34 ? vec3(.12, .17, .05) : k < .6 ? vec3(.27, .22, .10) : k < .8 ? vec3(.17, .13, .075) : vec3(.09, .13, .045); field = mix(vec3(.10, .12, .05), field, smoothstep(0., .05, min(min(fract(f.x), 1. - fract(f.x)), min(fract(f.y), 1. - fract(f.y)))));
+      float trees = smoothstep(.50, .62, big * .55 + mid * .3 + small * .2 + smoothstep(150., 600., vW.y) * .2 + (1. - vUp) * .5);
+      diffuseColor.rgb = mix(field * (.85 + .3 * small), mix(dry, wood, trees), up); }`);
+  };
+  g.add(new THREE.Mesh(hill, slope)); return g;
+}
