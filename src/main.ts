@@ -8,7 +8,7 @@ import { Ambient, around, footOn } from './ambient.js';
 import { Pacer } from './pacer.js';
 import { Mine, showStats } from './stats.js';
 import { atBar, atStation, blocked, buildWorld, COUNTER, fromBar, H, OX, OY, SPAWN, stallAt, STATION, W, type Dir } from '../shared/world.js';
-import { assist, drive, inCar, parkedCars, PATROL, POLICE, REACH, roll, STICKERS, TAXI, type Car, type CarStep } from '../shared/cars.js';
+import { assist, drive, inCar, nameOf, parkedCars, PATROL, REACH, roll, STICKERS, TAXI, type Car, type CarStep } from '../shared/cars.js';
 import { BODIES, cleanLook, HAIR_STYLES, isGirl, LOOK_SIZES, randomGirl, randomLook, type Look } from '../shared/look.js';
 import { girlName, lookFor } from '../shared/names.js';
 import { ID_LEN, MAX_TARGETS, pack, packAll } from '../shared/audio.js';
@@ -1220,7 +1220,7 @@ function usable(): Use | null {
   const c = nearCar();
   if (c) {
     const free = !riders(c.id).some((p) => p.carSeat === 0);
-    return { label: c.color === TAXI ? (free ? 'Drive the taxi' : 'Get into the taxi') : c.color === POLICE && free ? 'Drive the police car' : free ? 'Drive' : 'Get in', x: c.x, y: c.y - 1.4, hint: true, run: () => net.send({ t: 'board', c: c.id }) };
+    return { label: c.color === TAXI ? (free ? 'Drive the taxi' : 'Get into the taxi') : `${free ? 'Drive' : 'Get in'}: ${nameOf(c.color)}`, x: c.x, y: c.y - 1.4, hint: true, run: () => net.send({ t: 'board', c: c.id }) };
   }
   if (holding) return { label: 'Let Serdzho go', x: me.x, y: me.y, hint: false, run: () => net.send({ t: 'leash', on: false }) };
   return null;

@@ -1,7 +1,7 @@
 import type { Dir } from '../shared/world.js';
 import { SANTA, JACKET, SHADES } from '../shared/bag.js';
-import { DRESS, HAIR_COLOR, isGirl, isPig, jacketOf, PANTS, CAMO, PIG_SKIN, SHIRT, SKIN, SKIRT, TIGHTS, type Look } from '../shared/look.js';
-import { DOG, gaps, PEOPLE, pic, PIGS, sheet, SHEETS, THINGS } from './art.js';
+import { CAMO, DRESS, HAIR_COLOR, isGirl, isPig, jacketOf, PANTS, PIG_SKIN, SHIRT, SKIN, SKIRT, TIGHTS, type Look } from '../shared/look.js';
+import { DOG, gaps, have, PEOPLE, pic, PIGS, sheet, SHEETS, THINGS } from './art.js';
 import { mix, outlined, shade, sprite, type Canvas } from './canvas.js';
 import { girlCell, paintCell, ramp, rgb, rim, type Rgb } from './tint.js';
 
@@ -127,6 +127,16 @@ export function portrait(o: Outfit): Canvas {
 export function thing(name: string): Canvas {
   const [x, y, w, h, , , i] = THINGS[name], im = pic(SHEETS[i]);
   return im ? memo(`t${name}`, () => sprite(w, h, (_, c) => c.drawImage(im, x, y, w, h, 0, 0, w, h))) : blank(w, h);
+}
+
+/** A car of the map view in its paint: magenta in the picture is where the paint goes. */
+export function auto(name: string, paint: string | undefined): Canvas {
+  const im = thing(name); if (!paint || !have('autos')) return im;
+  return memo(`t${name}${paint}`, () => sprite(im.width, im.height, (_, c) => {
+    c.drawImage(im, 0, 0); const d = c.getImageData(0, 0, im.width, im.height), p = d.data, [r, g, b] = [1, 3, 5].map((i) => parseInt(paint.slice(i, i + 2), 16) / 255);
+    for (let i = 0; i < p.length; i += 4) { const q = Math.max(0, Math.min(p[i], p[i + 2]) - p[i + 1]); if (q) { p[i] += q * (r - 1); p[i + 1] += q * g; p[i + 2] += q * (b - 1); } }
+    c.putImageData(d, 0, 0);
+  }));
 }
 
 /* ---------- interface icons ---------- */

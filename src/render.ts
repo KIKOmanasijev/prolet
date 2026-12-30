@@ -1,14 +1,13 @@
 import { drawBursts, type Burst } from './bursts.js';
 import { heldThing } from './items.js';
 import { BAR, fromBar, H, OX, OY, ROOF, onBench, T, W, idx, inMap, type Prop, type World } from '../shared/world.js';
-import { autoOf, HALF } from '../shared/cars.js';
+import { autoOf, HALF, lookOf, STICKERS, TAXI } from '../shared/cars.js';
 import { flash } from './siren.js';
-import { STICKERS, TAXI } from '../shared/cars.js';
 import { FENCES, FRONT, SHADES } from '../shared/walk.js';
 import { chunk, CHUNK, DOG, have, pic } from './art.js';
 import { sprite, type Canvas, type Ctx } from './canvas.js';
 import { bubble, label, nameTag } from './labels.js';
-import { bankThing, dogSprite, footOf, handAt, person, silhouette, thing, type AnimName, type DogAnim, type Heading, type Outfit } from './sprites.js';
+import { auto, bankThing, dogSprite, footOf, handAt, person, silhouette, thing, type AnimName, type DogAnim, type Heading, type Outfit } from './sprites.js';
 import { THINGS } from './art.js';
 
 export const TILE = 32;
@@ -197,7 +196,8 @@ export class Renderer {
       // Sorted by the corner nearest the bottom of the screen
       const low = car.y + (Math.abs(Math.cos(car.a)) * HALF.l + Math.abs(Math.sin(car.a)) * HALF.w) * 0.55;
       items.push({ x: car.x, y: low, draw: () => {
-        this.put(c, autoOf(car.color, car.a), car.x, car.y); const on = car.siren ? flash(s.time) : null; if (!on) return;
+        const name = autoOf(car.color, car.a), [, , , , ax, ay] = THINGS[name]; c.drawImage(auto(name, lookOf(car.color === STICKERS ? TAXI : car.color)?.paint), Math.round(car.x * TILE) - ax, Math.round(car.y * TILE) - ay);
+        const on = car.siren ? flash(s.time) : null; if (!on) return;
         // The half of the light bar that is lit, and its glow
         const k = on === 'red' ? -1 : 1, X = (car.x + Math.cos(car.a) * 0.37 * k) * TILE, Y = (car.y + Math.sin(car.a) * 0.37 * k - 1.55 * RISE) * TILE, g = c.createRadialGradient(X, Y, 2, X, Y, 80), q = on === 'red' ? '255,40,30' : '50,90,255';
         g.addColorStop(0, `rgba(${q},.95)`); g.addColorStop(0.12, `rgba(${q},.5)`); g.addColorStop(1, `rgba(${q},0)`); c.save(); c.globalCompositeOperation = 'lighter'; c.fillStyle = g; c.fillRect(X - 80, Y - 80, 160, 160); c.restore();

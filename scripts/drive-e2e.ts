@@ -3,7 +3,8 @@
 import { mkdirSync } from 'node:fs';
 import { chromium } from 'playwright-core';
 import { parkedCars } from '../shared/cars.js';
-import { buildWorld, OX, OY } from '../shared/world.js';
+import { buildWorld, OX, OY, STATION } from '../shared/world.js';
+import { MAP } from '../shared/protocol.js';
 import { Regulars } from '../src/bots.js';
 import { Dog, ROUND } from '../src/dog.js';
 import { follow, hold, inside, toBar } from './way.js';
@@ -22,8 +23,9 @@ async function visitor(name: string, start = '') {
     ws.on('framesent', (f) => { try { sent.push(JSON.parse(String(f.payload))); } catch { /* sound */ } });
     ws.on('framereceived', (f) => { try { got.push(JSON.parse(String(f.payload))); } catch { /* sound */ } });
   });
-  await page.goto(process.argv[2]); await page.waitForSelector('#enter:not([disabled])');
-  await page.fill('#name', name); await page.click('#enter'); await page.waitForTimeout(800);
+  await page.goto(process.argv[2]);
+  if (start.includes('prolet-resume')) await page.waitForSelector('#hud:not([hidden])'); else { await page.waitForSelector('#enter:not([disabled])'); await page.fill('#name', name); await page.click('#enter'); }
+  await page.waitForTimeout(800);
   return { page, at, sent, got, shot: (n: string) => page.screenshot({ path: `snapshots/drive-${n}.png` }) };
 }
 /** Long ways at a run. */
@@ -55,15 +57,16 @@ async function driving() {
   check(self(ana)?.car == null && self(bojan)?.car == null, 'E gets both of them out'); await ana.shot('5-out');
 }
 async function coffee() {
-  const cof = await visitor('Vesna');
-  await hold(cof.page, 'KeyS', () => cof.at.y > -6.3); await run(cof, 'KeyA', () => cof.at.x < -6); await hold(cof.page, 'KeyA', () => cof.at.x < -6.6); await hold(cof.page, 'KeyW', () => cof.at.y < -12); await hold(cof.page, 'KeyA', () => cof.at.x < -9.3); /* between the sunshades and the park */ await run(cof, 'KeyW', () => cof.at.y < -34); await hold(cof.page, 'KeyA', () => cof.at.x < -11.2); await hold(cof.page, 'KeyW', () => cof.at.y < -37.3); await hold(cof.page, 'KeyA', () => cof.at.x < -16.3);
+  // Straight to River, as after a refresh of the page
+  const me = { name: 'Vesna', look: [0, 1, 1, 2, 0, 0, 0], map: MAP, x: STATION.x, y: STATION.y + 1.5, dir: 0, table: null, seat: null, drink: null, laptop: false, bank: false, wantMic: false };
+  const cof = await visitor('Vesna', `sessionStorage.setItem('prolet-resume', JSON.stringify({ at: Date.now(), me: ${JSON.stringify(me)} }));`);
   await cof.page.keyboard.press('KeyE'); await cof.page.waitForTimeout(400); await cof.shot('6-kiosk');
   await cof.page.keyboard.press('Digit1'); await cof.page.waitForTimeout(500);
   check(typeof self(cof)?.drink === 'number' && self(cof).table === null, 'Vesna walks off with a coffee'); await cof.shot('7-coffee');
 }
 async function music() {
   const mus = await visitor('Goran');
-  await toBar(mus.page, mus.at); await mus.page.waitForTimeout(300); await mus.shot('8-inside'); await mus.page.keyboard.press('KeyE'); await mus.page.waitForSelector('#ask:not([hidden])'); await mus.page.keyboard.press('Digit4'); await mus.page.waitForSelector('#stations', { state: 'visible' });
+  await toBar(mus.page, mus.at); await mus.page.waitForTimeout(300); await mus.shot('8-inside'); await mus.page.keyboard.press('KeyE'); await mus.page.waitForSelector('#ask:not([hidden])'); await mus.page.keyboard.press('Digit5'); await mus.page.waitForSelector('#stations', { state: 'visible' });
   check((await mus.page.inputValue('#volume')) === '10', 'music starts at 10%');
   await mus.page.fill('#volume', '35'); await mus.shot('9-volume');
   check(await mus.page.evaluate(() => Object.values(localStorage).some((v) => /"volume":0\.35/.test(v))), 'the volume is remembered');

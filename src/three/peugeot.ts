@@ -60,7 +60,7 @@ function badge(c: Ctx, x: number, y: number, h: number) {
   c.fillStyle = '#c8452f'; c.beginPath(); c.arc(x, y + h * 0.19, h * 0.115, 0, 7); c.fill(); c.fillStyle = '#e9c34a'; c.beginPath(); c.arc(x, y + h * 0.17, h * 0.06, 0, 7); c.fill(); c.fillStyle = '#e8ecf4'; c.beginPath(); c.moveTo(x - h * 0.1, y + h * 0.24); c.lineTo(x, y + h * 0.16); c.lineTo(x + h * 0.1, y + h * 0.24); c.closePath(); c.fill();
 }
 /** The lion's head of the maker, on its shield. */
-function lion(c: Ctx, x: number, y: number, h: number, metal = '#c9ced3', flip = 1) {
+export function lion(c: Ctx, x: number, y: number, h: number, metal = '#c9ced3', flip = 1) {
   c.save(); c.translate(x, y); c.scale((h / 100) * flip, h / 100);
   c.beginPath(); c.moveTo(-40, -40); c.quadraticCurveTo(0, -56, 40, -40); c.quadraticCurveTo(44, 18, 0, 50); c.quadraticCurveTo(-44, 18, -40, -40); c.closePath(); c.fillStyle = '#0c0d0f'; c.fill(); c.strokeStyle = metal; c.lineWidth = 5; c.stroke();
   c.fillStyle = metal; c.beginPath(); for (const [i, [a, b]] of ([[-24, -14], [-12, -30], [6, -33], [20, -24], [27, -8], [22, 6], [25, 18], [12, 32], [0, 40], [2, 24], [-8, 16], [-20, 14], [-13, 6], [-26, 0]] as const).entries()) if (i) c.lineTo(a, b); else c.moveTo(a, b); c.closePath(); c.fill();

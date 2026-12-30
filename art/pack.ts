@@ -30,7 +30,7 @@ async function run() {
 
   /* ---- things: the interface, the town and the cars apart, because most people never need the last two ---- */
   const all = JSON.parse(readFileSync(`${A}/things.json`, 'utf8')) as Record<string, number[]>, pic = await loadImage(`${A}/things.png`), out: Record<string, number[]> = {};
-  const sheets: [string, (n: string) => boolean, string[]][] = [['ui', (n) => UI.test(n), exact], ['things', (n) => !UI.test(n) && !n.startsWith('auto'), close], ['autos', (n) => n.startsWith('auto'), close]];
+  const sheets: [string, (n: string) => boolean, string[]][] = [['ui', (n) => UI.test(n), exact], ['things', (n) => !UI.test(n) && !n.startsWith('auto'), close], ['autos', (n) => n.startsWith('auto'), ['-q', '88', '-m', '6', '-sharp_yuv', '-alpha_q', '90']]];
   for (const [i, [name, mine, how]] of sheets.entries()) {
     const list = Object.keys(all).filter(mine).sort((a, b) => all[b][3] - all[a][3]), wide = i ? 768 : 128, at: [string, number, number][] = []; let x = 0, y = 0, row = 0;
     for (const n of list) { const [, , w, h] = all[n]; if (x + w > wide) { x = 0; y += row; row = 0; } at.push([n, x, y]); x += w; row = Math.max(row, h); }
