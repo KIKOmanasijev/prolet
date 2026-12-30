@@ -112,6 +112,8 @@ export class Side {
 /** What a colour has to be so that the texture under it comes out as described. */
 const over = (c: string, avg: V3): V3 => { const q = new THREE.Color(c); return [Math.min(3, q.r / avg[0]), Math.min(3, q.g / avg[1]), Math.min(3, q.b / avg[2])]; };
 export const tiled = (c: string) => over(c, [0.36, 0.13, 0.05]), slated = (c: string) => over(c, [0.17, 0.16, 0.155]);
+/** Grey or white, so not made of clay. */
+const pale = (c: string) => { const n = [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)); return Math.max(...n) > 110 && Math.max(...n) - Math.min(...n) < 24; };
 export const sides = (outline: Pt[]) => { const p = tidy(outline); return p.map((a, i) => new Side(p[(i + 1) % p.length], a)); };
 
 interface Hole { s0: number; y0: number; s1: number; y1: number }
@@ -239,16 +241,23 @@ export class Builder {
       const t = look.top, q = inset(p, t.back); this.lid(p, H + 0.02, this.slab('#a39f95')); this.edge(p, H, 0.18, 0.75, look.railing ?? trim);
       this.house(q, { ...look, floors: 1, low: 2.75, wall: t.wall, base: undefined, plinth: undefined, pillars: undefined, ground: t.up, side: 'w.w', roof: t.roof, tiles: t.tiles, rise: 2, top: undefined, chimneys: look.chimneys, ac: 0.3 }, H); return;
     }
-    const slope = look.roof !== 'flat' && p.length >= 4; if (!slope) { this.lid(inset(p, 0.18), H + 0.1, this.slab(look.tiles)); this.edge(p, H, 0.2, look.terrace ? 0.12 : 0.42, trim); if (look.terrace) for (const s of sides(p)) this.railing(s, 0.1, s.l - 0.1, H + 0.12, -0.1, { ...look, rail: 'bars', railing: look.terrace }, false); }
+    const slope = look.roof !== 'flat' && p.length >= 4; if (!slope) { this.lid(inset(p, 0.18), H + 0.1, this.slab(look.tiles)); this.edge(p, H, 0.2, look.terrace ? 0.12 : 0.42, trim); if (look.terrace) for (const s of sides(p)) this.railing(s, 0.1, s.l - 0.1, H + 0.12, -0.1, { ...look, rail: 'bars', railing: look.terrace }, false); if (look.vault) this.vault(p, H + 0.12, look.vault, look.wall); }
     else this.pitched(p, H, look, trim);
     this.chimneys(p, H, look);
+  }
+  /** A round shell from the street to the yard, white walls under its two ends. p: four corners, the street between the first and the last or wherever the house is widest. */
+  private vault(p: Pt[], y: number, c: string, wall: string) {
+    const long = sides(p).sort((a, b) => b.l - a.l)[0], w = Math.abs(area(p)) / long.l, a = long.l * 0.3, b = long.l + 0.4, N = 10, rise = 3;
+    const P = (k: number, o: number, lift = 0): V3 => { const t = k / N; return long.p(a + (b - a) * t, y + lift + Math.sin(Math.PI * (0.06 + 0.9 * t)) * rise, o); };
+    for (let k = 0; k < N; k++) { for (const [l, up] of [[0.12, true], [0, false]] as const) { this.slab(c); const q: [V3, V3, V3, V3] = [P(k, 0.5, l), P(k + 1, 0.5, l), P(k + 1, -w - 0.3, l), P(k, -w - 0.3, l)]; if (up) this.flat.sheet(...q); else this.flat.sheet(q[3], q[2], q[1], q[0]); }
+      this.trim.tint(wall); const f = (o: number, flip: boolean) => { const u = P(k, o), v = P(k + 1, o), q: [V3, V3, V3, V3] = [[u[0], y, u[2]], [v[0], y, v[2]], v, u]; if (flip) this.trim.quad(q[1], q[0], q[3], q[2]); else this.trim.quad(...q); }; f(-0.05, false); f(-w + 0.05, true); }
   }
   /** The low wall around a flat roof. */
   edge(p: Pt[], y: number, w: number, h: number, c: string) { for (const s of sides(p)) { s.box(this.trim.tint(c), -0.05, y - 0.22, s.l + 0.05, y + h, -w, 0.09, 'ftb'); s.rect(this.trim, 0, y, s.l, y + h, -w); const back = new Side(this.xy(s.p(s.l, 0, -w)), this.xy(s.p(0, 0, -w))); back.rect(this.trim, 0, y, s.l, y + h); } }
   lid(q: Pt[], y: number, s: Shape, m = 3) { for (const [i, j, k] of THREE.ShapeUtils.triangulateShape(q.map(([x, z]) => new THREE.Vector2(x, z)), [])) { const t = [q[i], q[j], q[k]], o = (t[1][0] - t[0][0]) * (t[2][1] - t[0][1]) - (t[1][1] - t[0][1]) * (t[2][0] - t[0][0]) > 0 ? [t[0], t[2], t[1]] : t, v = o.map(([x, z]): V3 => [x, y, z]); s.tri(v[0], v[1], v[2], m); } }
   private pitched(p: Pt[], H: number, look: Look, trim: string) {
-    const eave = inset(p, -0.55), y = H + 0.05, V = (q: Pt, h: number): V3 => [q[0], h, q[1]], R = this.roof, m = 2.4, mid = (a: Pt, b: Pt, t = 0.5): Pt => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
-    R.color = tiled(look.tiles);
+    const eave = inset(p, -0.55), y = H + 0.05, V = (q: Pt, h: number): V3 => [q[0], h, q[1]], grey = pale(look.tiles), R = grey ? this.flat : this.roof, m = 2.4, mid = (a: Pt, b: Pt, t = 0.5): Pt => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+    R.color = grey ? slated(look.tiles) : tiled(look.tiles); // sheets of asbestos cement or metal have no clay tiles on them
     // Boards under the edge, and the gutter
     const under = inset(p, 0.05); eave.forEach((a, i) => { const j = (i + 1) % eave.length; this.trim.tint(trim).sheet(V(under[i], H - 0.1), V(under[j], H - 0.1), V(eave[j], H - 0.1), V(a, H - 0.1), 3); }); for (const s of sides(eave)) { s.box(this.trim.tint(trim), 0, H - 0.12, s.l, H + 0.07, -0.1, 0, 'f'); s.box(this.metal.tint('#8a5a48'), 0, H - 0.06, s.l, H + 0.05, 0, 0.1, 'ftb'); }
     if (eave.length === 4) {
@@ -260,9 +269,9 @@ export class Builder {
         const g = [0, 1, 2, 3].map((i) => p[(i + o) % 4]), G = (a: Pt, b: Pt) => { const c = mid(a, b), h = H + (top - H) * 0.93; this.walls.tint(look.wall).tri(V(a, H - 0.1), V(b, H - 0.1), V(c, h), 3); const s = new Side(a, b); if (s.l > 5) this.window(s, { s0: s.l / 2 - 0.4, y0: H + 0.35, s1: s.l / 2 + 0.4, y1: H + 1.05 }, 'dark', look.frame ?? '#eee', trim, { depth: -0.05 }); }; G(g[0], g[3]); G(g[2], g[1]);
         for (const [a, b] of [[q[0], r1], [q[3], r1], [q[1], r2], [q[2], r2]]) R.quad([a[0], y - 0.14, a[1]], [b[0], top - 0.14, b[1]], [b[0], top + 0.03, b[1]], [a[0], y + 0.03, a[1]]);
       }
-      this.roof.pipe(V(r1, top + 0.02), V(r2, top + 0.02), 0.13, 0.13, 6); if (k) for (const [a, b] of [[q[0], r1], [q[3], r1], [q[1], r2], [q[2], r2]]) this.roof.pipe(V(a, y + 0.02), V(b, top + 0.02), 0.1, 0.1, 5);
+      R.pipe(V(r1, top + 0.02), V(r2, top + 0.02), 0.13, 0.13, 6); if (k) for (const [a, b] of [[q[0], r1], [q[3], r1], [q[1], r2], [q[2], r2]]) R.pipe(V(a, y + 0.02), V(b, top + 0.02), 0.1, 0.1, 5);
     } else {
-      const per = sides(p).reduce((s, q) => s + q.l, 0), d = Math.min(4.2, (Math.abs(area(p)) / per) * 1.15), r = inset(p, d), top = y + d * 0.5; eave.forEach((a, i) => { const j = (i + 1) % eave.length; R.sheet(V(eave[j], y), V(a, y), V(r[i], top), V(r[j], top), m); this.roof.pipe(V(a, y + 0.02), V(r[i], top + 0.02), 0.1, 0.1, 5); }); this.lid(r, top, R, m);
+      const per = sides(p).reduce((s, q) => s + q.l, 0), d = Math.min(4.2, (Math.abs(area(p)) / per) * 1.15), r = inset(p, d), top = y + d * 0.5; eave.forEach((a, i) => { const j = (i + 1) % eave.length; R.sheet(V(eave[j], y), V(a, y), V(r[i], top), V(r[j], top), m); R.pipe(V(a, y + 0.02), V(r[i], top + 0.02), 0.1, 0.1, 5); }); this.lid(r, top, R, m);
     }
   }
   private chimneys(p: Pt[], H: number, look: Look) {

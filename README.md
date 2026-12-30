@@ -18,6 +18,12 @@ npm run snapshot   # draws the town to snapshots/*.png
 
 Every push to `main` goes live by itself: our own server builds it (see below) and open pages reload when it suits the player.
 
+### Who works on what
+
+`node scripts/claim.mjs` shows it, `start "<topic>" <files>` claims a topic and the next version number, `done <id>` gives it back; Claude does this
+by itself (`CLAUDE.md`, and a hook in `.claude/settings.json` shows the claims when a session starts). The claims are public: `LOCK.md` on the branch
+`claims`, which is never deployed; do not merge or delete it. After 6 hours without `renew` a claim counts as abandoned, after 3 days it is dropped.
+
 ### Movement and graphics
 
 `src/gait.ts` is how people walk and run: stride, cadence, joint angles and foot contact from measurements of real people, at any speed.
@@ -37,6 +43,9 @@ In a big crowd everyone hears the nearest voices only, and the 3D view draws the
 3D view: walk with WASD, drag to look around, scroll to zoom, Space jumps (in a car it is the handbrake). A phone is held on its side:
 one thumb walks, the other looks around and has the jump button; pull the stick far up to keep running. The microphone menu swaps the thumbs.
 Phones have no keys: what E does shows there as a button (`usable()` in `src/main.ts`), and no text may name a key when `touch` is true. `scripts/mobile-e2e.ts` plays every place on four phone sizes and checks it.
+Money, levels and work: prices, wages and rules are in `shared/jobs.ts`, the jobs in `server/jobs.ts`, what everybody owns in `server/purse.ts`
+(`purses.json` next to the statistics, by the hash of a secret in the browser's storage). The server decides everything; browsers only show it (`src/work.ts`).
+`scripts/jobs-e2e.ts` plays all jobs in Chrome.
 Things that move or can be used get a model in `src/three/` and a place in `View3D.draw()`. A new `PropKind` needs one in both views.
 A name like Bojana starts with a girl (`shared/names.ts`; there Martin Dimitrov is always a pig, on four legs, which he finds out in town), until the player picks a body.
 Hair for every body, skirts and dresses are fitted in `src/three/wear.ts`; the map view paints them in `girlCell()` of `src/tint.ts`.
@@ -71,9 +80,9 @@ Emil's Anker 90W power bank (`shared/bank.ts`): there is one, and it is in town 
 at his table can borrow it with B and give it back with B; Emil plugs it into his open laptop, also when it was lent out.
 `scripts/bank-e2e.ts <url>` checks it in Chrome.
 
-Who hears whom is decided in `shared/hearing.ts`, by the browser and by the server. Normally everyone
-hears everyone in town, also from a table; the microphone button switches to "People around me": clear within 2 metres,
-gone at 13, less through a wall. Your own table and car are always at full volume. `scripts/town-voice-e2e.ts <url>` and
+Who hears whom is decided in `shared/hearing.ts`, by the browser and by the server. Normally you
+hear the people around you: clear within 2 metres, gone at 13, less through a wall. The microphone button switches to
+"Everyone in town", to hear and talk to all who chose the same. Your own table and car are always at full volume. `scripts/town-voice-e2e.ts <url>` and
 `scripts/car-voice-e2e.ts <dev url>` check this, `scripts/near-e2e.ts <url>` checks it in Chromium;
 `scripts/crowd.ts <url> 95 20` sends a crowd (use it on a local server, the crowd is visible to everyone).
 

@@ -1,14 +1,14 @@
 /**
- * New versions without a refresh. Every deploy carries its own number in /version.json; when it
- * changes, the page waits for a quiet moment, notes where I am, reloads and puts me back in my chair.
+ * New versions without a refresh. Every deploy carries its own number in /version.json; when it changes, the page says so
+ * and counts down, notes where I am, reloads and puts me back there. Whoever is typing, driving or talking gets a little longer.
  */
 declare const __BUILD__: string;
 declare const __VERSION__: string;
 export const BUILD = typeof __BUILD__ === 'string' ? __BUILD__ : 'dev';
 export const VERSION = typeof __VERSION__ === 'string' ? __VERSION__ : '';
-const KEY = 'prolet-resume', FRESH = 90_000, EVERY = 45_000, PATIENCE = 180_000;
+const KEY = 'prolet-resume', FRESH = 90_000, EVERY = 20_000, NOTICE = 8_000, PATIENCE = 40_000;
 
-export interface Resume { map: number; x: number; y: number; dir: number; table: number | null; seat: number | null; drink: number | null; laptop: boolean; bank: boolean; wantMic: boolean; wear?: number; hand?: number; whisper?: boolean; car?: number | null; carSeat?: number | null }
+export interface Resume { name?: string; look?: number[]; /** where my car stood, if I drove it */ carAt?: [number, number, number] | null; map: number; x: number; y: number; dir: number; table: number | null; seat: number | null; drink: number | null; laptop: boolean; bank: boolean; wantMic: boolean; wear?: number; hand?: number; whisper?: boolean; car?: number | null; carSeat?: number | null }
 
 /** What was noted before the reload; only once, and only when it just happened. */
 export function resume(now = Date.now()): Resume | null {
@@ -26,7 +26,7 @@ export class Updater {
   leaving = false;
 
   /** `calm`: nobody would notice a two second break now. */
-  constructor(private calm: () => boolean, private note: () => Resume, private found: () => void) {
+  constructor(private calm: () => boolean, private note: () => Resume, private found: (/** seconds left; null while it waits for a better moment */ left: number | null) => void) {
     if (BUILD === 'dev') return;
     setInterval(() => void this.look(), EVERY);
     setInterval(() => this.tick(), 500);
@@ -38,15 +38,16 @@ export class Updater {
     try {
       const r = await fetch(`/version.json?${Date.now()}`, { cache: 'no-store' }), v = r.ok ? (await r.json()).build : null;
       if (typeof v !== 'string' || v === BUILD || sessionStorage.getItem('prolet-tried') === v) return; // one try per version
-      this.next = v; this.since = Date.now(); this.found();
+      this.next = v; this.since = Date.now(); this.tick();
     } catch { /* offline, next time */ }
   }
 
   private tick() {
     if (!this.next || this.leaving) return;
     const now = Date.now();
-    if (!this.calm()) this.quietSince = 0; else this.quietSince ||= now;
-    if ((this.quietSince && now - this.quietSince > 4000) || now - this.since > PATIENCE) this.go(this.next);
+    if (this.calm() || now - this.since > PATIENCE - NOTICE) this.quietSince ||= now; else this.quietSince = 0;
+    const left = this.quietSince ? this.quietSince + NOTICE - now : null;
+    if (left !== null && left <= 0) this.go(this.next); else this.found(left === null ? null : Math.ceil(left / 1000));
   }
 
   /** Reload now and come back to the same place. False when this version was tried before. */

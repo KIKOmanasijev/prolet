@@ -1,6 +1,6 @@
 /** The pedestrian zone in the centre: the fountain with the ears of rice, its lamps, the terraces of the cafés, the stairs to the shopping centre, kiosks. Where they are: shared/centre.ts and centre-looks.ts. */
 import * as THREE from 'three';
-import { CONTAINERS, HUTS, LAWN, RICE_LAMPS, STAIRS } from '../../shared/centre.js';
+import { CONTAINERS, HUTS, LAWN, RICE_LAMPS, RUBBER, STAIRS, SWINGS, TOWERS } from '../../shared/centre.js';
 import { TERRACES } from '../../shared/centre-looks.js';
 import { OX, OY, type World } from '../../shared/world.js';
 import { bend } from './land.js';
@@ -53,7 +53,15 @@ export function centre(world: World, lit: Lit[]) {
   CONTAINERS.forEach(([x, y, c]) => { const X = x + OX, Z = y + OY; solid.tint(c).box(X - 0.62, 0.15, Z - 0.5, X + 0.62, 1.15, Z + 0.5); solid.tint('#2a2c30').box(X - 0.66, 1.15, Z - 0.54, X + 0.66, 1.25, Z + 0.54); for (const s of [-0.5, 0.5]) solid.box(X + s - 0.06, 0, Z - 0.4, X + s + 0.06, 0.16, Z + 0.4); });
   LAWN.forEach(([x, y], i) => { const [u, v] = LAWN[(i + 1) % LAWN.length], l = Math.hypot(u - x, v - y); steel.tint('#1f2124'); for (const h of [0.25, 0.6]) steel.beam(x + OX, y + OY, u + OX, v + OY, 0.03, h - 0.02, h + 0.02); for (let s = 0; s < l; s += 0.5) { const X = x + ((u - x) * s) / l + OX, Z = y + ((v - y) * s) / l + OY; steel.box(X - 0.015, 0, Z - 0.015, X + 0.015, 0.66, Z + 0.015); } });
 
-  for (const q of [solid, steel]) bend(q);
+  /* ---- the new playground: a floor of dark red rubber, two towers with a yellow slide, four swings ---- */
+  { const [[x0, y0], [x1, y1]] = RUBBER; for (let x = x0; x < x1; x += 1) solid.tint('#74403a').box(x + OX, 0.02, y0 + OY, Math.min(x1, x + 1) + OX, 0.06, y1 + OY, 1, 'u');
+    TOWERS.forEach(([x, y], n) => { const X = x + OX, Z = y + OY, s = n ? -1 : 1; for (const i of [-0.85, 0.85]) for (const j of [-0.85, 0.85]) solid.tint('#d8782c').box(X + i - 0.06, 0, Z + j - 0.06, X + i + 0.06, 2.9, Z + j + 0.06); solid.tint('#5a5d62').box(X - 0.9, 1.25, Z - 0.9, X + 0.9, 1.35, Z + 0.9); solid.tint('#e0a02c').box(X - 0.9, 1.35, Z - 0.92, X + 0.9, 2, Z - 0.86); solid.box(X - 0.9, 1.35, Z + 0.86, X + 0.9, 2, Z + 0.92);
+      cloth.tint('#5fae3c'); const t: V3 = [X, 3.7, Z], L = (i: number, j: number): V3 => [X + i * 1.15, 2.85, Z + j * 1.15]; cloth.tri(L(-1, 1), L(1, 1), t); cloth.tri(L(1, 1), L(1, -1), t); cloth.tri(L(1, -1), L(-1, -1), t); cloth.tri(L(-1, -1), L(-1, 1), t);
+      cloth.tint('#e6bf2e').quad([X + s * 0.9, 1.35, Z + 0.4], [X + s * 0.9, 1.35, Z - 0.4], [X + s * 3.6, 0.25, Z - 0.4], [X + s * 3.6, 0.25, Z + 0.4]); });
+    const [[a, c], [b]] = SWINGS, K = 4, w = (b - a) / K; for (let k = 0; k <= K; k++) for (const s of [-1, 1]) solid.tint('#e9e9e6').pipe([a + k * w + OX, 0, c + s * 0.9 + OY], [a + k * w + OX, 2.3, c + OY], 0.05, 0.05, 6); solid.pipe([a + OX, 2.3, c + OY], [b + OX, 2.3, c + OY], 0.05, 0.05, 6);
+    for (let k = 0; k < K; k++) { const m = a + (k + 0.5) * w + OX; for (const s of [-0.25, 0.25]) solid.tint('#5a5d62').pipe([m + s, 0.5, c + OY], [m + s, 2.3, c + OY], 0.012, 0.012, 4); solid.tint(k % 2 ? '#5fae3c' : '#e6bf2e').box(m - 0.28, 0.46, c + OY - 0.12, m + 0.28, 0.5, c + OY + 0.12); } }
+
+  for (const q of [solid, steel, cloth]) bend(q);
   const shiny = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.22, metalness: 0.9 });
   g.add(many(lamp.mesh(shiny), at), many(disc.mesh(amber, false), at, false), steel.mesh(shiny), solid.mesh(hard), cloth.mesh(soft), gold.mesh(shiny)); if (n) g.add(top.mesh(hard));
   return { group: g, lights };

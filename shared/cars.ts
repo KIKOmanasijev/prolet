@@ -3,7 +3,7 @@
  * the others ride along. Metres in map tiles, `a` is the heading: 0 north, π/2 east.
  */
 import { ROWS, spot } from './paunov.js';
-import { bay, SLANT } from './walk.js';
+import { bay, SLANT, STILL } from './walk.js';
 import { blocked, H, idx, inMap, OX, OY, T, W, type PropKind, type World } from './world.js';
 
 /** Seat 0 is the driver's. */
@@ -18,8 +18,8 @@ export const REACH = 3.4;
 export type CarStep = [number, number, number, number, number, number];
 export interface Car { id: number; x: number; y: number; a: number; v: number; color: number; at: number }
 
-/** Colours 0 to 5 are plain cars; these two are models of their own. */
-export const POLICE = 6, GT = 7;
+/** Colours 0 to 5 are plain cars. A taxi is a yellow one with a sign on the roof, the last two are Peugeots 408 with models of their own. */
+export const TAXI = 6, POLICE = 7, GT = 8;
 /** x, y relative to Prolet, heading, colour. Along Никола Карев, then the cars that stood around town. */
 const PARKED: [number, number, number, number][] = [
   ...[[7, 0], [13, 1], [19, 2], [25, 3], [33, 4], [39, 5], [46, 0], [52, 1]].map(([y, c]) => {
@@ -30,13 +30,25 @@ const PARKED: [number, number, number, number][] = [
   ...[1, 3].map((i, c): [number, number, number, number] => [bay(i)[0] - 0.5, bay(i)[1] + 1, SLANT.a, c]), [-43, -30, 0, 2], [48, -44, 0, 3], [43, -66, 0, 4], [58, 0, 0, 5],
   [-46, 106, 0, 0], [-42, 106, 0, 1], [-36, 106, 0, 3], [-32, 106, 0, 2], [-44, 117, 0, 4], [-40, 117, 0, 5], [-54, 126, 0, 0], [-78, 96, 0, 1], [-86, 91, 0, 2], [-92, 91, 0, 3], [-104, 90, 0, 1],
   [-70, -132, 0, 5], [-62.5, -100, 0, 1], [98, -70, 0, 2], [95, -100, 0, 0],
-  // The Peugeot 408 GT in front of Ginger. New cars go to the end, so that the others keep their numbers
-  [-61.9, -94.4, 0, GT],
 ];
-export const parkedCars = (): Car[] => PARKED.map(([x, y, a, color], id) => ({ id, x: OX + x + 0.5, y: OY + y - 1, a, v: 0, color, at: 0 }));
+const all = [
+  ...PARKED.map(([x, y, a, color]) => ({ x: OX + x + 0.5, y: OY + y - 1, a, color })),
+  // The ones in the bays and car parks around the park and the centre
+  ...STILL.map(([x, y, a, color]) => ({ x: OX + x, y: OY + y, a: (a + 2 * Math.PI) % (2 * Math.PI), color })),
+  // Along ул. Тодосија Паунов past the station; the first one there belongs to the police
+  ...ROWS.slice(1).map(([s, o], i) => { const [x, y] = spot(s, o), north = 2 * Math.PI - Math.atan2(0.685, 0.7285); return { x: OX + x, y: OY + y, a: o > 0 ? north : north - Math.PI, color: (i * 5 + 1) % 6 }; }),
+  // The Peugeots 408: the patrol car in front of the station, the GT in front of Ginger. New cars go to the end, so that the others keep their numbers
+  (([x, y]) => ({ x: OX + x, y: OY + y, a: Math.PI - Math.atan2(0.685, 0.7285), color: POLICE }))(spot(...ROWS[0])),
+  { x: OX - 61.4, y: OY - 95.4, a: 0, color: GT },
+];
+/** The three taxis: the cars that stand closest to Prolet, Стоковна and Lollipop. */
+export const TAXIS = ([[-8, 12], [-107, -238], [54, -30]] as const).map(([x, y]) => all.reduce((best, c, i) => (Math.hypot(c.x - OX - x, c.y - OY - y) < Math.hypot(all[best].x - OX - x, all[best].y - OY - y) ? i : best), 0));
+export const parkedCars = (): Car[] => all.map((c, id) => ({ id, v: 0, at: 0, ...c, ...(TAXIS.includes(id) && { color: TAXI }) }));
 
-/** The Peugeot 408 of the police: first in the row in front of the station, always parked, nobody drives it. */
-export const PATROL: Car = (([x, y]) => ({ id: -1, x: OX + x, y: OY + y, a: Math.PI - Math.atan2(0.685, 0.7285), v: 0, color: POLICE, at: 0 }))(spot(...ROWS[0]));
+/** The patrol car's number, and where it belongs. */
+export const PATROL = parkedCars().find((c) => c.color === POLICE)!;
+/** Which of the pictures of the map view a car has. */
+export const autoOf = (color: number, a: number) => `auto${(color === TAXI ? 4 : color > TAXI ? color - 1 : color) * 16 + facing(a)}`;
 
 /** Points along a car's edge, for bumping into walls. */
 export function outline(x: number, y: number, a: number, grow = 0) {

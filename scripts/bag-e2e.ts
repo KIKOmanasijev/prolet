@@ -9,7 +9,7 @@ async function person(name: string, x: number, y: number, dir = 0) {
   const page = await (await browser.newContext({ permissions: ['microphone'], viewport: { width: 1100, height: 700 } })).newPage(); page.setDefaultTimeout(12_000);
   page.on('pageerror', (e) => check(false, `${name}: ${e.message}`));
   const me = { map: MAP, x: OX + x, y: OY + y, dir, table: null, seat: null, drink: null, laptop: false, bank: false, wantMic: false };
-  await page.addInitScript(`if (!sessionStorage.getItem('put')) { sessionStorage.setItem('put', '1'); localStorage.setItem('prolet', ${JSON.stringify(JSON.stringify({ name, view, look: name === 'Ana' ? [0, 1, 1, 2, 0, 0, 0] : [1, 0, 0, 0, 1, 1, 0], music: false }))}); sessionStorage.setItem('prolet-resume', JSON.stringify({ at: Date.now(), me: ${JSON.stringify(me)} })); }`);
+  await page.addInitScript(`if (!sessionStorage.getItem('put')) { sessionStorage.setItem('put', '1'); localStorage.setItem('prolet', ${JSON.stringify(JSON.stringify({ name, view, bag: { coins: 1000 }, look: name === 'Ana' ? [0, 1, 1, 2, 0, 0, 0] : [1, 0, 0, 0, 1, 1, 0], music: false }))}); sessionStorage.setItem('prolet-resume', JSON.stringify({ at: Date.now(), me: ${JSON.stringify(me)} })); }`);
   await page.goto(url); await page.waitForSelector('#hud:not([hidden])'); if (view === '3d') await page.waitForSelector('#world:not([hidden])', { timeout: 60_000 });
   return page;
 }
@@ -52,8 +52,8 @@ check(!!(await c.$('[data-item=santa][aria-pressed=true]')), 'the hat is still o
 if (!part || part === 'bar') {
 const d = await person('Dejan', 7.4, 5, 1); await d.waitForTimeout(1200);
 await d.keyboard.press('KeyE'); await d.waitForSelector('#ask:not([hidden])'); await shot(d, '11-jovana'); await d.keyboard.press('Digit2'); await d.waitForTimeout(2300); await shot(d, '12-table');
-await d.keyboard.press('KeyE'); await d.keyboard.press('Digit3'); await d.keyboard.press('Digit1'); await d.waitForTimeout(400); check(!(await d.isVisible('#ask')), 'the coffee is ordered');
+await d.keyboard.press('KeyE'); await d.keyboard.press('Digit4'); await d.keyboard.press('Digit1'); await d.waitForTimeout(400); check(!(await d.isVisible('#ask')), 'the coffee is ordered');
 await d.waitForTimeout(12_000); await shot(d, '13-togo');
-await d.keyboard.press('KeyE'); await d.keyboard.press('Digit4'); check(await d.isVisible('#stations'), 'and she still changes the music');
+await d.keyboard.press('KeyE'); await d.keyboard.press('Digit5'); check(await d.isVisible('#stations'), 'and she still changes the music');
 }
 console.log(bad ? `PROBLEMS: ${bad}` : 'PASS'); await browser.close(); process.exit(bad ? 1 : 0);

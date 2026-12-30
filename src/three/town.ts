@@ -12,6 +12,7 @@ import { culture, mast } from './landmarks.js';
 import { heightAt } from '../../shared/heights.js';
 import { floorOf, levelled } from './land.js';
 import { paunov } from './paunov.js';
+import { front } from './front.js';
 import { walk } from './walk.js';
 import { Shape, type V3 } from './shape.js';
 
@@ -37,7 +38,7 @@ export async function makeTown(lit: Lit[], quick: boolean) {
     const p = outline.map(([x, y]): Pt => [x + OX, y + OY]); put(p, () => { if (id === CULTURE) culture(b, p); else b.house(p, lookOf(id, style, outline)); });
   }
   for (const [id, outline] of BEYOND) { const p = outline.map(([x, y]): Pt => [x + OX, y + OY]); put(p, () => b.house(p, lookOf(id, 'house', outline))); }
-  levelled(parts, heightAt(OX - 86, OY - 24), () => mast(b, OX - 86, OY - 24));
+  levelled(parts, heightAt(OX - 87, OY - 15), () => mast(b, OX - 87, OY - 15));
 
   /* ---- names on the walls, and small boards on the pavement ---- */
   const boards = SIGNS.filter((s) => s.stand && !s.gone), list: Name[] = [...NAMES, ...boards.map((s) => ({ ...s, w: 0.62, h: 0.9 }))], R = 64, rows = Math.ceil(list.length / 2), tall = (s: Name) => s.h ?? 0.7;
@@ -65,6 +66,6 @@ export async function makeTown(lit: Lit[], quick: boolean) {
   await breath();
   const done = b.finish(quick, { tiles, slate, plaster }); lit.push({ material: done.face, day: 0.16, night: 0.62 }, { material: board, day: 0.04, night: 0.75 });
   group.add(...done.meshes, names.mesh(board, false), back.mesh(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, metalness: 0.3, side: THREE.DoubleSide })));
-  group.add(paunov()); await breath(); group.add(walk(), corners());
+  group.add(paunov()); await breath(); group.add(walk(), corners(), front());
   return group;
 }

@@ -1,10 +1,10 @@
-/** My bag: what is in it, what it looks like, and the money for the Christmas market. Kept in this browser. */
+/** My bag: what is in it and what it looks like, kept in this browser. The server keeps the money (jobs.ts); `coins` is what it said last. */
 import { IDS, ITEMS, type Item, type ItemId } from '../shared/bag.js';
 import type { Canvas } from './canvas.js';
 import { itemIcon } from './items.js';
 
 const FIRST: Partial<Record<ItemId, number>> = { laptop: 1, bank: 1, jacket: 1, umbrella: 1, guitar: 1, camera: 1, treat: 3, rocket: 3 };
-const SLOTS = 18, MOST = 99, PURSE = 1000, WAGE = 10; // denars; the wage comes every minute in town
+const SLOTS = 18, MOST = 99, PURSE = 300; // denars
 const $ = <E extends HTMLElement>(s: string) => document.querySelector(s) as E;
 const count = (v: unknown, max: number) => (Number.isInteger(v) && (v as number) >= 0 ? Math.min(max, v as number) : null);
 
@@ -19,19 +19,16 @@ export class Bag {
     for (const id of IDS) { const n = (ITEMS[id] as Item).n || !FIRST[id] ? count(k.items?.[id], MOST) ?? FIRST[id] ?? 0 : 1; if (n) this.has.set(id, n); }
     this.coins = count(k.coins, 1e6) ?? PURSE;
     $('#bag-close').addEventListener('click', () => this.show(false));
-    setInterval(() => { if (!document.hidden && this.coins < PURSE * 5 && document.body.classList.contains('in-town')) { this.coins += WAGE; this.save(); this.draw(); } }, 60_000);
   }
   keep() { return { items: Object.fromEntries(this.has), coins: this.coins }; }
   get open() { return !this.box.hidden; }
   show(on: boolean) { this.told = ''; this.box.hidden = !on; this.draw(); }
   add(id: ItemId, n = 1) { this.has.set(id, Math.min(MOST, (this.has.get(id) ?? 0) + n)); this.save(); this.draw(); }
   take(id: ItemId) { const n = (this.has.get(id) ?? 0) - 1; if (n > 0) this.has.set(id, n); else this.has.delete(id); this.save(); this.draw(); }
-  /** What happened, or null when it was bought. */
-  buy(id: ItemId, price: number): string | null {
+  /** Why I cannot buy this, or null. */
+  cannot(id: ItemId, price: number): string | null {
     if (!(ITEMS[id] as Item).n && this.has.has(id)) return 'You already have one';
-    if (this.coins < price) return `That costs ${price} ден, and you have ${this.coins}. Every minute in town brings ${WAGE} more.`;
-    this.coins -= price; this.add(id);
-    return null;
+    return this.coins < price ? `That costs ${price} ден, and you have ${this.coins}. There is work in town: tap your money under the map.` : null;
   }
   private list() { return IDS.filter((id) => this.has.has(id)); }
   /** The number keys use the first nine. */

@@ -11,7 +11,7 @@ mkdirSync('.art', { recursive: true });
 const ground = layGround(S).tiles; writeFileSync('.art/ground.bin', ground);
 const w = buildWorld();
 const buildings = BUILDINGS.map(([style, tone, p, id]) => {
-  const culture = id === 'w37879846', look = culture ? { ...lookOf(id, style, p), floors: 3, wall: '#f2f1ec', base: '#e9e8e2', plinth: '#7c7a86', trim: '#8e8e95', tiles: '#85888c', roof: 'flat' as const, up: 'w', ground: 'w', awning: undefined } : lookOf(id, style, p), h = TALL(look.floors);
+  const culture = id === 'w37879846', look = culture ? { ...lookOf(id, style, p), floors: 3, wall: '#f2f1ec', base: '#e9e8e2', plinth: '#7c7a86', trim: '#8e8e95', tiles: '#7ba888', roof: 'flat' as const, up: 'w', ground: 'w', awning: undefined } : lookOf(id, style, p), h = TALL(look.floors);
   const at = (dy: number): Pt[] => p.map(([x, y]) => [x + OX, y + OY + dy]);
   // Roofs are drawn further up the screen. Shrinking the base by that much keeps the whole house on its own plot.
   const base = clip.intersection([at(0)], [at(h * RISE)]).map((q) => q[0].slice(0, -1));

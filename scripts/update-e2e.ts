@@ -24,7 +24,7 @@ const tag = process.pid % 1000;
 async function person(name: string) {
   const page = await (await browser.newContext({ permissions: ['microphone'], viewport: { width: 1000, height: 640 } })).newPage(), at = { x: 14.5, y: -8 }, seen = { loads: 0 };
   page.on('pageerror', (e) => check(false, `${name}: ${e.message}`));
-  page.on('load', () => seen.loads++);
+  await page.addInitScript('Math.random = () => 0.5;'); page.on('load', () => seen.loads++);
   page.on('websocket', (ws) => ws.on('framesent', (f) => { try { const m = JSON.parse(String(f.payload)); if (Number.isFinite(m.x)) Object.assign(at, { x: m.x - OX, y: m.y - OY }); } catch { /* sound */ } }));
   await page.goto(process.argv[2]); await page.waitForSelector('#enter:not([disabled])'); await page.fill('#name', name); await page.click('#enter');
   await page.waitForFunction(() => /in town/.test(document.querySelector('#online')?.textContent ?? ''));
@@ -44,7 +44,7 @@ try {
   // Looking at the tab again asks for the version at once instead of after 45 seconds
   await a.page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
   const t = Date.now();
-  await a.page.waitForFunction(() => /new version is here/.test(document.querySelector('#toast')!.textContent!), null, { timeout: 5000 });
+  await a.page.waitForFunction(() => /new version is here/.test(document.querySelector('#update')!.textContent!), null, { timeout: 5000 });
   while (a.seen.loads < 2 && Date.now() - t < 20_000) await a.page.waitForTimeout(100);
   check(a.seen.loads === 2, `the page refreshed by itself after ${Math.round((Date.now() - t) / 100) / 10} s`);
   await a.page.waitForSelector('#table-panel:not([hidden])', { timeout: 15_000 }); await a.page.waitForTimeout(3500);

@@ -1,15 +1,12 @@
-/** What stands along the streets around the park and never moves: parked cars, gates, the chain in front of the post office, sunshades, bollards. The places are in shared/walk.ts. */
+/** What stands along the streets around the park and never moves: gates, the chain in front of the post office, sunshades, bollards. The places are in shared/walk.ts. */
 import * as THREE from 'three';
 import { OX, OY } from '../../shared/world.js';
-import { BILLBOARD, BOLLARDS, FENCES, PERGOLA, SHADES, STILL } from '../../shared/walk.js';
+import { BILLBOARD, BOLLARDS, FENCES, PERGOLA, SHADES } from '../../shared/walk.js';
 import { bend } from './land.js';
-import { parked } from './paunov.js';
 import { many, Shape, type V3 } from './shape.js';
 
-const PAINT = ['#8f2320', '#23364f', '#b9bcc0', '#1c1d20', '#e6e5e0', '#4a7d92'];
 export function walk() {
   const g = new THREE.Group(), iron = new Shape(), stone = new Shape(), cloth = new Shape();
-  g.add(parked(STILL.map(([x, y, a, c]) => ({ x: x + OX, z: y + OY, turn: -a, paint: PAINT[c] }))));
 
   for (const [kind, [ax, ay], [bx, by]] of FENCES) {
     const l = Math.hypot(bx - ax, by - ay), P = (s: number): [number, number] => [ax + OX + ((bx - ax) * s) / l, ay + OY + ((by - ay) * s) / l], beam = (q: Shape, s0: number, s1: number, w: number, y0: number, y1: number) => { const [x0, z0] = P(s0), [x1, z1] = P(s1); q.beam(x0, z0, x1, z1, w, y0, y1, 2); };

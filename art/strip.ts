@@ -7,7 +7,7 @@ import { createCanvas, loadImage, type SKRSContext2D } from '@napi-rs/canvas';
 import clip from 'polygon-clipping';
 import { existsSync, writeFileSync } from 'node:fs';
 import { lookOf } from '../shared/looks.js';
-import { BED, BEYOND, GREEN, ROWS, spot } from '../shared/paunov.js';
+import { BED, BEYOND, GREEN, spot } from '../shared/paunov.js';
 import { EDGE } from '../shared/size.js';
 import { BOOTH, BUNKS, CELLS, CHAIRS, CONIFERS, COUNTER_AT, BARS, DEEP, DESK, FRONT, GLOBES, into, out, POLES, REAR, RAMP, ROOMS, STATION_ID, STEPS, TICKETS, WALLS, WING } from '../shared/station.js';
 import { inside } from '../shared/looks.js';
@@ -37,7 +37,6 @@ function town(c: SKRSContext2D, x0: number, y0: number) {
   const house = (p: Pt[], id: string) => { const l = lookOf(id, 'house', p), h = (3.4 + Math.min(l.floors - 1, 5) * 1.3) * 0.84, base = clip.intersection([p], [p.map(([x, y]): Pt => [x, y + h])]).map((q) => q[0].slice(0, -1) as Pt[])[0] ?? p; fill(base.map(([x, y]) => [x + 0.8, y + 0.5]), 'rgba(20,18,40,.28)'); for (let u = 0; u <= h * P; u += 2) fill(base, l.wall, u); for (let f = 1; f <= l.floors; f++) fill(base, 'rgba(0,0,0,0)', (h * P * f) / l.floors - 6, 'rgba(60,45,45,.35)'); fill(base, l.tiles, h * P, '#3a3336'); };
   const box = ([a, b, d, e]: readonly number[], color: string, up = 0, line = '') => { const p: Pt[] = [out(a, b), out(d, b), out(d, e), out(a, e)]; for (let u = 0; u < up; u += 2) fill(p, '#6b625c', u); fill(p, color, up, line); };
   const bed = (o: number): [Pt, Pt] => [spot(BED.from, BED.mid + o), spot(BED.to, BED.mid + o)], [a, b] = bed(-BED.half), [d, e] = bed(BED.half); if (x0 + 32 > OX + EDGE.x) { fill([a, b, e, d], '#a8a499', 0); const [f, g] = bed(-0.5), [h, i] = bed(0.5); fill([f, g, i, h], '#d0ccc0'); }
-  ROWS.forEach(([s, o], i) => { const q = (u: number, v: number) => spot(s + u, o + v); fill([q(-2.1, -0.95), q(2.1, -0.95), q(2.1, 0.95), q(-2.1, 0.95)], i < 2 ? '#f1f1ee' : ['#b9bcc0', '#a7191b', '#23364f', '#e6e5e0', '#4a7d92'][i % 5], 0, '#24262a'); fill([q(-1.3, -0.75), q(1, -0.75), q(1, 0.75), q(-1.3, 0.75)], '#2b333b'); fill([q(-0.8, -0.7), q(0.5, -0.7), q(0.5, 0.7), q(-0.8, 0.7)], i < 1 ? '#1d4fd0' : '#8f9296'); });
   // The station from above, without its roof
   fill(WING, '#b9b6ae'); box(STEPS, '#c9c5ba', 8); box(RAMP, '#c9c5ba', 6); box([ROOMS[0], 0, ROOMS[1], DEEP], '#cdb48f'); for (const [u, w] of [[0, 19.9], [24.9, 26.7], [28.9, FRONT]]) box([u, -3.4, w, -0.1], '#5f8c3e', 0, '#a59f93');
   box([ROOMS[0], COUNTER_AT[0], ROOMS[1], COUNTER_AT[1]], '#d9b77f', 14, '#5f4527'); box(DESK, '#d9b77f', 12, '#5f4527'); box(TICKETS, '#2b4f9a', 18); for (const [u, v, w, q] of CHAIRS) for (let k = u; k < w - 0.4; k += 0.6) box([k, v, k + 0.48, q], '#26282c', 6); for (const q of BUNKS) box(q, '#4b5a6e', 8, '#2b2d31');
@@ -82,4 +81,8 @@ for (const j of [12, 13, 14]) for (const i of [9, 10, 11]) {
   writeFileSync(file, await cv.encode('webp', 84)); m.drawImage(cv, i * 64, j * 60, 64, 60); made++;
 }
 writeFileSync(`${A}/mini.webp`, await mini.encode('webp', 90));
+// The large map, five pixels a metre, from all the pieces: it has to grow with the town
+const big = createCanvas(W * 5, H * 5), b = big.getContext('2d'); b.imageSmoothingQuality = 'high';
+for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) b.drawImage(await loadImage(`${A}/ground-${i}-${j}.webp`), i * 160, j * 150, 160, 150);
+writeFileSync(`${A}/atlas.webp`, await big.encode('webp', 80));
 console.log(made, 'pieces; surfaces', [...patch.keys()].map((t) => T[t]).join(' '));
