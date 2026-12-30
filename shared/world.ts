@@ -5,6 +5,7 @@
  */
 import { Footprints, type Shape } from './footprints.js';
 import { ALLEY, FOUNTAINS, inside, STEPS } from './looks.js';
+import { INNO_BUSHES, INNO_PAVED, INNO_ROW, INNO_SOLID, TRACK } from './innoverse.js';
 import { MAALO_SOLID, NOSES } from './maalo.js';
 import { BED, BEYOND, GREEN, LANES, open as reached, POSTS, SIDES, spot } from './paunov.js';
 import { bumps, WING } from './station.js';
@@ -322,6 +323,7 @@ function layPiece(S: number, W: number, H: number, OX: number, OY: number) {
   for (const [x, y] of SQUARES) rect(Math.floor(x) - 1, Math.floor(y) - 1, Math.floor(x) + 1, Math.floor(y) + 1, T.Grass);
   poly(RIVERSIDE, T.Road); poly(NOSES.paved, T.Concrete); poly(NOSES.road, T.Road); // the way into Крушарско Маало
   for (const p of BAYS) poly(p, T.Road);
+  line(TRACK, 4, T.Gravel, T.Grass); for (const p of INNO_PAVED) near(p, 0, (tx, ty, x, y) => { const i = idx(tx, ty); if (tiles[i] === T.Grass && inside(x, y, p)) tiles[i] = T.Concrete; }); poly(INNO_ROW, T.Road); // InnoVerse
   // Никола Карев south of Prolet is one long car park
   line([[-18, 69], [-15, 62], [-13, 51], [-10, 32], [-7.5, 13], [-7.5, -5]], 6.5, T.Road, T.Concrete);
   line([[-14, 64], [-12, 51], [-9.5, 32], [-7.5, 13], [-7.5, -4]], 5, T.Road);
@@ -467,7 +469,7 @@ export function buildWorld(): World {
   each((tx, ty) => { const x = tx + 0.5 - OX, y = ty + 0.5 - OY; if (inside(x, y, RICE) || (x > STAIRS[0][0] && x < STAIRS[1][0] && y > STAIRS[0][1] - 0.4 && y < STAIRS[1][1] + 0.4)) solid[idx(tx, ty)] = 1; });
   for (const [x, y] of TOWERS) for (const j of [-1, 0]) for (const i of [-1, 0]) at(x + i + 0.5, y + j + 0.5);
   for (const [x, y, w, d] of HUTS) for (let j = -d / 2; j < d / 2; j++) for (let i = -w / 2; i < w / 2; i++) at(x + i + 0.5, y + j + 0.5);
-  for (const [x, y] of [...CONTAINERS, GATEPOST, ...MAALO_SOLID]) at(x, y);
+  for (const [x, y] of [...CONTAINERS, GATEPOST, ...MAALO_SOLID, ...INNO_SOLID]) at(x, y);
   for (const [x, y] of RICE_LAMPS) post(Math.floor(x + OX), Math.floor(y + OY));
   // The small park: walls, fence, castle, slide, posts of the swings, tables
   // Keep the same reserved cells for cars. Pedestrians use the actual ledge caps.
@@ -509,6 +511,7 @@ export function buildWorld(): World {
     props.push({ kind, x: OX + x, y: OY + y, v }); if (kind !== 'bush') post(Math.floor(x + OX), Math.floor(y + OY - 0.3));
   }
   for (let s = 7.5, i = 0; s < WALL.to; s += 1.9, i++) { const [x, y] = stair(s, WALL.o - 1.4); add('bush', Math.floor(x), Math.floor(y), i % 4); }
+  for (const [x, y] of INNO_BUSHES) props.push({ kind: 'bush', x: x + OX, y: y + OY, v: Math.abs(Math.round(x)) % 4 });
   for (const [x, y] of HEDGES) add('bush', Math.round(x), y, Math.round(x) % 4);
 
   // Trees and bushes on open grass, away from paths and the way into the bar
@@ -589,7 +592,9 @@ export function buildWorld(): World {
     place('Парк на Револуцијата', 'Парк на Револуцијата', -78, -285, 6, -140),
     place('ул. Маршал Тито', 'ул. Маршал Тито', -165, -350, -72, -165),
     place('Парк Асном', 'Парк АСНОМ', -36, -350, 112, -190),
+    place('InnoVerse', 'ул. Димитар Влахов', -240, -128, -227, -112),
     place('ул. Димитар Влахов', 'ул. Димитар Влахов', -240, -350, -186, -140),
+    place('ул. Димитар Влахов', 'ул. Димитар Влахов', -272, -152, -229, -72),
     place('СОУ „Љупчо Сантов“', 'Средно училиште', -246, 78, -180, 130),
     ...SOUTH_PLACES.map(([name, sub, x0, y0, x1, y1]) => place(name, sub, x0, y0, x1, y1)),
     place('Кочани', 'Центар', -OX, -OY, W - OX, H - OY),
