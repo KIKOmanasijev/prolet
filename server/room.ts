@@ -8,6 +8,7 @@ import { cleanHand, cleanWear, DEEDS, FLIGHT, GIFT, GUITAR, handsFull, indoors, 
 import { cleanDrink, TO_GO } from '../shared/drinks.js';
 import { inReach, isOwner, keepsBank } from '../shared/bank.js';
 import { cleanLook } from '../shared/look.js';
+import { lookFor } from '../shared/names.js';
 import { cleanStation, MAD_CHANCE, type Mad, type Tuned } from '../shared/radio.js';
 import { YELL_PAUSE, YELLS } from '../shared/yell.js';
 import { cleanText, MAP, MAX_CHAT, MAX_NAME, MAX_PLAYERS, REPLACED, type Player, type ServerMsg, type Signal, type Step } from '../shared/protocol.js';
@@ -381,7 +382,7 @@ export class Room {
     if (!before && this.players().length >= this.limits.players) { this.tell(conn, { t: 'full', what: 'town' }); return conn.close(1013, 'full'); }
 
     const p: Player = {
-      id, name: cleanText(m.name, MAX_NAME) || 'Guest', look: cleanLook(m.look),
+      id, name: cleanText(m.name, MAX_NAME) || 'Guest', look: lookFor(cleanText(m.name, MAX_NAME), cleanLook(m.look)),
       x: SPAWN.x, y: SPAWN.y, dir: 0, moving: false, table: null, seat: null, mic: false, drink: null,
       since: Math.max(this.now(), (before?.since ?? 0) + 1),
     };

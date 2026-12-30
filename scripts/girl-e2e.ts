@@ -38,6 +38,13 @@ await c.page.fill('#name', 'Emil'); check((await body(c.page)) === 'Boy', 'anoth
 await c.page.screenshot({ path: 'snapshots/girl-2-phone.png' });
 const last = await c.page.locator('#looks .look').last().boundingBox(); check(!!last && last.y + last.height <= 360, `all rows fit a phone on its side: ${last && last.y + last.height}`);
 await c.page.fill('#name', 'Martin Dimitrov'); check((await body(c.page)) === 'Pig', 'Martin Dimitrov is a pig'); check((await c.page.locator('#looks .look:visible').count()) === 3, 'a pig has no hair to pick'); await c.page.screenshot({ path: 'snapshots/pig-1-picker.png' });
+// Whatever was saved or picked before
+const looks = [[0, 1, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 1, 0, 0], [0, 1, 0, 0, 0, 0, 0, 3]];
+for (const look of looks) {
+  const e = await open({ width: 740, height: 360 }); await e.page.evaluate((s) => localStorage.setItem('prolet', s), JSON.stringify({ view: 'map', name: 'Martin Dimitrov', look, picked: true })); await e.page.reload(); await e.page.waitForSelector('#enter:not([disabled])', { timeout: 60_000 });
+  check((await body(e.page)) === 'Pig', `a pig with ${look} saved`); await e.page.click('[aria-label="Next body"]'); await e.page.click('#random'); check((await body(e.page)) === 'Pig', 'still a pig after picking and Random');
+  await e.page.fill('#name', 'Emil'); check((await body(e.page)) !== 'Pig', 'Emil in the same browser is not'); await e.page.close();
+}
 const d = await open({ width: 1280, height: 800 }, false); await d.page.fill('#name', 'Мартин Димитров'); await Promise.all([c.page.click('#enter'), d.page.click('#enter')]);
 for (let i = 0; i < 60 && !(c.looks.has('Мартин Димитров') && d.looks.has('Martin Dimitrov')); i++) await c.page.waitForTimeout(250);
 check(c.looks.get('Мартин Димитров')?.[7] === 4 && d.looks.get('Martin Dimitrov')?.[7] === 4, 'others see the pig'); await d.page.waitForTimeout(1500); await d.page.screenshot({ path: 'snapshots/pig-2-town.png' });
