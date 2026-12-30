@@ -7,11 +7,15 @@ on:
     paths: ['android/**', 'capacitor.config.ts', '.github/workflows/android.yml', 'src/native.ts', 'package-lock.json']
 permissions:
   contents: read
-concurrency: { group: android-${{ github.ref }}, cancel-in-progress: true }
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    env:
+      SIGNED: ${{ secrets.PROLET_KEYSTORE_BASE64 != '' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -23,7 +27,7 @@ jobs:
       - run: ./gradlew assembleDebug --no-daemon
         working-directory: android
       - name: For the store
-        if: env.KEY != ''
+        if: env.SIGNED == 'true'
         env:
           KEY: ${{ secrets.PROLET_KEYSTORE_BASE64 }}
           PROLET_KEYSTORE_PASSWORD: ${{ secrets.PROLET_KEYSTORE_PASSWORD }}
