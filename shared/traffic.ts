@@ -2,7 +2,7 @@
  * Cars that drive around town by themselves. Their ways are closed loops along the real streets, on the right-hand side;
  * the server moves them (server/traffic.ts), browsers only show them. Metres from Prolet, turned into map tiles at the end.
  */
-import { colorOf, MODEL_IDS, PAINTS, parkedCars, type Car } from './cars.js';
+import { colorOf, EVERYDAY, PAINTS, parkedCars, type Car } from './cars.js';
 import { OX, OY } from './size.js';
 import { RING, ROUND } from './walk.js';
 import type { Pt } from './world.js';
@@ -42,6 +42,6 @@ export const FIRST = parkedCars().length;
 export const isTraffic = (id: number) => id >= FIRST;
 /** Which way each of them takes, and where on it it begins. */
 export const DRIVERS = HOW_MANY.flatMap((n, way) => Array.from({ length: n }, (_, i) => ({ way, at: Math.floor((i * ways[way].n) / n) })));
-export const townCars = (): Car[] => [...parkedCars(), ...DRIVERS.map(({ way, at }, i) => ({ id: FIRST + i, x: ways[way].x[at], y: ways[way].y[at], a: ways[way].a[at], v: 0, color: colorOf(MODEL_IDS[(i * 3) % MODEL_IDS.length], (i * 4 + 1) % PAINTS.length), at: 0 }))];
+export const townCars = (): Car[] => [...parkedCars(), ...DRIVERS.map(({ way, at }, i) => ({ id: FIRST + i, x: ways[way].x[at], y: ways[way].y[at], a: ways[way].a[at], v: 0, color: colorOf(EVERYDAY[(i * 3) % EVERYDAY.length], (i * 4 + 1) % PAINTS.length), at: 0 }))];
 /** Is this spot in the way of the traffic? */
 export const inTheWay = (x: number, y: number) => ways.some((w) => w.x.some((px, i) => Math.abs(px - x) < 1.7 && Math.hypot(px - x, w.y[i] - y) < 1.7));

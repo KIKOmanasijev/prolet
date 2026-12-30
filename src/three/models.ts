@@ -6,6 +6,7 @@
 import type { ModelId } from '../../shared/cars.js';
 import { BADGES } from './badges.js';
 import { Shape, type V3 } from './shape.js';
+import { onBack, onBonnet, onSide, SIDES } from './stickers.js';
 
 type P2 = [number, number]; type Poly = P2[]; type Ctx = CanvasRenderingContext2D;
 const KEY = '#ff00ff', DARK = '#0b0c0e', GAP = 'rgba(0,0,0,.5)', FONT = 'Arial, "Helvetica Neue", "Liberation Sans", sans-serif';
@@ -18,6 +19,7 @@ interface Spec {
   belt: P2; /** 0 round, 1 like a box */ box?: number;
   /** pillars: door front, middle, door end; and where the side glass ends at the belt and at the roof */ doors: [number, number, number]; glass: P2;
   wheel: 'five' | 'seven' | 'ten' | 'star' | 'cover' | 'steel'; clad?: boolean; strip?: string; low?: string; chrome?: boolean; two?: boolean; rails?: boolean;
+  /** a star that stands on the bonnet */ star?: boolean; /** a taxi covered in stickers */ stuck?: boolean;
   /** height and size of the badges in front and behind */ at: [number, number, number, number];
   /** lamps on the sides: distance from the front, and from the back */ lampSide: Poly; tailSide: Poly;
   face: (h: Hand) => void; tail: (h: Hand) => void; plate?: number; /** in front, when it is not in the middle */ plateAt?: P2;
@@ -52,6 +54,8 @@ class Hand {
 }
 /** The two kidneys of a BMW: inner and outer edge, top and bottom. */
 const kidneys = (h: Hand, x0: number, x1: number, y0: number, y1: number) => { h.both([[x0, y1 - 0.012], [x0 + 0.03, y1], [x1 - 0.03, y1], [x1, y1 - 0.03], [x1 - 0.025, y0 + 0.012], [x1 - 0.06, y0], [x0 + 0.03, y0], [x0, y0 + 0.035]], DARK, '#dfe4e8', 9); for (let x = x0 + 0.04; x < x1 - 0.03; x += 0.036) h.line([[x, y1 - 0.02], [x, y0 + 0.02]], '#5b6268', 4); };
+/** A tilted oval lamp. */
+const oval = (x: number, y: number, a: number, b: number, t: number): Poly => Array.from({ length: 24 }, (_, i) => { const k = (i * Math.PI) / 12, u = Math.cos(k) * a, v = Math.sin(k) * b; return [x + u * Math.cos(t) - v * Math.sin(t), y + u * Math.sin(t) + v * Math.cos(t)]; });
 const AMBER = '#e08a24', CLEAR = '#e8dcdc', PALE = '#e4443f';
 
 export const SPECS: Record<ModelId, Spec> = {
@@ -135,6 +139,15 @@ export const SPECS: Record<ModelId, Spec> = {
     lampSide: [[0.1, 0.765], [0.62, 0.8], [0.42, 0.7], [0.1, 0.655]], tailSide: [[0.08, 1.0], [0.46, 0.965], [0.36, 0.86], [0.08, 0.845]],
     face: (h) => { h.lamp([[0.42, 0.7], [0.64, 0.75], [0.94, 0.785], [0.94, 0.69], [0.68, 0.64], [0.45, 0.645]], [[0.6, 0.69, 0.034], [0.72, 0.705, 0.036], [0.83, 0.722, 0.034]], '#343b41'); h.line([[0.46, 0.655], [0.68, 0.65], [0.92, 0.7]], '#ffffff', 7); h.grille([[0.17, 0.68], [0.215, 0.63], [0.17, 0.47], [0.045, 0.3], [0.02, 0.285]], 'mesh', 9, '#3d4449', '#dfe4e8', 5); h.both([[0.27, 0.41], [0.86, 0.45], [0.84, 0.29], [0.2, 0.27]], DARK); for (const y of [0.36, 0.32]) h.line([[0.27, y], [0.82, y + 0.01]], '#2c3135', 5); },
     tail: (h) => { h.lid(0.56, 0.64, 1.01); h.red([[0.46, 0.955], [0.7, 0.985], [0.93, 1.0], [0.93, 0.855], [0.7, 0.845], [0.5, 0.87]], [[[[0.5, 0.905], [0.62, 0.91], [0.62, 0.88], [0.51, 0.885]], CLEAR]]); h.line([[0.52, 0.935], [0.72, 0.96], [0.88, 0.965], [0.88, 0.89], [0.68, 0.87]], '#ff6a5c', 7); h.text('Giulia', -0.32, 0.88, 0.06); h.one([[-0.68, 0.4], [0.68, 0.4], [0.6, 0.21], [-0.6, 0.21]], '#17191b'); h.round(0.5, 0.29, 0.045, '#0a0a0b', '#c8cdd1'); } },
+  // The E-Class of 2002 to 2009: 4.818 m long, 1.822 wide, 2.854 between the axles, four oval lamps
+  eclass: { badge: 'mercedes', text: 'E 220', len: 4.818, wid: 1.822, hei: 1.452, base: 2.854, front: 0.83, tyre: 0.328, body: 'sedan', nose: 0.8, cowl: [1.5, 0.99], wind: [2.4, 1.395], roof: [3.46, 1.385], rear: [4.2, 1.055], deck: 1.02, belt: [0.92, 1.0], doors: [1.47, 2.62, 3.62], glass: [4.06, 3.62], wheel: 'seven', chrome: true, strip: '#c3c9ce', star: true, stuck: true, at: [0.785, 0.055, 0.945, 0.095],
+    lampSide: [[0.12, 0.79], [0.38, 0.835], [0.5, 0.78], [0.36, 0.67], [0.12, 0.63]], tailSide: [[0.1, 1.0], [0.5, 0.975], [0.36, 0.8], [0.1, 0.77]],
+    face: (h) => {
+      for (const [x, y, a, b, t] of [[0.735, 0.72, 0.125, 0.092, 0.3], [0.515, 0.69, 0.082, 0.074, 0.2]] as const) { h.both(oval(x, y, a + 0.014, b + 0.014, t), 'rgba(0,0,0,.4)'); h.both(oval(x, y, a, b, t), '#c3ccd2', '#eef2f4', 6); h.both(oval(x, y, a * 0.84, b * 0.84, t), '#7d8890'); h.round(x, y, b * 0.72); h.both(oval(x - a * 0.3, y + b * 0.4, a * 0.28, b * 0.13, t), 'rgba(255,255,255,.85)'); }
+      h.grille([[0.3, 0.8], [0.35, 0.765], [0.29, 0.565], [0.22, 0.54]], 'bars', 6, '#c6ccd1', '#eef2f4', 9); h.mid([[0.012, 0.79], [0.012, 0.545]], '#dfe4e8');
+      h.grille([[0.44, 0.41], [0.38, 0.29]], 'mesh', 5, '#2c3034'); h.both([[0.52, 0.42], [0.8, 0.44], [0.78, 0.32], [0.55, 0.29]], DARK); h.round(0.65, 0.368, 0.044); h.line([[0.34, 0.525], [0.9, 0.545]], '#c3c9ce', 7);
+    },
+    tail: (h) => { h.lid(0.56, 0.62, 1.0); h.red([[0.5, 0.955], [0.62, 0.99], [0.92, 1.01], [0.92, 0.76], [0.68, 0.745], [0.54, 0.8]], [[[[0.54, 0.91], [0.9, 0.93], [0.9, 0.885], [0.54, 0.87]], CLEAR], [[[0.56, 0.86], [0.9, 0.872], [0.9, 0.84], [0.57, 0.832]], AMBER]]); h.line([[0.54, 0.9], [0.92, 0.918]], 'rgba(255,255,255,.35)', 3); h.mid([[0.3, 0.845], [0.3, 0.818]], '#dfe4e8'); h.text('E 220', -0.36, 0.93, 0.05); h.text('CDI', 0.36, 0.93, 0.05); h.line([[0, 0.655], [0.9, 0.655]], '#c3c9ce', 6); } },
 };
 
 /* ---------- lines of a body ---------- */
@@ -202,13 +215,14 @@ export function paint(c: Ctx, id: ModelId) {
     if (s.low) { poly(at, [[0, g.sill + (s.clad ? 0.2 : 0.06)], [s.len, g.sill + (s.clad ? 0.2 : 0.06)], [s.len, 0], [0, 0]], s.low); if (s.box) for (const a of [0, s.len - 0.34]) poly(at, [[a, s.nose - 0.21], [a + 0.34, s.nose - 0.21], [a + 0.34, 0.33], [a, 0.33]], s.low); }
     if (!s.box) { poly(at, s.lampSide, '#aab5bc'); line(at, [...s.lampSide, s.lampSide[0]], 7, '#15171a'); poly(at, [s.lampSide[1], [s.lampSide[1][0] - 0.12, s.lampSide[1][1] - 0.012], [s.lampSide[2][0] - 0.02, s.lampSide[2][1] + 0.02], s.lampSide[2]], AMBER); } else poly(at, s.lampSide, AMBER);
     const T = s.tailSide.map(([d, y]): P2 => [s.len - d, y]); poly(at, T, '#a80f14'); line(at, [...T, T[0]], 5, '#3a0507');
+    if (s.stuck) { const [x0, y] = at(s.doors[0] + (k < 0 ? 0.02 : 2.12), 0.875), z = Math.abs(at(2.1, 0)[0] - at(0, 0)[0]) / SIDES[0]; c.save(); c.translate(x0, y); c.scale(z, z); onSide(c, k < 0 ? 0 : 1); c.restore(); }
     c.restore();
   }
   const Z = (n: 'front' | 'back') => new Hand(c, (x, y) => g.map[n]([x, y, 0])), plate = (h: Hand, y: number, x = 0) => { for (const [w, v, f] of [[0.27, 0.063, '#101113'], [0.26, 0.056, '#f4f4f1']] as const) h.one([[x - w, y + v], [x + w, y + v], [x + w, y - v], [x - w, y - v]], f); h.text(number, x, y, 0.088, '#17181a'); };
   const number = `KO ${String(100 + Object.keys(SPECS).indexOf(id) * 53).padStart(4, '0')} PR`;
   const shade = (x: number, n: 'front' | 'back') => { const y1 = g.map[n]([0, 0.62, 0])[1], y2 = g.map[n]([0, g.sill, 0])[1], q = c.createLinearGradient(0, y1, 0, y2); q.addColorStop(0, 'rgba(0,0,0,.12)'); q.addColorStop(0.12, 'rgba(255,255,255,.14)'); q.addColorStop(1, 'rgba(0,0,0,.25)'); c.fillStyle = q; c.fillRect(x, y1, 1024, y2 - y1 + 40); };
   { const h = Z('front'); c.save(); c.beginPath(); c.rect(0, ROW.front, 1024, 584); c.clip(); shade(0, 'front'); h.line([[0, s.nose - 0.012], [0.95, s.nose - 0.012]], GAP, 3); h.mid([[1, g.sill + 0.06], [1, 0]], '#17191b'); s.face(h); const y = s.sill ? 0.6 : s.box ? 0.44 : s.badge === 'audi' ? 0.41 : s.nose < 0.74 || s.badge === 'vw' ? 0.43 : 0.49; if (s.plateAt) plate(h, s.plateAt[1], s.plateAt[0]); else plate(h, y); c.restore(); }
-  { const h = Z('back'); c.save(); c.beginPath(); c.rect(1024, ROW.back, 1024, 584); c.clip(); shade(1024, 'back'); h.mid([[1, g.sill + 0.07], [1, 0]], '#17191b'); h.line([[0, 0.585], [0.95, 0.585]], GAP, 3); s.tail(h); const y = s.plate ?? (s.box ? 0.7 : 0.735); plate(h, y); c.restore(); }
+  { const h = Z('back'); c.save(); c.beginPath(); c.rect(1024, ROW.back, 1024, 584); c.clip(); shade(1024, 'back'); h.mid([[1, g.sill + 0.07], [1, 0]], '#17191b'); h.line([[0, 0.585], [0.95, 0.585]], GAP, 3); s.tail(h); const y = s.plate ?? (s.box ? 0.7 : 0.735); plate(h, y); if (s.stuck) { const [x, v] = g.map.back([-0.36, 0.56, 0]), z = Math.abs(g.map.back([0.36, 0, 0])[0] - x) / 1024; c.save(); c.translate(x, v); c.scale(z, z); onBack(c); c.restore(); } c.restore(); }
   /* from above */
   {
     const at = (d: number, x: number) => g.map.top([x, 0, g.at(d)]), H = 520; c.save(); c.beginPath(); c.rect(0, ROW.top, 1410, 512); c.clip();
@@ -217,6 +231,7 @@ export function paint(c: Ctx, id: ModelId) {
     pane(s.cowl[0] - 0.09, s.wind[0], false); pane(s.roof[0], s.rear[0] + 0.02, true);
     if (s.body !== 'sedan') { c.fillStyle = KEY; c.fillRect(at(s.rear[0] - 0.02, 0)[0], ROW.top, 300, H); }
     const rx = at(s.roof[0] + 0.05, 0)[0]; c.strokeStyle = 'rgba(140,100,60,.3)'; c.lineWidth = 1; for (let q = 0; q < 6; q++) { c.beginPath(); c.moveTo(rx + q * 14, ROW.top + 90); c.lineTo(rx + q * 14, ROW.top + 420); c.stroke(); }
+    if (s.stuck) { const [x, y] = at(1.3, 0.62), z = (1.24 * g.T) / 1024; c.save(); c.transform(0, z, -z, 0, x, y); onBonnet(c); c.restore(); }
     c.fillStyle = DARK; const [mx, my] = at(s.wind[0] - 0.16, 0.08); c.fillRect(mx, my, 0.1 * g.T, 40);
     c.restore();
   }
@@ -246,7 +261,7 @@ export function build(id: ModelId, fine = 1): Parts {
       o.quad(q[0], q[1], q[2], q[3]); if (uv) o.uv.splice(-8, 8, ...q.flatMap((v) => { const [X, Y] = uv(v); return [X / SHEET.w, 1 - Y / SHEET.h]; }));
     }
   };
-  const plain = () => map.top([0.3, 0, g.at(s.cowl[0] * 0.6)]);
+  const plain = () => map.top([0.3, 0, g.at(s.stuck ? 0.22 : s.cowl[0] * 0.6)]);
   /* Along the car in pieces, so that the openings for the wheels stay round */
   const cuts = [FC, axles[0] - g.arch, axles[0] + g.arch, axles[1] - g.arch, axles[1] + g.arch, RC];
   for (let k = 0; k < 5; k++) {
@@ -295,6 +310,10 @@ export function build(id: ModelId, fine = 1): Parts {
       const uv = (p: V3): P2 => [1986 + ((e * p[0]) / wide) * (b.round ? 59 : 60), cell + 62 - ((p[1] - y) / (h / 2)) * (b.round ? 59 : 60)];
       if (b.round) net(skin, 20, 2, (i, j) => { const a = i * Math.PI * 2; return on(Math.cos(a) * wide * j, y + (Math.sin(a) * h * j) / 2); }, () => [0, 0, e], uv); else net(skin, 4, 2, (i, j) => on((i * 2 - 1) * wide, y + (j - 0.5) * h), () => [0, 0, e], uv); }
     matte.tint('#0a0b0c'); for (const x of [-0.5, 0.1]) { const p = lip(C0 - 0.05, x), q = lip(C0 + 0.1, x + 0.62); matte.pipe([p[0], p[1] + 0.012, p[2]], [q[0], q[1] + 0.012, q[2]], 0.009, 0.009, 5); }
+  }
+  if (s.star) { // on its little foot, the ring around it
+    const z = g.at(0.2), [, y] = lip(z, 0), r = 0.042, m: V3 = [0, y + 0.03 + r, z]; metal.tint('#e3e8eb'); metal.pipe([0, y - 0.01, z], [0, y + 0.03, z], 0.009, 0.005, 5);
+    const n = N(14, 7), on = (a: number, q: number): V3 => [Math.sin(a) * q, m[1] + Math.cos(a) * q, z]; for (let i = 0; i < n; i++) metal.pipe(on((i / n) * Math.PI * 2, r), on(((i + 1) / n) * Math.PI * 2, r), 0.0045, 0.0045, 4); for (let i = 0; i < 3; i++) metal.pipe(m, on((i / 3) * Math.PI * 2, r), 0.0055, 0.0025, 4);
   }
   for (const o of [matte, metal]) for (let i = 0; i < o.uv.length; i += 2) { o.uv[i] = WHITE[0] / SHEET.w; o.uv[i + 1] = 1 - WHITE[1] / SHEET.h; }
   return { skin, glass, matte, metal };

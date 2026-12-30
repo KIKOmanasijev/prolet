@@ -35,7 +35,7 @@ async function phone(name: string, size: keyof typeof SIZES, at: { x: number; y:
   const tidy = async (when: string) => {
     const r = await page.evaluate(`(() => {
       const out = [], shown = (e) => { const b = e.getBoundingClientRect(); return e.checkVisibility() && b.width > 0; };
-      const all = [...document.querySelectorAll('#hotbar .slot, #sit, #mini, #talk, #table-panel, #menu, #stations, #voice, #ask, #bag, #photo, #chat-form')].filter(shown).map((e) => ({ n: e.id, r: e.getBoundingClientRect() }));
+      const all = [...document.querySelectorAll('#hotbar .slot, #sit, #jump, #stick.rest, #mini, #purse, #job, #dash, #talk, #table-panel, #menu, #stations, #voice, #ask, #bag, #photo, #chat-form')].filter(shown).map((e) => ({ n: e.id || e.className, r: e.getBoundingClientRect() }));
       for (const a of all) if (a.r.left < -0.5 || a.r.top < -0.5 || a.r.right > innerWidth + 0.5 || a.r.bottom > innerHeight + 0.5) out.push(a.n + ' sticks out');
       all.forEach((a, i) => all.slice(i + 1).forEach((b) => { if (a.r.left < b.r.right - 1 && b.r.left < a.r.right - 1 && a.r.top < b.r.bottom - 1 && b.r.top < a.r.bottom - 1) out.push(a.n + ' over ' + b.n); }));
       for (const b of document.querySelectorAll('#hud button, #hud a.btn')) if (shown(b) && getComputedStyle(b).pointerEvents !== 'none' && !b.getAnimations().length) { const q = b.getBoundingClientRect(); if (q.width < 36 || q.height < 36) out.push((b.id || b.className + ' ' + b.textContent) + ' only ' + Math.round(q.width) + 'x' + Math.round(q.height)); if (b.scrollWidth > b.clientWidth + 2) out.push((b.id || b.textContent) + ' text is cut'); if (q.left < -0.5 || q.right > innerWidth + 0.5) out.push((b.id || b.textContent) + ' sticks out'); }

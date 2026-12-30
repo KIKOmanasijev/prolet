@@ -60,14 +60,14 @@ setArt(fromWeb, () => { if (!playing && !typing()) (window as unknown as { again
 want('ui', 'map');
 nextArt(() => { try { sessionStorage.removeItem('prolet-again'); } catch { /* storage blocked */ } });
 const renderer = new Renderer(world);
+const touch = matchMedia('(pointer: coarse)').matches;
 const sound = new Sound((bytes) => {
   // Through the server only for those who would really hear it, my table first
   if (!me.mic) return;
   const ears = [...others.values()].filter((p) => p.id !== myId && loudness(p, me) >= WORTH), to = ears.filter((p) => voice.state(p.id) !== 'connected');
   if (to.length > MAX_TARGETS) net.sound(packAll(ears.filter((p) => !to.includes(p)).map((p) => p.id), bytes));
   else if (to.length) net.sound(pack(to.map((p) => p.id), bytes));
-});
-const touch = matchMedia('(pointer: coarse)').matches;
+}, touch);
 const canvas = $<HTMLCanvasElement>('#game');
 const ctx = canvas.getContext('2d') as Ctx;
 
@@ -520,7 +520,7 @@ function drawTalkNotes() {
 let toldNear = false;
 function setMic(on: boolean) {
   me.mic = on;
-  applyMic();
+  if (on || !touch) applyMic(); else dropMic(); // a phone plays everything quietly as long as a microphone is open
   net.send({ t: 'mic', on });
   if (on && me.table === null && !toldNear) { toldNear = true; toast(`Your mic is on. ${audience()} can hear you.${touch ? '' : ' M turns it off.'}`); }
   refresh();
