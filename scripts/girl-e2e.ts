@@ -45,8 +45,11 @@ for (const look of looks) {
   const seen = [await body(e.page)]; for (let i = 0; i < 6; i++) { await e.page.click('[aria-label="Next body"]'); seen.push(await body(e.page)); } await e.page.click('#random'); seen.push(await body(e.page)); check(!seen.includes('Pig'), `nothing tells Martin Dimitrov, with ${look} saved: ${seen}`);
   await e.page.fill('#name', 'Emil'); check((await body(e.page)) !== 'Pig', 'Emil in the same browser is not'); await e.page.close();
 }
+// Nobody else can be one: not by choice, and not with a pig saved from before
+const g = await open({ width: 740, height: 360 }); await g.page.evaluate(() => localStorage.setItem('prolet', JSON.stringify({ view: 'map', name: 'Kiko', look: [0, 0, 0, 0, 0, 0, 0, 4], picked: true }))); await g.page.reload(); await g.page.waitForSelector('#enter:not([disabled])', { timeout: 60_000 });
+const offered = [await body(g.page)]; for (let i = 0; i < 4; i++) { await g.page.click('[aria-label="Next body"]'); offered.push(await body(g.page)); } check(offered.join() === 'Boy,Girl,Girl in a skirt,Girl in a dress,Boy', `what Kiko can choose: ${offered}`); await g.page.click('#enter');
 const d = await open({ width: 1280, height: 800 }, false); await d.page.fill('#name', 'Мартин Димитров'); await Promise.all([c.page.click('#enter'), d.page.click('#enter')]);
 for (let i = 0; i < 60 && !(c.looks.has('Мартин Димитров') && d.looks.has('Martin Dimitrov')); i++) await c.page.waitForTimeout(250);
-check(c.looks.get('Мартин Димитров')?.[7] === 4 && d.looks.get('Martin Dimitrov')?.[7] === 4, 'others see the pig'); await d.page.waitForTimeout(9000); await d.page.screenshot({ path: 'snapshots/pig-2-town.png' });
+check(c.looks.get('Мартин Димитров')?.[7] === 4 && d.looks.get('Martin Dimitrov')?.[7] === 4, 'others see the pig'); check(d.looks.get('Kiko')?.[7] === 0, 'Kiko is a boy for everybody'); await d.page.waitForTimeout(9000); await d.page.screenshot({ path: 'snapshots/pig-2-town.png' });
 await c.page.screenshot({ path: 'snapshots/pig-3-map.png' });
 console.log(bad ? `PROBLEMS: ${bad}` : 'PASS'); await browser.close(); process.exit(bad ? 1 : 0);
