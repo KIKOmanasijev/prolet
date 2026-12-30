@@ -1,5 +1,6 @@
 /** My bag: what is in it and what it looks like, kept in this browser. The server keeps the money (jobs.ts); `coins` is what it said last. */
 import { IDS, ITEMS, type Item, type ItemId } from '../shared/bag.js';
+import { GIVABLE } from '../shared/together.js';
 import type { Canvas } from './canvas.js';
 import { itemIcon } from './items.js';
 
@@ -11,6 +12,8 @@ const count = (v: unknown, max: number) => (Number.isInteger(v) && (v as number)
 export class Bag {
   has = new Map<ItemId, number>();
   coins = PURSE;
+  /** The server counts what runs out: from then on only it changes those. */
+  counted = false;
   private box = $('#bag');
   private told = '';
   /** `on`: worn, open or in the hand now. `face`: me, as I look now. */
@@ -23,8 +26,13 @@ export class Bag {
   keep() { return { items: Object.fromEntries(this.has), coins: this.coins }; }
   get open() { return !this.box.hidden; }
   show(on: boolean) { this.told = ''; this.box.hidden = !on; this.draw(); }
-  add(id: ItemId, n = 1) { this.has.set(id, Math.min(MOST, (this.has.get(id) ?? 0) + n)); this.save(); this.draw(); }
-  take(id: ItemId) { const n = (this.has.get(id) ?? 0) - 1; if (n > 0) this.has.set(id, n); else this.has.delete(id); this.save(); this.draw(); }
+  sync(items: Partial<Record<ItemId, number>>) { this.counted = true; for (const id of GIVABLE) { const n = count(items[id], MOST); if (n) this.has.set(id, n); else this.has.delete(id); } this.save(); this.draw(); }
+  add(id: ItemId, n = 1) {
+    if (this.counted && GIVABLE.includes(id)) return;
+    this.has.set(id, Math.min(MOST, (this.has.get(id) ?? 0) + n)); this.save(); this.draw(); }
+  take(id: ItemId) {
+    if (this.counted && GIVABLE.includes(id)) return;
+    const n = (this.has.get(id) ?? 0) - 1; if (n > 0) this.has.set(id, n); else this.has.delete(id); this.save(); this.draw(); }
   /** Why I cannot buy this, or null. */
   cannot(id: ItemId, price: number): string | null {
     if (!(ITEMS[id] as Item).n && this.has.has(id)) return 'You already have one';

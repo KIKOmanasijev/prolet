@@ -362,8 +362,9 @@ From street pictures of June 2026, taken on the road at (74.4, 88.1) and (92, 93
 - **Seen:** the front stands at y 111. Closed balconies next to open, projecting ones with railings; a recess with a downpipe; a dark roof edge that goes up in steps, greenish at the east end. Tan ground floor in the middle part.
 - **Seen:** УНИ КОНЗУМ is on this side, over one small shop front at x 70.5 to 73.7. Its board is about 3.4 m wide in blue Cyrillic letters. No standing board in front of it and no other shop: the rest are flats down to the ground.
 - **Seen:** kerb at y 97 (x 74) to y 99.4 (x 92), paving up to a strip of weeds along the wall, cars parked with their noses to the block, a lamp at (64.3, 101.8), trees at x 86, 80, 74, 66.6 and 64.
+- **Seen at the corner:** the zebra crossing has nine bars, centre (92.2, 94.9), 8 m from the kerb of the island to the paving; the kerb runs on past it, by (92.3, 100) and (98.6, 103.2), and the lane is wider than on OSM. Cars stand along that edge, the first one red; a no stopping sign on a stand at (98.3, 100.6). Three robinias at x 99, 99.5 and 102.7, about 15 m high, as high as the fourth floor; the lindens are as tall.
 - **From one picture only:** trees at x 57.7 and 52.5.
-- **Guessed:** the exact order of the bays behind the trees, which balcony is closed how, the two trees at the east end (robinias in reality, lindens here), the whole yard side.
+- **Guessed:** the exact order of the bays behind the trees, which balcony is closed how, the whole yard side. The robinias are lindens here, and the white van is a car.
 - The map view still has the old ground there (grass, a path) until somebody with Blender runs art/export.ts and art/town.py.
 
 ## Кеј на Револуцијата, the row across from the river and the park

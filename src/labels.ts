@@ -16,6 +16,7 @@ export function nameTag(c: Ctx, a: Actor, x: number, y: number, size: number, k:
   if (a.atTable) { const im = a.muted ? mutedIcon() : micIcon(a.mic); c.drawImage(im, Math.round(x + half + 2 * k), Math.round(y - 6.5 * k), im.width * k * 0.75, im.height * k * 0.75); }
   if (a.bank) { const im = bankIcon(), h = 9 * k, w = (im.width / im.height) * h; c.drawImage(im, Math.round(x + half + (a.atTable ? 11 : 2) * k), Math.round(y - 7.5 * k), w, h); }
   if (a.raise === 0) { const im = handIcon(), h = 15 * k, w = (im.width / im.height) * h; c.drawImage(im, Math.round(x - w / 2 + Math.sin(time / 130) * 1.5 * k), Math.round(y - (a.bubble ? 34 : 24) * k), w, h); }
+  if (a.badge) { const w = 15 * k, h = (a.badge.height / a.badge.width) * w; c.drawImage(a.badge, Math.round(x - w / 2), Math.round(y - (a.bubble ? 44 : 24) * k + Math.sin(time / 130) * 1.5 * k), w, h); }
   if (a.talking) for (let i = 0; i < 3; i++) {
     const bar = (2 + Math.abs(Math.sin(time / 90 + i * 1.7)) * 6) * k;
     c.fillStyle = '#16101c'; c.fillRect(x - half - (11 - i * 3) * k - k * 0.5, y - bar - k * 0.5, 3 * k, bar + k);

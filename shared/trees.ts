@@ -38,8 +38,8 @@ export const TREES: [number, number, number][] = [
   [37, -87, PLANE], [38.5, -77, PLANE], [42, -71, YOUNG], [52, -27, YOUNG], [55, -14, YOUNG], [64, 19, YOUNG], [69, 33, YOUNG], [71, 45, YOUNG],
   // South and west along the boulevard: dark red plums, a mulberry and a birch
   [-13, 112, PLUM], [-11, 105, YOUNG], [-72, 63, PLUM], [-86, 63, PLUM], [-94, 63, LINDEN], [-106, 63, PLUM], [-116, 63, LINDEN], [-127, 63, BIRCH], [-134, 63, BIRCH],
-  // In front of the long block south of the roundabout, standing in the paving between the parked cars; two robinias at its east end
-  [85.9, 106, LINDEN], [80.3, 106, YOUNG], [74, 106, LINDEN], [66.8, 107, LINDEN], [64.2, 105.4, LINDEN], [57.7, 106, LINDEN], [52.8, 105.4, YOUNG], [99.5, 113.5, LINDEN], [101.5, 119, LINDEN],
+  // In front of the long block south of the roundabout, standing in the paving between the parked cars; three robinias at its east end
+  [85.9, 106, LINDEN], [80.3, 106, YOUNG], [74, 106, LINDEN], [66.8, 107, LINDEN], [64.2, 105.4, LINDEN], [57.7, 106, LINDEN], [52.8, 105.4, YOUNG], [99.5, 113.5, LINDEN], [101.5, 119, LINDEN], [102.7, 116, LINDEN],
 ];
 /** No other trees grow here: this part was looked at. */
 export const surveyed = (x: number, y: number) => (x > 52 && x < 103 && y >= 84 && y < 123) || (x > -66 && x < 60 && y > -142 && y < 84) || (x > -190 && x < -5 && y > -320 && y < -160 && x < -5 - (-160 - y) * 0.5);

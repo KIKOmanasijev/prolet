@@ -141,6 +141,11 @@ export class View3D {
   chase(a: number, dt: number) { const d = -a - this.yaw; this.yaw += Math.atan2(Math.sin(d), Math.cos(d)) * (1 - Math.exp(-dt * 2.6)); }
   behind(angle: number) { this.yaw = angle + Math.PI; }
 
+  /** Where something h metres above a spot is on the page, or null when it is behind the camera. */
+  spot(x: number, h: number, y: number): [number, number] | null {
+    const p = new THREE.Vector3(x, h + heightAt(x, y) + rise(x, y), y).applyMatrix4(this.camera.matrixWorldInverse); if (p.z > -0.2) return null;
+    p.applyMatrix4(this.camera.projectionMatrix); return [((p.x + 1) / 2) * innerWidth, ((1 - p.y) / 2) * innerHeight];
+  }
   /** The spot on the map under a point of the screen, at the height of a table. */
   pick(px: number, py: number): [number, number] | null {
     // The ground is not flat: from the height of the spot it hits to the next guess
