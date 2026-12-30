@@ -31,7 +31,7 @@ What only a person can do, in this order. Everything else is in the repository.
 
 | | Macedonian | English |
 | --- | --- | --- |
-| Name | Пролет: Кочани онлајн | Prolet: Kočani online |
+| Name | Пролет | Пролет |
 | Subtitle | Шетај, вози, разговарај | Walk, drive, talk |
 | Short text | Кочани во џеб: шетај, вози, работи и разговарај со луѓе. | Kočani in your pocket: walk, drive, work and talk with people. |
 
