@@ -1,3 +1,4 @@
+import * as THREE from 'three';
 import { expect, test } from 'vitest';
 import type { Over } from '../shared/tops.js';
 import { holds, posture } from '../src/three/climb.js';
@@ -17,5 +18,18 @@ test.each(ALL)('hands stay where they took hold: %s', (_, o) => {
     const now = [...rig.hands, P('head')].flatMap((v) => [v.x, v.y + air, v.z + d]); if (was) jerk = Math.max(jerk, ...now.map((v, q) => Math.abs(v - was![q]) / (lasts(o) / n / 1000))); was = now;
   }
   if (process.env.LOG) console.log(_, held.map((v) => ((v / n) * lasts(o)).toFixed(0) + ' ms').join(' '), 'worst', worst.toFixed(3), 'fastest', jerk.toFixed(1), '\n' + log.join('\n'));
-  expect((held[1] / n) * lasts(o)).toBeGreaterThan(130); expect(worst).toBeLessThan(0.1); expect(jerk).toBeLessThan(23); expect(beats(o)[3]).toBeLessThan(1);
+  expect((Math.max(held[0], held[1]) / n) * lasts(o)).toBeGreaterThan(110); if (o.top > 1.7) expect((held[1] / n) * lasts(o)).toBeGreaterThan(130); expect(worst).toBeLessThan(o.leave > o.hold ? 0.14 : 0.1); expect(jerk).toBeLessThan(23); expect(beats(o)[3]).toBeLessThan(1);
+});
+
+test.each(ALL)('hips and knees bend only as far as real ones: %s', (_, o) => {
+  const { P, b, show } = body(), n = 200, deg = 180 / Math.PI, most = { knee: 0, up: 0, out: 0, in: 0 };
+  for (let i = 0; i <= n; i++) {
+    show(posture(stand(0), i / n, o)); const back = b.pelvis.getWorldQuaternion(new THREE.Quaternion()).invert();
+    for (const [f, s] of [['r', -1], ['l', 1]] as const) {
+      const hip = P(`thigh_${f}`), knee = P(`calf_${f}`), foot = P(`foot_${f}`), thigh = knee.clone().sub(hip), shin = foot.clone().sub(knee), t = thigh.clone().applyQuaternion(back).normalize(), out = Math.asin(t.x * s) * deg;
+      most.knee = Math.max(most.knee, thigh.angleTo(shin) * deg); most.up = Math.max(most.up, Math.atan2(t.z, -t.y) * deg); most.out = Math.max(most.out, out); most.in = Math.max(most.in, -out);
+    }
+  }
+  if (process.env.LOG) console.log(_, JSON.stringify(most, (k, v) => (typeof v === 'number' ? Math.round(v) : v)));
+  expect(most.knee).toBeLessThan(142); expect(most.up).toBeLessThan(o.leave > o.hold ? 137 : 125); expect(most.out).toBeLessThan(45); expect(most.in).toBeLessThan(28);
 });

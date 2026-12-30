@@ -6,6 +6,8 @@ import { HEADING, type AnimName, type Heading } from './sprites.js';
 export const WALK = 2.2, RUN = 7;
 /** How fast a player goes who does not press anything else: a light jog. */
 export const GO = 3.4;
+/** rad/s: nobody faces the other way at once. */
+const TURN = 11;
 /** Ground covered by one full cycle (two steps) of the drawn walk and run in art/people.py, for the map view; feet slide if these are wrong. */
 export const STRIDE = { walk: 1.2, run: 1.94 };
 
@@ -160,7 +162,7 @@ export class Motion {
     if (this.speed > 2.95) this.fast = true; else if (this.speed < 2.6) this.fast = false;
     this.cycle = (this.cycle + d / strideOf(this.speed, this.fast)) % 1;
     this.phase = (this.phase + d / (this.running ? STRIDE.run : STRIDE.walk)) % 1;
-    this.angle = Math.atan2(this.flow.x, this.flow.y);
+    const to = Math.atan2(this.flow.x, this.flow.y), by = Math.atan2(Math.sin(to - this.angle), Math.cos(to - this.angle)), most = TURN * dt; this.angle += Math.max(-most, Math.min(most, by));
     this.turn((Math.round(Math.atan2(this.flow.x, this.flow.y) / (Math.PI / 4)) + 8) % 8, dt);
   }
   private fast = false;

@@ -7,6 +7,7 @@ import { bumps } from '../shared/station.js';
 import { inCar } from '../shared/cars.js';
 import type { Shape } from '../shared/footprints.js';
 import { apart, railAt, type Over, type Rail } from '../shared/tops.js';
+import { fenced, stuck } from '../shared/solid.js';
 import { idx, inMap, T, type World } from '../shared/world.js';
 import { height } from './motion.js';
 
@@ -20,7 +21,7 @@ export const HOP_OVER = 0.6, HAND_OVER = 1.32;
 /** ms: bend the knees, up, across, down, and up from the knees again. */
 function parts({ top, enter, exit }: Over) {
   const high = Math.max(0, top - HAND_OVER), wide = Math.max(0, exit - enter - 0.7);
-  return top <= HOP_OVER ? [50, 175, 150 + wide * 120, 185, 60] : !high ? [70, 220, 200 + wide * 170, 220, 90] : [130, 330 + high * 420, 270 + wide * 170, 200 + high * 90, 110];
+  return top <= HOP_OVER ? [50, 175, 150 + wide * 120, 185, 60] : !high ? [80, 230 + Math.max(0, top - 0.7) * 90, 230 + wide * 150, 260 + Math.max(0, top - 0.7) * 80, 110] : [130, 380 + high * 420, 290 + wide * 170, 280 + high * 90, 130];
 }
 /** ms from the first moment to the last. */
 export const lasts = (o: Over) => parts(o).reduce((a, b) => a + b, 0);
@@ -46,7 +47,7 @@ function stands(world: World, x: number, y: number, cars: Parked[]): { top: numb
   let rail: Rail | undefined, any = false;
   for (const [dx, dy] of [[-R, -0.3], [R, -0.3], [-R, 0], [R, 0]]) {
     const tx = Math.floor(x + dx), ty = Math.floor(y + dy); if (!inMap(tx, ty)) return false; const k = idx(tx, ty); if (!world.walking[k]) continue;
-    const t = world.tiles[k], r = t === T.Building || t === T.Wall || t === T.Water || t === T.Bank ? null : railAt(tx + 0.5, ty + 0.5); if (!r) return false; any = true; if (!rail || r.top > rail.top) rail = r;
+    const t = world.tiles[k], r = t === T.Building || t === T.Wall || t === T.Water || t === T.Bank ? null : railAt(tx + 0.5, ty + 0.5); if (!r) return false; if (fenced(world, tx, ty) && apart(r, x, y) > r.half + R) continue; any = true; if (!rail || r.top > rail.top) rail = r;
   }
   if (bumps(x, y - 0.15)) return false;
   const shape = world.footprints.contact(x, y)?.obstacle; if (shape && (!shape.low || world.footprints.contact(x, y, shape))) return false;
@@ -58,7 +59,7 @@ function stands(world: World, x: number, y: number, cars: Parked[]): { top: numb
 
 /** Straight over whatever begins within reach in this direction, or nothing. */
 export function planVault(world: World, start: Point, vx: number, vy: number, occupied: (table: number) => boolean, unsafe: (x: number, y: number) => boolean, cars: Parked[] = [], reach = 1): Vault | undefined {
-  const speed = Math.hypot(vx, vy); if (speed < 0.1 || stands(world, start.x, start.y, cars) !== null) return;
+  const speed = Math.hypot(vx, vy); if (speed < 0.1 || stands(world, start.x, start.y, cars) !== null || stuck(world, start.x, start.y)) return;
   const dx = vx / speed, dy = vy / speed, S = 0.05; let first = -1, last = 0, top = 0, table: number | undefined, car: number | undefined, thing: Shape | undefined; const rails = new Set<Rail>();
   for (let d = S; ; d += S) {
     if (d > (first < 0 ? reach : first + 3.1)) return; const x = start.x + dx * d, y = start.y + dy * d; if (unsafe(x, y)) return;
@@ -81,7 +82,7 @@ export function planVault(world: World, start: Point, vx: number, vy: number, oc
   }
   const distance = Math.max(last + 0.12, exit) + 0.12, end = { x: start.x + dx * distance, y: start.y + dy * distance };
   for (let d = last + S; d <= distance + 1e-6; d += S) { const x = start.x + dx * d, y = start.y + dy * d; if (unsafe(x, y) || stands(world, x, y, cars) !== null) return; }
-  if (stands(world, end.x, end.y, cars) !== null) return;
+  if (stands(world, end.x, end.y, cars) !== null || stuck(world, end.x, end.y)) return;
   return { start: { x: start.x, y: start.y }, end, dx, dy, enter: Math.min(enter, exit), hold, leave, exit, distance, top, table, car };
 }
 export function vaultPoint(v: Vault, k: number): Point { const d = along(v, k); return k >= beats(v)[3] ? v.end : { x: v.start.x + v.dx * d, y: v.start.y + v.dy * d }; }

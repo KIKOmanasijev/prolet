@@ -1,3 +1,4 @@
+import { stuck } from '../shared/solid.js';
 import { expect, test } from 'vitest';
 import { blocked, buildWorld, OX, OY } from '../shared/world.js';
 import { LEDGES } from '../shared/grove.js';
@@ -8,7 +9,7 @@ import { beats, HAND_OVER, jumpHeight, lasts, planVault, vaultHeight, vaultPoint
 
 const world = buildWorld(), clear = () => false;
 function check(v: Vault) {
-  expect(blocked(world, v.start.x, v.start.y)).toBe(false); expect(blocked(world, v.end.x, v.end.y)).toBe(false); expect(vaultPoint(v, 1)).toEqual(v.end);
+  expect(stuck(world, v.start.x, v.start.y)).toBe(false); expect(stuck(world, v.end.x, v.end.y)).toBe(false); expect(vaultPoint(v, 1)).toEqual(v.end);
   let was = v.start;
   for (let i = 0; i <= 200; i++) {
     const k = i / 200, p = vaultPoint(v, k), d = (p.x - v.start.x) * v.dx + (p.y - v.start.y) * v.dy; expect(Math.hypot(p.x - was.x, p.y - was.y)).toBeLessThan(0.3); was = p;

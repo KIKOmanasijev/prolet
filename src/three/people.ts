@@ -9,6 +9,7 @@ import type { Actor } from '../render.js';
 import type { Outfit } from '../sprites.js';
 import { FIRST, texture, there, whole } from './assets.js';
 import * as P from './pose.js';
+import { Carriage } from './carriage.js';
 import { santa, shades, type Fit } from './carry.js';
 import { borrowed, skirt, socks } from './wear.js';
 
@@ -218,6 +219,7 @@ export class Person {
 
   /** How often bones move: from far away every second or third picture is enough. d: metres to the eye. */
   every(d: number) { return d > 45 ? 3 : d > 22 ? 2 : 1; }
+  private carriage = new Carriage();
   private turn = Math.floor(Math.random() * 6); private owed = 0;
   update(a: Actor, dt: number, time: number, lift: number, every = 1) {
     if (every > 1 && !this.fresh && ++this.turn % every) { this.owed += dt; this.root.position.set(a.x, lift, a.y); return; }
@@ -231,9 +233,9 @@ export class Person {
     const q = this.fresh ? 1 : steps ? (this.left > dt ? dt / this.left : 1) : 1 - Math.exp(-dt * (a.over ? 22 : 9)); this.left = Math.max(0, this.left - dt);
     this.now = this.now ? blend(this.now, k, q) : k; this.fresh = false;
     if (lift) this.root.position.y = lift;
-    const recoil = a.recoil ?? 0;
-    const pose = a.reaction && !a.seat ? bracePose(this.now, a.reaction, this.angle, !!a.air)
-      : a.stumble && !a.seat ? stumblePose(this.now, a.stumble, this.angle) : this.now;
+    const recoil = a.recoil ?? 0, held = this.carriage.move(this.now, a, this.angle, aim, dt);
+    const pose = a.reaction && !a.seat ? bracePose(held, a.reaction, this.angle, !!a.air)
+      : a.stumble && !a.seat ? stumblePose(held, a.stumble, this.angle) : held;
     this.rig.apply(recoil && !a.seat ? { ...pose, lean: (pose.lean ?? 0) - 0.17 * recoil, nod: (pose.nod ?? 0) + 0.12 * recoil, hip: pose.hip - 0.045 * recoil } : pose);
     this.top.position.copy(this.rig.head); this.top.quaternion.copy(this.rig.facing);
     void this.mouth;

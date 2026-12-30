@@ -22,6 +22,7 @@ import { ALL, dayOf, todays, type Today } from '../shared/tasks.js';
 import { costOf, forSaleAt, tradeIn } from '../shared/garage.js';
 import { pace, SITS, TOILETS, toiletAt, WC } from '../shared/needs.js';
 import { wheelIcon } from './wheel-icons.js';
+import { glide, stuck as jammed } from '../shared/solid.js';
 import { AWAY, CHAIR, Chairs, GRAB, SET } from '../shared/chairs.js';
 import { Impact } from './three/contact.js';
 import { stagger, type CarHit } from './car-hit.js';
@@ -266,7 +267,7 @@ function onMessage(m: ServerMsg) {
       crossing = undefined; wear.clear(); carTunes.clear(); chairs.read(m.chairs ?? []);
       myId = m.id; lost = false;
       if (m.out && mySession()) { forget(); setTimeout(() => toast('Најави се повторно за да го вратиш профилот'), 3000); drawProfile(); }
-      if (m.woke) { const p = m.players.find((q) => q.id === myId); if (p) { Object.assign(me, { x: p.x, y: p.y, dir: p.dir, moving: false }); if (p.table === null && blocked(world, p.x, p.y)) Object.assign(me, backTo(p)); others.delete(myId); setTimeout(() => toast('Добро утро! Продолжуваш таму каде што заспа'), 600); } }
+      if (m.woke) { const p = m.players.find((q) => q.id === myId); if (p) { Object.assign(me, { x: p.x, y: p.y, dir: p.dir, moving: false }); if (p.table === null && jammed(world, p.x, p.y)) Object.assign(me, backTo(p)); others.delete(myId); setTimeout(() => toast('Добро утро! Продолжуваш таму каде што заспа'), 600); } }
       { const mine = m.players.find((q) => q.id === myId)?.name; if (mine && mine !== me.name && me.name) { me.name = mine; save(); } } // somebody else had mine
       voice.ice = m.ice;
       if (m.radio && m.radio.at > tuned.at) tune(m.radio);
@@ -2022,7 +2023,7 @@ function carMusic(talking: boolean, now: number) {
 }
 /** Walls, and parked cars unless I am standing inside one already. */
 function solidFor(x: number, y: number) {
-  if (blocked(world, x, y)) return true;
+  if (jammed(world, x, y)) return true;
   for (const c of cars.values()) if (Math.abs(c.x - x) < 3 && Math.abs(c.y - y) < 3 && inCar(c, x, y, 0.25) && !inCar(c, me.x, me.y, 0.25)) return true;
   return false;
 }
@@ -2085,11 +2086,7 @@ function walk(dt: number, now: number, body?: Motion) {
     if (!me.moving) { if (!busy) { me.vx = path.dx * crossing.v; me.vy = path.dy * crossing.v; } crossing = undefined; } // and on they run
   } else if (me.moving) {
     const nx = me.x + me.vx * dt, ny = me.y + me.vy * dt, ox = me.x, oy = me.y;
-    let { x, y } = world.footprints.slide(ox, oy, nx - ox, ny - oy);
-    if (x === nx && y === ny || solidFor(x, y)) {
-      if (solidFor(x, oy)) x = ox;
-      if (solidFor(x, y)) y = oy;
-    }
+    const { x, y } = glide(world, ox, oy, nx - ox, ny - oy, cars.values());
     const next = v?.barriers.slide(ox, oy, x, y);
     if (next && (next.x !== x || next.y !== y)) {
       if (!solidFor(next.x, next.y)) { me.x = next.x; me.y = next.y; }
@@ -2327,7 +2324,7 @@ function leaveLocally() {
   bankUse = null; $('#s-bank').hidden = true;
   dogNear = false; $('#s-yell').hidden = $('#s-siren').hidden = true; jailed = 0; shut.delete(JAIL);
   menu.hidden = true;
-  if (blocked(world, me.x, me.y)) Object.assign(me, SPAWN);
+  if (jammed(world, me.x, me.y)) Object.assign(me, SPAWN);
   others.clear();
   voice.sync([]);
   drawTable();
@@ -2458,7 +2455,7 @@ function backTo(was: { x: number; y: number; table: number | null; seat: number 
     if (best) return best;
   }
   if (was.car != null) return {};
-  for (let r = 0; r < 12; r += 0.5) for (let a = 0; a < 16; a++) { const x = was.x + Math.cos(a * 0.3927) * r, y = was.y + Math.sin(a * 0.3927) * r; if (!blocked(world, x, y)) return { x, y, table: null, seat: null }; }
+  for (let r = 0; r < 12; r += 0.5) for (let a = 0; a < 16; a++) { const x = was.x + Math.cos(a * 0.3927) * r, y = was.y + Math.sin(a * 0.3927) * r; if (!(r ? blocked : jammed)(world, x, y)) return { x, y, table: null, seat: null }; }
   return { ...SPAWN, table: null, seat: null };
 }
 // Back after a new version: same place, same chair, no questions
