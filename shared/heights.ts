@@ -17,33 +17,47 @@ export const WAYS: [[number, number, number][], number, number][] = [
   [[[-66, 79, -1.98], [-30, 74, -1.75], [10, 74, -1.5], [50, 74, -1.3], [71, 74, -1.15], [84, 80, -1], [106, 96, -0.6], [150, 143, 0], [200, 197, 0.6]], 13, 24],
   [[[-12, -186, 2.1], [7, -155, 1], [24, -126, 0.5], [30, -116, 0.42], [32, -105, 0.38], [38, -75, 0.3], [46, -41, 0.24], [53, -9, 0.18], [58, 10, 0], [64, 28, -0.35], [67, 40, -0.7], [66, 57, -1.2]], 9, 20],
   [[[30, -116.7, 0.42], [34, -117, 0.55], [38, -117.2, 1.3], [44, -117.5, 2.75], [52, -117.9, 4.8], [60, -118.3, 6.8], [66, -118.6, 7.9], [74, -119, 8.9], [94, -120, 10.45]], 5, 13],
+  // Behind the police station: car parks and yards that are level, then the street itself. The satellites see it run along the
+  // foot of the hill, up at the school of Малина Поп Иванова, down behind Autowelt, up again to the last school
+  [[[176, 222, -0.2], [205, 236, 0.4], [224, 246, 0.8]], 11, 12], [[[190, 270, 0.2], [240, 280, 0.6], [300, 300, 1]], 9, 14], // Жито, the railway station
+  [[[593, 348, 3.2], [628, 359, 2.3], [685, 372, 0.7], [716, 383, -0.8], [731, 406, -1.4], [720, 422, -1.5], [666, 418, -1.1], [589, 410, -0.4], [501, 400, 0.6], [460, 402, 0.8]], 7, 14], [[[520, 445, -0.2], [640, 448, -0.8], [690, 446, -1.2]], 20, 16], // to the rice factory
+  [[[900, 128, 6.1], [945, 130, 5.9]], 17, 14], [[[975, 134, 5.5], [1005, 138, 5.6]], 12, 12], [[[985, 156, 5.3], [1000, 158, 5.3]], 9, 10], [[[1035, 140, 6], [1075, 145, 6.3]], 12, 12], [[[1225, 152, 5.3], [1282, 158, 5.2]], 12, 12],
+  [[[1430, 194, 2.5], [1480, 200, 1.1]], 17, 12], [[[1416, 137, 5.2], [1500, 140, 1.8]], 12, 12],
+  [[[2000, 130, 7.4], [2130, 125, 8.8], [2205, 85, 8.8]], 24, 26],
+  [[[150, 143, 0], [200, 197, 0.6], [249, 254, 1.2], [318, 287, 1.9], [409, 306, 2.3], [488, 324, 2.6], [557, 328, 3.5], [623, 285, 5.8], [689, 239, 7.2], [770, 182, 7.7], [855, 121, 6.7], [911, 95, 6.5], [995, 104.5, 6.4], [1086, 117, 7], [1165, 127, 6.6], [1246, 138, 5.9], [1325, 149, 6.2], [1396, 159, 5.4], [1436, 163, 3.8], [1475, 168, 2], [1515, 172, 0.8], [1555, 177, 0], [1595, 182, -0.3], [1634, 187, 0.1], [1714, 196, 1.7], [1781, 204, 3.3], [1860, 214, 5.2], [1912, 221, 5.9], [1985, 226, 6.3], [2061, 213, 7.1], [2135, 183, 8], [2204, 143, 7.8], [2352, 56, 7.7]], 14, 20],
 ];
 
 /** The table the game reads: a spot every CELL metres, in map coordinates. The 3D view gives the same one to the graphics card. */
-export const CELL = 4, SIDE = 273, FROM = { x: OX + GRID.x + GRID.step, y: OY + GRID.y + GRID.step };
+export const CELL = 4, SIDE = (GRID.n - 5) * 4 + 1, ROWS = (GRID.m - 5) * 4 + 1, FROM = { x: OX + GRID.x + GRID.step, y: OY + GRID.y + GRID.step };
 export const ground = (() => {
-  const raw = Uint8Array.from(atob(HEIGHTS), (c) => c.charCodeAt(0)), cm = new Int16Array(raw.buffer), out = new Float32Array(SIDE * SIDE), k = GRID.step / CELL, { n } = GRID;
+  const raw = Uint8Array.from(atob(HEIGHTS), (c) => c.charCodeAt(0)), cm = new Int16Array(raw.buffer), out = new Float32Array(SIDE * ROWS), k = GRID.step / CELL, { n, m } = GRID;
   // A smooth surface through the rough table: cubic B-splines
   const w = Array.from({ length: k }, (_, i) => { const t = i / k; return [(1 - t) ** 3 / 6, (3 * t ** 3 - 6 * t * t + 4) / 6, (-3 * t ** 3 + 3 * t * t + 3 * t + 1) / 6, t ** 3 / 6]; });
-  for (let j = 0; j < SIDE; j++) for (let i = 0; i < SIDE; i++) {
-    const a = Math.floor(i / k), b = Math.floor(j / k), u = w[i % k], v = w[j % k]; let h = 0;
-    for (let q = 0; q < 4; q++) for (let p = 0; p < 4; p++) h += u[p] * v[q] * cm[Math.min(n - 1, b + q) * n + Math.min(n - 1, a + p)];
-    const x = FROM.x + i * CELL - OX, y = FROM.y + j * CELL - OY; h /= 100;
-    for (const [p, half, fade] of WAYS) {
-      let near = 1e9, up = 0;
-      for (let k = 1; k < p.length; k++) { const [ax, ay, a] = p[k - 1], [bx, by, b] = p[k], ex = bx - ax, ey = by - ay, t = Math.max(0, Math.min(1, ((x - ax) * ex + (y - ay) * ey) / (ex * ex + ey * ey))), d = Math.hypot(ax + ex * t - x, ay + ey * t - y); if (d < near) { near = d; up = a + (b - a) * t; } }
-      const t = Math.max(0, Math.min(1, 1 - (near - half) / fade)); h += (up - h) * t * t * (3 - 2 * t);
+  const boxes = WAYS.map(([p, half, fade]) => { const xs = p.map((q) => q[0]), ys = p.map((q) => q[1]), r = half + fade; return [Math.min(...xs) - r, Math.max(...xs) + r, Math.min(...ys) - r, Math.max(...ys) + r]; });
+  // This runs before anything shows: a column at a time first, then along the row, and only the ways that cross it
+  const line = new Float64Array(n);
+  for (let j = 0; j < ROWS; j++) {
+    const b = Math.floor(j / k), v = w[j % k], y = FROM.y + j * CELL - OY, here: number[] = []; for (let r = 0; r < boxes.length; r++) if (y >= boxes[r][2] && y <= boxes[r][3]) here.push(r);
+    for (let c = 0; c < n; c++) { let h = 0; for (let q = 0; q < 4; q++) h += v[q] * cm[Math.min(m - 1, b + q) * n + c]; line[c] = h / 100; }
+  for (let i = 0; i < SIDE; i++) {
+    const a = Math.floor(i / k), u = w[i % k], x = FROM.x + i * CELL - OX; let h = 0; for (let p = 0; p < 4; p++) h += u[p] * line[Math.min(n - 1, a + p)];
+    for (let r = 0; r < here.length; r++) {
+      const box = boxes[here[r]]; if (x < box[0] || x > box[1]) continue; const [p, half, fade] = WAYS[here[r]];
+      let near = 1e18, up = 0;
+      for (let k = 1; k < p.length; k++) { const A = p[k - 1], B = p[k], ex = B[0] - A[0], ey = B[1] - A[1], t = Math.max(0, Math.min(1, ((x - A[0]) * ex + (y - A[1]) * ey) / (ex * ex + ey * ey))), dx = A[0] + ex * t - x, dy = A[1] + ey * t - y, d = dx * dx + dy * dy; if (d < near) { near = d; up = A[2] + (B[2] - A[2]) * t; } }
+      const t = Math.max(0, Math.min(1, 1 - (Math.sqrt(near) - half) / fade)); h += (up - h) * t * t * (3 - 2 * t);
     }
+    if (x > 260) { out[j * SIDE + i] = h; continue; } // far from Prolet and the station
     const d = Math.hypot(Math.max(-6 - x, 0, x - 33), Math.max(-11 - y, 0, y - 15)), s = Math.max(0, Math.min(1, (d - 6) / 22));
     // The police station has one floor, so its plot is level too
     const [c, e] = into(x, y), g = Math.max(0, Math.min(1, (Math.hypot(Math.max(-c, 0, c - FRONT), Math.max(-e, 0, e - DEEP)) - 5.7) / 9)), q = g * g * (3 - 2 * g);
     out[j * SIDE + i] = FLOOR * (1 - q) + h * s * s * (3 - 2 * s) * q;
-  }
+  } }
   return out;
 })();
 /** Metres above the floor of Prolet at a spot of the map; beyond the table it goes on level. */
 export function heightAt(x: number, y: number) {
-  const u = Math.max(0, Math.min(SIDE - 1.001, (x - FROM.x) / CELL)), v = Math.max(0, Math.min(SIDE - 1.001, (y - FROM.y) / CELL)), i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, k = j * SIDE + i;
+  const u = Math.max(0, Math.min(SIDE - 1.001, (x - FROM.x) / CELL)), v = Math.max(0, Math.min(ROWS - 1.001, (y - FROM.y) / CELL)), i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, k = j * SIDE + i;
   return (ground[k] * (1 - a) + ground[k + 1] * a) * (1 - b) + (ground[k + SIDE] * (1 - a) + ground[k + SIDE + 1] * a) * b;
 }
 /** How steep it is that way: 0.1 climbs one metre in ten. dx, dy: any length. */

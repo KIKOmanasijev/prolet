@@ -2,7 +2,9 @@ import { drawBursts, type Burst } from './bursts.js';
 import { heldThing } from './items.js';
 import { BAR, fromBar, H, OX, OY, ROOF, onBench, T, W, idx, inMap, type Prop, type World } from '../shared/world.js';
 import { groveItems } from './grove.js';
-import { autoOf, HALF, lookOf, STICKERS, TAXI } from '../shared/cars.js';
+import { autoOf, HALF, lookOf, SHOWN, STICKERS, TAXI } from '../shared/cars.js';
+import { southPiece } from './south2d.js';
+import { CANOPIES, SOUTH_LAMPS } from '../shared/south.js';
 import { flash } from './siren.js';
 import { FENCES, FRONT, SHADES } from '../shared/walk.js';
 import { chunk, CHUNK, DOG, have, pic } from './art.js';
@@ -11,6 +13,10 @@ import { bubble, label, nameTag } from './labels.js';
 import { auto, bankThing, dogSprite, footOf, handAt, person, silhouette, thing, type AnimName, type DogAnim, type Heading, type Outfit } from './sprites.js';
 import { THINGS } from './art.js';
 
+/** The cars in the yard of Autowelt: only to look at. */
+const FOR_SALE = SHOWN.map((c) => ({ ...c, names: '', mine: false, talking: false, lights: false, siren: false }));
+/** The roofs of the petrol stations are lit from below. */
+const LIT = Object.values(CANOPIES).map(({ roof }) => [(roof[0][0] + roof[2][0]) / 2, (roof[0][1] + roof[2][1]) / 2]);
 export const TILE = 32;
 /** One metre up is this many tiles up the screen; the camera angle in art/common.py. */
 const RISE = Math.tan((40 * Math.PI) / 180);
@@ -125,7 +131,7 @@ export class Renderer {
     }
     return g;
   }
-  private warmth: Canvas | null = null;
+  private warmth: Canvas | null = null; private frame = 0;
 
   /** About 22 metres across on a desktop and 12 on a phone held upright, on any kind of screen. */
   fit(width: number, height: number) { return Math.max(2, Math.round(Math.min(height / 430, width / (width < height ? 380 : 720)))); }
@@ -149,8 +155,9 @@ export class Renderer {
     // One piece beyond the screen is fetched early, so walking never uncovers an empty spot
     const mini = pic('map'); c.imageSmoothingEnabled = true; // soft, not in big squares, while the real ones are on their way
     const M = 420, i0 = Math.floor((cx - M) / CHUNK.w), i1 = Math.floor((cx + w + M) / CHUNK.w), j0 = Math.floor((cy - M) / CHUNK.h), j1 = Math.floor((cy + h + M) / CHUNK.h);
+    this.frame++;
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
-      const im = this.rough ? null : chunk(i, j);
+      const old = i < CHUNK.cols && j < CHUNK.rows, im = this.rough ? null : old ? chunk(i, j) : i < 0 || j < 0 || i * 32 >= W || j * 30 >= H ? null : southPiece(i, j, this.frame);
       if (im) c.drawImage(im, i * CHUNK.w, j * CHUNK.h);
       else if (mini && i >= 0 && j >= 0 && i < CHUNK.cols && j < CHUNK.rows) c.drawImage(mini, (i * CHUNK.w) / 16, (j * CHUNK.h) / 16, CHUNK.w / 16, CHUNK.h / 16, i * CHUNK.w, j * CHUNK.h, CHUNK.w, CHUNK.h);
     }
@@ -191,7 +198,7 @@ export class Renderer {
       this.castShadow(c, cx, cy, g.x, g.y, dogSprite(g.anim, g.heading, g.frame, true), DOG.ax, DOG.ay, 7, s.night);
       items.push({ x: g.x, y: g.y, draw: () => c.drawImage(dogSprite(g.anim, g.heading, g.frame), Math.round(g.x * TILE) - DOG.ax, Math.round(g.y * TILE) - DOG.ay) });
     }
-    for (const car of s.cars ?? []) {
+    for (const car of x1 > SHOWN[0].x - 60 ? [...(s.cars ?? []), ...FOR_SALE] : s.cars ?? []) {
       if (this.rough && !have('autos')) break;
       if (car.x < x0 - 2 || car.x > x1 + 2 || car.y < y0 - 2 || car.y > y1 + 3) continue;
       this.carShadow(c, car.x, car.y, car.a, s.night);
@@ -320,6 +327,7 @@ export class Renderer {
     for (const [x, y] of [[-1, 1], [-1, 6], [0, 11], [6, 3], [6, 6], [9, 0], [7, 10], [11, 5], [15, 5], [15, 0], [20, 0], [19, 11]]) lamps.push([OX + x + 0.5, OY + y, 184 + flicker]);
     for (const [x, y] of [[-70, -4], [-7, -103], [3, 122], [53, 55], [-131, -138]]) lamps.push([OX + x, OY + y, 150]); // lit names on the walls
     lamps.push([OX - 17, OY - 41, 130]);
+    for (const [x, y] of SOUTH_LAMPS) lamps.push([OX + x, OY + y, 260]); for (const [x, y] of LIT) lamps.push([OX + x, OY + y, 260]);
     for (const car of s.cars ?? []) if (car.lights) lamps.push([car.x + Math.sin(car.a) * 3.4, car.y - Math.cos(car.a) * 3.4, 110]); // headlights
     d.setTransform(1, 0, 0, 1, 0, 0);
     d.globalCompositeOperation = 'source-over';

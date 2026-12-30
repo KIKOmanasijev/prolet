@@ -8,7 +8,9 @@ import { createHash } from 'node:crypto';
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
-import { H, ROOF, W } from '../shared/world.js';
+import { ROOF, TOWN } from '../shared/world.js';
+
+const { w: W, h: H } = TOWN;
 
 const A = 'src/art', D = 'src/art3d', O = 'src/packed';
 /** Everything the files are made from, in one short number. Ground pieces, the big map and people are used as they are. */

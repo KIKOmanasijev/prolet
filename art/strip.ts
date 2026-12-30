@@ -13,7 +13,9 @@ import { BOOTH, BUNKS, CELLS, CHAIRS, CONIFERS, COUNTER_AT, BARS, DEEP, DESK, FR
 import { inside } from '../shared/looks.js';
 import { stripes } from '../shared/stripes.js';
 import { FENCES, RING } from '../shared/walk.js';
-import { BUILDINGS, H, layGround, OX, OY, T, W, type Pt } from '../shared/world.js';
+import { BUILDINGS, layGround, OX, OY, T, type Pt, TOWN } from '../shared/world.js';
+
+const { w: W, h: H } = TOWN;
 
 const P = 32, A = 'src/art', S = 8, cols = W / 32, rows = H / 30, oldCols = (OX + EDGE.x) / 32, oldRows = (OY + EDGE.y) / 30;
 const { tiles } = layGround(S), kind = (x: number, y: number) => tiles[Math.min(H * S - 1, Math.floor(y * S)) * W * S + Math.min(W * S - 1, Math.floor(x * S))];

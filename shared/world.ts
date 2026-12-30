@@ -12,10 +12,11 @@ import { CEDAR, surveyed, TREES } from './trees.js';
 import { BARS, BOARDS, CLEAR, GROVE, GROVE_BENCHES, GROVE_BINS, GROVE_LAMPS, GROVE_TREES, HOUSE, LEDGES, LODGE, PICKETS, PLAY, SEESAW, SLIDE, SQUARES, STROLL } from './grove.js';
 import { CENTRE_BENCHES, CENTRE_BINS, CENTRE_LAMPS, CENTRE_PARKINGS, CENTRE_PATHS, CENTRE_QUAYS, CENTRE_STREETS, CENTRE_WALKS, CONTAINERS, HUTS, LAWN, NORTH, PAVED, PLAYGROUNDS, RICE, RICE_LAMPS, STAIRS, TOWERS, TOWER_LAWN, ZONE } from './centre.js';
 import { CENTRE_TREES, TERRACES } from './centre-looks.js';
-import { EDGE, H, OX, OY, W } from './size.js';
+import { EDGE, H, OX, OY, TOWN, W } from './size.js';
+import { LAWNS, laySouth, openSouth, SOUTH_BUILDINGS, SOUTH_PLACES, SOUTH_TREES, southSolid } from './south.js';
 import { OUTER, PARKINGS, PITCHES, PROMENADES, SIGNS, STREETS, WALKS } from './town.js';
 
-export { H, OX, OY, W };
+export { H, OX, OY, TOWN, W };
 
 export enum T {
   Grass, Gravel, Paver, Concrete, Road, Water, Bank, Bridge, Sand, Deck, Floor, Wall, Building, Basin, Pitch, Plaza, Court,
@@ -179,8 +180,15 @@ function seated(id: number, name: string, look: TableLook, x: number, y: number,
 /** Slatted benches along the wall and back to back, instead of chairs. */
 export const onBench = (t: Table, d: Dir) => t.smoke ? d === 0 || d === 3 : t.look === 'booth' && (t.id === 0 ? d === 1 : t.id === 1 ? d === 1 || d === 2 : d === (t.id % 2 ? 1 : 2));
 
-/** What the ground is made of, with S cells per metre: 1 for the game, more for the artwork. */
-export function layGround(S = 1) {
+/** A piece of the map, in tiles. */
+export interface Piece { x: number; y: number; w: number; h: number }
+export const CENTRE: Piece = { x: 0, y: 0, w: TOWN.w, h: TOWN.h };
+/** What the ground is made of, with S cells per metre: 1 for the game, more for the artwork. Fine cells only ever for a piece of the map. */
+export function layGround(S = 1, piece: Piece = S === 1 ? { x: 0, y: 0, w: W, h: H } : CENTRE) {
+  return layPiece(S, piece.w, piece.h, HERE.x - piece.x, HERE.y - piece.y);
+}
+const HERE = { x: OX, y: OY };
+function layPiece(S: number, W: number, H: number, OX: number, OY: number) {
   const tiles = new Uint8Array(W * S * H * S);
   const idx = (x: number, y: number) => y * W * S + x;
   const inMap = (x: number, y: number) => x >= 0 && y >= 0 && x < W * S && y < H * S;
@@ -221,6 +229,9 @@ export function layGround(S = 1) {
   const rect = (x0: number, y0: number, x1: number, y1: number, t: T) => {
     for (let y = (y0 + OY) * S; y < (y1 + 1 + OY) * S; y++) for (let x = (x0 + OX) * S; x < (x1 + 1 + OX) * S; x++) if (inMap(x, y)) tiles[idx(x, y)] = t;
   };
+
+  const street = () => { laySouth({ poly, line, disc: (cx, cy, r, t) => near([[cx, cy]], r, (tx, ty, x, y) => { if (Math.hypot(x - cx, y - cy) < r) tiles[idx(tx, ty)] = t; }) }); };
+  if (-OX + HERE.x >= TOWN.w || -OY + HERE.y >= TOWN.h) { street(); for (const [, p] of [...BEYOND, ...SOUTH_BUILDINGS]) poly(p, T.Building); return { tiles, buildings: [] }; } // nothing of the centre is here
 
   // Ground
   poly([[-11, -3], [51, -7], [63, 25], [63, 65], [-20, 65]], T.Concrete);
@@ -288,6 +299,8 @@ export function layGround(S = 1) {
   // Two fountains without a rim: one walks right through them
   for (const p of [...FOUNTAINS, RICE]) poly(p, T.Basin);
 
+  street();
+
   // Buildings
   const buildings: Building[] = BUILDINGS.map(([style, tone, p]) => {
     const set = new Set<number>();
@@ -295,7 +308,7 @@ export function layGround(S = 1) {
     return { style, tone, tiles: set };
   });
 
-  for (const [, p] of BEYOND) poly(p, T.Building);
+  for (const [, p] of [...BEYOND, ...SOUTH_BUILDINGS]) poly(p, T.Building);
   poly(WING, T.Floor);
 
   // Prolet: the pavement in front, both rooms, walls and doors
@@ -316,10 +329,13 @@ export function buildWorld(): World {
   const { tiles, buildings } = layGround();
   const solid = new Uint8Array(W * H);
   const props: Prop[] = [{ kind: 'fountain', x: OX + 1.5, y: OY - 77.5, v: 0 }];
-  const each = (fn: (tx: number, ty: number) => void) => { for (let ty = 0; ty < H; ty++) for (let tx = 0; tx < W; tx++) fn(tx, ty); };
+  const each = (fn: (tx: number, ty: number) => void) => { for (let ty = 0; ty < TOWN.h; ty++) for (let tx = 0; tx < TOWN.w; tx++) fn(tx, ty); };
   const block = (x: number, y: number, w = 1, h = 1) => {
     for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) if (inMap(x + i, y + j)) solid[idx(x + i, y + j)] = 1;
   };
+
+  /** The tiles around a shape. */
+  const near2 = (p: Pt[], fn: (tx: number, ty: number) => void) => { const xs = p.map((q) => q[0]), ys = p.map((q) => q[1]); for (let ty = Math.max(0, Math.floor(Math.min(...ys) + OY)); ty <= Math.min(H - 1, Math.max(...ys) + OY); ty++) for (let tx = Math.max(0, Math.floor(Math.min(...xs) + OX)); tx <= Math.min(W - 1, Math.max(...xs) + OX); tx++) fn(tx, ty); };
 
   each((tx, ty) => {
     const t = tiles[idx(tx, ty)];
@@ -327,10 +343,10 @@ export function buildWorld(): World {
   });
 
   // The stairs of the culture centre
-  each((tx, ty) => { if (inside(tx + 0.5 - OX, ty + 0.5 - OY, STEPS)) solid[idx(tx, ty)] = 1; });
+  near2(STEPS, (tx, ty) => { if (inside(tx + 0.5 - OX, ty + 0.5 - OY, STEPS)) solid[idx(tx, ty)] = 1; });
 
   // The lawn of the roundabout stands behind a wall
-  each((tx, ty) => { if (Math.hypot(tx + 0.5 - OX - RING.x, ty + 0.5 - OY - RING.y) < RING.r) solid[idx(tx, ty)] = 1; });
+  near2([[RING.x - RING.r, RING.y - RING.r], [RING.x + RING.r, RING.y + RING.r]], (tx, ty) => { if (Math.hypot(tx + 0.5 - OX - RING.x, ty + 0.5 - OY - RING.y) < RING.r) solid[idx(tx, ty)] = 1; });
   // The raised bed between the carriageways of Тодосија Паунов
   for (let s = BED.from; s < BED.to; s += 0.4) for (const o of [-0.3, 0.3]) { const [x, y] = spot(s, BED.mid + o); if (inMap(Math.floor(x + OX), Math.floor(y + OY))) block(Math.floor(x + OX), Math.floor(y + OY)); }
 
@@ -338,7 +354,12 @@ export function buildWorld(): World {
   for (const s of POSTS) { const [x, y] = spot(s, 6.6); if (inMap(Math.floor(x + OX), Math.floor(y + OY))) block(Math.floor(x + OX), Math.floor(y + OY)); }
   for (const p of STANDS) block(Math.floor(p.x), Math.floor(p.y)); // the bus station, its taxi and the driver
   for (const p of GREEN) if (p.kind === 'tree') block(Math.floor(p.x), Math.floor(p.y - 0.3));
-  each((tx, ty) => { if (!reached(tx + 0.5 - OX, ty + 0.5 - OY)) solid[idx(tx, ty)] = 1; });
+  each((tx, ty) => { if (!reached(tx + 0.5 - OX, ty + 0.5 - OY) && !openSouth(tx + 0.5 - OX, ty + 0.5 - OY, tiles[idx(tx, ty)])) solid[idx(tx, ty)] = 1; });
+  // East and south of the centre everything is closed but the street and what belongs to it
+  for (let ty = 0; ty < H; ty++) for (let tx = ty < TOWN.h ? TOWN.w : 0; tx < W; tx++) { const k = ty * W + tx, t = tiles[k]; if (t === T.Grass || !openSouth(tx + 0.5 - OX, ty + 0.5 - OY, t)) solid[k] = 1; }
+  for (const p of LAWNS) near2(p, (tx, ty) => { const k = idx(tx, ty); if ((tx >= TOWN.w || ty >= TOWN.h) && tiles[k] === T.Grass && inside(tx + 0.5 - OX, ty + 0.5 - OY, p)) solid[k] = 0; });
+  for (const [, p] of SOUTH_BUILDINGS) near2(p, (tx, ty) => { if (tiles[idx(tx, ty)] === T.Building) solid[idx(tx, ty)] = 1; });
+  for (const [x, y] of southSolid()) block(Math.floor(x + OX), Math.floor(y + OY));
 
   // Gates and fences, sunshades and the covered terrace
   const at = (x: number, y: number) => block(Math.floor(x + OX), Math.floor(y + OY));
@@ -428,6 +449,10 @@ export function buildWorld(): World {
     }
     if (best) add(v >= CEDAR ? 'pine' : 'tree', best[0], best[1], v >= CEDAR ? v - CEDAR : v, 1);
   }
+  for (const [kind, x, y, v] of SOUTH_TREES) {
+    const k = idx(Math.floor(x + OX), Math.floor(y + OY)), t = tiles[k]; if (t === T.Building || t === T.Road || (kind !== 'bush' && props.some((p) => Math.hypot(p.x - x - OX, p.y - y - OY) < 1.6))) continue;
+    props.push({ kind, x: OX + x, y: OY + y, v }); if (kind !== 'bush') block(Math.floor(x + OX), Math.floor(y + OY - 0.3));
+  }
   for (const [x, y] of HEDGES) add('bush', Math.round(x), y, Math.round(x) % 4);
 
   // Trees and bushes on open grass, away from paths and the way into the bar
@@ -511,6 +536,7 @@ export function buildWorld(): World {
     place('Парк Асном', 'ASNOM Park', -36, -350, 112, -190),
     place('ул. Димитар Влахов', 'Dimitar Vlahov Street', -240, -350, -186, -140),
     place('СОУ „Љупчо Сантов“', 'High school', -246, 78, -180, 130),
+    ...SOUTH_PLACES.map(([name, sub, x0, y0, x1, y1]) => place(name, sub, x0, y0, x1, y1)),
     place('Кочани', 'Town centre', -OX, -OY, W - OX, H - OY),
   ];
   return { tiles, solid, buildings, props, tables, places };

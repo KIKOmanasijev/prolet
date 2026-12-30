@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { heightAt, legs, slope } from '../shared/heights.js';
 import { drive, TOP, type Car } from '../shared/cars.js';
-import { BAR, OX, OY, H, W } from '../shared/world.js';
+import { BAR, OX, OY, H, W, TOWN } from '../shared/world.js';
 
 const h = (x: number, y: number) => heightAt(x + OX, y + OY);
 test('Prolet and its terrace are level', () => {
@@ -17,7 +17,8 @@ test('ул. Тодосија Паунов along the park and the boulevard are l
   for (let x = -60; x < 80; x += 5) expect(Math.abs(slope(x + OX, 74 + OY, 1, 0))).toBeLessThan(0.03);
 });
 test('there are no steps or cliffs in the ground', () => {
-  for (let y = 0; y < H; y += 3) for (let x = 0; x < W; x += 3) { expect(Math.abs(heightAt(x + 1, y) - heightAt(x, y))).toBeLessThan(0.45); expect(Math.abs(heightAt(x, y + 1) - heightAt(x, y))).toBeLessThan(0.45); }
+  // Behind the centre there are real banks beside the street
+  for (let y = 0; y < H; y += 3) for (let x = 0; x < W; x += 3) { if (x > TOWN.w || y > TOWN.h) { expect(Math.abs(heightAt(x + 1, y) - heightAt(x, y))).toBeLessThan(0.75); expect(Math.abs(heightAt(x, y + 1) - heightAt(x, y))).toBeLessThan(0.75); continue; } expect(Math.abs(heightAt(x + 1, y) - heightAt(x, y))).toBeLessThan(0.45); expect(Math.abs(heightAt(x, y + 1) - heightAt(x, y))).toBeLessThan(0.45); }
   expect(Number.isFinite(heightAt(-1e4, 1e4))).toBe(true);
 });
 test('legs are slower uphill, a little faster downhill, and the same on the level', () => {
