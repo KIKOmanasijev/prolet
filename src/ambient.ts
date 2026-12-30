@@ -2,7 +2,8 @@
  * The sounds of the town. The river, the fountain, the café and the sparrows are recordings (free ones, see README);
  * wind, cups, bells, footsteps and the engine of your car are made from scratch, and so is everything until a recording is there.
  */
-import { revs } from './dash.js';
+import { TOP } from '../shared/cars.js';
+import { revs } from '../shared/speeds.js';
 import { across, BAR, H, OX, OY, RIVER, T, W, type World } from '../shared/world.js';
 
 const RECORDED = { river: new URL('./sounds/river.mp3', import.meta.url).href, fountain: new URL('./sounds/fountain.mp3', import.meta.url).href, cafe: new URL('./sounds/cafe.mp3', import.meta.url).href, birds: new URL('./sounds/birds.mp3', import.meta.url).href };
@@ -121,7 +122,7 @@ export function footOn(world: World, x: number, y: number): Ground {
 
 export interface Around { /** right at the water one hears the single splashes too */ ripple: number; /** where the water is from here, a step of length 1 or less */ bankX: number; bankY: number; cafe: number; wind: number; river: number; fountain: number; market: number; birds: number; engine: number; /** how fast the engine turns, 1 at rest */ turns: number }
 /** How loud everything is at this spot, each 0 to 1. */
-export function around(x: number, y: number, night: number, car: number | null): Around {
+export function around(x: number, y: number, night: number, car: number | null, top = TOP): Around {
   const px = Math.max(BAR.x0 - x, 0, x - BAR.x1 - 1), py = Math.max(BAR.y0 - y, 0, y - BAR.y1 - 1), out = Math.hypot(px, py), inside = out === 0, near = (d: number, r: number) => Math.max(0, 1 - d / r) ** 2, open = (inside ? 0.12 : 1) * (car === null ? 1 : 0.45);
   const [west, east] = across(RIVER, Math.max(-OY, Math.min(129, Math.min(H, y) - OY))), rx = x - OX, bank = Number.isFinite(west) ? Math.max(west - rx, 0, rx - east) : 99;
   // Water carries far over the flat banks, but the houses swallow it after two rows
@@ -129,7 +130,7 @@ export function around(x: number, y: number, night: number, car: number | null):
   const square = Math.hypot(x - OX - 1.5, y - OY + 77.5);
   return {
     cafe: inside ? 1 : 0.3 * near(out, 9) * open, wind: open, river: river * open, ripple: near(bank, 9) * open, bankX: side * Math.min(1, bank / 5), bankY: 0, fountain: near(square, 24) * open, market: near(square, 26) * open,
-    birds: (1 - night) * open * (y - OY < -3 && rx > -40 && rx < 52 ? 1 : 0.35), engine: car === null ? 0 : 1, turns: car === null ? 1 : 0.8 + revs(car) * 1.5 + Math.abs(car) * 0.02,
+    birds: (1 - night) * open * (y - OY < -3 && rx > -40 && rx < 52 ? 1 : 0.35), engine: car === null ? 0 : 1, turns: car === null ? 1 : 0.8 + revs(car, top) * 1.5 + Math.abs(car) * 0.02,
   };
 }
 

@@ -305,8 +305,11 @@ A round picture taken about 85 m over the river beside the culture centre. The s
 
 ## Bus station
 
-- OpenStreetMap has the bus station (node 444537575, "Автобуска станица Кочани") 187 m east and 235 m south of Prolet, past the edge of the map.
-- So its shelter stands at the last corner of ул. Тодосија Паунов one can walk to (shared/busstop.ts). The shelter, the towns on the timetable, the taxi with stickers and Mika, its driver, are made up.
+- OpenStreetMap has the bus station (node 444537575, "Автобуска станица Кочани") 187 m east and 235 m south of Prolet. Since the map reaches there it stands in its real place: `BUS_YARD` in `shared/south.ts`, drawn in `src/three/landmarks-south.ts` (street and satellite pictures of June 2026, looked at only).
+- **seen** from the street: the blue passage with its sign between Јана and Жито Маркети; the row Нова Трговија from north to south: Sport Life, Камел with a fruit stall, Аптека Росица, Борче Моторс, the food kiosk Јана; the red letters НОВА ТРГОВИЈА on white squares on its roof; yellow bays for taxis.
+- **seen** from above: the asphalt yard, the long white roof on its west side with buses in front of it, buses along the back of the shops, a small building behind Жито, the way in from the south.
+- **estimated**: all sizes and positions in the yard, to a few metres. **guessed**: how the buses and the small building look, there are no street pictures inside the yard; the posts under the roof.
+- **made up**: the shelter and the towns on its timetable, the taxi with stickers and Mika, its driver (`shared/busstop.ts`).
 
 ## Beside Prolet: La Cucina, the yard, the playground, 30 December 2026 (ten photos by a contributor, looked at only)
 
@@ -339,6 +342,8 @@ A round picture taken about 85 m over the river beside the culture centre. The s
 - **guessed**: how many steps (36 in flights of 10, 12 and 14, fitted to the slope: a car hid the lowest ones and the upper ones run together), the height of the wall, the edge on the right.
 - **seen** later the same day: no gap between them, the side wall of the shop stands right at the sloping strip, with a wide white pillar at the street corner. So the corner of the shop at the street is moved to the strip.
 - `shared/steps.ts` says where, `src/three/steps.ts` draws it. The ground is cut away under the steps. People walk up, cars do not.
+- **seen**, right side (a second view, from across the street): the exchange office is one storey with its white side wall right on the steps, no gap; on its roof a terrace with a curly black railing, level with the upper steps; a tall yellow sign МЕНУВАЧНИЦА (a wide one in the game, letters on a tall one cannot be read) and an air conditioner (left out) on that wall; the taller house stands behind the terrace.
+- **estimated**, right side: the office is 5.3 m wide and 9.3 m deep. **Guessed**: where the terrace ends at the back, the side windows of the house, what the inside looks like.
 
 ## ул. Тодосија Паунов as far as the high school, 30 December 2026 (street pictures of June 2026, a few of October 2025, and satellite pictures, looked at only)
 
