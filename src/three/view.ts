@@ -35,6 +35,8 @@ import { makeNature, wind } from './nature.js';
 import { dressed, lightBodies, Person } from './people.js';
 import { Smoker } from './smoker.js';
 import { SirenLight } from './siren.js';
+import { Shells, SPARKLING } from './fireworks.js';
+import { onSquare } from '../../shared/newyear.js';
 import { makePark } from './park.js';
 import { Shade } from './shade.js';
 import { makeStation } from './station.js';
@@ -79,7 +81,7 @@ export class View3D {
   /** the browser took the graphics card away */ lost = false; private losses = 0;
   /** Runs when that happens. */ onLost = () => {};
   /** Runs when it is too slow even with everything turned down. */ onStruggle = () => {};
-  private station!: THREE.Object3D; private gates: (dt: number) => void = () => {}; private smoke!: THREE.Points; private smoker = new Smoker(); private siren = new SirenLight(); private shade = new Shade(); private touch!: Touch; private rain!: Rain; private grey = 0; private envGrey = 0; private trees: (x: number, z: number, fx: number, fz: number, wide: number) => void = () => {}; private indoors: THREE.Object3D[] = []; private meter: Meter; private cable = new THREE.Vector3();
+  private station!: THREE.Object3D; private gates: (dt: number) => void = () => {}; private smoke!: THREE.Points; private smoker = new Smoker(); private siren = new SirenLight(); private shells = new Shells(); private shade = new Shade(); private touch!: Touch; private rain!: Rain; private grey = 0; private envGrey = 0; private trees: (x: number, z: number, fx: number, fz: number, wide: number) => void = () => {}; private indoors: THREE.Object3D[] = []; private meter: Meter; private cable = new THREE.Vector3();
 
   private lasting: THREE.Object3D[] = []; private farsun: FarSun | null = null; private eyes: Lens | null = null; private probe: Probe | null = null; private dark = 0;
   private q: Quality;
@@ -135,7 +137,7 @@ export class View3D {
     // Smoke over the ashtrays
     const n = 9 * world.tables.filter((t) => t.smoke).length, g = new THREE.BufferGeometry(), at = new Float32Array(n * 3), id = new Float32Array(n * 2); world.tables.filter((t) => t.smoke).forEach((t, i) => { for (let k = 0; k < 9; k++) { at.set([t.x + t.w / 2 + 0.16, 0.8, t.y + 0.56], (i * 9 + k) * 3); id.set([k / 9 + i * 0.13, t.id], (i * 9 + k) * 2); } });
     g.setAttribute('position', new THREE.BufferAttribute(at, 3)); g.setAttribute('seed', new THREE.BufferAttribute(id, 2));
-    v.smoke = new THREE.Points(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { land: LAND, time: { value: 0 }, busy: { value: new Float32Array(32) } }, vertexShader: LANDED + 'attribute vec2 seed; uniform float time; uniform float busy[32]; varying float a; void main(){ float t = fract(time * .22 + seed.x); vec3 p = position + vec3(sin(t * 7. + seed.y + time * .4) * .09 * t, t * 1.1, cos(t * 5. + seed.y) * .07 * t); a = (1. - t) * smoothstep(0., .1, t) * .16 * busy[int(seed.y + .5)]; vec4 v = modelMatrix * vec4(p, 1.); v.y += landHeight(position.xz); v = viewMatrix * v; gl_PointSize = (30. + 260. * t) / -v.z; gl_Position = projectionMatrix * v; }', fragmentShader: 'varying float a; void main(){ float d = length(gl_PointCoord - .5) * 2.; gl_FragColor = vec4(vec3(.82), a * smoothstep(1., 0., d)); }' })); v.smoke.frustumCulled = false; s.add(v.smoke, v.smoker.root, v.siren.root);
+    v.smoke = new THREE.Points(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { land: LAND, time: { value: 0 }, busy: { value: new Float32Array(32) } }, vertexShader: LANDED + 'attribute vec2 seed; uniform float time; uniform float busy[32]; varying float a; void main(){ float t = fract(time * .22 + seed.x); vec3 p = position + vec3(sin(t * 7. + seed.y + time * .4) * .09 * t, t * 1.1, cos(t * 5. + seed.y) * .07 * t); a = (1. - t) * smoothstep(0., .1, t) * .16 * busy[int(seed.y + .5)]; vec4 v = modelMatrix * vec4(p, 1.); v.y += landHeight(position.xz); v = viewMatrix * v; gl_PointSize = (30. + 260. * t) / -v.z; gl_Position = projectionMatrix * v; }', fragmentShader: 'varying float a; void main(){ float d = length(gl_PointCoord - .5) * 2.; gl_FragColor = vec4(vec3(.82), a * smoothstep(1., 0., d)); }' })); v.smoke.frustumCulled = false; s.add(v.smoke, v.smoker.root, v.siren.root, v.shells.lights);
     s.traverse((o) => { if (!(o as THREE.Bone).isBone && !(o as THREE.Light).isLight && o !== v.onTables) { o.updateMatrix(); } });
     // The graphics card gets its programs ready beside the page
     v.surround(o.night); v.size(canvas.clientWidth || 800, canvas.clientHeight || 600);
@@ -167,7 +169,7 @@ export class View3D {
 
   /** Direction on the map for a push on the stick or keys: x to the right, y towards the viewer. */
   steer(dx: number, dy: number): [number, number] { const c = Math.cos(this.yaw), s = Math.sin(this.yaw); return [dx * c + dy * s, -dx * s + dy * c]; }
-  turn(dx: number, dy: number) { const k = Math.max(1, this.lens); this.yaw -= dx / k; this.pitch = Math.max(this.lens ? -0.9 : this.first ? -1.3 : -0.35, Math.min(this.first ? 1.4 : 1.25, this.pitch + dy / k)); }
+  turn(dx: number, dy: number) { if (dx || dy) { this.turnedAt = this.last; this.lifted = undefined; } const k = Math.max(1, this.lens); this.yaw -= dx / k; this.pitch = Math.max(this.lens ? -0.9 : this.first ? -1.3 : -0.35, Math.min(this.first ? 1.4 : 1.25, this.pitch + dy / k)); }
   /** Up to the eye with the camera, or down again. */
   peer(on: boolean) { this.lens = on ? 1 : 0; if (on) this.pitch = Math.min(this.pitch, 0.05); else this.turn(0, 0); }
   private angle() { return this.camera.aspect < 1 ? 72 : 58; }
@@ -260,6 +262,13 @@ export class View3D {
     const up = Math.round(heightAt(cx, cz) / tex) * tex; this.sun.target.position.set(cx, up, cz); this.sun.position.set(cx, up, cz).addScaledVector(SUN, 60);
   }
 
+  /** During the rockets whoever stands on the square and leaves the camera alone looks up at them, and back down afterwards. */
+  private turnedAt = -1e9; private lifted: number | undefined;
+  private gaze(me: Actor | undefined, ride: boolean, dt: number, time: number) {
+    const up = this.shells.lights.visible && !!me && !ride && !me.seat && !this.lens && me.anim === 'idle' && onSquare(me.x, me.y, 45) && time - this.turnedAt > 2500, k = 1 - Math.exp(-dt * 1.3);
+    if (up && this.pitch > -0.16) { this.lifted ??= this.pitch; this.pitch += (-0.16 - this.pitch) * k; } else if (!up && this.lifted !== undefined) { this.pitch += (this.lifted - this.pitch) * k * 2; if (Math.abs(this.lifted - this.pitch) < 0.005) this.lifted = undefined; }
+  }
+
   private place(s: Scene, me: Actor | undefined, ride: Ride | undefined, dt: number, time: number) {
     const cam = this.camera;
     if (!me && !ride) { // the title screen drifts along the bar and over the river
@@ -311,7 +320,7 @@ export class View3D {
     if (++this.count === 3) { go(); for (const o of this.lasting) lean(o); void Dog3D.make(this.q.quick).then(async (d) => { await prepared(d.root); this.dog = d; this.scene.add(d.root); }); }
     arrive(); tend(); this.size(width, height); SIGHT.pixel = (2 * Math.tan((this.camera.fov * Math.PI) / 360)) / (this.eyes?.height || this.canvas.height); SIGHT.eye.copy(this.camera.position);
     const me = s.actors.find((a) => a.id === s.me), ride = s.me ? s.cars?.find((q) => q.mine) : undefined, x = ride?.x ?? me?.x ?? s.camX, z = ride?.y ?? me?.y ?? s.camY;
-    this.place(s, me, ride, dt, time); this.camera.updateMatrixWorld(); this.view.setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(this.camera.projectionMatrix, this.camera.matrixWorldInverse)); this.doors(s.actors, this.camera.position, dt, !this.q.quick); this.south?.update(x, z, time); this.cars.update(x > SHOWN[0].x - 400 ? [...(s.cars ?? []), ...FOR_SALE] : s.cars ?? [], dt, s.night, x, z, this.inSight); this.oil.update(s.cars ?? [], dt); this.litter.update(s.litter); this.siren.update(s.cars ?? [], time); this.light(s, x, z); this.grow(x, z); this.flow(time); wind.value = time / 1000; drops.uniforms.time.value = time / 1000;
+    this.gaze(me, !!ride, dt, time); this.place(s, me, ride, dt, time); this.camera.updateMatrixWorld(); this.view.setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(this.camera.projectionMatrix, this.camera.matrixWorldInverse)); this.doors(s.actors, this.camera.position, dt, !this.q.quick); this.south?.update(x, z, time); this.cars.update(x > SHOWN[0].x - 400 ? [...(s.cars ?? []), ...FOR_SALE] : s.cars ?? [], dt, s.night, x, z, this.inSight); this.oil.update(s.cars ?? [], dt); this.litter.update(s.litter); this.siren.update(s.cars ?? [], time); this.light(s, x, z); this.grow(x, z); this.flow(time); wind.value = time / 1000; drops.uniforms.time.value = time / 1000;
 
     const cam = this.camera, eye = cam.position, shade = this.sun.castShadow ? this.sun.shadow.camera.right : 0, sx = this.sun.target.position.x, sz = this.sun.target.position.z;
 
@@ -348,6 +357,7 @@ export class View3D {
     const u = (this.smoke.material as THREE.ShaderMaterial).uniforms; u.time.value = time / 1000; (u.busy.value as Float32Array).fill(0); for (const a of s.actors) if (a.seat && a.seat.table < 32) (u.busy.value as Float32Array)[a.seat.table] = 1;
     // Whoever moves takes the shadows along in every picture, or falls into the old one; while all stand, every second or third will do
     if (this.shade.due([s.actors, s.cars ?? [], s.dog ? [{ id: 0, x: s.dog.x, y: s.dog.y }] : []], sx, sz, shade * 1.65 + 3 /* the light comes at a slant, so its square reaches further on the ground */, this.inside > 0.9 || s.night > 0.9 ? 3 : 2) || this.count < 5) this.renderer.shadowMap.needsUpdate = true;
+    this.shells.update(s.bursts, time, (this.eyes?.height || this.canvas.height) / (2 * Math.tan((this.camera.fov * Math.PI) / 360))); SPARKLING.value = (time / 1000) % 1000;
     this.touch.update(s, x, z); this.rain.update(eye, time / 1000, this.inside > 0.5 ? 0 : AIR.value.y, 1 - 0.75 * s.night);
     this.shines(); this.dark = s.night;
     if (this.eyes && this.farsun) { const h = this.eyes.haze, low = 4 * s.night * (1 - s.night); /* most at dawn and dusk */ h.much.value = (1 - s.night) * (1 - this.grey) * (1 - 0.75 * this.inside) * (2.3 + 1.5 * low); h.colour.value.copy(this.sun.color); h.into.value.copy(this.farsun.matrix); }
@@ -410,7 +420,7 @@ export class View3D {
       const q = r.names && !(this.first && r.mine) ? at(r.x, 1.95, r.y) : null; if (!q || q[2] > 40) continue;
       const k = base * Math.max(0.95, Math.min(1.6, 8 / q[2])); list.push({ d: q[2], draw: () => nameTag(c, { name: r.names, talking: r.talking } as Actor, q[0], q[1], Math.round(7.4 * k), k, r.mine, s.time) });
     }
-    if (s.bursts?.length) { const far = (height / 2) / Math.tan((this.camera.fov * Math.PI) / 360); drawBursts(c, s.bursts.filter((b) => { const [x, h, y] = b.kind === 'rocket' ? [b.tx, HIGH, b.ty] : [b.x, b.h, b.y]; return !this.covered(x, h, y) && !(b.kind === 'rocket' && this.inside > 0.5); }), s.time, (x, h, y) => { const q = at(x, h, y); return q && q[2] < 120 ? [q[0], q[1], far / q[2]] : null; }); }
+    if (s.bursts?.length) { const far = (height / 2) / Math.tan((this.camera.fov * Math.PI) / 360); drawBursts(c, s.bursts.filter((b) => { if (b.kind === 'rocket' && b.high) return false; const [x, h, y] = b.kind === 'rocket' ? [b.tx, HIGH, b.ty] : [b.x, b.h, b.y]; return !this.covered(x, h, y) && !(b.kind === 'rocket' && this.inside > 0.5); }), s.time, (x, h, y) => { const q = at(x, h, y); return q && q[2] < 120 ? [q[0], q[1], far / q[2]] : null; }); }
     if (s.dog) { const g = s.dog, q = at(g.x, 1.12, g.y); if (q && q[2] < 26) { const o = fade('dog', !this.behindWall('dog', g.x, 0.8, g.y)), k = base * Math.max(0.95, Math.min(1.6, 5 / q[2])), size = Math.round(7.4 * k); if (o > 0.03) list.push({ d: q[2], draw: () => { c.globalAlpha = o; label(c, 'Серџо', q[0], q[1], size, '#ffc98a'); if (g.hint && !g.bubble) label(c, g.hint, q[0], q[1] - 10 * k, size, '#ffe57a'); if (g.bubble) bubble(c, g.bubble, q[0], q[1] - 10 * k, size, k); c.globalAlpha = 1; } }); } }
     list.sort((a, b) => b.d - a.d).forEach((l) => l.draw());
     if (s.goal) { const q = at(s.goal.x, 2.5 + Math.sin(s.time / 260) * 0.12, s.goal.y); if (q) { const k = Math.max(7, Math.min(20, 90 / q[2])) * base; c.fillStyle = '#ffcf3a'; c.strokeStyle = '#12101f'; c.lineWidth = 2 * base; c.beginPath(); c.moveTo(q[0], q[1] + k); c.lineTo(q[0] - k * 0.75, q[1]); c.lineTo(q[0] + k * 0.75, q[1]); c.closePath(); c.stroke(); c.fill(); } }

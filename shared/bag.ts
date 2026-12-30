@@ -12,6 +12,8 @@ export const UMBRELLA = 1, GUITAR = 2, WINE = 3, COCOA = 4, DONUT = 5, GINGER = 
 export const CAMERA = 10;
 /** Whoever fishes holds one; only the server gives it, see fish.ts. */
 export const ROD = 11;
+/** Burns on the square around New Year; only the server gives it, see newyear.ts. */
+export const SPARKLER = 12;
 export const isFood = (hand: number) => hand >= WINE && hand <= FLOSS;
 /** Things done once, which everybody around sees. */
 export const DEEDS = ['photo', 'treat', 'firework', 'eat', 'gift', /** a picture in three seconds */ 'timer'] as const;

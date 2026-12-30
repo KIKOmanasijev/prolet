@@ -1,6 +1,7 @@
 /** What people hold and wear from their bags. */
 import * as THREE from 'three';
-import { CAMERA, CHESTNUTS, COCOA, DONUT, FLOSS, GIFT, ROD, GINGER, GUITAR, UMBRELLA, WINE } from '../../shared/bag.js';
+import { CAMERA, CHESTNUTS, COCOA, DONUT, FLOSS, GIFT, ROD, GINGER, GUITAR, SPARKLER, UMBRELLA, WINE } from '../../shared/bag.js';
+import { sparkle } from './fireworks.js';
 import { Shape } from './shape.js';
 
 const plain = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, side: THREE.DoubleSide }), soft = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 }), glossy = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.25, side: THREE.DoubleSide });
@@ -55,6 +56,8 @@ export function held(hand: number, seed: number): THREE.Object3D {
     } else if (hand === ROD) { // the line goes from the tip down to the water, over the wall
       s.tint('#3a2718').pipe([0, -0.05, -0.28], [0, 0.03, 0.12], 0.016, 0.014, 8, true); s.tint('#2b2d33').pipe([-0.03, -0.05, 0.02], [0.03, -0.05, 0.02], 0.035, 0.035, 14, true); s.tint('#7a5a2c').pipe([0, 0.03, 0.12], [0, 0.95, 1.9], 0.011, 0.004, 8);
       s.tint('#e8eef4').pipe([0, 0.95, 1.9], [0, -0.4, 4.4], 0.0035, 0.0035, 4); s.pipe([0, -0.4, 4.4], [0, -2.9, 6.6], 0.0035, 0.0035, 4);
+    } else if (hand === SPARKLER) {
+      s.tint('#8d9197').pipe([0, -0.07, 0], [0, 0.17, 0], 0.0022, 0.0022, 5, true); s.tint('#4a4a4e').pipe([0, 0.17, 0], [0, 0.31, 0], 0.0045, 0.0045, 6, true); g.add(sparkle(0.31));
     } else if (hand === GIFT) {
       s.tint('#2f7a42').box(-0.09, 0.02, -0.07, 0.09, 0.14, 0.07); s.tint('#e8c24a').box(-0.093, 0.018, -0.012, 0.093, 0.143, 0.012); s.box(-0.012, 0.018, -0.073, 0.012, 0.143, 0.073);
       for (const q of [-1, 1]) for (let k = 0; k < 6; k++) { const P = (t: number): [number, number, number] => [q * (0.032 - Math.cos(t) * 0.032), 0.145 + Math.sin(t) * 0.022, 0]; s.pipe(P((k / 6) * Math.PI), P(((k + 1) / 6) * Math.PI), 0.006, 0.006, 5); }
