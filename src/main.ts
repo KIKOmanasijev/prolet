@@ -1841,7 +1841,11 @@ function walk(dt: number, now: number, body?: Motion) {
   me.moving = free && (speed > 0 || Math.hypot(me.vx, me.vy) > 0.25);
   if (me.moving) {
     const nx = me.x + me.vx * dt, ny = me.y + me.vy * dt, ox = me.x, oy = me.y;
-    const x = solidFor(nx, oy) ? ox : nx, y = solidFor(x, ny) ? oy : ny;
+    let { x, y } = world.footprints.slide(ox, oy, nx - ox, ny - oy);
+    if (x === nx && y === ny || solidFor(x, y)) {
+      if (solidFor(x, oy)) x = ox;
+      if (solidFor(x, y)) y = oy;
+    }
     const next = v?.barriers.slide(ox, oy, x, y);
     if (next && (next.x !== x || next.y !== y)) {
       if (!solidFor(next.x, next.y)) { me.x = next.x; me.y = next.y; }

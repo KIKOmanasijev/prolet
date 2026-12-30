@@ -1,0 +1,74 @@
+import type { Prop, Table } from './world.js';
+import { OX, OY } from './size.js';
+import { BALL, PLUM, YOUNG } from './trees.js';
+
+/** The trees of the park and the rows along the streets are old and tall; returns size and turn. */
+export function stature(p: Prop): [number, number] {
+  const q = Math.abs(Math.sin(p.x * 12.9 + p.y * 78.2)) % 1, x = p.x - OX, y = p.y - OY, old = (p.kind === 'tree' || p.kind === 'pine') && ((y < -8 && y > -118 && x > -34 && x < 46) || (x > -62 && x < -30 && y < 60) || (x > -24 && x < 0 && y > 0 && y < 66));
+  return [(0.84 + q * 0.34) * (old && !(p.kind === 'tree' && (p.v === YOUNG || p.v === BALL || p.v === PLUM)) ? 1.38 : p.kind === 'tree' && x > 52 && x < 104 && y > 100 && y < 121 ? 1.7 : 1), q * 40]; // the last: as high as the fourth floor of the long block
+}
+
+const player = 0.28;
+const treeRadius = [0.29, 0.17, 0.32, 0.25, 0.30, 0.34, 0.10, 0.25];
+type Shape = { x: number; y: number; c: number; s: number; halfWidth: number; halfDepth: number; radius: number };
+const cell = (x: number, y: number) => Math.floor(x / 2) + 65536 * Math.floor(y / 2);
+
+/** Rounded rectangles in local coordinates. A post is a rectangle with both sides zero. */
+export class Footprints {
+  private grid = new Map<number, Shape[]>();
+  constructor(props: Prop[], tables: Table[], lamps: number[][] = []) {
+    for (const p of props) {
+      if (p.kind === 'lamp') this.add(p.x, p.y - 0.45, 0.16);
+      if (p.kind === 'tree' || p.kind === 'pine') {
+        const r = p.kind === 'tree' ? treeRadius[p.v % 8] : p.v === 3 || p.v % 2 === 0 ? 0.27 : 0.20;
+        this.add(p.x, p.y - 0.45, r * stature(p)[0]);
+      }
+    }
+    for (const [x, y] of lamps) this.add(OX + x, OY + y, 0.16);
+    for (const t of tables) if (t.bench) this.add(t.x, t.y, 0, t.seats[0].a, 1.12, 0.30);
+  }
+
+  private add(x: number, y: number, r: number, angle = 0, halfWidth = 0, halfDepth = 0) {
+    const radius = r + player, extent = Math.hypot(halfWidth, halfDepth) + radius;
+    const shape = { x, y, radius, halfWidth, halfDepth, s: Math.sin(angle), c: Math.cos(angle) };
+    for (let i = Math.floor((x - extent) / 2); i <= Math.floor((x + extent) / 2); i++) {
+      for (let j = Math.floor((y - extent) / 2); j <= Math.floor((y + extent) / 2); j++) {
+        const key = i + 65536 * j, list = this.grid.get(key) ?? [];
+        list.push(shape);
+        this.grid.set(key, list);
+      }
+    }
+  }
+
+  contact(x: number, y: number) {
+    const nearby = this.grid.get(cell(x, y));
+    if (!nearby) return;
+    for (const p of nearby) {
+      const a = x - p.x, b = y - p.y;
+      const u = a * p.c - b * p.s, v = a * p.s + b * p.c;
+      const dx = u - Math.max(-p.halfWidth, Math.min(p.halfWidth, u));
+      const dy = v - Math.max(-p.halfDepth, Math.min(p.halfDepth, v));
+      const d2 = dx * dx + dy * dy;
+      if (d2 >= p.radius * p.radius) continue;
+      if (!d2) {
+        const out = (v < 0 ? -1 : 1) * (p.halfDepth + p.radius + 0.00001) - v;
+        return { x: x + p.s * out, y: y + p.c * out };
+      }
+      const k = (p.radius + 0.00001) / Math.sqrt(d2) - 1;
+      return { x: x + (dx * p.c + dy * p.s) * k, y: y + (dy * p.c - dx * p.s) * k };
+    }
+  }
+
+  slide(x: number, y: number, dx: number, dy: number) {
+    // Keep each step shorter than the player radius, even during a sprint boost.
+    const count = Math.max(1, Math.ceil(Math.hypot(dx, dy) / 0.20));
+    const targetX = x + dx, targetY = y + dy;
+    let touched = false;
+    for (let i = 0; i < count; i++) {
+      x += dx / count; y += dy / count;
+      const hit = this.contact(x, y);
+      if (hit) { touched = true; x = hit.x; y = hit.y; }
+    }
+    return touched ? { x, y } : { x: targetX, y: targetY };
+  }
+}

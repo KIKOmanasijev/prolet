@@ -24,9 +24,12 @@ export function findPath(world: World, from: P, to: P, reach = 14, avoid: (x: nu
     const c = queue[q], cx = c % n, cy = Math.floor(c / n);
     for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) {
       const nx = cx + dx, ny = cy + dy, k = ny * n + nx;
-      if (nx < 0 || ny < 0 || nx >= n || ny >= n || prev[k] >= 0) continue;
+      if (nx < 0 || ny < 0 || nx >= n || ny >= n || prev[k] !== -1) continue;
       const p = at(k);
-      if (k !== goal && (blocked(world, p.x, p.y) || avoid(p.x, p.y))) continue;
+      if (k !== goal && (blocked(world, p.x, p.y) || avoid(p.x, p.y))) {
+        prev[k] = -2; // No need to check the same obstacle again from every neighbour.
+        continue;
+      }
       if (dx && dy && (blocked(world, p.x, at(c).y) || blocked(world, at(c).x, p.y))) continue; // no cutting corners
       prev[k] = c;
       queue.push(k);
@@ -87,6 +90,16 @@ export class Motion {
 
   sit(seat: Seat, instantly = false) {
     this.seat = seat; this.chasing = false; this.from = null;
+    // A bench is solid. Walk up to its open side before lowering onto the seat.
+    if (!instantly && seat.a !== undefined) {
+      const s = Math.sin(seat.a), c = Math.cos(seat.a);
+      for (const d of [0.65, 0.85, -0.75]) {
+        const spot = { x: seat.x + s * d, y: seat.y + c * d };
+        if (blocked(this.world, spot.x, spot.y)) continue;
+        const route = findPath(this.world, this, spot);
+        if (route && route.length < 26) { this.path = route; return; }
+      }
+    }
     const path = instantly ? null : findPath(this.world, this, seat);
     if (path && path.length < 26) { path.pop(); this.path = path; return; }
     this.path = []; this.x = seat.x; this.y = seat.y; this.down = 1; this.heading = eighth(seat); this.angle = facing(seat);
