@@ -220,7 +220,7 @@ export class View3D {
     if (++this.count === 3) { go(); void Dog3D.make(this.q.quick).then(async (d) => { await prepared(d.root); this.dog = d; this.scene.add(d.root); }); }
     arrive(); this.size(width, height);
     const me = s.actors.find((a) => a.id === s.me), ride = s.me ? s.cars?.find((q) => q.mine) : undefined, x = ride?.x ?? me?.x ?? s.camX, z = ride?.y ?? me?.y ?? s.camY;
-    this.place(s, me, ride, dt, time); this.doors(s.actors, this.camera.position, dt, !this.q.quick); this.cars.update(s.cars ?? [], dt, s.night); this.light(s, x, z); this.grow(x, z); this.flow(time); wind.value = time / 1000; drops.uniforms.time.value = time / 1000;
+    this.place(s, me, ride, dt, time); this.doors(s.actors, this.camera.position, dt, !this.q.quick); this.cars.update(s.cars ?? [], dt, s.night, x, z); this.light(s, x, z); this.grow(x, z); this.flow(time); wind.value = time / 1000; drops.uniforms.time.value = time / 1000;
 
     const cam = this.camera, eye = cam.position, shade = this.sun.castShadow ? this.sun.shadow.camera.right : 0, sx = this.sun.target.position.x, sz = this.sun.target.position.z;
 

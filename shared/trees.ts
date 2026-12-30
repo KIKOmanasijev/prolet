@@ -18,7 +18,7 @@ export const TREES: [number, number, number][] = [
   [19.5, -61, PLANE], [28, -60, PLANE], [32.5, -61, LINDEN], [29.5, -49, PLANE], [35, -44, LINDEN], [26, -44, PLANE], [22, -38.5, LINDEN],
   // The middle and the south, in front of Prolet: spruces with birches between them, slim maples to the west
   [6, -34, BIRCH], [-7, -28, LINDEN], [22, -30.5, SPRUCE], [33, -33, SPRUCE], [37.5, -29.5, LINDEN], [40.5, -27, LINDEN],
-  [-1.5, -17, PLANE], [4, -19.5, PLANE], [10.5, -20.5, SPRUCE], [19, -18, SPRUCE], [24.5, -21.5, SPRUCE], [15, -14, BIRCH], [7, -14, LINDEN], [23, -14, SPRUCE], [28, -16, BIRCH], [34, -20, CHESTNUT],
+  [-1.5, -17, PLANE], [4, -19.5, PLANE], [10.5, -20.5, SPRUCE], [19, -18, SPRUCE], [24.5, -21.5, SPRUCE], [13.5, -17, BIRCH], [8, -13, LINDEN], [23, -14, SPRUCE], [28, -16, BIRCH], [34, -20, CHESTNUT],
   // Old chestnuts and lindens at the street, on the car park and in front of the villa
   [43, -41, LINDEN], [38.5, -36, LINDEN], [40, -21.5, CHESTNUT], [42, -13, CHESTNUT], [46, -9.5, CHESTNUT], [50.5, -12, CHESTNUT], [51.5, -1, CHESTNUT], [55, 5, LINDEN],
   // The quay: round lindens between the sunshades, two young ones, and the willow south of Prolet
@@ -29,8 +29,8 @@ export const TREES: [number, number, number][] = [
   // The boulevard: lindens over the parked cars with one plum, and the shorter row on the south side
   [-9, 61, LINDEN], [-2.5, 61, LINDEN], [4, 61, LINDEN], [10, 61, LINDEN], [15.5, 61, LINDEN], [20.5, 61, PLUM], [26, 61, LINDEN], [32, 61, LINDEN], [39, 61, LINDEN], [48, 61, LINDEN],
   [4.5, 82, LINDEN], [10, 82, LINDEN], [15.5, 82, LINDEN], [21, 82, LINDEN], [27, 82, LINDEN], [33.5, 82, LINDEN],
-  // Along the river on ул. Маршал Тито, white trunks; the last before the bridge is a grey willow
-  [-65.5, -138, LINDEN], [-62.7, -128, LINDEN], [-61, -121, LINDEN], [-58.5, -114.5, LINDEN], [-56, -103, LINDEN], [-54, -91, LINDEN], [-51, -76.5, WILLOW],
+  // Along the river on ул. Маршал Тито, young, with white trunks (from the drone panorama); the last before the bridge is a grey willow
+  [-69.3, -158.6, YOUNG], [-67, -147.6, YOUNG], [-63, -134, YOUNG], [-61.6, -121.8, YOUNG], [-58.9, -116.8, YOUNG], [-57.8, -111.9, YOUNG], [-56.1, -102.5, YOUNG], [-54.5, -93, YOUNG], [-52.8, -86, YOUNG], [-51, -76.5, WILLOW],
   // In front of the post office, and of the yellow block
   [-61, -51, LINDEN], [-57, -43, LINDEN], [-60, -46, SPRUCE], [-57.5, -36, PLANE], [-57, -27.5, YOUNG], [-59, -20, LINDEN], [-57, -13, LINDEN], [-56, -7, LINDEN],
   [-48.6, 7.5, LINDEN], [-48.8, 12.5, LINDEN], [-51, 30.4, YOUNG],
@@ -40,4 +40,4 @@ export const TREES: [number, number, number][] = [
   [-13, 112, PLUM], [-11, 105, YOUNG], [-72, 63, PLUM], [-86, 63, PLUM], [-94, 63, LINDEN], [-106, 63, PLUM], [-116, 63, LINDEN], [-127, 63, BIRCH], [-134, 63, BIRCH],
 ];
 /** No other trees grow here: this part was looked at. */
-export const surveyed = (x: number, y: number) => (x > -66 && x < 60 && y > -142 && y < 84) || (x > -190 && x < -70 && y > -320 && y < -165);
+export const surveyed = (x: number, y: number) => (x > -66 && x < 60 && y > -142 && y < 84) || (x > -190 && x < -5 && y > -320 && y < -160 && x < -5 - (-160 - y) * 0.5);

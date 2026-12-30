@@ -1,5 +1,6 @@
 /** What stands on the pavements of Kočani: the bent lamps of the park, benches, bins, road signs, the fountains, wires over the river. */
 import * as THREE from 'three';
+import { BALL, PLUM, YOUNG } from '../../shared/trees.js';
 import { CENTRE_PATHS, CENTRE_QUAYS, CENTRE_WALKS } from '../../shared/centre.js';
 import { ALLEY, FOUNTAINS } from '../../shared/looks.js';
 import { idx, inMap, OX, OY, PARK_PATHS, PAVED_PATHS, T, type Pt, type World } from '../../shared/world.js';
@@ -63,7 +64,7 @@ export function makeFurniture(world: World, lit: Lit[]) {
   const poles: Pt[] = [[-24.2, -68.8], [-45.4, -69.6], [-10.6, -1.2], [-37.4, -1.5]]; for (const [a, b] of poles) { const [x, z] = at(a, b); s.tint('#6b5a48').pipe([x, 0, z], [x, 8.2, z], 0.13, 0.09, 8); s.box(x - 0.6, 7.7, z - 0.05, x + 0.6, 7.8, z + 0.05); }
   for (const [i, j] of [[0, 1], [2, 3], [0, 2], [1, 3]]) for (const o of [-0.5, 0, 0.5]) { const [x0, z0] = at(...poles[i]), [x1, z1] = at(...poles[j]), N = 8; s.tint('#24262a'); for (let k = 0; k < N; k++) { const P = (t: number): V3 => [x0 + (x1 - x0) * t + o, 7.85 - Math.sin(Math.PI * t) * 0.9, z0 + (z1 - z0) * t]; s.pipe(P(k / N), P((k + 1) / N), 0.009, 0.009, 3); } }
   // The lindens along the streets have white trunks against insects
-  const lime = new Shape().tint('#e9e7df'); lime.pipe([0, 0, 0], [0.015, 1.05, 0.01], 0.4, 0.31, 10); one(lime, of('tree').filter((p) => { const x = Math.floor(p.x), y = Math.floor(p.y); return inMap(x, y) && world.tiles[idx(x, y)] === T.Concrete && p.x < OX - 30; }).map((p) => { const [size, turn] = stature(p); return { x: p.x, z: p.y - 0.45, size, turn }; }), stone);
+  for (const slim of [false, true]) { const lime = new Shape().tint('#e9e7df'); lime.pipe([0, 0, 0], [0.015, 1.05, 0.01], slim ? 0.29 : 0.4, slim ? 0.24 : 0.31, 10); one(lime, of('tree').filter((p) => { if ([YOUNG, BALL, PLUM].includes(p.v) !== slim) return false; const x = Math.floor(p.x), y = Math.floor(p.y); return inMap(x, y) && world.tiles[idx(x, y)] === T.Concrete && p.x < OX - 30; }).map((p) => { const [size, turn] = stature(p); return { x: p.x, z: p.y - 0.45, size, turn }; }), stone); }
 
   g.add(s.mesh(paint), rock.mesh(stone), bronze.mesh(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.4, metalness: 0.8 })), cloth.mesh(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, side: THREE.DoubleSide })));
   return { group: g, lights };

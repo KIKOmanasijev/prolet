@@ -33,6 +33,8 @@ export interface Look {
   roof: 'hip' | 'gable' | 'flat'; tiles: string; /** metres from the eaves to the ridge */ rise?: number; chimneys?: number;
   /** A smaller floor on top, set back from the edge. */
   top?: { back: number; wall: string; up: string; roof: 'hip' | 'gable' | 'flat'; tiles: string };
+  /** A round metal shell over the back two thirds of a flat roof, in this colour. */
+  vault?: string;
   /** What is behind the shop windows: c clothes, m groceries, p pharmacy, o office, k café, b bakery, e appliances, x closed. With "=" in front: one letter for every bay. */
   shops?: string; awning?: string; /** share of windows with an air conditioner */ ac?: number;
 }
@@ -67,17 +69,16 @@ export const LOOKS: Record<string, Look> = {
   'w849618319': { floors: 2, low: 3.4, tall: 3.2, bay: 3.4, wall: '#d6c094', plinth: '#8f887a', trim: '#cfc3a6', frame: '#d9d4c6', front: [0, 180, 270], up: 'RRRR', ground: 'RRRRDR', side: '..w', roof: 'flat', tiles: '#2b2b2d', pillars: '#6b2226', chimneys: 2, shops: 'o', ac: 0.35 },
 
   /* ---- the west bank, ул. Маршал Тито ---- */
-  'post-north': { floors: 3, low: 3.5, tall: 3.3, bay: 3.2, wall: '#ebe6da', plinth: '#5e2b30', trim: MAROON, frame: '#4c4a4a', front: [90, 0, 180], up: 'RRRR', ground: 'RRER', side: '.R.', roof: 'gable', tiles: '#6b2229', rise: 2, shops: 'o', ac: 0.45 },
-  'post-south': { floors: 1, low: 4.2, bay: 3.2, wall: '#ece7db', plinth: '#8c8577', trim: MAROON, frame: '#4c4a4a', front: [90, 180], up: '.', ground: 'RSESR', side: 'w.', roof: 'hip', tiles: '#74262e', rise: 2.4, shops: 'o', ac: 0.3 },
-  'w37879844': { floors: 3, low: 3.4, tall: 3.2, bay: 3.2, wall: '#ece8de', plinth: '#8c8577', trim: '#d5cfc1', frame: '#4c4a4a', front: [180, 0], up: 'RRRR', ground: 'RRRE', side: '.w.', roof: 'flat', tiles: '#a9a69d', ac: 0.4 },
+  'post-north': { floors: 3, low: 3.5, tall: 3.3, bay: 3.2, wall: '#ebe6da', plinth: '#5e2b30', trim: MAROON, frame: '#4c4a4a', front: [90, 0, 180], up: 'RRRR', ground: 'RRER', side: '.R.', roof: 'gable', tiles: '#a03a42', rise: 2, shops: 'o', ac: 0.45 },
+  'post-south': { floors: 1, low: 4.2, bay: 3.2, wall: '#ece7db', plinth: '#8c8577', trim: MAROON, frame: '#4c4a4a', front: [90, 180], up: '.', ground: 'RSESR', side: 'w.', roof: 'hip', tiles: '#a03a42', rise: 2.4, shops: 'o', ac: 0.3 },
+  'w37879844': { floors: 3, low: 3.4, tall: 3.2, bay: 3.2, wall: '#ece8de', plinth: '#8c8577', trim: '#d5cfc1', frame: '#4c4a4a', front: [180, 0], up: 'tt.tt', ground: 'tt.tE', side: '.w.', roof: 'gable', tiles: '#a03a42', rise: 2.6, chimneys: 0, ac: 0.4 },
   'w223164467': { ...YELLOW, shops: 'o' }, 'w874436328': { ...YELLOW, shops: 'ceoc' }, 'w874436325': { ...YELLOW, wall: '#d9a65e', base: '#9a4a34', trim: '#9a4a34', pillars: '#9a4a34', frame: '#efece5', up: ['OOOO', 'wLwW'], ground: 'SSES', shops: 'eeee', tiles: '#a9a69d', top: { back: 1.6, wall: '#9a4a34', up: 'WdW', roof: 'flat', tiles: '#c3c5c5' } }, 'w874436326': { ...YELLOW, wall: '#e6dcc4', shops: 'kccck' }, 'w874436327': { ...YELLOW, shops: 'kmoce' },
-  'w1044336438': { floors: 1, low: 6, bay: 5, wall: '#cfcac0', plinth: '#8c8577', trim: '#9b9a96', frame: '#6c7075', front: [90, 180], up: '.', ground: 'O.O.', side: '..', roof: 'flat', tiles: '#9a9b9a' },
   // A wooden kiosk with posters, and garages behind it
   'w852053040': { floors: 1, low: 2.9, wall: '#6b4a34', trim: '#4a3426', front: [90, 180], up: '.', ground: '=Sggg', side: '.', roof: 'gable', tiles: '#5a3a2c', rise: 0.8, shops: '=oxxx' },
   // Bays from left to right are from south to north here
   'w852051473': { ...THREE('#d9b978', '#8e7f68', 'BWwB', 'flat'), front: [180], ground: 'wDwS', side: '.', shops: 'c' },
   'w223164463': { ...THREE('#a8593c', '#e4ddcd', 'BWWB'), ground: '=SSSDDSS', shops: '=kkexxcc', trim: '#a29d92' },
-  'w223164464': { ...THREE('#c4a888', '#4a4642', '=wBOBw'), floors: 4, ground: '=SSESS', shops: '=xoocc', rail: 'solid', railing: '#a8907a', tiles: '#54504e' },
+  'w223164464': { ...THREE('#c4a888', '#4a4642', '=wBOBw'), floors: 4, ground: '=SSESS', shops: '=xoocc', rail: 'solid', railing: '#a8907a', tiles: BRICK, chimneys: 5 },
   'optika': { floors: 1, low: 3.2, wall: '#e4ddcd', plinth: '#8a8378', trim: '#d9d1bf', frame: '#efece5', front: [90], up: '.', ground: '=SE', side: '.', roof: 'gable', tiles: BRICK, rise: 1.2, shops: 'p' },
 
   /* ---- ул. Тодосија Паунов, across from the park ---- */
@@ -110,9 +111,9 @@ export const LOOKS: Record<string, Look> = {
   'asnom-1': HOUSE('#a89c86', 3, 'BBwB', 'wDww', { front: [180, 270], trim: '#8f8472', rail: 'bars', railing: '#8a3a2c', roof: 'gable', rise: 2.2, tiles: '#4b4a48', chimneys: 2, ac: 0.2 }),
   'kej-2': { floors: 1, low: 3.7, wall: '#efeee9', plinth: '#8a8378', trim: '#d9d5ca', frame: '#e8e8e6', front: [240], up: '.', ground: '=SEES', side: '.', roof: 'flat', tiles: '#b9b2a4', terrace: '#4a4d52', shops: '=oocc' },
   'kej-3': HOUSE('#f0eee8', 2, '=WBW', '=SES', { low: 3.4, front: [240], shops: '=ccc', awning: '#e6dcc0', ac: 0.4 }),
-  'kej-4': HOUSE('#a08a72', 3, '=BBBB', '=ADAA', { low: 3.8, front: [240], trim: '#e6e0d2', rail: 'stone', railing: '#efeae0', shops: '=excc', tiles: '#7a4a3a' }),
+  'kej-4': HOUSE('#a08a72', 3, '=BBBB', '=ADAA', { low: 3.8, front: [240], trim: '#e6e0d2', rail: 'stone', railing: '#efeae0', shops: '=excc', tiles: RUST, chimneys: 2 }),
   'kej-5': { floors: 1, low: 3.6, wall: '#3f8a4c', plinth: '#2f5a38', trim: '#d9d5ca', frame: '#e8e8e6', front: [240], up: '.', ground: '=SE', side: '.', roof: 'flat', tiles: '#8f8b82', terrace: '#3f8a4c', shops: 'c' },
-  'kej-6': HOUSE('#a9593c', 3, 'wBw', '=gD', { front: [240], trim: '#a29d92', railing: '#a29d92', roof: 'flat', tiles: '#99958b', chimneys: 0, ac: 0 }),
+  'kej-6': HOUSE('#a9593c', 3, 'wBw', '=gD', { front: [240], trim: '#a29d92', railing: '#a29d92', tiles: RUST, ac: 0 }),
   'kej-7': HOUSE('#e6e2d8', 2, 'WBW', '=SES', { front: [240], shops: 'c' }),
 
   /* ---- south of the boulevard ---- */

@@ -420,7 +420,11 @@ export class Room {
     } else {
       p.mic = m.mic === true;
       const c = Number.isInteger(m.car) ? this.cars[m.car] : undefined;
-      if (c && Number.isInteger(m.carSeat) && m.carSeat >= 0 && m.carSeat < SEATS && !this.players().some((q) => q.id !== id && q.car === c.id && q.carSeat === m.carSeat)) this.board(p, c, m.carSeat);
+      if (c && Number.isInteger(m.carSeat) && m.carSeat >= 0 && m.carSeat < SEATS && !this.players().some((q) => q.id !== id && q.car === c.id && q.carSeat === m.carSeat)) {
+        // After a restart every car is back in its place, but the driver remembers where this one was
+        if (c.at === 0 && m.carSeat === 0 && Array.isArray(m.carAt) && m.carAt.length === 3 && m.carAt.every(Number.isFinite) && m.carAt[0] > 0 && m.carAt[1] > 0 && m.carAt[0] < W && m.carAt[1] < H) { Object.assign(c, { x: round(m.carAt[0]), y: round(m.carAt[1]), a: Math.round(m.carAt[2] * 1000) / 1000, v: 0, at: this.now() }); this.carMoved(c, true); }
+        this.board(p, c, m.carSeat);
+      }
       else if (cleanDrink(m.drink) !== null && m.table == null) p.drink = cleanDrink(m.drink); // still holding a coffee to go
     }
     p.near = m.near === true;

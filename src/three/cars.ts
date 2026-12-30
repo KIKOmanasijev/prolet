@@ -46,12 +46,13 @@ export function soften(g: THREE.BufferGeometry, angle = 0.6) {
 const COLORS = ['#7d1f1d', '#23364f', '#a9adb1', '#1c1d20', '#e6e5e0', '#7b4a22'];
 
 type Car = NonNullable<Scene['cars']>[number];
+const FAR = 200; // metres
 interface Ride { a: number; x: number; z: number; v: number; pitch: number; roll: number }
 /** One model per kind, each part drawn once for all cars. */
 export class Cars3D {
   readonly root = new THREE.Group();
   private kinds: THREE.InstancedMesh[][] = []; private beams: THREE.InstancedMesh; private glare: THREE.InstancedMesh; private rides = new Map<number, Ride>();
-  private static MAX = 48;
+  private static MAX = 120;
   constructor() {
     const chrome = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.25, metalness: 0.9 }), dark = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7 }), pane = new THREE.MeshStandardMaterial({ color: '#0d1114', roughness: 0.06, metalness: 0.2 }), white = new THREE.MeshStandardMaterial({ color: '#dfe6ea', roughness: 0.1, metalness: 0.3 }), red = new THREE.MeshStandardMaterial({ color: '#7a0c0c', roughness: 0.2 }), paint = new THREE.MeshPhysicalMaterial({ roughness: 0.42, metalness: 0.55, clearcoat: 1, clearcoatRoughness: 0.06 });
     const all = (g: THREE.BufferGeometry, m: THREE.Material, solid = true) => { const o = new THREE.InstancedMesh(g, m, Cars3D.MAX); o.count = 0; o.frustumCulled = false; o.castShadow = o.receiveShadow = solid; o.instanceMatrix.setUsage(THREE.DynamicDrawUsage); this.root.add(o); return o; };
@@ -65,9 +66,11 @@ export class Cars3D {
     this.glare = all(two.geometry(), new THREE.MeshBasicMaterial({ ...add, map: spot }), false);
   }
 
-  update(cars: Car[], dt: number, night: number) {
+  /** Seen from x, z: what stands far off in the haze is left out. */
+  update(cars: Car[], dt: number, night: number, x: number, z: number) {
     const n = [0, 0, 0], M = new THREE.Matrix4(), P = new THREE.Vector3(), Q = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, 'YXZ'), one = new THREE.Vector3(1, 1, 1), C = new THREE.Color(); let on = 0;
     for (const c of cars) {
+      if (Math.hypot(c.x - x, c.y - z) > FAR) { this.rides.delete(c.id); continue; }
       // The body dips when braking and leans in a bend
       let r = this.rides.get(c.id); if (!r) this.rides.set(c.id, (r = { a: c.a, x: c.x, z: c.y, v: 0, pitch: 0, roll: 0 }));
       const v = dt > 0 ? ((c.x - r.x) * Math.sin(c.a) - (c.y - r.z) * Math.cos(c.a)) / dt : 0, turn = dt > 0 ? Math.atan2(Math.sin(c.a - r.a), Math.cos(c.a - r.a)) / dt : 0, calm = Math.abs(v) < 25, k = 1 - Math.exp(-dt * 6), lim = (x: number, m: number) => Math.max(-m, Math.min(m, x));

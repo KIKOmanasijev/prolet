@@ -2,7 +2,8 @@
  * Cars anyone can drive. The driver's browser moves the car and the server passes it on;
  * the others ride along. Metres in map tiles, `a` is the heading: 0 north, π/2 east.
  */
-import { bay, SLANT } from './walk.js';
+import { ROWS, spot } from './paunov.js';
+import { bay, SLANT, STILL } from './walk.js';
 import { blocked, H, idx, inMap, OX, OY, T, W, type PropKind, type World } from './world.js';
 
 /** Seat 0 is the driver's. */
@@ -28,7 +29,13 @@ const PARKED: [number, number, number, number][] = [
   [-46, 106, 0, 0], [-42, 106, 0, 1], [-36, 106, 0, 3], [-32, 106, 0, 2], [-44, 117, 0, 4], [-40, 117, 0, 5], [-54, 126, 0, 0], [-78, 96, 0, 1], [-86, 91, 0, 2], [-92, 91, 0, 3], [-104, 90, 0, 1],
   [-70, -132, 0, 5], [-62.5, -100, 0, 1], [98, -70, 0, 2], [95, -100, 0, 0],
 ];
-export const parkedCars = (): Car[] => PARKED.map(([x, y, a, color], id) => ({ id, x: OX + x + 0.5, y: OY + y - 1, a, v: 0, color, at: 0 }));
+export const parkedCars = (): Car[] => [
+  ...PARKED.map(([x, y, a, color]) => ({ x: OX + x + 0.5, y: OY + y - 1, a, color })),
+  // The ones in the bays and car parks around the park and the centre
+  ...STILL.map(([x, y, a, color]) => ({ x: OX + x, y: OY + y, a: (a + 2 * Math.PI) % (2 * Math.PI), color })),
+  // Along ул. Тодосија Паунов past the station; the first one there belongs to the police and stays
+  ...ROWS.slice(1).map(([s, o], i) => { const [x, y] = spot(s, o), north = 2 * Math.PI - Math.atan2(0.685, 0.7285); return { x: OX + x, y: OY + y, a: o > 0 ? north : north - Math.PI, color: (i * 5 + 1) % 6 }; }),
+].map((c, id) => ({ id, v: 0, at: 0, ...c }));
 
 /** Points along a car's edge, for bumping into walls. */
 export function outline(x: number, y: number, a: number, grow = 0) {

@@ -350,6 +350,12 @@ test('visits, ways and drinks are counted once', () => {
   clock += 30_000; c.say({ t: 'order', drink: 2 }); expect(drinks).toEqual([1, 2]); void a;
 });
 
+test('after a restart the driver brings the car back to where it was', () => {
+  const [r] = town(), c = parkedCars()[3], x = Math.round(c.x) + 40, a = enter(r, "Ana", { x, y: c.y, car: 3, carSeat: 0, carAt: [x, c.y, 1] });
+  expect(a.c.last('welcome')!.cars![3].slice(1, 4)).toEqual([x, c.y, 1]);
+  expect(a.c.last('player')!.p).toMatchObject({ car: 3, carSeat: 0, x });
+  const b = enter(r, 'Bojan', { car: 3, carSeat: 1, carAt: [5, 5, 0] }); expect(b.c.last('welcome')!.cars![3][1]).toBe(x); // only the driver, and only once
+});
 for (const n of [1, 2]) test(`${n} instance(s): people close by see a jump, not twice at once, and not from a chair`, () => {
   const rooms = town(n), a = enter(rooms[0], 'Ana', { x: 60, y: 70 }), b = enter(rooms[n - 1], 'Bojan', { x: 62, y: 70 }), far = enter(rooms[0], 'Ivan', { x: 200, y: 250 });
   const jumps = (c: Fake) => c.got.filter((m) => m.t === 'jump').length;

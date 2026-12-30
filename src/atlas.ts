@@ -22,22 +22,33 @@ export class Atlas {
   private fingers = new Map<number, [number, number]>();
   private pic: Pic | null = null;
   private asked = false;
-  constructor(private canvas: HTMLCanvasElement, private load: () => Promise<Pic>) {
+  /** a finger or the mouse held still on one spot */
+  private hold: { id: number; x: number; y: number; timer: number } | null = null;
+  /** the spot that was chosen, shown with a flag */ flag: { x: number; y: number } | null = null;
+  constructor(private canvas: HTMLCanvasElement, private load: () => Promise<Pic>, private onHold: (x: number, y: number, name: string) => void = () => {}) {
     const c = canvas, at = (e: PointerEvent): [number, number] => { const r = c.getBoundingClientRect(), q = c.width / r.width; return [(e.clientX - r.left) * q, (e.clientY - r.top) * q]; };
-    c.addEventListener('pointerdown', (e) => { c.setPointerCapture(e.pointerId); this.fingers.set(e.pointerId, at(e)); });
+    c.addEventListener('pointerdown', (e) => { c.setPointerCapture(e.pointerId); this.fingers.set(e.pointerId, at(e));
+      this.letGo(); if (this.fingers.size > 1 || e.button > 0) return;
+      const [x, y] = at(e); this.hold = { id: e.pointerId, x, y, timer: window.setTimeout(() => { if (!this.hold) return; this.hold = null; const mx = (x - c.width / 2) / this.k + this.x, my = (y - c.height / 2) / this.k + this.y; this.onHold(mx, my, this.nameAt(mx, my)); }, 550) }; });
     c.addEventListener('pointermove', (e) => {
       const old = this.fingers.get(e.pointerId), now = at(e); if (!old) return;
+      if (this.hold && Math.hypot(now[0] - this.hold.x, now[1] - this.hold.y) > 9 * Math.min(2, devicePixelRatio || 1)) this.letGo();
+      if (this.hold) return;
       const other = [...this.fingers].find(([id]) => id !== e.pointerId)?.[1];
       if (other) this.zoom(Math.hypot(now[0] - other[0], now[1] - other[1]) / Math.max(20, Math.hypot(old[0] - other[0], old[1] - other[1])), (now[0] + other[0]) / 2, (now[1] + other[1]) / 2);
       const n = this.fingers.size; this.x -= (now[0] - old[0]) / this.k / n; this.y -= (now[1] - old[1]) / this.k / n;
       this.fingers.set(e.pointerId, now); this.keep();
     });
-    for (const ev of ['pointerup', 'pointercancel'] as const) c.addEventListener(ev, (e) => this.fingers.delete(e.pointerId));
+    for (const ev of ['pointerup', 'pointercancel'] as const) c.addEventListener(ev, (e) => { this.fingers.delete(e.pointerId); this.letGo(); });
+    c.addEventListener('contextmenu', (e) => e.preventDefault());
     c.addEventListener('wheel', (e) => { e.preventDefault(); const r = c.getBoundingClientRect(), q = c.width / r.width; this.zoom(Math.exp(-Math.max(-60, Math.min(60, e.deltaY)) * 0.006), (e.clientX - r.left) * q, (e.clientY - r.top) * q); }, { passive: false });
   }
+  private letGo() { if (this.hold) clearTimeout(this.hold.timer); this.hold = null; }
+  /** The closest place with a name, if one is near. */
+  private nameAt(x: number, y: number) { let best = '', near = 12; for (const [name, , a, b] of PLACES) { const d = Math.hypot(a + OX - x, b + OY - y); if (d < near) { near = d; best = name; } } return best; }
   /** Around this spot, with Prolet and the park in the picture. */
   show(x: number, y: number) {
-    this.fingers.clear(); this.fit(); this.x = x; this.y = y; this.k = Math.min(this.canvas.width / 95, this.canvas.height / 95); this.keep();
+    this.fingers.clear(); this.letGo(); this.flag = null; this.fit(); this.x = x; this.y = y; this.k = Math.min(this.canvas.width / 95, this.canvas.height / 95); this.keep();
     if (!this.asked) { this.asked = true; this.load().then((p) => { this.pic = p; }, () => { this.asked = false; }); }
   }
   /** Where a spot of the town is on the screen, in canvas pixels. */
@@ -85,5 +96,6 @@ export class Atlas {
       const r = (p.kind === 'me' ? 6 + Math.sin(time / 220) : 4.5) * q; c.beginPath(); c.arc(at[0], at[1], r + 2 * q, 0, 7); c.fillStyle = '#12101f'; c.fill(); c.beginPath(); c.arc(at[0], at[1], r, 0, 7); c.fillStyle = p.talking ? '#6ff08a' : COLORS[p.kind]; c.fill();
       label(c, p.name, spot[0], spot[1], size, p.talking ? '#8ff5a4' : COLORS[p.kind]);
     }
+    if (this.flag) { const [x, y] = this.spot(this.flag.x, this.flag.y), up = Math.abs(Math.sin(time / 260)) * 4 * q; c.lineWidth = 3 * q; c.strokeStyle = '#12101f'; c.fillStyle = '#ffe57a'; c.beginPath(); c.moveTo(x, y - up); c.lineTo(x - 9 * q, y - 20 * q - up); c.lineTo(x + 9 * q, y - 20 * q - up); c.closePath(); c.stroke(); c.fill(); }
   }
 }

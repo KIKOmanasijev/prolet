@@ -110,7 +110,7 @@ function faceTable() { if (solid && me.table !== null && !navigator.webdriver) s
 interface Body extends Player { track: Track; body: Motion; talking: boolean; bubble?: string; bubbleUntil: number; /** when the laptop was last opened or closed */ lidAt: number; yellUntil: number; /** when the last jump began, and whether the feet are off the ground */ leapt: number; up?: boolean }
 const others = new Map<string, Body>(); // everyone, including me once welcomed
 let myId = '';
-const me = { name: '', look: randomLook() as Look, x: SPAWN.x, y: SPAWN.y, dir: 0 as Dir, moving: false, vx: 0, vy: 0, table: null as number | null, seat: null as number | null, mic: false, near: false, whisper: false, wear: 0, hand: 0, drink: null as number | null, laptop: false, bank: false, car: null as number | null, carSeat: null as number | null };
+const me = { name: '', look: randomLook() as Look, x: SPAWN.x, y: SPAWN.y, dir: 0 as Dir, moving: false, vx: 0, vy: 0, table: null as number | null, seat: null as number | null, mic: false, near: true, whisper: false, wear: 0, hand: 0, drink: null as number | null, laptop: false, bank: false, car: null as number | null, carSeat: null as number | null };
 const waiter = new Waiter(world);
 /** What I did here, only for my own start page. */
 const tally = new Mine();
@@ -144,7 +144,7 @@ function saved() { try { return JSON.parse(localStorage.getItem('prolet') ?? '{}
   else me.look[7] = 0; // until there is a name
   music = s.music !== false;
   if (typeof s.volume === 'number' && s.volume >= 0 && s.volume <= 1) radio.volume = s.volume;
-  me.near = s.near === true;
+  me.near = s.everyone !== true; // people around me, unless the whole town was chosen
   me.wear = cleanWear(s.wear);
   if (typeof s.around === 'number' && s.around >= 0 && s.around <= 1) ambient.volume = s.around;
   if (s.view === 'map') wantSolid = false;
@@ -152,7 +152,7 @@ function saved() { try { return JSON.parse(localStorage.getItem('prolet') ?? '{}
   if (Number.isInteger(s.closer) && Math.abs(s.closer) < 10) renderer.zoom = s.closer;
 }
 function save() {
-  try { localStorage.setItem('prolet', JSON.stringify({ near: me.near, bag: bag.keep(), wear: me.wear, name: me.name, look: me.look, picked: bodyPicked, music, volume: radio.volume, around: ambient.volume, closer: renderer.zoom, view: wantSolid || gaveUp ? '3d' : 'map', back: solid?.dist ?? back })); } catch { /* storage blocked */ }
+  try { localStorage.setItem('prolet', JSON.stringify({ everyone: !me.near, bag: bag.keep(), wear: me.wear, name: me.name, look: me.look, picked: bodyPicked, music, volume: radio.volume, around: ambient.volume, closer: renderer.zoom, view: wantSolid || gaveUp ? '3d' : 'map', back: solid?.dist ?? back })); } catch { /* storage blocked */ }
 }
 /** One secret per tab: it lets a reconnect continue as the same person. */
 const key = (() => {
@@ -165,7 +165,7 @@ const key = (() => {
 /* ---------- network and voice ---------- */
 
 const net = new Net(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/api/ws`,
-  () => ({ t: 'hello', map: MAP, v: 5, key, name: me.name, look: lookFor(me.name, me.look), x: me.x, y: me.y, dir: me.dir, table: me.table, seat: me.seat, mic: me.mic, near: me.near, whisper: me.whisper, again: !!myId || !!before, wear: me.wear, hand: me.hand, drink: me.drink, laptop: me.laptop, bank: me.bank, radio: tuned, car: me.car, carSeat: me.carSeat }), onMessage, onStatus, undefined, (data) => {
+  () => ({ t: 'hello', map: MAP, v: 5, key, name: me.name, look: lookFor(me.name, me.look), x: me.x, y: me.y, dir: me.dir, table: me.table, seat: me.seat, mic: me.mic, near: me.near, whisper: me.whisper, again: !!myId || !!before, wear: me.wear, hand: me.hand, drink: me.drink, laptop: me.laptop, bank: me.bank, radio: tuned, car: me.car, carSeat: me.carSeat, carAt: carSpot() ?? undefined }), onMessage, onStatus, undefined, (data) => {
     const from = new TextDecoder().decode(data.subarray(0, ID_LEN));
     const p = others.get(from);
     if (p && loudness(me, p) >= WORTH / 2 && voice.state(from) !== 'connected') void sound.hear(from, data.subarray(ID_LEN));
@@ -174,14 +174,22 @@ const voice = new Voice(() => myId, (to, data) => net.send({ t: 'sig', to, data 
 
 /* ---------- new versions ---------- */
 
+/** Where the car I drive stands: a town that just started again has all cars back in their places. */
+function carSpot(): [number, number, number] | null { const c = me.car !== null && me.carSeat === 0 ? cars.get(me.car) : undefined; return c ? [c.x, c.y, c.a] : null; }
+
 const updater = new Updater(
   () => {
     if (!playing) return !typing();
     const now = performance.now();
     return !typing() && !busyPanel() && !me.moving && $('#blocker').hidden && ![...others.values()].some((p) => p.mic && (p.id === myId ? sound.talking('me', now) : loudness(me, p) > 0.1 && sound.talking(p.id, now)));
   },
-  () => ({ map: MAP, x: me.x, y: me.y, dir: me.dir, table: me.table, seat: me.seat, drink: me.drink, laptop: me.laptop, bank: me.bank, wear: me.wear, hand: me.hand, whisper: me.whisper, wantMic, car: me.car, carSeat: me.carSeat }),
-  () => { if (playing) toast('A new version is here. The game refreshes by itself in a moment.'); },
+  () => ({ name: me.name, look: me.look, carAt: carSpot(), map: MAP, x: me.x, y: me.y, dir: me.dir, table: me.table, seat: me.seat, drink: me.drink, laptop: me.laptop, bank: me.bank, wear: me.wear, hand: me.hand, whisper: me.whisper, wantMic, car: me.car, carSeat: me.carSeat }),
+  (left) => {
+    if (!playing) return;
+    const n = $('#update'); n.hidden = false;
+    n.querySelector('b')!.textContent = left === null ? 'A new version is here' : `A new version is here: refresh in ${left}`;
+    n.querySelector('span')!.textContent = left === null ? 'The screen will refresh by itself in a moment. You stay where you are.' : 'The screen goes dark for a moment, then you are back in the same spot.';
+  },
 );
 
 function onStatus(s: Status) {
@@ -444,8 +452,8 @@ const audience = () => (me.whisper ? (me.table !== null ? 'Only your table' : 'O
 /** The microphone button: who I talk with, and the microphone itself. */
 const voiceMenu = $('#voice');
 const VOICE: [string, () => string, () => string, () => boolean, () => void][] = [
-  ['#v-all', () => 'Everyone in town', () => 'Hear and talk to all, wherever they are', () => !me.near, () => setNear(false)],
   ['#v-near', () => 'People around me', () => 'Louder when closer, silent far away', () => me.near, () => setNear(true)],
+  ['#v-all', () => 'Everyone in town', () => 'Hear and talk to all who chose this too', () => !me.near, () => setNear(false)],
   ['#v-mic', () => (me.mic ? 'Turn my mic off' : 'Turn my mic on'), () => (me.mic ? 'You keep hearing the others' : 'Nobody hears you now'), () => false, () => void toggleMic()],
   ['#v-whisper', () => (me.whisper ? 'Stop whispering' : 'Whisper'), () => (me.table !== null ? 'Only your table hears you' : 'Only this car hears you'), () => me.whisper, () => setWhisper(!me.whisper)],
 ];
@@ -869,7 +877,7 @@ function showSheet(on: boolean) {
 phone.addEventListener('change', () => drawTable());
 $('#t-close').addEventListener('click', () => showSheet(false));
 /* The big map: a click on the small one, or as long as Tab is held */
-const atlasBox = $('#atlas'), atlas = new Atlas($<HTMLCanvasElement>('#atlas-map'), () => fromWeb('atlas.webp'));
+const atlasBox = $('#atlas'), atlas = new Atlas($<HTMLCanvasElement>('#atlas-map'), () => fromWeb('atlas.webp'), askTravel);
 let atlasHeld = false;
 function openAtlas(byKey = false) {
   if (!playing || !atlasBox.hidden) return;
@@ -877,7 +885,50 @@ function openAtlas(byKey = false) {
   $('#corner').classList.remove('open'); if (sheet) showSheet(false);
   atlasHeld = byKey; atlasBox.classList.toggle('held', byKey); atlasBox.hidden = false; atlas.show(me.x, me.y);
 }
-function closeAtlas() { atlasBox.hidden = true; atlasHeld = false; }
+function closeAtlas() { atlasBox.hidden = true; atlasHeld = false; atlas.flag = null; $('#atlas-go').hidden = true; }
+
+/* ---------- fast travel: hold a spot on the map ---------- */
+
+/** Every square metre one can walk to from Prolet's door, found once. */
+let walkable: Uint8Array | null = null;
+function reachable() {
+  if (walkable) return walkable;
+  const seen = walkable = new Uint8Array(W * H), queue = [Math.floor(SPAWN.y) * W + Math.floor(SPAWN.x)]; seen[queue[0]] = 1;
+  for (let i = 0; i < queue.length; i++) { const c = queue[i], x = c % W, y = Math.floor(c / W); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + a, ny = y + b, k = ny * W + nx; if (nx < 1 || ny < 1 || nx >= W - 1 || ny >= H - 1 || seen[k] || blocked(world, nx + 0.5, ny + 0.5)) continue; seen[k] = 1; queue.push(k); } }
+  return seen;
+}
+/** The closest free ground to a spot on the map. */
+function ground(x: number, y: number) {
+  const ok = reachable(); let best: { x: number; y: number } | null = null, near = 40;
+  for (let j = -40; j <= 40; j++) for (let i = -40; i <= 40; i++) { const a = Math.floor(x) + i, b = Math.floor(y) + j, d = Math.hypot(a + 0.5 - x, b + 0.5 - y); if (d >= near || a < 0 || b < 0 || a >= W || b >= H || !ok[b * W + a] || [...cars.values()].some((c) => inCar(c, a + 0.5, b + 0.5, 0.4))) continue; near = d; best = { x: a + 0.5, y: b + 0.5 }; }
+  return best;
+}
+let going: { x: number; y: number; name: string } | null = null;
+function askTravel(x: number, y: number, name: string) {
+  const to = ground(x, y);
+  atlasHeld = false; atlasBox.classList.remove('held'); // the map stays while the question is open
+  if (!to) return toast('Nobody can walk there');
+  going = { ...to, name }; atlas.flag = to; $('#atlas-go').hidden = false;
+  $('#atlas-where').textContent = name ? `Travel to ${name}?` : 'Travel to this spot?'; $('#atlas-yes').focus({ preventScroll: true });
+}
+$('#atlas-no').addEventListener('click', () => { $('#atlas-go').hidden = true; atlas.flag = null; going = null; });
+/** Set out: up from the chair or out of the car first, and the server is asked for both. */
+let leaving: { x: number; y: number; name: string; until: number } | null = null;
+$('#atlas-yes').addEventListener('click', () => {
+  if (!going) return;
+  leaving = { ...going, until: performance.now() + 3000 }; going = null; closeAtlas(); stopWalking(); closePanels();
+  if (me.table !== null) stand(); else if (me.car !== null) net.send({ t: 'alight' });
+});
+function travel(now: number) {
+  if (!leaving) return;
+  if (now > leaving.until) { leaving = null; return; }
+  if (me.table !== null || me.car !== null) return;
+  const { x, y, name } = leaving; leaving = null;
+  Object.assign(me, { x, y, vx: 0, vy: 0, moving: false }); others.get(myId)?.body.place(x, y);
+  net.send({ t: 'move', x, y, d: me.dir, m: false });
+  const veil = $('#veil'); veil.classList.remove('go'); void veil.offsetWidth; veil.classList.add('go');
+  info(name ? `You are at ${name}` : 'You are there');
+}
 $('#mini').addEventListener('click', () => openAtlas());
 $('#atlas-close').addEventListener('click', closeAtlas);
 $('#atlas-me').addEventListener('click', () => atlas.show(me.x, me.y));
@@ -1185,7 +1236,7 @@ window.addEventListener('keydown', (e) => {
   if (typing()) { if (e.code === 'Escape') closeChat(); return; }
   if (!$('#blocker').hidden) return;
   if (e.code === 'Tab') { e.preventDefault(); if (e.repeat) return; if (atlasBox.hidden) openAtlas(true); else closeAtlas(); return; }
-  if (!atlasBox.hidden) { if (e.code === 'Escape') return closeAtlas(); if (/^(Equal|NumpadAdd)$/.test(e.code)) return atlas.zoom(1.3); if (/^(Minus|NumpadSubtract)$/.test(e.code)) return atlas.zoom(1 / 1.3); }
+  if (!atlasBox.hidden) { if (e.code === 'Escape') return closeAtlas(); if (e.code === 'Enter' && document.activeElement instanceof HTMLButtonElement) return; if (/^(Equal|NumpadAdd)$/.test(e.code)) return atlas.zoom(1.3); if (/^(Minus|NumpadSubtract)$/.test(e.code)) return atlas.zoom(1 / 1.3); }
   if (!menu.hidden && /^Digit[1-9]$/.test(e.code)) return order(Number(e.code.slice(5)) - 1);
   if (kiosk && e.code === 'Escape') { kiosk = false; return; }
   if (e.code === 'Space' && me.car !== null) { e.preventDefault(); held.add('Space'); return; }
@@ -1426,7 +1477,7 @@ function frame(now: number) {
 
   if (playing) {
     const mine = others.get(myId)?.body, clock = Date.now();
-    walk(dt, now, mine);
+    travel(now); walk(dt, now, mine);
     const b = me.table === null && me.car === null && !mine?.busy && atBar(me.x, me.y), n = mine?.busy || b ? null : findNear();
     if (n !== near || b !== bar) { near = n; bar = b; if (!b) stations.hidden = true; drawHotbar(); }
     if (ask.open && Math.hypot(me.x - ask.spot.x, me.y - ask.spot.y) > 1.1) ask.close();
@@ -1520,7 +1571,7 @@ function frame(now: number) {
     }
   }
   if (!atlasBox.hidden) atlas.draw(small(), pic('roof'), pins(), now);
-  const w = canvas.width, h = canvas.height;
+  const w = canvas.width, h = canvas.height, taken = new Set([...others.values()].map((p) => (p.id === myId ? me.car : p.car)));
   const picture = deep() ?? renderer; renderer.rough = wantSolid && !solid && patience > 0;
   if (picture === renderer) camY += (lift * h * 0.17) / renderer.scale / TILE;
   picture.draw(ctx, w, h, {
@@ -1531,7 +1582,7 @@ function frame(now: number) {
     ready: playing && waiter.bartender.ready !== null ? { drink: waiter.bartender.ready, ...READY } : null,
     small: touch ? dpr : undefined, hint: touch || !playing || !use || !use.hint || !menu.hidden || busyPanel() ? null : { x: use.x, y: use.y, label: `[E] ${use.label}` },
     cars: [...cars.values()].map((c) => {
-      const at = carAt(c, now), in_ = playing ? riders(c.id) : [];
+      const at = carAt(c, now), in_ = playing && taken.has(c.id) ? riders(c.id) : [];
       return { id: c.id, x: at.x, y: at.y, a: at.a, color: c.color, names: in_.map((p) => p.name).join(', '), mine: c.id === me.car, talking: in_.some((p) => p.talking), lights: in_.some((p) => (p.id === myId ? me.carSeat : p.carSeat) === 0) };
     }),
   });
@@ -1683,12 +1734,25 @@ function enter() {
 
 showStats($('#stats'), tally, () => !playing);
 
+/** The same spot in a town that may have changed since: the nearest free one, and the chair only if it still stands there. */
+function backTo(was: { x: number; y: number; table: number | null; seat: number | null; car?: number | null }) {
+  if (was.table !== null) {
+    let best: { table: number; seat: number } | null = null, near = 1.2;
+    for (const t of world.tables) t.seats.forEach((s, seat) => { const d = Math.hypot(s.x - was.x, s.y - was.y); if (d < near) { near = d; best = { table: t.id, seat }; } });
+    if (best) return best;
+  }
+  if (was.car != null) return {};
+  for (let r = 0; r < 12; r += 0.5) for (let a = 0; a < 16; a++) { const x = was.x + Math.cos(a * 0.3927) * r, y = was.y + Math.sin(a * 0.3927) * r; if (!blocked(world, x, y)) return { x, y, table: null, seat: null }; }
+  return { ...SPAWN, table: null, seat: null };
+}
 // Back after a new version: same place, same chair, no questions
 const before = resume();
+if (before?.name) { me.name = cleanText(before.name, MAX_NAME); if (before.look) me.look = cleanLook(before.look); }
 if (before && me.name) {
-  const { map, wantMic: want, ...was } = before;
-  const at = map === MAP && (was.table !== null ? !!world.tables[was.table]?.seats[was.seat ?? -1] : !blocked(world, was.x, was.y));
-  Object.assign(me, at ? was : SPAWN);
+  const { map: _map, wantMic: want, name: _name, look: _look, carAt, ...was } = before;
+  Object.assign(me, was, backTo(was));
+  const c = was.car != null ? cars.get(was.car) : undefined;
+  if (c && carAt) Object.assign(c, { x: carAt[0], y: carAt[1], a: carAt[2] });
   wantMic = want;
   enter();
   toast('Updated to the new version');

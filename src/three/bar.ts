@@ -66,8 +66,8 @@ export async function makeBar(world: World, lit: Lit[]) {
   steel.tint(STEEL); steel.box(X - 3.5, yo - 0.16, zo - 0.08, X + 22.5, yo + 0.02, zo + 0.08);
   for (const x of rails) { steel.pipe([X + x, yi, zi], [X + x, yo, zo], 0.055, 0.055, 6); steel.pipe([X + x, 2.1, zi], [X + x, yo - 0.08, zi - 1.1], 0.025, 0.025, 6); }
   rails.slice(1).forEach((b, i) => { const a = rails[i] + 0.06, e = b - 0.06, n = 9, out = [0.75, 0.8, 0.62, 0.9, 0.7, 0.8][i], at = (k: number): V3 => { const t = (k / n) * out; return [0, yi - 0.06 + (yo - yi) * t - (k % 2 ? 0.11 : 0), zi + (zo - zi) * t]; };
-    for (let k = 0; k < n; k++) { const [, y0, z0] = at(k), [, y1, z1] = at(k + 1); cloth.tint(k % 2 ? '#d8c8a4' : '#e6d8b6'); cloth.quad([X + e, y1, z1], [X + a, y1, z1], [X + a, y0, z0], [X + e, y0, z0]); }
-    const [, y, z] = at(n); cloth.tint('#ddcfad').quad([X + e, y - 0.2, z], [X + a, y - 0.2, z], [X + a, y, z], [X + e, y, z]); });
+    for (let k = 0; k < n; k++) { const [, y0, z0] = at(k), [, y1, z1] = at(k + 1); cloth.tint(k % 2 ? '#6e6052' : '#7b6c5c'); cloth.quad([X + e, y1, z1], [X + a, y1, z1], [X + a, y0, z0], [X + e, y0, z0]); }
+    const [, y, z] = at(n); cloth.tint('#2f2925').quad([X + e, y - 0.2, z], [X + a, y - 0.2, z], [X + a, y, z], [X + e, y, z]); });
   // Black planters with marigolds under the windows
   const bloom = new Shape(); for (const [a, b] of [[-2.6, 2.8], [4.3, 8.4], [9.1, 13.3], [16.7, 21.5]]) { steel.tint('#1d2024').box(X + a, 0.02, Z - 2.92, X + b, 0.42, Z - 2.56); misc.tint('#2e2118').box(X + a + 0.03, 0.4, Z - 2.9, X + b - 0.03, 0.43, Z - 2.58);
     for (let x = a + 0.12, k = 0; x < b - 0.08; x += 0.13, k++) { const z = Z - 2.74 + Math.sin(k * 2.7) * 0.09, h = 0.56 + ((k * 7) % 5) * 0.025; bloom.tint(k % 3 ? '#3f6b2c' : '#55823a').lathe(X + x, 0.42, z, [[0.02, 0], [0.09, 0.05], [0.07, 0.13], [0, 0.16]], 7); if (k % 2) bloom.tint(k % 4 === 1 ? '#f08a1c' : '#e8661a').lathe(X + x, h, z - 0.03, [[0, 0], [0.045, 0.015], [0.04, 0.045], [0, 0.055]], 8); } }

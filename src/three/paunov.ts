@@ -43,7 +43,7 @@ export function paunov() {
 
   /* ---- the cars that are always parked there ---- */
   const north = Math.atan2(0.685, 0.7285), paint = ['#b9bcc0', '#a7191b', '#23364f', '#e6e5e0', '#4a7d92', '#1c1d20', '#9aa0a6', '#d3a21c', '#2d4a3a'];
-  const cars = parked(ROWS.map(([s, o], i) => { const [x, , z] = P(s, o); return { x, z, turn: o > 0 ? north : north + Math.PI, paint: i < 2 ? '#f1f1ee' : paint[(i * 4 + (i >> 2)) % paint.length] }; }));
+  const cars = parked(ROWS.slice(0, 1).map(([s, o], i) => { const [x, , z] = P(s, o); return { x, z, turn: o > 0 ? north : north + Math.PI, paint: i < 2 ? '#f1f1ee' : paint[(i * 4 + (i >> 2)) % paint.length] }; }));
 
   const flat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, side: THREE.DoubleSide });
   bend(ground, 4); bend(hard);

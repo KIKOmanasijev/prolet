@@ -111,13 +111,47 @@ export const CENTRE_LOOKS: Record<string, Look> = {
   'quay-3': HOUSE('#efeeea', 4, '#a65a40', { low: 3.4, front: [250], up: 'BBw', ground: 'SSg', shops: 'cx', rail: 'solid', railing: '#e2e0da' }), // seen
   'quay-4': HOUSE('#bdb6a8', 2, '#a19d94', { low: 3.4, front: [240], base: '#8a5f42', up: 'BB', ground: '=SESES', roof: 'flat', shops: 'cc', railing: '#dcdcda', awning: '#e9e4d6' }), // Сарита; seen
   'quay-5': HOUSE('#d2c4a4', 2, '#6b5a50', { low: 3.6, front: [240], up: '.w', ground: 'SES', roof: 'gable', shops: 'c' }), // Fashion-Iva; seen
-  'quay-6': HOUSE('#cdc3ae', 3, '#a65a40', { low: 3.4, front: [240], up: 'BwB', ground: 'SSES', shops: 'oxo' }), // the bank; listed
-  'quay-7': HOUSE('#b8b2a6', 3, '#9a968c', { low: 3.4, front: [240], up: 'BwBB', ground: 'SDSES', roof: 'flat', railing: '#a9b0b2', shops: 'xcoo', awning: '#ece3c8' }), // Emma Luxe, Метфил; seen
-  'quay-8': HOUSE('#cfcbc0', 1, '#a19d94', { low: 3.6, front: [240], up: '.', ground: 'SDSE', roof: 'flat', terrace: '#cfcbc0', shops: 'cxx' }), // green nets on the terrace; seen
+  'quay-6': HOUSE('#cdc3ae', 3, '#96583f', { low: 3.4, front: [240], up: 'BwB', ground: 'SSES', shops: 'oxo' }), // the bank; listed
+  'quay-7': HOUSE('#e4e3de', 4, '#5f6d46', { vault: '#5f6d46', low: 3.4, front: [240], up: 'BwBB', ground: 'SDSES', roof: 'flat', railing: '#a9b0b2', shops: 'xcoo', awning: '#ece3c8' }), // Emma Luxe, Метфил; seen
+  'quay-8': HOUSE('#cfcbc0', 1, '#8a5a50', { low: 3.6, front: [240], up: '.', ground: 'SDSE', roof: 'flat', terrace: '#cfcbc0', shops: 'cxx' }), // green nets on the terrace; seen
   'quay-9': HOUSE('#7a4038', 3, '#a05a42', { low: 3.4, front: [240], base: '#a39a8c', up: 'BwB', ground: 'SSES', rail: 'curly', railing: '#2f3033', shops: 'ccc', awning: '#e6dfcc' }), // seen
-  'quay-10': HOUSE('#d5cfc2', 3, '#b08a6a', { low: 3.4, front: [240], up: 'BwB', ground: 'SDSS', shops: 'cxo' }), // above
+  'quay-10': HOUSE('#d5cfc2', 3, '#8f5f58', { roof: 'flat', low: 3.4, front: [240], up: 'BwB', ground: 'SDSS', shops: 'cxo' }), // above
   'quay-11': HOUSE('#d8c3ae', 3, '#a65a40', { low: 3.4, front: [240], base: '#cdb8a2', plinth: '#7d6a58', up: 'BBwB', ground: 'SEDS', rail: 'solid', railing: '#d8c3ae', shops: 'cxo' }), // Марко Текстил, Bruno; seen
-  'quay-12': HOUSE('#cfc4b0', 2, '#96583f', { low: 3.4, front: [240], up: 'BwB', ground: 'SESS', shops: 'cck' }), // seen in part
+  'quay-12': HOUSE('#cfc4b0', 2, '#b5583a', { low: 3.4, front: [240], up: 'BwB', ground: 'SESS', shops: 'cck' }), // seen in part
+  'quay-13': HOUSE('#dcd6c8', 2, '#a65a40', { low: 3.4, front: [240], up: 'wBw', ground: 'SDSS', shops: 'cxo' }), // above
+  // The slopes, from the drone panorama: storeys, colours and roofs seen, windows and balconies typical for the street
+  'hill-a': HOUSE('#cdb27a', 2, '#8f8c86', { roof: 'gable', up: 'wBw' }),
+  'hill-b': HOUSE('#cdb27a', 2, '#8f8c86', { roof: 'gable', up: 'BwB' }),
+  'hill-c': HOUSE('#c9a765', 3, '#dfe2e4', { roof: 'gable', up: 'wBB' }),
+  'hill-d': HOUSE('#c9a765', 3, '#b8444a', { roof: 'gable', up: 'wBw' }),
+  'hill-f': HOUSE('#cdb98a', 3, '#8f8c86', { roof: 'gable', up: 'BwB' }),
+  'hill-g': HOUSE('#c9a765', 3, '#dfe2e4', { roof: 'gable', up: 'wBB' }),
+  'hill-h': HOUSE('#e4dfd2', 2, '#8f8c86', { roof: 'gable', up: 'wBw' }),
+  'hill-i': HOUSE('#c9a879', 3, '#b85a3e', { roof: 'gable', up: 'BwB' }),
+  'hill-j': HOUSE('#d9d3c4', 2, '#8f9086', { roof: 'hip', up: 'wBB' }),
+  'hill-l': HOUSE('#e4dfd2', 1, '#8f8c86', { roof: 'gable', up: 'wBw' }),
+  'hill-m': HOUSE('#a9694a', 3, '#b5583a', { roof: 'hip', up: 'BwB' }),
+  'hill-n': HOUSE('#d6cdb8', 2, '#8f8c86', { roof: 'gable', up: 'wBB' }),
+  'hill-o': HOUSE('#e9e6de', 2, '#b8747a', { roof: 'gable', up: 'wBw' }),
+  'hill-p': HOUSE('#d2bf8c', 3, '#8f8c86', { roof: 'gable', up: 'BwB' }),
+  'hill-q': HOUSE('#e2ddd0', 3, '#a8584a', { roof: 'gable', up: 'wBB' }),
+  'hill-r': HOUSE('#d8d2c2', 3, '#8f8c86', { roof: 'gable', up: 'wBw' }),
+  'hill-t': HOUSE('#cfc6b2', 3, '#8f8c86', { roof: 'gable', up: 'BwB' }),
+  'hill-u': HOUSE('#a9694a', 2, '#a8584a', { roof: 'gable', up: 'wBB' }),
+  'hill-v': HOUSE('#e4e0d6', 3, '#8f8c86', { roof: 'gable', up: 'wBw' }),
+  'hill-x': HOUSE('#e0dbce', 3, '#9a7a70', { roof: 'gable', up: 'BwB' }),
+  'hill-y': HOUSE('#dcd6c8', 3, '#9a7a70', { roof: 'gable', up: 'wBB' }),
+  'hill-na': HOUSE('#eeeeec', 4, '#c23b40', { roof: 'gable', up: 'wBw' }),
+  'hill-nb': HOUSE('#e6e3da', 4, '#a8583c', { roof: 'gable', up: 'BwB' }),
+  'hill-nc': HOUSE('#d9d2c0', 2, '#a8a294', { roof: 'flat', up: 'wBB' }),
+  'hill-nd': HOUSE('#dccb98', 3, '#a8a294', { roof: 'flat', up: 'wBw' }),
+  'hill-ne': HOUSE('#d5d3cd', 3, '#a8a294', { roof: 'flat', up: 'BwB' }),
+  'hill-wa': HOUSE('#d9d3c4', 2, '#a8583c', { roof: 'hip', up: 'wBB' }),
+  'hill-wb': HOUSE('#efeeea', 2, '#b5583a', { roof: 'hip', up: 'wBw' }),
+  'hill-wc': HOUSE('#dcd6c8', 1, '#b5583a', { roof: 'hip', up: 'BwB' }),
+  'hill-wd': HOUSE('#e4dcc6', 2, '#b5583a', { roof: 'gable', up: 'wBB' }),
+  'hill-qa': HOUSE('#cdbfa6', 2, '#a06a50', { roof: 'hip', up: 'wBw' }),
+  'hill-qb': HOUSE('#d8d2c4', 1, '#8f8c86', { roof: 'gable', up: 'BwB' }),
 };
 
 export const CENTRE_NAMES: { text: string; x: number; y: number; w: number; z: number; h?: number; bg: string; fg: string; script?: boolean }[] = [
@@ -172,13 +206,15 @@ export const CENTRE_TREES: [number, number, number][] = [
   [-156, -252.5, 2], [-153, -241, 1], [-159, -231, 1], [-154.5, -227, 0], [-155, -222, 11], [-160.5, -221, 1],
   // The dense double row south of the square; above
   [-161, -202, 0], [-156, -202, 0], [-161, -195, 0], [-156, -194, 0], [-161, -187, 0], [-156, -186, 0], [-161, -179.5, 0], [-156, -178, 0], [-159, -172, 0],
-  // The car park: young trees at the arcade, dark plums and ball trees towards the street; seen
-  [-107, -221, 3], [-107, -213, 3], [-109, -204, 3], [-107, -178, 1],
-  [-96, -232, 7], [-94, -224, 3], [-92, -214, 7], [-91, -207, 6], [-90, -201, 7], [-90, -194, 6], [-89, -189, 7], [-91, -178, 1], [-88, -173.5, 1], [-85, -171.5, 1],
-  // At the mall: catalpas, ball trees and plums
-  [-115, -279, 0], [-110, -266, 0], [-104, -254, 6], [-101, -245, 6], [-120, -290.5, 6], [-124, -290.5, 0], [-129, -290.5, 6], [-133.5, -290.5, 7],
-  // Lindens between the street and the river; seen
-  [-83, -233, 0], [-80, -213, 0], [-77, -203, 0], [-74, -190, 0], [-71, -176, 0], [-102, -274, 0], [-95, -259, 0], [-89, -246, 0],
+  // The car park: lindens and birches at the arcade, dark plums and ball trees towards the street; from the drone
+  [-112, -224, 0], [-114, -211, 1], [-115, -194, 1], [-114, -185.5, 0], [-115.5, -170, 1],
+  [-93.5, -228, 7], [-91, -215, 7], [-88, -208, 7], [-87, -198, 7], [-85.5, -190.5, 7], [-96, -236.5, 6], [-94.5, -232.5, 6], [-92, -219.5, 6], [-90, -211, 6], [-88, -202.5, 6], [-86.5, -195, 6], [-83, -182, 6],
+  [-93, -207, 1], [-91, -193, 1], [-87, -184, 1],
+  // At the mall: catalpas, ball trees and plums; from the drone
+  [-124, -295, 0], [-118.6, -284, 0], [-115, -278.4, 7], [-112.6, -273.6, 6], [-109.6, -267.6, 7], [-107.4, -263.4, 3], [-104.8, -259, 6], [-103, -255.6, 6], [-105, -252.6, 3], [-101.8, -251.4, 7], [-129, -290.5, 6], [-133.5, -290.5, 7],
+  // The young row between the street and the promenade, every five metres from the bridge to the park; from the drone
+  [-106.3, -285.9, 3], [-104.2, -280, 3], [-101.8, -274, 3], [-98, -269.4, 3], [-96.4, -264.6, 3], [-94.6, -259.8, 3], [-92.8, -255, 3], [-91, -250.8, 3], [-89, -247.8, 3], [-87, -240, 3],
+  [-84, -231.8, 3], [-82.8, -224.8, 3], [-80.6, -216.8, 3], [-78.6, -212.4, 3], [-78.4, -205.6, 3], [-77.2, -200.8, 3], [-75, -196.8, 3], [-75.4, -190.8, 3], [-73.8, -186.8, 3], [-73, -179.5, 3], [-72, -174, 3], [-71.5, -169, 3],
   // Along Димитар Влахов, old broad lindens between the parked cars; seen
   [-227, -281, 0], [-227.5, -266, 0], [-226.5, -252, 0], [-229, -241, 0], [-229.5, -216, 0], [-229.5, -200.5, 0], [-230, -188, 0], [-230, -176, 0], [-229, -166, 0], [-191, -167, 0], [-184, -167, 0], [-250, -232, 10],
   // Маршал Тито north of the crossing: plums and ball trees at the parked cars, lindens on the wall over the river; seen
@@ -187,9 +223,9 @@ export const CENTRE_TREES: [number, number, number][] = [
   [-151.5, -305.5, 1], [-147.5, -306, 1],
   // The east bank north of the bridge: one huge ash, lindens and birches in the lawn
   [-95.5, -314.5, 2], [-104, -334, 0], [-111, -346, 0], [-86, -318, 1], [-81, -319, 1], [-76, -327, 0], [-75, -339, 0], [-82, -350, 0], [-90, -345, 1], [-72, -356, 0],
-  // The second park along the quay: from the crossing to the playground small dark plums, then lindens, a catalpa, broad crowns in the south; seen in part
-  [-62, -261, 7], [-55.5, -251, 0], [-50, -235, 0], [-50, -223, 7], [-48, -215, 7], [-44, -207, 7], [-43, -199.5, 7], [-43, -231, 0], [-39, -227, 0], [-35.5, -220, 0], [-32, -211, 4], [-27, -200, 0],
-  [-34.5, -194, 0], [-22, -187, 2], [-29, -187, 0], [-21, -178, 2], [-34, -176, 0], [-32, -166, 0], [-14, -166, 0],
+  // The second park along the quay; from the drone
+  [-75.4, -288, 2], [-57.4, -252.6, 2], [-53.8, -244.2, 1], [-44, -229, 0], [-46, -222.5, 0], [-38.5, -226, 0], [-36, -221, 3], [-32.5, -214, 4], [-27.5, -207, 3], [-27, -203, 10],
+  [-27.5, -196, 11], [-23, -189, 2], [-33, -183, 10], [-28, -181, 11], [-15.5, -182, 0], [-9, -172.5, 4], [-15, -168.5, 1], [-27, -163, 1],
   // The school yard; above
   [-237, 99.5, 0], [-177, 103, 0], [-172, 97, 0], [-211.5, 120.5, 0], [-196.5, 127, 0], [-184, 124, 0], [-140, 146, 0],
 ];

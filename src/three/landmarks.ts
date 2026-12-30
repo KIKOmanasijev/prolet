@@ -6,7 +6,7 @@ import { drawn } from './assets.js';
 import { inset, pane, Side, sides, tidy, type Builder } from './facade.js';
 import { Shape, type V3 } from './shape.js';
 
-const WHITE = '#f2f1ec', VIOLET = '#8e8e95', PLINTH = '#7c7a86', STONE = '#c98f69', TOP = '#85888c';
+const WHITE = '#f2f1ec', VIOLET = '#8e8e95', PLINTH = '#7c7a86', STONE = '#c98f69', TOP = '#86b092', DEEP = '#2f7360';
 
 /** Центар на културата „Бели мугри“: white walls in a grey-violet frame, a big box of glass over dark columns, stairs of travertine. */
 export function culture(b: Builder, outline: Pt[]) {
@@ -23,13 +23,15 @@ export function culture(b: Builder, outline: Pt[]) {
     }
     if (s.l > 4) b.metal.tint('#5b4138').pipe(s.p(0.3, 0.1, 0.12), s.p(0.3, H, 0.12), 0.06, 0.06, 6);
   }
-  // A thin overhanging roof of grey sheet metal, rising a little, and the white tower over the stage
+  // A thin overhanging roof of light green sheet metal, dark green along the river, and the white tower over the stage under a hipped roof (seen from a drone)
   const e = inset(p, -0.6), r = inset(p, 2.6), V = (q: Pt, y: number): V3 => [q[0], y, q[1]];
-  e.forEach((a, i) => { const j = (i + 1) % e.length; b.slab(TOP).sheet(V(e[j], H + 0.28), V(a, H + 0.28), V(r[i], H + 1.5), V(r[j], H + 1.5), 3); b.trim.tint('#6f7278').sheet(V(e[j], H), V(a, H), V(a, H + 0.3), V(e[j], H + 0.3), 3); b.trim.tint('#d9d8d4').sheet(V(a, H), V(e[j], H), V(p[j], H), V(p[i], H), 3); });
+  e.forEach((a, i) => { const j = (i + 1) % e.length; b.slab(Math.min(a[0], e[j][0]) < OX - 19 && Math.abs(a[1] - e[j][1]) > 30 ? DEEP : TOP).sheet(V(e[j], H + 0.28), V(a, H + 0.28), V(r[i], H + 1.5), V(r[j], H + 1.5), 3); b.trim.tint('#6f7278').sheet(V(e[j], H), V(a, H), V(a, H + 0.3), V(e[j], H + 0.3), 3); b.trim.tint('#d9d8d4').sheet(V(a, H), V(e[j], H), V(p[j], H), V(p[i], H), 3); });
   b.lid(r, H + 1.5, b.slab(TOP));
-  const o = (x: number, y: number): Pt => [x + OX, y + OY], tower = [o(-24, -133), o(-6.5, -136.6), o(-8.8, -148.5), o(-25.5, -145)];
+  const o = (x: number, y: number): Pt => [x + OX, y + OY], tower = [o(-20.5, -136), o(-7, -139.4), o(-9.4, -150.2), o(-23.4, -147)], hall = [o(-15.9, -101.6), o(-1, -105), o(-2.9, -114.6), o(-17.8, -111.2)];
+  const hip = (q: Pt[], y: number, rise: number) => { const m: V3 = [q.reduce((s, k) => s + k[0], 0) / 4, y + rise, q.reduce((s, k) => s + k[1], 0) / 4]; q.forEach((k, i) => { b.slab(TOP).tri(V(k, y), V(q[(i + 1) % 4], y), m); }); };
+  hip(hall, H + 1.5, 1.5);
   for (const s of sides(tower)) { b.walls.tint(WHITE); s.rect(b.walls, 0, H, s.l, 13.6); s.box(b.trim.tint('#6f7278'), -0.2, 13.6, s.l + 0.2, 13.85, 0, 0.3); }
-  b.lid(inset(tower, -0.25), 13.86, b.slab(TOP));
+  hip(inset(tower, -0.4), 13.86, 2.2);
 }
 function front(b: Builder, s: Side, H: number) {
   const m = s.l / 2, w = 8.4, top = H + 1.1, base = 1.25, deep = 1.5;
@@ -73,8 +75,8 @@ function river(b: Builder, s: Side, H: number) {
 /** The lattice mast behind the post office, with its dishes. */
 export function mast(b: Builder, x: number, z: number) {
   const q = b.metal.tint('#c9cbcc'), H = 27, y0 = 6, w = (y: number) => 1.5 - (y / H) * 0.85, P = (k: number, y: number): V3 => [x + (k % 3 ? 1 : -1) * w(y), y, z + (k > 1 ? 1 : -1) * w(y)];
-  for (let k = 0; k < 4; k++) q.pipe(P(k, y0), P(k, H), 0.07, 0.05, 5);
-  for (let y = y0; y < H; y += 1.75) for (let k = 0; k < 4; k++) { const n = (k + 1) % 4, t = Math.min(H, y + 1.75); q.pipe(P(k, y), P(n, t), 0.03, 0.03, 4); q.pipe(P(n, y), P(k, t), 0.03, 0.03, 4); q.pipe(P(k, t), P(n, t), 0.03, 0.03, 4); }
+  for (let y = y0; y < H; y += 1.75) { q.tint(Math.floor((y - y0) / 5.25) % 2 ? '#e9e9e6' : '#c23a34'); for (let k = 0; k < 4; k++) q.pipe(P(k, y), P(k, Math.min(H, y + 1.75)), 0.07, 0.07, 5); }
+  for (let y = y0; y < H; y += 1.75) for (let k = 0; k < 4; k++) { q.tint(Math.floor((y - y0) / 5.25) % 2 ? '#e9e9e6' : '#c23a34'); const n = (k + 1) % 4, t = Math.min(H, y + 1.75); q.pipe(P(k, y), P(n, t), 0.03, 0.03, 4); q.pipe(P(n, y), P(k, t), 0.03, 0.03, 4); q.pipe(P(k, t), P(n, t), 0.03, 0.03, 4); }
   for (const [y, dx, dz, r] of [[17, 1.6, 1.2, 0.95], [21, -1.5, 1.3, 0.8], [23.5, 1.3, -1.2, 0.7], [13.5, 1.6, 1.5, 0.9]]) q.tint('#e4e4e2').lathe(x + dx, y, z + dz, [[0, 0], [r * 0.7, 0.05], [r, 0.3], [r, 0.42], [0, 0.42]], 14);
   q.tint('#c9cbcc').pipe([x, H, z], [x, H + 3.5, z], 0.05, 0.02, 5); b.trim.tint('#e2007a').box(x - 0.5, H - 4.2, z + 1.02, x + 0.5, H - 3.2, z + 1.1);
 }
