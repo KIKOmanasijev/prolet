@@ -49,6 +49,8 @@ import { sirenIcon, WAIL, wail } from './siren.js';
 import { LASTS, type Burst } from './bursts.js';
 import * as fx from './effects.js';
 import { glyph, Phone } from './phone.js';
+import { LINE } from '../shared/calls.js';
+import greeting from './voicemail.mp3?url';
 import { RISE_TIME } from './fireworks.js';
 import { boom, notes, pluck } from './guitar.js';
 import { handIcon, itemIcon } from './items.js';
@@ -195,7 +197,7 @@ let lost = true;
 const awake = () => [...others.values()].filter((p) => !p.asleep);
 
 const net = new Net(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/api/ws`,
-  () => ({ t: 'hello', map: MAP, v: 6, key, purse: secret, ...(mySession() && { session: mySession()!, wake: lost }), had: bag.coins, bag: bag.keep().items, name: me.name, look: lookFor(me.name, me.look), x: me.x, y: me.y, dir: me.dir, table: me.table, seat: me.seat, mic: me.mic, near: me.near, whisper: me.whisper, again: !!myId || !!before, wear: me.wear, hand: me.hand, drink: me.drink, food: me.food, laptop: me.laptop, bank: me.bank, radio: tuned, car: me.car, carSeat: me.carSeat, carAt: carSpot() ?? undefined }), onMessage, onStatus, undefined, (data) => {
+  () => ({ t: 'hello', map: MAP, v: 7, key, purse: secret, ...(mySession() && { session: mySession()!, wake: lost }), had: bag.coins, bag: bag.keep().items, name: me.name, look: lookFor(me.name, me.look), x: me.x, y: me.y, dir: me.dir, table: me.table, seat: me.seat, mic: me.mic, near: me.near, whisper: me.whisper, again: !!myId || !!before, wear: me.wear, hand: me.hand, drink: me.drink, food: me.food, laptop: me.laptop, bank: me.bank, radio: tuned, car: me.car, carSeat: me.carSeat, carAt: carSpot() ?? undefined }), onMessage, onStatus, undefined, (data) => {
     const from = new TextDecoder().decode(data.subarray(0, ID_LEN));
     const p = others.get(from);
     if (p && loudness(me, p) >= WORTH / 2 && voice.state(from) !== 'connected') void sound.hear(from, data.subarray(ID_LEN));
@@ -1250,7 +1252,7 @@ const mobile: Phone = new Phone({
     { name: 'Звуци од градот', read: () => ambient.volume, set: (v) => { ambient.volume = v; drawAround(); }, done: save },
   ],
   profile: () => (mySession() ? { name: me.name, verified: true } : account.ready ? { name: me.name, verified: false } : null), openProfile: () => { mobile.close(); account.show(); },
-  contacts: () => awake().filter((p) => p.id !== myId).map((p) => ({ id: p.id, name: p.name, verified: p.verified, doing: doing(p), busy: !!p.call })).sort((a, b) => a.name.localeCompare(b.name) || (a.id < b.id ? -1 : 1)),
+  contacts: () => [...others.values()].filter((p) => p.id !== myId).map((p) => ({ id: p.id, name: p.name, verified: p.verified, doing: doing(p), busy: !!p.call, away: !!p.asleep })).sort((a, b) => Number(a.away) - Number(b.away) || a.name.localeCompare(b.name) || (a.id < b.id ? -1 : 1)),
   face: (id) => { const p = others.get(id); return p ? face({ look: lookFor(p.name, p.look), wear: p.wear }) : null; },
   send: (what, to) => { sound.unlock(); net.send(what === 'call' ? { t: 'phone', do: what, to: to! } : { t: 'phone', do: what }); },
   talks: (id) => {
@@ -1258,6 +1260,14 @@ const mobile: Phone = new Phone({
     if (id) { if (muted.has(id)) toggleMute(id); micWas = me.mic || (micBusy && !holdTalk); wantWas = wantMic; void callMic(id); }
     else afterCall();
     refresh();
+  },
+  tape: {
+    greet: (done) => sound.clip(greeting, 0, 0.5, done), play: (pcm, done) => sound.clip(pcm, LINE, 0.9, done), send: (m) => net.send(m),
+    listen: async (on) => {
+      micWas = me.mic || (micBusy && !holdTalk); wantWas = wantMic; while (micBusy) await new Promise((ok) => setTimeout(ok, 50));
+      if (!me.mic) await toggleMic(); if (!me.mic) { wantMic = wantWas; return false; } sound.tape = on; return true;
+    },
+    quit: () => { sound.tape = null; afterCall(); },
   },
   mic: () => me.mic, toggleMic: () => void toggleMic(), quiet: (id) => muted.has(id) || friends.ignores(id), refuse: (id) => friends.ignores(id),
   talk: { hold: () => holdTalk, toggle: () => setHold(!holdTalk) },

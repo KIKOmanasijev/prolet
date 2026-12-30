@@ -11,6 +11,7 @@ import { Purses } from './purse.js';
 import { Chest } from './town.js';
 import { Accounts } from './accounts.js';
 import { mailer } from './mail.js';
+import { Mailbox } from './voicemail.js';
 import { Room, type Conn, type Limits } from './room.js';
 
 const STUN = { urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] };
@@ -43,7 +44,7 @@ const SMALL = 300; // bytes; below this squeezing is not worth it
 
 const ours = (req: http.IncomingMessage) => { try { return new URL(req.headers.origin ?? '').host === (req.headers['x-forwarded-host'] ?? req.headers.host); } catch { return false; } }; // no origin
 
-export function createApp(opts: { databaseUrl?: string; channel?: string; limits?: Limits; /** squeeze what goes to everybody */ squeeze?: boolean; /** where the numbers for the start page are kept */ stats?: string; /** where everybody's money is kept */ purses?: string; /** where the town chest is kept */ town?: string; /** where accounts are kept */ accounts?: string; /** brings a code to an address */ mail?: (mail: string, code: string) => Promise<void> } = {}) {
+export function createApp(opts: { databaseUrl?: string; channel?: string; limits?: Limits; /** squeeze what goes to everybody */ squeeze?: boolean; /** where the numbers for the start page are kept */ stats?: string; /** where everybody's money is kept */ purses?: string; /** where the town chest is kept */ town?: string; /** where accounts are kept */ accounts?: string; /** the folder for voice messages */ voicemail?: string; /** brings a code to an address */ mail?: (mail: string, code: string) => Promise<void> } = {}) {
   const instance = randomUUID().slice(0, 8);
   const room: Room = new Room(instance, (m) => bus.publish(m), iceServers, undefined, undefined, undefined, opts.limits ?? { players: MAX_PLAYERS });
   const bus = new Bus(opts.databaseUrl, opts.channel ?? 'prolet', instance, (m) => room.onBus(m), () => room.announce());
@@ -51,6 +52,7 @@ export function createApp(opts: { databaseUrl?: string; channel?: string; limits
   const stats = new Stats(opts.stats);
   room.purses = new Purses(opts.purses);
   room.chest = new Chest(opts.town);
+  room.mails = new Mailbox(opts.voicemail);
   room.settle(new Accounts(opts.accounts, opts.mail ?? mailer()));
   room.counted = (what, n) => { stats.add(what, n); if (what === 'visits') stats.crowd(room.players().length); };
   room.drank = (i) => stats.drink(i);

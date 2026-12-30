@@ -11,6 +11,7 @@ import { corners } from './corners.js';
 import { culture, mast } from './landmarks.js';
 import { heightAt } from '../../shared/heights.js';
 import { floorOf, levelled } from './land.js';
+import { maalo } from './maalo.js';
 import { paunov } from './paunov.js';
 import { front } from './front.js';
 import { steps } from './steps.js';
@@ -73,6 +74,6 @@ export async function makeTown(lit: Lit[], quick: boolean) {
   await breath();
   const done = b.finish(quick, { tiles, slate, plaster }); HOUSES.push(...done.meshes.map((m) => m.material as THREE.Material)); lit.push({ material: done.face, day: 0.16, night: 0.62 }, { material: done.inner, day: 0.42, night: 0.72 }, { material: board, day: 0.04, night: 0.75 });
   group.add(...done.meshes, names.mesh(board, false), back.mesh(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, metalness: 0.3, side: THREE.DoubleSide })));
-  group.add(paunov()); await breath(); group.add(walk(), corners(), front(), steps());
+  group.add(paunov(), maalo()); await breath(); group.add(walk(), corners(), front(), steps());
   return group;
 }

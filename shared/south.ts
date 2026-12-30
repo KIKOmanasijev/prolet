@@ -81,7 +81,7 @@ export const BUS_YARD: { passage: Pt[]; roof: Pt[]; posts: Pt[]; buses: [number,
 /** Car parks and drives of asphalt, forecourts of paving stones, gravel. */
 const LUKOIL_YARD: Pt[] = [[888, 119], [900, 113.5], [936, 111.5], [951, 113], [956, 122], [958, 146], [935, 150], [897, 143]];
 const LOTS: [number, Pt[]][] = [
-  [CONCRETE, [[196, 206], [203, 212], [238, 250], [236, 262], [226, 268], [200, 264], [200, 246]]], [ROAD, [[205.5, 226.5], [209.9, 221.4], [231.6, 244], [227, 249], [206, 246.5]]], // in front of Жито
+  [CONCRETE, [[196, 206], [203, 212], [238, 250], [236, 262], [226, 268], [200, 264], [200, 246]]], // in front of Жито and Admiral: all paving stones, as far as the kerb
   [ROAD, [[150, 209], [163, 204.6], [170.5, 204.6], [191, 226.4], [189.4, 244], [177, 242.4], [175.4, 257.6], [172, 264], [163, 262], [158, 250], [150, 240]]], [CONCRETE, [[139.4, 210], [151.4, 210], [151.4, 238.4], [139.4, 238.4]]], [CONCRETE, BUS_YARD.passage], // the bus station
   [CONCRETE, plot(B, 60, 176, -8, -13)], [CONCRETE, plot(B, 184, 292, -8, -12.5)], // shops up to the second roundabout
   [CONCRETE, plot(C, 14, 42, -7, -13.2)], [GRAVEL, plot(C, 52, 70, -11, -26)], [CONCRETE, plot(C, 70, 140, -8, -12.2)],
@@ -148,6 +148,7 @@ export const SOUTH_FENCES: [FenceKind, Pt[]][] = [
 
 /** Not in OpenStreetMap: where they were seen, sizes estimated. */
 const SEEN: [string, Pt[]][] = [
+  ['admiral', [[229, 247.1], [227.1, 259], [215.2, 257], [217.2, 245.1]]], // one floor, built onto the corner of the block
   ['bus-office', [[183.6, 229.4], [189, 230], [188, 239.6], [182.6, 239]]], ['smile', [[206.5, 192.6], [210.6, 196.2], [213, 193.4], [209, 189.8]]], ['kiosk-blue', plot(B, 44, 48, -9.4, -12.4)],
   ['dekordom', [[584, 331], [595.5, 322.8], [602, 331.5], [590.5, 340]]], ['strip-filipova', plot(C, 16, 38, -13.4, -19)],
   ['strip-beldona', plot(C, 72, 97, -12.4, -20.5)], ['urban-bakery', plot(C, 103, 120, -12.6, -21)], ['wood-shop', plot(C, 123, 131, -12.8, -19)],
@@ -181,16 +182,25 @@ export const FOR_SALE: [number, number, number][] = [
   ...Array.from({ length: 22 }, (_, i): [number, number, number] => { const p = along(E2, 16 + i * 3.6, -17.4); return [p.x, p.y, 187]; }), ...Array.from({ length: 13 }, (_, i): [number, number, number] => { const p = along(E2, 22 + i * 3.6, -27.6); return [p.x, p.y, 7]; }),
 ];
 const DEG = Math.PI / 180;
+/** In front of Admiral: side by side, noses away from the street. i: from the bus station on. */
+const nosed = (i: number): [number, number, number] => { const q = along(A, ADMIRAL_ROW + i * 2.85, 10.95 + (i % 3) * 0.14); return [q.x, q.y, Math.atan2(-q.uy, -q.ux) + (i === 5 ? 0 : 2 * Math.PI)]; };
+const ADMIRAL_ROW = long(A) - 38;
+export const ADMIRAL_CARS: [number, number, number][] = [0, 1].map(nosed);
+/** Leaning posts along the kerb there, from the last car to the far side of the roundabout, with a gap for the zebra crossing. */
+export const BOLLARDS: Pt[] = (() => {
+  const end = long(A), out: Pt[] = []; for (let s = ADMIRAL_ROW + 17; s < end - 1; s += 1.9) if (Math.abs(s - 113) > 2.4) out.push(at(A, s, 8.65));
+  const [x, y, , r] = RINGS[0]; for (let i = 0; i < 9; i++) { const t = Math.PI + 0.24 - i * 0.118; out.push([x + Math.cos(t) * (r + 0.6), y - Math.sin(t) * (r + 0.6)]); } out.push(at(A, ADMIRAL_ROW + 16.6, 10.4), at(A, ADMIRAL_ROW + 16.6, 12.6)); return out;
+})();
 /** Cars that one can drive, on ordinary bays: x, y, heading in radians. */
 export const SOUTH_CARS: [number, number, number][] = [
-  [209.5, 229.6, 2.36], [213.4, 233.6, 2.36], [217.3, 237.6, 2.36], [221.4, 241.8, 2.36], [721.5, 206.5, 5.33], [731, 199.7, 5.33],
+  ...[2, 3, 4, 5].map(nosed), [721.5, 206.5, 5.33], [731, 199.7, 5.33],
   [976, 124, 0.1], [984, 125, 0.1], [992, 125.8, 3.24], [1003, 127, 0.1], [980, 138.2, 3.24], [995, 140, 3.24], [946, 121, 0.05], [1030, 128, 0.12], [1041, 129.5, 0.12], [1056, 131.2, 0.12],
   [1421.5, 206, 1.7], [2190, 82, 1.57], [2190, 90, 1.57], [2212, 79, 0.05], [2221, 78, 0.05], [2128, 108, 0], [656, 440, 1.2],
 ];
 const row = (kind: PropKind, v: number, p: Pt[], s0: number, s1: number, step: number, o: number): [PropKind, number, number, number][] => { const out: [PropKind, number, number, number][] = []; for (let s = s0, i = 0; s < s1; s += step, i++) { const [x, y] = at(p, s + Math.sin(i * 2.4 + s0) * step * 0.12, o); out.push([kind, x, y, v]); } return out; };
 /* Trees by the numbers of trees.ts: 0 linden, 2 plane, 3 young, 4 chestnut; 11 spruce, 13 black pine, 10 cedar */
 export const SOUTH_TREES: [PropKind, number, number, number][] = [
-  ['tree', 182.6, 192.2, 0], ['pine', 199.5, 257, 1], ['pine', 207.5, 259.5, 1], ['pine', 216.5, 253.4, 1], ['tree', 231.5, 257, 0], ['tree', 206, 270, 0], ['tree', 213, 277, 2], ['tree', 261, 285, 0], ['tree', 270, 291, 0], ['tree', 209, 296, 2],
+  ['tree', 182.6, 192.2, 0], ['pine', 214.6, 242.6, 1], ['pine', 210.4, 240.6, 1], ['pine', 207.4, 242.4, 1], ['tree', 231.5, 257, 0], ['tree', 206, 270, 0], ['tree', 213, 277, 2], ['tree', 261, 285, 0], ['tree', 270, 291, 0], ['tree', 209, 296, 2],
   ...row('tree', 2, B, 36, 90, 13, -11), ...row('tree', 3, B, 140, 176, 12, -9.6), ...row('tree', 2, B, 186, 285, 14, -9.6), ...row('tree', 0, B, 40, 270, 24, 17), ...row('bush', 1, B, 28, 280, 9, 14.6),
   ...row('tree', 3, C, 54, 142, 11, -9.6), ...row('tree', 2, C, 50, 340, 9.5, 16.5), ...row('bush', 2, C, 48, 340, 7, 14.2), ...row('pine', 1, C, 238, 340, 8.4, -18), ...row('pine', 3, C, 242, 336, 13, -24), ...row('pine', 0, C, 246, 330, 21, -30), ...row('bush', 0, C, 236, 342, 6, -14.8),
   ['tree', 838, 99, 0], ['pine', 860, 95, 1], ['tree', 890, 88, 4], ['pine', 875, 100, 3],
@@ -258,7 +268,7 @@ export function southSolid(): Pt[] {
   for (const [x, y] of SOUTH_LAMPS) out.push([x, y]);
   for (const c of Object.values(CANOPIES)) { out.push(...c.posts); for (const [x, y] of c.pumps) for (let i = -1; i <= 1; i += 0.5) out.push([x + i, y], [x + i, y - 0.6]); }
   out.push(...BUS_YARD.posts); for (const [x, y, a, l] of BUS_YARD.buses) { const s = Math.sin(a * DEG), c = Math.cos(a * DEG); for (let u = -l / 2; u <= l / 2; u += 0.5) for (let v = -1; v <= 1; v += 0.5) out.push([x + s * u + c * v, y - c * u + s * v]); }
-  for (const f of FLAGS) out.push([f.x, f.y]);
+  for (const f of FLAGS) out.push([f.x, f.y]); out.push(...BOLLARDS);
   for (const p of PYLONS) { if (p.id === 'gate') { for (const s of [-4.4, 4.4]) out.push([p.x + Math.cos(p.turn) * s, p.y - Math.sin(p.turn) * s]); continue; } for (let s = -p.half; s <= p.half; s += 0.45) out.push([p.x + Math.cos(p.turn) * s, p.y - Math.sin(p.turn) * s]); }
   for (const [x, y, a] of FOR_SALE) { const s = Math.sin(a * DEG), c = Math.cos(a * DEG); for (let u = -2; u <= 2; u += 0.5) for (let v = -0.75; v <= 0.75; v += 0.5) out.push([x + s * u + c * v, y - c * u + s * v]); }
   return out;

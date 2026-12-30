@@ -1,12 +1,12 @@
 /** The phone in everybody's pocket: P. It calls people, and holds whatever does not have to be on the screen all the time. */
-import { weekday } from './when.js';
+import { dayOf, weekday } from './when.js';
 import { tick } from './account.js';
 import './phone.css';
-import type { Over, PhoneTold } from '../shared/calls.js';
+import { fromText, halve, LINE, LONGEST, PIECE, SHORTEST, toText, type Over, type PhoneAsk, type PhoneTold, type Voicemail } from '../shared/calls.js';
 import * as tones from './phone-sounds.js';
 
 export type Mode = 'ring' | 'vibrate' | 'silent';
-export interface Contact { id: string; name: string; doing: string; /** has an account */ verified?: boolean; /** talks with somebody else right now */ busy: boolean }
+export interface Contact { id: string; name: string; doing: string; /** has an account */ verified?: boolean; /** talks with somebody else right now */ busy: boolean; /** asleep: only their voicemail answers */ away?: boolean }
 export interface App { name: string; icon: Glyph; /** two colours, top and bottom */ look: [string, string]; run: () => void; /** what is on now, shown as a dot */ on?: () => boolean }
 export interface Slider { name: string; read(): number; set(v: number): void; done(): void }
 export interface Pocket {
@@ -14,6 +14,8 @@ export interface Pocket {
   /** my account, or the way to one; null: not in this town */ profile(): { name: string; verified: boolean } | null; openProfile(): void;
   contacts(): Contact[]; face(id: string): HTMLElement | null;
   send(what: 'call' | 'answer' | 'end', to?: string): void;
+  /** Voice messages. `greet` and `play` give back how to stop them. */
+  tape: { greet(done: () => void): () => void; /** the microphone, for me; false: there is none */ listen(on: (pcm: Float32Array) => void): Promise<boolean>; quit(): void; play(pcm: Float32Array, done: () => void): () => void; send(m: PhoneAsk): void };
   /** a talk begins (with whom) or is over (null) */ talks(id: string | null): void;
   mic(): boolean; toggleMic(): void; /** I do not want to hear from this one */ quiet(id: string): boolean; /** not at all */ refuse(id: string): boolean;
   radio: { on(): boolean; station(): string; toggle(): void };
@@ -24,6 +26,8 @@ export interface Pocket {
 }
 type Screen = 'home' | 'calls' | 'radio' | 'settings' | 'help';
 interface Call { is: 'calling' | 'ringing' | 'on'; id: string; name: string; since: number }
+/** Nobody picked up: the voice speaks, I speak, and it is on its way. */
+interface Tape { is: 'greets' | 'opens' | 'records' | 'sends' | 'kept' | 'lost'; stop?: () => void; from: number; got: number; rest: Float32Array; loud: number }
 interface Past { id: string; name: string; at: Date; kind: 'in' | 'out' | 'missed' }
 
 const GLYPHS = {
@@ -42,6 +46,10 @@ const GLYPHS = {
   bell: 'M12 2.500A1.500 1.500 0 0 0 10.500 4v.6A6 6 0 0 0 6 10.400V15l-2 2.500h16L18 15v-4.600a6 6 0 0 0-4.500-5.800V4A1.500 1.500 0 0 0 12 2.500ZM9.500 19a2.500 2.500 0 0 0 5 0Z',
   shake: 'M8 3h8v18H8Zm1.800 2v12.500h4.400V5ZM4.500 7H6v10H4.500ZM18 7h1.500v10H18ZM1.500 9.500H3v5H1.500Zm19.500 0h1.500v5H21Z',
   mute: 'M12 2.500A1.500 1.500 0 0 0 10.500 4v.6a6 6 0 0 0-2.300 1.200L18 15.600v-5.200a6 6 0 0 0-4.500-5.800V4A1.500 1.500 0 0 0 12 2.500ZM3.700 3 2.500 4.200 6.300 8a6 6 0 0 0-.3 2.400V15l-2 2.500h11.800l4 4 1.200-1.200ZM9.500 19a2.500 2.500 0 0 0 5 0Z',
+  play: 'M7 3.500v17L21 12Z',
+  stop: 'M5.500 5.500h13v13h-13Z',
+  bin: 'M9.500 3h5l1 1.500H20v2H4v-2h4.500ZM5.500 8h13l-1 13h-11Zm4 2.500.4 8h1.300l-.4-8Zm3.700 0-.4 8h1.300l.4-8Z',
+  sent: 'm9.500 16.200-4.700-4.700L3 13.300 9.500 19.800 21.500 7.800 19.700 6Z',
   back: 'M15.500 3.500 7 12l8.500 8.500 1.700-1.700-6.800-6.800 6.800-6.800Z',
 };
 export type Glyph = keyof typeof GLYPHS;
@@ -63,6 +71,7 @@ export class Phone {
   private shell = make('section'); private page = make('div', 'page'); private time = make('b'); private sign = make('span', 'sign'); private pill = make('div'); private badge = make('i', 'badge');
   private ringer = 0; private tuck = 0; private last = ''; private drawn = 0; private wasUp = false; private ended: { id: string; name: string; why: Over } | null = null; private title = '';
   private pillText = make('span');
+  private tape: Tape | null = null; private owed = false; private mails: Voicemail[] = []; private told = false; private playing = ''; private wanted = ''; private hushMail: (() => void) | null = null;
 
   constructor(private at: Pocket) {
     try { const m = localStorage.getItem('prolet-ring'); if (m === 'vibrate' || m === 'silent') this.mode = m; } catch { /* storage blocked */ }
@@ -84,7 +93,7 @@ export class Phone {
     this.shell.classList.add('up'); this.shell.inert = false; this.draw(true); this.at.changed();
   }
   close() {
-    if (!this.open) return; clearTimeout(this.tuck); this.ended = null;
+    if (!this.open) return; clearTimeout(this.tuck); this.hangUp(); this.silence(); this.ended = null;
     this.shell.classList.remove('up'); this.shell.inert = true; if (this.shell.contains(document.activeElement)) (document.activeElement as HTMLElement).blur();
     this.pills(); this.at.changed();
   }
@@ -96,6 +105,7 @@ export class Phone {
   back() { if (this.open && !this.call && !this.ended && this.screen !== 'home') { this.screen = 'home'; this.draw(true); } else this.close(); }
   /** I ring somebody; the same one again hangs up. */
   dial(id: string) {
+    if (this.tape) { this.hangUp(); this.ended = null; }
     if (this.call) { if (this.call.id === id) this.at.send('end'); else this.at.info('Веќе си на телефон'); return; }
     this.at.send('call', id);
   }
@@ -103,6 +113,9 @@ export class Phone {
   /** What the town says about calls. */
   hear(m: PhoneTold) {
     const now = performance.now();
+    if (m.is === 'box') return this.boxed(m.mails, !!m.fresh);
+    if (m.is === 'sound') { if (this.wanted !== m.n || !this.open) return; this.silence(); this.playing = m.n; this.hushMail = this.at.tape.play(fromText(m.b), () => { this.playing = ''; this.hushMail = null; this.draw(); }); return this.draw(); }
+    if (m.is === 'left') return this.arrived(m.ok);
     if (m.is === 'over') {
       const c = this.call; if (c && c.id !== m.id) return;
       const heard = c?.is; this.call = null; this.hush(); const name = m.name || c?.name || this.at.contacts().find((p) => p.id === m.id)?.name || 'Некој';
@@ -115,12 +128,13 @@ export class Phone {
       }
       if (heard !== 'on') { this.at.sound('phone-over', tones.over, 0.12); if (!heard) this.log(m.id, name, 'out'); }
       this.ended = { id: m.id, name, why: m.why }; this.pills();
+      if (m.mail && heard !== 'on') { if (!heard) { this.wasUp = this.open; this.show(); } return this.greet(); }
       if (!heard) { this.wasUp = this.open; this.show(); } else if (heard === 'on' && !this.open) { this.ended = null; return this.status(); }
       clearTimeout(this.tuck); this.tuck = window.setTimeout(() => { this.ended = null; if (this.wasUp) { this.draw(true); } else this.close(); }, 2200);
       this.status(); return this.draw(true);
     }
     const fresh = this.call?.id !== m.id || this.call.is !== m.is, was = this.call?.is; this.call = { is: m.is, id: m.id, name: m.name, since: now - m.ms };
-    if (!fresh) return; this.ended = null; clearTimeout(this.tuck); this.hush(); if (!was) this.wasUp = this.open;
+    if (!fresh) return; this.ended = null; clearTimeout(this.tuck); this.hush(); this.silence(); if (this.tape) this.hangUp(); else if (!was) this.wasUp = this.open;
     if (m.is === 'calling') { this.log(m.id, m.name, 'out'); this.beat(() => this.at.sound('phone-tone', tones.tone, 0.1), 4000); this.show(); }
     if (m.is === 'ringing' && !this.at.quiet(m.id) && this.mode !== 'silent') {
       this.title = document.title; document.title = `Ти се јавува ${m.name}`; this.shell.classList.add('shakes');
@@ -138,10 +152,56 @@ export class Phone {
   /** Back in town: is the call still there? */
   settle(partner: string | undefined) { if (this.call && !(this.call.is === 'on' && this.call.id === partner)) this.drop(); }
   /** The line to the town is gone, and every call with it. */
-  drop() { const on = this.call?.is === 'on'; this.call = null; this.ended = null; this.hush(); if (on) this.at.talks(null); this.close(); this.pills(); this.status(); }
+  drop() { const on = this.call?.is === 'on'; this.dropTape(); this.owed = false; this.call = null; this.ended = null; this.hush(); if (on) this.at.talks(null); this.close(); this.pills(); this.status(); }
 
   /** Every frame. */
   update(now: number) { if (now - this.drawn < 250 || (!this.open && !this.call)) return; this.drawn = now; this.pills(); if (this.open) { this.status(); this.draw(); } }
+
+  /** Nobody picked up: a voice says so, and then it is my turn. */
+  private greet() {
+    const t: Tape = { is: 'greets', from: 0, got: 0, rest: new Float32Array(0), loud: 0 }; clearTimeout(this.tuck); this.tape = t;
+    t.stop = this.at.tape.greet(() => void this.record(t)); this.status(); this.draw(true); if (!this.open) this.show();
+  }
+  private async record(t: Tape) {
+    if (this.tape !== t || t.is !== 'greets') return; t.stop?.(); t.stop = undefined; t.is = 'opens'; this.draw(true);
+    const ok = await this.at.tape.listen((pcm) => this.take(t, pcm));
+    if (this.tape !== t) { if (ok) this.at.tape.quit(); return; }
+    if (!ok) { this.at.info('Без микрофон не можеш да оставиш порака'); this.at.tape.send({ t: 'phone', do: 'never' }); return this.over(); }
+    t.stop = () => this.at.tape.quit(); t.is = 'records'; t.from = performance.now(); this.at.sound('phone-beep', tones.beep, 0.16); this.draw(true);
+  }
+  private take(t: Tape, pcm: Float32Array) {
+    const since = performance.now() - t.from; if (this.tape !== t || t.is !== 'records' || since < 480) return; // not the tone itself
+    const more = halve(pcm), all = new Float32Array(t.rest.length + more.length); all.set(t.rest); all.set(more, t.rest.length); t.rest = all; t.got += more.length;
+    let loud = 0; for (const v of more) loud = Math.max(loud, Math.abs(v)); t.loud = Math.max(t.loud, loud); this.page.querySelector<HTMLElement>('.level i')?.style.setProperty('transform', `scaleX(${Math.min(1, loud * 2.500).toFixed(2)})`);
+    if (t.rest.length >= PIECE) { this.at.tape.send({ t: 'phone', do: 'leave', b: toText(t.rest.subarray(0, PIECE)) }); t.rest = t.rest.slice(PIECE); }
+    if (t.got >= LONGEST * LINE || since > (LONGEST + 4) * 1000) this.finish(t);
+  }
+  /** That was all I had to say. */
+  private finish(t: Tape) {
+    t.stop?.(); t.stop = undefined;
+    if (t.got < SHORTEST * LINE || t.loud < 0.012) { this.at.info('Ништо не се слушна, нема порака'); this.at.tape.send({ t: 'phone', do: 'never' }); return this.over(); }
+    this.at.tape.send({ t: 'phone', do: 'leave', b: toText(t.rest), last: true }); this.owed = true; t.is = 'sends'; this.draw(true);
+    clearTimeout(this.tuck); this.tuck = window.setTimeout(() => this.arrived(false), 6000);
+  }
+  /** Hanging up while speaking leaves what was said so far, as on every phone. */
+  private hangUp() { const t = this.tape; if (!t) return; if (t.is === 'records') this.finish(t); else if (t.is === 'greets' || t.is === 'opens') this.dropTape(); this.tape = null; }
+  private dropTape() { const t = this.tape; if (!t) return; this.tape = null; t.stop?.(); if (t.is !== 'kept' && t.is !== 'lost' && t.is !== 'sends') this.at.tape.send({ t: 'phone', do: 'never' }); }
+  private arrived(ok: boolean) {
+    if (!this.owed) return; this.owed = false; const t = this.tape;
+    if (!t || !this.open) { this.at.info(ok ? 'Пораката е оставена' : 'Пораката не е оставена'); return; }
+    t.is = ok ? 'kept' : 'lost'; this.at.sound(ok ? 'phone-picked' : 'phone-over', ok ? tones.picked : tones.over, 0.15); this.draw(true); clearTimeout(this.tuck); this.tuck = window.setTimeout(() => this.over(), 1800);
+  }
+  private over() { this.tape = null; this.ended = null; clearTimeout(this.tuck); if (this.wasUp) this.draw(true); else this.close(); this.status(); }
+
+  /** What was left for me. */
+  private boxed(mails: Voicemail[], fresh: boolean) {
+    for (const v of mails) if (this.at.refuse(v.id)) this.at.tape.send({ t: 'phone', do: 'drop', n: v.n });
+    this.mails = mails.filter((v) => !this.at.refuse(v.id)); const news = this.mails.filter((v) => !v.heard);
+    if (fresh && mails[0] === this.mails[0] && news.length) { this.at.info(`${news[0].name} ти остави говорна порака`); if (this.mode === 'ring') this.at.sound('phone-picked', tones.picked, 0.2); } else if (!this.told && news.length) this.at.info(news.length === 1 ? `Те чека говорна порака од ${news[0].name}` : `Те чекаат ${news.length} говорни пораки`);
+    this.told = true; this.status(); this.draw();
+  }
+  private silence() { this.wanted = this.playing = ''; this.hushMail?.(); this.hushMail = null; }
+  private listen(v: Voicemail) { const on = this.playing === v.n || this.wanted === v.n; this.silence(); if (!on) { this.wanted = v.n; this.at.tape.send({ t: 'phone', do: 'hear', n: v.n }); } this.draw(true); }
 
   private beat(run: () => void, every: number) { run(); this.ringer = window.setInterval(run, every); }
   private hush() { clearInterval(this.ringer); this.shell.classList.remove('shakes'); if (this.title) { document.title = this.title; this.title = ''; } try { navigator.vibrate?.(0); } catch { /* not allowed */ } }
@@ -149,8 +209,10 @@ export class Phone {
   private pills() { const on = this.call?.is === 'on' && !this.open; if (this.pill.hidden === on) this.pill.hidden = !on; if (on) put(this.pillText, `${this.call!.name} ${lasted(performance.now() - this.call!.since)}`); }
   private status() {
     put(this.time, clock(new Date())); const s = MODES.find(([m]) => m === this.mode)!; if (this.sign.dataset.mode !== s[0]) { this.sign.dataset.mode = s[0]; this.sign.replaceChildren(glyph(s[1]), make('i', 'power')); }
-    this.badge.hidden = !this.missed; put(this.badge, String(this.missed)); this.at.button.classList.toggle('on', this.open); this.at.button.classList.toggle('talks', this.call?.is === 'on');
+    const n = this.news; this.badge.hidden = !n; put(this.badge, String(n)); this.at.button.classList.toggle('on', this.open); this.at.button.classList.toggle('talks', this.call?.is === 'on');
   }
+  /** Missed calls, and messages nobody listened to. */
+  private get news() { return this.missed + this.mails.reduce((n, v) => n + (v.heard ? 0 : 1), 0); }
   private setMode(m: Mode) {
     this.mode = m; try { localStorage.setItem('prolet-ring', m); } catch { /* storage blocked */ }
     if (this.call?.is === 'ringing') this.hush(); else if (m === 'ring') this.at.sound('phone-picked', tones.picked, 0.2); else if (m === 'vibrate') this.at.sound('phone-buzz', tones.buzz, 0.2);
@@ -163,7 +225,8 @@ export class Phone {
   private draw(anyway = false) {
     if (!this.open) return;
     const c = this.call ?? this.ended, people = this.screen === 'calls' && !c ? this.at.contacts() : [];
-    const now = JSON.stringify([c && [c.id, 'is' in c ? c.is : c.why], this.screen, this.mode, this.missed, this.at.mic(), this.at.radio.on(), this.at.radio.station(), this.at.view.solid(), this.at.talk.hold(), this.at.profile(), people, this.past.length]);
+    const now = JSON.stringify([c && [c.id, 'is' in c ? c.is : c.why], this.screen, this.mode, this.missed, this.at.mic(), this.at.radio.on(), this.at.radio.station(), this.at.view.solid(), this.at.talk.hold(), this.at.profile(), people, this.past.length, this.tape?.is, this.mails, this.playing]);
+    if (this.tape?.is === 'records') { const t = this.page.querySelector('.lasts'); if (t) put(t, this.spoken()); }
     if (this.call?.is === 'on') { const t = this.page.querySelector('.lasts'); if (t) put(t, lasted(performance.now() - this.call.since)); }
     if (now === this.last && !anyway) return; this.last = now;
     const top = this.page.scrollTop, same = this.page.dataset.is === (c ? 'call' : this.screen); this.page.dataset.is = c ? 'call' : this.screen;
@@ -175,7 +238,7 @@ export class Phone {
     const now = new Date(), apps = make('div', 'apps');
     for (const a of this.at.apps) {
       const tile = make('span', 'tile', glyph(a.icon)); tile.style.background = `linear-gradient(${a.look[0]}, ${a.look[1]})`;
-      if (a.icon === 'phone' && this.missed) tile.append(make('i', 'badge', String(this.missed)));
+      if (a.icon === 'phone' && this.news) tile.append(make('i', 'badge', String(this.news)));
       const b = this.tap(make('button', 'app', tile, make('span', '', a.name)), a.run); if (a.on?.()) b.classList.add('on'); apps.append(b);
     }
     const mine = this.at.profile(), line = mine && this.tap(make('button', 'profile', mine.verified ? mine.name : 'Гостин · Зачувај го профилот'), () => this.at.openProfile()); if (line && mine.verified) line.append(tick());
@@ -183,6 +246,14 @@ export class Phone {
   }
   private calls() {
     this.missed = 0; this.status(); const out: Node[] = [this.head('Телефон')], people = this.at.contacts();
+    if (this.mails.length) {
+      const box = make('ul', 'mails'), today = new Date().toDateString();
+      for (const v of this.mails) {
+        const on = this.playing === v.n, at = new Date(v.at), when = at.toDateString() === today ? clock(at) : dayOf(at);
+        box.append(make('li', v.heard ? '' : 'new', this.round(on ? 'hear on' : 'hear', on ? 'Запри' : `Слушни ја пораката од ${v.name}`, () => this.listen(v), on ? 'stop' : 'play'), make('div', '', make('b', '', v.name), make('small', '', `${when} · ${lasted(Math.max(1000, v.ms))}`)), this.round('bin', `Избриши ја пораката од ${v.name}`, () => { if (this.playing === v.n) this.silence(); this.at.tape.send({ t: 'phone', do: 'drop', n: v.n }); }, 'bin')));
+      }
+      out.push(make('h3', '', 'Говорна пошта'), box, make('h3', '', 'Луѓе'));
+    }
     if (!people.length) out.push(make('p', 'none', 'Моментално нема никој друг во градот.'));
     const list = make('ul'); for (const p of people) { const li = make('li', '', this.at.face(p.id) ?? '', make('div', '', make('b', '', p.name, ...(p.verified ? [tick()] : [])), make('small', '', p.busy ? 'На друг повик' : p.doing)), this.round('take', `Јави се: ${p.name}`, () => this.dial(p.id))); list.append(li); } out.push(list);
     if (this.past.length) { const l = make('ul', 'past'); for (const c of this.past) l.append(make('li', c.kind, make('div', '', make('b', '', c.name), make('small', '', c.kind === 'missed' ? 'Пропуштен повик' : c.kind === 'in' ? 'Те побара' : 'Ти побара')), make('time', '', clock(c.at)))); out.push(make('h3', '', 'Последни'), l); }
@@ -199,7 +270,18 @@ export class Phone {
     return [this.head('Поставки'), make('h3', '', 'Кога некој ти се јавува'), modes, make('p', 'none', MODES.find(([m]) => m === this.mode)![3]), make('h3', '', 'Микрофон'), this.toggle(this.at.touch ? 'Држи за да зборуваш' : 'Држи K за да зборуваш', this.at.talk.hold() ? 'Те слушаат само додека држиш' : 'Исклучено: микрофонот останува вклучен додека не го исклучиш', this.at.talk.hold(), () => this.at.talk.toggle()), make('h3', '', 'Звук'), ...this.at.sliders.map((s) => this.slide(s)), make('h3', '', 'Слика'), this.toggle('3D-приказ', this.at.view.solid() ? 'Гледаш зад рамото' : 'Го гледаш градот одозгора', this.at.view.solid(), () => this.at.view.toggle())];
   }
   private help() { const l = make('dl'); for (const [k, what] of this.at.help) l.append(make('dt', '', k), make('dd', '', what)); return [this.head(this.at.touch ? 'Како се игра' : 'Копчиња'), l]; }
+  private spoken() { return `${lasted((this.tape!.got / LINE) * 1000)} / ${lasted(LONGEST * 1000)}`; }
+  /** The voice that says nobody is there, and my message. */
+  private taping(t: Tape) {
+    const e = this.ended!, with_ = (b: HTMLElement, text: string) => make('div', '', b, make('span', '', text)), row = make('div', 'row'), rec = t.is === 'records';
+    const say = { greets: `${WHY[e.why]}. Говорна пошта…`, opens: 'Говорна пошта…', records: 'Зборувај, се снима', sends: 'Се испраќа…', kept: 'Пораката е оставена', lost: 'Пораката не е оставена' }[t.is];
+    if (t.is === 'greets') row.append(with_(this.round('end', 'Прекини', () => this.dropOut()), 'Прекини'), with_(this.round('take', 'Веднаш остави порака', () => void this.record(t), 'mic'), 'Остави порака'));
+    if (rec) row.append(with_(this.round('plain', 'Избриши ја', () => this.dropOut(), 'bin'), 'Избриши'), with_(this.round('take', 'Прати ја пораката', () => this.finish(t), 'sent'), 'Прати'));
+    return [make('div', `who ${rec ? 'tapes' : 'over'}`, this.at.face(e.id) ?? glyph('people')), make('h2', '', e.name), make('p', '', say), ...(rec ? [make('p', 'lasts', this.spoken()), make('div', 'level', make('i')), make('p', 'none', 'Те слушаат и луѓето до тебе.')] : []), row];
+  }
+  private dropOut() { this.dropTape(); this.over(); }
   private calling() {
+    if (this.tape && this.ended) return this.taping(this.tape);
     const c = this.call, e = this.ended, id = (c ?? e)!.id, name = (c ?? e)!.name, face = this.at.face(id), who = make('div', `who ${c?.is ?? 'over'}`, face ?? glyph('people'));
     const say = !c ? WHY[e!.why] : c.is === 'calling' ? 'Повикувам…' : c.is === 'ringing' ? 'ти се јавува' : '', line = make('p', c?.is === 'on' ? 'lasts' : '', c?.is === 'on' ? lasted(performance.now() - c.since) : say), row = make('div', 'row');
     const with_ = (b: HTMLElement, text: string) => make('div', '', b, make('span', '', text)), keys = !this.at.touch;

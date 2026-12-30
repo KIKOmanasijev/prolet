@@ -127,6 +127,7 @@ Heights: Terrain Tiles by Mapzen on AWS, from SRTM (NASA, USGS) and other public
 Sounds from Wikimedia Commons: "Forest lawn creek" (Dsw4), "Fountain in toulouse" (aldor), "Restaurant ambience" (stephan), all public domain, and
 "Réveil des oiseaux" (Joseph Sardin, CC0).
 Letters: Rubik, SIL Open Font License 1.1.
+The voice of the voicemail (`src/voicemail.mp3`) is made by a machine, with OmniVoice (k2-fsa), whose model is CC BY-NC 4.0: not for commercial use.
 
 ## Accounts
 

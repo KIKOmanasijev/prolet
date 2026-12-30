@@ -66,6 +66,21 @@ export class Sound {
     src.start();
   }
 
+  /** Gets everything I say, 60 ms at a time, while a voice message is recorded. */
+  tape: ((pcm: Float32Array) => void) | null = null;
+  private files = new Map<string, Promise<AudioBuffer>>();
+  /** Plays a recording, or a file, as somebody's voice; `done` when it is over. What comes back stops it, without `done`. */
+  clip(what: Float32Array | string, rate: number, loudness: number, done: () => void): () => void {
+    const ctx = this.ctx; let on = true, src: AudioBufferSourceNode | null = null; const over = () => { if (on) { on = false; done(); } };
+    if (!ctx) { queueMicrotask(over); return () => { on = false; }; }
+    const go = (b: AudioBuffer) => { if (!on) return; src = ctx.createBufferSource(); const gain = ctx.createGain(); src.buffer = b; gain.gain.value = loudness; src.connect(gain).connect(this.voices()); src.onended = over; src.start(); };
+    if (typeof what !== 'string') { const b = ctx.createBuffer(1, Math.max(1, what.length), rate); b.copyToChannel(what as Float32Array<ArrayBuffer>, 0); go(b); } else {
+      let f = this.files.get(what); if (!f) { f = fetch(what).then((r) => r.arrayBuffer()).then((b) => ctx.decodeAudioData(b)); this.files.set(what, f); }
+      f.then(go, () => { this.files.delete(what); over(); });
+    }
+    return () => { on = false; try { src?.stop(); } catch { /* over already */ } };
+  }
+
   private made = new Map<string, AudioBuffer>();
   /** A short sound; `make` runs once per name. */
   effect(name: string, make: (rate: number) => Float32Array<ArrayBuffer>, loudness: number, side = 0, after = 0) {
@@ -108,6 +123,7 @@ export class Sound {
     src.connect(low).connect(tap).connect(this.ctx.destination); // tap itself stays silent
     tap.port.onmessage = (e: MessageEvent<Float32Array>) => {
       if (!track.enabled) return;
+      this.tape?.(e.data);
       const now = performance.now();
       if (e.data.some((v) => Math.abs(v) > 0.006)) this.loudUntil = now + 600;
       if (now < this.loudUntil) this.onFrame(encode(e.data)); // silence is not worth sending

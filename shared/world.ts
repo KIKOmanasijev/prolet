@@ -5,6 +5,7 @@
  */
 import { Footprints } from './footprints.js';
 import { ALLEY, FOUNTAINS, inside, STEPS } from './looks.js';
+import { MAALO_SOLID, NOSES } from './maalo.js';
 import { BED, BEYOND, GREEN, LANES, open as reached, POSTS, SIDES, spot } from './paunov.js';
 import { bumps, WING } from './station.js';
 import { STANDS } from './busstop.js';
@@ -319,7 +320,7 @@ function layPiece(S: number, W: number, H: number, OX: number, OY: number) {
   poly(FORECOURT.slabs, T.Concrete); line([[96, 101], [103, 107]], 8, T.Concrete, T.Grass); poly(FORECOURT.road, T.Road); for (const p of FORECOURT.weeds) poly(p, T.Grass);
   poly([[-51.6, 77], [-51.4, 75.6], [-46, 72.8], [-41, 72], [-41, 74.5], [-46, 74.7], [-50.6, 77]], T.Gravel); // stones between the lanes
   for (const [x, y] of SQUARES) rect(Math.floor(x) - 1, Math.floor(y) - 1, Math.floor(x) + 1, Math.floor(y) + 1, T.Grass);
-  poly(RIVERSIDE, T.Road);
+  poly(RIVERSIDE, T.Road); poly(NOSES.paved, T.Concrete); poly(NOSES.road, T.Road); // the way into Крушарско Маало
   for (const p of BAYS) poly(p, T.Road);
   // Никола Карев south of Prolet is one long car park
   line([[-18, 69], [-15, 62], [-13, 51], [-10, 32], [-7.5, 13], [-7.5, -5]], 6.5, T.Road, T.Concrete);
@@ -466,7 +467,7 @@ export function buildWorld(): World {
   each((tx, ty) => { const x = tx + 0.5 - OX, y = ty + 0.5 - OY; if (inside(x, y, RICE) || (x > STAIRS[0][0] && x < STAIRS[1][0] && y > STAIRS[0][1] - 0.4 && y < STAIRS[1][1] + 0.4)) solid[idx(tx, ty)] = 1; });
   for (const [x, y] of TOWERS) for (const j of [-1, 0]) for (const i of [-1, 0]) at(x + i + 0.5, y + j + 0.5);
   for (const [x, y, w, d] of HUTS) for (let j = -d / 2; j < d / 2; j++) for (let i = -w / 2; i < w / 2; i++) at(x + i + 0.5, y + j + 0.5);
-  for (const [x, y] of [...CONTAINERS, GATEPOST]) at(x, y);
+  for (const [x, y] of [...CONTAINERS, GATEPOST, ...MAALO_SOLID]) at(x, y);
   for (const [x, y] of RICE_LAMPS) post(Math.floor(x + OX), Math.floor(y + OY));
   // The small park: walls, fence, castle, slide, posts of the swings, tables
   for (const [a, b] of [...LEDGES, ...PICKETS]) { const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) * 3); for (let i = 0; i <= n; i++) at(a[0] + ((b[0] - a[0]) * i) / n, a[1] + ((b[1] - a[1]) * i) / n); }

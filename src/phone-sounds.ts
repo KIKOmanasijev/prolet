@@ -10,4 +10,6 @@ export const ring = (rate: number) => make(rate, 2, (t) => 0.5 * TUNE.reduce((s,
 export const buzz = (rate: number) => make(rate, 1, (t) => (between(t, 0, 0.35) + between(t, 0.5, 0.85)) * (wave(155, t) + 0.5 * wave(310, t) + 0.25 * wave(465, t)) * 0.5);
 export const tone = (rate: number) => make(rate, 1.05, (t) => between(t, 0, 1) * wave(425, t) * 0.6);
 export const over = (rate: number) => make(rate, 0.9, (t) => (between(t, 0, 0.18) + between(t, 0.32, 0.5) + between(t, 0.64, 0.82)) * wave(425, t) * 0.6);
+/** After the voice: speak now. */
+export const beep = (rate: number) => make(rate, 0.42, (t) => between(t, 0, 0.4) * wave(1000, t) * 0.6);
 export const picked = (rate: number) => make(rate, 0.25, (t) => 0.4 * (bar(t, 784, 0) + bar(t, 1175, 0.08)));
