@@ -49,7 +49,7 @@ export type BusMsg = { from: string } & (
   | { k: 'sig'; from_: string; to: string; data: Signal }
   | ({ k: 'radio'; by?: string; mad?: Mad | null } & Tuned)
   | { k: 'yell'; id: string; line: number }
-  | { k: 'jump'; id: string }
+  | { k: 'jump'; id: string; vault?: boolean }
   | { k: 'cars'; c: CarStep[] }
   | { k: 'five'; a: string; b: string }
   | { k: 'say'; id: string; what: Say; line: number }
@@ -672,8 +672,9 @@ export class Room {
       case 'jump': {
         if (p.table !== null || p.car != null || t - (l.leapt ?? -Infinity) < LEAP - 150) return;
         l.leapt = t;
-        this.leaps(id);
-        return this.emit({ k: 'jump', id });
+        const vault = m.vault === true;
+        this.leaps(id, vault);
+        return this.emit({ k: 'jump', id, ...(vault && { vault }) });
       }
       case 'radio': {
         const s = cleanStation(m.s);
@@ -931,7 +932,7 @@ export class Room {
         return;
       case 'radio': if (m.at > this.radio.at) this.tune({ s: m.s, at: m.at, by: m.by, mad: m.mad }); return;
       case 'yell': return this.yelled(m.id, m.line);
-      case 'jump': return this.leaps(m.id);
+      case 'jump': return this.leaps(m.id, m.vault);
       case 'five': return this.five(m.a, m.b);
       case 'say': return this.toAll({ t: 'say', id: m.id, what: m.what, line: m.line });
       case 'deed': return this.toAll({ t: 'deed', id: m.id, what: m.what, x: m.x, y: m.y, tx: m.tx, ty: m.ty, ...(m.who && { who: m.who }) });
@@ -1110,8 +1111,8 @@ export class Room {
   }
 
   /** Only people who can see it hear of it. */
-  private leaps(id: string) {
-    const p = this.find(id), text = JSON.stringify({ t: 'jump', id } satisfies ServerMsg);
+  private leaps(id: string, vault = false) {
+    const p = this.find(id), text = JSON.stringify({ t: 'jump', id, ...(vault && { vault }) } satisfies ServerMsg);
     if (p) for (const l of this.locals.values()) if (l.conn && l.p !== p && Math.hypot(l.p.x - p.x, l.p.y - p.y) < LEAP_SEEN) all(l.conn, text);
   }
   private yelled(id: string, line: number) { this.yelledAt = this.now(); this.toAll({ t: 'yell', id, line }); }

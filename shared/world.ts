@@ -3,7 +3,7 @@
  * Shapes come from OpenStreetMap (© OpenStreetMap contributors, ODbL) as metres
  * relative to Prolet, x to the east and y to the south.
  */
-import { Footprints } from './footprints.js';
+import { Footprints, type Shape } from './footprints.js';
 import { ALLEY, FOUNTAINS, inside, STEPS } from './looks.js';
 import { MAALO_SOLID, NOSES } from './maalo.js';
 import { BED, BEYOND, GREEN, LANES, open as reached, POSTS, SIDES, spot } from './paunov.js';
@@ -470,7 +470,12 @@ export function buildWorld(): World {
   for (const [x, y] of [...CONTAINERS, GATEPOST, ...MAALO_SOLID]) at(x, y);
   for (const [x, y] of RICE_LAMPS) post(Math.floor(x + OX), Math.floor(y + OY));
   // The small park: walls, fence, castle, slide, posts of the swings, tables
-  for (const [a, b] of [...LEDGES, ...PICKETS]) { const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) * 3); for (let i = 0; i <= n; i++) at(a[0] + ((b[0] - a[0]) * i) / n, a[1] + ((b[1] - a[1]) * i) / n); }
+  // Keep the same reserved cells for cars. Pedestrians use the actual ledge caps.
+  for (const [a, b] of LEDGES) {
+    const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) * 3);
+    for (let i = 0; i <= n; i++) post(Math.floor(OX + a[0] + (b[0] - a[0]) * i / n), Math.floor(OY + a[1] + (b[1] - a[1]) * i / n));
+  }
+  for (const [a, b] of PICKETS) { const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) * 3); for (let i = 0; i <= n; i++) at(a[0] + ((b[0] - a[0]) * i) / n, a[1] + ((b[1] - a[1]) * i) / n); }
   for (let y = HOUSE[1] - 1; y < LODGE[1] + 1; y++) for (const x of [-0.7, 0.3]) at(HOUSE[0] + ((LODGE[0] - HOUSE[0]) * (y - HOUSE[1])) / (LODGE[1] - HOUSE[1]) + x, y);
   for (const x of [-1, 0, 1]) { at(SLIDE[0] + x, SLIDE[1]); at(SEESAW[0] + x, SEESAW[1]); } for (const [a, b] of BARS) { at(...a); at(...b); }
   for (const [x, y] of BOARDS) for (const i of [-0.6, 0.4]) at(x + i, y);
@@ -592,18 +597,18 @@ export function buildWorld(): World {
   // Cars and map generation keep the original binary grid.
   const walking = solid.slice();
   for (let i = 0; i < solid.length; i++) if (solid[i] === reserved) { walking[i] = 0; solid[i] = 1; }
-  const footprints = new Footprints([...props, ...GREEN], tables, RICE_LAMPS);
+  const footprints = new Footprints([...props, ...GREEN], tables, RICE_LAMPS, LEDGES);
   return { tiles, solid, walking, footprints, buildings, props, tables, places };
 }
 
 const R = 0.28; // half width of a player's feet
 
-export function blocked(world: World, x: number, y: number) {
+export function blocked(world: World, x: number, y: number, skip?: Shape) {
   for (const [dx, dy] of [[-R, -0.3], [R, -0.3], [-R, 0], [R, 0]]) {
     const tx = Math.floor(x + dx), ty = Math.floor(y + dy);
     if (!inMap(tx, ty) || world.walking[idx(tx, ty)]) return true;
   }
-  return bumps(x, y - 0.15) || !!world.footprints.contact(x, y);
+  return bumps(x, y - 0.15) || !!world.footprints.contact(x, y, skip);
 }
 
 /** Standing at the bar on any side, close enough to reach over to the radio; from the smoking area it is open too. */

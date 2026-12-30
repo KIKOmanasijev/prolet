@@ -60,7 +60,8 @@ import { LEAP, MAP, cleanText, MAX_CHAT, MAX_NAME, type Player, type ServerMsg }
 import { sprite, type Canvas, type Ctx } from './canvas.js';
 import { gaps, nextArt, pic, setArt, want, whenArt } from './art.js';
 import { fromWeb } from './art-web.js';
-import { blinking, facing, hash, height, Motion, RUN, sipping, Track, WALK } from './motion.js';
+import { jumpHeight, planVault, vaultPoint, type Vault } from './vault.js';
+import { blinking, facing, hash, LANDS, Motion, RUN, sipping, Track, WALK } from './motion.js';
 import type { View3D } from './three/view.js';
 import { nightAt, Renderer, TILE, type Actor } from './render.js';
 import { bankIcon, brakeIcon, cup, jumpIcon, micIcon, person, portrait, sign, tableIcon, thing, yellIcon, type Outfit } from './sprites.js';
@@ -135,7 +136,7 @@ function faceTable() { if (solid && me.table !== null && !navigator.webdriver) s
 
 /* ---------- state ---------- */
 
-interface Body extends Player { carHit?: CarHit; track: Track; body: Motion; talking: boolean; bubble?: string; bubbleUntil: number; /** the photographer has the camera at the eye */ aimUntil?: number; /** when the laptop was last opened or closed */ lidAt: number; yellUntil: number; /** when the last jump began, and whether the feet are off the ground */ leapt: number; up?: boolean }
+interface Body extends Player { carHit?: CarHit; track: Track; body: Motion; talking: boolean; bubble?: string; bubbleUntil: number; /** the photographer has the camera at the eye */ aimUntil?: number; /** when the laptop was last opened or closed */ lidAt: number; yellUntil: number; /** when the last jump began, and whether the feet are off the ground */ leapt: number; vault?: boolean; up?: boolean }
 const others = new Map<string, Body>(); // everyone, including me once welcomed
 let myId = '';
 const me = { name: '', look: randomLook() as Look, x: SPAWN.x, y: SPAWN.y, dir: 0 as Dir, moving: false, vx: 0, vy: 0, table: null as number | null, seat: null as number | null, mic: false, near: true, whisper: false, wear: 0, hand: 0, drink: null as number | null, food: null as number | null, laptop: false, bank: false, car: null as number | null, carSeat: null as number | null, call: null as string | null };
@@ -244,6 +245,7 @@ function onMessage(m: ServerMsg) {
   if (friends.hear(m)) return;
   switch (m.t) {
     case 'welcome': {
+      crossing = undefined;
       myId = m.id; lost = false;
       if (m.out && mySession()) { forget(); setTimeout(() => toast('Најави се повторно за да го вратиш профилот'), 3000); drawProfile(); }
       if (m.woke) { const p = m.players.find((q) => q.id === myId); if (p) { Object.assign(me, { x: p.x, y: p.y, dir: p.dir, moving: false }); if (p.table === null && blocked(world, p.x, p.y)) Object.assign(me, backTo(p)); others.delete(myId); setTimeout(() => toast('Добро утро! Продолжуваш таму каде што заспа'), 600); } }
@@ -289,7 +291,7 @@ function onMessage(m: ServerMsg) {
       info(`${m.id === myId ? 'Ти му викна' : `${b.name} му викна`} на Серџо`);
       return;
     }
-    case 'jump': { const b = others.get(m.id); if (b && m.id !== myId) b.leapt = performance.now() + 150; return; } // their steps are shown that late, too
+    case 'jump': { const b = others.get(m.id); if (b && m.id !== myId) { b.leapt = performance.now() + 150; b.vault = m.vault; } return; } // their steps are shown that late, too
     case 'five': return fived(m.from, m.to, m.hit);
     case 'say': return said(m.id, m.what, m.line);
     case 'deed': return did(m);
@@ -396,7 +398,7 @@ function upsert(p: Player, quiet = false) {
     else if (old && old.table !== null) body.stand();
     else body.place(p.x, p.y);
   }
-  others.set(p.id, { ...p, carHit: quiet || p.car != null || p.table !== null || p.asleep ? undefined : old?.carHit, track, body, talking: false, bubble: old?.bubble, bubbleUntil: old?.bubbleUntil ?? 0, aimUntil: old?.aimUntil, lidAt: old && !quiet && !!old.laptop !== !!p.laptop ? now : old?.lidAt ?? -1e9, yellUntil: old?.yellUntil ?? 0, leapt: old?.leapt ?? -1e9 });
+  others.set(p.id, { ...p, carHit: quiet || p.car != null || p.table !== null || p.asleep ? undefined : old?.carHit, track, body, talking: false, bubble: old?.bubble, bubbleUntil: old?.bubbleUntil ?? 0, aimUntil: old?.aimUntil, lidAt: old && !quiet && !!old.laptop !== !!p.laptop ? now : old?.lidAt ?? -1e9, yellUntil: old?.yellUntil ?? 0, leapt: old?.leapt ?? -1e9, vault: old?.vault });
 }
 
 function removePlayer(id: string) {
@@ -1063,14 +1065,40 @@ function struck(m: { id: string; to: string; n: number; strong: boolean; dx: num
 /* ---------- yelling at Serdzho ---------- */
 
 /** Space, or the button on a phone. Drawn at once; the server tells the others. */
+let crossing: { path: Vault; at: number; x: number; y: number } | undefined;
+
+function walkInput(v: ReturnType<typeof deep>) {
+  let dx = stick?.dx ?? 0, dy = stick?.dy ?? (runOn ? -1 : 0);
+  for (const k of held) if (MOVES[k] && !(v && TURNS[k])) { dx += MOVES[k][0]; dy += MOVES[k][1]; }
+  return v ? v.steer(dx, dy) : [dx, dy];
+}
+
+function unsafeVault(x: number, y: number) {
+  if (solid) {
+    const q = solid.barriers.slide(x, y, x, y);
+    if (q.x !== x || q.y !== y) return true;
+  }
+  for (const c of cars.values()) if (Math.abs(c.x - x) < 4 && Math.abs(c.y - y) < 4 && inCar(c, x, y, 0.32)) return true;
+  return false;
+}
+
+function occupiedBench(id: number) {
+  for (const p of others.values()) if (p.table === id) return true;
+  return false;
+}
+
 function jump() {
   const p = others.get(myId), now = performance.now();
   if (!playing || !p || me.table !== null || me.car !== null || p.body.busy || now - p.leapt < LEAP + 30) return;
-  p.leapt = now; net.send({ t: 'jump' });
+  const [dx, dy] = walkInput(deep());
+  const path = !jailed && planVault(world, me, dx, dy, occupiedBench, unsafeVault);
+  crossing = path ? { path, at: now, x: me.x, y: me.y } : undefined;
+  p.leapt = now; p.vault = !!path;
+  net.send({ t: 'jump', ...(path && { vault: true }) });
 }
 /** Where somebody is in a jump. Both feet come down together, and can be heard. */
 function leapOf(p: Body, now: number) {
-  const k = (now - p.leapt) / LEAP, air = k > 0 ? height(k) : 0;
+  const k = (now - p.leapt) / LEAP, air = k > 0 ? jumpHeight(k, !!p.vault) : 0;
   if (air > 0) p.up = true; else if (p.up) { p.up = false; footstep(p.id === myId, p.body, 1.7); }
   return k < 0 || k >= 1 ? null : { leap: k, air };
 }
@@ -1453,6 +1481,7 @@ function hotbar() {
 interface Use { label: string; /** null: no button for it now */ tap?: string | null; x: number; y: number; hint: boolean; run: () => void }
 let use: Use | null = null;
 function usable(): Use | null {
+  if (crossing) return null;
   const wants = friends.question(); if (wants) return { ...wants, tap: null, hint: false };
   if (me.car !== null) {
     const c = cars.get(me.car);
@@ -1774,7 +1803,7 @@ let carSentAt = 0, carSentV = 0, wheelAt = 0, dazed = 0;
 const shove = { x: 0, y: 0 };
 const health = new Health();
 function fainted(x: number, y: number) {
-  impact.cancel(); health.faint(); leaving = null; closePanels(); stopWalking(); held.clear(); Object.assign(me, { x, y, vx: 0, vy: 0, moving: false }); others.get(myId)?.body.place(x, y);
+  crossing = undefined; impact.cancel(); health.faint(); leaving = null; closePanels(); stopWalking(); held.clear(); Object.assign(me, { x, y, vx: 0, vy: 0, moving: false }); others.get(myId)?.body.place(x, y);
   setTimeout(() => toast('Се онесвести. Докторот те донесе во Пролет: одмори малку.'), 1500);
 }
 const impact = new Impact(), dash = new Dash(), calm = matchMedia('(prefers-reduced-motion: reduce)');
@@ -1834,11 +1863,11 @@ function walk(dt: number, now: number, body?: Motion) {
   for (const c of cars.values()) if (isTraffic(c.id)) { const { x, y, a } = carAt(c, now); c.x = x; c.y = y; c.a = a; }
   dash.draw(me.car !== null && me.carSeat === 0 ? cars.get(me.car)?.v ?? 0 : null, dt, me.x, me.y, engineOf(cars.get(me.car ?? -1)?.color ?? 0));
   if (me.car !== null || me.table !== null || calm.matches) impact.cancel();
+  // A forced move (travel, boarding, sitting or respawning) takes precedence.
+  if (crossing && (me.car !== null || me.table !== null || me.x !== crossing.x || me.y !== crossing.y)) crossing = undefined;
   if (me.car !== null) return ride(dt, now);
   const v = deep(); if (runOn && (!v || me.table !== null)) runOn = false;
-  let dx = stick?.dx ?? 0, dy = stick?.dy ?? (runOn ? -1 : 0);
-  for (const k of held) if (MOVES[k] && !(v && TURNS[k])) { dx += MOVES[k][0]; dy += MOVES[k][1]; }
-  if (v) [dx, dy] = v.steer(dx, dy);
+  let [dx, dy] = walkInput(v);
   const led = friends.steer(dx, dy, now); if (led) [dx, dy] = led;
   const len = Math.hypot(dx, dy), free = me.table === null && !body?.busy;
   // Pushing the stick all the way runs, like Shift
@@ -1849,7 +1878,20 @@ function walk(dt: number, now: number, body?: Motion) {
   me.vx += ((speed ? (dx / len) * quick : 0) - me.vx) * k;
   me.vy += ((speed ? (dy / len) * quick : 0) - me.vy) * k;
   me.moving = free && (speed > 0 || Math.hypot(me.vx, me.vy) > 0.25);
-  if (me.moving) {
+  if (crossing) {
+    const { path, at } = crossing, phase = (now - at) / LEAP;
+    const { end, obstacle } = path;
+    // Keep a committed arc when the stick is released. If the landing fills
+    // before takeoff, stay on the original side instead of entering a car.
+    const busy = (obstacle.table !== undefined && occupiedBench(obstacle.table)) || unsafeVault(end.x, end.y);
+    const point = busy ? path.start : vaultPoint(path, phase);
+    tally.add('walked', Math.hypot(point.x - me.x, point.y - me.y));
+    me.x = crossing.x = point.x; me.y = crossing.y = point.y;
+    me.dir = Math.abs(path.dx) > Math.abs(path.dy) ? (path.dx > 0 ? 2 : 1) : path.dy > 0 ? 0 : 3;
+    me.vx = me.vy = 0;
+    me.moving = !busy && phase < LANDS;
+    if (!me.moving) crossing = undefined;
+  } else if (me.moving) {
     const nx = me.x + me.vx * dt, ny = me.y + me.vy * dt, ox = me.x, oy = me.y;
     let { x, y } = world.footprints.slide(ox, oy, nx - ox, ny - oy);
     if (x === nx && y === ny || solidFor(x, y)) {
