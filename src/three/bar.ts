@@ -23,15 +23,16 @@ export async function makeBar(world: World, lit: Lit[]) {
   /* ---- walls: glass from nearly the floor to the ceiling on the street side ---- */
   type Gap = [number, number, number, number]; // from, to, sill, head
   /** A wall along x (dir 0) or z (dir 1), t thick, from a to b, with openings that get glass when they have a sill. */
-  const wall = (dir: 0 | 1, at: number, t: number, a: number, b: number, gaps: Gap[], outside = true, y1 = outside ? C + 0.5 : C) => {
+  const wall = (dir: 0 | 1, at: number, t: number, a: number, b: number, gaps: Gap[], outside = true, y1 = outside ? C + 0.5 : C, open = false) => {
     const o = dir ? Z : X, w = (dir ? X : Z) + at, skin = outside ? clad : walls, box = (p: number, q: number, lo: number, hi: number, s = skin, k = 0, m = 2) => { if (q - p < 0.01 || hi - lo < 0.01) return; if (dir) s.box(w + k, lo, o + p, w + t - k, hi, o + q, m); else s.box(o + p, lo, w + k, o + q, hi, w + t - k, m); };
     const face = outside ? OUT : NAVY; skin.tint(face); let c = a;
     for (const [p, q, lo, hi] of gaps) {
       box(c, p, 0, y1); box(p, q, 0, lo); box(p, q, hi, y1); c = q;
       if (lo < 0.05) continue;
       steel.tint(FRAME); const n = Math.max(1, Math.round((q - p) / 1.45)), f = 0.03, mid = t / 2 - 0.05, m = w + t / 2;
-      for (let i = 0; i <= n; i++) { const u = p + ((q - p) * i) / n; box(u - f, u + f, lo, hi, steel, mid); }
+      for (let i = 0; i <= n; i++) { if (open && i % n) continue; const u = p + ((q - p) * i) / n; box(u - f, u + f, lo, hi, steel, mid); }
       box(p, q, lo, lo + 0.08, steel, mid); box(p, q, hi - 0.08, hi, steel, mid); box(p - 0.02, q + 0.02, lo - 0.04, lo + 0.006, steel, -0.01); box(p - 0.02, q + 0.02, hi - 0.006, hi + 0.04, steel, -0.01);
+      if (open) { skin.tint(face); continue; }
       if (dir) panes.quad([m, lo, o + p], [m, lo, o + q], [m, hi, o + q], [m, hi, o + p]); else panes.quad([o + p, lo, m], [o + q, lo, m], [o + q, hi, m], [o + p, hi, m]);
       skin.tint(face);
     }
@@ -40,9 +41,9 @@ export async function makeBar(world: World, lit: Lit[]) {
   };
   wall(0, -2.5, 0.5, 3.3, 22.5, [[4, 8.6, 0.28, 2.7], [8.9, 13.7, 0.28, 2.7], [14, 16, 0, 2.5], [16.3, 21.8, 0.28, 2.7]]);
   wall(1, 22, 0.5, -2, 13.4, []); wall(0, 13, 0.4, 3.3, 22, [[4.6, 6.6, 1.9, 2.5], [18.4, 19.8, 1.9, 2.5]]);
-  // To the smoking area: the door, and the long window behind the bar
-  wall(1, 3.3, 0.4, -2, 13, [[0, 2, 0, 2.4], [2.9, 7.7, 1.15, 2.5]], false);
-  steel.tint(FRAME); for (const z of [0, 2]) steel.box(X + 3.27, 0, Z + z - 0.04, X + 3.73, 2.44, Z + z + 0.04); steel.box(X + 3.27, 2.36, Z, X + 3.73, 2.44, Z + 2);
+  // To the smoking area: the door, and the wide opening behind the bar, which serves both sides
+  wall(1, 3.3, 0.4, -2, 13, [[0, 1.15, 0, 2.4], [2.9, 7.7, 1.15, 2.5]], false, C, true);
+  steel.tint(FRAME); for (const z of [0, 1.15]) steel.box(X + 3.27, 0, Z + z - 0.04, X + 3.73, 2.44, Z + z + 0.04); steel.box(X + 3.27, 2.36, Z, X + 3.73, 2.44, Z + 1.15);
   { const z = Z + 0.05; steel.box(X + 2.36, 0, z - 0.03, X + 2.44, 2.35, z + 0.03); steel.box(X + 3.22, 0, z - 0.03, X + 3.28, 2.35, z + 0.03); steel.box(X + 2.4, 0, z - 0.03, X + 3.25, 0.25, z + 0.03); steel.box(X + 2.4, 2.27, z - 0.03, X + 3.25, 2.35, z + 0.03); panes.quad([X + 2.4, 0.25, z], [X + 3.25, 0.25, z], [X + 3.25, 2.3, z], [X + 2.4, 2.3, z]); }
 
   /* ---- where people smoke: steel posts with thick see-through nylon between them ---- */
@@ -87,5 +88,5 @@ export async function makeBar(world: World, lit: Lit[]) {
   const pane = panes.mesh(glass, false, false); pane.renderOrder = 5; g.add(pane);
   const film_ = sheets.mesh(new THREE.MeshPhysicalMaterial({ map: nylon(), transparent: true, roughness: 0.12, depthWrite: false, side: THREE.DoubleSide, envMapIntensity: 1.5 }), false, false); film_.renderOrder = 6; g.add(film_);
   const rooms = furnish(world, C); g.add(rooms.group);
-  return { group: g, lamps: [...rooms.lamps, ...hang.map((p) => new THREE.Vector3(p.x, C - 0.8, p.z))] };
+  return { group: g, tick: rooms.tick, lamps: [...rooms.lamps, ...hang.map((p) => new THREE.Vector3(p.x, C - 0.8, p.z))] };
 }

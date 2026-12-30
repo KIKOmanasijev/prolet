@@ -41,9 +41,9 @@ export const BAR = { x0: OX - 4, y0: OY - 4, x1: OX + 22, y1: OY + 13 };
 export const ROOF = { x: OX - 5, y: OY - 8, w: 29, h: 24 };
 /** Front door in the north wall, and the inner one between the hall and the smoking area. */
 export const DOOR = { x0: OX + 14, x1: OX + 15 };
-export const INNER_DOOR = { x: OX + 3, y0: OY, y1: OY + 1 };
+export const INNER_DOOR = { x: OX + 3, y0: OY, y1: OY };
 /** The counter around the bartender, against the wall to the smoking area. */
-export const COUNTER = { x0: OX + 4, y0: OY + 2, x1: OX + 6, y1: OY + 7 };
+export const COUNTER = { x0: OX + 4, y0: OY + 1, x1: OX + 6, y1: OY + 7 };
 export const SPAWN = { x: OX + 14.5, y: OY - 8 };
 
 export const idx = (x: number, y: number) => y * W + x;
@@ -160,10 +160,10 @@ export interface World {
 
 function makeTable(id: number, name: string, x: number, y: number, w: number, smoke = false): Table {
   const seats: Seat[] = [], tall = w === 1;
-  const n = Math.max(1, w - 1), gap = w / n; // seats per long side
+  const n = smoke ? w : Math.max(1, w - 1), gap = w / n; // seats per long side
   for (let i = 0; i < n; i++) seats.push({ x: x + gap * (i + 0.5), y: y - 0.35, dir: 0 });
   for (let i = 0; i < n; i++) seats.push({ x: x + gap * (i + 0.5), y: y + 1.35, dir: 3 });
-  seats.push({ x: x - 0.5, y: y + 0.5, dir: 2 }, { x: x + w + 0.5, y: y + 0.5, dir: 1 });
+  if (!smoke) seats.push({ x: x - 0.5, y: y + 0.5, dir: 2 }, { x: x + w + 0.5, y: y + 0.5, dir: 1 }); // people who smoke have two benches
   return { id, name, x, y, w, h: 1, tall, smoke, look: 'plain', seats };
 }
 /** A table inside, from Prolet's corner; sides: where people sit. */
@@ -260,6 +260,7 @@ export function layGround(S = 1) {
   for (const p of [...PAVED_PATHS.slice(0, 1), ...PROMENADES.slice(1)]) line(p, 3.4, T.Plaza);
   poly([[-42, -28], [-46, -3], [-46, 12], [-38, 54], [-42, 62], [-39, 60], [-34, 18], [-35, -4], [-37, -25]], T.Concrete); // no lawn between the kerb and the river
   for (const [w, p] of [...STREETS, ...CENTRE_STREETS]) if (w > 4) line(p, w + 4, T.Concrete, T.Grass);
+  poly([[62, 41], [73, 39], [79, 52], [90, 66], [84, 70], [62, 64]], T.Concrete); // no lawn between the two lanes north of the roundabout
   for (const [w, p] of [...ROADS, ...STREETS, ...CENTRE_STREETS]) line(p, w, T.Road);
   // Тодосија Паунов past the station, with room for the parked cars
   for (const [o, wide] of SIDES) line([spot(12, o), spot(130, o)], wide, T.Concrete, T.Grass);
@@ -296,11 +297,11 @@ export function layGround(S = 1) {
   rect(-6, -11, 30, -5, T.Paver);
   rect(24, -3, 32, 3, T.Paver);
   rect(-4, -4, 22, 13, T.Wall);
-  rect(-3, -2, 2, 12, T.Floor); rect(3, 0, 3, 1, T.Floor); // where people smoke, and its door
+  rect(-3, -2, 2, 12, T.Floor); rect(3, 0, 3, 0, T.Floor); // where people smoke, and its door
   rect(14, -4, 15, -3, T.Floor); rect(4, -2, 21, 1, T.Floor); // the front door, and the long room at the window
   rect(4, 2, 13, 7, T.Floor); rect(10, 2, 10, 2, T.Wall); rect(13, 2, 13, 2, T.Wall); // bar and round tables behind two pillars
   rect(4, 8, 10, 12, T.Floor); // the dark room; the kitchen is east of it
-  rect(14, 2, 15, 9, T.Floor); rect(16, 9, 21, 12, T.Floor); // the way to the WC
+  rect(14, 2, 15, 9, T.Floor); rect(16, 8, 18, 10, T.Floor); rect(17, 7, 18, 7, T.Floor); // the way to the WC, its washroom, and the cabin with its door at the north east
 
   return { tiles, buildings };
 }
@@ -343,10 +344,10 @@ export function buildWorld(): World {
     // Left of the front door, between slatted benches: along the window, the last one under the painting
     seated(0, 'First Table', 'booth', 18, -2, 1, 2, 'WE'), seated(1, 'Last Table', 'booth', 20, -2, 1, 2, 'WES'),
     // Right of it: high tables with their end at the window
-    seated(2, 'High Table 1', 'high', 11, -2, 1, 2, 'WES'), seated(3, 'High Table 2', 'high', 8, -2, 1, 2, 'WES'), seated(4, 'High Table 3', 'high', 5, -2, 1, 2, 'WES'),
+    seated(2, 'High Table 1', 'high', 11, -2, 1, 2, 'WES'), seated(3, 'High Table 2', 'high', 8, -2, 1, 2, 'WE'), seated(4, 'High Table 3', 'high', 5, -2, 1, 2, 'WE'),
     // The dark shelf between the two pillars, and the round tables behind it
     seated(5, 'Between the Pillars', 'ledge', 11, 2, 2, 1, 'N'),
-    seated(6, 'Round Table 1', 'round', 9, 3, 1, 1, 'WES'), seated(7, 'Round Table 2', 'round', 12, 3, 1, 1, 'WS'), seated(8, 'Round Table 3', 'round', 9, 6, 1, 1, 'NWES'), seated(9, 'Round Table 4', 'round', 12, 6, 1, 1, 'NWS'),
+    seated(6, 'Round Table 1', 'round', 8, 3, 1, 1, 'NES'), seated(7, 'Round Table 2', 'round', 11, 3, 1, 1, 'WES'), seated(8, 'Round Table 3', 'round', 8, 6, 1, 1, 'NES'), seated(9, 'Round Table 4', 'round', 11, 6, 1, 1, 'NWE'),
     // The dark room behind the bar, two by two
     seated(10, 'Back Room 1', 'booth', 5, 8, 1, 2, 'WE'), seated(11, 'Back Room 2', 'booth', 9, 8, 1, 2, 'WE'), seated(12, 'Back Room 3', 'booth', 5, 11, 1, 2, 'WE'), seated(13, 'Back Room 4', 'booth', 9, 11, 1, 2, 'WE'),
     // Smoking area
@@ -370,13 +371,13 @@ export function buildWorld(): World {
   };
 
   // The bar stands against the wall to the smoking area: a short leg towards the door, a long one along the round tables
-  add('counter', 4, 2, 0); add('counter', 5, 2, 5); add('counter', 6, 2, 0); add('espresso', 4, 5, 1);
+  add('counter', 4, 1, 0); add('counter', 5, 1, 5); add('counter', 6, 1, 0); add('side', 6, 2, 0); add('espresso', 4, 5, 1);
   for (let y = 3; y <= 7; y++) { add('side', 4, y, [2, 1, 0, 2, 5][y - 3]); add('side', 6, y, [5, 0, 3, 1, 0][y - 3]); }
   add('barista', 5, 6);
-  block(COUNTER.x0, COUNTER.y0, 3, 6);
+  block(COUNTER.x0, COUNTER.y0, 3, 7);
   // Beer bottles on shelves: they begin a step behind the pillar and turn left at the end of the hall, towards the WC
   for (let y = 4; y <= 7; y++) { props.push({ kind: 'wall', x: OX + 13.5, y: OY + y + 0.95, v: y === 7 ? 4 : 12 }); block(OX + 13, OY + y); }
-  add('sink', 18, 9, 0, 1); add('toilet', 20, 9, 0, 1);
+  add('sink', 18, 10, 0, 1); block(OX + 17, OY + 10); add('toilet', 17, 7, 0, 1); block(OX + 16, OY + 8); // the last one: behind the divider
   block(OX + 9, OY + 2); // the charging station beside the pillar
   add('plant', 2, -2, 1, 1); add('plant', 2, 12, 0, 1);
   add('plant', 13, -5, 0, 1); add('plant', 16, -5, 1, 1); add('board', 17, -5, 0, 1);
@@ -447,7 +448,7 @@ export function buildWorld(): World {
   const places = [
     place('Пролет', 'Smoking area', -4, -4, 3, 14),
     place('Пролет', 'Prolet Bar', 3, -4, 23, 14),
-    place('WC', 'Prolet', 16, 9, 22, 13),
+    place('WC', 'Prolet', 16, 7, 19, 11),
     place('La Cucina', 'Pizzeria', 23, -5, 33, 4),
     place('Новогодишен базар', 'Christmas market', -15, -90, 25, -71),
     place('Пред Пролет', 'In front of Prolet', -6, -12, 31, -4),
@@ -508,9 +509,10 @@ export function blocked(world: World, x: number, y: number) {
   return bumps(x, y - 0.15);
 }
 
-/** Standing at the bar on any side, close enough to reach over to the radio. */
+/** Standing at the bar on any side, close enough to reach over to the radio; from the smoking area it is open too. */
 export function atBar(x: number, y: number, slack = 0) {
   const r = 1.1 + slack;
+  if (x > COUNTER.x0 - 2 - slack && x <= COUNTER.x0 && y > COUNTER.y0 + 1.8 && y < COUNTER.y1 + 1) return true;
   return x > COUNTER.x0 - r && x < COUNTER.x1 + 1 + r && y > COUNTER.y0 - r && y < COUNTER.y1 + 1 + r + 0.2;
 }
 /** The kind of market stall one stands at, see STALLS in bag.ts, or null. */

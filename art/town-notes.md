@@ -274,4 +274,13 @@ The map now reaches the square with the rice fountain, the bridge at Стоко�
 - Shelves with beer bottles, a piece of their own: they begin about a metre behind the left pillar, run along the way to the WC and turn left at its end, up to the WC door. The kitchen is behind the wall with the poster.
 - Behind the bar on the left of the kitchen: a dark room with two times two tables, benches, a television.
 - The smoking area is closed with thick see-through nylon between steel posts; terrazzo floor; tables and slatted benches like those left of the door.
-- Ours, not theirs: every picture, poster and label is drawn for the game. The WC, the back of the smoking area and the kitchen were not on the photos.
+- Ours, not theirs: every picture, poster and label is drawn for the game. The back of the smoking area and the kitchen were not on the photos.
+- WC, seen on three videos: a grey-brown veneer door with a round plate at the end of the hall, left of the bottle shelves (three rows held by ropes, black cupboard below). Behind it a dark washroom with large slate tiles: granite top with a square basin in the far right corner, towels, soap, a mirror on the right wall, a bin under the top; on the left a urinal behind a divider with patterned tiles. The second door, in the left wall at the far end, leads to a bright cabin: light grey tiles, patterned tiles on the floor and behind the toilet, an oak ledge over them.
+- The owner's corrections: the bar is open towards the smoking area as well; about a metre between the bar and the tables; only benches where people smoke.
+
+## Police station and roundabout, 30 December 2026
+
+- Station: the outside follows Street View and the Commons pictures (C23). The rooms behind the door are a guess; nobody published the plan.
+- Roundabout at Тодосија Паунов: radii of lawn, cobbles and asphalt (7.4, 10.6, 16 m) from the satellite picture and OpenStreetMap, plants and wall from Street View of June 2026. To the north two lanes with a paved island between them.
+- South of the boulevard the satellite heights showed a hill of two metres, which is blocks and trees. It is levelled in shared/heights.ts.
+- The map view there uses stand-ins from art/strip.ts until somebody with Blender runs art/export.ts and art/town.py.
