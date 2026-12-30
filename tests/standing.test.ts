@@ -25,7 +25,6 @@ const MEANT: [number, number, number, number, string][] = [
   [1258, 148, 1278, 160, 'the pumps of Макпетрол'],
   [1422, 165, 1482, 182, 'flags and wall of the car dealer'],
   [-99.5, -226.5, -95.5, -222.5, 'the booth in the car park of the shopping centre'],
-  [-252.6, -102, -250.8, -100, 'the pole with a lamp at InnoVerse, known: goes out of here once it stands on the slabs'],
 ];
 
 test('nothing stands on the road: poles, signs, lamps, bins, fences', async () => {

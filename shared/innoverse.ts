@@ -32,7 +32,7 @@ export const INNO_CARS: [number, number, number][] = [[20.5, 3.6], [26, 3.7], [3
 /** The garden behind mesh on a low wall (west), and the iron fence of the peach house (east). The gates are shut. */
 export const MESH: Pt[] = [[-250.4, -121.6], along(29.2, -5.6), along(40.5, -5.6), [-260, -113.4]], IRON: Pt[] = [[-249.2, -97.6], along(53, 6), along(67.5, 6)];
 /** What stands on the pavement: the lamp at InnoVerse, the pole with the cabinets, the last one, and the orange ones in a tyre. */
-export const INNO_POLES = { concrete: [[-233, -130.1], [-251.6, -101.2], along(71, 5.2)] as Pt[], orange: [along(24, -3.3), along(55.5, 5.2)] as Pt[] };
+export const INNO_POLES = { concrete: [[-233, -130.1], [-250.8, -98.9], along(71, 5.2)] as Pt[], orange: [along(24, -3.3), along(55.5, 5.2)] as Pt[] };
 export const BARRIERS = [43.5, 47.2, 50.9, 54.6].map((t) => along(t, -5.3)), BIN = along(29, -4.9);
 /** Shrubs behind both fences. */
 export const INNO_BUSHES: Pt[] = [...[30.5, 33, 36, 38.6].map((t) => along(t, -6.8)), ...[56.5, 58.6, 62.4, 64.5, 66.6].map((t) => along(t, 7.2))];
