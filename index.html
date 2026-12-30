@@ -93,6 +93,8 @@
     <section id="voice" class="panel choices" aria-labelledby="voice-title" hidden>
       <div class="menu-head"><div><h2 id="voice-title">Глас и звук</h2><p id="voice-now"></p></div></div>
       <div id="voice-list"><button type="button" class="btn" id="v-mic"><kbd>1</kbd><span><b></b><small></small></span></button><h3>Кој те слуша</h3><button type="button" class="btn" id="v-near"><kbd>2</kbd><span><b></b><small></small></span></button><button type="button" class="btn" id="v-all"><kbd>3</kbd><span><b></b><small></small></span></button><button type="button" class="btn" id="v-whisper" hidden><kbd>6</kbd><span><b></b><small></small></span></button><h3>Како зборуваш</h3><button type="button" class="btn" id="v-open"><kbd>4</kbd><span><b></b><small></small></span></button><button type="button" class="btn" id="v-hold"><kbd>5</kbd><span><b></b><small></small></span></button></div>
+      <label class="volume-row" for="people">Гласови <input type="range" id="people" min="0" max="100" step="5" /><output id="people-val" for="people"></output></label>
+      <label class="volume-row" for="radio-too">Радио <input type="range" id="radio-too" min="0" max="100" step="5" /><output id="radio-too-val" for="radio-too"></output></label>
       <label class="volume-row" for="around">Звуци од градот <input type="range" id="around" min="0" max="100" step="5" /><output id="around-val" for="around"></output></label>
       <button type="button" class="btn small" id="thumbs" hidden></button>
       <button type="button" class="btn small" id="voice-close">Затвори</button>

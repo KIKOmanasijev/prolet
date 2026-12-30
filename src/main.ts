@@ -216,6 +216,7 @@ function saved() { try { return JSON.parse(localStorage.getItem('prolet') ?? '{}
   else me.look[7] = 0; // until there is a name
   music = s.music !== false;
   if (typeof s.volume === 'number' && s.volume >= 0 && s.volume <= 1) radio.volume = s.volume;
+  if (typeof s.people === 'number' && s.people >= 0 && s.people <= 2) sound.people = s.people;
   me.near = s.everyone !== true; // people around me, unless the whole town was chosen
   me.wear = cleanWear(s.wear);
   if (typeof s.around === 'number' && s.around >= 0 && s.around <= 1 && (s.heard || s.around !== 0.6)) ambient.volume = s.around; // 0.6 was the loud start before 1.86.1, when hardly anybody could change it
@@ -224,7 +225,7 @@ function saved() { try { return JSON.parse(localStorage.getItem('prolet') ?? '{}
   if (Number.isInteger(s.closer) && Math.abs(s.closer) < 10) renderer.zoom = s.closer;
 }
 function save() {
-  try { localStorage.setItem('prolet', JSON.stringify({ everyone: !me.near, hold: holdTalk, bag: bag.keep(), wear: me.wear, name: me.name, look: me.look, picked: bodyPicked, music, volume: radio.volume, around: ambient.volume, heard: 1, closer: renderer.zoom, view: gaveUp ? inside3d() : seen(), back: solid?.dist ?? back })); } catch { /* storage blocked */ }
+  try { localStorage.setItem('prolet', JSON.stringify({ everyone: !me.near, hold: holdTalk, bag: bag.keep(), wear: me.wear, name: me.name, look: me.look, picked: bodyPicked, music, volume: radio.volume, people: sound.people, around: ambient.volume, heard: 1, closer: renderer.zoom, view: gaveUp ? inside3d() : seen(), back: solid?.dist ?? back })); } catch { /* storage blocked */ }
 }
 /** One secret per tab: it lets a reconnect continue as the same person. */
 const key = (() => {
@@ -602,10 +603,14 @@ VOICE.forEach(([sel], i) => $(sel).addEventListener('click', () => { $(sel).blur
 sound.town = () => ambient.volume;
 const aroundRow = $<HTMLInputElement>('#around');
 function drawAround() { aroundRow.value = String(Math.round(ambient.volume * 100)); $('#around-val').textContent = `${aroundRow.value}%`; }
+const peopleRow = $<HTMLInputElement>('#people'), radioRow = $<HTMLInputElement>('#radio-too');
+function drawPeople() { peopleRow.value = String(Math.round(sound.people * 50)); $('#people-val').textContent = `${peopleRow.value}%`; }
+peopleRow.addEventListener('input', () => { sound.people = Number(peopleRow.value) / 50; drawPeople(); });
+radioRow.addEventListener('input', () => { radio.volume = Number(radioRow.value) / 100; drawVolume(); });
 aroundRow.addEventListener('input', () => { ambient.volume = Number(aroundRow.value) / 100; drawAround(); });
-aroundRow.addEventListener('change', save);
+for (const r of [aroundRow, peopleRow, radioRow]) r.addEventListener('change', save);
 aroundRow.addEventListener('pointerup', () => aroundRow.blur());
-drawAround();
+drawAround(); drawPeople();
 $('#voice-close').addEventListener('click', () => { voiceMenu.hidden = true; });
 function drawTalkNotes() {
    $('#mic-note').textContent = `Влегуваш со исклучен микрофон. ${touch ? 'Копчето со микрофон' : 'Копчето K'} го вклучува, па те слушаат ${me.near ? 'луѓето околу тебе' : 'сите во градот'}.`;
@@ -1263,7 +1268,7 @@ $('#stations-close').addEventListener('click', () => { stations.hidden = true; }
 /* Only this player's own loudness: the station is shared, the volume is not */
 whatsNew(() => { if (playing) { stopWalking(); closePanels(); } });
 const volume = $<HTMLInputElement>('#volume');
-function drawVolume() { volume.value = String(Math.round(radio.volume * 100)); $('#volume-val').textContent = `${volume.value}%`; }
+function drawVolume() { volume.value = String(Math.round(radio.volume * 100)); $('#volume-val').textContent = `${volume.value}%`; radioRow.value = volume.value; $('#radio-too-val').textContent = `${volume.value}%`; }
 volume.addEventListener('input', () => { radio.volume = Number(volume.value) / 100; drawVolume(); });
 volume.addEventListener('change', save);
 volume.addEventListener('pointerup', () => volume.blur()); // keys walk and choose stations again
@@ -1431,6 +1436,7 @@ const mobile: Phone = new Phone({
   ],
   sliders: [
     { name: 'Јачина на радиото', read: () => radio.volume, set: (v) => { radio.volume = v; drawVolume(); }, done: save },
+    { name: 'Гласови', read: () => sound.people / 2, set: (v) => { sound.people = v * 2; drawPeople(); }, done: save },
     { name: 'Звуци од градот', read: () => ambient.volume, set: (v) => { ambient.volume = v; drawAround(); }, done: save },
   ],
   profile: () => (mySession() ? { name: me.name, verified: true } : account.ready ? { name: me.name, verified: false } : null), openProfile: () => { mobile.close(); account.show(); },

@@ -9,6 +9,8 @@ interface Meter { node: AnalyserNode; src: AudioNode; until: number }
 const session = (type: 'playback' | 'play-and-record') => { try { const s = (navigator as { audioSession?: { type: string } }).audioSession; if (s) s.type = type; } catch { /* stays as it is */ } };
 /** How much louder voices are on a phone. */
 const BOOST = 3;
+/** What holds voices back also makes them this much louder; on a computer they stay as they come. */
+const EVEN = 0.52;
 
 export class Sound {
   private ctx: AudioContext | null = null;
@@ -27,15 +29,18 @@ export class Sound {
   /** iPhones ignore the volume of an element; there, faint voices go through the mixer instead. */
   private fixed = (() => { try { const a = new Audio(); a.volume = 0.5; return a.volume !== 0.5; } catch { return false; } })();
 
-  private out: AudioNode | null = null;
-  /** Where voices go. On a phone louder than they come, and held back before they crackle. */
+  private out: GainNode | null = null; private strong = 1;
+  /** How loud this player wants people to be: 1 is as they come, 2 the most. */
+  get people() { return this.strong; }
+  set people(v: number) { this.strong = Math.max(0, Math.min(2, v)); if (this.out && this.ctx) this.out.gain.setTargetAtTime(this.lift(), this.ctx.currentTime, 0.05); for (const id of this.players.keys()) this.apply(id); }
+  private lift() { return (this.phone ? BOOST : 1) * this.strong; }
+  /** Where voices go when they go through the mixer. On a phone louder than they come, and held back before they crackle. */
   private voices(): AudioNode {
     const ctx = this.ctx!;
-    if (!this.phone) return ctx.destination;
     if (this.out) return this.out;
-    const up = ctx.createGain(), hold = ctx.createDynamicsCompressor();
-    up.gain.value = BOOST; hold.threshold.value = -10; hold.knee.value = 8; hold.ratio.value = 14; hold.attack.value = 0.003; hold.release.value = 0.2;
-    up.connect(hold).connect(ctx.destination);
+    const up = ctx.createGain(), hold = ctx.createDynamicsCompressor(), down = ctx.createGain();
+    down.gain.value = this.phone ? 1 : EVEN; up.gain.value = this.lift(); hold.threshold.value = -10; hold.knee.value = 8; hold.ratio.value = 14; hold.attack.value = 0.003; hold.release.value = 0.2;
+    up.connect(hold).connect(down).connect(ctx.destination);
     return (this.out = up);
   }
 
@@ -145,10 +150,11 @@ export class Sound {
   private apply(id: string) {
     const p = this.players.get(id), v = this.levels.get(id) ?? 0;
     if (!p) return;
-    p.volume = v;
-    p.muted = this.muted.has(id) || v === 0 || (this.fixed && (this.phone || v < 1));
+    const mixed = this.phone || this.strong > 1 || (this.fixed && v * this.strong < 1); // an element is never louder than 1
+    p.volume = Math.min(1, v * this.strong);
+    p.muted = this.muted.has(id) || v === 0 || mixed;
     const faint = this.faint.get(id);
-    if (faint && this.ctx) faint.gain.setTargetAtTime(this.muted.has(id) || (v === 1 && !this.phone) ? 0 : v, this.ctx.currentTime, 0.08);
+    if (faint && this.ctx) faint.gain.setTargetAtTime(this.muted.has(id) || !mixed ? 0 : v, this.ctx.currentTime, 0.08);
   }
 
   /** Silence one person, only for me. Works for both ways a voice can reach us. */
@@ -215,7 +221,7 @@ export class Sound {
     const src = this.ctx.createMediaStreamSource(stream);
     src.connect(node);
     this.meters.set(id, { node, src, until: 0 });
-    if (!this.fixed || id === 'me') return;
+    if (id === 'me') return;
     const g = this.ctx.createGain();
     g.gain.value = 0;
     src.connect(g).connect(this.voices());

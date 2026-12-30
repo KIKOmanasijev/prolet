@@ -1,4 +1,5 @@
 import { STATIONS } from '../shared/radio.js';
+import { Stream } from './stream.js';
 
 /** Quiet music under the conversation, at full volume. */
 export const LOUD = 0.042, UNDER_TALK = 0.013;
@@ -7,7 +8,7 @@ export const VOLUME = 0.1;
 export type RadioState = 'off' | 'tuning' | 'playing' | 'silent';
 
 export class Radio {
-  private el: HTMLAudioElement | null = null;
+  private stream: Stream | null = null;
   private gain: GainNode | null = null;
   private retry = 0;
   private wait = 2000;
@@ -29,7 +30,7 @@ export class Radio {
   stop() {
     this.wanted = false;
     clearTimeout(this.retry);
-    if (this.el) { this.el.pause(); this.el.removeAttribute('src'); this.el.load(); }
+    this.stream?.stop(); this.stream = null;
     this.set('off');
   }
 
@@ -37,26 +38,11 @@ export class Radio {
     clearTimeout(this.retry);
     const ctx = this.context();
     if (!ctx) return;
-    if (!this.el) {
-      const el = (this.el = new Audio());
-      // Through the mixer: phones ignore el.volume. That needs stations that allow it (CORS).
-      el.crossOrigin = 'anonymous';
-      el.preload = 'none';
-      this.gain = ctx.createGain();
-      this.gain.gain.value = 0;
-      ctx.createMediaElementSource(el).connect(this.gain).connect(ctx.destination);
-      el.addEventListener('playing', () => { if (this.wanted) { this.wait = 2000; clearTimeout(this.retry); this.set('playing'); } });
-      for (const ev of ['error', 'ended'] as const) el.addEventListener(ev, () => this.lost());
-      el.addEventListener('waiting', () => this.watch(12_000));
-    }
-    if (this.gain) this.gain.gain.value = 0;
-    this.el.src = STATIONS[this.station].url;
-    this.set('tuning');
-    this.watch(12_000);
-    void this.el.play().catch((e) => { if ((e as Error).name !== 'AbortError') this.lost(); });
+    if (!this.gain) { this.gain = ctx.createGain(); this.gain.connect(ctx.destination); }
+    this.gain.gain.cancelScheduledValues(0); this.gain.gain.value = 0;
+    this.set('tuning'); this.stream?.stop();
+    this.stream = new Stream(ctx, this.gain, STATIONS[this.station].url, () => { this.wait = 2000; this.set('playing'); }, () => this.lost());
   }
-  /** Tries again when nothing is heard for this long. */
-  private watch(ms: number) { clearTimeout(this.retry); this.retry = window.setTimeout(() => this.lost(), ms); }
   private lost() {
     if (!this.wanted) return;
     this.set('silent');

@@ -97,7 +97,7 @@ h2, p { margin: 0; }
 #menu-list, :is(#stations-list, #voice-list, #ask-list) { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; } #menu-list .btn, :is(#stations-list, #voice-list, #ask-list) .btn { display: flex; align-items: center; gap: 10px; text-align: left; font-size: 17px; padding: 6px 10px; }
 #menu-list kbd, :is(#stations-list, #voice-list, #ask-list) kbd { font: inherit; color: var(--gold); min-width: 12px; } #menu-list canvas { width: 32px; height: 32px; } #menu-list .none { grid-column: 1 / -1; justify-content: center; }
 :is(#stations-list, #voice-list, #ask-list) span { display: grid; line-height: 1.15; } :is(#stations-list, #voice-list, #ask-list) b { font-weight: 600; } :is(#stations-list, #voice-list, #ask-list) small { font-size: 14px; color: #c9d2ff; }
-.volume-row { display: flex; align-items: center; gap: 10px; font-size: 17px; } :is(#volume, #around) { flex: 1; accent-color: #8fdc85; min-width: 0; } :is(#volume-val, #around-val) { min-width: 3.5ch; text-align: right; color: #c9d2ff; }
+.volume-row { display: flex; align-items: center; gap: 10px; font-size: 17px; } .volume-row input { flex: 1; accent-color: #8fdc85; min-width: 0; } .volume-row output { min-width: 3.5ch; text-align: right; color: #c9d2ff; }
 :is(#stations-list, #voice-list, #ask-list) [aria-pressed='true'] { background: #3d8f4a; --edge: #8fdc85; --deep: #1f5a34; } :is(#stations-list, #voice-list, #ask-list) [aria-pressed='true'] small { color: #dff7dc; }
 .row { display: flex; gap: 4px; } .row .btn { flex: 1; padding: 6px; } .col { display: grid; gap: 6px; }
 
@@ -200,7 +200,7 @@ body:has(#atlas:not([hidden])) #toast { display: none; }
 @media (max-width: 374px) {
   #hotbar { max-width: calc(100vw - 120px); } #mini { width: 88px; height: 66px; } #hud.sheet #chat:not(.open) { display: none; }
   .screen { padding: 10px; } .look { grid-template-columns: 42px 1fr 42px; font-size: 16px; } #preview { width: 84px; height: 96px; }
-  .bag-in { flex-direction: column; } #bag-me { display: none; } .volume-row { flex-wrap: wrap; } .volume-row :is(#volume, #around) { flex: 1 0 60%; }
+  .bag-in { flex-direction: column; } #bag-me { display: none; } .volume-row { flex-wrap: wrap; } .volume-row input { flex: 1 0 60%; }
   #menu-list .btn, :is(#stations-list, #voice-list, #ask-list) .btn { font-size: 14px; padding: 6px; gap: 5px; }
   #atlas-bar { gap: 2px; } #atlas-bar .btn { padding: 6px 8px; min-width: 40px; }
 }
