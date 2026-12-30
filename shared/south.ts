@@ -273,7 +273,7 @@ export const FLAGS: { x: number; y: number; c: string; /** a tall banner with th
 ];
 /** Signs on posts of their own; what is on them is drawn in src/three/south.ts. */
 export const PYLONS: { id: 'lukoil' | 'stokomak' | 'mak' | 'autowelt' | 'gate' | 'tigar' | 'keramika' | 'shelter' | 'orev'; x: number; y: number; turn: number; half: number }[] = [
-  { id: 'lukoil', x: 909.4, y: 115.6, turn: 1.2, half: 0.8 }, { id: 'stokomak', x: 961.8, y: 111.4, turn: 1.2, half: 0.3 }, { id: 'mak', x: -45.2, y: 160.6, turn: 1.35, half: 0.4 }, { id: 'mak', x: 1259.3, y: 147.6, turn: 1.6, half: 0.4 }, { id: 'autowelt', x: 1350, y: 163.6, turn: 1.45, half: 0.8 },
+  { id: 'lukoil', x: 909.4, y: 115.6, turn: 1.2, half: 0.8 }, { id: 'stokomak', x: 961.8, y: 111.4, turn: 1.2, half: 0.3 }, { id: 'mak', x: -51.4, y: 149.4, turn: 1.1, half: 0.4 }, { id: 'mak', x: 1259.3, y: 147.6, turn: 1.6, half: 0.4 }, { id: 'autowelt', x: 1350, y: 163.6, turn: 1.45, half: 0.8 },
   { id: 'gate', x: 2135.2, y: 169.8, turn: 0.32, half: 0 }, { id: 'tigar', x: 1618.6, y: 174.4, turn: 0.12, half: 0.2 }, { id: 'keramika', x: 1658, y: 177, turn: 0.12, half: 0.3 }, { id: 'shelter', x: 2121.6, y: 198.7, turn: 0.45, half: 1.9 }, { id: 'orev', x: 650.4, y: 419.75, turn: 3.2, half: 1 },
 ];
 

@@ -16,6 +16,7 @@ import { CEDAR, surveyed, TREES } from './trees.js';
 import { BARS, BOARDS, CLEAR, GROVE, GROVE_BENCHES, GROVE_BINS, GROVE_LAMPS, GROVE_TREES, HOUSE, LEDGES, LODGE, PICKETS, PLAY, SEESAW, SLIDE, SQUARES, STROLL } from './grove.js';
 import { CENTRE_BENCHES, CENTRE_BINS, CENTRE_LAMPS, CENTRE_PARKINGS, CENTRE_PATHS, CENTRE_QUAYS, CENTRE_STREETS, CENTRE_WALKS, CONTAINERS, HUTS, LAWN, NORTH, PAVED, PLAYGROUNDS, RICE, RICE_LAMPS, STAIRS, TOWERS, TOWER_LAWN, ZONE } from './centre.js';
 import { CENTRE_TREES, TERRACES } from './centre-looks.js';
+import { wireSquares } from './football.js';
 import { EDGE, H, OX, OY, TOWN, W } from './size.js';
 import { FLOORS, gymBlocks } from './gym.js';
 import { LOWER } from './karev.js';
@@ -422,6 +423,7 @@ export function buildWorld(): World {
   const at = (x: number, y: number) => block(Math.floor(x + OX), Math.floor(y + OY));
   for (const [, a, b] of FENCES) for (let t = 0; t <= 1; t += 0.05) at(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t);
   for (const [x, y] of [...SHADES, ...PERGOLA, BILLBOARD, FRONT.post, FRONT.covered, [FRONT.covered[0] - 1.35, FRONT.covered[1] + 0.5] as Pt, FRONT.ash]) at(x, y);
+  for (const [x, y] of wireSquares()) at(x, y); // the cage around the football pitch
   // The garden wall beside the stairs, and what hangs over it
   for (let s = WALL.from; s < WALL.to; s += 0.4) at(...stair(s, WALL.o - 0.3));
   // The frames around Prolet's terrace

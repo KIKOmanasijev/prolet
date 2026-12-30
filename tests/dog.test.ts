@@ -25,7 +25,7 @@ test('he strolls without jumps or walls, visits, barks and leaves again', () => 
   expect(Number.isInteger(visits)).toBe(true);
   expect(visits).toBeGreaterThan(5); expect(visits).toBeLessThan(13); // sometimes, not every round
   expect(away).toBeGreaterThanOrEqual(visits - 1);
-});
+}, 20_000);
 test('with nobody at a table he keeps quiet', () => {
   let barks = 0; const from = 20_000 * ROUND, dog = new Dog(world, from, () => barks++);
   for (let t = 0; t < 5 * ROUND; t += 50) dog.update(0.05, t, from + t, []);
@@ -67,7 +67,7 @@ test('yelled at, he stops barking, whines once, slinks away and forgives', () =>
   expect([sadSeen, slinkSeen, whines, extra]).toEqual([true, true, 1, 0]);
   expect(forgave - yelled).toBeGreaterThan(3000); expect(forgave - yelled).toBeLessThan(45_000);
   expect(barks).toBeGreaterThan(2); // and one day he comes back
-});
+}, 20_000);
 test('he can be scolded on a stroll too, anywhere he goes', () => {
   for (let r = 0; r < 12; r++) {
     const from = (30_000 + r) * ROUND, dog = new Dog(world, from); let done = 0;

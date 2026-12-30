@@ -10,6 +10,7 @@ import { CANOPIES, SOUTH_LAMPS } from '../shared/south.js';
 import { flash } from './siren.js';
 import type { Shown } from '../shared/together.js';
 import type { Litter } from '../shared/jobs.js';
+import { FLOODS } from '../shared/football.js';
 import { FENCES, FRONT, SHADES } from '../shared/walk.js';
 import { chunk, CHUNK, DOG, have, pic } from './art.js';
 import { DISH } from '../shared/food.js';
@@ -364,6 +365,7 @@ export class Renderer {
     for (const [x, y] of [[-70, -4], [-7, -103], [3, 122], [53, 55], [-131, -138]]) lamps.push([OX + x, OY + y, 150]); // lit names on the walls
     lamps.push([OX - 17, OY - 41, 130]);
     for (const [x, y] of SOUTH_LAMPS) lamps.push([OX + x, OY + y, 260]); for (const [x, y] of LIT) lamps.push([OX + x, OY + y, 260]);
+    for (const [x, y] of FLOODS) lamps.push([x, y, 330]);
     for (const car of s.cars ?? []) if (car.lights) lamps.push([car.x + Math.sin(car.a) * 3.4, car.y - Math.cos(car.a) * 3.4, 110]); // headlights
     d.setTransform(1, 0, 0, 1, 0, 0);
     d.globalCompositeOperation = 'source-over';

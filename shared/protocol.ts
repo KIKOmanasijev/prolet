@@ -31,6 +31,7 @@ export interface Player {
   /** what they reached in town, see jobs.ts */ level?: number; /** at work */ job?: { k: JobKind; /** on the tray */ drink?: number };
   /** dances in this circle, since then: see oro.ts */ oro?: [number, number];
   /** has a board in front of them, see tabla.ts */ tabla?: 1;
+  /** plays football for the red or the blue, see football.ts */ team?: 1 | 2;
   /** trains on this machine, since then: see gym.ts */ train?: [number, number];
   /** has an account */ verified?: boolean; /** not here: asleep since then, where they left */ asleep?: number;
   /** when this connection began; the newest connection for an id wins */ since: number;
@@ -87,6 +88,8 @@ export type ClientMsg =
   | { t: 'sparkler' }
   /** at my table: open a board or join the one there, play against the house, a whole turn, give up; see tabla.ts */
   | { t: 'tabla'; do: 'open' | 'house' | 'play' | 'quit'; stake?: number; n?: number; moves?: [number, number][] }
+  /** on the pitch: into a team, out of it, begin, or how I touched the ball; see football.ts */
+  | { t: 'football'; do: 1 | 2 | 'off' | 'start' | 'touch'; b?: import('./football.js').Ball6 }
   /** into the circle right here, out of it, or a jump on the beat, see oro.ts */
   | { t: 'oro'; do: 'in' | 'off' | 'beat' }
   /** race against the clock, see race.ts */
@@ -176,6 +179,9 @@ export type ServerMsg =
   | { t: 'oro'; id: string; name?: string; n?: number }
   /** the board on my table, or that there is none */
   | { t: 'tabla'; g: import('./tabla.js').Seen | null }
+  /** the match on the pitch; and where its ball is and goes, after the touch of `by` */
+  | { t: 'football'; g: import('./football.js').Seen }
+  | { t: 'ball'; b: import('./football.js').Ball6; n: number; by?: string }
   /** how far I am with the three things of day `d`, see tasks.ts */
   | { t: 'tasks'; d: number; n: number[] }
   /** cars that somebody owns: number, colour, and whose; null when it is the town's again */
@@ -205,7 +211,7 @@ export type ServerMsg =
   | { t: 'reload' };
 
 /** Raise this whenever the map or the tables change. */
-export const MAP = 26;
+export const MAP = 27;
 
 /** A jump: how long it takes in ms, and how far away it is still told. */
 export const LEAP = 800, LEAP_SEEN = 70;

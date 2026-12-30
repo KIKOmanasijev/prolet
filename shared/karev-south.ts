@@ -41,7 +41,7 @@ export function layKarevSouth(pen: Pen, beside: Beside) {
   for (const p of WALKS) pen.line(p, 2.4, CONCRETE);
   pen.poly([[22.1, 141.1], [22.2, 153.3], [45.4, 153.9], [45.4, 141.5]], COURT); pen.poly([[63.4, 149.9], [42.1, 184.8], [67.7, 199.2], [88.6, 165.2]], COURT);
   // Asphalt: car parks, the fuel station with its drive
-  pen.poly([[-15.6, 149.8], [-0.7, 162.7], [-4.1, 205.9], [-4.4, 244.4], [-18.8, 243.5], [-29.6, 243.1], [-31.4, 203.2], [-26, 167], [-23.6, 160.1], [-17.8, 156.1]], ROAD); pen.line([[-33, 209], [-26, 209]], 6, ROAD);
+  pen.poly([[-15.6, 149.8], [-0.7, 162.7], [-4.1, 205.9], [-4.4, 244.4], [-18.8, 243.5], [-27.6, 243.1], [-29.4, 203.2], [-23.6, 167], [-21.6, 160.1], [-17.8, 156.1]], ROAD); pen.line([[-33, 209], [-26, 209]], 6, ROAD);
   pen.poly([[-116, 219.4], [-131, 243], [-46, 260.4], [-46, 250], [-58.4, 248.4]], ROAD); pen.line([[-48, 255], [-40, 255]], 6, ROAD); pen.poly([[-89.6, 317.3], [-88.3, 341.1], [-61.3, 339.5], [-62.4, 315.9]], ROAD); pen.line([[-75, 316], [-75.6, 288]], 4, ROAD);
   pen.poly([[-52, 145.5], [-45.4, 149.5], [-38, 161], [-43.4, 195], [-62, 187.6], [-81, 180], [-74, 173.6], [-64, 162], [-59.6, 156.4]], ROAD); pen.poly([[-52.2, 146.7], [-46.4, 151.1], [-54.4, 152.7]], GRASS); pen.line([[-36.8, 165], [-45.8, 165.4]], 6, ROAD); pen.line([[-46, 188.3], [-40, 190.5]], 6, ROAD);
   pen.line([[-5, 247], [4, 248.4], [20, 249]], 4, GRAVEL);
@@ -65,11 +65,11 @@ export const karevSouthFences = (beside: Beside): [Fence, Pt[]][] => [
   // The court: a white fence, open at its way in
   ['white', [[-46, 197], [-46.2, 227]]], ['white', [[-46.2, 233], [-45.8, 246]]], ['iron', [[-84.5, 184], [-113, 214.4]]],
   // The car park across from it, open in the middle
-  ['rail', [[-24.9, 167.5], [-28.6, 190], [-30.4, 204.5]]], ['rail', [[-30.3, 213.5], [-29, 242.5]]],
+  ['rail', [[-24.4, 167.5], [-28, 190], [-30.1, 204.5]]], ['rail', [[-30, 213.5], [-28.4, 242.5]]],
   // The school: green mesh, the gate where the footway comes in; the big court beside it
-  ['mesh', [[-3, 163], [8.4, 172]]], ['mesh', [[-3, 163], [-3, 244], [48, 244], [73, 216]]], ['mesh', [[62.8, 148.6], [90, 164.8], [87.4, 169]]], ['mesh', [[62.8, 148.6], [54.6, 162]]],
+  ['mesh', [[0.8, 164.6], [8.4, 172]]], ['mesh', [[0.8, 164.6], [-2.4, 206], [-2.8, 244], [48, 244], [73, 216]]], ['mesh', [[62.8, 148.6], [90, 164.8], [87.4, 169]]], ['mesh', [[62.8, 148.6], [54.6, 162]]],
   // Монопол behind its wall
-  ['wall', beside([[-22, 290], [-10.6, 366], [-7.6, 389]], 0)], ['wall', [[-3, 409], [0.8, 440], [2, 476]]], ['wall', [[-22, 290], [0, 296]]],
+  ['wall', [[0, 296.4], [-22, 290.2], [-10.6, 366], [-7.6, 389]]], ['wall', [[-3, 409], [0.8, 440], [2, 476]]],
   ['white', [[-9, 499.5], [4.6, 499.5]]], // as far as one can go
   // At the crossing
   ['pipe', [[-45, 262], [-42, 262.6]]], ['pipe', [[-27, 271.6], [-24, 272.2]]],
@@ -122,7 +122,7 @@ export const MAK_CANOPY = { roof: [[-64.4, 167.6], [-65.2, 180], [-50.6, 181.4],
 /** Containers and the blue mural at the way into the school, the white tank behind the pumps, the boxes at the crossing. */
 const box = (x: number, y: number, a: number, b = a): Pt[] => [[x - a, y - b], [x + a, y - b], [x + a, y + b], [x - a, y + b]];
 export const KAREV_SOUTH_CABINS: [Pt[], number, string, string][] = [
-  [box(1.4, 172.5, 3, 1.2), 2.5, '#2f6fb0', '#285e96'], [box(1.4, 176, 3, 1.2), 2.5, '#e0b02e', '#c79a22'], [box(-66, 184.2, 2.6, 1), 2.1, '#f2f2ef', '#e2e2de'],
+  [box(4, 174.6, 1.2, 3), 2.5, '#2f6fb0', '#285e96'], [box(2.2, 183, 1.2, 3), 2.5, '#e0b02e', '#c79a22'], [box(-66, 184.2, 2.6, 1), 2.1, '#f2f2ef', '#e2e2de'],
   [box(-26.4, 262.6, 0.6, 0.5), 1.9, '#d9d6cc', '#b9b6ac'], [box(9.2, 170.4, 0.35), 2.2, '#b9b3a4', '#a8a294'], [box(6.4, 174.2, 0.35), 2.2, '#b9b3a4', '#a8a294'],
 ];
 
@@ -143,7 +143,7 @@ export const karevSouthTrees = (row: Row): Tree[] => [
   ['tree', -66, 350, 3], ['tree', -104, 384.4 - 7, 3], ['bush', -52, 288.4, 0], ['tree', -28, 340, 3], ['tree', -256, 402, 2], ['tree', -222, 420, 0],
 ];
 export const karevSouthLamps = (along: Along): [number, number, number, number][] => [
-  ...Array.from({ length: 8 }, (_, i): [number, number, number, number] => { const q = along(DOWN2, 40 + i * 31, 4); return [q.x, q.y, Math.atan2(-q.ux, q.uy) , 1]; }),
+  ...Array.from({ length: 7 }, (_, i): [number, number, number, number] => { const q = along(DOWN2, 71 + i * 31, 4); return [q.x, q.y, Math.atan2(-q.ux, q.uy) , 1]; }),
   ...Array.from({ length: 4 }, (_, i): [number, number, number, number] => { const q = along(ON, 12 + i * 30, -5.4); return [q.x, q.y, Math.atan2(q.ux, -q.uy), 1]; }),
   ...Array.from({ length: 6 }, (_, i): [number, number, number, number] => { const q = along(LAZAR, 62 + i * 30, 3.3); return [q.x, q.y, Math.atan2(-q.ux, q.uy), 1]; }),
   ...Array.from({ length: 6 }, (_, i): [number, number, number, number] => { const q = along(GINOVA, 40 + i * 33, 3.3); return [q.x, q.y, Math.atan2(-q.ux, q.uy), 1]; }),

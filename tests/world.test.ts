@@ -64,10 +64,12 @@ test('landmarks, the post office and the far streets are reachable over the brid
   for (const [x, y] of [[17, -30], [-13, 40], [-38, 0], [20, 63], [1, -72], [-70, 1], [-7, -96], [98, 36], [3, 127], [-131, -133], [-118, 105], [98, -80]]) expect(reach(OX + x, OY + y, 2), `${x},${y}`).toBe(true);
 });
 test('nobody can walk on water or behind the bar', () => {
+  const wet: string[] = []; // one check at the end: hundreds of thousands of them take longer than the test may
   for (const k of seen) {
     const x = (k % 10000) / 2, y = Math.floor(k / 10000) / 2;
-    if (x < W && y < H) expect(world.tiles[idx(Math.floor(x), Math.min(H - 1, Math.floor(y - 0.01)))]).not.toBe(T.Water);
+    if (x < W && y < H && world.tiles[idx(Math.floor(x), Math.min(H - 1, Math.floor(y - 0.01)))] === T.Water) wet.push(`${x} ${y}`);
   }
+  expect(wet).toEqual([]);
   expect(reach(OX + 5.5, OY + 6, 0.5)).toBe(false);
 });
 test('standing up always ends on free ground near the chair', () => {
