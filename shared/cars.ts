@@ -25,7 +25,7 @@ export const TAXI = 6, POLICE = 7, GT = 8;
 /** A taxi that nobody drives, covered in stickers: see busstop.ts. */
 export const STICKERS = 9;
 /** A white BMW E92 with a model of its own, see src/three/bmw.ts. */
-export const COUPE = 5;
+export const COUPE = -1;
 /** What drives around in Macedonia: shape and badges are in src/three/models.ts. New ones go to the end, then npx tsx art/peugeot.ts and npm run pack. */
 export const MODELS = { golf: 'VW Golf', golf2: 'VW Golf II', passat: 'VW Passat', a4: 'Audi A4', bmw3: 'BMW 320d', cclass: 'Mercedes C 220', astra: 'Opel Astra', octavia: 'Škoda Octavia', p206: 'Peugeot 206', clio: 'Renault Clio', focus: 'Ford Focus', punto: 'Fiat Punto', yugo: 'Yugo 45', duster: 'Dacia Duster', yaris: 'Toyota Yaris', c3: 'Citroën C3', e92: 'BMW E92', p407: 'Peugeot 407', f11: 'BMW 520d', giulia: 'Alfa Romeo Giulia' } as const;
 export type ModelId = keyof typeof MODELS;
@@ -69,7 +69,7 @@ const all = [
 export const TAXIS = ([[-8, 12], [-107, -238], [54, -30]] as const).map(([x, y]) => all.reduce((best, c, i) => (Math.hypot(c.x - OX - x, c.y - OY - y) < Math.hypot(all[best].x - OX - x, all[best].y - OY - y) ? i : best), 0));
 /** These stand in one paint only, the first of each in front of Prolet: silver 407, white E92, black 520d, blue Giulia. */
 const PICKED: Record<number, number> = {}; for (const [m, paint, ids] of [['giulia', 8, [0, 113, 100]], ['e92', 1, [2, 115, 46]], ['p407', 0, [3, 117, 102]], ['f11', 2, [4, 116, 8]]] as const) for (const id of ids) PICKED[id] = colorOf(m, paint);
-export const parkedCars = (): Car[] => all.map((c, id) => ({ id, v: 0, at: 0, ...c, color: TAXIS.includes(id) ? TAXI : c.color === POLICE || c.color === GT || id === all.length - 1 ? c.color : PICKED[id] ?? colorOf(MIX[id % MIX.length], COATS[(id * 3 + Math.floor(id / MIX.length)) % COATS.length]) }));
+export const parkedCars = (): Car[] => all.map((c, id) => ({ id, v: 0, at: 0, ...c, color: TAXIS.includes(id) ? TAXI : c.color === POLICE || c.color === GT || c.color === COUPE ? c.color : PICKED[id] ?? colorOf(MIX[id % MIX.length], COATS[(id * 3 + Math.floor(id / MIX.length)) % COATS.length]) }));
 
 /** The cars for sale at Autowelt. Nobody drives them: they are not in the room, only in the picture, and solid. */
 export const SHOWN: Car[] = FOR_SALE.map(([x, y, deg], i) => ({ id: 100_000 + i, x: OX + x, y: OY + y, a: (deg * Math.PI) / 180, v: 0, at: 0, color: colorOf((['a4', 'golf', 'cclass', 'passat', 'bmw3', 'octavia', 'duster', 'f11', 'astra', 'giulia', 'focus', 'e92', 'golf', 'a4', 'p407'] as const)[(i * 7) % 15], [2, 0, 3, 1, 4, 2, 5, 3, 0, 1][(i * 3 + Math.floor(i / 10)) % 10]) }));
