@@ -1,0 +1,34 @@
+/**
+ * Fast, medium and slow cars. Medium is how every car drove before; the limit where a slow one must not go below is the steepest street,
+ * and a fast one must still stop within the distance that `assist` in cars.ts looks ahead.
+ */
+import type { ModelId } from './cars.js';
+
+export type Class = 'slow' | 'medium' | 'fast';
+/** top: metres per second forward on the level; pull: m/s² from a standstill, it fades towards the top. */
+export interface Engine { class: Class; top: number; pull: number }
+export const ENGINES: Record<Class, Engine> = {
+  slow: { class: 'slow', top: 19, pull: 5.5 }, // 68 km/h
+  medium: { class: 'medium', top: 25, pull: 6.5 }, // 90 km/h
+  fast: { class: 'fast', top: 32, pull: 9 }, // 115 km/h
+};
+/** The foot on the gas alone keeps to the limit of the town, 50 km/h; with a boost a car goes up to its own top speed, and pulls harder by `more`. */
+export const CRUISE = 13.8, BOOST = { more: 1.35, back: 4 };
+/** The patrol car pulls away like the fast ones and is a little quicker than a medium car. No faster than TOP / 0.9: the way to the station is timed with that, see jobs.ts. */
+export const PATROL_ENGINE: Engine = { class: 'medium', top: 27.5, pull: 9 };
+/** Fast are the BMWs and the Alfas, nothing else. Slow are the small ones and the old ones. */
+export const CLASSES: Record<ModelId, Class> = {
+  bmw3: 'fast', e92: 'fast', f11: 'fast', giulia: 'fast',
+  golf: 'medium', passat: 'medium', a4: 'medium', cclass: 'medium', astra: 'medium', octavia: 'medium', focus: 'medium', duster: 'medium', p407: 'medium',
+  golf2: 'slow', p206: 'slow', clio: 'slow', punto: 'slow', yugo: 'slow', yaris: 'slow', c3: 'slow',
+};
+/** From these parts of its top speed on a car is in the next gear. */
+const GEARS = [0, 0.18, 0.36, 0.56, 0.8];
+/** 0 is reverse. */
+export const gearOf = (v: number, top: number) => (v < -0.1 ? 0 : GEARS.reduce((g, from, i) => (v >= from * top ? i + 1 : g), 1));
+/** How fast the engine turns, 0 to 1: it climbs in every gear and falls when the next one goes in. */
+export function revs(v: number, top: number) {
+  const g = gearOf(v, top); if (!g) return Math.min(1, -v / 5);
+  const from = GEARS[g - 1] * top, to = (GEARS[g] ?? 1.08) * top;
+  return (g === 1 ? 0 : 0.35) + ((v - from) / (to - from)) * (g === 1 ? 0.9 : 0.55);
+}

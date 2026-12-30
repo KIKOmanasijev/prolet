@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
 import { heightAt, legs, rise, slope } from '../shared/heights.js';
 import { crashes, drive, TOP, type Car } from '../shared/cars.js';
+import { pitInto, pitSpot } from '../shared/pit.js';
 import { HIGH, LENGTH, LOW, spot } from '../shared/steps.js';
 import { BAR, blocked, buildWorld, OX, OY, H, W, TOWN } from '../shared/world.js';
 
@@ -17,9 +18,16 @@ test('ул. Тодосија Паунов along the park and the boulevard are l
   for (let y = -100; y < 30; y += 5) expect(Math.abs(slope(32.5 + (y + 105) * 0.215 + OX, y + OY, 0.21, 1))).toBeLessThan(0.04);
   for (let x = -60; x < 80; x += 5) expect(Math.abs(slope(x + OX, 74 + OY, 1, 0))).toBeLessThan(0.03);
 });
+test('the yard of Autowelt lies about five metres below the street, right behind the wall, and one can drive down to it', () => {
+  const at = (s: number, o: number) => h(...pitSpot(s, o));
+  for (let s = 18; s < 90; s += 4) { expect(at(s, 8) - at(s, 9.5)).toBeGreaterThan(3.8); expect(at(s, 8) - at(s, 9.5)).toBeLessThan(6); expect(Math.abs(at(s, 8) - at(s, 0))).toBeLessThan(0.4); }
+  const way = [[1334, 150], [1339, 166], [1346, 178], [1364, 183], [1397, 181], [1419, 181.5], [1452, 185.5], [1484, 191.5]];
+  for (let i = 1; i < way.length; i++) for (let t = 0; t < 1; t += 0.1) { const [a, b] = way[i - 1], [c, d] = way[i]; expect(Math.abs(slope(a + (c - a) * t + OX, b + (d - b) * t + OY, c - a, d - b))).toBeLessThan(0.2); }
+  const w = buildWorld(); for (let s = 5; s < 106; s += 0.5) expect(blocked(w, pitSpot(s, 8.6)[0] + OX, pitSpot(s, 8.6)[1] + OY)).toBe(true);
+});
 test('there are no steps or cliffs in the ground', () => {
   // Behind the centre there are real banks beside the street
-  for (let y = 0; y < H; y += 3) for (let x = 0; x < W; x += 3) { if (x > TOWN.w || y > TOWN.h) { expect(Math.abs(heightAt(x + 1, y) - heightAt(x, y))).toBeLessThan(0.75); expect(Math.abs(heightAt(x, y + 1) - heightAt(x, y))).toBeLessThan(0.75); continue; } expect(Math.abs(heightAt(x + 1, y) - heightAt(x, y))).toBeLessThan(0.45); expect(Math.abs(heightAt(x, y + 1) - heightAt(x, y))).toBeLessThan(0.45); }
+  for (let y = 0; y < H; y += 3) for (let x = 0; x < W; x += 3) { const [s, o] = pitInto(x, y); if (s > -50 && s < 110 && o > 6 && o < 22) continue; /* the wall and the bank at Autowelt */ if (x > TOWN.w || y > TOWN.h) { expect(Math.abs(heightAt(x + 1, y) - heightAt(x, y))).toBeLessThan(0.75); expect(Math.abs(heightAt(x, y + 1) - heightAt(x, y))).toBeLessThan(0.75); continue; } expect(Math.abs(heightAt(x + 1, y) - heightAt(x, y))).toBeLessThan(0.45); expect(Math.abs(heightAt(x, y + 1) - heightAt(x, y))).toBeLessThan(0.45); }
   expect(Number.isFinite(heightAt(-1e4, 1e4))).toBe(true);
 });
 test('legs are slower uphill, a little faster downhill, and the same on the level', () => {

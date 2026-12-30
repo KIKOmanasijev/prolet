@@ -142,20 +142,20 @@ export const LOOKS: Record<string, Look> = {
   'w853817514': HOUSE('#efede8', 2, '=BB', '=SE', { front: [225], shops: '=cc' }),
   'w853817513': HOUSE('#bdbab2', 3, 'BBB', '=SES', { front: [225], shops: '=ccc' }),
   'w853817512': HOUSE('#e4e3de', 2, 'BwB', '=ESSS', { front: [225, 135], shops: '=pccx', tiles: RUST, awning: '#8f9396' }),
-  // Further down, both sides as they are on the photos of 2021 and 2022
-  'w853817511': HOUSE('#eeece6', 2, 'wWB', 'SED', { front: [225], shops: 'mc', roof: 'gable', awning: '#e2e1db', ac: 0.5 }),
-  'w853817515': HOUSE('#ece9e2', 3, 'BBW', 'SES', { front: [225], shops: 'oc', rail: 'solid', railing: '#f0eee8', awning: '#d8b62e' }),
-  'w853817509': HOUSE('#f2f1ed', 2, 'BWB', 'SES', { front: [225], shops: 'pp', rail: 'solid', railing: '#f4f3ef', roof: 'gable' }),
-  'w853817510': HOUSE('#dcc9a0', 2, 'wwBBw', 'SSESg', { front: [225], shops: 'cxec', rail: 'solid', railing: '#c58a3a', tiles: RUST, awning: '#a9aaa8', ac: 0.4 }),
-  'w853817507': HOUSE('#eae8e2', 2, 'Bw', 'SE', { front: [225], plinth: '#6f7276', shops: 'cc', awning: '#d9b8b8', ac: 0.4 }),
-  'w853817508': HOUSE('#f1efea', 3, 'WW', 'SE', { front: [225], base: '#4a4d50', frame: '#b07f4c', shops: 'eo', roof: 'flat', tiles: GREY, ac: 0.6 }),
+  // Further down, both sides: houses on the photos of 2021 and 2022, shops as in the street pictures of June 2026
+  'w853817511': HOUSE('#eeece6', 2, 'BwB', 'SDg', { front: [225], shops: 'c', rail: 'curly', railing: '#26282b', roof: 'gable', tiles: RUST, ac: 0.5 }),
+  'w853817515': HOUSE('#ece9e2', 3, 'BBW', 'SES', { front: [225], shops: 'hcc', rail: 'curly', railing: '#26282b', awning: '#d8b62e' }),
+  'w853817509': HOUSE('#f2f1ed', 2, 'BWB', 'SES', { front: [225], shops: 'xxc', rail: 'solid', railing: '#f4f3ef', roof: 'gable', awning: '#4a4d50' }),
+  'w853817510': HOUSE('#efede8', 2, 'wwBBw', 'SESSV', { front: [225], shops: 'cccx', rail: 'bars', railing: '#c9ccce', tiles: RUST, awning: '#a9aaa8', ac: 0.4 }),
+  'w853817507': HOUSE('#eae8e2', 2, 'wB', '=SEVS', { front: [225], plinth: '#5f4038', rail: 'solid', railing: '#eae8e2', shops: '=ccxx', ac: 0.4 }),
+  'w853817508': HOUSE('#f1efea', 3, 'WW', 'SES', { front: [225], base: '#6b4a30', frame: '#b07f4c', shops: 'eo', roof: 'flat', tiles: GREY, awning: BRICK, ac: 0.6 }),
   // Never plastered; the shops below are bright
-  'w853817506': HOUSE('#9a8472', 2, 'wdw', 'SES', { front: [225], base: '#b23440', trim: '#8f8a80', frame: '#c9c2b2', shops: 'cc', roof: 'flat', tiles: '#8d857a', awning: '#d9d5ca', ac: 0.5 }),
-  'w853817505': HOUSE('#e6dfcf', 2, 'wWw', 'SES', { front: [225, 135], base: '#b9d8d3', shops: 'me', tiles: '#b5684a', awning: '#5f7a6c' }),
-  'idnina': { floors: 1, low: 2.9, wall: '#d9b936', plinth: '#8a8378', trim: '#8f9396', frame: '#d9c04a', front: [225, 135], up: '.', ground: 'SE', side: 'w.', roof: 'flat', tiles: '#9b9f9f', shops: 'e' },
+  'w853817506': HOUSE('#9a8472', 2, 'wdw', 'SES', { front: [225], base: '#efede8', trim: '#8f8a80', frame: '#5a3a28', shops: 'qtt', roof: 'flat', tiles: '#8d857a', awning: '#8a9aac', ac: 0.5 }),
+  'w853817505': HOUSE('#e6dfcf', 2, 'wWw', 'SES', { front: [225, 135], base: '#f2f1ec', shops: 'tt', tiles: '#b5684a', awning: '#5f7a6c' }),
+  'idnina': { floors: 1, low: 2.9, wall: '#d9b936', plinth: '#8a8378', trim: '#8f9396', frame: '#d9c04a', front: [225, 135], up: '.', ground: 'SE', side: 'w.', roof: 'flat', tiles: '#9b9f9f', shops: 't' },
   'w849618792': HOUSE('#d8cfbd', 2, 'wBw', 'wDw', { front: [45] }),
   'w849618790': HOUSE('#a9593c', 3, 'wBw', '.gD', { front: [45], trim: '#a29d92', railing: '#a29d92', roof: 'flat', tiles: '#99958b', chimneys: 0, ac: 0 }),
-  'w849618791': HOUSE('#d9d2bf', 4, 'BwtwB', 'SSESS', { front: [45, 135], rail: 'solid', railing: '#d2cdbf', roof: 'hip', tiles: '#5b4a42', shops: 'cxko', awning: '#e9e2cf', chimneys: 3, ac: 0.4 }),
+  'w849618791': HOUSE('#d9d2bf', 4, 'BwtwB', '=wwDwES', { front: [45], rail: 'solid', railing: '#d2cdbf', roof: 'hip', tiles: '#5b4a42', shops: 'o', chimneys: 3, ac: 0.4 }),
   // The police station: pinkish render, red-brown band under the roof
   'w849618789': { floors: 2, low: 3.9, tall: 3.4, bay: 3, wall: '#d9bfb0', plinth: '#a98f82', trim: '#9a6857', frame: '#e6e2da', front: [270, 0, 315, 225], up: 'WWW', ground: 'WWE', side: 'W.W', roof: 'hip', tiles: '#8a6354', rise: 1.6, shops: 'o', ac: 0.5 },
   'w849621044': { floors: 2, low: 3.3, tall: 3, wall: '#e5dcc6', plinth: '#8b7f6e', trim: '#5b4632', frame: '#6b4a30', front: [180, 270], up: 'wdw', ground: 'wDw', side: 'w.w', rail: 'bars', railing: '#5b4632', roof: 'hip', tiles: BRICK, rise: 2.6, chimneys: 2 },
@@ -224,13 +224,11 @@ export const NAMES: Name[] = [
   { text: 'MR BLACK', x: -5, y: 119, w: 5, z: 3.0, h: 0.75, bg: '#121113', fg: '#f0ece0' },
   { text: 'ПЕКАРА', x: -5, y: 106, w: 3, z: 3.0, h: 0.65, bg: '#e9c98a', fg: '#6b3a1a' }, // a bakery with a striped awning, no name to be read
   { text: 'MR BLACK', x: 3, y: 124, w: 7, z: 3.0, h: 0.75, bg: '#121113', fg: '#f0ece0' },
-  // Beyond the edge of the map; TianDe, MM Style, Нова 99, Иднина-С and Tobacco as on the photos of June 2022
-  { text: 'TianDe', x: 141, y: 120, w: 3.4, z: 2.5, h: 0.7, bg: '#1f3f96', fg: '#dfe9ff' },
+  // Beyond the edge of the map; Албион, Нова 99 and Иднина-С as in the street pictures of June 2026
   { text: 'S STYLE BUTIK', x: 149, y: 128, w: 4.4, z: 2.5, h: 0.6, bg: '#1d1d20', fg: '#f0ede6' }, // listed
-  { text: 'MM STYLE', x: 172, y: 150.4, w: 4, z: 2.5, h: 0.7, bg: '#a82636', fg: '#ffffff' },
+  { text: 'АЛБИОН', x: 172, y: 150.4, w: 4, z: 2.5, h: 0.7, bg: '#8a9aac', fg: '#ffffff' },
   { text: 'НОВА 99', x: 182.4, y: 162.6, w: 5, z: 2.5, h: 0.75, bg: '#d3261f', fg: '#ffffff' },
-  { text: 'ИДНИНА-С', x: 188.8, y: 169.3, w: 6.4, z: 2.95, h: 1.1, bg: '#eef0ec', fg: '#2a4f86' },
-  { text: 'TOBACCO', x: 171, y: 189, w: 5, z: 2.6, h: 0.75, bg: '#5a6a78', fg: '#eef1f2' },
+  { text: 'ИДНИНА-С', x: 188.8, y: 169.3, w: 4.6, z: 2.3, h: 0.55, bg: '#eef0ec', fg: '#2a4f86' },
   { text: 'ЛОВЕН ДОМ', x: 98.5, y: 31, w: 4.6, z: 2.75, h: 0.55, bg: '#2e5a3c', fg: '#f3e6cb' }, // listed
   // Across from the park, from ул. АСНОМ south; every one of these was seen
   { text: 'ENTER SOLAR', x: 38.3, y: -105.2, w: 2.6, z: 2.6, h: 0.75, bg: '#e8862a', fg: '#ffffff' },
