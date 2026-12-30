@@ -311,3 +311,7 @@ A round picture taken about 85 m over the river beside the culture centre. The s
 - **made up**: the inside of La Cucina, which cars stand in the yard, the word "кафе" in place of a coffee brand. Trees are still green although the photos show late autumn.
 - River, the coffee kiosk, was moved to the north end of the promenade, by the bridge, on a contributor's word.
 - `src/three/park.ts`; the pieces of the map view are redrawn by `art/strip.ts`, not rendered.
+
+## Serdzho, 30 December 2026 (four photos by a contributor, looked at only)
+
+**seen**: short white coat; black head with a white blaze from nape to muzzle, tan over the eyes and on the cheeks; large dark brown eyes; ears that fold over; a short tail carried upright; a black collar. In `src/three/dog.ts`, painted on his skin. The small pictures of the map view (`art/dog.py`, Blender) still show the old brown coat.
