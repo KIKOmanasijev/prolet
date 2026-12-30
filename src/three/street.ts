@@ -62,7 +62,7 @@ export async function makeStreet(world: World, lit: Lit[], quick: boolean) {
   }
   for (const p of of('postbox')) { const x = p.x, z = p.y - 0.45; plain.tint('#e0a90f').box(x - 0.24, 0.75, z - 0.17, x + 0.24, 1.42, z + 0.17); plain.tint('#1d2f5c').box(x - 0.25, 1.42, z - 0.18, x + 0.25, 1.5, z + 0.18); plain.tint('#1b1b1d').box(x - 0.17, 1.24, z + 0.165, x + 0.17, 1.28, z + 0.18); steel.tint('#55595e').pipe([x, 0, z], [x, 0.75, z], 0.045); }
 
-  /* ---- kiosks, swings and the slide ---- */
+  /* ---- kiosks and swings; the slides are in park.ts ---- */
   for (const p of of('kiosk')) {
     const x = p.x, z = p.y - 1.45, c = p.v ? '#8a3a2b' : '#26282c'; boards.tint(p.v ? '#c9a77c' : '#4a4643').box(x - 2, 0, z - 1.5, x + 2, 2.5, z + 1.5, 1.6); boards.tint(p.v ? '#8b6a48' : '#3a3735').box(x - 2.1, 0, z - 1.6, x + 2.1, 0.14, z + 1.6, 1.6); plain.tint(c).box(x - 2.35, 2.5, z - 1.85, x + 2.35, 2.72, z + 2.15);
     plain.tint('#1a1c1f').box(x - 1.5, 1.05, z + 1.49, x + 1.5, 2.15, z + 1.52); boards.tint('#e0c49a').box(x - 1.7, 0.96, z + 1.5, x + 1.7, 1.04, z + 1.92, 1.6);
@@ -70,8 +70,7 @@ export async function makeStreet(world: World, lit: Lit[], quick: boolean) {
     const name = p.v ? 'LA CUCINA' : 'RIVER', m = drawn(512, 96, (q) => { q.fillStyle = c; q.fillRect(0, 0, 512, 96); q.fillStyle = p.v ? '#f5ecd8' : '#d8322a'; q.textAlign = 'center'; q.font = p.v ? '700 58px Georgia, serif' : '900 84px Impact, "Arial Black", sans-serif'; q.fillText(name, 256, p.v ? 68 : 79); }), mat = new THREE.MeshStandardMaterial({ map: m, emissiveMap: m, emissive: '#fff', emissiveIntensity: 0 }); lit.push({ material: mat, day: 0, night: 0.8 });
     g.add(new THREE.Mesh(new THREE.PlaneGeometry(3, 0.56).translate(x, 2.98, z + 2.0), mat)); plain.tint(c).box(x - 1.55, 2.68, z + 1.9, x + 1.55, 3.28, z + 1.99);
   }
-  for (const p of of('swing')) { const x = p.x, z = p.y - 0.45; steel.tint(p.v ? '#b5402f' : '#2f6fa8'); for (const s of [-1.6, 1.6]) for (const d of [-0.7, 0.7]) steel.pipe([x + s, 0, z + d], [x + s, 2.2, z], 0.045, 0.045, 8); steel.pipe([x - 1.7, 2.2, z], [x + 1.7, 2.2, z], 0.05); steel.tint('#77797d'); for (const s of [-0.75, 0.75]) { for (const d of [-0.2, 0.2]) steel.pipe([x + s + d, 2.2, z], [x + s + d, 0.5, z], 0.01, 0.01, 4); boards.tint('#7a5230').box(x + s - 0.25, 0.46, z - 0.1, x + s + 0.25, 0.5, z + 0.1); } }
-  for (const p of of('slide')) { const x = p.x, z = p.y - 0.6; steel.tint('#d0a32c'); for (const s of [-0.3, 0.3]) { steel.pipe([x + s, 0, z - 1.3], [x + s, 2.2, z - 0.9], 0.035); for (let k = 1; k < 6; k++) steel.pipe([x - 0.3, k * 0.27, z - 1.3 + k * 0.066], [x + 0.3, k * 0.27, z - 1.3 + k * 0.066], 0.02); } steel.tint('#c8382c'); steel.quad([x - 0.3, 0.22, z + 1.3], [x + 0.3, 0.22, z + 1.3], [x + 0.3, 1.6, z - 0.9], [x - 0.3, 1.6, z - 0.9]); steel.tint('#b5402f'); for (const s of [-0.32, 0.32]) steel.beam(x + s, z - 0.9, x + s, z - 0.88, 0.02, 1.6, 1.8); for (const s of [-0.32, 0.32]) steel.pipe([x + s, 1.72, z - 0.9], [x + s, 0.34, z + 1.3], 0.05); }
+  for (const p of of('swing')) { const x = p.x, z = p.y - 0.45; steel.tint('#1f4a38'); for (const s of [-1.6, 1.6]) for (const d of [-0.7, 0.7]) steel.pipe([x + s, 0, z + d], [x + s, 2.2, z], 0.045, 0.045, 8); steel.pipe([x - 1.7, 2.2, z], [x + 1.7, 2.2, z], 0.05); steel.tint('#77797d'); for (const s of [-0.75, 0.75]) { for (const d of [-0.2, 0.2]) steel.pipe([x + s + d, 2.2, z], [x + s + d, 0.5, z], 0.01, 0.01, 4); boards.tint('#7a5230').box(x + s - 0.25, 0.46, z - 0.1, x + s + 0.25, 0.5, z + 0.1); } }
   g.add(steel.mesh(metal), plain.mesh(matte), boards.mesh(wood));
   return { group: g, lamps: [...furniture.lights, ...middle.lights, ...market] };
 }

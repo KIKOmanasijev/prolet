@@ -22,6 +22,7 @@ import { heightAt } from '../../shared/heights.js';
 import { flat, LAND, LANDED } from './land.js';
 import { makeNature, wind } from './nature.js';
 import { dressed, lightBodies, Person } from './people.js';
+import { makePark } from './park.js';
 import { makeStation } from './station.js';
 import { drops, makeStreet } from './street.js';
 import { makeTown, type Lit } from './town.js';
@@ -69,14 +70,14 @@ export class View3D {
 
   /** The whole town is built before the first frame, with stamps for pictures; people, furniture and sharp pictures follow. night: 0 to 1. anyway: also without a graphics card. */
   static async create(world: World, canvas: HTMLCanvasElement, o: { touch: boolean; night: number; anyway: boolean }, progress: (p: number) => void = () => {}) {
-    const v = new View3D(world, canvas, o.touch, o.anyway), s = v.scene, quick = v.q.quick, steps = 7; let done = 0;
+    const v = new View3D(world, canvas, o.touch, o.anyway), s = v.scene, quick = v.q.quick, steps = 8; let done = 0;
     const count = async <R>(p: Promise<R>) => { const r = await p; progress(++done / steps); await breath(); return r; };
     setPrepare((x) => v.renderer.compileAsync(x, v.camera, s));
     const laid = laying(quick), sky = picture('sky.webp').catch(() => { const c = document.createElement('canvas'); c.width = c.height = 4; const g = c.getContext('2d')!; g.fillStyle = '#9db8d2'; g.fillRect(0, 0, 4, 4); return new THREE.CanvasTexture(c) as THREE.Texture; });
     await count(loadStamps());
-    const town = await count(makeTown(v.lit, quick)), bar = await count(makeBar(world, v.lit)), ground = await count(makeGround(quick, laid)), street = await count(makeStreet(world, v.lit, quick)), station = makeStation(v.lit), nature = await count(makeNature(world, quick, ground.bed)), picture_ = await count(sky);
+    const town = await count(makeTown(v.lit, quick)), bar = await count(makeBar(world, v.lit)), ground = await count(makeGround(quick, laid)), street = await count(makeStreet(world, v.lit, quick)), station = makeStation(v.lit), park = await count(makePark(world, v.lit)), nature = await count(makeNature(world, quick, ground.bed)), picture_ = await count(sky);
     v.flow = ground.tick; v.grow = nature.grow; v.trees = nature.look; cells(town); cells(street.group); still(ground.group); v.indoors = bar.group.children.filter((o) => (o as THREE.Group).isGroup); v.outdoor = street.lamps; v.indoor = [...bar.lamps, ...station.lamps]; v.station = station.group; v.gates = station.tick; v.doors = bar.tick;
-    s.add(ground.group, town, bar.group, station.group, street.group, nature.group, v.onTables, v.cars.root, v.crowd.root, v.rope); v.rope.frustumCulled = false; v.rope.castShadow = true; v.rope.visible = false;
+    s.add(ground.group, town, bar.group, station.group, park, street.group, nature.group, v.onTables, v.cars.root, v.crowd.root, v.rope); v.rope.frustumCulled = false; v.rope.castShadow = true; v.rope.visible = false;
     // Sky: the photo by day, stars by night
     picture_.wrapS = THREE.RepeatWrapping;
     v.sky = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { map: { value: picture_ }, night: { value: 0 }, turn: { value: 0.24 }, boost: { value: 1 } },

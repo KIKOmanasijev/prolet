@@ -4,6 +4,8 @@
  */
 export interface Release { v: string; date: string; title: string; news: string[] }
 export const CHANGELOG: Release[] = [
+  { v: '1.30.0', date: '2026-12-30', title: 'A new coat for Serdzho', news: ['Serdzho is white with a black head, tan cheeks, brown eyes and a black collar.'] },
+  { v: '1.27.0', date: '2026-12-30', title: 'Next to Prolet', news: ['La Cucina has its terrace, and a yard with cars you can drive.', 'The playground has two towers with slides.', 'River stands at the end of the promenade, by the bridge.', 'A wooden pole no longer stands in the road.'] },
   { v: '1.25.0', date: '2026-12-30', title: 'The changelog', news: ['Tap the version number in the corner to read what changed.'] },
   { v: '1.22.1', date: '2026-12-30', title: 'Small changes', news: ['The cell in the police station is free: step in and shut the door.'] },
   { v: '1.22.0', date: '2026-12-30', title: 'The patrol car', news: ['The police car in front of the station can be driven.'] },

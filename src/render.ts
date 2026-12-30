@@ -96,7 +96,7 @@ export class Renderer {
   }
 
   private propItem(p: Prop): Item {
-    const name = `${p.kind}${p.kind === 'pine' ? p.v % 2 : p.kind === 'tree' ? [0, 1, 2, 3, 2, 1, 3, 3][p.v] : p.v}`;
+    const name = `${p.kind}${p.kind === 'pine' ? p.v % 2 : p.kind === 'tree' ? [0, 1, 2, 3, 2, 1, 3, 3][p.v] : p.kind === 'slide' ? 0 : p.v}`;
     const tall = p.kind === 'tree' || p.kind === 'pine' || p.kind === 'sign' || p.kind === 'xmas' || p.kind === 'stall';
     return {
       x: p.x, y: p.kind === 'espresso' ? p.y + 0.01 : p.y,

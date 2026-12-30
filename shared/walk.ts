@@ -49,12 +49,16 @@ export const STILL: Still[] = [
   // Along the river side of ул. Маршал Тито, and square to the boulevard under the lindens
   ...([[-52, -46, 0.24], [-41, -43, 0.16], [-19, -39.9, 0.08], [-13.5, -39.6, 0.08], [-8, -39.6, 0], [3, -39.6, 0], [8.5, -39.6, 0], [46, -42.7, 0.17]] as const).map(([y, x, a], i): Still => [x, y, -a, PAINT[(i * 4) % PAINT.length]]),
   ...[8, 10.7, 13.4, 24, 26.7, 32.1, 37, 39.7, 42.4].map((x, i): Still => [x, 64.4, i % 3 ? 0 : Math.PI, PAINT[(i * 5 + 1) % PAINT.length]]),
+  [37.4, -4.1, 1.66, 0], [43, -4.5, 1.48, 4], [36.4, 2, 0, 4], [39.2, 2.1, 0.05, 4], [42, 2, Math.PI, 2], [48.4, -4.9, 1.6, 3], // the yard beside La Cucina
 ];
 
 /** gate: iron, two wings. wall: plastered, with an iron gate in the middle. slabs: a chain on small white slabs. */
-export const FENCES: ['gate' | 'wall' | 'slabs', Pt, Pt][] = [
+/** bars: around the playground, with a gate between two pieces. pickets: concrete, with green wire above. stones: a low wall. They are drawn in src/three/park.ts. */
+export const FENCES: ['gate' | 'wall' | 'slabs' | 'bars' | 'pickets' | 'stones', Pt, Pt][] = [
   ['gate', [43.2, -86.1], [44, -81.4]], ['gate', [46.6, -69.4], [47.2, -66.6]], // between the houses across from the park
   ['wall', [27.7, -133.7], [24.8, -138.7]], ['gate', [-70.2, -123.4], [-71.6, -127]], // Кеј на Револуцијата; Pace Garden
+  ['bars', [-2.4, -14.4], [-5.4, -28.6]], ['bars', [-6.7, -34.8], [-6.9, -35.6]], ['bars', [-7.8, -39.8], [-10, -50.6]], ['bars', [-10, -50.6], [-13.4, -50.6]], ['bars', [-2.4, -14.4], [-5.8, -14]],
+  ['pickets', [34.4, -6.3], [48, -7.5]], ['stones', [37.9, -36.8], [42.8, -14.6]],
   ['slabs', [-55.6, -43], [-54.1, -30]], ['slabs', [-53.2, -22], [-51.7, -10]], // the lawn of the post office
 ];
 /** Cream sunshades of the cafés on the quay, with a table and chairs under each. */
