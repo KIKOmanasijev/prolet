@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest';
+import { PITCH } from '../shared/football.js';
 import { FOOTBRIDGE, GOCO, KIRIL_PITCH, LOWER } from '../shared/karev.js';
 import { across, blocked, buildWorld, idx, OX, OY, RIVER, RIVER_END, T } from '../shared/world.js';
 
@@ -16,9 +17,9 @@ it('one walks from the roundabout along the river to the schools, and through bo
   expect(way([-171, 208], [-180, 185], [-195, 178, -160, 214])).toBe(true);
 });
 it('the footbridge leads over the river to Никола Карев', () => { expect(way([-76, 136], [-45, 145], [-80, 133, -42, 148])).toBe(true); });
-it('the pitch is green turf that nothing stands on', () => {
+it('the pitch is green turf that nothing stands on but its own wire', () => {
   const xs = KIRIL_PITCH.map((p) => p[0]), ys = KIRIL_PITCH.map((p) => p[1]);
-  for (let y = Math.min(...ys) + 1; y < Math.max(...ys) - 0.5; y++) for (let x = Math.min(...xs) + 1; x < Math.max(...xs) - 0.5; x++) { expect(tile(x, y)).toBe(T.Pitch); expect(blocked(world, x + OX, y + OY), `${x}, ${y}`).toBe(false); }
+  for (let y = Math.min(...ys) + 1; y < Math.max(...ys) - 0.5; y++) for (let x = Math.min(...xs) + 1; x < Math.max(...xs) - 0.5; x++) { expect(tile(x, y)).toBe(T.Pitch); expect(blocked(world, x + OX, y + OY), `${x}, ${y}`).toBe(x >= PITCH.x1 || y >= PITCH.y1); }
 });
 it('the river goes on below the boulevard, open to the sky, and nobody walks in it', () => {
   for (let y = 92; y < 250; y += 2) { const [a, b] = across(RIVER, y); expect(b - a, `at ${y}`).toBeGreaterThan(8); const x = (a + b) / 2; if (Math.abs(y - 140) < 6) continue; expect([T.Bank, T.Water], `at ${y}`).toContain(tile(x, y)); expect(blocked(world, x + OX, y + OY)).toBe(true); }

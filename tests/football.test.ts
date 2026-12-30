@@ -53,3 +53,8 @@ test('alone for a minute, and leaving the pitch ends it', () => {
   t.wait(ALONE); expect(goals).toBeGreaterThan(0); expect(a.g.phase === 'over' || a.g.phase === 'free').toBe(true); expect(a.coins - had).toBe(Math.min(12, goals)); expect(a.g.best).toEqual({ name: 'Ana', n: goals });
   t.wait(9000); a.say({ t: 'football', do: 'start' }); t.wait(4000); a.go(FIELD.x0 - 30, MID.y); t.wait(6500); expect(a.g.phase).toBe('free'); expect(a.g.teams).toEqual([[], []]);
 });
+test('a kick right after a step with the ball counts, a flood of them does not', () => {
+  const t = town(), a = t.join('Ana', MID.x - 0.5, MID.y), b = t.join('Bojan', MID.x + 9, MID.y + 5); t.wait(1500); const n = () => b.c.got.filter((m) => m.t === 'ball' && m.by).length;
+  a.hit([MID.x, MID.y, 0, 4, 0, 0]); a.hit([MID.x, MID.y, 0, 8.5, 0, 0]); expect(n()).toBe(2); expect(b.last('ball')!.b[3]).toBe(8.5);
+  for (let i = 0; i < 40; i++) a.hit([MID.x, MID.y, 0, 1, 0, 0]); expect(n()).toBe(5); t.wait(1000); a.hit([MID.x, MID.y, 0, 1, 0, 0]); expect(n()).toBe(6);
+});

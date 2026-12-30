@@ -9,7 +9,7 @@ const CALLS = 300_000, GONE = 5000, LATE = 1.6;
 
 export class Football {
   private teams = new Map<string, { team: Team; since: number; outAt: number }>(); private flight: Flight; private phase: Phase = 'free'; private alone: string | null = null; private score: [number, number] = [0, 0]; private until = 0; /** the match goes on until */ private end = 0;
-  private began = 0; private say = ''; private n = 0; private last: { id: string; at: number } | null = null; private hits = new Map<string, number>(); private watching = new Set<string>(); private called = -Infinity; private paid = new Map<string, { day: number; alone: number; match: number }>(); private best: { day: number; name: string; n: number } | null = null; private news = false;
+  private began = 0; private say = ''; private n = 0; private last: { id: string; at: number } | null = null; /** how many touches somebody still has: a few at once, a dozen a second */ private hits = new Map<string, { n: number; at: number }>(); private watching = new Set<string>(); private called = -Infinity; private paid = new Map<string, { day: number; alone: number; match: number }>(); private best: { day: number; name: string; n: number } | null = null; private news = false;
   constructor(private h: Ground) { this.flight = new Flight(still(MID.x, MID.y), 0); }
   private ids(t: Team) { return [...this.teams].filter(([, v]) => v.team === t).map(([id]) => id); }
 
@@ -45,12 +45,13 @@ export class Football {
   private touch(p: Player, v: unknown) {
     const b = cleanBall(v), t = this.h.now(), mine = this.teams.get(p.id); if (!b) return;
     const sorry = () => this.h.tell(p.id, { t: 'ball', b: pack(this.flight.b), n: this.n });
-    if (this.phase === 'count' || this.phase === 'goal' || (this.phase === 'play' && (!mine || (this.alone && this.alone !== p.id))) || t - (this.hits.get(p.id) ?? -Infinity) < 60) return sorry();
+    const had = this.hits.get(p.id), left = Math.min(5, (had?.n ?? 5) + ((t - (had?.at ?? t)) / 1000) * 12);
+    if (this.phase === 'count' || this.phase === 'goal' || (this.phase === 'play' && (!mine || (this.alone && this.alone !== p.id))) || left < 1) return sorry();
     this.roll(t); if ((this.phase as Phase) === 'goal' || this.flight.b.in) return sorry();
     const was = this.flight.b, far = Math.hypot(was.x - b.x, was.y - b.y), body = Math.hypot(p.x - b.x, p.y - b.y);
     // Their page saw the ball a moment earlier than it is here now, so a fast one may be further on
     if (p.table !== null || p.car != null || p.asleep || body > REACH + 1.2 || far > LATE + Math.hypot(was.vx, was.vy) * 0.16) return sorry();
-    this.hits.set(p.id, t); this.last = { id: p.id, at: t }; this.flight = new Flight(b, t, this.flight.since); this.tellBall(p.id);
+    if (this.hits.size > 2000) this.hits.clear(); this.hits.set(p.id, { n: left - 1, at: t }); this.last = { id: p.id, at: t }; this.flight = new Flight(b, t, this.flight.since); this.tellBall(p.id);
   }
 
   /* ---------- the game ---------- */
