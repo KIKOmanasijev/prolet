@@ -316,7 +316,7 @@ A round picture taken about 85 m over the river beside the culture centre. The s
 - **from OpenStreetMap**: the outlines of the houses, the places of benches and bins, the playground.
 - **estimated**: all heights and the widths of windows and fence panels, judged by eye.
 - **made up**: the inside of La Cucina, which cars stand in the yard. Trees are still green although the photos show late autumn.
-- River, the coffee kiosk, was moved to the north end of the promenade, by the bridge, on a contributor's word. It now stands against the wall of the river, with a second one south of it: **from a contributor**, no picture found. The second one has no name and its shutter is down.
+- River, the coffee kiosk, and the house beside it: see "The strip along the river wall".
 - La Cucina, second pass: garlands, the plush bear, crates, white chairs inside, grey deck with a brown edge are **seen**; its glass and awning are set in one line with Prolet's.
 - Yard and tax office, from Street View of June 2026: **seen** the open bays, the beds of the trees, the white fins with brick under the windows, the glass entrance with four steps, the ochre panel, the ramp, the bush, the iron fence on concrete posts. **estimated**: all sizes, and the exact line of that fence.
 - Benches: places from OpenStreetMap, moved to the edge of the path and turned to it; those around the monument face it. Three people can sit on each.
@@ -333,6 +333,15 @@ A round picture taken about 85 m over the river beside the culture centre. The s
 - **guessed**: the two gates of the fence, how many tables there are, the ground under the trees, the terrace wall behind the culture centre.
 - `shared/grove.ts` says where, `src/three/grove.ts` and `src/grove.ts` draw it, `art/grove.ts` makes the ground of the map view.
 - Два Другара: a contributor's word that its sign belongs on the east side of the house.
+
+## The strip along the river wall, 30 December 2026 (two photos by a contributor; street, satellite and listing pictures of June 2026; looked at only)
+
+From the bridge to the south: a dark container house, a concrete pole with a small tree, River Espresso Studio, its terrace with cream umbrellas, then a second café terrace. The wooden playground lies east of the walkway, not behind the wall.
+
+- **seen**: both houses are dark, two floors, the upper one an open terrace with benches and a railing; the north one has a white roof, River a dark one; stairs on the side of the river; red letters and a green wall on River's river side; red crates at its corner; on the south side a dark door and a poster with three stacked cups; folding tables and chairs with beige cushions and a small plant, long wooden tables, big square umbrellas; weeds, broken steps and a drain in the stone wall.
+- **estimated**: all heights and sizes; places to one or two metres. The strip of the game is narrower than the real one, so the walkway past River is too.
+- **guessed**: the park side of both houses, the shutter of the north one (it has no name in the game), how many tables and crates there are.
+- The roof terraces can only be looked at. `RIVER_HOUSE`, `NEIGHBOUR`, `RIVER_SHADES`, `BISTROS` and `LONG_TABLES` in `shared/walk.ts` say where, `src/three/river.ts` draws it.
 
 ## The stairs beside the exchange office, 30 December 2026 (Street View and satellite pictures of June 2026, looked at only)
 

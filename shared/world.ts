@@ -7,7 +7,7 @@ import { ALLEY, FOUNTAINS, inside, STEPS } from './looks.js';
 import { BED, BEYOND, GREEN, LANES, open as reached, POSTS, SIDES, spot } from './paunov.js';
 import { bumps, WING } from './station.js';
 import { STANDS } from './busstop.js';
-import { BAYS, BILLBOARD, FENCES, FRONT, GATEPOST, ISLANDS, PERGOLA, RING, RIVERSIDE, ROUND, SHADES } from './walk.js';
+import { BAYS, BILLBOARD, FENCES, FRONT, GATEPOST, ISLANDS, PERGOLA, beside, BISTROS, LONG_TABLES, NEIGHBOUR, POLE, RING, RIVER_HOUSE, RIVERSIDE, ROUND, SHADES } from './walk.js';
 import { LENGTH, spot as stair, WALL } from './steps.js';
 import { CEDAR, surveyed, TREES } from './trees.js';
 import { BARS, BOARDS, CLEAR, GROVE, GROVE_BENCHES, GROVE_BINS, GROVE_LAMPS, GROVE_TREES, HOUSE, LEDGES, LODGE, PICKETS, PLAY, SEESAW, SLIDE, SQUARES, STROLL } from './grove.js';
@@ -81,12 +81,14 @@ const QUAYS: Pt[][] = [
   [[-58, -141], [-42, -58], [-37, -25], [-35, -4], [-34, 18], [-40, 62], [-41, 66]],
   [[-36, -140], [-21, -54], [-11, -3], [-20, 63], [-21, 66]],
 ];
-const PLAYGROUND: Pt[] = [[-16, -51], [-10, -13], [-2, -14], [-10, -51]];
+const PLAYGROUND: Pt[] = [[-11.6, -41], [-10, -13], [-2, -14], [-8.2, -41]];
+/** The paving of River and its terrace, from the bridge to the path. */
+const RIVER_PAVING: Pt[] = [[-22.8, -64], [-17, -64], [-15.2, -60], [-13.2, -49], [-12, -42], [-12, -27], [-15.7, -27]];
 
 /** The narrow lane past La Cucina and Prolet. */
 const LANE: Pt[] = [[50, -9], [-7, -4]];
 export const PARK_PATHS: Pt[][] = [
-  [[-40, -165], [-32, -130], [-24, -91], [-19, -67], [-12, -32], [-7, -4]],
+  [[-40, -165], [-32, -130], [-24, -91], [-19, -67], [-15.2, -60], [-13.1, -49], [-12, -42], [-12, -32], [-7, -4]],
   [[-7, -4], [17, -27]], [[17, -27], [15, -38], [12, -55], [9, -70]],
   [[33, -74], [9, -70], [-19, -67]], [[41, -40], [12, -55]], [[12, -55], [-12, -32]],
   [[-12, -32], [17, -27]], [[-12, -32], [15, -38]], [[15, -38], [41, -40]], [[17, -27], [41, -40]],
@@ -148,7 +150,7 @@ const BENCHES: Pt[] = [
 /** The benches around the monument stand on the edge of the paving and face it: degrees, 0 east, 90 south. */
 const AROUND = [343, 12, 148, 174, 278], MIDDLE: Pt = [17, -34];
 const LAMPS: Pt[] = [
-  [38, -40], [51.6, -7.8], [27, -62], [9, -24], [-9, -22], [-15, -44], [-15.5, -60], [14, -47], [36, -23], [24, -8],
+  [38, -40], [51.6, -7.8], [27, -62], [9, -24], [-9, -22], [-10.6, -45], [-13.5, -58], [14, -47], [36, -23], [24, -8],
   [-9, -7], [-13, 16], [-3, 34], [-17, 38], [-10, 62], [20, 62], [45, 62], [-33, 10], [-34, 32], [-40, -45],
   [-34, -18], [10, -63], [-18, -76], [25, -80], [4, -14], [-2, -9],
   [-63, -92], [-62, -128], [-68, -156], [-62, -124], [-30, -120], [-36, -148], [21, -122], [-2, -157], [62, -115], [90, -115], [89, -90], [94, -60],
@@ -262,7 +264,7 @@ function layPiece(S: number, W: number, H: number, OX: number, OY: number) {
   poly([[23, 19], [10, 19], [9, 34], [24, 37], [24, 28], [27, 28], [26, 24], [23, 24]], T.Grass);
   for (const [, , p] of OUTER) { poly(p, T.Concrete); line([...p, p[0]], 5, T.Concrete); }
   poly(PARK, T.Grass);
-  poly(PLAYGROUND, T.Sand);
+  poly(PLAYGROUND, T.Sand); poly(RIVER_PAVING, T.Plaza);
   // Light granite slabs, like the square
   for (const p of PARK_PATHS) if (p !== LANE) line(p, 3, T.Plaza);
   line(LANE, 1.8, T.Paver);
@@ -443,14 +445,15 @@ export function buildWorld(): World {
   add('monument', 17, -33, 0, 3); block(OX + 16, OY - 34, 3);
   SIGNS.forEach((g, i) => { if (g.stand && !g.gone) { props.push({ kind: 'sign', x: OX + g.x, y: OY + g.y, v: i }); block(Math.floor(OX + g.x - 0.5), Math.floor(OY + g.y - 0.2), 1); } });
   add('postbox', -55, -26, 0, 1);
-  add('kiosk', -19, -57, 0, 0); block(OX - 21, OY - 59, 4, 3); // River, against the wall of the river by the bridge
-  add('kiosk', -17.5, -48.5, 1, 0); block(OX - 20, OY - 51, 5, 3); // and a second one, shut
+  // River and its neighbour by the bridge, both against the wall of the river; River's terrace
+  for (const [house, v] of [[RIVER_HOUSE, 0], [NEIGHBOUR, 1]] as const) { const [x, y] = beside(house.at, (house.e[0] + house.e[1]) / 2, house.s[1]); add('kiosk', x - 0.5, y - 0.95, v); for (let s = house.s[0]; s <= house.s[1]; s += 0.4) for (let e = house.e[0]; e <= house.e[1]; e += 0.4) at(...beside(house.at, e, s)); }
+  for (const [x, y] of [...BISTROS, POLE]) at(x, y); for (const p of LONG_TABLES) for (const s of [-1, 0, 1]) at(...beside(p, 0, s));
   block(OX + 23, OY - 5, 11, 10); for (const x of [24.3, 26.3, 30.2, 31.4, 33.2]) at(x, -5.6); // La Cucina, east of Prolet, and its tables
   block(OX + 50, OY + 22, 2, 5); // the steps and the ramp of the tax office
   // The Christmas market around the fountain: wooden stalls and a tree
   for (const [x, y, v] of MARKET) { add('stall', x, y, v, 0); block(OX + x - 1, OY + y - 1, 3, 2); }
   add('xmas', 1, -86, 0, 1);
-  add('swing', -7, -18, 0, 3); add('slide', -8, -24, 0, 2); add('slide', -11, -43, 1, 2);
+  add('swing', -7, -18, 0, 3); add('slide', -8, -24, 0, 2); add('slide', -10, -37, 1, 2);
   // The fountain of the centre is a pool, not jets: nobody walks through it
   each((tx, ty) => { const x = tx + 0.5 - OX, y = ty + 0.5 - OY; if (inside(x, y, RICE) || (x > STAIRS[0][0] && x < STAIRS[1][0] && y > STAIRS[0][1] - 0.4 && y < STAIRS[1][1] + 0.4)) solid[idx(tx, ty)] = 1; });
   for (const [x, y] of TOWERS) for (const j of [-1, 0]) for (const i of [-1, 0]) at(x + i + 0.5, y + j + 0.5);
@@ -531,8 +534,8 @@ export function buildWorld(): World {
     place('Новогодишен базар', 'Christmas market', -15, -90, 25, -71),
     place('Пред Пролет', 'In front of Prolet', -6, -12, 31, -4),
     place('Никола Карев', 'Monument to Nikola Karev', 9, -42, 25, -26),
-    place('River', 'Coffee to go', -22, -61, -11, -53),
-    place('Детско игралиште', 'Playground', -16, -36, -2, -13),
+    place('River', 'Coffee to go', -22, -50, -12, -27),
+    place('Детско игралиште', 'Playground', -12, -41, -2, -13),
     place('Македонска Пошта', 'Post office', -90, -56, -46, 1),
     place('Парк на кејот', 'Playground and shade', -46, -216, -12, -161),
     place('Центар на културата „Бели мугри“', 'Culture centre', -34, -160, 13, -93),
@@ -601,8 +604,8 @@ export function stallAt(x: number, y: number) {
   for (const [a, b, v] of MARKET) { const e = Math.hypot(OX + a + 0.5 - x, OY + b + 1 - y); if (e < d) { d = e; best = { x: OX + a, y: OY + b, v }; } }
   return best;
 }
-/** The window of River, the coffee kiosk by the bridge. */
-export const STATION = { x: OX - 19, y: OY - 56 };
+/** The door of River, the café at the wall of the river. */
+export const STATION = { x: OX - 15.3, y: OY - 42.4 };
 /** Standing at that window, close enough to get a coffee to go. */
 export const atStation = (x: number, y: number, slack = 0) => Math.abs(x - STATION.x) < 2.4 + slack && y > STATION.y - 0.2 && y < STATION.y + 2.2 + slack;
 /** How far a spot is from the bar's walls; 0 inside. */
