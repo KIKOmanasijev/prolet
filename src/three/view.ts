@@ -20,6 +20,7 @@ import { isPig } from '../../shared/look.js';
 import { Dog3D } from './dog.js';
 import { Pig3D, pigReady } from './pig.js';
 import { laying, makeGround } from './ground.js';
+import { Impact, type Walls } from './contact.js';
 import { heightAt, rise } from '../../shared/heights.js';
 import { flat, LAND, LANDED } from './land.js';
 import { makeNature, wind } from './nature.js';
@@ -50,6 +51,8 @@ const STOOL = 0.27, SUN = new THREE.Vector3(0.46, 0.78, 0.43).normalize();
 export class NoCard extends Error { name = 'NoCard'; }
 
 export class View3D {
+  barriers!: Walls;
+  readonly impact = new Impact();
   yaw = 0; pitch = 0.2; /** metres behind the player */ dist = 3.6; /** looking through a camera: how many times closer everything is; 0: not */ lens = 0;
   private renderer: THREE.WebGLRenderer; private scene = new THREE.Scene(); private camera = new THREE.PerspectiveCamera(58, 1, 0.08, 12_000);
   private sun = new THREE.DirectionalLight('#fff1dc', 4.2); private fill = new THREE.HemisphereLight('#cfe0f2', '#6b6a52', 0.35);
@@ -89,6 +92,7 @@ export class View3D {
     const laid = laying(quick), sky = picture('sky.webp').catch(() => { const c = document.createElement('canvas'); c.width = c.height = 4; const g = c.getContext('2d')!; g.fillStyle = '#9db8d2'; g.fillRect(0, 0, 4, 4); return new THREE.CanvasTexture(c) as THREE.Texture; });
     await count(loadStamps());
     const town = await count(makeTown(v.lit, quick)), bar = await count(makeBar(world, v.lit)), ground = await count(makeGround(quick, laid)), street = await count(makeStreet(world, v.lit, quick)), station = makeStation(v.lit), park = await count(makePark(world, v.lit)), nature = await count(makeNature(world, quick, ground.bed)), picture_ = await count(sky);
+    v.barriers = ground.barriers;
     v.south = new South(quick, v.lit, ground.paint); s.add(v.south.group);
     v.flow = ground.tick; v.grow = nature.grow; v.trees = nature.look; cells(town); cells(street.group); still(ground.group); v.indoors = bar.group.children.filter((o) => (o as THREE.Group).isGroup); v.outdoor = street.lamps; v.indoor = [...bar.lamps, ...station.lamps]; v.station = station.group; v.gates = station.tick; v.doors = bar.tick;
     s.add(ground.group, town, bar.group, station.group, park, street.group, nature.group, v.onTables, v.cars.root, v.oil.mesh, v.litter.root, v.crowd.root, v.rope); v.rope.frustumCulled = false; v.rope.castShadow = true; v.rope.visible = false;
@@ -277,7 +281,7 @@ export class View3D {
       const old = this.was.get(a.id); if (old) { if (p?.ready) { this.scene.remove(old.root); this.was.delete(a.id); } else p = old; }
       if (!p?.ready || (i >= most && !me)) { if (!hide) back.push(a); return; }
       seen.add(a.id); p.used = time; const d = Math.hypot(a.x - eye.x, a.y - eye.z), cast = shade > 0 && Math.hypot(a.x - sx, a.y - sz) < shade + 3;
-      p.root.visible = !hide; p.update(a, dt, time, this.lift(a), p.every(d)); p.detail(d < 13, cast);
+      p.root.visible = !hide; p.update(a, dt, time, this.lift(a), p.every(d), me ? this.impact.recoil(time) : 0); p.detail(d < 13, cast);
     });
     this.crowd.draw(back, this.lifts);
     for (const [id, p] of this.people) if (!seen.has(id)) { p.root.visible = false; if (time - p.used > 20_000) { this.scene.remove(p.root); this.people.delete(id); } }

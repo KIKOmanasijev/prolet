@@ -1831,8 +1831,19 @@ function walk(dt: number, now: number, body?: Motion) {
   me.moving = free && (speed > 0 || Math.hypot(me.vx, me.vy) > 0.25);
   if (me.moving) {
     const nx = me.x + me.vx * dt, ny = me.y + me.vy * dt, ox = me.x, oy = me.y;
-    if (!solidFor(nx, me.y)) me.x = nx; else me.vx = 0;
-    if (!solidFor(me.x, ny)) me.y = ny; else me.vy = 0;
+    const x = solidFor(nx, oy) ? ox : nx, y = solidFor(x, ny) ? oy : ny;
+    const next = v?.barriers.slide(ox, oy, x, y);
+    if (next && (next.x !== x || next.y !== y)) {
+      if (!solidFor(next.x, next.y)) { me.x = next.x; me.y = next.y; }
+    } else { me.x = x; me.y = y; }
+    if (dt > 0 && (me.x !== nx || me.y !== ny)) {
+      const lost = Math.hypot(nx - me.x, ny - me.y) / dt;
+      if (lost > 0.05) v?.impact.hit(now, Math.min(lost, Math.hypot(me.vx, me.vy)));
+      // A correction out of an overlapping spawn must not launch the player.
+      const scale = Math.min(1 / dt, Math.hypot(me.vx, me.vy) / Math.max(1e-6, Math.hypot(me.x - ox, me.y - oy)));
+      me.vx = (me.x - ox) * scale; me.vy = (me.y - oy) * scale;
+      me.moving = Math.hypot(me.vx, me.vy) > 0.05;
+    }
     tally.add('walked', Math.hypot(me.x - ox, me.y - oy));
     if (speed) me.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 2 : 1) : dy > 0 ? 0 : 3;
   } else me.vx = me.vy = 0;
