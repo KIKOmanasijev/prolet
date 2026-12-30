@@ -23,7 +23,7 @@ export class Work {
 
   pay(p: Purse) {
     this.purse = p; const level = levelOf(p.xp), b = $('#purse'); b.hidden = false;
-    b.querySelector('b')!.textContent = `${p.coins} ден`; b.querySelector('span')!.textContent = `Level ${level} · ${titleOf(level)}`;
+    b.querySelector('b')!.textContent = `${p.coins} ден`; b.querySelector('span')!.textContent = p.bills?.length ? `${p.bills.length} ${p.bills.length > 1 ? 'bills' : 'bill'} to pay` : `Level ${level} · ${titleOf(level)}`; b.classList.toggle('owes', !!p.bills?.length);
     b.querySelector<HTMLElement>('i')!.style.setProperty('--full', `${Math.round(toNext(p.xp) * 100)}%`);
     if (p.got && (p.got.den || p.got.xp >= 3)) this.fly(p.got);
   }

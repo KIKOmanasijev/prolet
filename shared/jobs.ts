@@ -1,6 +1,7 @@
 /** Money, levels, and what one can do for them. The server decides; browsers only show it. Denars. */
 import type { Look } from './look.js';
 import { DRINKS } from './drinks.js';
+import type { Bill } from './streets.js';
 import type { Pt } from './world.js';
 
 /** What everybody begins with, and how much of the money from before there were wages one may bring along. */
@@ -34,7 +35,7 @@ export interface Job {
 }
 /** Somebody who waits for a waiter or a taxi. */
 export interface Customer { id: string; name: string; look: Look; x: number; y: number; dir: 0 | 1 | 2 | 3; table: number | null; seat: number | null; drink: number | null; say?: string }
-export interface Purse { coins: number; xp: number; usual: number | null; /** what just came or went, and why */ got?: { den: number; xp: number; what: string } }
+export interface Purse { coins: number; xp: number; usual: number | null; /** what I owe the town */ bills?: Bill[]; /** what just came or went, and why */ got?: { den: number; xp: number; what: string } }
 
 /** Waiter: pay, the most that can come on top, how long a drink stays warm; a cold one pays half. */
 export const WAGE = 40, TIP = 30, WARM = 45_000, WAITER_XP = 12;
