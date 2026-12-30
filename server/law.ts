@@ -53,6 +53,8 @@ export class Law {
   private ids(u: Kept) { return this.h.here().filter((p) => this.h.purse(p.id) === u).map((p) => p.id); }
 
   /* ---------- for the rest of the town ---------- */
+  /** Nothing going on that they should not be called away from. */
+  calm(id: string) { const p = this.h.here().find((q) => q.id === id), u = this.h.purse(id); return !!p && !!u && !this.holds(id) && !this.memory(u).ask && !p.asleep && this.h.alive(id) && !this.h.busy(id) && Math.abs(this.h.speed(id)) < 2; }
   /** Do they serve a sentence, and are they in the room or out with a friend? */
   holds(id: string): 'prison' | 'leave' | undefined { const l = this.h.purse(id)?.law, t = this.h.now(); return l?.until && l.until > t ? ((l.out ?? 0) > t ? 'leave' : 'prison') : undefined; }
   /** Something to pay later. */
@@ -95,8 +97,8 @@ export class Law {
 
   /* ---------- sentences ---------- */
   /** The one way into prison. `most`: the highest step for this reason; `fine`: taken from the money, the rest stays to be paid from wages. */
-  sentence(id: string, why: string, { most = SENTENCE.hours.length, fine = 0 }: { most?: number; fine?: number } = {}) {
-    const { h } = this, u = h.purse(id), t = h.now(); if (!u) return; const l = (u.law ??= {}), cash = Math.min(u.coins, fine);
+  sentence(id: string, why: string, { most = SENTENCE.hours.length, fine = 0, keep = 0 }: { most?: number; fine?: number; /** so much stays in the pocket */ keep?: number } = {}) {
+    const { h } = this, u = h.purse(id), t = h.now(); if (!u) return; const l = (u.law ??= {}), cash = Math.max(0, Math.min(u.coins - keep, fine));
     if (cash) { h.pay(id, -cash, 0, why); h.earn(cash, 'fines'); }
     // One sentence settles every fine; what is still owed never brings the police again
     const all = u.bills ?? [], rest = fine - cash + all.reduce((s, b) => s + (b.k === 1 ? 0 : b.den), 0); u.bills = [...all.filter((b) => b.k === 1), ...(rest > 0 ? [{ den: rest, what: REST, k: 2 as const, first: rest, step: 0, at: t }] : [])]; h.told(id);

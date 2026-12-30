@@ -7,10 +7,11 @@ import { levelOf } from '../shared/levels.js';
 import type { ClientMsg, ServerMsg } from '../shared/protocol.js';
 import { PROLET } from '../shared/partners.js';
 import { gainOf, More, planOf, roadOf } from './firms-more.js';
+import { PowerPage } from './power.js';
 
 /** What this needs from the page. */
 export interface Page { touch: boolean; me: { x: number; y: number }; purse(): Purse | null; send(m: ClientMsg): void; /** everybody else in town */ people(): { id: string; name: string }[]; toast(text: string): void; /** stop walking, and close what is open */ still(): void; /** on the map, and a way there */ guide(name: string, x: number, y: number): void; /** the signs in town changed */ signs(list: FirmTold[]): void; sound(what: 'coins' | 'bad'): void }
-type Show = 'mine' | 'sale' | 'books' | 'price' | 'more' | 'task' | 'people' | 'deals' | 'shares' | 'work';
+type Show = 'mine' | 'sale' | 'books' | 'price' | 'more' | 'task' | 'people' | 'deals' | 'shares' | 'work' | 'power';
 /** Pages of one place. */
 const OWN: Show[] = ['books', 'price', 'more', 'people', 'deals'];
 
@@ -27,9 +28,10 @@ const days = (n: number) => (n === 1 ? '1 ден' : `${n} дена`);
 
 export class Firms {
   list: FirmTold[] = []; private box = make('dialog', 'panel'); private title = make('h2'); private tabs = make('nav'); private body = make('div', 'body'); private shown: Show = 'mine'; private book: Books | null = null; private at = ''; private task: Task | null = null; private till = 0;
-  private kind = 0; private when: 'now' | 'was' | null = null; private day = -1; /** prices I am trying out */ private each: number[] | null = null; private sure = ''; private timer = 0; private side: More;
+  private kind = 0; private when: 'now' | 'was' | null = null; private day = -1; /** prices I am trying out */ private each: number[] | null = null; private sure = ''; private timer = 0; private side: More; private power: PowerPage;
   constructor(private f: Page) {
     this.side = new More({ ...f, list: () => this.list, draw: () => this.draw(), close: () => this.box.close(), look: (id) => this.look(id), prices: () => { this.each = null; this.go('price'); }, ask: (m) => this.ask(m) });
+    this.power = new PowerPage({ ...f, draw: () => this.draw(), go: () => { this.power.see(); this.go('power'); } });
     const { box } = this; box.id = 'firms'; this.body.tabIndex = -1; box.setAttribute('aria-label', 'Мои места'); box.append(make('header', '', this.title, this.tabs), this.body, button('Затвори', () => box.close())); document.body.append(box);
     box.addEventListener('click', (e) => { if (e.target === box) box.close(); }); box.addEventListener('close', () => clearInterval(this.timer));
   }
@@ -38,7 +40,7 @@ export class Firms {
   private get mine() { return this.list.filter((o) => o.me); }
 
   /** The app in the phone. */
-  open() { this.f.still(); const l = this.mine; this.side.see(); if (this.side.waits || (!l.length && this.side.busy)) return this.go('work'); if (l.length === 1) return this.look(l[0].id); this.go(l.length ? 'mine' : 'sale'); }
+  open() { this.f.still(); const l = this.mine; this.side.see(); this.power.see(); if (this.power.waits) return this.go('power'); if (this.side.waits || (!l.length && this.side.busy)) return this.go('work'); if (l.length === 1) return this.look(l[0].id); this.go(l.length ? 'mine' : 'sale'); }
   private look(id: string) { this.at = id; this.when = null; this.each = null; this.day = -1; if (this.book?.id !== id) this.book = null; this.go('books'); this.ask({ do: 'see', id }); }
   private go(show: Show) {
     this.shown = show; this.sure = ''; this.draw(); if (!this.box.open) { this.box.showModal(); this.body.focus(); } this.body.scrollTop = 0; clearInterval(this.timer);
@@ -54,7 +56,8 @@ export class Firms {
   take(m: ServerMsg): boolean {
     if (m.t === 'firms') { this.list = m.list; this.f.signs(m.list); if (this.box.open) { if (OWN.includes(this.shown) && !this.mine.some((o) => o.id === this.at)) this.go(this.mine.length ? 'mine' : 'sale'); else if (['mine', 'sale', 'shares', 'work'].includes(this.shown)) this.draw(); } return true; }
     if (m.t === 'side') { this.side.take(m); if (this.box.open && this.shown !== 'task' && this.shown !== 'price' && this.shown !== 'books') this.draw(); return true; }
-    if (m.t === 'books') { this.book = m.b; const fresh = !this.at || this.at !== m.b.id; this.at = m.b.id; if (this.box.open && (this.shown === 'sale' || this.shown === 'shares' || (this.shown === 'mine' && fresh))) this.go('books'); else if (this.box.open && this.shown !== 'task' && this.shown !== 'mine' && this.shown !== 'work' && !(this.shown === 'price' && this.each)) this.draw(); return true; }
+    if (this.power.take(m)) { if (this.box.open && (this.shown === 'power' || this.shown === 'books')) this.draw(); return true; }
+    if (m.t === 'books') { this.book = m.b; const fresh = !this.at || this.at !== m.b.id; this.at = m.b.id; if (this.box.open && (this.shown === 'sale' || this.shown === 'shares' || (this.shown === 'mine' && fresh))) this.go('books'); else if (this.box.open && this.shown !== 'task' && this.shown !== 'mine' && this.shown !== 'work' && this.shown !== 'power' && !(this.shown === 'price' && this.each)) this.draw(); return true; }
     if (m.t === 'task') { this.task = m.task; if (!m.task) { if (this.shown === 'task') this.go('books'); return true; } this.till = performance.now() + ('left' in m.task ? m.task.left : 0); this.at = m.task.id; if (m.task.what === 'over') this.f.sound(m.task.good ? 'coins' : 'bad'); this.go('task'); return true; }
     return false;
   }
@@ -62,11 +65,12 @@ export class Firms {
   /* ---------- pages ---------- */
   private draw() {
     const top = this.body.scrollTop, own = OWN.includes(this.shown), b = this.book;
-    this.title.replaceChildren(own && b ? sign(b.name, b.col) : this.shown === 'task' ? 'На работа' : 'Мои места'); this.box.classList.toggle('wide', ['books', 'price', 'people', 'deals'].includes(this.shown));
+    this.title.replaceChildren(own && b ? sign(b.name, b.col) : this.shown === 'task' ? 'На работа' : 'Мои места'); this.box.classList.toggle('wide', ['books', 'price', 'people', 'deals', 'power'].includes(this.shown));
     const tab = (text: string, on: boolean, run: () => void) => { const e = button(text, run); e.setAttribute('aria-pressed', String(on)); return e; };
     const work = tab('Работа', this.shown === 'work', () => { this.side.see(); this.go('work'); }); if (this.side.waits) work.append(make('i', 'count', String(this.side.waits))); work.setAttribute('aria-label', this.side.waits ? `Работа, понуди: ${this.side.waits}` : 'Работа');
-    this.tabs.replaceChildren(...(this.shown === 'task' ? [] : own ? [tab('Книги', this.shown === 'books', () => this.go('books')), ...(b?.side.lead ? [tab('Цени', this.shown === 'price', () => { this.each = null; this.go('price'); }), tab('Уреди', this.shown === 'more', () => this.go('more'))] : []), tab('Луѓе', this.shown === 'people', () => this.go('people')), ...(b?.side.lead ? [tab('Договори', this.shown === 'deals', () => this.go('deals'))] : []), tab('Други места', false, () => this.go('mine'))] : [tab('Мои', this.shown === 'mine', () => this.go('mine')), tab('На продажба', this.shown === 'sale', () => this.go('sale')), tab('Удели', this.shown === 'shares', () => this.go('shares')), work]));
-    const page = own && !b ? [make('p', '', 'Се вчитува…')] : { mine: () => this.all(), sale: () => this.sale(), books: () => this.books(b!), price: () => this.prices(b!), more: () => this.more(b!), people: () => this.side.people(b!), deals: () => this.side.deals(b!), shares: () => this.side.shares(), work: () => this.side.work(), task: () => this.work() }[this.shown](); this.body.replaceChildren(...page); this.body.scrollTop = top;
+    const power = tab('Доверба', this.shown === 'power', () => { this.power.see(); this.go('power'); }); if (this.power.waits) { power.append(make('i', 'count', '1')); power.setAttribute('aria-label', 'Доверба, контролата чека одговор'); }
+    this.tabs.replaceChildren(...(this.shown === 'task' ? [] : own ? [tab('Книги', this.shown === 'books', () => this.go('books')), ...(b?.side.lead ? [tab('Цени', this.shown === 'price', () => { this.each = null; this.go('price'); }), tab('Уреди', this.shown === 'more', () => this.go('more'))] : []), tab('Луѓе', this.shown === 'people', () => this.go('people')), ...(b?.side.lead ? [tab('Договори', this.shown === 'deals', () => this.go('deals'))] : []), tab('Други места', false, () => this.go('mine'))] : [tab('Мои', this.shown === 'mine', () => this.go('mine')), tab('На продажба', this.shown === 'sale', () => this.go('sale')), tab('Удели', this.shown === 'shares', () => this.go('shares')), work, ...(this.power.there ? [power] : [])]));
+    const page = own && !b ? [make('p', '', 'Се вчитува…')] : { mine: () => this.all(), sale: () => this.sale(), books: () => this.books(b!), price: () => this.prices(b!), more: () => this.more(b!), people: () => this.side.people(b!), deals: () => this.side.deals(b!), shares: () => this.side.shares(), work: () => this.side.work(), power: () => this.power.page(), task: () => this.work() }[this.shown](); this.body.replaceChildren(...page); this.body.scrollTop = top;
   }
   private all() {
     const l = this.mine, level = this.level, most = slotsOf(level), next = SLOTS.find(([at]) => at > level);
@@ -99,6 +103,7 @@ export class Firms {
   private books(b: Books) {
     const was = this.when === 'was' || (this.when === null && !!b.was && b.now.guests < 8), s = was && b.was ? b.was : b.now, out: Node[] = [], left = make('div', 'col'), right = make('div', 'col');
     if (b.owe) out.push(make('section', 'card bad', make('b', '', b.care !== undefined ? `Затворено: неплатени сметки, ${den(b.owe)} ден` : `Неплатени сметки: ${den(b.owe)} ден`), make('small', '', b.care !== undefined ? `Ако не се платат, за ${days(b.care)} местото се продава. Може и пријател да помогне, на самото место.` : 'По три ноќи местото се затвора.'), button('Плати', () => this.ask({ do: 'bills', id: b.id }), 'btn go')));
+    if (b.side.lead) out.push(...this.power.hint(b.id));
     const got = button(b.till > 0 ? `Земи го прометот: ${den(b.till)} ден` : 'Сѐ е земено', () => this.ask({ do: 'till', id: b.id }), 'btn go'); got.disabled = b.till < 1;
     left.append(make('p', 'tip', this.advice(b)), make('div', 'tiles', make('div', '', make('small', '', was ? 'Заработка вчера' : 'Заработка денес'), make('strong', s.profit < 0 ? 'minus' : '', `${den(s.profit)} ден`)), make('div', '', make('small', '', 'Гости'), make('strong', '', den(s.guests))), make('div', '', make('small', '', 'Углед'), stars(starsOf(b.rep)))), ...(b.side.part < 10 ? [make('small', '', `Ова е за целото место. Твои се ${b.side.part} од 10 дела, и се делат секое утро во пет.${b.side.lead ? '' : ` Го води ${b.side.holders[0][0]}.`}`)] : []), got);
     const jobs: [string, string][] = [['Нарачај стока', 'Колку за утре?'], ['Реши нешто', 'Секогаш има нешто'], ['Поздрави гости', 'Тројца чекаат']], todo = make('div', 'todo');

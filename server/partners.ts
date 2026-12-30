@@ -8,6 +8,7 @@ import { nameOf, reaches, realOf, REAL, rivalOf, whereOf, WORDS } from '../share
 import { WAGE_MIN, CAREERS } from '../shared/careers.js';
 import { levelOf } from '../shared/levels.js';
 import { CARD, CHAIN, DUEL, FROM_LEVEL, GONE, GUILD, MOVES, MUSIC, musicCost, OFFER, OWNER_KEEPS, partPrice, POACH, SHARE, STAFF, SUPPLIERS, supplyBreak, TEN, topOf, WORK, type At, type BooksSide, type Offer } from '../shared/partners.js';
+import { POSTER_TOWN } from '../shared/power.js';
 import { cleanText, MAX_NAME, type Player } from '../shared/protocol.js';
 import { tooMuch } from './gifts.js';
 import type { Kept } from './purse.js';
@@ -198,7 +199,7 @@ export class Partners {
   shifted(id: string, f: Firm, grade: 0 | 1 | 2 | 3) {
     const key = this.f.key(id); if (key === undefined || this.did(f, key) >= STAFF.shifts) return; const h = this.hand(f, key), x = this.pacts.find((o) => o.b === key && o.firm === f.id), t = this.turn(f), l = t.l.find(([k]) => k === key); if (!h && !x) return; if (l) l[1]++; else t.l.push([key, 1]); if (grade < 2) t.g++; if (h) h.n++; this.f.dirty = true;
     this.h.work(id, STAFF.minutes, grade, 'Смена во дуќан', h && h.v > 0 ? { v: h.v / 100, most: topOf(f.kind), paid: (den) => { f.now.f += den; f.now.r -= den; } } : undefined);
-    if (x && grade < 3) { const den = x.left === 1 ? x.den - x.paid : Math.floor(x.den / x.n); x.paid += den; x.left--; this.h.pay(id, den, 0, 'Договор'); if (!x.left) { this.pacts = this.pacts.filter((o) => o !== x); this.f.gives(key, x.dep, 'Договорот е исполнет! И капарот ти е вратен.', 'Вратен капар'); this.f.writes(x.a, `${x.bn} го исполни договорот: ${shifts(x.n)} во „${this.plain(f)}“.`); } this.h.purses().save(); }
+    if (x && grade < 3) { const den = x.left === 1 ? x.den - x.paid : Math.floor(x.den / x.n); x.paid += den; x.left--; this.h.pay(id, den, 0, 'Договор'); if (!x.left) { this.pacts = this.pacts.filter((o) => o !== x); this.f.gives(key, x.dep, 'Договорот е исполнет! И капарот ти е вратен.', 'Вратен капар'); this.f.writes(x.a, `${x.bn} го исполни договорот: ${shifts(x.n)} во „${this.plain(f)}“.`); this.h.kept?.(x.a, key); } this.h.purses().save(); }
     this.tells(key, f.own[0][0]);
   }
 
@@ -240,7 +241,7 @@ export class Partners {
   /* ---------- what a place gets from all this ---------- */
   private twins(f: Firm) { const key = f.own[0][0]; return f.name < REAL && levelOf(this.h.purses().get(key)?.xp ?? 0) >= FROM_LEVEL.chain && this.f.led(key).some((o) => o !== f && o.name % WORDS.length === f.name % WORDS.length && o.name < REAL); }
   /** How much more it is liked, what the goods cost against the usual, and what card and dues take, as part of a normal day. */
-  gains(f: Firm, day: number, hour = 0) { const g = this.united(f.own[0][0]); return { like: (f.card ? CARD.like : 1) * (g ? GUILD.like : 1) * (this.twins(f) ? CHAIN : 1) * (1 + STAFF.like * this.good(f, day)) * (f.mus === day && hour >= MUSIC.from && hour < MUSIC.to ? MUSIC.like : 1), cost: (g ? GUILD.goods : 1) * (f.sup && f.sup[1] >= day ? 1 - SUPPLIERS[f.sup[0]].off : 1), fee: (f.card ? CARD.fee : 0) + (g ? GUILD.fee : 0) }; }
+  gains(f: Firm, day: number, hour = 0) { const g = this.united(f.own[0][0]); return { like: (f.card ? CARD.like : 1) * (g ? GUILD.like : 1) * (this.twins(f) ? CHAIN : 1) * (1 + STAFF.like * this.good(f, day)) * (f.mus === day && hour >= MUSIC.from && hour < MUSIC.to ? MUSIC.like : 1) * (f.flyer !== undefined && f.flyer >= day ? POSTER_TOWN.like : 1), cost: (g ? GUILD.goods : 1) * (f.sup && f.sup[1] >= day ? 1 - SUPPLIERS[f.sup[0]].off : 1), fee: (f.card ? CARD.fee : 0) + (g ? GUILD.fee : 0) }; }
   /** Goods that have to be taken today, as part of a normal day at normal cost. */
   least(f: Firm, day: number) { return f.sup && f.sup[1] >= day ? SUPPLIERS[f.sup[0]].least * (1 - SUPPLIERS[f.sup[0]].off) : 0; }
 
