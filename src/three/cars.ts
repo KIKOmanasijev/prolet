@@ -9,6 +9,7 @@ import { drawn } from './assets.js';
 import { AXLES, paint as picture, peugeot, SHEET, WY, type Model } from './peugeot.js';
 import { Shape, type V3 } from './shape.js';
 import { stickers } from './stickers.js';
+import { goes, hubs, LOCK, turning } from './wheels.js';
 
 /** A car, front towards -z. 4.3 m long. */
 export function car(kind: number) {
@@ -49,23 +50,7 @@ export function soften(g: THREE.BufferGeometry, angle = 0.6) {
   for (const l of at.values()) for (const i of l) { let x = 0, y = 0, z = 0; for (const j of l) if (n.getX(i) * n.getX(j) + n.getY(i) * n.getY(j) + n.getZ(i) * n.getZ(j) > angle) { x += n.getX(j); y += n.getY(j); z += n.getZ(j); } const d = Math.hypot(x, y, z) || 1; out.set([x / d, y / d, z / d], i * 3); }
   g.setAttribute('normal', new THREE.BufferAttribute(out, 3)); return g;
 }
-const OWN: Model[] = ['police', 'gt'], OWNED = [POLICE, GT, COUPE], WHITE = '#eceef0', LOCK = 0.42;
-/** Tells the wheels from the rest of a car: each corner of a wheel knows the middle of it, and if it steers. r: radius, which is also how high the middle is; x: from here outwards it is wheel. */
-function hubs(g: THREE.BufferGeometry, axles: readonly number[], r: number, x: number) {
-  const p = g.attributes.position, hub = new Float32Array(p.count * 4);
-  for (let i = 0; i < p.count; i++) { const k = axles.findIndex((z) => Math.hypot(p.getY(i) - r, p.getZ(i) - z) < r + 0.004); if (k >= 0 && Math.abs(p.getX(i)) > x) hub.set([Math.sign(p.getX(i)) * (x + 0.1), r, axles[k], k ? 0 : 1], i * 4); }
-  g.setAttribute('hub', new THREE.BufferAttribute(hub, 4)); return g;
-}
-/** The graphics card rolls and steers those wheels: `go` is how far this car's have rolled and where they point. */
-function turning<M extends THREE.Material>(m: M): M {
-  const old = m.onBeforeCompile, key = m.customProgramCacheKey();
-  m.onBeforeCompile = (q, r) => {
-    old.call(m, q, r); q.vertexShader = q.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 hub; attribute vec2 go; vec3 wheel(vec3 p){ if (hub.y == 0.) return p; float c = cos(go.x), s = sin(go.x); p.yz = vec2(c * p.y - s * p.z, s * p.y + c * p.z); c = cos(go.y * hub.w); s = sin(go.y * hub.w); p.xz = vec2(c * p.x + s * p.z, c * p.z - s * p.x); return p; }')
-      .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nobjectNormal = wheel(objectNormal);').replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed = wheel(transformed - hub.xyz) + hub.xyz;');
-  };
-  m.customProgramCacheKey = () => key + 'wheels'; return m;
-}
-const goes = (n: number) => new THREE.InstancedBufferAttribute(new Float32Array(n * 2), 2).setUsage(THREE.DynamicDrawUsage) as THREE.InstancedBufferAttribute;
+const OWN: Model[] = ['police', 'gt'], OWNED = [POLICE, GT, COUPE], WHITE = '#eceef0';
 /** One mesh out of the parts of a model; each corner knows how rough and how metallic it is. */
 function whole(id: ModelId, fine: number) {
   const s = shape(id, fine), parts = ([['skin', 0.3, 0.12], ['glass', 0.05, 0.25], ['matte', 0.7, 0], ['metal', 0.3, 0.75]] as const).filter(([k]) => !s[k].empty).map(([k, r, m]) => ({ g: soften(s[k].geometry(), 0.7), r, m }));

@@ -4,6 +4,7 @@
  */
 export interface Release { v: string; date: string; title: string; news: string[] }
 export const CHANGELOG: Release[] = [
+  { v: '1.48.5', date: '2026-12-30', title: 'Wheels that turn', news: ['The wheels of the cars roll while you drive, and the front ones turn left and right when you steer.'] },
   { v: '1.48.2', date: '2026-12-30', title: 'Stairs at the wall', news: ['The stairs beside the exchange office now run right along the wall of the shop.'] },
   { v: '1.48.1', date: '2026-12-30', title: 'Small improvements', news: ['The low walls in the park on the quay look like concrete.'] },
   { v: '1.48.0', date: '2026-12-30', title: 'Down the long street', news: ['ул. Тодосија Паунов now goes on for two kilometres past the police station, on foot or by car.', 'On the way: supermarkets, bakeries, the railway station, two petrol stations, a gym and a rice factory.', 'At Autowelt whole rows of cars stand for sale, on both sides of the street.', 'At the far end is the high school with its gate, yard and sports pitches.', 'All of it is on the map: hold a spot to travel there.'] },
