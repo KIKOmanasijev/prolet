@@ -1,5 +1,6 @@
 /** Whispering at a table, with real voices: npx tsx scripts/whisper-e2e.ts <url of a dev server> */
 import { chromium, type Page } from 'playwright-core';
+import { speak } from './way.js';
 const browser = await chromium.launch({ channel: 'chrome', args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--mute-audio'] });
 let bad = 0;
 const check = (ok: boolean, what: string) => { if (!ok) bad++; console.log(ok ? 'ok  ' : 'FAIL', what); };
@@ -7,7 +8,7 @@ async function visitor(name: string) {
   const page = await (await browser.newContext({ permissions: ['microphone'], viewport: { width: 1100, height: 700 } })).newPage();
   page.setDefaultTimeout(12_000); page.on('pageerror', (e) => check(false, `${name}: ${e.message}`));
   await page.addInitScript(`Math.random = () => 0.5; localStorage.setItem('prolet', '{"view":"map"}');`);
-  await page.goto(process.argv[2]); await page.waitForSelector('#enter:not([disabled])'); await page.fill('#name', name); await page.click('#enter'); await page.waitForTimeout(500); return page;
+  await page.goto(process.argv[2]); await page.waitForSelector('#enter:not([disabled])'); await page.fill('#name', name); await page.click('#enter'); await speak(page); await page.waitForTimeout(500); return page;
 }
 const [ana, bojan, ivan] = await Promise.all(['Ana', 'Bojan', 'Ivan'].map(visitor));
 /** Does the talking light of this person come on for this listener within a few seconds? The fake microphone beeps once a second. */

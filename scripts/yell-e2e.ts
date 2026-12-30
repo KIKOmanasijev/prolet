@@ -2,7 +2,7 @@
 import { existsSync, readdirSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { chromium } from 'playwright-core';
-import { follow, toWindowTable } from './way.js';
+import { follow, toWindowTable, speak } from './way.js';
 import { buildWorld } from '../shared/world.js';
 import { Dog, ROUND } from '../src/dog.js';
 // When does he bark next at somebody at the window table? Move the page's clock to just before that.
@@ -27,7 +27,7 @@ async function visitor(name: string, opts: object) {
   await page.addInitScript(`Math.random = () => 0.5; const real = Date.now, shift = ${when - 32_000} - ${Date.now()}; Date.now = () => real() + shift; window.sounds = []; const start = AudioBufferSourceNode.prototype.start; AudioBufferSourceNode.prototype.start = function (...a) { window.sounds.push(this.buffer.duration > 1 ? 'whine' : 'bark'); return start.apply(this, a); };`);
   const at = follow(page); await page.goto(process.argv[2]); await page.waitForSelector('#enter:not([disabled])');
   await page.screenshot({ path: `snapshots/yell-${name}-0-title.png` });
-  await page.fill('#name', name); await page.click('#enter');
+  await page.fill('#name', name); await page.click('#enter'); await speak(page);
   await page.waitForTimeout(1200);
   const mic = () => page.evaluate(() => document.querySelector('#talk')!.classList.contains('on'));
   check(await mic(), `${name}: the microphone is on after entering`);

@@ -1,7 +1,7 @@
 /** People hear those around them, until they choose the whole town: npx tsx scripts/town-voice-e2e.ts <url> */
 import { mkdirSync } from 'node:fs';
 import { chromium } from 'playwright-core';
-import { follow, hold } from './way.js';
+import { follow, hold, speak } from './way.js';
 mkdirSync('snapshots', { recursive: true });
 const browser = await chromium.launch({ channel: 'chrome', args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--mute-audio'] });
 let bad = 0;
@@ -10,7 +10,7 @@ async function visitor(name: string) {
   const page = await (await browser.newContext({ permissions: ['microphone'], viewport: { width: 1100, height: 700 } })).newPage(), at = follow(page);
   page.setDefaultTimeout(12_000); page.on('pageerror', (e) => check(false, `${name}: ${e.message}`));
   await page.addInitScript(`Math.random = () => 0.5; localStorage.setItem('prolet', '{"view":"map"}');`);
-  await page.goto(process.argv[2]); await page.waitForSelector('#enter:not([disabled])'); await page.fill('#name', name); await page.click('#enter'); await page.waitForTimeout(700);
+  await page.goto(process.argv[2]); await page.waitForSelector('#enter:not([disabled])'); await page.fill('#name', name); await page.click('#enter'); await speak(page); await page.waitForTimeout(700);
   return { page, at };
 }
 const [ana, bojan] = await Promise.all([visitor('Ana'), visitor('Bojan')]);

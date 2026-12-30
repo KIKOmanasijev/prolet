@@ -35,6 +35,8 @@ import { FIVE_REACH, FIVE_WAIT, SAY, type Say } from '../shared/greet.js';
 import { Ask } from './ask.js';
 import { Bag } from './bag.js';
 import { Friends } from './friends.js';
+import { Nudge } from './nudge.js';
+import { Rush } from './rush.js';
 import { titleOf, DRIVER, LAW, OFFICER, POCKET, POOR, PRICES, priceOf, STOPS, WALK as DOGWALK } from '../shared/jobs.js';
 import { secret, Work } from './work.js';
 import { sirenIcon, WAIL, wail } from './siren.js';
@@ -528,21 +530,22 @@ aroundRow.addEventListener('pointerup', () => aroundRow.blur());
 drawAround();
 $('#voice-close').addEventListener('click', () => { voiceMenu.hidden = true; });
 function drawTalkNotes() {
-   $('#mic-note').textContent = `Your mic is on when you enter, and ${me.near ? 'people near you' : 'everyone in town'} can hear you. ${touch ? 'The mic button' : 'K'} turns it off.`;
+   $('#mic-note').textContent = `Your mic is off when you enter. ${touch ? 'The mic button' : 'K'} turns it on, so ${me.near ? 'people near you' : 'everyone in town'} can hear you.`;
 }
 
 let toldNear = false;
 function setMic(on: boolean) {
-  me.mic = on;
+  me.mic = on; if (on) nudge.hide();
   applyMic();
   net.send({ t: 'mic', on });
-  if (on && me.table === null && !toldNear) { toldNear = true; toast(`Your mic is on. ${audience()} can hear you.${touch ? '' : ' M turns it off.'}`); }
+  if (on && me.table === null && !toldNear) { toldNear = true; toast(`Your mic is on. ${audience()} can hear you.${touch ? '' : ' K turns it off.'}`); }
   refresh();
 }
 
 let micBusy = false;
-/** The microphone is on from the start, until somebody switches theirs off. */
-let wantMic = true;
+/** The microphone is off until somebody turns theirs on; after a new version it is as it was. */
+let wantMic = false;
+const nudge = new Nudge($('#hud'), ['#s-mic', '#talk'], touch ? '' : 'K', () => void toggleMic());
 async function defaultMic() {
   if (!wantMic || me.mic || micBusy) return;
   micBusy = true;
@@ -686,6 +689,7 @@ function useItem(id: ItemId) {
     return net.send({ t: 'deed', what: 'firework', dx: Math.sin(a) * far, dy: Math.cos(a) * far });
   }
 }
+const rush = new Rush();
 let bursts: Burst[] = [];
 /** How loud something at this spot is for me, and from which side. */
 const from = (x: number, y: number, reach: number): [number, number] => [Math.max(0, 1 - Math.hypot(x - me.x, y - me.y) / reach) ** 1.5, sideOf(x, y)];
@@ -699,7 +703,7 @@ function did(m: Extract<ServerMsg, { t: 'deed' }>) {
     const [l, s] = from(m.tx, m.ty, 120); sound.effect('whoosh', fx.whoosh, l * 0.25, s); sound.effect('boom', boom, l * 0.5, s, RISE_TIME);
     sound.bark(...fromDog());
   } else if (m.what === 'photo') { bursts.push({ kind: 'flash', x, y, h: 1.5, at: now }); sound.effect('shutter', fx.shutter, loud * 0.4, side); if (mine) setTimeout(() => { snapping = true; }, LASTS.flash + 60); }
-  else if (m.what === 'eat') { sound.effect('bite', fx.bite, loud * 0.35, side); say(['Њам!', 'Мммм…', 'Вкусно!'][Math.floor(m.x * 10) % 3]); }
+  else if (m.what === 'eat') { sound.effect('bite', fx.bite, loud * 0.35, side); say(['Њам!', 'Мммм…', 'Вкусно!'][Math.floor(m.x * 10) % 3]); const fast = mine ? rush.eat(item, now) : null; if (fast) toast(fast); }
   else if (m.what === 'treat') { dog.treat(now); if (mine) toast('Serdzho loves you now'); }
   else if (m.what === 'gift') {
     bursts.push({ kind: 'paper', x, y, h: 1.3, at: now }); sound.effect('jingle', fx.jingle, loud * 0.5, side); say('Подарок!');
@@ -1676,8 +1680,9 @@ function walk(dt: number, now: number, body?: Motion) {
   const speed = !free || len < 0.05 ? 0 : held.has('Shift') || runOn || led?.[2] || (stick && len > 0.92) ? RUN : WALK * (stick ? Math.min(1, len * 1.3) : 1), climb = speed ? legs(slope(me.x, me.y, dx, dy)) : 1; // uphill takes longer
   // Bodies need a moment to get going, and stop a bit faster than they start
   const k = free ? 1 - Math.exp(-dt * (speed ? 11 : 18)) : 1;
-  me.vx += ((speed ? (dx / len) * speed * climb : 0) - me.vx) * k;
-  me.vy += ((speed ? (dy / len) * speed * climb : 0) - me.vy) * k;
+  const quick = speed * climb * rush.times(now);
+  me.vx += ((speed ? (dx / len) * quick : 0) - me.vx) * k;
+  me.vy += ((speed ? (dy / len) * quick : 0) - me.vy) * k;
   me.moving = free && (speed > 0 || Math.hypot(me.vx, me.vy) > 0.25);
   if (me.moving) {
     const nx = me.x + me.vx * dt, ny = me.y + me.vy * dt, ox = me.x, oy = me.y;
@@ -1731,7 +1736,7 @@ function frame(now: number) {
     const b = me.table === null && me.car === null && !mine?.busy && atBar(me.x, me.y), n = mine?.busy || b ? null : findNear();
     if (n !== near || b !== bar) { near = n; bar = b; if (!b) stations.hidden = true; drawHotbar(); }
     if (ask.open && Math.hypot(me.x - ask.spot.x, me.y - ask.spot.y) > 1.1) ask.close();
-    drawJob(now);
+    drawJob(now); rush.draw($('#hud'), now); nudge.place(now, busyPanel() || friends.wheel.open || !menu.hidden || !atlasBox.hidden || board.open);
     if (touch) { restStick(); const on = me.table === null && (me.car === null || me.carSeat === 0) && chatForm.hidden && menu.hidden && !busyPanel(), el = $('#jump'); if (el.hidden === on) el.hidden = !on; const brake = me.car !== null; if (brake !== braking) { braking = brake; icon('#jump', brake ? brakeIcon() : jumpIcon()); el.setAttribute('aria-label', brake ? 'Handbrake' : 'Jump'); } }
     for (const p of others.values()) {
       if (p.id === myId) Object.assign(p, { x: me.x, y: me.y, dir: me.dir, moving: me.moving, mic: me.mic, table: me.table, car: me.car, carSeat: me.carSeat });
@@ -1990,7 +1995,7 @@ function enter() {
   if (sorry) setTimeout(() => toast(sorry), 3500); // after what the microphone has to say
   if (!before) tally.add('visits', 1);
   net.start();
-  void defaultMic();
+  void defaultMic(); if (!wantMic) nudge.show(performance.now());
 }
 
 showStats($('#stats'), tally, () => !playing);
