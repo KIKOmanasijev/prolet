@@ -44,15 +44,17 @@ export class Accounts {
     l.push(t); map.set(k, l); return true;
   }
 
+  /** REVIEW_LOGIN="address:six digits": the people of the app stores, who look at the game before they let it in, cannot get our emails. */
+  private reviewer(mail: string) { const m = /^(\S+@\S+):(\d{6})$/.exec(process.env.REVIEW_LOGIN ?? ''); return m && cleanMail(m[1]) === mail ? m : null; }
   async code(address: unknown, ip: string): Promise<AccountTold> {
     if (!this.open) return { ok: false, why: 'off' };
     const mail = cleanMail(address), t = this.now(); if (!mail) return { ok: false, why: 'mail' };
     const k = this.hash('mail', mail), old = this.codes.get(k), sent = (old?.sent ?? []).filter((x) => t - x < HOUR);
     if (old?.h && sent.length && t - sent[sent.length - 1] < CODE_WAIT) return { ok: false, why: 'wait' };
     if (sent.length >= PER_MAIL || !this.count(this.asks, ip, PER_IP) || !this.count(this.asks, '*', IN_ALL)) return { ok: false, why: 'many' };
-    const code = String(randomInt(10 ** DIGITS)).padStart(DIGITS, '0');
+    const guest = this.reviewer(mail), code = guest ? guest[2] : String(randomInt(10 ** DIGITS)).padStart(DIGITS, '0');
     this.codes.set(k, { h: this.hash('code', `${k}${code}`), until: t + CODE_LASTS, tries: 0, sent: [...sent, t] }); this.dirty = true; this.save();
-    try { await this.send!(mail, code); return { ok: true }; } catch (e) {
+    if (guest) return { ok: true }; try { await this.send!(mail, code); return { ok: true }; } catch (e) {
       console.warn('mail', (e as Error).message); this.codes.set(k, { h: '', until: 0, tries: 0, sent }); this.dirty = true; return { ok: false, why: 'send' };
     }
   }

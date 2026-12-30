@@ -320,7 +320,7 @@ function onMessage(m: ServerMsg) {
       const s = cleanStation(m.s);
       if (s === null || m.at <= tuned.at) return;
       tune({ s, at: m.at });
-      if (!m.by) return;
+      if (!m.by || APP) return;
       const now = performance.now();
       info(`${m.by} пушти ${STATIONS[s].name}`);
       if (m.mad) waiter.argue(m.mad.who, m.by, m.mad.line, now); else waiter.bartender.approve(now, STATIONS[s].name);
@@ -621,6 +621,7 @@ peopleRow.addEventListener('input', () => { sound.people = Number(peopleRow.valu
 radioRow.addEventListener('input', () => { radio.volume = Number(radioRow.value) / 100; drawVolume(); });
 aroundRow.addEventListener('input', () => { ambient.volume = Number(aroundRow.value) / 100; drawAround(); });
 for (const r of [aroundRow, peopleRow, radioRow]) r.addEventListener('change', save);
+if (APP) radioRow.closest('label')!.hidden = true; // no radio in the app
 aroundRow.addEventListener('pointerup', () => aroundRow.blur());
 drawAround(); drawPeople();
 $('#voice-close').addEventListener('click', () => { voiceMenu.hidden = true; });
@@ -903,7 +904,7 @@ function talkToBartender() {
     work.job ? { text: 'Доста за денес', note: 'Престани со работа', run: () => net.send({ t: 'quit' }) } : { text: 'Има ли работа?', note: `Служи гости: ${payOf('waiter')} ден, а за одлично и повеќе`, run: () => { net.send({ t: 'move', x: me.x, y: me.y, d: me.dir, m: false }); net.send({ t: 'work', k: 'waiter' }); } },
     ...(work.job ? [] : [{ text: 'Достава', note: 'Носи храна низ градот: колку подалеку, толку повеќе', run: () => { asked(); net.send({ t: 'work', k: 'deliver' }); } }]),
     { text: 'За понеси', note: 'Нешто за носење', run: takeaway, stay: true },
-    { text: 'Радио', note: 'Смени ја музиката', run: openStations },
+    ...(APP ? [] : [{ text: 'Радио', note: 'Смени ја музиката', run: openStations }]),
   ], me);
 }
 /** What there is to do at the police station. Nobody is shown behind the counter: a voice answers from the duty room. */
@@ -1451,7 +1452,7 @@ const mobile: Phone = new Phone({
   help: touch ? [
     ['Палка', 'Одење и возење. Најгоре е трчање'], ['Екран', 'Влечи за да гледаш наоколу, со два прста зумираш'], ['Зелено', 'Што можеш да направиш тука'], ['Човек', 'Допри некого за да направите нешто заедно'], ['Мапа', 'Допри ја, па задржи на место за да отидеш таму'], ['Микрофон', 'Вклучи, исклучи. Кој те слуша избираш во „Глас“'],
   ] : [
-    ['W A S D', 'Одење или возење'], ['Глувче', 'Влечи за да гледаш наоколу, тркалцето зумира'], ['Shift', 'Трчање, или побрзо возење'], ['Space', 'Скок, или рачна кочница'], ['E', 'Користи што е блиску, седни, разговарај'], ['O', 'Земи или врати стол'], ['P', 'Телефон, и јавување на повик'], ['Z', 'Одбиј повик или прашање'], ['K', 'Зборувај: вклучи или исклучи микрофон'], ['N', 'Шепоти, на маса или во кола'], ['Enter', 'Пораки'], ['Tab', 'Сите во градот'], ['M', 'Мапа'], ['Q', 'Торба'], ['J', 'Пари и работа'], ['G', 'Направи нешто со некого'], ['H', 'Дај пет'], ['X', 'Удри'], ['L', 'Лаптоп, на маса'], ['R', 'Радио; во кола: следна станица'], ['V', 'Поглед: твоите очи, зад рамото или одозгора'], ['I', 'Копирај линк за покана'],
+    ['W A S D', 'Одење или возење'], ['Глувче', 'Влечи за да гледаш наоколу, тркалцето зумира'], ['Shift', 'Трчање, или побрзо возење'], ['Space', 'Скок, или рачна кочница'], ['E', 'Користи што е блиску, седни, разговарај'], ['O', 'Земи или врати стол'], ['P', 'Телефон, и јавување на повик'], ['Z', 'Одбиј повик или прашање'], ['K', 'Зборувај: вклучи или исклучи микрофон'], ['N', 'Шепоти, на маса или во кола'], ['Enter', 'Пораки'], ['Tab', 'Сите во градот'], ['M', 'Мапа'], ['Q', 'Торба'], ['J', 'Пари и работа'], ['G', 'Направи нешто со некого'], ['H', 'Дај пет'], ['X', 'Удри'], ['L', 'Лаптоп, на маса'], ...(APP ? [] : [['R', 'Радио; во кола: следна станица'] as [string, string]]), ['V', 'Поглед: твоите очи, зад рамото или одозгора'], ['I', 'Копирај линк за покана'],
   ],
   sliders: [
     ...(APP ? [] : [{ name: 'Јачина на радиото', read: () => radio.volume, set: (v: number) => { radio.volume = v; drawVolume(); }, done: save }]),

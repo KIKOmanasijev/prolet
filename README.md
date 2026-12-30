@@ -129,6 +129,23 @@ Sounds from Wikimedia Commons: "Forest lawn creek" (Dsw4), "Fountain in toulouse
 Letters: Rubik, SIL Open Font License 1.1.
 The voice of the voicemail (`src/voicemail.mp3`) is made by a machine, with OmniVoice (k2-fsa), whose model is CC BY-NC 4.0: not for commercial use.
 
+## The app in the stores
+
+`ios/` and `android/` are thin shells ([Capacitor](https://capacitorjs.com)) around the same pages as the web, `mk.kocani.prolet`. The steps for the stores, the texts and the answers for their forms are in [`store/README.md`](store/README.md).
+
+- `npm run app` builds the pages and puts them, with the version from `package.json`, into both. iPhone: `npx cap open ios` (Xcode). Android: the workflow "App for Android" on GitHub, or Android Studio.
+- **New versions of the town need no visit to the store.** Every build writes `dist/app/bundle.json`, a list of its files with their hashes. `src/native.ts` looks at it, fetches what changed and reloads, like a tab of the web does (`src/update.ts`). Only a change in `ios/`, `android/` or a plugin needs a new app: raise `SHELL` in `src/native.ts` **and** `vite.config.ts` when the pages need it, and older apps ask for the store.
+- `APP` in `src/site.ts` is true inside the app. There: no radio and no signs of carmakers (nobody gave leave), voice and messages only with an account.
+- To try another town: `VITE_TOWN=http://localhost:3178 npm run app -- ios`. Run `npm run app` again before a build for the store.
+
+## Looking after people
+
+Reports, blocks and bans: `shared/safety.ts`, `server/safety.ts`, kept in `/var/lib/prolet/safety.json`. Everybody can report and block. Reports go by email, with a link to decide, to `REPORT_TO` (addresses with commas). Three different people within a day make somebody silent until it is decided, for 24 hours at most. Reports are deleted after 90 days. **Without `REPORT_TO` nobody gets the reports.**
+
+In `/etc/prolet.env`: `REPORT_TO`; `REVIEW_LOGIN="address:six digits"`, an account for the people of the stores, who cannot get our emails (take it out after the review); `SITE`, when the town is not at https://prolet.hristijan.dev.
+
+The pages `public/privacy.html`, `terms.html`, `contact.html` and `delete.html` promise things. Whoever changes what is stored, or for how long, changes them too.
+
 ## Accounts
 
 Optional: guests play as before. A code by email (six digits, ten minutes, five tries) makes an account and signs in; there are no passwords. `server/accounts.ts` keeps them in `/var/lib/prolet/accounts.json`: hashes of the address, of codes and of sessions, never the address itself. Codes go out through Resend (`server/mail.ts`) with `RESEND_API_KEY` and `MAIL_FROM` from `/etc/prolet.env` on the server; without them the town has guests only. `npx tsx server/dev.ts` prints the code instead. Whoever has an account and leaves stays asleep where they were for three days, and goes on from there.

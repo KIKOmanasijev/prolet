@@ -3,6 +3,7 @@
  * 4.69 m long, 1.85 wide, 1.48 high, 2.79 between the axles. One picture holds both sides, front, back, top and a wheel.
  * No page needed to build it: art/peugeot.ts makes the pictures of the map view from the same car.
  */
+import { APP } from '../site.js';
 import { Shape, type V3 } from './shape.js';
 
 export type Model = 'police' | 'gt';
@@ -62,6 +63,7 @@ function badge(c: Ctx, x: number, y: number, h: number) {
 }
 /** The lion's head of the maker, on its shield. */
 export function lion(c: Ctx, x: number, y: number, h: number, metal = '#c9ced3', flip = 1) {
+  if (APP) { c.save(); c.translate(x, y); c.scale(h / 100, h / 100); c.fillStyle = metal; c.beginPath(); c.arc(0, 0, 44, 0, 7); c.fill(); c.fillStyle = '#2f7d38'; c.beginPath(); c.arc(0, 0, 38, 0, 7); c.fill(); c.strokeStyle = '#f4f4f0'; c.lineWidth = 11; c.beginPath(); c.moveTo(-18, 20); c.lineTo(-18, -20); c.lineTo(18, -20); c.lineTo(18, 20); c.stroke(); c.restore(); return; } // our own sign, see badges.ts
   c.save(); c.translate(x, y); c.scale((h / 100) * flip, h / 100);
   c.beginPath(); c.moveTo(-40, -40); c.quadraticCurveTo(0, -56, 40, -40); c.quadraticCurveTo(44, 18, 0, 50); c.quadraticCurveTo(-44, 18, -40, -40); c.closePath(); c.fillStyle = '#0c0d0f'; c.fill(); c.strokeStyle = metal; c.lineWidth = 5; c.stroke();
   c.fillStyle = metal; c.beginPath(); for (const [i, [a, b]] of ([[-24, -14], [-12, -30], [6, -33], [20, -24], [27, -8], [22, 6], [25, 18], [12, 32], [0, 40], [2, 24], [-8, 16], [-20, 14], [-13, 6], [-26, 0]] as const).entries()) if (i) c.lineTo(a, b); else c.moveTo(a, b); c.closePath(); c.fill();

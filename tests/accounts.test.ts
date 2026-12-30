@@ -112,3 +112,12 @@ test('every name is there only once, and an account keeps its own', async () => 
   expect(enter('g4', { name: 'Александар Велики'.slice(0, 16) }).me().name).toBe('Александар Велик'); expect(enter('g5', { name: 'Александар Велик' }).me().name).toBe('Александар Вел 2');
   await member(o, 'e@f.mk', { name: 'Елена' }); expect(enter('g6', { name: 'Елена' }).me().name).toBe('Елена 2'); // away, still theirs
 });
+
+test('the people of the app stores get in without an email, and only they', async () => {
+  const { box, acc } = office(); process.env.REVIEW_LOGIN = 'review@primer.mk:246810';
+  try {
+    expect(await acc.code('review@primer.mk', '9')).toEqual({ ok: true }); expect(box['review@primer.mk']).toBeUndefined();
+    expect(acc.login({ mail: 'review@primer.mk', code: '111111' }, '9').ok).toBe(false); expect(acc.login({ mail: 'review@primer.mk', code: '246810' }, '9')).toMatchObject({ ok: true, fresh: true });
+    await acc.code('ana@primer.mk', '9'); expect(box['ana@primer.mk']).toMatch(/^\d{6}$/);
+  } finally { delete process.env.REVIEW_LOGIN; }
+});
