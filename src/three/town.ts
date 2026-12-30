@@ -21,7 +21,7 @@ const CULTURE = 'w37879846';
 
 export async function makeTown(lit: Lit[], quick: boolean) {
   const group = new THREE.Group(), [tiles, slate, plaster] = [surface('clay_roof_tiles_02'), surface('grey_roof_01'), surface('painted_plaster_wall')];
-  const b = new Builder(), walls: Side[] = [], floors = new Map<Side, number>(), parts = [b.walls, b.trim, b.roof, b.flat, b.metal, b.glass];
+  const b = new Builder(), walls: Side[] = [], floors = new Map<Side, number>(), parts = [b.walls, b.trim, b.roof, b.flat, b.metal, b.glass, b.shops.rooms, b.shops.panes, b.shops.frames, b.shops.decals];
   /** Level on its plot, with a plinth down to the ground where that falls away. */
   const put = (p: Pt[], make: () => void) => {
     const all = sides(p), signs = NAMES.filter((s) => all.some((w) => { const a = w.p(0, 0), e = w.p(1, 0), x = s.x + OX - a[0], z = s.y + OY - a[2], t = x * (e[0] - a[0]) + z * (e[2] - a[2]); return t > 0 && t < w.l && Math.abs(x * (e[2] - a[2]) - z * (e[0] - a[0])) < 1.2; })).map((s) => heightAt(s.x + OX, s.y + OY));
@@ -64,7 +64,7 @@ export async function makeTown(lit: Lit[], quick: boolean) {
   const board = new THREE.MeshStandardMaterial({ map: cv, alphaTest: 0.5, roughness: 0.5, emissive: '#ffffff', emissiveMap: cv, emissiveIntensity: 0 });
 
   await breath();
-  const done = b.finish(quick, { tiles, slate, plaster }); lit.push({ material: done.face, day: 0.16, night: 0.62 }, { material: board, day: 0.04, night: 0.75 });
+  const done = b.finish(quick, { tiles, slate, plaster }); lit.push({ material: done.face, day: 0.16, night: 0.62 }, { material: done.inner, day: 0.42, night: 0.72 }, { material: board, day: 0.04, night: 0.75 });
   group.add(...done.meshes, names.mesh(board, false), back.mesh(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, metalness: 0.3, side: THREE.DoubleSide })));
   group.add(paunov()); await breath(); group.add(walk(), corners(), front());
   return group;

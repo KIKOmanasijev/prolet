@@ -5,47 +5,27 @@ import { heightOf, type Look } from '../../shared/looks.js';
 import { drawn, type Surface } from './assets.js';
 import { NOISE } from './ground.js';
 import { Shape, type V3 } from './shape.js';
+import { Shops } from './shops.js';
 
 /* ---------- the atlas: what one sees in the openings, with the frames ---------- */
-const SIZE = 2048, SHOPS = ['c', 'm', 'p', 'o', 'k', 'b', 'e', 'x'] as const; // 512 each, two rows
+const SIZE = 2048, HIGH = 1024; // the shops are in shops.ts
 type Pane = 'curtain' | 'dark' | 'half' | 'shut' | 'wide' | 'wideshut' | 'widedark' | 'tall' | 'balcony' | 'balcony2' | 'small' | 'office' | 'office2' | 'door' | 'glassdoor' | 'garage' | 'ac' | 'pierced' | 'loggia' | 'big';
 const PANES: Pane[] = ['curtain', 'dark', 'half', 'shut', 'wide', 'wideshut', 'widedark', 'tall', 'balcony', 'balcony2', 'small', 'office', 'office2', 'door', 'glassdoor', 'garage', 'ac', 'pierced', 'loggia', 'big']; // 256 each
 type UV = [number, number, number, number];
-const at = (x: number, y: number, z: number): UV => { const e = 1.5 / SIZE; return [x / SIZE + e, 1 - (y + z) / SIZE + e, (x + z) / SIZE - e, 1 - y / SIZE - e]; };
-export const pane = (p: Pane): UV => { const i = PANES.indexOf(p); return at((i % 8) * 256, 1024 + Math.floor(i / 8) * 256, 256); };
-const shop = (k: string): UV => { const i = Math.max(0, SHOPS.indexOf(k as 'c')); return at((i % 4) * 512, Math.floor(i / 4) * 512, 512); };
+const at = (x: number, y: number, z: number): UV => { const e = 1.5 / SIZE; return [x / SIZE + e, 1 - (y + z) / HIGH + e, (x + z) / SIZE - e, 1 - y / HIGH - e]; };
+export const pane = (p: Pane): UV => { const i = PANES.indexOf(p); return at((i % 8) * 256, Math.floor(i / 8) * 256, 256); };
 
 /** px: how sharp the pictures get. */
 function atlas(px: number) {
   const paint = (glow: boolean) => (c: CanvasRenderingContext2D) => {
     c.scale(c.canvas.width / SIZE, c.canvas.width / SIZE);
-    let s = 7; const rand = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
     const r = (x: number, y: number, w: number, h: number, f: string | CanvasGradient) => { c.fillStyle = f; c.fillRect(x, y, w, h); };
     const down = (y0: number, y1: number, ...stops: string[]) => { const g = c.createLinearGradient(0, y0, 0, y1); stops.forEach((q, i) => g.addColorStop(i / (stops.length - 1), q)); return g; };
-    c.fillStyle = '#000'; c.fillRect(0, 0, SIZE, SIZE);
+    c.fillStyle = '#000'; c.fillRect(0, 0, SIZE, HIGH);
     const cell = (x: number, y: number, z: number, draw: () => void) => { c.save(); c.translate(x, y); c.beginPath(); c.rect(0, 0, z, z); c.clip(); draw(); c.restore(); };
 
-    /* shops: the room behind, goods, then the glass and its frame */
-    SHOPS.forEach((k, i) => cell((i % 4) * 512, Math.floor(i / 4) * 512, 512, () => {
-      const z = 512, wall = { c: '#d9d2c6', m: '#e4e2d8', p: '#eef4f0', o: '#cfd3d4', k: '#5a4130', b: '#d9b88a', e: '#c9d2dc', x: '#8b877e' }[k];
-      r(0, 0, z, z, glow ? '#ffe2b4' : wall); r(0, 0, z, 70, glow ? '#fff4dc' : down(0, 70, '#f4f1e8', '#b9b4a8')); r(0, 430, z, 82, glow ? '#7a6448' : down(430, 512, '#6e675c', '#8d8578'));
-      for (let q = 0; q < 6; q++) r(40 + q * 80, 26, 46, 12, '#ffffff');
-      const goods = (n: number, y: number, h: number, colors: string[], w = 22) => { for (let q = 0; q < n; q++) { const x = 20 + (q / n) * 470, g = h * (0.55 + rand() * 0.45); r(x, y - g, w * (0.6 + rand() * 0.5), g, colors[Math.floor(rand() * colors.length)]); } };
-      const shelf = (y: number) => r(16, y, 480, 7, glow ? '#c8a878' : '#8f887a');
-      if (k === 'c') { for (const y of [110, 262]) { r(16, y, 480, 5, '#6b6b6e'); for (let q = 0; q < 30; q++) { const x = 20 + q * 15.8, h = 86 + rand() * 40; r(x, y + 5, 13, h, ['#2f3a52', '#a83a3a', '#d9cdb8', '#41604c', '#1f1f24', '#8a8f9a', '#c98a4a', '#e8e6e0'][Math.floor(rand() * 8)]); } } for (const x of [90, 250, 400]) { c.fillStyle = '#e6dccb'; c.beginPath(); c.arc(x, 236, 17, 0, 7); c.fill(); r(x - 26, 256, 52, 104, ['#2c4a78', '#8f2f38', '#dcd6c8'][Math.floor(x / 160)]); r(x - 20, 360, 17, 100, '#24262c'); r(x + 3, 360, 17, 100, '#24262c'); } }
-      if (k === 'm') { for (const y of [170, 260, 350, 440]) { goods(34, y, 62, ['#c23b2e', '#e0b23a', '#2f7a46', '#2f5fa8', '#e9e4d6', '#d9722e'], 14); shelf(y); } r(330, 90, 150, 60, '#d62b27'); }
-      if (k === 'p') { for (const y of [160, 240, 320, 400]) { goods(40, y, 44, ['#ffffff', '#cfe6da', '#7fb8d8', '#e6eef2', '#58a878', '#e8c9d2'], 11); shelf(y); } r(190, 90, 130, 130, '#0f8f46'); r(240, 104, 30, 102, '#ffffff'); r(204, 140, 102, 30, '#ffffff'); r(60, 380, 390, 100, glow ? '#e8dcc4' : '#dfe6e2'); }
-      if (k === 'o') { r(40, 300, 170, 14, '#7a5a3e'); r(290, 300, 180, 14, '#7a5a3e'); for (const x of [90, 350]) { r(x, 236, 70, 48, '#20242a'); r(x + 4, 240, 62, 40, glow ? '#a8c8ff' : '#4a6a8a'); r(x + 30, 284, 10, 16, '#33363b'); } r(230, 110, 56, 250, '#a9adae'); r(30, 90, 110, 80, '#b8c4c8'); }
-      if (k === 'k') { r(0, 330, z, 20, '#3a281a'); for (let q = 0; q < 5; q++) { r(26 + q * 100, 296, 62, 9, '#8a6644'); r(52 + q * 100, 305, 8, 120, '#2b2320'); r(16 + q * 100, 352, 26, 60, '#6b3a2a'); r(74 + q * 100, 352, 26, 60, '#6b3a2a'); } for (let q = 0; q < 4; q++) { c.fillStyle = '#ffcf80'; c.beginPath(); c.arc(70 + q * 125, 130, 20, 0, 7); c.fill(); r(69 + q * 125, 40, 3, 72, '#1c1612'); } goods(30, 230, 50, ['#7a2f24', '#2f5a3a', '#c9a23a', '#e6d9c0'], 9); }
-      if (k === 'b') { for (const y of [180, 260]) { goods(22, y, 40, ['#c98d4b', '#a8652c', '#e0b070', '#8a5228'], 26); shelf(y); } r(30, 340, 450, 120, glow ? '#ffeac0' : '#efe4cf'); goods(20, 400, 34, ['#c98d4b', '#e8c890', '#7a3f1e', '#f0e0c0'], 22); }
-      if (k === 'e') { for (const [x, y, w, h] of [[30, 90, 190, 116], [250, 96, 150, 96], [420, 110, 74, 60]]) { r(x, y, w, h, '#15171b'); r(x + 6, y + 6, w - 12, h - 12, glow ? '#9fd0ff' : down(y, y + h, '#5a86b8', '#27435f')); } for (let q = 0; q < 5; q++) { r(26 + q * 96, 300, 80, 150, q % 2 ? '#e6e8ea' : '#b9bdc2'); c.fillStyle = '#50565e'; c.beginPath(); c.arc(66 + q * 96, 380, 25, 0, 7); c.fill(); } }
-      if (k === 'x') { r(0, 0, z, z, glow ? '#0c0a08' : '#6f6b62'); for (let q = 0; q < 9; q++) { r(20 + (q % 3) * 160 + rand() * 12, 80 + Math.floor(q / 3) * 130, 140, 116, glow ? '#0c0a08' : ['#cfc8b6', '#bfb8a4', '#d9d4c6'][q % 3]); } }
-      if (!glow) { r(0, 0, z, z, 'rgba(22,28,34,.16)'); c.fillStyle = 'rgba(205,222,236,.10)'; for (const x of [40, 270]) { c.beginPath(); c.moveTo(x, z); c.lineTo(x + 170, 0); c.lineTo(x + 250, 0); c.lineTo(x + 80, z); c.fill(); } r(0, 0, z, 130, down(0, 130, 'rgba(0,0,0,.55)', 'rgba(0,0,0,0)')); }
-      const f = glow ? '#000' : '#e8e8e6'; for (const x of [0, 250, 498]) r(x, 0, 14, z, f); r(0, 0, z, 14, f); r(0, 480, z, 32, f); r(0, 96, z, 9, f);
-    }));
-
     /* windows, doors and the like */
-    PANES.forEach((p, i) => cell((i % 8) * 256, 1024 + Math.floor(i / 8) * 256, 256, () => {
+    PANES.forEach((p, i) => cell((i % 8) * 256, Math.floor(i / 8) * 256, 256, () => {
       const z = 256, F = glow ? '#000' : '#f4f3ef', warm = ['#ffcf8a', '#ffdba6', '#ffc070'][i % 3];
       const glass = (x: number, y: number, w: number, h: number) => { if (glow) return r(x, y, w, h, down(y, y + h, warm, '#c98a44')); const g = c.createLinearGradient(x, y, x + w * 0.5, y + h); g.addColorStop(0, '#8296a5'); g.addColorStop(0.35, '#46545f'); g.addColorStop(1, '#1b2127'); r(x, y, w, h, g); c.fillStyle = 'rgba(214,230,242,.16)'; c.beginPath(); c.moveTo(x + w * 0.1, y + h); c.lineTo(x + w * 0.5, y); c.lineTo(x + w * 0.7, y); c.lineTo(x + w * 0.3, y + h); c.fill(); };
       const cloth = (x: number, y: number, w: number, h: number) => { for (let q = 0; q < w; q += 7) r(x + q, y, 7, h, glow ? '#ffdcaa' : `rgba(236,231,219,${0.62 + 0.25 * Math.sin(q * 0.9)})`); };
@@ -75,7 +55,7 @@ function atlas(px: number) {
       if (!['shut', 'ac', 'pierced', 'garage'].includes(p)) shade();
     }));
   };
-  return { map: drawn(px, px, paint(false)), emissiveMap: drawn(px / 2, px / 2, paint(true)) };
+  return { map: drawn(px, px / 2, paint(false)), emissiveMap: drawn(px / 2, px / 4, paint(true)) };
 }
 
 /* ---------- outlines ---------- */
@@ -121,7 +101,7 @@ interface Hole { s0: number; y0: number; s1: number; y1: number }
 export interface Materials { tiles: Surface; slate: Surface; plaster: Surface }
 /** Collects everything and makes a handful of meshes of it. */
 export class Builder {
-  readonly walls = new Shape(); readonly trim = new Shape(); readonly roof = new Shape(); readonly flat = new Shape(); readonly metal = new Shape(); readonly glass = new Shape(); private on: number[] = [];
+  readonly walls = new Shape(); readonly trim = new Shape(); readonly roof = new Shape(); readonly flat = new Shape(); readonly metal = new Shape(); readonly glass = new Shape(); readonly shops = new Shops(); private on: number[] = [];
   private seed = 11; readonly rand = () => { this.seed = (this.seed * 48271) % 2147483647; return this.seed / 2147483647; };
   slab(c: string) { this.flat.color = slated(c); return this.flat; }
   /** Something from the atlas; bright: how much of it glows at night. */
@@ -202,20 +182,24 @@ export class Builder {
         }
       }
       if (c === 'S' || c === 'E' || c === 'A') {
-        const top = Math.min(y0 + 2.85, y1 - 0.75), s0 = a + (look.pillars ? 0.28 : 0.14), s1 = b - (look.pillars ? 0.28 : 0.14), kinds = look.shops ?? 'cx', kind = kinds[0] === '=' ? kinds[1 + (k % (kinds.length - 1))] : kinds[Math.floor((k / Math.max(1, n)) * kinds.length + side.l) % kinds.length], y = y0 + (c === 'E' ? 0.05 : 0.38), on = kind === 'x' ? 0 : 2.8 + this.rand() * 0.3, h = open(s0, y, s1, top), d = 0.22;
+        const top = Math.min(y0 + 2.85, y1 - 0.75), s0 = a + (look.pillars ? 0.28 : 0.14), s1 = b - (look.pillars ? 0.28 : 0.14), kinds = look.shops ?? 'cx', kind = kinds[0] === '=' ? kinds[1 + (k % (kinds.length - 1))] : kinds[Math.floor((k / Math.max(1, n)) * kinds.length + side.l) % kinds.length], y = y0 + (c === 'E' ? 0.05 : 0.38), h = open(s0, y, s1, top), d = 0.22;
         this.walls.sheet(side.p(s0, y, 0), side.p(s0, y, -d), side.p(s0, top, -d), side.p(s0, top, 0), 3); this.walls.sheet(side.p(s1, y, -d), side.p(s1, y, 0), side.p(s1, top, 0), side.p(s1, top, -d), 3); this.walls.sheet(side.p(s0, top, -d), side.p(s1, top, -d), side.p(s1, top, 0), side.p(s0, top, 0), 3); this.trim.tint(trim).sheet(side.p(s0, y, 0), side.p(s1, y, 0), side.p(s1, y, -d), side.p(s0, y, -d), 3);
-        const dark = pick(['#d9dadb', '#8b8f95', '#6b6e74']); void h;
-        if (c === 'E') { const e = Math.min(s1, s0 + 1.7); this.put(side, s0, y, e, y + 2.2, -d + 0.05, pane('glassdoor'), dark, on && on - 0.3); this.put(side, s0, y + 2.2, e, top, -d + 0.05, pane('dark'), dark, on && on - 0.3); if (e < s1) this.put(side, e, y, s1, top, -d + 0.02, shop(kind), dark, on); }
-        else this.put(side, s0, y, s1, top, -d + 0.02, shop(kind), dark, on);
+        this.shops.add(side, h, kind, pick(['#d9dadb', '#8b8f95', '#3a3d42', '#3a3d42']), c === 'E', this.rand);
+        side.box(this.trim.tint('#b9b5ab'), s0 - 0.04, y - 0.05, s1 + 0.04, y, -0.1, 0.07, 'ftbs');
         if (c === 'A') { const r = (s1 - s0) / 2, f = Math.min(1, 1.1 / r), z = top - r * f, N = 10; this.walls.tint(wall); for (let q = 0; q < N; q++) { const P = (i: number): [number, number] => { const v = (i / N) * Math.PI; return [m - Math.cos(v) * r, z + Math.sin(v) * r * f]; }, [u0, v0] = P(q), [u1, v1] = P(q + 1); this.walls.sheet(side.p(u0, v0, 0.01), side.p(u1, v1, 0.01), side.p(u1, top + 0.02, 0.01), side.p(u0, top + 0.02, 0.01), 3); this.trim.tint(trim).sheet(side.p(u0, v0, 0.06), side.p(u1, v1, 0.06), side.p(u1 * 1.0, v1 + 0.16, 0.06), side.p(u0, v0 + 0.16, 0.06), 3); } }
-        if (look.awning && c !== 'A' && kind !== 'x' && this.rand() < 0.65) { const q = this.trim.tint(this.rand() < 0.7 ? look.awning : '#d9d2c0'), o = 1.15, f = top - 0.32, B = top + 0.12; q.sheet(side.p(a + 0.1, f, o), side.p(b - 0.1, f, o), side.p(b - 0.1, B, 0.03), side.p(a + 0.1, B, 0.03), 3); q.sheet(side.p(b - 0.1, f, o), side.p(a + 0.1, f, o), side.p(a + 0.1, B - 0.02, 0.03), side.p(b - 0.1, B - 0.02, 0.03), 3); q.sheet(side.p(a + 0.1, f - 0.2, o), side.p(b - 0.1, f - 0.2, o), side.p(b - 0.1, f, o), side.p(a + 0.1, f, o), 3); }
+        if (look.awning && c !== 'A' && kind !== 'x' && this.rand() < 0.65) { const q = this.trim.tint(this.rand() < 0.7 ? look.awning : '#d9d2c0'), o = 1.15, f = top - 0.32, B = top + 0.12; q.sheet(side.p(a + 0.1, f, o), side.p(b - 0.1, f, o), side.p(b - 0.1, B, 0.03), side.p(a + 0.1, B, 0.03), 3); q.sheet(side.p(b - 0.1, f, o), side.p(a + 0.1, f, o), side.p(a + 0.1, B - 0.02, 0.03), side.p(b - 0.1, B - 0.02, 0.03), 3); q.sheet(side.p(a + 0.1, f - 0.2, o), side.p(b - 0.1, f - 0.2, o), side.p(b - 0.1, f, o), side.p(a + 0.1, f, o), 3); this.metal.tint('#d5d7d9'); this.metal.pipe(side.p(a + 0.1, f, o - 0.02), side.p(b - 0.1, f, o - 0.02), 0.025, 0.025, 6); for (const e of [a + 0.2, b - 0.2]) this.metal.pipe(side.p(e, f - 0.02, o - 0.04), side.p(e, top - 0.35, 0.02), 0.016, 0.016, 5); }
       }
       if (c === 'D') { this.window(side, open(m - 0.62, y0 + 0.12, m + 0.62, y0 + 2.35), 'door', pick(['#ffffff', '#c9d2cc', '#e8c9a8']), trim, { sill: false, depth: 0.24, bright: 0.6 }); side.box(this.trim.tint('#a8a294'), m - 0.85, y0, m + 0.85, y0 + 0.13, 0, 0.45, 'fts'); side.box(this.trim.tint(trim), m - 0.95, y0 + 2.55, m + 0.95, y0 + 2.65, 0, 0.75); }
       if (c === 'g') this.window(side, open(m - Math.min(1.25, w * 0.42), y0 + 0.03, m + Math.min(1.25, w * 0.42), y0 + 2.3), 'garage', pick(['#ffffff', '#b98a5c', '#9aa8a0', '#c9c4b8']), trim, { sill: false, bright: 0 });
       if ('wWdR'.includes(c) && this.rand() < (look.ac ?? 0.2)) this.cooler(side, Math.min(l - 0.9, b - 0.75), y0 + (c === 'R' ? 0.25 : 0.38));
       if (look.pillars) { const pw = ground ? 0.24 : 0.17; for (const e of k === n - 1 ? [a, b] : [a]) side.box(this.trim.tint(look.pillars), Math.max(0, e - pw), y0, Math.min(l, e + pw), y1, 0, 0.09, 'fs'); }
     }
-    this.wall(side, 0, l, y0, y1, holes, wall);
+    this.wall(side, 0, l, y0, y1, holes, wall); if (ground && look.clad) this.cladding(side, y0 + 0.36, y1 - 0.24, holes, look.clad);
+  }
+  /** Slabs of stone on whatever is left of the wall, no two quite alike. */
+  private cladding(side: Side, y0: number, y1: number, holes: Hole[], c: string) {
+    const t = new THREE.Color(c), cut = [...holes].sort((a, b) => a.s0 - b.s0), put = (a: number, b: number, lo: number, hi: number) => { const n = Math.max(1, Math.round((b - a) / 0.62)), m = Math.max(1, Math.round((hi - lo) / 0.42)), w = (b - a) / n, h = (hi - lo) / m; if (b - a < 0.05 || hi - lo < 0.05) return; for (let i = 0; i < n; i++) for (let k = 0; k < m; k++) { const f = 0.86 + this.rand() * 0.24; this.trim.color = [t.r * f, t.g * f, t.b * f]; side.box(this.trim, a + i * w + 0.005, lo + k * h + 0.005, a + (i + 1) * w - 0.005, lo + (k + 1) * h - 0.005, 0, 0.022, 'ftb'); } };
+    let s = 0; for (const h of cut) { put(s, h.s0, y0, y1); put(h.s0, h.s1, h.y1, y1); s = h.s1; } put(s, side.l, y0, y1);
   }
   private xy(v: V3): Pt { return [v[0], v[2]]; }
   cooler(side: Side, s: number, y: number) { side.box(this.trim.tint('#dcdad3'), s, y, s + 0.78, y + 0.56, 0.05, 0.36, 'ts'); side.rect(this.trim, s, y, s + 0.78, y + 0.56, 0.355); this.put(side, s, y, s + 0.78, y + 0.56, 0.365, pane('ac')); this.metal.tint('#cfcdc6'); this.metal.pipe(side.p(s + 0.7, y, 0.05), side.p(s + 0.7, y - 0.8, 0.05), 0.02, 0.02, 4); }
@@ -299,7 +283,8 @@ export class Builder {
     };
     const geo = this.glass.geometry(); geo.setAttribute('on', new THREE.Float32BufferAttribute(this.on, 1));
     const pan = new THREE.Mesh(geo, face); pan.receiveShadow = true;
-    return { face, wall, meshes: [pan, this.walls.mesh(wall), this.trim.mesh(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, side: THREE.DoubleSide })), this.roof.mesh(new THREE.MeshStandardMaterial({ normalMap: tiles.normalMap, map: tiles.map, vertexColors: true, roughness: 0.85, side: THREE.DoubleSide })), this.flat.mesh(new THREE.MeshStandardMaterial({ ...slate, vertexColors: true, roughness: 1, side: THREE.DoubleSide })), this.metal.mesh(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0.45, side: THREE.DoubleSide }))] };
+    const shops = this.shops.finish(quick);
+    return { face, wall, inner: shops.inner, meshes: [pan, ...shops.meshes, this.walls.mesh(wall), this.trim.mesh(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, side: THREE.DoubleSide })), this.roof.mesh(new THREE.MeshStandardMaterial({ normalMap: tiles.normalMap, map: tiles.map, vertexColors: true, roughness: 0.85, side: THREE.DoubleSide })), this.flat.mesh(new THREE.MeshStandardMaterial({ ...slate, vertexColors: true, roughness: 1, side: THREE.DoubleSide })), this.metal.mesh(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0.45, side: THREE.DoubleSide }))] };
   }
 }
 function side_band(b: Builder, s: Side, y: number, c: string, h: number, o: number) { s.box(b.trim.tint(c), 0, y - h, s.l, y + 0.02, 0, o, 'ftb'); }
