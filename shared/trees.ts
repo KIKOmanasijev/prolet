@@ -20,7 +20,7 @@ export const TREES: [number, number, number][] = [
   [6, -34, BIRCH], [-7, -28, LINDEN], [22, -30.5, SPRUCE], [33, -33, SPRUCE], [37.5, -29.5, LINDEN], [40.5, -27, LINDEN],
   [-1.5, -17, PLANE], [4, -19.5, PLANE], [10.5, -20.5, PLANE], [19, -18, CHESTNUT], [24.5, -21.5, CEDAR], [13.5, -17, BIRCH], [8, -13, LINDEN], [28, -16, BIRCH], [34, -20, CHESTNUT],
   // Old chestnuts and lindens at the street, on the car park and in front of the villa
-  [43, -41, LINDEN], [38.5, -36, LINDEN], [40, -21.5, CHESTNUT], [42, -13, CHESTNUT], [46, -10, SPRUCE], [45, 3.8, SPRUCE], [47.5, 3.6, SPRUCE], [50.5, -12, CHESTNUT], [51.5, -1, CHESTNUT], [55, 5, LINDEN],
+  [43, -41, LINDEN], [38.5, -36, LINDEN], [40, -21.5, CHESTNUT], [42, -13, CHESTNUT], [46, -10, SPRUCE], [45, 3.8, SPRUCE], [47.5, 3.6, SPRUCE], [50.5, -12, CHESTNUT], [51.5, -1, CHESTNUT], [53.6, 5, LINDEN],
   // The quay: round lindens between the sunshades, two young ones, and the willow south of Prolet
   [-17, -41, YOUNG], [-15.5, -30, YOUNG], [-14.5, -23.5, LINDEN], [-13, -18, YOUNG], [-12.5, -12, LINDEN], [-11.5, -5.5, LINDEN],
   [-12, 1.5, LINDEN], [-13, 8, WILLOW], [-13.5, 14, LINDEN], [-14.5, 19.5, LINDEN], [-15.5, 26, YOUNG], [-16.5, 32, LINDEN], [-17.5, 38.5, LINDEN], [-18.5, 45, LINDEN], [-19, 52, LINDEN],
@@ -38,6 +38,8 @@ export const TREES: [number, number, number][] = [
   [37, -87, PLANE], [38.5, -77, PLANE], [42, -71, YOUNG], [52, -27, YOUNG], [55, -14, YOUNG], [64, 19, YOUNG], [69, 33, YOUNG], [71, 45, YOUNG],
   // South and west along the boulevard: dark red plums, a mulberry and a birch
   [-13, 112, PLUM], [-11, 105, YOUNG], [-72, 63, PLUM], [-86, 63, PLUM], [-94, 63, LINDEN], [-106, 63, PLUM], [-116, 63, LINDEN], [-127, 63, BIRCH], [-134, 63, BIRCH],
+  // In front of the long block south of the roundabout, standing in the paving between the parked cars; two robinias at its east end
+  [85.9, 106, LINDEN], [80.3, 106, YOUNG], [74, 106, LINDEN], [66.8, 107, LINDEN], [64.2, 105.4, LINDEN], [57.7, 106, LINDEN], [52.8, 105.4, YOUNG], [99.5, 113.5, LINDEN], [101.5, 119, LINDEN],
 ];
 /** No other trees grow here: this part was looked at. */
-export const surveyed = (x: number, y: number) => (x > -66 && x < 60 && y > -142 && y < 84) || (x > -190 && x < -5 && y > -320 && y < -160 && x < -5 - (-160 - y) * 0.5);
+export const surveyed = (x: number, y: number) => (x > 52 && x < 103 && y >= 84 && y < 123) || (x > -66 && x < 60 && y > -142 && y < 84) || (x > -190 && x < -5 && y > -320 && y < -160 && x < -5 - (-160 - y) * 0.5);

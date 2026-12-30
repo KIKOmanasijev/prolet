@@ -86,7 +86,7 @@ One letter per bay; the letters are explained at the top of `shared/looks.ts`. A
 | [w37879844](https://www.openstreetmap.org/way/37879844) | 3 | flat #a9a69d | #ece8de | RRRR | RRRE | - | - | guess | behind the post office; only its outline and roof |
 | [w223164463](https://www.openstreetmap.org/way/223164463) | 3 | gable #a8492f | #b8643f / #e4ddcd | BWWB | SESS | bars | #9c2f2c | part | three storeys (also OSM), colours seen from the river; shopfronts a guess |
 | [w223164464](https://www.openstreetmap.org/way/223164464) | 3 | gable #a8492f | #cbb79a / #a89a84 | wBBw | SESS | bars | #9c2f2c | part | three storeys (also OSM), colours seen from the river; shopfronts a guess |
-| [w849618317](https://www.openstreetmap.org/way/849618317) | 5 | flat #8d8474 | #e2a985 / #cfc8ba | RRGRRB | SSESSS | solid | - | part | five-storey slab, colour and rhythm seen; yard side a guess |
+| [w849618317](https://www.openstreetmap.org/way/849618317) | 5 | flat, edge #4a2f2b | #d8d6d0 | KHwKHK | KKDKHK | mixed | - | part | north side from the street pictures of June 2026; bays between the trees and the yard side a guess |
 | [w849618318](https://www.openstreetmap.org/way/849618318) | 3 | hip #7a4030 | #8d6a50 / #2f2c2d | WBW | SSES | bars | #1f1d1f | part | Mr Black, dark brown |
 | [w851883872](https://www.openstreetmap.org/way/851883872) | 2 | hip #a8492f | #e6dcc2 | BwB | gDw | bars | - | guess | outline from OSM, roof kind from above; colour, windows and ground floor typical for the street |
 | [w851883873](https://www.openstreetmap.org/way/851883873) | 2 | hip #a8492f | #d9d5cb | wBw | wDg | bars | - | guess | outline from OSM, roof kind from above; colour, windows and ground floor typical for the street |
@@ -96,8 +96,8 @@ One letter per bay; the letters are explained at the top of `shared/looks.ts`. A
 | [w853817512](https://www.openstreetmap.org/way/853817512) | 2 | hip #a8492f | #d6b48a | BwB | SES | bars | - | guess | outline from OSM, roof kind from above; colour, windows and ground floor typical for the street |
 | [w853817513](https://www.openstreetmap.org/way/853817513) | 2 | hip #a8492f | #f0ece2 | WwW | SES | - | - | guess | outline from OSM, roof kind from above; colour, windows and ground floor typical for the street |
 | [w853817514](https://www.openstreetmap.org/way/853817514) | 2 | hip #a8492f | #e8d8b4 | wBw | SES | bars | - | guess | outline from OSM, roof kind from above; colour, windows and ground floor typical for the street |
-| [w863355116](https://www.openstreetmap.org/way/863355116) | 5 | flat #8d8474 | #e2a985 / #cfc8ba | RRGRRB | SSESSS | solid | - | part | five-storey slab, colour and rhythm seen; yard side a guess |
-| [w863355117](https://www.openstreetmap.org/way/863355117) | 5 | flat #8d8474 | #e2a985 / #cfc8ba | RRGRRB | SSESSS | solid | - | part | five-storey slab, colour and rhythm seen; yard side a guess |
+| [w863355116](https://www.openstreetmap.org/way/863355116) | 5 | flat, edge #4a2f2b | #d8d6d0, base #c9ab88 | HKwHKH | KEDHKK | mixed | УНИ КОНЗУМ, blue on light | part | north side from the street pictures of June 2026; bays between the trees and the yard side a guess |
+| [w863355117](https://www.openstreetmap.org/way/863355117) | 5 | flat, edge #3f4a46 | #d8d6d0 | KHwHK | KHDHK | mixed | - | part | north side from the street pictures of June 2026; the yard side a guess |
 | [w874436325](https://www.openstreetmap.org/way/874436325) | 6+1 | flat #b9bbbb | #e6cf92 / #55585e | OOOO WBwL WBwL WBwL WLwB | SSES | curly | - | part | same block along the boulevard; only its beginning is on a photo, the rest is continued |
 | [w874436326](https://www.openstreetmap.org/way/874436326) | 6+1 | flat #b9bbbb | #e6cf92 / #55585e | OOOO WBwL WBwL WBwL WLwB | SSES | curly | - | part | same block along the boulevard; only its beginning is on a photo, the rest is continued |
 | [w874436327](https://www.openstreetmap.org/way/874436327) | 6+1 | flat #b9bbbb | #e6cf92 / #55585e | OOOO WBwL WBwL WBwL WLwB | SSES | curly | - | part | same block along the boulevard; only its beginning is on a photo, the rest is continued |
@@ -305,16 +305,22 @@ A round picture taken about 85 m over the river beside the culture centre. The s
 
 ## Bus station
 
-- OpenStreetMap has the bus station (node 444537575, "Автобуска станица Кочани") 187 m east and 235 m south of Prolet, past the edge of the map.
-- So its shelter stands at the last corner of ул. Тодосија Паунов one can walk to (shared/busstop.ts). The shelter, the towns on the timetable, the taxi with stickers and Mika, its driver, are made up.
+- OpenStreetMap has the bus station (node 444537575, "Автобуска станица Кочани") 187 m east and 235 m south of Prolet. Since the map reaches there it stands in its real place: `BUS_YARD` in `shared/south.ts`, drawn in `src/three/landmarks-south.ts` (street and satellite pictures of June 2026, looked at only).
+- **seen** from the street: the blue passage with its sign between Јана and Жито Маркети; the row Нова Трговија from north to south: Sport Life, Камел with a fruit stall, Аптека Росица, Борче Моторс, the food kiosk Јана; the red letters НОВА ТРГОВИЈА on white squares on its roof; yellow bays for taxis.
+- **seen** from above: the asphalt yard, the long white roof on its west side with buses in front of it, buses along the back of the shops, a small building behind Жито, the way in from the south.
+- **estimated**: all sizes and positions in the yard, to a few metres. **guessed**: how the buses and the small building look, there are no street pictures inside the yard; the posts under the roof.
+- **made up**: the shelter and the towns on its timetable, the taxi with stickers and Mika, its driver (`shared/busstop.ts`).
 
 ## Beside Prolet: La Cucina, the yard, the playground, 30 December 2026 (ten photos by a contributor, looked at only)
 
 - **seen**: the pale floor above Prolet with its balcony, windows and air conditioners; La Cucina, a dark glass pavilion under a grey-brown upper floor, with a white bear, black café tables, red crates and white pebbles along the deck; the wooden pickets with green sheets and the sign LA CUCINA; the yard with parked cars behind it; the brick chimney, the brown wooden pole with wires; the playground on dark rubber with green gate frames, a red slide and a yellow one; yellow leaves on the grass.
 - **from OpenStreetMap**: the outlines of the houses, the places of benches and bins, the playground.
 - **estimated**: all heights and the widths of windows and fence panels, judged by eye.
-- **made up**: the inside of La Cucina, which cars stand in the yard, the word "кафе" in place of a coffee brand. Trees are still green although the photos show late autumn.
-- River, the coffee kiosk, was moved to the north end of the promenade, by the bridge, on a contributor's word.
+- **made up**: the inside of La Cucina, which cars stand in the yard. Trees are still green although the photos show late autumn.
+- River, the coffee kiosk, was moved to the north end of the promenade, by the bridge, on a contributor's word. It now stands against the wall of the river, with a second one south of it: **from a contributor**, no picture found. The second one has no name and its shutter is down.
+- La Cucina, second pass: garlands, the plush bear, crates, white chairs inside, grey deck with a brown edge are **seen**; its glass and awning are set in one line with Prolet's.
+- Yard and tax office, from Street View of June 2026: **seen** the open bays, the beds of the trees, the white fins with brick under the windows, the glass entrance with four steps, the ochre panel, the ramp, the bush, the iron fence on concrete posts. **estimated**: all sizes, and the exact line of that fence.
+- Benches: places from OpenStreetMap, moved to the edge of the path and turned to it; those around the monument face it. Three people can sit on each.
 - `src/three/park.ts`; the pieces of the map view are redrawn by `art/strip.ts`, not rendered.
 
 ## Serdzho, 30 December 2026 (four photos by a contributor, looked at only)
@@ -328,3 +334,34 @@ A round picture taken about 85 m over the river beside the culture centre. The s
 - **guessed**: the two gates of the fence, how many tables there are, the ground under the trees, the terrace wall behind the culture centre.
 - `shared/grove.ts` says where, `src/three/grove.ts` and `src/grove.ts` draw it, `art/grove.ts` makes the ground of the map view.
 - Два Другара: a contributor's word that its sign belongs on the east side of the house.
+
+## The stairs beside the exchange office, 30 December 2026 (Street View and satellite pictures of June 2026, looked at only)
+
+- **seen**: straight stairs uphill between the clothes shop and ФИЛИПОВ exchange, up to Ловен Дом; worn pale concrete, short landings, weeds in the joints; no handrail; on the left a sloping strip of concrete, then the wall of a garden level with the roof of the shop, green hanging over it, red bars further up; on the right the wall of the exchange office. The shop goes only a few metres back from the street.
+- **estimated**: 2.8 m wide; the direction, from the path in OpenStreetMap and two views; the shop is five metres deep instead of ten.
+- **guessed**: how many steps (36 in flights of 10, 12 and 14, fitted to the slope: a car hid the lowest ones and the upper ones run together), the height of the wall, the edge on the right.
+- **seen** later the same day: no gap between them, the side wall of the shop stands right at the sloping strip, with a wide white pillar at the street corner. So the corner of the shop at the street is moved to the strip.
+- `shared/steps.ts` says where, `src/three/steps.ts` draws it. The ground is cut away under the steps. People walk up, cars do not.
+- **seen**, right side (a second view, from across the street): the exchange office is one storey with its white side wall right on the steps, no gap; on its roof a terrace with a curly black railing, level with the upper steps; a tall yellow sign МЕНУВАЧНИЦА (a wide one in the game, letters on a tall one cannot be read) and an air conditioner (left out) on that wall; the taller house stands behind the terrace.
+- **estimated**, right side: the office is 5.3 m wide and 9.3 m deep. **Guessed**: where the terrace ends at the back, the side windows of the house, what the inside looks like.
+
+## ул. Тодосија Паунов as far as the high school, 30 December 2026 (street pictures of June 2026, a few of October 2025, and satellite pictures, looked at only)
+
+- **seen**: the order of everything along the street and its names, colours and number of floors: the row Нова Трговија with Жито Маркети at its end, Копачка and Admiral, Smile Burger, Кикирики, Кит-Го, the yellow railway station, ELKOM, the barber, Дисконт Дани, CFMOTO, Веди Метал, Златка, Аптека Филипова, Електра, Dekordom, Beldona, Urban Bakery, Avto Express, ТехноМаркет with the second Жито, the primary school on its hill, the two burek shops, Лукоил (price board, six flags, white roof with a red band, red shop, glazed café), Premium Gym (three floors with round corners, silver bands, green mirrors, a glass gable), РУЕН, the unfinished tower, Макпетрол, the long wall with paintings, Autowelt on both sides of the street (grey hall, black glass cube, white flags, banner on the fence), Флорис, Кузе Моторс, Керамика, the old factory, the gate and the brick-red high school with its rows of conifers, Алма.
+- **from OpenStreetMap**: the streets, the roundabouts except the fifth, the railway, 78 outlines (`shared/south-houses.ts`), the rice factory Жито Ориз.
+- **part**: houses that are not in OpenStreetMap stand where they were seen, their sizes are estimated (`SEEN` in `shared/south.ts`). Heights of floors, widths of windows and fences are judged by eye.
+- **guessed**: the fifth roundabout by Autowelt (seen, not in OpenStreetMap, placed by eye); the carriageways east of the fourth roundabout, which were a building site and are finished here; which car stands where at Autowelt; the look of houses in the second row; every house of the quarter north of the street that nobody can walk to (`southFill`); what is behind shop windows; the paintings on the wall follow the subjects of the real ones only; prices at the petrol station show 88.8.
+- The ground follows satellite heights, smoothed along the street so that one can drive.
+- Not found on any map: Џајката. It is missing here.
+- `shared/south.ts` says where everything is, `shared/south-looks.ts` what it looks like and what is written on it. `src/three/south.ts` builds the street in squares of 128 m when somebody comes near, `src/three/landmarks-south.ts` what is there only once. The map view is painted while one walks (`src/south2d.ts`); after a change run `npx tsx art/south.ts` for the big map.
+
+## The long block south of the roundabout, north side
+
+From street pictures of June 2026, taken on the road at (74.4, 88.1) and (92, 93.8); places measured where both show the same thing.
+
+- **Seen:** the front stands at y 111. Closed balconies next to open, projecting ones with railings; a recess with a downpipe; a dark roof edge that goes up in steps, greenish at the east end. Tan ground floor in the middle part.
+- **Seen:** УНИ КОНЗУМ is on this side, over one small shop front at x 70.5 to 73.7. Its board is about 3.4 m wide in blue Cyrillic letters. No standing board in front of it and no other shop: the rest are flats down to the ground.
+- **Seen:** kerb at y 97 (x 74) to y 99.4 (x 92), paving up to a strip of weeds along the wall, cars parked with their noses to the block, a lamp at (64.3, 101.8), trees at x 86, 80, 74, 66.6 and 64.
+- **From one picture only:** trees at x 57.7 and 52.5.
+- **Guessed:** the exact order of the bays behind the trees, which balcony is closed how, the two trees at the east end (robinias in reality, lindens here), the whole yard side.
+- The map view still has the old ground there (grass, a path) until somebody with Blender runs art/export.ts and art/town.py.

@@ -6,7 +6,9 @@ import { createCanvas, loadImage } from '@napi-rs/canvas';
 import { writeFileSync } from 'node:fs';
 import { GROVE } from '../shared/grove.js';
 import { inside } from '../shared/looks.js';
-import { H, layGround, OX, OY, T, W } from '../shared/world.js';
+import { layGround, OX, OY, T, TOWN } from '../shared/world.js';
+
+const { w: W, h: H } = TOWN;
 
 const P = 32, A = 'src/art', S = 8, Q = 3, { tiles } = layGround(S), kind = (x: number, y: number): T => tiles[Math.floor(y * S) * W * S + Math.floor(x * S)];
 // The surface of every kind, from an even piece of it further south, where the drawn ground is right

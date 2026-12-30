@@ -105,13 +105,14 @@ everything on the graphics card, puts houses level on their slope, and draws the
 `server/stats.ts` counts visits, drinks, metres and high fives, never names. On the server they are kept in `/var/lib/prolet/stats.json`,
 `/api/stats` shows them. Your own numbers (`src/stats.ts`) stay in your browser.
 
-A click on the small map, or holding Tab, opens the big one (`src/atlas.ts`): places, and everybody in town by name.
+A click on the small map, or M, opens the big one (`src/atlas.ts`): places, and everybody in town by name. Tab shows the scoreboard
+(`src/board.ts`): level, what they do, mute, and travel to them. K is the microphone.
 
 Q opens the bag (`shared/bag.ts`, `src/bag.ts`): laptop, power bank, jacket, umbrella, guitar, camera, dog treats, fireworks, and what the
 Christmas market sells for denars. What is worn or held is on the Player, so everybody sees it. What runs out is counted on the server (`server/bag.ts`), the rest stays in the browser.
 E at the bar talks to the bartender, H (or E, when asked) is a high five (`shared/greet.ts`). `scripts/bag-e2e.ts <url> [3d|map] [people|market|bar]` checks all of it.
 
-A click or a tap on somebody, or G, opens the wheel (`src/wheel.ts` is the menu, `src/friends.ts` what is in it): greet, dance, play, walk along,
+A click or a tap on somebody, E in front of them, or G, opens the wheel (`src/wheel.ts` is the menu, `src/friends.ts` what is in it): greet, dance, play, walk along,
 give money or a thing, buy a drink. The rules are in `shared/together.ts`, and the server decides (`server/together.ts`): whatever touches somebody
 else needs their yes. The poses are in `src/three/together.ts`. `scripts/together-e2e.ts <url> [3d|map] [phone]` checks it with two players.
 

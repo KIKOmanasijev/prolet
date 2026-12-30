@@ -28,7 +28,9 @@ export interface Page {
 interface Doing { k: Shown; at: number; with?: string; side: 0 | 1; v?: [number, number]; said?: boolean; notes?: number }
 interface Question { n: number; from: string; what: Asked; text: string; until: number }
 
-const NEAR = 4.5, PICK = 13;
+/** Is it in front of somebody who looks this way (radians, 0 is south, a quarter is east)? */
+export const ahead = (angle: number, dx: number, dy: number) => { const d = Math.hypot(dx, dy); return d < 0.01 || (dx * Math.sin(angle) + dy * Math.cos(angle)) / d > 0.6; };
+const REACH = 2, NEAR = 4.5, PICK = 13;
 /** How far apart two stand, in metres, so that their hands meet. */
 const GAP: Partial<Record<Shown, number>> = { shake: 0.92, hug: 0.42, dance: 0.92, toast: 0.92, rps: 1.05, give: 0.94 };
 const BACK = ['Здраво!', 'Еј, каде си!', 'О, здраво!', 'Добар ден!'], THANKS = ['Фала ти!', 'Ме засрами…', 'И ти, бе!', 'Леле, фала!'];
@@ -68,6 +70,12 @@ export class Friends {
     return best;
   }
   private nearest() { let best: Actor | null = null, least = NEAR; for (const a of this.actors) { const d = this.far(a) - (this.p.others.has(a.id) ? 1.5 : 0); if (a.id !== this.p.id() && d < least) { best = a; least = d; } } return best; }
+  /** Who E is about: whoever stands in front of me within arm's reach. With nobody there and `alone`, anybody close, seated ones too. */
+  before(alone: boolean): Actor | null {
+    const mine = this.actor(this.p.id()), a = mine?.angle ?? (mine?.heading ?? 0) * Math.PI / 4, { me } = this.p; let best: Actor | null = null, least = alone ? 2.6 : REACH;
+    for (const o of this.actors) { const d = this.far(o); if (o.id !== this.p.id() && d < least && (alone || (!o.seat && ahead(a, o.x - me.x, o.y - me.y)))) { best = o; least = d; } }
+    return best;
+  }
   /** The people in my own car are not drawn. */
   private mate() { const { me } = this.p; return me.car === null ? undefined : [...this.p.others.values()].find((q) => q.id !== this.p.id() && q.car === me.car); }
   /** G, or the button. */

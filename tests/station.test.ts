@@ -6,7 +6,7 @@ import { spot } from '../shared/paunov.js';
 import { DEEP, FLOOR, FRONT, inStation, into, out, RISE, rise, shut, spotAt } from '../shared/station.js';
 import { blocked, buildWorld, H, OX, OY, SPAWN, W } from '../shared/world.js';
 
-const world = buildWorld(), step = 0.25, key = (x: number, y: number) => Math.round(y / step) * 2000 + Math.round(x / step);
+const world = buildWorld(), step = 0.25, key = (x: number, y: number) => Math.round(y / step) * 20000 + Math.round(x / step);
 /** Everywhere one can walk to from this spot. */
 function walk(x0: number, y0: number, small = false) {
   const seen = new Set([key(x0, y0)]), todo: [number, number][] = [[x0, y0]];
@@ -26,7 +26,7 @@ test('but not behind the counter or the desk, and through no wall', () => {
   for (let u = 1; u < FRONT; u += 0.5) if (Math.abs(u - 21.4) > 1.2 && Math.abs(u - 27.8) > 1.3) { const p = at(u, 0.15); expect(blocked(world, p.x, p.y), `front ${u}`).toBe(true); }
 });
 test('everything there is to use can be stood in front of', () => {
-  const found = new Set<string>(); for (const k of town) { const d = spotAt((k % 2000) * step, Math.floor(k / 2000) * step); if (d) found.add(d.what + (d.what === 'cell' ? d.cell : '')); }
+  const found = new Set<string>(); for (const k of town) { const d = spotAt((k % 20000) * step, Math.floor(k / 20000) * step); if (d) found.add(d.what + (d.what === 'cell' ? d.cell : '')); }
   expect([...found].sort()).toEqual(['bell', 'board', 'booth', 'cell0', 'cell1', 'ticket']);
 });
 test('a cell one has shut keeps one in, and lets one out again', () => {
@@ -37,7 +37,7 @@ test('a cell one has shut keeps one in, and lets one out again', () => {
 test('the street goes on past the station, for people and cars, and ends inside the map', () => {
   for (const s of [20, 40, 60, 75]) for (const o of [0, 8]) { const [x, y] = spot(s, o); let ok = false; for (let i = -2; i <= 2; i += step) for (let j = -2; j <= 2; j += step) ok ||= town.has(key(x + OX + i, y + OY + j)); expect(ok, `${s},${o}`).toBe(true); }
   for (const s of [20, 50, 75]) for (const o of [0, -7]) { const [x, y] = spot(s, o); expect(crashes(world, [], -1, x + OX, y + OY, Math.PI - 0.755), `${s},${o}`).toBe(false); }
-  let x = 0, y = 0; for (const k of town) { x = Math.max(x, (k % 2000) * step); y = Math.max(y, Math.floor(k / 2000) * step); } expect(x).toBeLessThan(W - 1); expect(y).toBeLessThanOrEqual(H);
+  let x = 0, y = 0; for (const k of town) { x = Math.max(x, (k % 20000) * step); y = Math.max(y, Math.floor(k / 20000) * step); } expect(x).toBeLessThan(W - 1); expect(y).toBeLessThanOrEqual(H);
 });
 test('its floor is level, it counts as indoors, and no car fits in', () => {
   for (const [u, v] of [[0, 0], [FRONT, 0], [0, DEEP], [FRONT, DEEP], [17, 5]]) { const p = at(u, v); expect(heightAt(p.x, p.y)).toBeCloseTo(FLOOR, 2); }

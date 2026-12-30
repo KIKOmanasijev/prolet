@@ -1,18 +1,13 @@
 /** ул. Тодосија Паунов between and beyond the houses: the raised bed between the carriageways, and the street behind the edge of the map. */
 import * as THREE from 'three';
 import { BED, POSTS, spot } from '../../shared/paunov.js';
-import { OX, OY, W } from '../../shared/world.js';
+import { OX, OY } from '../../shared/world.js';
 import { SHELTER } from '../../shared/busstop.js';
 import { drawn } from './assets.js';
 import { bend } from './land.js';
 import { Shape, type V3 } from './shape.js';
 
-const EDGE = W - OX, END = 150;
 const P = (s: number, o: number, y = 0): V3 => { const [a, b] = spot(s, o); return [a + OX, y, b + OY]; };
-/** Where the line at this offset leaves the map. */
-const out = (o: number) => (EDGE - spot(0, o)[0]) / (spot(1, 0)[0] - spot(0, 0)[0]);
-
-
 /** A shelter with a bench in front of the bus station, its name along the roof, and a blue sign with a bus for those who come up the street. */
 function shelter(hard: Shape, steel: Shape) {
   const { from, to, front, back } = SHELTER, bar = (s0: number, o0: number, s1: number, o1: number, w: number, y0: number, y1: number, c: string, sh = steel) => { const a = P(s0, o0), b = P(s1, o1); sh.tint(c).beam(a[0], a[2], b[0], b[2], w, y0, y1, 1); };
@@ -36,12 +31,7 @@ function shelter(hard: Shape, steel: Shape) {
 
 export function paunov() {
   const g = new THREE.Group(), ground = new Shape(), hard = new Shape(), steel = new Shape();
-  const strip = (o0: number, o1: number, y: number, c: string, end = END) => ground.tint(c).sheet(P(out(o0), o0, y), P(end, o0, y), P(end, o1, y), P(out(o1), o1, y), 3);
-  strip(-19, 11, -0.02, '#a39f94'); // pavements, down to the walls
-  strip(-11.4, -3.9, 0, '#56544f'); strip(-2.5, 4.3, 0, '#56544f'); // two lanes and a row of parked cars on either side
-  for (const o of [-11.4, 4.3]) { const a = P(out(o), o), b = P(END, o); hard.tint('#b9b5aa').beam(a[0], a[2], b[0], b[2], 0.15, -0.02, 0.09, 2); }
   for (let s = 13; s < 118; s += 6) ground.tint('#cfcdc4').quad(P(s, 1.95, 0.012), P(s + 2.6, 1.95, 0.012), P(s + 2.6, 2.07, 0.012), P(s, 2.07, 0.012));
-  for (let o = -1.9; o < 4; o += 0.95) ground.quad(P(123, o, 0.012), P(126, o, 0.012), P(126, o + 0.48, 0.012), P(123, o + 0.48, 0.012));
 
   /* ---- the bed: stacked concrete with open joints, white pebbles, young conifers ---- */
   const { from, to, mid, half } = BED, wall = (s0: number, o0: number, s1: number, o1: number) => { const a = P(s0, o0), b = P(s1, o1); for (let k = 0; k < 4; k++) hard.tint(['#a8a499', '#b2aea3', '#a29e94', '#bab6ab'][k]).beam(a[0], a[2], b[0], b[2], 0.2 + (k % 2) * 0.03, k * 0.17, k * 0.17 + 0.155, 2); };

@@ -58,7 +58,7 @@ export class Wheel {
     if (digit) this.pick(Number(digit[1]) - 1);
     else if (e.code === 'ArrowRight' || e.code === 'ArrowDown' || (e.code === 'Tab' && !e.shiftKey)) this.move((this.at + 1) % n);
     else if (e.code === 'ArrowLeft' || e.code === 'ArrowUp' || e.code === 'Tab') this.move((Math.max(0, this.at) + n - 1) % n);
-    else if (e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Space' || e.code === 'KeyE') { if (this.at >= 0 && !e.repeat) this.pick(this.at); }
+    else if (e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Space' || e.code === 'KeyE') { if (e.repeat) { /* still held from opening it */ } else if (this.at >= 0) this.pick(this.at); else if (e.code === 'KeyE') this.close(); }
     else if (e.code === 'Escape') this.close(); else if (e.code === 'Backspace') this.up(); else if (e.code === 'KeyG') { if (!e.repeat) this.close(); }
     else { if (/^Key[WASD]$/.test(e.code)) this.close(); return false; }
     e.preventDefault(); return true;

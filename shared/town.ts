@@ -26,7 +26,7 @@ export const OUTER: [BuildingStyle, number, Pt[], string?][] = [
   ['house', 1, [[-78, -156], [-89, -154], [-89, -156], [-90, -162], [-79, -163]], 'w852053041'],
   ['shop', 2, [[-78, -155], [-77, -152], [-83, -151], [-83, -154]], 'w852053042'],
   ['shop', 0, [[-90, -162], [-99, -159], [-98, -154], [-89, -156]], 'w852053043'],
-  ['house', 1, [[96, 54], [103, 48], [108, 54], [100, 61], [94, 67], [85, 58], [90, 54], [94, 53]], 'w852095556'],
+  ['house', 1, [[96, 54], [103, 48], [108, 54], [100, 61], [94, 67], [88.5, 61.5], [94, 53]], 'w852095556'],
   ['shop', 2, [[110, 50], [112, 48], [117, 51], [115, 54]], 'w852095558'],
   ['house', 0, [[115, 90], [124, 82], [113, 72], [112, 72], [105, 79]], 'w853817512'],
   ['house', 1, [[105, 79], [98, 72], [105, 67], [106, 66], [112, 72]], 'w853817513'],
@@ -71,7 +71,9 @@ export const OUTER: [BuildingStyle, number, Pt[], string?][] = [
   ['house', 0, [[52.6, -37.4], [55.8, -22.4], [68, -25], [64.8, -40]], 'row-8'],
   ['house', 0, [[55.8, -22.4], [59, -8], [71.2, -10.7], [68, -25.1]], 'row-9'],
   // One floor with a terrace on its roof, south of Boutique Indigo
-  ['shop', 0, [[78, 46.2], [80.8, 53], [90, 49], [87.5, 42.2]], 'row-10'],
+  ['shop', 0, [[78, 46.2], [81.9, 55.7], [84.9, 51.2], [82.1, 44.4]], 'row-10'],
+  // The exchange office: one floor along the stairs, the terrace of the house behind it on its roof
+  ['shop', 0, [[84.75, 57.8], [88.5, 61.5], [94, 53], [90.01, 50.19]], 'row-12'],
   // The same on Кеј на Револуцијата, across from the culture centre
   ['house', 1, [[32.9, -122.9], [26.9, -133.3], [39.1, -140.3], [45.1, -129.9]], 'kej-1'],
   ['house', 1, [[50, -126.2], [61.5, -127], [62, -137.5], [50.5, -136.7]], 'asnom-1'],
@@ -115,6 +117,16 @@ export const PARKINGS: Pt[][] = [
   [[-179, 82], [-172, 92], [-101, 95], [-73, 107], [-68, 95], [-83, 87], [-95, 84]],
   [[46, 125], [47, 131], [103, 141], [97, 127], [86, 125]],
 ];
+/** In front of the long block south of the roundabout: asphalt as far as the kerb, worn slabs from there to the lindens, a strip of weeds along the wall with the ways in. */
+export const FORECOURT = {
+  road: [[62, 88], [66, 92.5], [74, 96.5], [84, 98.4], [92, 99.4], [94, 97], [88, 91], [74, 89]] as Pt[],
+  slabs: [[53, 92], [66, 92.5], [74, 96.5], [84, 98.4], [92, 99.4], [95, 101], [98, 107.5], [53, 107.5]] as Pt[],
+  weeds: [[[53, 107.5], [70.6, 107.5], [70.6, 110.6], [53, 110.6]], [[74.6, 107.5], [81.6, 107.5], [81.6, 110.6], [74.6, 110.6]], [[84.6, 107.5], [87, 107.5], [87, 110.6], [84.6, 110.6]]] as Pt[][],
+};
+/** The cars there, noses to the block: x, y, heading (0 north, π/2 east). */
+export const FORECOURT_CARS: [number, number, number][] = [
+  [91.5, 107, Math.PI], [87.6, 101.6, Math.PI / 2], [83.3, 103.4, 2.95], [80, 103, 2.95], [77.2, 103.2, Math.PI], [74.2, 102.6, Math.PI], [70.9, 103, Math.PI], [68, 102.8, 3.2], [61.6, 103, 3.3], [58.6, 102.4, 3.35], [55.4, 101.4, 3.5],
+];
 export const PITCHES: [number, number, number, number][] = [[-132, 97, -104, 113], [-150, 122, -108, 142]];
 
 /**
@@ -126,7 +138,7 @@ export const SIGNS: Sign[] = [
   { text: 'ПОШТА', x: -55.6, y: -28, w: 2.6, z: 1.5, bg: '#e8b820', fg: '#1d2f5c', stand: true },
   { text: 'MR BLACK', x: -7.2, y: 113, w: 2.6, z: 1.5, bg: '#17161a', fg: '#f0ece0', stand: true },
   { text: 'СЕТЕК', x: -53, y: 37, w: 2.4, z: 1.5, bg: '#f0ece0', fg: '#2f5fa8', stand: true },
-  { text: 'UNI KONZUM', x: 64, y: 109.2, w: 3, z: 1.5, bg: '#2f5fa8', fg: '#f0ece0', stand: true },
+  { text: 'UNI KONZUM', x: 64, y: 109.2, w: 3, z: 1.5, bg: '#2f5fa8', fg: '#f0ece0', stand: true, gone: true },
   { text: 'ДР ЛЕНЧЕ', x: 81.5, y: 57.5, w: 2.8, z: 1.5, bg: '#f0ece0', fg: '#a83228', stand: true },
   { text: 'GSP AUDIO', x: 57.4, y: -9, w: 2.8, z: 1.5, bg: '#151515', fg: '#e23b2e', stand: true },
   { text: 'АПТЕКА ИРИС', x: -50.5, y: 42, w: 3.2, z: 1.5, bg: '#e9efe9', fg: '#1c8a4a', stand: true, gone: true },

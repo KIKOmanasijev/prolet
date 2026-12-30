@@ -13,20 +13,23 @@ import { heightAt } from '../../shared/heights.js';
 import { floorOf, levelled } from './land.js';
 import { paunov } from './paunov.js';
 import { front } from './front.js';
+import { steps } from './steps.js';
 import { walk } from './walk.js';
 import { Shape, type V3 } from './shape.js';
 
 export interface Lit { material: THREE.MeshStandardMaterial; day: number; night: number }
 const CULTURE = 'w37879846';
 
+/** The materials of all houses in the order of Builder.finish, for those that are built later (south.ts). */
+export const HOUSES: THREE.Material[] = [];
 export async function makeTown(lit: Lit[], quick: boolean) {
   const group = new THREE.Group(), [tiles, slate, plaster] = [surface('clay_roof_tiles_02'), surface('grey_roof_01'), surface('painted_plaster_wall')];
   const b = new Builder(), walls: Side[] = [], floors = new Map<Side, number>(), parts = [b.walls, b.trim, b.roof, b.flat, b.metal, b.glass, b.shops.rooms, b.shops.panes, b.shops.frames, b.shops.decals];
   /** Level on its plot, with a plinth down to the ground where that falls away. */
-  const put = (p: Pt[], make: () => void) => {
+  const put = (p: Pt[], make: () => void, street?: number) => {
     const all = sides(p), signs = NAMES.filter((s) => all.some((w) => { const a = w.p(0, 0), e = w.p(1, 0), x = s.x + OX - a[0], z = s.y + OY - a[2], t = x * (e[0] - a[0]) + z * (e[2] - a[2]); return t > 0 && t < w.l && Math.abs(x * (e[2] - a[2]) - z * (e[0] - a[0])) < 1.2; })).map((s) => heightAt(s.x + OX, s.y + OY));
     // Shops can be walked into from the street, so their floor is where the signs hang
-    const floor = signs.length ? signs.reduce((a, b) => a + b, 0) / signs.length + 0.05 : floorOf(p); walls.push(...all); for (const s of all) floors.set(s, floor); levelled(parts, floor, make);
+    const floor = street !== undefined ? street : signs.length ? signs.reduce((a, b) => a + b, 0) / signs.length + 0.05 : floorOf(p); walls.push(...all); for (const s of all) floors.set(s, floor); levelled(parts, floor, make);
     for (const s of all) for (let k = 0, n = Math.max(1, Math.round(s.l / 5)); k < n; k++) { const a = s.p((s.l * k) / n, 0, 0.03), e = s.p((s.l * (k + 1)) / n, 0, 0.03), up = floor - heightAt(a[0], a[2]), to = floor - heightAt(e[0], e[2]); if (Math.max(up, to) < 0.06) continue; b.walls.tint('#a9a498').quad([a[0], -0.4, a[2]], [e[0], -0.4, e[2]], [e[0], Math.max(-0.4, to), e[2]], [a[0], Math.max(-0.4, up), a[2]], [0, 0, s.l / n / 3, 0.5]); }
   };
   let n = 0;
@@ -37,7 +40,10 @@ export async function makeTown(lit: Lit[], quick: boolean) {
     }
     const p = outline.map(([x, y]): Pt => [x + OX, y + OY]); put(p, () => { if (id === CULTURE) culture(b, p); else b.house(p, lookOf(id, style, outline)); });
   }
-  for (const [id, outline] of BEYOND) { const p = outline.map(([x, y]): Pt => [x + OX, y + OY]); put(p, () => b.house(p, lookOf(id, 'house', outline))); }
+  for (const [id, outline] of BEYOND) { // level with the pavement in front of them, with or without a sign
+    const p = outline.map(([x, y]): Pt => [x + OX, y + OY]), look = lookOf(id, 'house', outline), off = (s: Side) => Math.abs(((s.heading - (look.front?.[0] ?? 225) + 540) % 360) - 180), w = sides(p).filter((s) => off(s) < 50).sort((a, b) => b.l - a.l)[0], h = (s: number) => { const q = w.p(s, 0, 0.4); return heightAt(q[0], q[2]); };
+    put(p, () => b.house(p, look), w && Math.max(h(0.5), h(w.l - 0.5)) + 0.05);
+  }
   levelled(parts, heightAt(OX - 87, OY - 15), () => mast(b, OX - 87, OY - 15));
 
   /* ---- names on the walls, and small boards on the pavement ---- */
@@ -64,8 +70,8 @@ export async function makeTown(lit: Lit[], quick: boolean) {
   const board = new THREE.MeshStandardMaterial({ map: cv, alphaTest: 0.5, roughness: 0.5, emissive: '#ffffff', emissiveMap: cv, emissiveIntensity: 0 });
 
   await breath();
-  const done = b.finish(quick, { tiles, slate, plaster }); lit.push({ material: done.face, day: 0.16, night: 0.62 }, { material: done.inner, day: 0.42, night: 0.72 }, { material: board, day: 0.04, night: 0.75 });
+  const done = b.finish(quick, { tiles, slate, plaster }); HOUSES.push(...done.meshes.map((m) => m.material as THREE.Material)); lit.push({ material: done.face, day: 0.16, night: 0.62 }, { material: done.inner, day: 0.42, night: 0.72 }, { material: board, day: 0.04, night: 0.75 });
   group.add(...done.meshes, names.mesh(board, false), back.mesh(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, metalness: 0.3, side: THREE.DoubleSide })));
-  group.add(paunov()); await breath(); group.add(walk(), corners(), front());
+  group.add(paunov()); await breath(); group.add(walk(), corners(), front(), steps());
   return group;
 }

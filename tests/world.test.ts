@@ -5,7 +5,7 @@ import { BAR, blocked, buildWorld, COUNTER, DOOR, H, idx, INNER_DOOR, OX, OY, SP
 const world = buildWorld();
 const seen = new Set<number>();
 {
-  const step = 0.5, id = (x: number, y: number) => Math.round(y / step) * 1000 + Math.round(x / step);
+  const step = 0.5, id = (x: number, y: number) => Math.round(y / step) * 10000 + Math.round(x / step);
   const queue: [number, number][] = [[SPAWN.x, SPAWN.y]];
   seen.add(id(SPAWN.x, SPAWN.y));
   while (queue.length) {
@@ -17,7 +17,7 @@ const seen = new Set<number>();
   }
 }
 const reach = (x: number, y: number, r = 1.5) => {
-  for (let j = -r; j <= r; j += 0.5) for (let i = -r; i <= r; i += 0.5) if (seen.has(Math.round((y + j) / 0.5) * 1000 + Math.round((x + i) / 0.5))) return true;
+  for (let j = -r; j <= r; j += 0.5) for (let i = -r; i <= r; i += 0.5) if (seen.has(Math.round((y + j) / 0.5) * 10000 + Math.round((x + i) / 0.5))) return true;
   return false;
 };
 
@@ -63,7 +63,7 @@ test('landmarks, the post office and the far streets are reachable over the brid
 });
 test('nobody can walk on water or behind the bar', () => {
   for (const k of seen) {
-    const x = (k % 1000) / 2, y = Math.floor(k / 1000) / 2;
+    const x = (k % 10000) / 2, y = Math.floor(k / 10000) / 2;
     if (x < W && y < H) expect(world.tiles[idx(Math.floor(x), Math.min(H - 1, Math.floor(y - 0.01)))]).not.toBe(T.Water);
   }
   expect(reach(OX + 5.5, OY + 6, 0.5)).toBe(false);
