@@ -22,6 +22,7 @@ import type { LawAsk, LawTold } from './law.js';
 import type { FirmAsk, FirmsTold } from './firms.js';
 import type { StandingAsk, StandingTold } from './standing.js';
 import type { StreetAsk, StreetTold } from './streetrace.js';
+import type { HomeAsk, HomesTold } from './homes.js';
 
 export interface Player {
   id: string; name: string; look: Look;
@@ -155,6 +156,7 @@ export type ClientMsg =
   | FirmAsk
   | StandingAsk
   | StreetAsk
+  | HomeAsk
   | { t: 'bye' };
 
 export type ServerMsg =
@@ -243,13 +245,14 @@ export type ServerMsg =
   | FirmsTold
   | StandingTold
   | StreetTold
+  | HomesTold
   | { t: 'full'; what: 'table' | 'town' | 'car' }
   /** this page has another map than the server */
   | { t: 'reload' }
   | SafetyTold;
 
 /** Raise this whenever the map or the tables change. */
-export const MAP = 28;
+export const MAP = 29;
 
 /** A jump: how long it takes in ms, and how far away it is still told. */
 export const LEAP = 800, LEAP_SEEN = 70;

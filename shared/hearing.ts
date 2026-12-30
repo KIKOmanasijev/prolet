@@ -4,8 +4,10 @@
  * That is the normal case; whoever chooses the whole town also hears everybody else who did, however far.
  * Your own table, and everybody in the same car, is always at full volume.
  * Whoever whispers is heard there and nowhere else, but still hears the others.
+ * Nothing goes through the walls of somebody's home, not even to the whole town; only the phone does.
  * Two on the phone hear each other as if they sat together; besides them only people close by hear the talk, not the whole town.
  */
+import { homesApart } from './homes.js';
 import { BAR } from './world.js';
 
 export const RANGE = 13; // metres
@@ -27,12 +29,12 @@ export const phoned = (a: Ear, b: Ear) => (a.call != null && a.call === b.id) ||
 export const bound = (a: Ear, b: Ear) => mates(a, b) || phoned(a, b);
 export const townwide = (a: Ear, b: Ear) => !a.near && !b.near && a.call == null && b.call == null;
 /** A direct line carries both voices, so somebody who whispers has one only with their own table and on the phone. */
-export const mayLink = (a: Ear, b: Ear) => !a.gag && !b.gag && (bound(a, b) || (!a.whisper && !b.whisper));
+export const mayLink = (a: Ear, b: Ear) => !a.gag && !b.gag && (bound(a, b) || (!a.whisper && !b.whisper && !homesApart(a, b)));
 /** How loud `me` hears `other`, 0 to 1. */
 export function loudness(me: Ear, other: Ear) {
   if (other.gag) return 0;
   if (bound(me, other)) return 1;
-  if (other.whisper) return 0;
+  if (other.whisper || homesApart(me, other)) return 0;
   return Math.max(townwide(me, other) ? FAR : 0, around(me, other));
 }
 function around(me: Ear, other: Ear) {

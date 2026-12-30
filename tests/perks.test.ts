@@ -30,7 +30,7 @@ test('the example of the plan has 530, nine million alone 297, and somebody new 
 });
 test('what somebody has: everything once, what is owed below zero', () => {
   const u = person({ coins: 1000, car: SHOWN[0].color, bills: [{ den: 60 }], work: { r: [], t: [2, 0, 1] } }), l = belongings(u, [{ kind: 0, rep: 1, ups: 1, share: 0.5, till: 200, owe: 100 }]);
-  expect(l).toEqual([1000, Math.round(0.5 * (12_000 * 0.9 + 480 + 200)), tradeIn(SHOWN[0].color), 1500 + 2000 + 1500, -110]); expect(l).toHaveLength(HAVE.length); expect(worthOf(u, [])).toBe(1000 + tradeIn(SHOWN[0].color) + 5000 - 60);
+  expect(l).toEqual([1000, Math.round(0.5 * (12_000 * 0.9 + 480 + 200)), tradeIn(SHOWN[0].color), 1500 + 2000 + 1500, -110, 0, 0]); expect(l).toHaveLength(HAVE.length); expect(worthOf(u, [])).toBe(1000 + tradeIn(SHOWN[0].color) + 5000 - 60); expect(belongings({ ...u, home: [60_000, 30_000] }, []).slice(-2)).toEqual([60_000, -30_000]);
 });
 test('people and gifts are forgotten after a while, a kind word makes that later', () => {
   const at = (o: Partial<Person>) => standing(person(o), [], day, week).parts; expect(at({ served: { 1: day - 29, 2: day - 30, pabc: day } })[3]).toBe(20); expect(at({ served: { 2: day - 30 }, perk: [0, 1, 0] })[3]).toBe(5);

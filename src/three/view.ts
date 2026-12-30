@@ -6,6 +6,7 @@ import { held } from './carry.js';
 import * as THREE from 'three';
 import { inHub } from '../../shared/greenhub.js';
 import { inGym } from '../../shared/gym.js';
+import { inHome } from '../../shared/homes.js';
 import { inStation, out as stationAt, walled } from '../../shared/station.js';
 import { BAR, H, idx, inMap, OX, OY, T, W, type World } from '../../shared/world.js';
 import type { Ctx } from '../canvas.js';
@@ -16,6 +17,7 @@ import { gpuName, isSoft, judge, type Quality } from './quality.js';
 import { CEILING, makeBar } from './bar.js';
 import { HUB_LAMPS } from './greenhub-inside.js';
 import { LAMPS } from './gym.js';
+import { HOME_LAMPS } from './homes.js';
 import { Cars3D } from './cars.js';
 import { Oil } from './oil.js';
 import { Litter3D } from './litter.js';
@@ -114,7 +116,7 @@ export class View3D {
     const town = await count(makeTown(v.lit, quick)), bar = await count(makeBar(world, v.lit)), ground = await count(makeGround(quick, laid)), street = await count(makeStreet(world, v.lit, quick)), station = makeStation(v.lit), park = await count(makePark(world, v.lit)), nature = await count(makeNature(world, quick, ground.bed)), picture_ = await count(sky);
     v.barriers = ground.barriers;
     v.south = new South(quick, v.lit, ground.paint); s.add(v.south.group);
-    v.flow = ground.tick; v.grow = nature.grow; v.trees = nature.look; cells(town); cells(street.group); cells(ground.group, 180); v.indoors = bar.group.children.filter((o) => (o as THREE.Group).isGroup); v.outdoor = street.lamps; v.indoor = [...bar.lamps, ...station.lamps, ...LAMPS, ...HUB_LAMPS]; v.station = station.group; v.lasting = [town, street.group, bar.group, station.group, park, nature.group]; v.trees_ = nature.group; v.gates = station.tick; v.doors = bar.tick;
+    v.flow = ground.tick; v.grow = nature.grow; v.trees = nature.look; cells(town); cells(street.group); cells(ground.group, 180); v.indoors = bar.group.children.filter((o) => (o as THREE.Group).isGroup); v.outdoor = street.lamps; v.indoor = [...bar.lamps, ...station.lamps, ...LAMPS, ...HUB_LAMPS, ...HOME_LAMPS]; v.station = station.group; v.lasting = [town, street.group, bar.group, station.group, park, nature.group]; v.trees_ = nature.group; v.gates = station.tick; v.doors = bar.tick;
     s.add(ground.group, town, bar.group, station.group, park, street.group, nature.group, v.onTables, v.cars.root, v.oil.mesh, v.litter.root, v.crowd.root, v.rope); v.rope.frustumCulled = false; v.rope.castShadow = true; v.rope.visible = false;
     if (v.farsun) { for (const o of v.lasting) if (o !== nature.group) FarSun.cast(o); nature.wide(); Probe.show(ground.group); }
     // Sky: the photo by day, stars by night
@@ -168,7 +170,7 @@ export class View3D {
   }
   private _part: Set<number> | null = null;
   private get partition() { return (this._part ??= new Set(this.world.props.filter((p) => p.kind === 'wall').map((p) => idx(Math.floor(p.x), Math.floor(p.y))))); }
-  private roofed(x: number, z: number) { return x > BAR.x0 && x < BAR.x1 + 1 && z > BAR.y0 && z < BAR.y1 + 1 || inStation(x, z) || inGym(x, z) || inHub(x, z); }
+  private roofed(x: number, z: number) { return x > BAR.x0 && x < BAR.x1 + 1 && z > BAR.y0 && z < BAR.y1 + 1 || inStation(x, z) || inGym(x, z) || inHub(x, z) || inHome(x, z); }
 
   /** Direction on the map for a push on the stick or keys: x to the right, y towards the viewer. */
   steer(dx: number, dy: number): [number, number] { const c = Math.cos(this.yaw), s = Math.sin(this.yaw); return [dx * c + dy * s, -dx * s + dy * c]; }
