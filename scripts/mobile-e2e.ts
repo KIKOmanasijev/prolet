@@ -103,7 +103,7 @@ async function play(size: keyof typeof SIZES) {
       const cdp = await p.page.context().newCDPSession(p.page), [x, y] = [p.width * 0.25, p.height * 0.55], thumb = (type: 'touchStart' | 'touchMove' | 'touchEnd', dy = 0) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y: y + dy }] });
       let rolled = false; for (const dy of [-48, 48]) { await thumb('touchStart'); await thumb('touchMove', dy); for (let i = 0; i < 12 && !rolled; i++) { await p.page.waitForTimeout(100); rolled = !(await p.page.isVisible('#sit')) || /jump out/i.test(await p.page.textContent('#sit') ?? ''); } await thumb('touchEnd'); if (rolled) break; }
       check(rolled, `${p.who}: the thumb drives, and out of a moving car one can only jump`);
-      if (await p.act(/get out/i)) { await p.page.waitForTimeout(900); check(await p.page.textContent('#sit') !== 'Get out', `${p.who}: got out`); }
+      await p.page.waitForFunction(`document.querySelector('#sit').textContent === 'Get out'`, null, { timeout: 8000 }).catch(() => {}); await p.page.waitForTimeout(500); if (await p.act(/get out/i)) { await p.page.waitForTimeout(900); check(await p.page.textContent('#sit') !== 'Get out', `${p.who}: got out`); }
     }),
   ];
   // A few at a time: more would only wait for each other
