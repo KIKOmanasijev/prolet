@@ -106,7 +106,12 @@ everything on the graphics card, puts houses level on their slope, and draws the
 `/api/stats` shows them. Your own numbers (`src/stats.ts`) stay in your browser.
 
 A click on the small map, or M, opens the big one (`src/atlas.ts`): places, and everybody in town by name. Tab shows the scoreboard
-(`src/board.ts`): level, what they do, mute, and travel to them. K is the microphone.
+(`src/board.ts`): level, what they do, call, mute, and travel to them. K is the microphone.
+
+P takes out the phone (`src/phone.ts`): calls, and everything that does not have to be on the screen all the time (map, work, bag, radio, taxi,
+settings, all keys). New things of that kind become an app there (`apps` in `src/main.ts`), not another button; the bar has microphone, chat, phone
+and what can be done right now. The server connects calls (`shared/calls.ts`, `server/calls.ts`), one per person; `shared/hearing.ts` lets the two
+hear each other however far apart, and only people close by hear the talk. Ring, vibrate or silent is kept in the browser.
 
 Q opens the bag (`shared/bag.ts`, `src/bag.ts`): laptop, power bank, jacket, umbrella, guitar, camera, dog treats, fireworks, and what the
 Christmas market sells for denars. What is worn or held is on the Player, so everybody sees it. What runs out is counted on the server (`server/bag.ts`), the rest stays in the browser.

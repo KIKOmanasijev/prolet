@@ -209,7 +209,7 @@ export class Renderer {
       // Sorted by the corner nearest the bottom of the screen
       const low = car.y + (Math.abs(Math.cos(car.a)) * HALF.l + Math.abs(Math.sin(car.a)) * HALF.w) * 0.55;
       items.push({ x: car.x, y: low, draw: () => {
-        const name = autoOf(car.color, car.a), [, , , , ax, ay] = THINGS[name]; c.drawImage(auto(name, lookOf(car.color === STICKERS ? TAXI : car.color)?.paint), Math.round(car.x * TILE) - ax, Math.round(car.y * TILE) - ay);
+        const name = autoOf(car.color, car.a), [, , , , ax, ay] = THINGS[name]; c.drawImage(auto(name, lookOf(car.color)?.paint), Math.round(car.x * TILE) - ax, Math.round(car.y * TILE) - ay);
         const on = car.siren ? flash(s.time) : null; if (!on) return;
         // The half of the light bar that is lit, and its glow
         const k = on === 'red' ? -1 : 1, X = (car.x + Math.cos(car.a) * 0.37 * k) * TILE, Y = (car.y + Math.sin(car.a) * 0.37 * k - 1.55 * RISE) * TILE, g = c.createRadialGradient(X, Y, 2, X, Y, 80), q = on === 'red' ? '255,40,30' : '50,90,255';

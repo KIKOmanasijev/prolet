@@ -11,3 +11,5 @@
 @media (pointer: coarse) { #s-punch { position: fixed; right: calc(max(12px, env(safe-area-inset-right)) + 168px); bottom: calc(var(--low, 12px) + 6px); width: 72px; height: 72px; border-radius: 50%; touch-action: none; } #s-punch canvas { width: 44px; height: 44px; } .swapped #s-punch { right: auto; left: calc(max(12px, env(safe-area-inset-left)) + 168px); } }
 /* The ring around the 50 on the speedometer: how close the police is */
 #dash .heat { stroke: #ff5148; stroke-width: 5; }
+/* Not on top of an open panel */
+@media (pointer: coarse) { #hud.sheet #s-punch, #hud:has(#bag:not([hidden]), #voice:not([hidden]), #menu:not([hidden]), #ask:not([hidden]), #stations:not([hidden]), #chat.open) #s-punch { display: none; } }

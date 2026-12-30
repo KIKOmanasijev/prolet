@@ -35,7 +35,9 @@ export function whenArt(paint: () => void) { const run = () => { const before = 
 
 async function fetchOne(key: string, tries = 0): Promise<void> {
   try {
-    const im = await fetchPic(`${key}.webp`);
+    let im = await fetchPic(`${key}.webp`);
+    // One tall sheet with all cars from all sides. Browsers forget unpacked pictures, and would unpack all of it again in the middle of drawing whenever a new car comes along
+    if (key === 'autos' && typeof createImageBitmap === 'function') im = await createImageBitmap(im as ImageBitmapSource).catch(() => im);
     got.set(key, /^(guest|staff)-/.test(key) ? numbers(im) : im);
   } catch { trouble(); await new Promise((ok) => setTimeout(ok, Math.min(15_000, 1000 * 2 ** tries))); return fetchOne(key, tries + 1); }
   const list = again; again = new Set(); for (const f of list) f();

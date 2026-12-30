@@ -58,10 +58,20 @@ test('one Peugeot of the police at the station and one GT at Ginger, and every c
 
 test('many models in many paints, the common ones more often, and three yellow taxis', () => {
   const names = cars.map((c) => nameOf(c.color)), n = (m: string) => names.filter((x) => x === m).length;
-  for (const m of Object.values(MODELS)) expect(n(m), m).toBeGreaterThan(0);
+  for (const m of Object.values(MODELS)) if (m !== MODELS.eclass) expect(n(m), m).toBeGreaterThan(0); // that one is only the taxi with stickers at the bus station, which nobody drives
   expect(n('taxi')).toBe(3); expect(n('VW Golf')).toBeGreaterThan(n('Yugo 45')); expect(new Set(cars.map((c) => lookOf(c.color)?.paint)).size).toBeGreaterThan(7);
   const paint = (m: string) => new Set(cars.filter((c) => nameOf(c.color) === m).map((c) => lookOf(c.color)!.paint));
   for (const [m, p] of [['BMW E92', 1], ['Peugeot 407', 0], ['BMW 520d', 2], ['Alfa Romeo Giulia', 8]] as const) expect([...paint(m)], m).toEqual([PAINTS[p]]);
+});
+
+test('nobody drives south on the one-way street along the park and the river', () => {
+  // Its middle, from the roundabout to the bridge
+  const mid = [[67, 40], [53, -9], [38, -75], [30, -116], [-12, -186], [-70, -284]];
+  for (const w of ways) for (let i = 0; i < w.n; i++) for (let k = 1; k < mid.length; k++) {
+    const [ax, ay] = mid[k - 1], [bx, by] = mid[k], x = w.x[i] - OX, y = w.y[i] - OY, l = Math.hypot(bx - ax, by - ay), t = ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / (l * l);
+    if (t < 0 || t > 1 || Math.hypot(ax + (bx - ax) * t - x, ay + (by - ay) * t - y) > 5) continue;
+    expect(Math.sin(w.a[i]) * (bx - ax) - Math.cos(w.a[i]) * (by - ay), `${Math.round(x)}, ${Math.round(y)}`).toBeGreaterThan(0);
+  }
 });
 
 test('the cars that drive by themselves have a free way all around, keep moving, and stop for people', () => {
@@ -69,6 +79,6 @@ test('the cars that drive by themselves have a free way all around, keep moving,
   let t = 0; const traffic = new Traffic(world, list, () => t, () => 0.5), far = new Map<number, number>();
   for (let i = 0; i < 8 * 240; i++) { t += 125; const was = list.map((c) => [c.x, c.y]); traffic.step(0.125, new Set(), []); list.forEach((c, k) => far.set(k, (far.get(k) ?? 0) + Math.hypot(c.x - was[k][0], c.y - was[k][1]))); }
   for (const c of list) if (c.id >= FIRST && c.id < CHASER) expect(far.get(c.id), `car ${c.id}`).toBeGreaterThan(900);
-  const c = list[CHASER - 1]; for (let i = 0; i < 80; i++) { t += 125; const i2 = ways[2]; let at = 0; i2.x.forEach((x, k) => { if (Math.hypot(x - c.x, i2.y[k] - c.y) < Math.hypot(i2.x[at] - c.x, i2.y[at] - c.y)) at = k; }); const k = (at + 5) % i2.n; traffic.step(0.125, new Set(), [{ x: i2.x[k], y: i2.y[k] }]); if (i > 20) expect(c.v).toBeLessThan(2); }
+  const c = list[CHASER - 1]; for (let i = 0; i < 80; i++) { t += 125; const i2 = ways[1]; let at = 0; i2.x.forEach((x, k) => { if (Math.hypot(x - c.x, i2.y[k] - c.y) < Math.hypot(i2.x[at] - c.x, i2.y[at] - c.y)) at = k; }); const k = (at + 5) % i2.n; traffic.step(0.125, new Set(), [{ x: i2.x[k], y: i2.y[k] }]); if (i > 20) expect(c.v).toBeLessThan(2); }
   const parked = list[0], x = parked.x; traffic.hit(parked, 6, 0, 0); for (let i = 0; i < 40; i++) { t += 125; traffic.step(0.125, new Set(), []); } expect(crashes(world, list, parked.id, parked.x, parked.y, parked.a)).toBe(false); expect(parked.x).toBeGreaterThanOrEqual(x);
 });

@@ -23,6 +23,19 @@ export function thin(root: THREE.Object3D) {
   return root;
 }
 
+/** Shadows are drawn with one material for everything, and its program is looked up anew whenever a crowd of the same thing follows a single thing: hundreds of times per picture. With one for each sort, never. */
+const sorts = new Map<string, THREE.MeshDepthMaterial>();
+export function sorted(root: THREE.Object3D) {
+  root.traverse((o) => {
+    const m = o as THREE.Mesh, q = m.material as THREE.MeshStandardMaterial;
+    // Thin sheets one sees through, like panes and eyelashes, were drawn twice, back and front, and set up anew each time
+    if (m.isMesh && !Array.isArray(q) && q.transparent && q.side === THREE.DoubleSide) q.forceSinglePass = true;
+    if (!m.isMesh || m.customDepthMaterial || Array.isArray(q) || q.alphaTest > 0 || q.alphaMap || q.alphaToCoverage || q.displacementMap) return; // those have their own already
+    const i = m as THREE.InstancedMesh, key = `${i.isInstancedMesh ? (i.instanceColor ? 2 : 1) : 0}${(m as unknown as THREE.SkinnedMesh).isSkinnedMesh ? 's' : ''}${m.geometry.attributes.color?.itemSize === 4 ? 'a' : ''}`;
+    m.customDepthMaterial = sorts.get(key) ?? sorts.set(key, new THREE.MeshDepthMaterial()).get(key)!;
+  });
+}
+
 /** How long the graphics card really worked on the last pictures, in ms. Zero while unknown: not every browser tells. */
 export class Meter {
   ms = 0;

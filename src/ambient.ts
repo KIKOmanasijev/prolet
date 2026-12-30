@@ -14,12 +14,12 @@ const noiseOf = (seed: number) => () => { seed = (Math.imul(seed, 1103515245) + 
 /** Makes the end of a loop run into its beginning. */
 function seamless(x: Sound, over: number): Sound {
   const n = x.length - over, out = new Float32Array(n);
-  for (let i = 0; i < n; i++) { const k = i / over; out[i] = i < over ? x[i] * Math.sqrt(k) + x[n + i] * Math.sqrt(1 - k) : x[i]; }
+  out.set(x.subarray(0, n)); for (let i = 0, m = Math.min(n, over); i < m; i++) { const k = i / over; out[i] = x[i] * Math.sqrt(k) + x[n + i] * Math.sqrt(1 - k); }
   return out;
 }
 /** Scales to a loudness (root mean square), without clipping. */
 function level(x: Sound, rms: number): Sound {
-  let sum = 0, peak = 0; for (const v of x) { sum += v * v; peak = Math.max(peak, Math.abs(v)); }
+  let sum = 0, peak = 0; for (let i = 0; i < x.length; i++) { const v = x[i]; sum += v * v; if (v > peak) peak = v; else if (-v > peak) peak = -v; }
   const k = Math.min(rms / (Math.sqrt(sum / x.length) || 1), 0.95 / (peak || 1)); for (let i = 0; i < x.length; i++) x[i] *= k;
   return x;
 }
@@ -63,9 +63,9 @@ export function water(rate: number, bright: boolean, seconds = 8): Sound {
 /** Air and a town far away. */
 export function wind(rate: number, seconds = 16): Sound {
   const out = new Float32Array(Math.floor(rate * (seconds + 1))), rnd = noiseOf(5);
-  let a = 0, b = 0;
+  let a = 0, b = 0, gust = 0;
   for (let i = 0; i < out.length; i++) {
-    const t = i / rate, gust = 0.55 + 0.25 * Math.sin((2 * Math.PI * t) / seconds) + 0.2 * Math.sin((6 * Math.PI * t) / seconds + 1);
+    if (i % 64 === 0) { const t = i / rate; gust = 0.55 + 0.25 * Math.sin((2 * Math.PI * t) / seconds) + 0.2 * Math.sin((6 * Math.PI * t) / seconds + 1); } // a gust takes seconds: nobody hears the steps, and a phone is done in a third of the time
     a += (rnd() - a) * (0.012 + 0.02 * gust); b += (a - b) * 0.08; out[i] = b * gust;
   }
   return level(seamless(out, rate), 0.1);

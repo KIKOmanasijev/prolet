@@ -6,6 +6,7 @@ import type { Say } from './greet.js';
 import type { CarStep } from './cars.js';
 import type { ItemId } from './bag.js';
 import type { Town } from './streets.js';
+import type { PhoneAsk, PhoneTold } from './calls.js';
 import type { Customer, Job, JobKind, Purse } from './jobs.js';
 import type { TogetherAsk, TogetherTold } from './together.js';
 
@@ -15,6 +16,7 @@ export interface Player {
   table: number | null; seat: number | null;
   mic: boolean; /** talks and listens only to people around, not to the whole town */ near?: boolean;
   /** only their own table or car hears them, see hearing.ts */ whisper?: boolean;
+  /** on the phone with this one, see calls.ts */ call?: string;
   /** a laptop is open on the table in front of them */ laptop?: boolean;
   /** has Emil's power bank, see bank.ts */ bank?: boolean;
   /** see drinks.ts; while not at a table, a coffee to go from River */ drink: number | null;
@@ -82,6 +84,7 @@ export type ClientMsg =
   | { t: 'taxi'; to: number }
   /** hold up a hand for somebody, or clap theirs when they hold one up */
   | { t: 'five'; to: string }
+  | PhoneAsk
   /** to the bartender, standing at the bar */
   | { t: 'say'; what: Say }
   /** at Serdzho */
@@ -123,6 +126,7 @@ export type ServerMsg =
   /** everybody who waits for a waiter or a taxi */
   | { t: 'guests'; g: Customer[] }
   | { t: 'note'; text: string }
+  | PhoneTold
   /** the town chest changed */
   | { t: 'town'; town: Town }
   /** a crash close by; `o`: the car that was hit, which goes this way when I drive it */

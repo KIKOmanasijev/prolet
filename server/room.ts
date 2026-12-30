@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { inHand, holds, openBag, put, room as hasRoom, take, unwrap, wears } from './bag.js';
 import { Jobs } from './jobs.js';
 import { Together } from './together.js';
+import { Calls } from './calls.js';
 import { SEEN } from '../shared/together.js';
 import { Purses, type Kept } from './purse.js';
 import { levelOf, POCKET, POOR, PRICES, priceOf, titleOf, usualOf } from '../shared/jobs.js';
@@ -17,7 +18,7 @@ import { AWAKE, blow, crashHurts, DOCTOR, DRINK, FIST, FOOD, fullOf, jumpHurts, 
 import { Chest } from './town.js';
 import { Traffic } from './traffic.js';
 import { decode, unpack } from '../shared/audio.js';
-import { apart, loudness, mates, mayLink, RANGE, townwide, WORTH } from '../shared/hearing.js';
+import { apart, bound, loudness, mayLink, RANGE, townwide, WORTH } from '../shared/hearing.js';
 import { cleanHand, cleanWear, DEEDS, FLIGHT, GIFT, GUITAR, handsFull, indoors, isFood, UMBRELLA, type Deed } from '../shared/bag.js';
 import { cleanDrink, DRINKS, TO_GO } from '../shared/drinks.js';
 import { inReach, isOwner, keepsBank } from '../shared/bank.js';
@@ -125,6 +126,11 @@ export class Room {
     seat: (id, table) => { const l = this.locals.get(id), seat = l ? this.freeSeat(table, l.p) : -1; if (!l || seat < 0) return false; this.seat(l.p, table, seat); Object.assign(l.p, { drink: null, laptop: false }); this.changed(l); return true; },
     ride: (id, car) => { const l = this.locals.get(id), c = this.cars[car], used = new Set(this.players().filter((q) => q.car === car).map((q) => q.carSeat)), seat = Array.from({ length: SEATS - 1 }, (_, i) => i + 1).find((i) => !used.has(i)); if (!l || !c || !seat || Math.abs(c.v) > 1) return false; this.board(l.p, c, seat); this.changed(l); this.jobs.boarded(l.p); return true; },
     drink: (id, drink) => { const l = this.locals.get(id); if (!l) return; l.p.drink = drink; if (l.p.table === null) l.p.hand = 0; this.ordered(l, drink); this.changed(l); if (l.p.table !== null) this.toAll({ t: 'round', ids: [id] }); },
+  });
+  private calls = new Calls({
+    now: () => this.now(), name: (id) => { const l = this.locals.get(id); return l?.conn ? l.p.name : undefined; },
+    tell: (id, m) => { const c = this.locals.get(id)?.conn; if (c) this.tell(c, m); },
+    talks: (id, to) => { const l = this.locals.get(id); if (!l) return; l.p.call = to; this.changed(l); },
   });
   /** What this bag holds now, to every tab it is open in; nobody keeps in the hand or on the head what is gone. */
   private tellBag(k: Kept) {
@@ -544,6 +550,11 @@ export class Room {
         for (const { q, drink } of cups) { const o = this.locals.get(q.id); if (!o) continue; q.drink = drink; this.drank(drink); this.changed(o); if (o.conn && o !== l) this.tell(o.conn, { t: 'note', text: `${p.name} buys this round. Наздравје!` }); }
         return this.toAll({ t: 'round', ids: cups.map((x) => x.q.id) });
       }
+      case 'phone':
+        if (m.do === 'answer') return this.calls.answer(id);
+        if (m.do === 'end') return this.calls.end(id);
+        if (m.do !== 'call' || l.chatTokens < 1) return;
+        l.chatTokens--; return this.calls.call(id, m.to);
       case 'five': {
         const other = this.find(m.to);
         if (!other || other === p || p.car != null || other.car != null || Math.hypot(p.x - other.x, p.y - other.y) > FIVE_REACH + 0.6 || l.chatTokens < 1) return;
@@ -600,7 +611,7 @@ export class Room {
       }
       case 'sig': {
         const other = this.find(m.to);
-        if (!other || !mayLink(p, other) || !(mates(p, other) || apart(p, other) < LINK || townwide(p, other)) || !validSignal(m.data)) return;
+        if (!other || !mayLink(p, other) || !(bound(p, other) || apart(p, other) < LINK || townwide(p, other)) || !validSignal(m.data)) return;
         const target = this.locals.get(m.to);
         if (target) { if (target.conn) this.tell(target.conn, { t: 'sig', from: id, data: m.data }); }
         else this.emit({ k: 'sig', from_: id, to: m.to, data: m.data });
@@ -651,16 +662,16 @@ export class Room {
     if (!known) { if (this.speakers.size < 64) this.speakers.set(p.id, { p, loud: t, since: t }); } else if (Math.sqrt(sum / sound.length) > 0.012) known.loud = t; // a humming fan gives its place away
     if (this.speakers.size <= most) return () => true;
     const me = this.speakers.get(p.id);
-    if (!me) return (ear) => mates(ear, p);
+    if (!me) return (ear) => bound(ear, p);
     const all = [...this.speakers.values()].filter((q) => q !== me);
     return (ear) => {
-      if (mates(ear, p)) return true;
+      if (bound(ear, p)) return true;
       const d = apart(ear, p), close = d < RANGE;
       let before = 0;
       for (const q of all) {
-        if (q.p === ear || (q.p.whisper && !mates(ear, q.p))) continue;
+        if (q.p === ear || (q.p.whisper && !bound(ear, q.p))) continue;
         const e = apart(ear, q.p);
-        if (mates(ear, q.p) || (close ? e < d || (e === d && q.p.id < p.id) : e < RANGE || (townwide(ear, q.p) && (q.since < me.since || (q.since === me.since && q.p.id < p.id))))) if (++before >= most) return false;
+        if (bound(ear, q.p) || (close ? e < d || (e === d && q.p.id < p.id) : e < RANGE || (townwide(ear, q.p) && (q.since < me.since || (q.since === me.since && q.p.id < p.id))))) if (++before >= most) return false;
       }
       return true;
     };
@@ -727,7 +738,7 @@ export class Room {
 
     const l: Local = { fresh: p.carSeat === 0, v: Number(m.v) || 1, p, conn, goneAt: 0, tokens: 120, chatTokens: 5, at: this.now(), soundTokens: 40, soundAt: this.now() };
     if (typeof m.purse === 'string' && /^[\w-]{16,64}$/.test(m.purse)) { l.purse = this.purses.open(m.purse, m.had); p.level = levelOf(l.purse.xp); if (openBag(l.purse, m.bag, this.now())) this.purses.touch(); p.wear = wears(l.purse, p.wear); if (!holds(l.purse, p.hand)) p.hand = 0; }
-    p.job = this.jobs.seen(id);
+    p.job = this.jobs.seen(id); p.call = this.calls.with(id);
     if (p.job?.k === 'dog') { if (p.table === null && p.car == null && !this.players().some((q) => q.id !== id && q.leash)) p.leash = true; else { this.jobs.stop(id); p.job = undefined; } } // still walking him after a refresh
     this.locals.set(id, l);
     this.remotes.delete(id);
@@ -739,7 +750,7 @@ export class Room {
     this.tell(conn, { t: 'welcome', id, players: this.players(), ice: this.ice(), radio: this.radio, cars: this.cars.map(step) });
     this.tell(conn, { t: 'town', town: this.chest.read() });
     this.tellHealth(l);
-    this.tellPurse(l); if (l.purse?.bag) this.tell(conn, { t: 'bag', items: l.purse.bag }); this.together.back(id); this.tell(conn, { t: 'guests', g: this.jobs.list() });
+    this.tellPurse(l); if (l.purse?.bag) this.tell(conn, { t: 'bag', items: l.purse.bag }); this.together.back(id); this.calls.back(id); this.tell(conn, { t: 'guests', g: this.jobs.list() });
     if (/^(taxi|police)$/.test(this.jobs.doing.get(id)?.k ?? '') && p.carSeat !== 0) this.jobs.stop(id); else this.jobs.tell(id);
     if (p.carSeat === 0) this.jobs.boarded(p);
     this.jobs.back(p);
@@ -854,7 +865,7 @@ export class Room {
   /** Runs every second or so, and before anyone new is let in. */
   tick() {
     const t = this.now();
-    this.jobs.tick(); this.together.tick(); this.purses.tick(); this.chest.tick(); this.wardens(); this.heals();
+    this.jobs.tick(); this.together.tick(); this.calls.tick(); this.purses.tick(); this.chest.tick(); this.wardens(); this.heals();
     for (const l of this.locals.values()) { const n = Math.round(this.jobs.heat.read(l.p.id) / 5) * 5; if (l.conn && n !== (l.heat ?? 0)) { l.heat = n; this.tell(l.conn, { t: 'heat', n }); } }
     if (t - this.paidAt >= 60_000) { this.paidAt = t; for (const u of new Set([...this.locals.values()].map((l) => l.purse))) if (u && u.coins < POOR) { u.coins = Math.min(POOR, u.coins + POCKET); this.purses.touch(); for (const l of this.locals.values()) if (l.purse === u) { this.tellPurse(l); break; } } }
     for (const l of [...this.locals.values()]) if (!l.conn && t - l.goneAt > GRACE) this.remove(l);
@@ -985,7 +996,7 @@ export class Room {
     if (c && c.v !== 0) { c.v = 0; c.at = Math.max(this.now(), c.at + 1); this.carMoved(c, true); } // nobody drives it now
     this.forget(l.p.id);
     this.jobs.left(l.p.id); this.patrol.forget(l.p.id);
-    this.locals.delete(l.p.id); this.together.left(l.p.id);
+    this.locals.delete(l.p.id); this.together.left(l.p.id); this.calls.left(l.p.id);
     this.toAll({ t: 'left', id: l.p.id });
     this.emit({ k: 'left', id: l.p.id, since: l.p.since });
     this.ownerLeft(l.p);
