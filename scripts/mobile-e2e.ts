@@ -34,8 +34,8 @@ async function phone(name: string, size: keyof typeof SIZES, at: { x: number; y:
   /** Nothing lies on something else, sticks out or is too small for a finger, and nothing speaks of keys. */
   const tidy = async (when: string) => {
     const r = await page.evaluate(`(() => {
-      const out = [], shown = (e) => { const b = e.getBoundingClientRect(); return e.checkVisibility() && b.width > 0; };
-      const all = [...document.querySelectorAll('#hotbar .slot, #sit, #jump, #stick.rest, #mini, #purse, #job, #dash, #talk, #table-panel, #menu, #stations, #voice, #ask, #bag, #photo, #chat-form')].filter(shown).map((e) => ({ n: e.id || e.className, r: e.getBoundingClientRect() }));
+      const out = [], shown = (e) => { const b = e.getBoundingClientRect(); return e.checkVisibility({ visibilityProperty: true }) && b.width > 0; };
+      const all = [...document.querySelectorAll('#hotbar .slot, #sit, #jump, #stick.rest, #mini, #purse, #job, #dash, #s-punch, #talk, #table-panel, #menu, #stations, #voice, #ask, #bag, #photo, #chat-form')].filter(shown).map((e) => ({ n: e.id || e.className, r: e.getBoundingClientRect() }));
       for (const a of all) if (a.r.left < -0.5 || a.r.top < -0.5 || a.r.right > innerWidth + 0.5 || a.r.bottom > innerHeight + 0.5) out.push(a.n + ' sticks out');
       all.forEach((a, i) => all.slice(i + 1).forEach((b) => { if (a.r.left < b.r.right - 1 && b.r.left < a.r.right - 1 && a.r.top < b.r.bottom - 1 && b.r.top < a.r.bottom - 1) out.push(a.n + ' over ' + b.n); }));
       for (const b of document.querySelectorAll('#hud button, #hud a.btn')) if (shown(b) && getComputedStyle(b).pointerEvents !== 'none' && !b.getAnimations().length) { const q = b.getBoundingClientRect(); if (q.width < 36 || q.height < 36) out.push((b.id || b.className + ' ' + b.textContent) + ' only ' + Math.round(q.width) + 'x' + Math.round(q.height)); if (b.scrollWidth > b.clientWidth + 2) out.push((b.id || b.textContent) + ' text is cut'); if (q.left < -0.5 || q.right > innerWidth + 0.5) out.push((b.id || b.textContent) + ' sticks out'); }
@@ -94,15 +94,15 @@ async function play(size: keyof typeof SIZES) {
     }, 1 + n),
     s('bar', OX + 7.9, OY + 5, async (p) => {
       await p.tidy('at the bar'); if (!(await p.act(/bartender/i))) return; await p.page.waitForTimeout(300); await p.tidy('bartender');
-      await p.page.tap('#ask-list .btn:nth-child(3)'); await p.page.waitForTimeout(300); await p.tidy('to go'); await p.page.tap('#ask-close'); await p.act(/bartender/i); await p.page.tap('#ask-list .btn:nth-child(4)'); await p.page.waitForTimeout(300); await p.tidy('stations'); await p.page.tap('#stations-close');
+      await p.page.tap('#ask-list .btn:has-text("За понеси")'); await p.page.waitForTimeout(300); await p.tidy('to go'); await p.page.tap('#ask-close'); await p.act(/bartender/i); await p.page.tap('#ask-list .btn:has-text("Радио")'); await p.page.waitForTimeout(300); await p.tidy('stations'); await p.page.tap('#stations-close');
     }),
     s('market', OX + 6.5, OY - 81.2, async (p) => { await p.tidy('at the stall'); if (!(await p.act(/buy/i))) return; await p.page.waitForTimeout(300); await p.page.tap('#ask-list .btn'); await p.page.waitForTimeout(400); await p.tidy('shopping'); await p.page.tap('#ask-close'); }),
     s('kiosk', STATION.x, STATION.y + 1, async (p) => { await p.tidy('at the kiosk'); if (!(await p.act(/coffee/i))) return; await p.page.waitForTimeout(300); await p.tidy('kiosk menu'); await p.page.tap('#menu-list .none'); }),
     s('car', cars[n].x + 1.7, cars[n].y, async (p) => {
       await p.tidy('beside a car'); if (!(await p.act(/drive|get in/i))) return; await p.page.waitForTimeout(900); await p.tidy('driving'); await p.page.waitForTimeout(3600); await p.tidy('still driving');
       const cdp = await p.page.context().newCDPSession(p.page), [x, y] = [p.width * 0.25, p.height * 0.55], thumb = (type: 'touchStart' | 'touchMove' | 'touchEnd', dy = 0) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y: y + dy }] });
-      let rolled = false; for (const dy of [-48, 48]) { await thumb('touchStart'); await thumb('touchMove', dy); for (let i = 0; i < 12 && !rolled; i++) { await p.page.waitForTimeout(100); rolled = !(await p.page.isVisible('#sit')); } await thumb('touchEnd'); if (rolled) break; }
-      check(rolled, `${p.who}: the thumb drives, and nobody gets out of a moving car`);
+      let rolled = false; for (const dy of [-48, 48]) { await thumb('touchStart'); await thumb('touchMove', dy); for (let i = 0; i < 12 && !rolled; i++) { await p.page.waitForTimeout(100); rolled = !(await p.page.isVisible('#sit')) || /jump out/i.test(await p.page.textContent('#sit') ?? ''); } await thumb('touchEnd'); if (rolled) break; }
+      check(rolled, `${p.who}: the thumb drives, and out of a moving car one can only jump`);
       if (await p.act(/get out/i)) { await p.page.waitForTimeout(900); check(await p.page.textContent('#sit') !== 'Get out', `${p.who}: got out`); }
     }),
   ];
@@ -110,5 +110,5 @@ async function play(size: keyof typeof SIZES) {
   const rest = jobs.filter(([name]) => wanted(name)); await Promise.all([0, 1, 2].map(async () => { for (let j = rest.shift(); j; j = rest.shift()) await j[1](); }));
 }
 // Two of the same size never meet: they would stand on each other's spot
-for (const size of (only ? [only] : Object.keys(SIZES)) as (keyof typeof SIZES)[]) await play(size);
+for (const size of (only ? [only] : ['wide', 'low'] /* upright the game asks to turn the phone */) as (keyof typeof SIZES)[]) await play(size);
 console.log(bad ? `PROBLEMS: ${bad}` : 'PASS'); await browser.close(); process.exit(bad ? 1 : 0);

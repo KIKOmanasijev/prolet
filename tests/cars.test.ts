@@ -58,7 +58,7 @@ test('one Peugeot of the police at the station and one GT at Ginger, and every c
 
 test('many models in many paints, the common ones more often, and three yellow taxis', () => {
   const names = cars.map((c) => nameOf(c.color)), n = (m: string) => names.filter((x) => x === m).length;
-  for (const m of Object.values(MODELS)) expect(n(m), m).toBeGreaterThan(0);
+  for (const m of Object.values(MODELS)) if (m !== MODELS.eclass) expect(n(m), m).toBeGreaterThan(0); // that one is only the taxi with stickers at the bus station, which nobody drives
   expect(n('taxi')).toBe(3); expect(n('VW Golf')).toBeGreaterThan(n('Yugo 45')); expect(new Set(cars.map((c) => lookOf(c.color)?.paint)).size).toBeGreaterThan(7);
   const paint = (m: string) => new Set(cars.filter((c) => nameOf(c.color) === m).map((c) => lookOf(c.color)!.paint));
   for (const [m, p] of [['BMW E92', 1], ['Peugeot 407', 0], ['BMW 520d', 2], ['Alfa Romeo Giulia', 8]] as const) expect([...paint(m)], m).toEqual([PAINTS[p]]);

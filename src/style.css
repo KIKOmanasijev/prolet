@@ -268,10 +268,12 @@ body:has(#job:not([hidden])) #place { display: none; } body:has(#job:not([hidden
   .swapped #hud:has(#dash:not([hidden])):not(:has(#stick[hidden])) #chat:not(.open) { left: calc(max(12px, env(safe-area-inset-left)) + 268px); }
   /* Whatever is open has the middle for itself; a message goes above it */
   #hud.sheet :is(#job, #dash, #sit) { display: none; } #hud:has(#s-yell:not([hidden])) #corner:not(.open) #online { visibility: hidden; } #hud.sheet :is(#purse, #online) { visibility: hidden; }
+  #menu-list .btn { font-size: 14px; gap: 4px; } #menu-list .btn canvas { width: 24px; height: 24px; } #menu-list .price { font-size: 13px; }
   body:has(#hud.sheet) #toast { top: calc(50px + env(safe-area-inset-top)); font-size: 16px; padding: 4px 10px; }
   /* Old lines fade out at the top instead of being cut through the middle */
   #chat:not(.open) #log { -webkit-mask-image: linear-gradient(to top, #000 70px, transparent 88px); mask-image: linear-gradient(to top, #000 70px, transparent 88px); }
 }
+@media (min-width: 560px) and (max-width: 740px) and (max-height: 500px) and (pointer: coarse) { #menu-list .btn { font-size: 13px; padding: 4px; } #menu-list .btn canvas { width: 20px; height: 20px; } #menu-list .price { font-size: 12px; } }
 @media (max-width: 667px) and (max-height: 340px) and (pointer: coarse) { #hud:has(#dash:not([hidden])) #chat:not(.open) { display: none; } } /* no room for both */
 @media (max-height: 360px) and (min-width: 560px) { #stats { display: none; } }
 /* Small phones held upright: Enter without scrolling */
