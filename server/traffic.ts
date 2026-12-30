@@ -3,7 +3,10 @@ import { crashes, inCar, type Car } from '../shared/cars.js';
 import { DRIVERS, FIRST, ways } from '../shared/traffic.js';
 import type { World } from '../shared/world.js';
 
-interface Slide { vx: number; vy: number; spin: number }
+interface Slide { vx: number; vy: number; spin: number; /** rolls on by itself: forwards or backwards, and who got out of it */ dir?: number; by?: string }
+/** A car that rolled on alone hit something, or came to rest. */
+export interface End { car: Car; by: string; /** how fast it still was, 0 at rest */ v: number; o?: Car; vx: number; vy: number }
+const DRAG = 2.2;
 interface Driver { car: Car; way: (typeof ways)[number]; /** metres along it */ at: number; /** pushed off it by this much */ ox: number; oy: number; oa: number; /** shocked until */ wait: number; /** has not moved since */ stuck: number }
 const CRUISE = 11, GAS = 2.6, BRAKE = 9, WIDE = 0.85;
 const turn = (a: number) => ((a + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
@@ -19,10 +22,26 @@ export class Traffic {
     this.slides.set(c.id, { vx, vy, spin });
     const d = this.drivers[c.id - FIRST]; if (d) d.wait = this.now() + 3500;
   }
+  /** The driver got out and it rolls on, v metres a second. */
+  roll(c: Car, v: number, by: string) { this.slides.set(c.id, { vx: Math.sin(c.a) * v, vy: -Math.cos(c.a) * v, spin: 0, dir: Math.sign(v), by }); }
+  /** What became of the ones that rolled on, since it was asked last. */
+  ends: End[] = [];
+  private rolls(id: number, s: Slide, dt: number) {
+    // In small steps, so that it cannot jump over a lamp
+    const c = this.cars[id], v = Math.hypot(s.vx, s.vy), n = Math.ceil((v * dt) / 0.5), left = Math.max(0, v - DRAG * dt), k = left / (v || 1);
+    const end = (hit: number, o?: Car) => { this.slides.delete(id); c.v = 0; this.ends.push({ car: c, by: s.by!, v: hit, o, vx: s.vx, vy: s.vy }); };
+    for (let i = 0; i < n; i++) {
+      const x = c.x + (s.vx * dt) / n, y = c.y + (s.vy * dt) / n;
+      if (crashes(this.world, this.cars, id, x, y, c.a)) return end(v, this.cars.find((o) => o.id !== id && Math.hypot(o.x - x, o.y - y) < 6 && crashes(this.world, [o], id, x, y, c.a) && !crashes(this.world, [], id, x, y, c.a)));
+      c.x = x; c.y = y;
+    }
+    s.vx *= k; s.vy *= k; c.v = left * s.dir!; if (left < 0.3) end(0);
+  }
   /** Gives the cars that moved. `held`: cars with somebody in them; `people`: those on foot. */
   step(dt: number, held: Set<number>, people: { x: number; y: number }[]): Car[] {
     const moved = new Set<Car>(), t = this.now();
     for (const [id, s] of this.slides) {
+      if (s.by !== undefined && !held.has(id)) { this.rolls(id, s, dt); moved.add(this.cars[id]); continue; }
       const c = this.cars[id], v = Math.hypot(s.vx, s.vy), x = c.x + s.vx * dt, y = c.y + s.vy * dt, a = (c.a + s.spin * dt + 2 * Math.PI) % (2 * Math.PI), k = Math.max(0, 1 - (7 * dt) / Math.max(v, 0.01));
       if (held.has(id) || v < 0.4 || crashes(this.world, this.cars, id, x, y, a)) { this.slides.delete(id); c.v = 0; moved.add(c); continue; }
       Object.assign(c, { x, y, a, v: 0 }); s.vx *= k; s.vy *= k; s.spin *= k; moved.add(c);

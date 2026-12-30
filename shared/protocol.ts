@@ -122,6 +122,10 @@ export type ServerMsg =
   | { t: 'town'; town: Town }
   /** a crash close by; `o`: the car that was hit, which goes this way when I drive it */
   | { t: 'crash'; id: string; x: number; y: number; v: number; o?: number; vx: number; vy: number }
+  /** how I am, see health.ts; `why`: what just hurt */
+  | { t: 'health'; hp: number; why?: string }
+  /** I had nothing left, and wake up here */
+  | { t: 'faint'; x: number; y: number }
   /** I left a car on a paid car park */
   | { t: 'parked'; place: string }
   /** somebody I gave to says thanks */
