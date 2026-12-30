@@ -204,7 +204,7 @@ export const NAMES: Name[] = [
   { text: 'SIGAL', x: 59.8, y: 42.5, w: 4.2, z: 3.0, h: 0.85, bg: '#1f56b0', fg: '#ffffff' },
   { text: 'АДВОКАТ', x: 59.8, y: 42.5, w: 2.8, z: 4.2, h: 0.5, bg: '#f0ede6', fg: '#26282c' },
   { text: 'ФИЛИПОВ EXCHANGE', x: 86.6, y: 60.2, w: 3.8, z: 2.55, h: 0.7, bg: '#f0c62c', fg: '#1b1b1d' },
-  { text: 'ФИЛИПОВ EXCHANGE', x: 85.23, y: 57.1, w: 0.95, z: 0.7, h: 2.2, bg: '#f0c62c', fg: '#1b1b1d' }, // on the wall along the stairs
+  { text: 'МЕНУВАЧНИЦА', x: 85.5, y: 56.7, w: 2.3, z: 2.1, h: 0.6, bg: '#f0c62c', fg: '#1b1b1d' }, // on the wall along the stairs
   { text: 'МИК', x: 92, y: 65.6, w: 2.6, z: 2.55, h: 0.6, bg: '#8d9194', fg: '#ffffff' }, // a grey sign was seen, the name is listed
   { text: 'ПЗУ ДР ЛЕНЧЕ', x: 89, y: 62.6, w: 2.4, z: 3.5, h: 0.5, bg: '#f0ece0', fg: '#a83228' }, // listed
   { text: 'АПТЕКА ЗЕГИН', x: 107, y: 82.2, w: 4, z: 2.55, h: 0.7, bg: '#f2c51d', fg: '#1f3f96' },
