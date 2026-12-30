@@ -5,5 +5,5 @@ Written by `scripts/claim.mjs` on `main`; do not edit by hand. This file is publ
 | Id | Who | Works on | Areas | Version | Since | Last sign of life |
 | --- | --- | --- | --- | --- | --- | --- |
 | c8dba5 | Daniel Trajcov | town appears sooner: fewer and cheaper graphics programs | src/three/ready.ts, src/three/pool.ts, src/three/view.ts, src/three/shade.ts, src/three/smoke.ts, src/three/exhaust.ts, src/three/farsun.ts | 1.110.0 | 2026-12-30T20:29:10Z | 2026-12-30T21:06:34Z |
-| e264b8 | KIKOmanasijev | goods for businesses: fields, warehouse, own stock, prices that move | shared/goods.ts, server/goods.ts, src/goods.ts | 1.144.0 | 2026-12-30T23:30:48Z | 2026-12-30T23:30:48Z |
+| e264b8 | KIKOmanasijev | goods for businesses: fields, warehouse, own stock, prices that move | shared/goods.ts, server/goods.ts, src/goods.ts | 1.148.0 | 2026-12-30T23:30:48Z | 2026-12-30T23:53:33Z |
 | 2bea33 | KIKOmanasijev | elections for mayor, votes and projects of the town | shared/council.ts, server/council.ts, src/council.ts | 1.147.0 | 2026-12-30T23:47:27Z | 2026-12-30T23:47:27Z |
