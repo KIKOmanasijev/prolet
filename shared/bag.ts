@@ -9,6 +9,8 @@ export const JACKET = 1, SANTA = 2, SHADES = 4;
 export const UMBRELLA = 1, GUITAR = 2, WINE = 3, COCOA = 4, DONUT = 5, GINGER = 6, CHESTNUTS = 7, FLOSS = 8, GIFT = 9;
 /** In the photographer's hand when there is nothing else; not sent, everybody knows. */
 export const CAMERA = 10;
+/** Whoever fishes holds one; only the server gives it, see fish.ts. */
+export const ROD = 11;
 export const isFood = (hand: number) => hand >= WINE && hand <= FLOSS;
 /** Things done once, which everybody around sees. */
 export const DEEDS = ['photo', 'treat', 'firework', 'eat', 'gift', /** a picture in three seconds */ 'timer'] as const;

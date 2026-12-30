@@ -9,13 +9,17 @@ import { Pacer } from './pacer.js';
 import { Mine, showStats } from './stats.js';
 import { atBar, atStation, blocked, buildWorld, COUNTER, fromBar, H, OX, OY, parkBins, SPAWN, stallAt, STATION, TOWN, W, type Dir } from '../shared/world.js';
 import { SOUTH_PIC } from './south2d.js';
-import { assist, crashes, drive, engineOf, inCar, nameOf, outline, PATROL, REACH, roll, STICKERS, TAXI, type Car, type CarStep } from '../shared/cars.js';
+import { assist, crashes, drive, engineOf, inCar, nameOf, outline, PATROL, REACH, roll, STICKERS, TAXI, type Car, type CarStep, SHOWN } from '../shared/cars.js';
 import { isTraffic, CHASER, townCars } from '../shared/traffic.js';
 import { ASK_REACH, ASKERS, GIFTS, INCOME, PARKING, type Income, type Town } from '../shared/streets.js';
 import { Board } from './board.js';
 import { Dash } from './dash.js';
 import { Health } from './health.js';
 import { Body as Asks } from './needs.js';
+import { clockOf, MEDALS, medalOf, RACES } from '../shared/race.js';
+import { alive, FISH, FISH_REACH, FISHING } from '../shared/fish.js';
+import { ALL, dayOf, todays, type Today } from '../shared/tasks.js';
+import { costOf, forSaleAt, tradeIn } from '../shared/garage.js';
 import { pace, SITS, TOILETS, toiletAt, WC } from '../shared/needs.js';
 import { wheelIcon } from './wheel-icons.js';
 import { Impact } from './three/contact.js';
@@ -47,7 +51,7 @@ import { Bag } from './bag.js';
 import { Friends } from './friends.js';
 import { Nudge } from './nudge.js';
 import { Rush } from './rush.js';
-import { titleOf, DRIVER, LAW, OFFICER, POCKET, POOR, PRICES, priceOf, STOPS, TIDY, WALK as DOGWALK } from '../shared/jobs.js';
+import { titleOf, DRIVER, LAW, OFFICER, PARCEL, POCKET, POOR, PRICES, priceOf, STOPS, TIDY, WALK as DOGWALK } from '../shared/jobs.js';
 import { secret, Work } from './work.js';
 import { sirenIcon, WAIL, wail } from './siren.js';
 import { LASTS, type Burst } from './bursts.js';
@@ -202,7 +206,7 @@ let lost = true;
 const awake = () => [...others.values()].filter((p) => !p.asleep);
 
 const net = new Net(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/api/ws`,
-  () => ({ t: 'hello', map: MAP, v: 7, key, purse: secret, ...(mySession() && { session: mySession()!, wake: lost }), had: bag.coins, bag: bag.keep().items, name: me.name, look: lookFor(me.name, me.look), x: me.x, y: me.y, dir: me.dir, table: me.table, seat: me.seat, mic: me.mic, near: me.near, whisper: me.whisper, again: !!myId || !!before, wear: me.wear, hand: me.hand, drink: me.drink, food: me.food, laptop: me.laptop, bank: me.bank, radio: tuned, car: me.car, carSeat: me.carSeat, carAt: carSpot() ?? undefined }), onMessage, onStatus, undefined, (data) => {
+  () => ({ t: 'hello', map: MAP, v: 7, key, purse: secret, ...(mySession() && { session: mySession()!, wake: lost }), had: bag.coins, bag: bag.keep().items, name: me.name, look: lookFor(me.name, me.look), x: me.x, y: me.y, dir: me.dir, table: me.table, seat: me.seat, mic: me.mic, near: me.near, whisper: me.whisper, again: !!myId || !!before, own: me.car !== null && me.carSeat === 0 && (ownedBy.has(me.car) ? ownedBy.get(me.car) === myId : !myId && !!before?.own), wear: me.wear, hand: me.hand, drink: me.drink, food: me.food, laptop: me.laptop, bank: me.bank, radio: tuned, car: me.car, carSeat: me.carSeat, carAt: carSpot() ?? undefined }), onMessage, onStatus, undefined, (data) => {
     const from = new TextDecoder().decode(data.subarray(0, ID_LEN));
     const p = others.get(from);
     if (p && loudness(me, p) >= WORTH / 2 && voice.state(from) !== 'connected') void sound.hear(from, data.subarray(ID_LEN));
@@ -220,7 +224,7 @@ const updater = new Updater(
     const now = performance.now();
     return !typing() && !busyPanel() && !friends.wheel.open && !mobile.open && !mobile.call && !me.moving && $('#blocker').hidden && ![...others.values()].some((p) => p.mic && (p.id === myId ? sound.talking('me', now) : loudness(me, p) > 0.1 && sound.talking(p.id, now)));
   },
-  () => ({ name: me.name, look: me.look, carAt: carSpot(), map: MAP, x: me.x, y: me.y, dir: me.dir, table: me.table, seat: me.seat, drink: me.drink, food: me.food, laptop: me.laptop, bank: me.bank, wear: me.wear, hand: me.hand, whisper: me.whisper, wantMic, car: me.car, carSeat: me.carSeat }),
+  () => ({ name: me.name, look: me.look, carAt: carSpot(), map: MAP, x: me.x, y: me.y, dir: me.dir, table: me.table, seat: me.seat, drink: me.drink, food: me.food, laptop: me.laptop, bank: me.bank, wear: me.wear, hand: me.hand, whisper: me.whisper, wantMic, car: me.car, carSeat: me.carSeat, own: me.car !== null && ownedBy.get(me.car) === myId }),
   (left) => {
     if (!playing) return;
     const n = $('#update'); n.hidden = false;
@@ -318,6 +322,9 @@ function onMessage(m: ServerMsg) {
       }
       return;
     }
+    case 'fish': fished(m); return;
+    case 'tasks': today = { d: m.d, n: m.n }; return;
+    case 'paint': for (const [id, color, who] of m.c) { const c = cars.get(id); if (c) c.color = color; if (who) ownedBy.set(id, who); else ownedBy.delete(id); } return;
     case 'needs': { const tip = asks_of.set(m.n); if (tip) toast(tip); return; }
     case 'health': { const less = health.set(m.hp, m.full); if (m.why && less > 0) { toast(m.why); if (me.car === null) jolt(Math.min(12, less * 0.4)); } return; }
     case 'faint': return fainted(m.x, m.y);
@@ -842,6 +849,7 @@ function talkToBartender() {
     { text: SAY.hi, note: 'Само поздрав', run: () => say('hi') },
     { text: SAY.table, note: 'Има ли маса за тројца?', run: () => say('table') },
     work.job ? { text: 'Доста за денес', note: 'Престани со работа', run: () => net.send({ t: 'quit' }) } : { text: 'Има ли работа?', note: 'Служи гости: 40 ден и бакшиш', run: () => { net.send({ t: 'move', x: me.x, y: me.y, d: me.dir, m: false }); net.send({ t: 'work', k: 'waiter' }); } },
+    ...(work.job ? [] : [{ text: 'Достава', note: `Носи храна низ градот: од ${PARCEL.base + 15} ден и бакшиш`, run: () => { asked(); net.send({ t: 'work', k: 'deliver' }); } }]),
     { text: 'За понеси', note: 'Нешто за носење', run: takeaway, stay: true },
     { text: 'Радио', note: 'Смени ја музиката', run: openStations },
   ], me);
@@ -925,6 +933,9 @@ function openWork() {
   ask.show(`${p.coins} ден · Ниво ${work.level}`, `Имаш ${p.xp} поени: ${work.next}. Се брои и седењето со други. Под ${POOR} ден добиваш по ${POCKET} секоја минута.`, null, [
     ...(work.job ? [{ text: 'Доста за денес', note: 'Престани со работа', run: () => net.send({ t: 'quit' }) }] : [
       { text: 'Келнер', note: 'Служи гости во Пролет: 40 ден и бакшиш. Прашај го шанкерот', run: () => guide('шанкот', spot.x, spot.y) },
+      { text: 'Достава', note: 'Носи храна низ градот, пеш или со кола. Прашај го шанкерот', run: () => guide('шанкот', spot.x, spot.y) },
+      { text: 'Риболов', note: 'Лови риба во реката и продај ја', run: () => { const f = [...FISHING].sort((a, b) => Math.hypot(a.at[0] + OX - me.x, a.at[1] + OY - me.y) - Math.hypot(b.at[0] + OX - me.x, b.at[1] + OY - me.y))[0]; guide('место за риболов', f.at[0] + OX, f.at[1] + OY); } },
+      { text: 'Трка', note: `Против часовникот, до ${MEDALS[0].den} ден`, run: openRaces, stay: true },
       { text: 'Серџо', note: `Прошетај го низ паркот: ${DOGWALK.pay} ден. Земи го поводникот`, run: () => guide('Серџо', dog.x, dog.y) },
       { text: 'Чист парк', note: `Собери го ѓубрето во паркот: ${TIDY.pay} ден. Почни од канта`, run: () => { const b = [...bins].sort((p, q) => Math.hypot(p.x - me.x, p.y - me.y) - Math.hypot(q.x - me.x, q.y - me.y))[0]; guide('канта во паркот', b.x, b.y + 1); } },
       { text: 'Такси', note: far ? `Вози патници од ниво ${DRIVER}: од 80 до 200 ден` : 'Вози патници: од 80 до 200 ден. Влези во жолта кола', run: () => (taxi ? guide('таксито', taxi.x, taxi.y) : toast('Сите таксија моментално се зафатени')) },
@@ -936,6 +947,50 @@ function openWork() {
   ], me);
 }
 let town: Town | null = null;
+/* ---------- fishing, races, the things of the day, and a car of my own ---------- */
+let rod: 'cast' | 'bite' | null = null;
+function fish() {
+  sound.unlock(); if (rod) return net.send({ t: 'fish', do: 'pull' });
+  const f = FISHING.find(({ at }) => Math.hypot(at[0] + OX - me.x, at[1] + OY - me.y) < FISH_REACH); if (!f) return;
+  stopWalking(); me.dir = f.dir; asked(); net.send({ t: 'fish', do: 'cast' });
+}
+function fished(m: Extract<ServerMsg, { t: 'fish' }>) {
+  if (m.is === 'cast') { rod = 'cast'; sound.effect('splash', fx.splash, 0.25); return info('Чекај да гризне, па влечи!'); }
+  if (m.is === 'bite') { rod = 'bite'; sound.effect('splash', fx.splash, 0.5); navigator.vibrate?.(200); return toast('Гризе! Влечи!'); }
+  rod = null;
+  if (m.is === 'got') { const f = FISH[m.what]; sound.effect('splash', fx.splash, 0.45); return toast(alive(m.what) ? `${f.name}, ${m.kg} кг!${m.best ? ' Твој рекорд!' : ''}` : m.den ? `${f.name}. Барем реката е почиста.` : `${f.name}… Обиди се пак!`); }
+  toast(m.is === 'early' ? 'Прерано! Чекај да гризне.' : m.is === 'late' ? 'Побегна! Повлечи побрзо.' : 'Ја собра прачката.');
+}
+function openRaces() {
+  const best = work.purse?.laps ?? [], drives = me.car !== null && me.carSeat === 0;
+  ask.show('Трки', drives ? 'Помини низ сите точки по ред. Времето тргнува од стартот. Држи Shift за побрзо.' : 'Прво седни зад волан, па избери трка.', null, RACES.map((r, n) => {
+    const mine = best[n], first = town?.laps?.[n];
+    return { text: `${r.name} · ${(r.metres / 1000).toFixed(1)} км`, note: `${mine ? `Твое: ${clockOf(mine)}${MEDALS[medalOf(r, mine)] ? `, ${MEDALS[medalOf(r, mine)].name}` : ''}` : r.about}. Злато: ${clockOf(r.limits[0])}${first ? `. Рекорд: ${first.name}, ${clockOf(first.ms)}` : ''}`, run: () => (me.car !== null && me.carSeat === 0 ? net.send({ t: 'race', n }) : toast('Прво седни зад волан, па избери трка.')) };
+  }), me);
+}
+let today: Today | null = null;
+function openTasks() {
+  if (ask.open) return ask.close(); stopWalking(); closePanels();
+  const d = dayOf(Date.now()), n = today?.d === d ? today.n : [0, 0, 0], list = todays(today && today.d > d ? today.d : d), done = list.filter((k, i) => n[i] >= k.n).length;
+  ask.show(`Задачи за денес · ${done} од 3`, `За сите три добиваш уште ${ALL.den} ден. Утре има нови.`, null, list.map((k, i) => ({ text: `${n[i] >= k.n ? '✓ ' : ''}${k.text}`, note: n[i] >= k.n ? 'Завршено' : `${k.step ? `${n[i]} од ${k.n} m` : `${n[i]} од ${k.n}`} · ${k.den} ден`, run: () => {} })), me);
+}
+/** Whose each car is, by its number. */
+const ownedBy = new Map<number, string>();
+function openGarage() {
+  if (ask.open) return ask.close(); stopWalking(); closePanels(); const mine = work.purse?.car, lot = SHOWN[0], had = [...ownedBy].find(([, who]) => who === myId)?.[0], c = had === undefined ? undefined : cars.get(had);
+  ask.show('Гаража', mine === undefined ? 'Уште немаш своја кола. Избери една на плацот на Автовелт.' : `Твоја кола: ${nameOf(mine)}. Само ти можеш да ја возиш, а другите можат да се возат со тебе.`, null, [
+    ...(mine === undefined ? [] : [{ text: 'Викни ја', note: 'Ќе те чека на најблиската улица', run: () => { asked(); net.send({ t: 'car', do: 'call' }); } }]),
+    ...(c ? [{ text: 'Каде е?', note: 'Покажи ја на мапата', run: () => guide('твојата кола', c.x, c.y) }] : []),
+    { text: 'Автовелт', note: mine === undefined ? 'Купи кола, од 1200 ден' : 'Замени ја за друга', run: () => guide('Автовелт', lot.x, lot.y + 4) },
+  ], me);
+}
+function buyCar(n: number) {
+  if (ask.open) return ask.close(); stopWalking(); closePanels(); const c = SHOWN[n], old = work.purse?.car, back = tradeIn(old), price = Math.max(0, costOf(c.color) - back), have = work.purse?.coins ?? 0, name = nameOf(c.color);
+  ask.show(`${name} · ${costOf(c.color)} ден`, `${engineOf(c.color).class === 'fast' ? 'Брза кола' : 'Сигурна кола за секој ден'}, до ${Math.round(engineOf(c.color).top * 3.6)} km/h.${old === undefined ? '' : ` За твојата ${nameOf(old)} добиваш ${back} ден.`}`, null, [
+    { text: `Купи за ${price} ден`, note: have < price ? `Имаш ${have} ден. Уште малку работа!` : 'Твоја е, засекогаш', run: () => { asked(); net.send({ t: 'car', do: 'buy', n }); } },
+    { text: 'Само гледам', note: 'Затвори', run: () => {} },
+  ], me);
+}
 const asked = () => net.send({ t: 'move', x: me.x, y: me.y, d: me.dir, m: false });
 function giveTo(to: number) {
   if (ask.open) return ask.close();
@@ -1237,7 +1292,7 @@ function doing(p: Body) {
   if (p.asleep) return `Спие, не е тука · ${ago(Date.now() - p.asleep)}`;
   if (p.table !== null) return world.tables[p.table]?.name ?? 'На маса';
   const { x, y } = p.body, at = world.places.find((q) => x >= q.x0 && x < q.x1 && y >= q.y0 && y < q.y1)?.name, there = at ? ` · ${at}` : '';
-  const what = p.job ? { waiter: 'Келнер', taxi: 'Таксист', police: 'Во патрола', dog: 'Го шета Серџо', clean: 'Го чисти паркот' }[p.job.k] : p.car != null ? ((p.id === myId ? me.carSeat : p.carSeat) === 0 ? 'Вози' : 'Патник') : p.leash ? 'Го шета Серџо' : 'Пеш';
+  const what = p.job ? { waiter: 'Келнер', taxi: 'Таксист', police: 'Во патрола', dog: 'Го шета Серџо', clean: 'Го чисти паркот', deliver: 'Носи храна', race: 'Се трка' }[p.job.k] : p.car != null ? ((p.id === myId ? me.carSeat : p.carSeat) === 0 ? 'Вози' : 'Патник') : p.leash ? 'Го шета Серџо' : 'Пеш';
   return (p.call ? 'На телефон · ' : '') + what + there;
 }
 const board = new Board(
@@ -1278,6 +1333,8 @@ const mobile: Phone = new Phone({
     { name: 'Торба', icon: 'bag', look: ['#c98f62', '#8a5630'], run: away(toggleBag) },
     { name: 'Глас', icon: 'mic', look: ['#b58cff', '#6b3fd1'], run: away(toggleVoice), on: () => me.mic },
     { name: 'Такси', icon: 'taxi', look: ['#ffe14d', '#e0a800'], run: away(() => { if (me.car !== null) return toast('Веќе седиш во кола'); stopWalking(); closePanels(); callTaxi(); }) },
+    { name: 'Задачи', icon: 'tasks', look: ['#ff9d5c', '#d9541e'], run: away(openTasks) },
+    { name: 'Гаража', icon: 'car', look: ['#7fb4ff', '#2f5fc4'], run: away(openGarage) },
     { name: 'Покани', icon: 'invite', look: ['#4fd8d0', '#16918f'], run: () => void invite() },
     { name: 'Поглед', icon: 'eye', look: ['#8fa3c8', '#4b5d86'], run: toggleView, on: () => wantSolid },
     { name: 'Поставки', icon: 'settings', look: ['#a5a9b5', '#5b5f6b'], run: () => mobile.show('settings') },
@@ -1493,6 +1550,7 @@ function usable(): Use | null {
     return { label: fast ? 'Скокни надвор' : 'Излези', x: me.x, y: me.y - 1.6, hint: !!c && !fast, run: () => net.send({ t: 'alight' }) };
   }
   if (jailed) return { label: `Зад решетки: ${Math.max(0, Math.ceil((jailed - performance.now()) / 1000))} с`, x: me.x, y: me.y - 1.2, hint: true, run: () => toast('Вратата е заклучена. Почекај да ти истече времето.') };
+  if (rod) return { label: rod === 'bite' ? 'Влечи!' : 'Чекај да гризне…', tap: rod === 'bite' ? 'Влечи!' : 'Чекај…', x: me.x, y: me.y - 1.4, hint: true, run: fish };
   const five = askedMe();
   if (five) return { label: `Дај пет: ${five.name}`, x: five.body.x, y: five.body.y - 0.5, hint: true, run: () => highFive(five) };
   if (me.table !== null) return { label: onBench() ? 'Стани' : 'Стани од маса', tap: null, x: me.x, y: me.y, hint: false, run: stand };
@@ -1514,6 +1572,8 @@ function usableThing(): Use | null {
   if (bin && (!seat || Math.hypot(bin.x - me.x, bin.y - me.y) < Math.hypot(seat.x + seat.w / 2 - me.x, seat.y + seat.h / 2 - me.y))) return { label: `Исчисти го паркот: ${TIDY.pay} ден`, tap: 'Исчисти го паркот', x: bin.x, y: bin.y - 1.2, hint: true, run: () => { asked(); net.send({ t: 'work', k: 'clean' }); } };
   const wc = toiletAt(me.x - OX, me.y - OY);
   if (wc && !holding) return { label: relief ? 'Само момент…' : 'Оди во тоалет', tap: relief ? null : 'Тоалет', x: wc[1][0] + OX, y: wc[1][1] + OY - 0.6, hint: true, run: relieve };
+  const river = !holding && FISHING.find(({ at }) => Math.hypot(at[0] + OX - me.x, at[1] + OY - me.y) < FISH_REACH);
+  if (river) return { label: 'Фрли јадица', tap: 'Лови риба', x: river.at[0] + OX, y: river.at[1] + OY - 1, hint: true, run: fish };
   if (near !== null) { const t = world.tables[near]; return { label: 'Седни', x: t.x + t.w / 2, y: t.y, hint: true, run: () => sit(t.id) }; }
   if (bar) return { label: 'Разговарај со шанкерот', x: waiter.bartender.x, y: waiter.bartender.y - 0.4, hint: true, run: talkToBartender };
   const asks_ = ASKERS.findIndex((a) => Math.hypot(a.x - me.x, a.y - me.y) < ASK_REACH);
@@ -1524,9 +1584,12 @@ function usableThing(): Use | null {
   const desk = spotAt(me.x, me.y);
   if (desk) return police(desk);
   if (canLeash) return serdzho;
+  const lot = holding ? -1 : forSaleAt(me.x, me.y);
+  if (lot >= 0) { const c = SHOWN[lot]; return { label: `Купи: ${nameOf(c.color)} · ${costOf(c.color)} ден`, tap: `Купи: ${nameOf(c.color)}`, x: c.x, y: c.y - 1.4, hint: !ask.open, run: () => buyCar(lot) }; }
   const c = nearCar();
   if (c) {
     const free = !riders(c.id).some((p) => p.carSeat === 0);
+    if (ownedBy.get(c.id) === myId && free) return { label: `Вози ја твојата ${nameOf(c.color)}`, tap: 'Твојата кола', x: c.x, y: c.y - 1.4, hint: true, run: () => net.send({ t: 'board', c: c.id }) };
     return { label: isTraffic(c.id) && free ? `Преземи: ${nameOf(c.color)}` : c.color === TAXI ? (free ? 'Вози го таксито' : 'Влези во таксито') : `${free ? 'Вози' : 'Влези'}: ${nameOf(c.color)} · ${engineOf(c.color).class}`, x: c.x, y: c.y - 1.4, hint: true, run: () => net.send({ t: 'board', c: c.id }) };
   }
   if (holding) return { label: 'Пушти го Серџо', x: me.x, y: me.y, hint: false, run: () => net.send({ t: 'leash', on: false }) };

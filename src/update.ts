@@ -8,7 +8,7 @@ export const BUILD = typeof __BUILD__ === 'string' ? __BUILD__ : 'dev';
 export const VERSION = typeof __VERSION__ === 'string' ? __VERSION__ : '';
 const KEY = 'prolet-resume', FRESH = 90_000, EVERY = 20_000, NOTICE = 8_000, PATIENCE = 40_000;
 
-export interface Resume { name?: string; look?: number[]; /** where my car stood, if I drove it */ carAt?: [number, number, number] | null; map: number; x: number; y: number; dir: number; table: number | null; seat: number | null; drink: number | null; laptop: boolean; bank: boolean; wantMic: boolean; wear?: number; hand?: number; whisper?: boolean; car?: number | null; carSeat?: number | null }
+export interface Resume { name?: string; look?: number[]; /** where my car stood, if I drove it */ carAt?: [number, number, number] | null; map: number; x: number; y: number; dir: number; table: number | null; seat: number | null; drink: number | null; laptop: boolean; bank: boolean; wantMic: boolean; wear?: number; hand?: number; whisper?: boolean; car?: number | null; carSeat?: number | null; /** and it is my own */ own?: boolean }
 
 /** What was noted before the reload; only once, and only when it just happened. */
 export function resume(now = Date.now()): Resume | null {

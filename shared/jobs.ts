@@ -25,7 +25,7 @@ export const toNext = (xp: number) => { const l = levelOf(xp); return l >= LEVEL
 export const usualOf = (drinks: number[]) => { const most = Math.max(...drinks); return most >= 3 ? drinks.indexOf(most) : null; };
 export const priceOf = (drink: number, xp: number, usual: number | null) => (levelOf(xp) >= USUAL && usual === drink ? PRICES[drink] / 2 : PRICES[drink]);
 
-export const JOBS = ['waiter', 'dog', 'taxi', 'police', 'clean'] as const;
+export const JOBS = ['waiter', 'dog', 'taxi', 'police', 'clean', 'deliver', 'race'] as const;
 export type JobKind = (typeof JOBS)[number];
 /** Something somebody dropped: 0 paper, 1 a can, 2 a bottle, 3 a banana skin. */
 export interface Litter { x: number; y: number; what: number }
@@ -41,7 +41,7 @@ export interface Job {
 }
 /** Somebody who waits for a waiter or a taxi. */
 export interface Customer { id: string; name: string; look: Look; x: number; y: number; dir: 0 | 1 | 2 | 3; table: number | null; seat: number | null; drink: number | null; say?: string }
-export interface Purse { coins: number; xp: number; usual: number | null; /** what I owe the town */ bills?: Bill[]; /** what just came or went, and why */ got?: { den: number; xp: number; what: string } }
+export interface Purse { coins: number; xp: number; usual: number | null; /** what I owe the town */ bills?: Bill[]; /** the colour of my own car, see garage.ts */ car?: number; /** my best time in each race, 0 for none */ laps?: number[]; /** the heaviest fish so far, kg */ fish?: number; /** what just came or went, and why */ got?: { den: number; xp: number; what: string } }
 
 /** Waiter: pay, the most that can come on top, how long a drink stays warm; a cold one pays half. */
 export const WAGE = 40, TIP = 30, WARM = 45_000, WAITER_XP = 12;
@@ -49,6 +49,8 @@ export const WAGE = 40, TIP = 30, WARM = 45_000, WAITER_XP = 12;
 export const WALK = { stops: 5, pay: 70, xp: 30, rest: 180_000 };
 /** Cleaning the park: how many things lie around, pay, how close, and how long it stays clean afterwards. */
 export const TIDY = { things: 7, pay: 80, xp: 30, reach: 2, rest: 120_000 };
+/** Food from the bar to somebody in town: pay, what each metre adds, the most that can come on top, and how long it stays warm. Cold food pays half. */
+export const PARCEL = { base: 40, metre: 0.3, tip: 40, xp: 18, near: 5, first: 20_000, slow: 4.5 };
 /** Every so many times the police catches somebody, it is the cell instead of only a fine. */
 export const JAILED = 2;
 /** A ride costs this at least and at most, every bump takes something off. */

@@ -1,5 +1,5 @@
 /** Small pictures of everything in the bag, 16 by 16, and the bigger ones held in a hand on the map. */
-import { CAMERA, GUITAR, IDS, ITEMS, UMBRELLA, type Item, type ItemId } from '../shared/bag.js';
+import { CAMERA, ROD, GUITAR, IDS, ITEMS, UMBRELLA, type Item, type ItemId } from '../shared/bag.js';
 import { outlined, sprite, type Canvas, type Rect } from './canvas.js';
 
 const made = new Map<string, Canvas>();
@@ -30,12 +30,14 @@ const BY_HAND = new Map<number, ItemId>(IDS.flatMap((id) => { const h = (ITEMS[i
 /** What is in the hand on the map: picture, size in map pixels, and where it is held inside the picture. */
 export function heldThing(hand: number): { im: Canvas; w: number; h: number; x: number; y: number } | null {
   if (hand === CAMERA) return { im: itemIcon('camera'), w: 13, h: 13, x: 5, y: 9 };
+  if (hand === ROD) return { im: rodIcon(), w: 34, h: 34, x: 4, y: 31 };
   const id = BY_HAND.get(hand); if (!id) return null;
   const im = itemIcon(id);
   if (hand === UMBRELLA) return { im, w: 44, h: 44, x: 21, y: 38 };
   if (hand === GUITAR) return { im, w: 30, h: 30, x: 14, y: 20 };
   return { im, w: 13, h: 13, x: 6, y: 10 };
 }
+const rodIcon = () => once('rod', () => sprite(34, 34, (r) => { for (let i = 0; i < 26; i++) r(3 + i, 31 - i, i < 6 ? 3 : 2, 1, i < 6 ? '#5a3a20' : '#8a6a3a'); r(7, 27, 3, 3, '#2b2d33'); for (let i = 0; i < 24; i++) r(29 + (i > 12 ? 1 : 0), 6 + i, 1, 1, '#dfe6ee'); r(29, 29, 3, 2, '#e0402f'); r(29, 31, 3, 2, '#ffffff'); }));
 export const bagIcon = () => once('bag', () => outlined(sprite(14, 14, (r) => { r(5, 0, 4, 1, '#8a5a34'); r(4, 1, 1, 2, '#8a5a34'); r(9, 1, 1, 2, '#8a5a34'); ball(r, 1, 2, 12, 12, '#b0713c'); r(1, 6, 12, 1, '#7a4a2a'); r(4, 8, 6, 4, '#c98a50'); r(6, 5, 2, 4, '#ffe57a'); })));
 /** An open hand, palm forward. */
 export const handIcon = () => once('hand', () => outlined(sprite(12, 13, (r) => { const c = '#ffd9a8'; r(2, 2, 2, 6, c); r(4, 0, 2, 8, c); r(6, 0, 2, 8, c); r(8, 1, 2, 7, c); r(2, 6, 8, 6, c); r(0, 6, 2, 3, c); r(1, 8, 2, 2, c); r(3, 8, 6, 1, '#e0a878'); r(4, 12, 5, 1, c); })));
