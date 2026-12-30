@@ -1,7 +1,7 @@
 import { drawBursts, type Burst } from './bursts.js';
 import { heldThing } from './items.js';
 import { BAR, fromBar, H, OX, OY, ROOF, onBench, T, W, idx, inMap, type Prop, type World } from '../shared/world.js';
-import { facing, HALF } from '../shared/cars.js';
+import { facing, HALF, PATROL } from '../shared/cars.js';
 import { FENCES, SHADES, STILL } from '../shared/walk.js';
 import { chunk, CHUNK, DOG, have, pic } from './art.js';
 import { sprite, type Canvas, type Ctx } from './canvas.js';
@@ -74,6 +74,10 @@ export class Renderer {
     }
     // Cars that are always parked, gates and fences, sunshades: only here until the picture of the town is made again
     for (const [x, y, a, color] of STILL) this.still.push({ x: x + OX, y: y + OY + (Math.abs(Math.cos(a)) * HALF.l + Math.abs(Math.sin(a)) * HALF.w) * 0.55, draw: (c, s) => { this.carShadow(c, x + OX, y + OY, a, s.night); this.put(c, `auto${color * 16 + facing(a)}`, x + OX, y + OY); } });
+    this.still.push({ x: PATROL.x, y: PATROL.y + (Math.abs(Math.cos(PATROL.a)) * HALF.l + Math.abs(Math.sin(PATROL.a)) * HALF.w) * 0.55, draw: (c, s) => {
+      // The picture of the ground still has a plain car here: asphalt over it
+      const f = [Math.sin(PATROL.a), -Math.cos(PATROL.a)], at = (l: number, w: number): [number, number] => [(PATROL.x + f[0] * l - f[1] * w) * TILE, (PATROL.y + f[1] * l + f[0] * w) * TILE]; c.fillStyle = '#5c5d68'; c.beginPath(); for (const [l, w] of [[-2.2, -1.05], [2.2, -1.05], [2.2, 1.05], [-2.2, 1.05]]) c.lineTo(...at(l, w)); c.closePath(); c.fill();
+      this.carShadow(c, PATROL.x, PATROL.y, PATROL.a, s.night); this.put(c, `auto${PATROL.color * 16 + facing(PATROL.a)}`, PATROL.x, PATROL.y); } });
     for (const [kind, [ax, ay], [bx, by]] of FENCES) this.still.push({ x: (ax + bx) / 2 + OX, y: Math.max(ay, by) + OY, draw: (c) => { const low = kind === 'slabs', h = low ? 0.5 : 1.3; c.strokeStyle = low ? '#e6e3da' : kind === 'wall' ? '#cfc8b8' : '#3b3e44'; c.lineWidth = low || kind === 'wall' ? 4 : 2; for (const q of low ? [h] : [0.2, h * 0.6, h]) { c.beginPath(); c.moveTo((ax + OX) * TILE, (ay + OY - q * RISE) * TILE); c.lineTo((bx + OX) * TILE, (by + OY - q * RISE) * TILE); c.stroke(); } } });
     for (const [x, y] of SHADES) this.still.push({ x: x + OX, y: y + OY + 1, draw: (c) => { c.fillStyle = '#efe6cf'; c.fillRect((x + OX - 1.3) * TILE, (y + OY - 2.6) * TILE, 2.6 * TILE, 2 * TILE); c.strokeStyle = '#b9ab88'; c.lineWidth = 1; c.beginPath(); c.moveTo((x + OX - 1.3) * TILE, (y + OY - 2.6) * TILE); c.lineTo((x + OX + 1.3) * TILE, (y + OY - 0.6) * TILE); c.moveTo((x + OX + 1.3) * TILE, (y + OY - 2.6) * TILE); c.lineTo((x + OX - 1.3) * TILE, (y + OY - 0.6) * TILE); c.stroke(); } });
   }

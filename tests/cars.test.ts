@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest';
-import { assist, crashes, door, drive, facing, GT, parkedCars, POLICE, roll, SEATS } from '../shared/cars.js';
+import { assist, crashes, door, drive, facing, GT, parkedCars, PATROL, POLICE, roll, SEATS } from '../shared/cars.js';
+import { FRONT, into } from '../shared/station.js';
 import { blocked, buildWorld, H, idx, OX, OY, W, type World } from '../shared/world.js';
 import things from '../src/packed/things.json' with { type: 'json' };
 
@@ -48,6 +49,7 @@ test('with the aid on, the car goes around a lamp by itself and stops softly at 
 
 test('one Peugeot of the police at the station and one GT at Ginger, and every car has its pictures for the map view', () => {
   const at = (color: number) => { const l = cars.filter((c) => c.color === color); expect(l).toHaveLength(1); return [l[0].x - OX, l[0].y - OY]; };
-  const [px, py] = at(POLICE), [gx, gy] = at(GT); expect(Math.hypot(px - 102, py - 126)).toBeLessThan(6); expect(Math.hypot(gx + 64.3, gy + 95.4)).toBeLessThan(4);
-  for (const c of cars) for (let h = 0; h < 16; h++) expect(things, `car ${c.id}`).toHaveProperty(`auto${c.color * 16 + facing((h * Math.PI) / 8)}`);
+  const [gx, gy] = at(GT); expect(PATROL.color).toBe(POLICE); expect(cars.some((c) => c.color === POLICE)).toBe(false); // it stays where the station is
+  const [u, v] = into(PATROL.x - OX, PATROL.y - OY); expect(u).toBeGreaterThan(0); expect(u).toBeLessThan(FRONT); expect(v).toBeLessThan(0); expect(v).toBeGreaterThan(-12); expect(blocked(world, PATROL.x, PATROL.y)).toBe(true); expect(Math.hypot(gx + 64.3, gy + 95.4)).toBeLessThan(4);
+  for (const c of [...cars, PATROL]) for (let h = 0; h < 16; h++) expect(things, `car ${c.id}`).toHaveProperty(`auto${c.color * 16 + facing((h * Math.PI) / 8)}`);
 });

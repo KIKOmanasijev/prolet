@@ -6,7 +6,7 @@ import { makeAround } from './around.js';
 import { breath, layers, surface } from './assets.js';
 import { lay, SLATE, type Laid } from './lay.js';
 import { bend, makeLand } from './land.js';
-import { ROUND } from '../../shared/walk.js';
+import { RING, ROUND } from '../../shared/walk.js';
 import { makeRoads } from './roads.js';
 import { Shape, type V3 } from './shape.js';
 
@@ -186,7 +186,7 @@ export async function makeGround(quick: boolean, laid: Promise<Laid>) {
     for (; off < l; off += 5) {
       const a = off / l, b = Math.min(1, (off + 2) / l), x = ax + (bx - ax) * a + OX, z = ay + (by - ay) * a + OY, X = ax + (bx - ax) * b + OX, Z = ay + (by - ay) * b + OY, nx = ((by - ay) / l) * 0.06, nz = (-(bx - ax) / l) * 0.06;
       if (id[Math.floor(z * S) * w + Math.floor(x * S)] !== T.Road || id[Math.floor(Z * S) * w + Math.floor(X * S)] !== T.Road) continue;
-      if ((x < OX - 36 && x > OX - 60 && z > OY + 10 && z < OY + 62) || Math.hypot(x - OX - ROUND.x, z - OY - ROUND.y) < 16 || (x > OX + 28 && x < OX + 48 && z < OY - 108 && z > OY - 125)) continue; // corners.ts has these
+      if ((x < OX - 36 && x > OX - 60 && z > OY + 10 && z < OY + 62) || Math.hypot(x - OX - ROUND.x, z - OY - ROUND.y) < 16 || Math.hypot(x - OX - RING.x, z - OY - RING.y) < 19 || (x > OX + 28 && x < OX + 48 && z < OY - 108 && z > OY - 125)) continue; // corners.ts has these
       paint.quad([x + nx, 0.012, z + nz], [x - nx, 0.012, z - nz], [X - nx, 0.012, Z - nz], [X + nx, 0.012, Z + nz]);
     }
     off -= l;

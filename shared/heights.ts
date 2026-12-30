@@ -3,6 +3,7 @@
  * Тошо Комерц climbs seven metres in thirty. Real terrain from art/heights.ts, made level around Prolet itself.
  */
 import { GRID, HEIGHTS } from './heights-data.js';
+import { DEEP, FLOOR, FRONT, into } from './station.js';
 import { OX, OY } from './world.js';
 
 /**
@@ -11,6 +12,8 @@ import { OX, OY } from './world.js';
  * Measured on the pictures of June 2026 (art/town-notes.md): Тодосија Паунов is level, ул. АСНОМ starts right at the crossing.
  */
 export const WAYS: [[number, number, number][], number, number][] = [
+  // South of the boulevard and behind the police station the satellites took blocks and trees for a hill of two metres: it is flat
+  [[[-20, 112, -1.7], [50, 112, -1.15], [80, 122, -0.85], [130, 170, -0.45], [168, 208, -0.6]], 24, 18],
   [[[-66, 79, -1.98], [-30, 74, -1.75], [10, 74, -1.5], [50, 74, -1.3], [71, 74, -1.15], [84, 80, -1], [106, 96, -0.6], [150, 143, 0], [200, 197, 0.6]], 13, 24],
   [[[-12, -186, 2.1], [7, -155, 1], [24, -126, 0.5], [30, -116, 0.42], [32, -105, 0.38], [38, -75, 0.3], [46, -41, 0.24], [53, -9, 0.18], [58, 10, 0], [64, 28, -0.35], [67, 40, -0.7], [66, 57, -1.2]], 9, 20],
   [[[30, -116.7, 0.42], [34, -117, 0.55], [38, -117.2, 1.3], [44, -117.5, 2.75], [52, -117.9, 4.8], [60, -118.3, 6.8], [66, -118.6, 7.9], [74, -119, 8.9], [94, -120, 10.45]], 5, 13],
@@ -32,7 +35,9 @@ export const ground = (() => {
       const t = Math.max(0, Math.min(1, 1 - (near - half) / fade)); h += (up - h) * t * t * (3 - 2 * t);
     }
     const d = Math.hypot(Math.max(-6 - x, 0, x - 33), Math.max(-11 - y, 0, y - 15)), s = Math.max(0, Math.min(1, (d - 6) / 22));
-    out[j * SIDE + i] = h * s * s * (3 - 2 * s);
+    // The police station has one floor, so its plot is level too
+    const [c, e] = into(x, y), g = Math.max(0, Math.min(1, (Math.hypot(Math.max(-c, 0, c - FRONT), Math.max(-e, 0, e - DEEP)) - 5.7) / 9)), q = g * g * (3 - 2 * g);
+    out[j * SIDE + i] = FLOOR * (1 - q) + h * s * s * (3 - 2 * s) * q;
   }
   return out;
 })();

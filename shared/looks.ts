@@ -137,7 +137,7 @@ export const LOOKS: Record<string, Look> = {
   'w849618790': HOUSE('#a9593c', 3, 'wBw', '.gD', { front: [45], trim: '#a29d92', railing: '#a29d92', roof: 'flat', tiles: '#99958b', chimneys: 0, ac: 0 }),
   'w849618791': HOUSE('#d9d2bf', 4, 'BwtwB', 'SSESS', { front: [45, 135], rail: 'solid', railing: '#d2cdbf', roof: 'hip', tiles: '#5b4a42', shops: 'cxko', awning: '#e9e2cf', chimneys: 3, ac: 0.4 }),
   // The police station: pinkish render, red-brown band under the roof
-  'w849618789': { floors: 2, low: 3.9, tall: 3.4, bay: 3, wall: '#dcc4b4', plinth: '#a98f82', trim: '#7d3b32', frame: '#e6e2da', front: [270, 0, 315, 225], up: 'WWW', ground: 'WWE', side: 'W.W', roof: 'hip', tiles: '#54504e', rise: 1.6, shops: 'o', ac: 0.5 },
+  'w849618789': { floors: 2, low: 3.9, tall: 3.4, bay: 3, wall: '#d9bfb0', plinth: '#a98f82', trim: '#9a6857', frame: '#e6e2da', front: [270, 0, 315, 225], up: 'WWW', ground: 'WWE', side: 'W.W', roof: 'hip', tiles: '#8a6354', rise: 1.6, shops: 'o', ac: 0.5 },
   'w849621044': { floors: 2, low: 3.3, tall: 3, wall: '#e5dcc6', plinth: '#8b7f6e', trim: '#5b4632', frame: '#6b4a30', front: [180, 270], up: 'wdw', ground: 'wDw', side: 'w.w', rail: 'bars', railing: '#5b4632', roof: 'hip', tiles: BRICK, rise: 2.6, chimneys: 2 },
 };
 
@@ -210,7 +210,6 @@ export const NAMES: Name[] = [
   { text: 'НОВА 99', x: 182.4, y: 162.6, w: 5, z: 2.5, h: 0.75, bg: '#d3261f', fg: '#ffffff' },
   { text: 'ИДНИНА-С', x: 188.8, y: 169.3, w: 6.4, z: 2.95, h: 1.1, bg: '#eef0ec', fg: '#2a4f86' },
   { text: 'TOBACCO', x: 171, y: 189, w: 5, z: 2.6, h: 0.75, bg: '#5a6a78', fg: '#eef1f2' },
-  { text: 'ПОЛИЦИЈА', x: 103, y: 125.5, w: 4, z: 3.3, h: 0.6, bg: '#1d3f86', fg: '#ffffff' },
   { text: 'ЛОВЕН ДОМ', x: 98.5, y: 31, w: 4.6, z: 2.75, h: 0.55, bg: '#2e5a3c', fg: '#f3e6cb' }, // listed
   // Across from the park, from ул. АСНОМ south; every one of these was seen
   { text: 'ENTER SOLAR', x: 38.3, y: -105.2, w: 2.6, z: 2.6, h: 0.75, bg: '#e8862a', fg: '#ffffff' },
@@ -257,7 +256,7 @@ export const NAMES: Name[] = [
 ];
 
 /** Zebra crossings, from OpenStreetMap: the middle of each. */
-export const CROSSINGS: Pt[] = [[-113, -283], [-109, -294], [-131, -296], [-129, -307], [-83, -296], [-69, -283], [52, -10], [43, -42], [37, -76], [28, -106], [-50, -58], [-52, 59], [-60, 94], [-45, 73], [-3, 71], [-3, 78], [-13, 87], [33.6, -117], [-42, -5.5], [-49.8, -3.4], [-72, -162], [66, 51], [99, 87], [94, 95]];
+export const CROSSINGS: Pt[] = [[-113, -283], [-109, -294], [-131, -296], [-129, -307], [-83, -296], [-69, -283], [52, -10], [43, -42], [37, -76], [28, -106], [-50, -58], [-52, 59], [-60, 94], [-45, 73], [-3, 71], [-3, 78], [-13, 87], [33.6, -117], [-42, -5.5], [-49.8, -3.4], [-72, -162], [66, 51], [72.2, 50.8], [45, 69], [45, 78], [99, 87], [94, 95]];
 /** The fountain on the square and the one on the island of the boulevard: water comes straight out of the paving. */
 export const FOUNTAINS: Pt[][] = [[[-5, -82.6], [-3.5, -73.6], [5.9, -75.2], [4.4, -84.1]], [[-27.8, 72.2], [-27.9, 74.4], [-40.7, 74.4], [-40.6, 72.2]]];
 /** The travertine stairs in front of the culture centre; nobody walks through them. */

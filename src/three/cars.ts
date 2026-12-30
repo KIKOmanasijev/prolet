@@ -1,4 +1,5 @@
 /** The cars of the town. Anyone can drive them, so they are placed anew in every picture. */
+import { PATROL } from '../../shared/cars.js';
 import * as THREE from 'three';
 import type { Scene } from '../render.js';
 import { drawn } from './assets.js';
@@ -48,6 +49,8 @@ export function soften(g: THREE.BufferGeometry, angle = 0.6) {
 const COLORS = ['#7d1f1d', '#23364f', '#a9adb1', '#1c1d20', '#e6e5e0', '#7b4a22', '#eceef0', '#f1f2f2'], OWN: Model[] = ['police', 'gt'];
 
 type Car = NonNullable<Scene['cars']>[number];
+/** The car of the police is always parked. */
+const STANDS: Car = { ...PATROL, names: '', mine: false, talking: false, lights: false };
 interface Ride { a: number; x: number; z: number; v: number; pitch: number; roll: number }
 /** One model per kind, each part drawn once for all cars. */
 export class Cars3D {
@@ -80,7 +83,7 @@ export class Cars3D {
   update(cars: Car[], dt: number, night: number) {
     if (++this.wait > 30 && this.wait % 15 === 0) { const k = this.own.findIndex((o) => !o); if (k >= 0) this.own[k] = this.build(k); }
     const own = OWN.map(() => 0), n = [0, 0, 0], M = new THREE.Matrix4(), P = new THREE.Vector3(), Q = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, 'YXZ'), one = new THREE.Vector3(1, 1, 1), C = new THREE.Color(); let on = 0;
-    for (const c of cars) {
+    for (const c of [...cars, STANDS]) {
       // The body dips when braking and leans in a bend
       let r = this.rides.get(c.id); if (!r) this.rides.set(c.id, (r = { a: c.a, x: c.x, z: c.y, v: 0, pitch: 0, roll: 0 }));
       const v = dt > 0 ? ((c.x - r.x) * Math.sin(c.a) - (c.y - r.z) * Math.cos(c.a)) / dt : 0, turn = dt > 0 ? Math.atan2(Math.sin(c.a - r.a), Math.cos(c.a - r.a)) / dt : 0, calm = Math.abs(v) < 25, k = 1 - Math.exp(-dt * 6), lim = (x: number, m: number) => Math.max(-m, Math.min(m, x));

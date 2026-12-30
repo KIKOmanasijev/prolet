@@ -1,4 +1,5 @@
 /** What everybody carries around. Clothes and things in the hand live on the Player, so others see them. */
+import { inStation } from './station.js';
 import { BAR } from './world.js';
 
 
@@ -15,7 +16,7 @@ export const FLIGHT = 28;
 
 export const cleanWear = (v: unknown) => (Number.isInteger(v) ? (v as number) & (JACKET | SANTA | SHADES) : 0);
 export const cleanHand = (v: unknown) => (Number.isInteger(v) && (v as number) >= UMBRELLA && (v as number) <= GIFT ? (v as number) : 0);
-export const indoors = (x: number, y: number) => x >= BAR.x0 && x <= BAR.x1 + 1 && y >= BAR.y0 && y <= BAR.y1 + 1;
+export const indoors = (x: number, y: number) => x >= BAR.x0 && x <= BAR.x1 + 1 && y >= BAR.y0 && y <= BAR.y1 + 1 || inStation(x, y);
 
 interface Hands { table: number | null; car?: number | null; leash?: boolean; laptop?: boolean }
 /** Why this cannot be in the hand now, or null when it can. */

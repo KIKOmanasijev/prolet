@@ -5,9 +5,9 @@
  */
 import * as THREE from 'three';
 import { heightAt } from '../../shared/heights.js';
-import { BILLBOARD, bay, kerbAt, ROUND, SLANT } from '../../shared/walk.js';
+import { BILLBOARD, bay, kerbAt, RING, ROUND, SLANT } from '../../shared/walk.js';
 import { OX, OY, type Pt } from '../../shared/world.js';
-import { drawn } from './assets.js';
+import { drawn, surface } from './assets.js';
 import { bend, levelled } from './land.js';
 import { Shape, type V3 } from './shape.js';
 
@@ -73,6 +73,31 @@ export function corners() {
   }
   { const [x, , z] = P(0, 0, 0); iron.tint('#9ba6ae').lathe(x, 0.3, z, [[0.26, 0], [0.24, 0.5], [0.13, 0.8]], 12); iron.pipe([x, 0.9, z], [x, 10.6, z], 0.12, 0.06, 9); for (let k = 0; k < 5; k++) { const a = k * 1.2566, Q = (q: number, h: number): V3 => [x + Math.cos(a) * q, h, z + Math.sin(a) * q]; iron.tint('#9ba6ae'); const arc: [number, number][] = [[0, 9.7], [0.55, 10.4], [1.15, 10.85], [1.75, 10.95], [2.3, 10.75]]; for (let j = 1; j < arc.length; j++) iron.pipe(Q(...arc[j - 1]), Q(...arc[j]), 0.035, 0.03, 6); iron.pipe(Q(0.06, 8.7), Q(0.9, 10.6), 0.018, 0.018, 4); iron.tint('#d9dcdc').pipe(Q(2.05, 10.78), Q(2.75, 10.62), 0.1, 0.14, 8, true); } }
 
+  /* ---- the roundabout at Тодосија Паунов: a worn wall of small stones around a lawn, thujas and junipers, cobbles one can drive over ---- */
+  const lawn = new Shape(), sett = new Shape(), green = new Shape(), rnd = (n: number) => { const v = Math.sin(n * 127.1) * 43758.5453; return v - Math.floor(v); };
+  {
+    const { x: cx, y: cy, r: R, stones } = RING, M = 72, Q = (a: number, q: number, h: number): V3 => [cx + OX + Math.cos(a) * q, h, cy + OY + Math.sin(a) * q];
+    const lay = (s: Shape, p: V3[], uv: number[]) => { const i = s.uv.length; s.quad(p[0], p[1], p[2], p[3]); uv.forEach((v, k) => { s.uv[i + k] = v; }); };
+    for (let k = 0; k < M; k++) {
+      const a = (k / M) * Math.PI * 2, b = ((k + 1) / M) * Math.PI * 2, u = k * 0.75, w = (k + 1) * 0.75;
+      for (let c = 0; c < 3; c++) for (let j = 0; j < 3; j++) { const p = a + ((b - a) * j) / 3, q = a + ((b - a) * (j + 1)) / 3; stone.tint(['#5f564d', '#6d6257', '#544c45', '#776b5e'][Math.floor(rnd(k * 9 + c * 3 + j) * 4)]).quad(Q(q, R, c * 0.125), Q(p, R, c * 0.125), Q(p, R, c * 0.125 + 0.125), Q(q, R, c * 0.125 + 0.125)); }
+      stone.tint(['#9a9184', '#a39a8c', '#90877b'][k % 3]).quad(Q(b, R + 0.05, 0.36), Q(a, R + 0.05, 0.36), Q(a, R + 0.05, 0.47), Q(b, R + 0.05, 0.47)); stone.quad(Q(b, R + 0.05, 0.47), Q(a, R + 0.05, 0.47), Q(a, R - 0.33, 0.47), Q(b, R - 0.33, 0.47));
+      for (const [q0, q1, h0, h1] of [[R - 0.33, 4, 0.45, 0.66], [4, 0, 0.66, 0.78]]) { const p = [Q(b, q0, h0), Q(a, q0, h0), Q(a, q1, h1), Q(b, q1, h1)]; lay(lawn, p, p.flatMap((v) => [v[0] / 2.6, v[2] / 2.6])); }
+      for (let q = R; q < stones - 0.1; q += 0.8) lay(sett, [Q(b, q + 0.8, 0.02), Q(a, q + 0.8, 0.02), Q(a, q, 0.02), Q(b, q, 0.02)], [w, q + 0.8, u, q + 0.8, u, q, w, q]);
+      paint.tint(white).quad(Q(b, stones + 0.32, UP), Q(a, stones + 0.32, UP), Q(a, stones + 0.18, UP), Q(b, stones + 0.18, UP));
+    }
+    /** Small sprays all over a round or pointed body; the dark core keeps the light out. */
+    const shrub = (dx: number, dy: number, r: number, tall: number, tip: number, n: number, tones: string[], base = 0.6) => {
+      const x = cx + dx + OX, z = cy + dy + OY, wide = (t: number) => r * Math.sin(Math.PI * Math.min(1, 0.22 + t * 0.78)) ** 0.7 * (1 - t * tip);
+      green.tint('#1c2a16').lathe(x, base, z, Array.from({ length: 9 }, (_, i): [number, number] => [wide(i / 8) * 0.86, (i / 8) * tall * 0.96]), 12);
+      for (let i = 0; i < n; i++) { const t = Math.sqrt(rnd(i + dx * 7)) * 0.98, h = tip > 0.5 ? 1 - Math.sqrt(1 - t * t * 0.96) * 0.999 : t, y = rnd(i * 3.7 + dy) * 0.97, a = i * 2.39996, q = wide(y) * (0.86 + h * 0.2), s = 0.09 + rnd(i * 5.1) * 0.12, X = x + Math.cos(a) * q, Z = z + Math.sin(a) * q, Y = base + y * tall, sx = -Math.sin(a) * s, sz = Math.cos(a) * s, out = tip > 0.5 ? 0.08 : 0.2; green.tint(tones[Math.floor(rnd(i * 1.9) * tones.length)]).tri([X - sx, Y - s * 0.5, Z - sz], [X + Math.cos(a) * out, Y + s * (tip > 0.5 ? 2.6 : 1.1), Z + Math.sin(a) * out], [X + sx, Y - s * 0.5, Z + sz]); }
+    };
+    const dark = ['#2f4a22', '#3a5a28', '#28401e', '#456a30'], fresh = ['#5e8a34', '#6f9c3a', '#4c7630', '#82ad45'];
+    for (const [x, y, r, h] of [[-2.1, 0.3, 0.75, 4.6], [-0.2, 0.7, 0.95, 5.6], [0.4, -0.9, 0.8, 5.0], [1.9, 0.2, 0.85, 5.1], [-1.1, -1.2, 0.7, 4.3]]) shrub(x, y, r, h, 0.72, 1500, dark, 0.7);
+    for (const [x, y, r, h] of [[0, 2.9, 1.25, 1.35], [-3.2, 1.6, 1.1, 1.1], [3.2, 1.5, 1.2, 1.15], [-3, -1.4, 1.15, 1.15], [3, -1.5, 1.05, 1.05], [0.3, -3, 1.2, 1.2]]) shrub(x, y, r, h, 0.25, 900, dark);
+    for (const [x, y, r, h] of [[-1.8, 3.3, 1.3, 0.7], [2, 3.2, 1.45, 0.72], [4.5, 0, 1.2, 0.65], [-4.4, 0.1, 1.2, 0.6], [-1.6, -3.4, 1.2, 0.62], [2.1, -3.1, 1.3, 0.66]]) shrub(x, y, r, h, 0.2, 800, fresh, 0.55);
+  }
+
   /* ---- road signs: no entry, zebra, priority, roundabout; turned towards whoever comes along ---- */
   const face = (x: number, y: number, z: number, a: number) => (u: number, v: number, o: number): V3 => [x + Math.cos(a) * u + Math.sin(a) * o, y + v, z - Math.sin(a) * u + Math.cos(a) * o];
   const PIC = ['stop', 'zebra', 'main', 'round'] as const, pics = drawn(512, 128, (c) => {
@@ -106,6 +131,10 @@ export function corners() {
   const chips = drawn(256, 256, (c) => { c.fillStyle = '#b9b8b2'; c.fillRect(0, 0, 256, 256); for (let i = 0; i < 1500; i++) { const f = (k: number) => { const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return v - Math.floor(v); }, x = f(1) * 256, y = f(2) * 256, s = 3 + f(3) * 5, l = 172 + f(4) * 83; for (const dx of [0, 256, -256]) for (const dy of [0, 256, -256]) { if (x + dx < -9 || x + dx > 265 || y + dy < -9 || y + dy > 265) continue; c.fillStyle = 'rgba(70,68,64,.55)'; c.beginPath(); c.ellipse(x + dx + 1, y + dy + 1.4, s, s * 0.72, f(5) * 3, 0, 7); c.fill(); c.fillStyle = `rgb(${l},${l},${l - 5})`; c.beginPath(); c.ellipse(x + dx, y + dy, s, s * 0.7, f(5) * 3, 0, 7); c.fill(); } } });
   chips.wrapS = chips.wrapT = THREE.RepeatWrapping; chips.repeat.set(0.55, 0.55);
   bend(paint, 2.5); bend(stone); bend(iron); bend(leaf); void bay;
+  const cobbles = drawn(256, 256, (c) => { c.fillStyle = '#5d584c'; c.fillRect(0, 0, 256, 256); for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) for (const dx of [0, 256]) { const l = 118 + rnd(x + y * 8 + 3) * 50, w = 28 + rnd(x * 3 + y) * 2; c.fillStyle = `rgb(${l},${l - 5},${l - 12})`; c.beginPath(); c.roundRect(x * 32 + (y % 2) * 16 + 2 - dx, y * 32 + 2, w, w, 7); c.fill(); c.fillStyle = 'rgba(255,250,235,.10)'; c.beginPath(); c.roundRect(x * 32 + (y % 2) * 16 + 5 - dx, y * 32 + 4, w - 9, w - 14, 5); c.fill(); } });
+  cobbles.wrapS = cobbles.wrapT = THREE.RepeatWrapping; bend(sett, 2);
+  const turf = surface('leafy_grass'); turf.map.wrapS = turf.map.wrapT = THREE.RepeatWrapping;
+  g.add(lawn.mesh(new THREE.MeshStandardMaterial({ map: turf.map, color: new THREE.Color(0.62, 0.92, 0.4), roughness: 1 })), sett.mesh(new THREE.MeshStandardMaterial({ map: cobbles, roughness: 0.92 }), false), green.mesh(rough));
   const under = paint.mesh(worn, false); under.renderOrder = 1;
   g.add(iron.mesh(steel), stone.mesh(rough), wood.mesh(rough), leaf.mesh(rough), under, pebbles.mesh(new THREE.MeshStandardMaterial({ map: chips, roughness: 0.9, side: THREE.DoubleSide }), false), signs.mesh(new THREE.MeshStandardMaterial({ map: pics, alphaTest: 0.5, roughness: 0.4 }), false), poster.mesh(new THREE.MeshStandardMaterial({ map: ad, roughness: 0.5 }), false));
   return g;

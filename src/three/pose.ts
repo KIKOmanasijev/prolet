@@ -6,7 +6,7 @@ import { LANDS, UPWARD } from '../motion.js';
 type Foot = [side: number, forward: number, height: number, pitch: number, ...toes: number[]];
 /** swing: hanging from the shoulder; how far shoulder, elbow and wrist bend. to: the hand goes to a spot. turn: 1 = palm down. */
 type Arm = { swing: number[] } | { to: [number, number, number]; palm?: number };
-export interface Pose { hip: number; sway?: number; back?: number; lean?: number; twist?: number; nod?: number; turn?: number; chest?: number; /** the hips: turned with the right leg, and the right side up */ pelvis?: number; list?: number; feet: [Foot, Foot]; arms: [Arm, Arm]; seated?: boolean; /** how far the fingers close */ grip?: number }
+export interface Pose { hip: number; sway?: number; back?: number; lean?: number; twist?: number; nod?: number; turn?: number; chest?: number; /** the hips: turned with the right leg, and the right side up */ pelvis?: number; list?: number; feet: [Foot, Foot]; arms: [Arm, Arm]; seated?: boolean; /** how far the fingers close */ grip?: number; /** how much further the arms hang from the body */ wide?: number }
 
 const mix = (a: number, b: number, t: number) => a + (b - a) * t, ease = (t: number) => t * t * (3 - 2 * t), cap = (t: number) => Math.max(0, Math.min(1, t));
 
@@ -137,7 +137,7 @@ export class Rig {
       let elbow: THREE.Vector3, hand: THREE.Vector3, palm = 0, wrist = 0;
       if ('swing' in m) {
         const flex = Math.max(0, Math.min(ELBOW, m.swing[1])); wrist = Math.max(-WRIST, Math.min(WRIST, m.swing[2] ?? 0));
-        const d = rot(up.clone().negate(), cr, m.swing[0]).addScaledVector(cr, s * 0.13).normalize(); elbow = a.clone().addScaledVector(d, this.arm[0]);
+        const d = rot(up.clone().negate(), cr, m.swing[0]).addScaledVector(cr, s * (0.13 + (k.wide ?? 0))).normalize(); elbow = a.clone().addScaledVector(d, this.arm[0]);
         hand = elbow.clone().addScaledVector(rot(d, cr, flex).addScaledVector(cr, -s * (0.1 + 0.2 * Math.min(1, flex / 1.5))).normalize(), this.arm[1]);
       } else {
         hand = V(0, m.to[2], m.to[1]).addScaledVector(R0, s * m.to[0]); palm = m.palm ?? 0;

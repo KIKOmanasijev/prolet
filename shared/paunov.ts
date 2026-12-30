@@ -1,9 +1,9 @@
 /**
- * ул. Тодосија Паунов. The map ends at the police station; what one sees of the street behind that edge is here.
+ * ул. Тодосија Паунов past the police station: a piece of street that sticks out of the edge of the town.
  * Outlines and lines: OpenStreetMap (© OpenStreetMap contributors, ODbL), metres from Prolet. What was seen, listed or
  * guessed about every house is in art/town-notes.md; looks.ts describes them under the same names.
  */
-import { OX, OY } from './size.js';
+import { EDGE, OX, OY } from './size.js';
 import type { Pt, Prop } from './world.js';
 
 /** The middle of the northbound carriageway leaves (106, 96) in this direction; o: metres to its right, towards the shops. */
@@ -11,6 +11,13 @@ const U: Pt = [0.685, 0.7285];
 export const spot = (s: number, o: number): Pt => [106 + U[0] * s + U[1] * o, 96 + U[1] * s - U[0] * o];
 /** On the street or in one of its houses, with room for a crown. */
 export const onStreet = (x: number, y: number) => { const s = (x - 106) * U[0] + (y - 96) * U[1], o = (x - 106) * U[1] - (y - 96) * U[0]; return s > 0 && s < 175 && o > -46 && o < 30; };
+/** Can one walk here? The town, and the street with the police station; the rest is only there to be seen. */
+export const open = (x: number, y: number) => { if (x < EDGE.x && y < EDGE.y) return true; const s = (x - 106) * U[0] + (y - 96) * U[1], o = (x - 106) * U[1] - (y - 96) * U[0]; return s > -12 && s < 82 && o > -47 && o < 12; };
+/** The carriageways with their rows of parked cars, and the pavements: from, to (metres to the right), how wide. */
+export const LANES: [number, number][] = [[-7.65, 7.5], [0.9, 6.8]], SIDES: [number, number][] = [[-14.6, 7], [7.8, 7]];
+/** The cars that are always parked there: along the street, to the right. The first one, in front of the station, belongs to the police. */
+export const ROWS: [number, number][] = [...[34, 39.5, 45, 51, 62].map((s): [number, number] => [s, -10.2]), ...[17, 22.3, 27.5, 33, 38.6, 44, 49.6, 55, 60.5, 66].map((s): [number, number] => [s, 3.1])];
+export const POSTS = [14, 45, 78, 108];
 /** Between the carriageways: a raised bed behind a low wall of stacked concrete. */
 export const BED = { from: -4.5, to: 121, mid: -3.2, half: 0.75 };
 
@@ -35,6 +42,6 @@ const at = (kind: 'tree' | 'bush', s: number, o: number, v: number): Prop => { c
 /** Lindens and maples along the shops, maples in front of the police and behind the parked cars, shrubs in the bed. */
 export const GREEN: Prop[] = [
   ...[12, 20, 29, 37, 47, 56, 72, 82, 97, 106].map((s, i) => at('tree', s, 5.6, i % 3 === 1 ? 2 : i === 6 ? 3 : 0)),
-  ...[38, 46, 54, 62, 71, 79, 88].map((s, i) => at('tree', s, -14.4, i % 2 ? 0 : 2)),
+  ...[36.6, 54, 62, 71, 79, 88].map((s, i) => at('tree', s, -14.4, i % 2 ? 0 : 2)),
   ...[-2, 0.5, 3, 11, 12.6, 24, 26, 41, 43, 44.6, 46.2, 48, 58, 60].map((s, i) => at('bush', s, BED.mid, i % 4)),
 ];

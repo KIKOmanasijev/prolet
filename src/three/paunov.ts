@@ -1,6 +1,6 @@
 /** ул. Тодосија Паунов between and beyond the houses: the raised bed between the carriageways, and the street behind the edge of the map. */
 import * as THREE from 'three';
-import { BED, spot } from '../../shared/paunov.js';
+import { BED, POSTS, ROWS, spot } from '../../shared/paunov.js';
 import { OX, OY, W } from '../../shared/world.js';
 import { car, soften } from './cars.js';
 import { bend } from './land.js';
@@ -26,7 +26,7 @@ export function paunov() {
   strip(-19, 11, -0.02, '#a39f94'); // pavements, down to the walls
   strip(-11.4, -3.9, 0, '#56544f'); strip(-2.5, 4.3, 0, '#56544f'); // two lanes and a row of parked cars on either side
   for (const o of [-11.4, 4.3]) { const a = P(out(o), o), b = P(END, o); hard.tint('#b9b5aa').beam(a[0], a[2], b[0], b[2], 0.15, -0.02, 0.09, 2); }
-  for (let s = out(2); s < 118; s += 6) ground.tint('#cfcdc4').quad(P(s, 1.95, 0.012), P(s + 2.6, 1.95, 0.012), P(s + 2.6, 2.07, 0.012), P(s, 2.07, 0.012));
+  for (let s = 13; s < 118; s += 6) ground.tint('#cfcdc4').quad(P(s, 1.95, 0.012), P(s + 2.6, 1.95, 0.012), P(s + 2.6, 2.07, 0.012), P(s, 2.07, 0.012));
   for (let o = -1.9; o < 4; o += 0.95) ground.quad(P(123, o, 0.012), P(126, o, 0.012), P(126, o + 0.48, 0.012), P(123, o + 0.48, 0.012));
 
   /* ---- the bed: stacked concrete with open joints, white pebbles, young conifers ---- */
@@ -39,12 +39,11 @@ export function paunov() {
 
   /* ---- lamps with two heads in the bed, wooden poles with wires along the shops ---- */
   for (const s of [5, 31, 57, 83, 109]) { const b = P(s, mid), h = 8; steel.tint('#7f92a6').pipe([b[0], 0.5, b[2]], [b[0], h, b[2]], 0.09, 0.05, 8); for (const d of [-1, 1]) { const e = P(s, mid + d * 1.6, h + 0.25), f = P(s, mid + d * 0.9, h + 0.12); steel.pipe([b[0], h - 0.15, b[2]], f, 0.035, 0.035, 5); steel.tint('#8f969c').pipe(f, e, 0.1, 0.13, 6, true); steel.tint('#7f92a6'); } }
-  const poles = [14, 45, 78, 108].map((s) => P(s, 6.6)); poles.forEach(([x, , z], i) => { steel.tint(i % 2 ? '#5f4f40' : '#b8b4aa').pipe([x, 0, z], [x, 7.6, z], 0.14, 0.09, 7); if (!i) return; const [u, , w] = poles[i - 1]; steel.tint('#24262a'); for (const d of [0, 0.35]) for (let k = 0; k < 6; k++) { const Q = (t: number): V3 => [u + (x - u) * t, 7.3 - d - Math.sin(Math.PI * t) * 0.8, w + (z - w) * t]; steel.pipe(Q(k / 6), Q((k + 1) / 6), 0.012, 0.012, 3); } });
+  const poles = POSTS.map((s) => P(s, 6.6)); poles.forEach(([x, , z], i) => { steel.tint(i % 2 ? '#5f4f40' : '#b8b4aa').pipe([x, 0, z], [x, 7.6, z], 0.14, 0.09, 7); if (!i) return; const [u, , w] = poles[i - 1]; steel.tint('#24262a'); for (const d of [0, 0.35]) for (let k = 0; k < 6; k++) { const Q = (t: number): V3 => [u + (x - u) * t, 7.3 - d - Math.sin(Math.PI * t) * 0.8, w + (z - w) * t]; steel.pipe(Q(k / 6), Q((k + 1) / 6), 0.012, 0.012, 3); } });
 
   /* ---- the cars that are always parked there ---- */
-  const rows: [number, number][] = [...[17, 22.3, 27.5, 33, 38.6, 44, 49.6, 55, 60.5, 66].map((s): [number, number] => [s, 3.1]), ...[34, 39.5, 45, 51, 62].map((s): [number, number] => [s, -10.2])];
   const north = Math.atan2(0.685, 0.7285), paint = ['#b9bcc0', '#a7191b', '#23364f', '#e6e5e0', '#4a7d92', '#1c1d20', '#9aa0a6', '#d3a21c', '#2d4a3a'];
-  const cars = parked(rows.map(([s, o], i) => { const [x, , z] = P(s, o); return { x, z, turn: o > 0 ? north : north + Math.PI, paint: paint[(i * 4 + (i >> 2)) % paint.length] }; }));
+  const cars = parked(ROWS.map(([s, o], i) => { const [x, , z] = P(s, o); return { x, z, turn: o > 0 ? north : north + Math.PI, paint: i < 2 ? '#f1f1ee' : paint[(i * 4 + (i >> 2)) % paint.length] }; }).slice(1)); // the first one is the Peugeot of the police, see cars.ts
 
   const flat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, side: THREE.DoubleSide });
   bend(ground, 4); bend(hard);

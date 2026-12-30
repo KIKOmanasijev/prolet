@@ -19,6 +19,7 @@ import { DRINKS, NOTHING, TO_GO } from '../shared/drinks.js';
 import { cleanStation, STATIONS, type Tuned } from '../shared/radio.js';
 import { YELLS } from '../shared/yell.js';
 import { FLIGHT, GIFT, GUITAR, handsFull, cleanWear, indoors, ITEMS, STALLS, type Item, type ItemId } from '../shared/bag.js';
+import { INMATE, inStation, out, shut, spotAt } from '../shared/station.js';
 import { FIVE_REACH, FIVE_WAIT, SAY, type Say } from '../shared/greet.js';
 import { Ask } from './ask.js';
 import { Bag } from './bag.js';
@@ -632,6 +633,7 @@ function useItem(id: ItemId) {
   if (it.deed === 'photo') { closePanels(); return net.send({ t: 'deed', what: 'photo' }); }
   if (it.deed === 'firework') {
     if (me.table !== null) return toast('Get up first');
+    if (inStation(me.x, me.y)) return toast('Not in a police station! Go outside.');
     if (indoors(me.x, me.y)) return toast('Not in here! The bartender would kill you. Go outside.');
     const a = others.get(myId)?.body.angle ?? 0, far = FLIGHT * 0.78;
     closePanels(); spending.set('firework', id);
@@ -698,6 +700,28 @@ function talkToBartender() {
     { text: 'Радио', note: 'Change the music', run: openStations },
   ], me);
 }
+/** What there is to do at the police station. Nobody is shown behind the counter: a voice answers from the duty room. */
+function police(d: NonNullable<ReturnType<typeof spotAt>>): Use {
+  const use = (label: string, run: () => void): Use => ({ label, tap: `Tap E: ${label.toLowerCase()}`, x: d.x, y: d.y, hint: !ask.open, run: () => { if (ask.open) return ask.close(); stopWalking(); closePanels(); sound.unlock(); run(); } });
+  const answer = (text: string, note: string, reply: string) => ({ text, note, stay: true, run: () => ask.say(reply) });
+  if (d.what === 'cell') return use(shut.has(d.cell) ? 'Open the cell' : 'Shut the cell', () => { sound.effect('gate', fx.jingle, 0.25); if (!shut.delete(d.cell)) { shut.add(d.cell); toast('Behind bars. Good thing you have the key: E lets you out.'); } });
+  if (d.what === 'ticket') return use('Take a number', () => { ticket++; toast(`Your number is ${ticket}. Now serving: ${ticket - 1}.`); });
+  if (d.what === 'booth') return use('Report at the booth', () => ask.show('Пријавница', 'Good day. What brings you here?', null, [
+    answer('На шалтер', 'To the counter', 'Through the front door, the counter is straight ahead.'),
+    answer('За документи', 'For documents', 'Through the front door, then to the left. Take a number.'),
+    answer('Само гледам', 'Just looking', 'Look as long as you like. Mind the flowers.'),
+  ], me));
+  if (d.what === 'board') return use('Read the notice board', () => ask.show('Важни броеви', '192 police, 193 fire brigade, 194 ambulance, 112 every emergency.', null, [{ text: 'Во ред', note: 'Got it', run: () => {} }], me));
+  return use('Ring the bell', () => { sound.effect('bell', fx.jingle, 0.5); ask.show('Дежурна служба', `Good day, ${me.name}. How can we help?`, null, [
+    answer('Изгубив нешто', 'I lost something', 'What we have in lost property: three umbrellas, one glove and a set of keys. None of them yours?'),
+    answer('Сакам да пријавам', 'I want to report something', 'Noted, with date and time. Thank you for telling us.'),
+    answer('Серџо лае', 'Serdzho is barking again', 'We know. The whole town knows. Give him a treat.'),
+    { text: 'Довидување', note: 'Goodbye', run: () => {} },
+  ], me); });
+}
+let ticket = 41;
+/** Sits out his time in the first cell and looks through the bars: the game's own body and face, nobody's portrait. */
+const CUNATA = (() => { const [x, y] = out(INMATE.u, INMATE.v); return { id: 'cunata', name: 'Cunata', outfit: { look: [1, 3, 1, 6, 0, 0, 0, 0] as Look, fat: true }, x: x + OX, y: y + OY, heading: 3 as const, angle: Math.PI * 0.75 }; })();
 function takeaway() {
   ask.show(waiter.bartender.name, 'What shall I make you to go?', face(BARTENDER), DRINKS.slice(0, TO_GO).map((name, i) => ({ text: name, icon: thing(`menu${i}`), run: () => {
     togo = true;
@@ -1051,6 +1075,8 @@ function usable(): Use | null {
   const stall = stallAt(me.x, me.y);
   if (stall) return { label: `Buy: ${STALLS[stall.v].name}`, x: stall.x + 0.5, y: stall.y - 0.4, hint: true, run: () => shop(stall.v) };
   if (atStation(me.x, me.y)) return { label: 'Get a coffee to go', tap: 'Coffee to go', x: STATION.x, y: STATION.y - 0.6, hint: true, run: openKiosk };
+  const desk = spotAt(me.x, me.y);
+  if (desk) return police(desk);
   if (canLeash) return serdzho;
   const c = nearCar();
   if (c) {
@@ -1251,7 +1277,7 @@ function tap(x: number, y: number, lift = 0) {
   if (me.table !== null || me.car !== null) return false;
   const c = nearCar();
   if (c && inCar(c, x, y + lift, 0.6)) { net.send({ t: 'board', c: c.id }); return true; }
-  if (bar && x > COUNTER.x0 && x < COUNTER.x1 + 1 && y > COUNTER.y0 - 1.5 && y < COUNTER.y1 + 1) { if (!ask.open) talkToBartender(); return true; }
+  if (bar && x > COUNTER.x0 - 1.2 && x < COUNTER.x1 + 1 && y > COUNTER.y0 - 1.5 && y < COUNTER.y1 + 1) { if (!ask.open) talkToBartender(); return true; }
   if (near !== null) {
     const t = world.tables[near];
     if (x > t.x - 1 && x < t.x + t.w + 1 && y > t.y - 2.2 && y < t.y + t.h + 1.2) { sit(near); return true; }
@@ -1456,6 +1482,7 @@ function frame(now: number) {
     waiter.update(dt, now, [...[...others.values()].filter((p) => !cafeOf(p.table) && (p.table === null || p.body.down >= 1)).map((p) => ({ id: p.id, name: p.name, table: p.table, x: p.x, y: p.y, drink: p.drink })), ...regulars.list.filter((r) => !cafeOf(r.table) && (r.table === null || r.body.down >= 1)).map((r) => ({ id: r.id, name: r.name, table: r.table, x: r.body.x, y: r.body.y, drink: r.table === null ? null : r.drink, regular: true }))], myId);
     const staff = { seat: null, atTable: false, mic: false, talking: false, npc: true }, j = waiter.bartender;
     actors.push({ ...staff, id: 'waiter', name: waiter.name, outfit: WAITER, x: waiter.x, y: waiter.y, ...waiter.pose(now), heading: waiter.body.heading, phase: waiter.body.cycle, speed: waiter.body.speed, blink: blinking('waiter', clock), bubble: waiter.bubble, holds: waiter.carry === null ? null : { drink: waiter.carry, tray: true } });
+    actors.push({ ...staff, ...CUNATA, anim: 'idle', frame: Math.floor(now / 400) % 4, blink: blinking('cunata', clock) });
     actors.push({ ...staff, id: 'bartender', name: j.name, outfit: BARTENDER, x: j.x, y: j.y, ...j.pose(now, now), heading: j.heading, blink: blinking('bartender', clock), bubble: j.bubble, holds: j.holding === null ? null : { drink: j.holding, tray: false } });
     if (kiosk && !atStation(me.x, me.y, 1)) kiosk = false;
     const wanted = kiosk || (me.table !== null && (cafeOf(me.table) ? (me.drink === null || again) && !!mine && mine.down >= 1 : waiter.asking(myId)));

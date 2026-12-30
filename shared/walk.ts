@@ -22,6 +22,10 @@ export const kerbAt = (y: number) => -36.7 - (y - 15) * 0.0742;
 /** The middle of bay i. */
 export const bay = (i: number): Pt => { const y = SLANT.from + (i + 0.5) * SLANT.step, l = 2.45; return [kerbAt(y) - Math.sin(SLANT.a) * l, y + Math.cos(SLANT.a) * l]; };
 /** The western roundabout: middle, island, and how wide the road around it is (OpenStreetMap). White stones, a striped kerb. */
+/** The roundabout at Тодосија Паунов: lawn behind a low wall, a ring of cobbles, asphalt. Radii from the satellite picture and OpenStreetMap. */
+export const RING = { x: 71, y: 74.2, r: 7.4, stones: 10.6, road: 16 };
+/** The paved islands between its lanes, with a kerb in yellow and black. */
+export const ISLANDS: [number, number][][] = [[[68.4, 57.6], [74.4, 58.2], [69.2, 51.5]], [[47, 73], [55.2, 72.6], [54.8, 77.2], [47, 74.6]], [[85.6, 81.6], [83, 86.4], [92.4, 91]]];
 export const ROUND = { x: -66.5, y: 79.5, r: 6.8, road: 6.4 };
 
 /** A car that nobody drives: x, y, heading (0 north, π/2 east), colour. */

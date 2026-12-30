@@ -29,7 +29,6 @@ export const TREES: [number, number, number][] = [
   // The boulevard: lindens over the parked cars with one plum, and the shorter row on the south side
   [-9, 61, LINDEN], [-2.5, 61, LINDEN], [4, 61, LINDEN], [10, 61, LINDEN], [15.5, 61, LINDEN], [20.5, 61, PLUM], [26, 61, LINDEN], [32, 61, LINDEN], [39, 61, LINDEN], [48, 61, LINDEN],
   [4.5, 82, LINDEN], [10, 82, LINDEN], [15.5, 82, LINDEN], [21, 82, LINDEN], [27, 82, LINDEN], [33.5, 82, LINDEN],
-  [70, 74, SPRUCE],
   // Along the river on ул. Маршал Тито, white trunks; the last before the bridge is a grey willow
   [-65.5, -138, LINDEN], [-62.7, -128, LINDEN], [-61, -121, LINDEN], [-58.5, -114.5, LINDEN], [-56, -103, LINDEN], [-54, -91, LINDEN], [-51, -76.5, WILLOW],
   // In front of the post office, and of the yellow block
