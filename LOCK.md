@@ -4,6 +4,5 @@ Written by `scripts/claim.mjs` on `main`; do not edit by hand. This file is publ
 
 | Id | Who | Works on | Areas | Version | Since | Last sign of life |
 | --- | --- | --- | --- | --- | --- | --- |
-| c58e1a | CucukovskiNikola | Premium Gym: hook the gym rooms into the street | src/three/south.ts, src/three/gym-moves.ts, src/three/landmarks-south.ts, src/friends.ts, src/render.ts, src/three/together.ts, shared/bag.ts | - | 2026-12-30T18:56:16Z | 2026-12-30T18:56:16Z |
 | d38e1b | CucukovskiNikola | Premium Gym: light and no rain inside its rooms | src/three/view.ts | - | 2026-12-30T19:04:14Z | 2026-12-30T19:04:14Z |
 | f7054c | CucukovskiNikola | Premium Gym: its door is open | shared/solid.ts | - | 2026-12-30T19:09:14Z | 2026-12-30T19:09:14Z |
