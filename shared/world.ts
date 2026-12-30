@@ -388,7 +388,7 @@ export function buildWorld(): World {
   add('monument', 17, -33, 0, 3); block(OX + 16, OY - 34, 3);
   SIGNS.forEach((g, i) => { if (g.stand && !g.gone) { props.push({ kind: 'sign', x: OX + g.x, y: OY + g.y, v: i }); block(Math.floor(OX + g.x - 0.5), Math.floor(OY + g.y - 0.2), 1); } });
   add('postbox', -55, -26, 0, 1);
-  add('kiosk', -17, -40, 0, 0); block(OX - 19, OY - 42, 4, 3);
+  add('kiosk', -16, -57, 0, 0); block(OX - 18, OY - 59, 4, 3); // River, at the end of the promenade by the bridge
   block(OX + 23, OY - 5, 11, 10); for (const x of [24.3, 26.3, 30.2, 31.4, 33.2]) at(x, -5.6); // La Cucina, east of Prolet, and its tables
   // The Christmas market around the fountain: wooden stalls and a tree
   for (const [x, y, v] of MARKET) { add('stall', x, y, v, 0); block(OX + x - 1, OY + y - 1, 3, 2); }
@@ -458,7 +458,7 @@ export function buildWorld(): World {
     place('Новогодишен базар', 'Christmas market', -15, -90, 25, -71),
     place('Пред Пролет', 'In front of Prolet', -6, -12, 31, -4),
     place('Никола Карев', 'Monument to Nikola Karev', 9, -42, 25, -26),
-    place('River', 'Coffee to go', -20, -47, -10, -36),
+    place('River', 'Coffee to go', -22, -61, -11, -53),
     place('Детско игралиште', 'Playground', -16, -36, -2, -13),
     place('Македонска Пошта', 'Post office', -90, -56, -46, 1),
     place('Центар на културата „Бели мугри“', 'Culture centre', -34, -160, 13, -93),
@@ -526,8 +526,8 @@ export function stallAt(x: number, y: number) {
   for (const [a, b, v] of MARKET) { const e = Math.hypot(OX + a + 0.5 - x, OY + b + 1 - y); if (e < d) { d = e; best = { x: OX + a, y: OY + b, v }; } }
   return best;
 }
-/** The window of River, the coffee kiosk in the park. */
-export const STATION = { x: OX - 17, y: OY - 39 };
+/** The window of River, the coffee kiosk by the bridge. */
+export const STATION = { x: OX - 16, y: OY - 56 };
 /** Standing at that window, close enough to get a coffee to go. */
 export const atStation = (x: number, y: number, slack = 0) => Math.abs(x - STATION.x) < 2.4 + slack && y > STATION.y - 0.2 && y < STATION.y + 2.2 + slack;
 /** How far a spot is from the bar's walls; 0 inside. */
