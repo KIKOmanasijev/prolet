@@ -22,7 +22,7 @@ export const TREES: [number, number, number][] = [
   // Old chestnuts and lindens at the street, on the car park and in front of the villa
   [43, -41, LINDEN], [38.5, -36, LINDEN], [40, -21.5, CHESTNUT], [42, -13, CHESTNUT], [46, -10, SPRUCE], [45, 3.8, SPRUCE], [47.5, 3.6, SPRUCE], [50.5, -12, CHESTNUT], [51.5, -1, CHESTNUT], [53.6, 5, LINDEN],
   // The quay: round lindens between the sunshades, two young ones, and the willow south of Prolet
-  [-17, -41, YOUNG], [-15.5, -30, YOUNG], [-14.5, -23.5, LINDEN], [-13, -18, YOUNG], [-12.5, -12, LINDEN], [-11.5, -5.5, LINDEN],
+  [-18.2, -50.4, YOUNG], [-16, -36.4, LINDEN], [-14.5, -23.5, LINDEN], [-13, -18, YOUNG], [-12.5, -12, LINDEN], [-11.5, -5.5, LINDEN],
   [-12, 1.5, LINDEN], [-13, 8, WILLOW], [-13.5, 14, LINDEN], [-14.5, 19.5, LINDEN], [-15.5, 26, YOUNG], [-16.5, 32, LINDEN], [-17.5, 38.5, LINDEN], [-18.5, 45, LINDEN], [-19, 52, LINDEN],
   // The yards behind Prolet
   [15.5, 22, LINDEN], [16.5, 28, YOUNG], [12, 33, LINDEN], [28, 36.5, CEDAR], [35, 35.5, LINDEN], [54, 24.5, LINDEN],

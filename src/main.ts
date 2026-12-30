@@ -110,7 +110,7 @@ const ctx = canvas.getContext('2d') as Ctx;
 /* ---------- the view from behind: loaded while the title screen shows, the map from above is there until then ---------- */
 let solid: View3D | null = null, wantSolid = true, loadingSolid = false;
 const deep = () => (wantSolid && !solid?.lost ? solid : null);
-/** The map stands in with little until the 3D view is there; when that takes long, with everything. */
+/** The map stands in with little until the 3D view is there; when that stands still for so long, with everything. Not merely because it is slow: fetching and unpacking the whole map as well would make a slow device slower still. */
 let patience = 6000;
 /** Not my choice but this device's: the map shows, and next time 3D is tried again. */
 let gaveUp = false, sorry = '';
@@ -123,12 +123,14 @@ function building(p: number) {
 async function loadSolid(anyway = false, tries = 0) {
   if (solid || loadingSolid) return;
   loadingSolid = true;
-  const slow = setTimeout(() => { patience = 0; }, patience); building(0);
+  // The second look is for an answer that came while the page was too busy to hear it
+  let slow = 0; const watch = (p: number) => { clearTimeout(slow); if (p < 1) slow = window.setTimeout(() => { slow = window.setTimeout(() => { patience = 0; }, Math.min(500, patience)); }, patience); building(p); };
+  watch(0);
   try {
     const { View3D } = await import('./three/view.js');
     const gl = $<HTMLCanvasElement>('#world');
     chairs3 = await import('./three/chairs.js');
-    solid = await View3D.create(world, gl, { touch, night, anyway: anyway || navigator.webdriver }, building);
+    solid = await View3D.create(world, gl, { touch, night, anyway: anyway || navigator.webdriver }, watch);
     solid.dist = back; if (!navigator.webdriver) solid.onStruggle = () => flat('3D-приказот е претежок за овој уред, затоа еве ја мапата. ' + (touch ? '„Поглед“ во телефонот' : 'V') + ' пробува повторно.');
     gl.hidden = !wantSolid;
     solid.onLost = () => toast('Графичката картичка застана за момент: еве ја мапата додека се врати');

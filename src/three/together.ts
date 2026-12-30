@@ -1,6 +1,7 @@
 /** How two people shake hands, hug, dance and the like. Both know their side; `gap` in ../friends.ts puts them as far apart as the hands here need. */
 import type { Act } from '../render.js';
 import { beats } from '../../shared/together.js';
+import { stepAt } from '../../shared/oro.js';
 import type { Pose } from './pose.js';
 
 const TAU = Math.PI * 2;
@@ -22,6 +23,13 @@ export function together(p: Pose, act: Act): Pose {
       if (t < 2.1) return { ...still, nod: 0.16, arms: [{ to: [0.08, 0.36, 1.12 - low2 + 0.17 * Math.abs(s((t / 0.7) * Math.PI))], palm: 0.1 }, { to: [0.03, 0.34, 1.0 - low2], palm: -1 }], grip: 1 };
       if (t < 3 || !win) return { ...still, nod: 0.12, arms: [{ to: [0.06, 0.45, 1.16 - low2], palm: mine === 1 ? 1 : 0.3 }, other], grip: [1, 0, 0.45][mine] };
       return win > 0 ? { ...still, nod: -0.12, arms: [{ to: [0.26, 0.12, 1.86 - low + 0.05 * s(t * 14)], palm: 0 }, { to: [0.26, 0.12, 1.86 - low + 0.05 * s(t * 14)], palm: 0 }], grip: 1 } : { ...still, lean: (p.lean ?? 0) + 0.08, nod: 0.35, arms: [{ swing: [0.05, 0.3] }, { swing: [0.05, 0.3] }], grip: 0.3 };
+    }
+    case 'oro': {
+      // t counts bars. The feet take turns, crossing in front on the way to the right; hands are held low, the first one waves
+      const { n, k } = stepAt(t), up = s(Math.PI * k) * 0.13, right = n % 2 === 0, going = n % 9 < 6, hop = act.hop === undefined ? 0 : s(Math.PI * act.hop), air = 0.2 * hop, bob = 0.025 * Math.abs(s(Math.PI * k)), cross = going ? 0.05 * s(Math.PI * k) : 0;
+      const hand = (free: number): { to: [number, number, number]; palm: number } => (free ? { to: [0.33 + 0.05 * s(t * TAU), 0.16, 1.78 + 0.05 * s(t * TAU * 3) + air], palm: 0 } : { to: [0.56, 0.05, 1.0 + 0.06 * s(t * TAU) + air * 1.5], palm: 0.3 });
+      return { ...still, hip: 0.79 + bob + air, sway: 0.03 * (right ? 1 : -1) * s(Math.PI * k), list: 0.03 * (right ? 1 : -1) * s(Math.PI * k), lean: 0.02, nod: -0.05 * hop, turn: going ? 0.3 : 0,
+        feet: [[0.11, 0.02 + (right ? cross : 0), (right ? up : 0) + air, right ? up * 2 : 0], [0.11, 0.02 + (right ? 0 : cross * 2.4), (right ? 0 : up) + air, right ? 0 : up * 2]], arms: [hand(act.v?.[0] ?? 0), act.v?.[1] && !act.v[0] ? { to: [0.24, 0.02, 0.98 + air], palm: 0.4 } : hand(0)], grip: 0.5 };
     }
     case 'dance': {
       // One hand in each of theirs; steps from side to side, the same side for both as seen from outside
