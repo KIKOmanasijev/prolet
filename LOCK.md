@@ -5,7 +5,7 @@ Written by `scripts/claim.mjs` on `main`; do not edit by hand. This file is publ
 | Id | Who | Works on | Areas | Version | Since | Last sign of life |
 | --- | --- | --- | --- | --- | --- | --- |
 | c8dba5 | Daniel Trajcov | town appears sooner: fewer and cheaper graphics programs | src/three/ready.ts, src/three/pool.ts, src/three/view.ts, src/three/shade.ts, src/three/smoke.ts, src/three/exhaust.ts, src/three/farsun.ts | 1.110.0 | 2026-12-30T20:29:10Z | 2026-12-30T21:06:34Z |
-| 092ec5 | KIKOmanasijev | homes: rent or buy a flat, furniture, guests, loans | shared/homes.ts, server/homes.ts, src/homes.ts, src/three/homes.ts | 1.128.0 | 2026-12-30T22:25:18Z | 2026-12-30T22:25:18Z |
+| 092ec5 | KIKOmanasijev | homes: rent or buy a flat, furniture, guests, loans | shared/homes.ts, server/homes.ts, src/homes.ts, src/three/homes.ts | 1.138.0 | 2026-12-30T22:25:18Z | 2026-12-30T22:54:22Z |
 | b3ab03 | Ivan Sandev | app for Android and iPhone: reports, blocking, chat filter, account deletion, app shell | shared/safety.ts, server/safety.ts, src/safety.ts, src/safety.css, src/native.ts, server/accounts.ts, src/account.ts, capacitor.config.ts, public/privacy.html, public/terms.html, tests/safety.test.ts | - | 2026-12-30T22:29:06Z | 2026-12-30T22:29:06Z |
 | 9ee113 | Ivan Sandev | Trip to Ponikva: ride up, snow, sledging, tea hut | shared/ponikva.ts, server/ponikva.ts, src/ponikva.ts, src/three/ponikva.ts, art/ponikva.ts | 1.132.0 | 2026-12-30T22:29:18Z | 2026-12-30T22:36:16Z |
 | bdfab0 | KIKOmanasijev | new jobs: barber, mechanic, shop assistant | shared/barber.ts, server/barber.ts, src/barber.ts, shared/garagework.ts | 1.136.0 | 2026-12-30T22:48:09Z | 2026-12-30T22:48:09Z |
