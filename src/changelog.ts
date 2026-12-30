@@ -4,6 +4,17 @@
  */
 export interface Release { v: string; date: string; title: string; news: string[] }
 export const CHANGELOG: Release[] = [
+  { v: '1.55.0', date: '2026-12-30', title: 'A new coupe and smoke', news: ['A white BMW coupe with tan leather seats is parked in front of Prolet. Get in and drive it.', 'Smoke puffs out of the exhaust of every car that is being driven, more when you speed up.', 'The wheels keep rolling at high speed too.'] },
+  { v: '1.53.0', date: '2026-12-30', title: 'Fast and slow cars', news: [
+    'The gas alone now keeps to the speed limit. Hold Shift for a boost and go faster.',
+    'On a phone, pull the driving thumb far up for the boost.',
+    'BMWs and Alfas are fast, family cars are medium, small and old ones are slow.',
+    'Walk up to a car to see which it is; the speedometer shows it too.',
+  ] },
+  { v: '1.52.1', date: '2026-12-30', title: 'The exchange office at the stairs', news: ['The exchange office beside the stairs is a low shop with a terrace on its roof, right along the steps.', 'Its shelves no longer stick out through the wall.'] },
+  { v: '1.52.0', date: '2026-12-30', title: 'The bus station', news: ['The bus station is where it really is: through the blue passage beside Жито Маркети, behind the shops.', 'Buses, a shelter with the timetable and a small office stand there. The taxi waits on the street in front.', 'The shops in front of it are in their real order, with the big red letters НОВА ТРГОВИЈА on the roof.', 'The shops further up the street stand level with the pavement.'] },
+  { v: '1.50.1', date: '2026-12-30', title: 'The long block by the roundabout', news: ['The apartment block south of the roundabout has its real balconies and a dark roof edge.', 'The УНИ КОНЗУМ sign hangs where it really does.', 'In front of it: paving, trees and parked cars.'] },
+  { v: '1.50.0', date: '2026-12-30', title: 'Who is in town', news: ['Tab shows everybody in town: their level, what they are doing and how far away they are.', 'From there you can mute somebody or travel straight to them. On a phone, tap the number of people in town.', 'M opens the map, and M again closes it.', 'The microphone is on K now.'] },
   { v: '1.48.5', date: '2026-12-30', title: 'Wheels that turn', news: ['The wheels of the cars roll while you drive, and the front ones turn left and right when you steer.'] },
   { v: '1.48.2', date: '2026-12-30', title: 'Stairs at the wall', news: ['The stairs beside the exchange office now run right along the wall of the shop.'] },
   { v: '1.48.1', date: '2026-12-30', title: 'Small improvements', news: ['The low walls in the park on the quay look like concrete.'] },

@@ -15,7 +15,8 @@ const FLATS = (front: number[], wall: string, floors: number, up: string | strin
 
 export const SOUTH_LOOKS: Record<string, Look> = {
   /* ---- from the bus station to the railway station ---- */
-w849618793: SHOP(NE, '#dcd8cc', '=PSSESSESESS', '=kkkeeppcumm', { low: 3.9, trim: '#b8b4aa', tiles: '#8d9092', roof: 'gable', rise: 1.1 }), // Нова Трговија
+w849618793: SHOP(NE, '#dcd8cc', '=SSESSESESS', '=kkeeppbbmo', { low: 3.9, trim: '#b8b4aa', tiles: '#8d9092', roof: 'gable', rise: 1.1 }), // Нова Трговија
+  'bus-office': SHOP([275, 5], '#e9e6dc', 'SES', 'o', { low: 3, trim: '#2f5fae' }),
   zhito: SHOP(NE, '#e4e2d8', 'SSESSS', 'm', { low: 3.9, front: [90, 45], base: '#4caf3a', trim: '#5a3a28', awning: '#5a3a28', tiles: '#8d9092' }),
   w849619315: FLATS([0, 90, 45], '#e6dcc2', 5, ['BWwB', 'WBwB'], 'SSESSS', { trim: '#7d3a36', railing: '#8a4440', shops: 'cchc', side: 'SwS' }), // Копачка, Admiral
   smile: SHOP(SW, '#1f1f20', 'SS', 'k', { low: 3, trim: '#e8c23a', side: 'S' }), w851116317: SHOP(SW, '#b5443a', 'S', 'o', { low: 2.8 }),
@@ -81,7 +82,8 @@ const G = '#2f8f3a', RED = '#c8202a';
 export const SOUTH_SIGNS: Sign[] = [
   // Along the bus station, from the south
   { on: 'zhito', face: 90, at: 0.45, w: 9, z: 2.9, h: 0.9, text: 'ЖИТО МАРКЕТИ', bg: '#2f8a34', fg: '#ffffff' }, { on: 'zhito', face: 45, at: 0.5, w: 4.6, z: 2.85, h: 0.8, text: 'ЖИТО', bg: '#4caf3a', fg: '#ffffff' },
-  { on: 'w849618793', face: 45, at: 0.2, w: 3.4, z: 2.9, h: 0.6, text: 'БРЗА ХРАНА', bg: '#b0282a', fg: '#ffe9c0' }, { on: 'w849618793', face: 45, at: 0.41, w: 4.4, z: 2.9, h: 0.7, text: 'БОРЧЕ МОТОРС', bg: '#f2f2ee', fg: '#c8202a' }, { on: 'w849618793', face: 45, at: 0.59, w: 4.2, z: 2.9, h: 0.7, text: 'АПТЕКА РОСИЦА', bg: '#2f5fae', fg: '#ffffff' }, { on: 'w849618793', face: 45, at: 0.72, w: 3, z: 2.9, h: 0.6, text: 'КАФЕ', bg: '#e08a3a', fg: '#fff4dc' }, { on: 'w849618793', face: 45, at: 0.9, w: 3.4, z: 2.9, h: 0.6, text: 'ОВОШЈЕ И ЗЕЛЕНЧУК', bg: '#2f7a46', fg: '#ffffff' },
+  { on: 'w849618793', face: 45, at: 0.1, w: 3.4, z: 2.9, h: 0.6, text: 'ЈАНА', bg: '#d8467e', fg: '#ffffff' }, { on: 'w849618793', face: 45, at: 0.34, w: 4.4, z: 2.9, h: 0.7, text: 'БОРЧЕ МОТОРС', bg: '#f2f2ee', fg: '#c8202a' }, { on: 'w849618793', face: 45, at: 0.54, w: 4.2, z: 2.9, h: 0.7, text: 'АПТЕКА РОСИЦА', bg: '#2f5fae', fg: '#ffffff' }, { on: 'w849618793', face: 45, at: 0.7, w: 2.8, z: 2.9, h: 0.6, text: 'КАМЕЛ', bg: '#6a3f26', fg: '#fff4dc' }, { on: 'w849618793', face: 45, at: 0.815, w: 2.6, z: 2.9, h: 0.5, text: 'ОВОШЈЕ И ЗЕЛЕНЧУК', bg: '#2f7a46', fg: '#ffffff' }, { on: 'w849618793', face: 45, at: 0.94, w: 3, z: 2.9, h: 0.7, text: 'SPORT LIFE', bg: '#1f4f9a', fg: '#ffffff' },
+  ...[...'НОВА ТРГОВИЈА'].flatMap((text, i): Sign[] => text === ' ' ? [] : [{ on: 'w849618793', face: 45, at: 0.24 + i * 0.044, w: 0.95, z: 4.5, h: 0.95, text, bg: '#f4f4f0', fg: RED }]), { on: 'bus-office', face: 275, at: 0.5, w: 6, z: 2.45, h: 0.5, text: 'АВТОБУСКА СТАНИЦА КОЧАНИ', bg: '#1c4fa0', fg: '#ffffff' },
   { on: 'w849619315', face: 0, at: 0.26, w: 7, z: 2.6, h: 0.8, text: 'КОПАЧКА', bg: RED, fg: '#ffffff', o: 1.25 }, { on: 'w849619315', face: 90, at: 0.5, w: 9, z: 2.6, h: 0.9, text: 'ADMIRAL SLOT CLUB', bg: '#15161c', fg: '#6fb4ff', o: 1.25 }, { on: 'w849619315', face: 0, at: 0.09, w: 3.2, z: 2.6, h: 0.8, text: 'ADMIRAL', bg: '#15161c', fg: '#6fb4ff', o: 1.25 },
   { on: 'smile', face: 225, at: 0.5, w: 3.4, z: 2.3, h: 0.55, text: 'SMILE BURGER', bg: '#1a1a1a', fg: '#f2c230' }, { on: 'w851116316', face: 225, at: 0.5, w: 4, z: 2.65, h: 0.6, text: 'ИГРАЧКИ', bg: '#f4f2ea', fg: '#d8433a' },
   { on: 'w851119685', face: 225, at: 0.2, w: 3.6, z: 2.6, h: 0.6, text: 'КИКИРИКИ 1968', bg: '#e8842a', fg: '#ffffff' }, { on: 'w851119685', face: 225, at: 0.62, w: 3.4, z: 2.6, h: 0.6, text: 'АПТЕКА', bg: G, fg: '#ffffff' }, { on: 'w851119687', face: 225, at: 0.5, w: 4.4, z: 2.6, h: 0.6, text: 'ОВОШЈЕ', bg: '#f0f0ea', fg: '#2f7a46' },

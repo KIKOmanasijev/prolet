@@ -20,7 +20,7 @@ export class Exhaust {
     for (const c of cars) {
       if (!c.lights || Math.hypot(c.x - x, c.y - z) > FAR) { this.cars.delete(c.id); continue; }
       let r = this.cars.get(c.id); if (!r) this.cars.set(c.id, (r = { x: c.x, z: c.y, v: 0, owed: 0 }));
-      const v = Math.min(25, Math.hypot(c.x - r.x, c.y - r.z) / dt), gas = v > r.v + 0.01 && v > 0.5; r.v += (v - r.v) * Math.min(1, dt * 5); r.x = c.x; r.z = c.y;
+      const v = dt > 0 ? Math.min(45, Math.hypot(c.x - r.x, c.y - r.z) / dt) : 0, gas = v > r.v + 0.01 && v > 0.5; r.v += (v - r.v) * Math.min(1, dt * 5); r.x = c.x; r.z = c.y;
       const model = lookOf(c.color)?.model, back = c.color === COUPE || !model ? 2.25 : SPECS[model].len / 2, s = Math.sin(c.a), k = Math.cos(c.a);
       for (r.owed += dt * (gas ? 16 : 5); r.owed > 1; r.owed--) if (this.puffs.length < N) this.puffs.push({ x: c.x - s * back - k * 0.5, y: 0.25, z: c.y + k * back - s * 0.5, vx: -s * 0.9 + Math.random() * 0.4 - 0.2, vz: k * 0.9 + Math.random() * 0.4 - 0.2, age: 0, big: (gas ? 0.5 : 0.32) * (0.8 + Math.random() * 0.4) });
     }

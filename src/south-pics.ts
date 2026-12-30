@@ -2,7 +2,7 @@
 type C = CanvasRenderingContext2D;
 /** Pictures for signs, fences and painted walls: name, width, height. */
 export const PICS: [string, number, number][] = [
-  ['bees', 512, 128], ['co2', 512, 128], ['bloom', 512, 128], ['lukoil', 176, 512], ['autowelt', 128, 512], ['mak', 192, 224], ['gym', 256, 256], ['gate', 768, 96], ['stokomak', 384, 128], ['tigar', 256, 96], ['keramika', 256, 192], ['orev', 256, 128], ['mesh', 128, 64], ['bars', 128, 64], ['logo', 128, 128], ['canopy', 512, 64], ['canopy2', 512, 64], ['banner', 1024, 64], ['welt', 32, 128],
+  ['bees', 512, 128], ['co2', 512, 128], ['bloom', 512, 128], ['lukoil', 176, 512], ['autowelt', 128, 512], ['mak', 192, 224], ['gym', 256, 256], ['gate', 768, 96], ['stokomak', 384, 128], ['tigar', 256, 96], ['keramika', 256, 192], ['orev', 256, 128], ['mesh', 128, 64], ['bars', 128, 64], ['logo', 128, 128], ['canopy', 512, 64], ['canopy2', 512, 64], ['banner', 1024, 64], ['welt', 32, 128], ['bus', 512, 96],
 ];
 export function paintPics(key: string, c: C, w: number, h: number) {
   const r = (x: number, y: number, a: number, b: number, f: string) => { c.fillStyle = f; c.fillRect(x, y, a, b); }, o = (x: number, y: number, a: number, f: string) => { c.fillStyle = f; c.beginPath(); c.arc(x, y, a, 0, 7); c.fill(); };
@@ -29,6 +29,7 @@ export function paintPics(key: string, c: C, w: number, h: number) {
   else if (key === 'canopy') { r(0, 0, w, h, '#f6f6f4'); r(0, 8, w, 38, '#d8232a'); t('ЛУКОЙЛ', w / 2, 28, 34, '#fff'); }
   else if (key === 'canopy2') { r(0, 0, w, h, '#7f95aa'); r(0, 48, w, 8, '#f08a24'); t('МАКПЕТРОЛ', w / 2, 26, 32, '#fff'); }
   else if (key === 'banner') { r(0, 0, w, h, '#f4f4f2'); for (const x of [150, 874]) { t('AUTO', x - 44, 34, 40, '#141416', 120); r(x + 14, 12, 108, 42, '#d8232a'); t('WELT', x + 68, 34, 38, '#fff', 100); } t('НАЈГОЛЕМ ИЗБОР', 512, 34, 42, '#141416', 460); }
+  else if (key === 'bus') { r(0, 0, w, h, '#1c5fa8'); t('АВТОБУСКА СТАНИЦА', w / 2, h / 2 + 3, 50, '#fff'); }
   else if (key === 'welt') { r(0, 0, w, h, '#f6f6f4'); o(16, 24, 12, '#d8232a'); r(8, 46, 16, 70, '#141416'); }
 }
 
