@@ -1,7 +1,7 @@
 /** What stands along the streets around the park and never moves: gates, the chain in front of the post office, sunshades, bollards. The places are in shared/walk.ts. */
 import * as THREE from 'three';
 import { OX, OY } from '../../shared/world.js';
-import { BILLBOARD, BOLLARDS, FENCES, PERGOLA, SHADES } from '../../shared/walk.js';
+import { BILLBOARD, BOLLARDS, FENCES, PERGOLA, RIVER_SHADES, SHADES } from '../../shared/walk.js';
 import { bend } from './land.js';
 import { many, Shape, type V3 } from './shape.js';
 
@@ -28,7 +28,7 @@ export function walk() {
   for (let k = 0; k < N; k++) { const a = (k / N) * Math.PI * 2, x = Math.cos(a) * 0.95, z = Math.sin(a) * 0.95, u = Math.cos(a), v = Math.sin(a); seats.tint('#b08d5e').box(x - 0.22, 0.42, z - 0.22, x + 0.22, 0.47, z + 0.22); for (const [i, j] of [[-0.19, -0.19], [0.19, -0.19], [-0.19, 0.19], [0.19, 0.19]]) seats.box(x + i - 0.018, 0, z + j - 0.018, x + i + 0.018, 0.42, z + j + 0.018, 1, 'nsew'); seats.beam(x + u * 0.21 - v * 0.21, z + v * 0.21 + u * 0.21, x + u * 0.21 + v * 0.21, z + v * 0.21 - u * 0.21, 0.03, 0.47, 0.88); }
   const C = (k: number, y: number, r: number): V3 => { const t = ((k + 0.5) / N) * Math.PI * 2; return [Math.cos(t) * r, y, Math.sin(t) * r]; };
   shade.tint('#efe6cf'); for (let k = 0; k < N; k++) { shade.tri(C(k + 1, 2.2, 1.95), C(k, 2.2, 1.95), [0, 2.68, 0]); shade.quad(C(k + 1, 2, 1.95), C(k, 2, 1.95), C(k, 2.2, 1.95), C(k + 1, 2.2, 1.95)); }
-  const soft = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, side: THREE.DoubleSide }), hard = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75 }), spots = SHADES.map(([x, y], i) => ({ x: x + OX, z: y + OY, turn: 0.17 + (i % 2) * 0.08 }));
+  const soft = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, side: THREE.DoubleSide }), hard = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75 }), spots = SHADES.slice(RIVER_SHADES.length).map(([x, y], i) => ({ x: x + OX, z: y + OY, turn: 0.17 + (i % 2) * 0.08 }));
   g.add(many(shade.mesh(soft), spots), many(seats.mesh(hard), spots));
 
   /* ---- the terrace south of Ginger: wooden posts and cream cloth ---- */

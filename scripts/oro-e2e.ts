@@ -1,0 +1,24 @@
+/** Dancing in the circle, in Chrome, with others who are only connections: npx tsx scripts/oro-e2e.ts <url> [3d|map] [phone] */
+import { mkdirSync } from 'node:fs';
+import { chromium } from 'playwright-core';
+import WebSocket from 'ws';
+import { BAR, OROS } from '../shared/oro.js';
+import { MAP } from '../shared/protocol.js';
+import { OX, OY } from '../shared/world.js';
+const [url, view = '3d', size = ''] = process.argv.slice(2), phone = size === 'phone', [x, y] = OROS[0].at; mkdirSync('snapshots', { recursive: true });
+let bad = 0; const check = (ok: boolean, what: string) => { if (!ok) bad++; console.log(ok ? 'ok  ' : 'FAIL', what); };
+const browser = await chromium.launch({ channel: 'chrome', args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--mute-audio', '--use-angle=metal', '--enable-gpu'] });
+const page = await (await browser.newContext({ permissions: ['microphone'], viewport: phone ? { width: 780, height: 360 } : { width: 1100, height: 700 }, hasTouch: phone, isMobile: phone })).newPage(); page.setDefaultTimeout(20_000); page.on('pageerror', (e) => check(false, e.message));
+await page.addInitScript(`localStorage.setItem('prolet', JSON.stringify({ name: 'Ana', view: '${view}', music: false, picked: true })); if (!sessionStorage.getItem('once')) { sessionStorage.setItem('once', '1'); sessionStorage.setItem('prolet-resume', JSON.stringify({ at: Date.now(), me: { name: 'Ana', look: [1, 0, 0, 0, 1, 1, 0], map: ${MAP}, x: ${x + OX}, y: ${y + OY + 5}, dir: 3, table: null, seat: null, drink: null, laptop: false, bank: false, wantMic: false, car: null, carSeat: null } })); }`);
+await page.goto(url); await page.waitForSelector('#hud:not([hidden])'); if (view === '3d') await page.waitForSelector('#world:not([hidden])', { timeout: 60_000 });
+await page.waitForSelector('#oro:not([hidden])'); check(/Заиграј оро/.test((await page.textContent('#oro'))!), 'the square offers to begin');
+const ws = url.replace('http', 'ws') + '/api/ws', others = ['Bojan', 'Cane', 'Dita', 'Elena', 'Filip'].map((name, i) => { const s = new WebSocket(ws, { origin: url }); s.on('open', () => { const say = (m: object) => s.send(JSON.stringify(m)); say({ t: 'hello', map: MAP, v: 7, key: name.padEnd(20, 'x'), purse: `purse-${name}`.padEnd(24, 'x'), name, look: [i % 2, i % 3, i % 4, 0, i % 5, 1, 0] }); setTimeout(() => { say({ t: 'move', x: x + OX - 3 + i, y: y + OY - 3, d: 0, m: false }); say({ t: 'oro', do: 'in' }); setInterval(() => say({ t: 'oro', do: 'beat' }), BAR * (i + 2)); }, 500 + i * 250); }); return s; });
+await page.waitForFunction(() => /Влези во орото/.test(document.querySelector('#oro')!.textContent!)); await page.waitForTimeout(2500); check(/Играат: 5/.test((await page.textContent('#oro'))!), 'and says how many dance'); const shot = (n: string) => page.screenshot({ path: `snapshots/oro-${view}${phone ? '-phone' : ''}-${n}.png` }); await shot('1');
+if (phone) await page.tap('#oro'); else await page.keyboard.press('KeyE'); await page.waitForSelector('#oro.in'); check(true, 'joined'); await page.waitForTimeout(1500);
+// Exactly on the beat, twice in a row; then far off it
+const hit = async (late: number) => { await page.evaluate(`new Promise((r) => { const w = ${BAR} - ((Date.now() - ${late}) % ${BAR}); setTimeout(r, w < 200 ? w + ${BAR} : w); })`); if (phone) await page.locator('#jump').dispatchEvent('pointerdown'); else await page.keyboard.press('Space'); return (await page.textContent('#oro strong'))!; };
+const one = await hit(0); check(/Во такт/.test(one), `on the beat: ${one}`); const two = await hit(0); await page.waitForTimeout(230); await shot('2'); check(/Во такт/.test(two), `again: ${two}`); const off = await hit(600); check(/доцна|прерано/.test(off), `off the beat: ${off}`);
+await page.waitForTimeout(2600); await shot('3');
+const over = await page.evaluate(`(() => { const n = document.querySelector('#oro').getBoundingClientRect(); return [...document.querySelectorAll('#needs, #job, #place, #talk, #jump, #health, #mini, .slot')].filter((e) => e.offsetWidth && getComputedStyle(e).opacity !== '0' && !e.closest('[hidden]')).map((e) => [e.id, e.getBoundingClientRect()]).filter(([, r]) => r.left < n.right && r.right > n.left && r.top < n.bottom && r.bottom > n.top).map((b) => b[0]).concat(n.left < 0 || n.right > innerWidth || n.top < 0 || n.bottom > innerHeight ? ['edge'] : []); })()`) as string[]; check(!over.length, `nothing lies over the beat ${over}`);
+if (!phone) { await page.keyboard.down('KeyS'); await page.waitForTimeout(700); await page.keyboard.up('KeyS'); await page.waitForSelector('#oro:not(.in)', { state: 'attached' }); check(true, 'walking off ends it'); }
+for (const s of others) s.close(); console.log(bad ? `PROBLEMS: ${bad}` : 'PASS'); await browser.close(); process.exit(bad ? 1 : 0);

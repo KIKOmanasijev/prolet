@@ -21,6 +21,7 @@ import { Dog3D } from './dog.js';
 import { Pig3D, pigReady } from './pig.js';
 import { laying, makeGround } from './ground.js';
 import type { Walls } from './contact.js';
+import { Boom } from './boom.js';
 import { heightAt, rise } from '../../shared/heights.js';
 import { flat, LAND, LANDED } from './land.js';
 import { AIR, Rain, wets } from './air.js';
@@ -58,7 +59,7 @@ const STOOL = 0.27, SUN = new THREE.Vector3(0.46, 0.78, 0.43).normalize();
 export class NoCard extends Error { name = 'NoCard'; }
 
 export class View3D {
-  barriers!: Walls;
+  barriers!: Walls; private boom: Boom;
   yaw = 0; pitch = 0.2; /** metres behind the player */ dist = 3.6; /** looking through a camera: how many times closer everything is; 0: not */ lens = 0;
   /** Through your own eyes. */ first = false; /** how far the zoom is pulled out: 1 is all the way in */ private reach = 3.6;
   private renderer: THREE.WebGLRenderer; private scene = new THREE.Scene(); private camera = new THREE.PerspectiveCamera(58, 1, 0.08, 12_000);
@@ -84,7 +85,7 @@ export class View3D {
     const gl = canvas.getContext('webgl2', { antialias: !fine, alpha: false, depth: true, stencil: false, powerPreference: 'high-performance' }); if (!gl) throw new Error('no WebGL 2');
     const gpu = gpuName(gl), mem = (navigator as { deviceMemory?: number }).deviceMemory ?? 8;
     if (isSoft(gpu) && !anyway) throw new NoCard(gpu);
-    this.q = judge(gpu, navigator.hardwareConcurrency || 8, mem, touch); modest(this.q.quick); lightBodies(this.q.quick); this.cars.quick = this.q.quick;
+    this.boom = new Boom(world); this.q = judge(gpu, navigator.hardwareConcurrency || 8, mem, touch); modest(this.q.quick); lightBodies(this.q.quick); this.cars.quick = this.q.quick;
     this.renderer = new THREE.WebGLRenderer({ canvas, context: gl, antialias: true });
     this.renderer.debug.checkShaderErrors = import.meta.env.DEV; // asking whether a program is fine makes the browser wait for it
     canvas.addEventListener('webglcontextlost', () => { this.lost = true; this.losses++; this.onLost(); });
@@ -265,7 +266,9 @@ export class View3D {
     // A little over the right shoulder
     const wide = this.angle(), f = this.lens > 1 ? (Math.atan(Math.tan((wide * Math.PI) / 360) / this.lens) * 360) / Math.PI : wide + 9 * this.feel.fast; if (Math.abs(cam.fov - f) > 0.01) { cam.fov += (f - cam.fov) * (1 - Math.exp(-dt * (this.lens > 1 ? 14 : 7))); cam.updateProjectionMatrix(); }
     const want = this.lens ? 0 : ride ? 3.6 + this.dist * 0.95 : seated ? Math.min(this.dist, 5) : this.dist, cp = Math.cos(this.pitch), dir = new THREE.Vector3(Math.sin(this.yaw) * cp, Math.sin(this.pitch), Math.cos(this.yaw) * cp), side = ride || this.lens ? 0 : Math.min(0.38, want * 0.1), o = this.look.clone().add(new THREE.Vector3(Math.cos(this.yaw) * side, 0.12, -Math.sin(this.yaw) * side));
-    if (this.high(o.x, o.z) > o.y - heightAt(o.x, o.z)) o.copy(this.look);
+    // What stands around: from the head outwards, so that nothing the head is already beside pushes the camera into it
+    const eye = this.look, boom = this.boom, up0 = eye.y - heightAt(eye.x, eye.z); boom.around(eye.x, up0, eye.z, o.x + dir.x * want, o.z + dir.z * want, s.cars);
+    if (this.high(o.x, o.z) > o.y - heightAt(o.x, o.z) || boom.hits(o.x, o.y - heightAt(o.x, o.z), o.z, true)) o.copy(this.look);
     const under = this.roofed(at.x, at.y); let free = want;
     if (this.first && !this.lens) { // from the eyes; the cars have no inside, so there from above the bonnet
       const x = at.x + (ride ? Math.sin(ride.a) * 0.78 : -Math.sin(this.yaw) * 0.16), z = at.y - (ride ? Math.cos(ride.a) * 0.78 : Math.cos(this.yaw) * 0.16);
@@ -274,9 +277,11 @@ export class View3D {
     }
     for (let d = 0.1; d <= want + 0.25; d += 0.08) {
       const x = o.x + dir.x * d, z = o.z + dir.z * d, y = o.y + dir.y * d - heightAt(x, z), hit = [[0.16, 0], [-0.16, 0], [0, 0.16], [0, -0.16]].some(([a, b]) => { const q = this.high(x + a, z + b); return q > 0 && (under ? !this.door(x, y, z) : y < q); });
-      if (hit || y < 0.22 + (under ? up : 0) || (under && y > CEILING + up - 0.3)) { free = Math.max(0.35, d - 0.2); break; }
+      if (hit || boom.hits(x, y, z, true) || y < 0.22 + (under ? up : 0) || (under && y > CEILING + up - 0.3)) { free = Math.max(0.35, d - 0.2); break; }
     }
     this.near += (free - this.near) * (this.fresh || free < this.near ? 1 - Math.exp(-dt * 40) : 1 - Math.exp(-dt * 5)); if (this.near > free) this.near = free; this.fresh = false;
+    // Thin things may stand between the two, only the camera itself is never in one: on this side of it then
+    if (!this.lens) for (let d = this.near; d >= 0.35; d -= 0.05) { const x = o.x + dir.x * d, z = o.z + dir.z * d; if (!boom.hits(x, o.y + dir.y * d - heightAt(x, z), z)) { this.near = d; break; } }
     cam.position.copy(o).addScaledVector(dir, this.near); cam.lookAt(o.clone().addScaledVector(dir, -4)); if (this.feel.sink) { cam.position.y -= Math.min(this.feel.sink, 0.12); this.feel.sink = this.feel.sink < 0.004 ? 0 : this.feel.sink * Math.exp(-dt * 11); }
     this.inside += ((under ? 1 : 0) - this.inside) * (1 - Math.exp(-dt * 3));
   }

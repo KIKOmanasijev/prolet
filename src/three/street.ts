@@ -1,4 +1,4 @@
-/** The Christmas market, containers, kiosks and the playground; lamps, benches and the like come from furniture.ts. */
+/** The Christmas market, containers and the playground; lamps, benches and the like come from furniture.ts. */
 import * as THREE from 'three';
 import { OX, OY, type World } from '../../shared/world.js';
 import { breath, drawn, surface } from './assets.js';
@@ -6,13 +6,14 @@ import { centre } from './centre.js';
 import { makeFurniture, makeJets } from './furniture.js';
 import { grove } from './grove.js';
 import { LAND, LANDED } from './land.js';
+import { river } from './river.js';
 import { Shape, type V3 } from './shape.js';
 import type { Lit } from './town.js';
 
 export async function makeStreet(world: World, lit: Lit[], quick: boolean) {
   const g = new THREE.Group(), of = (k: string) => world.props.filter((p) => p.kind === k);
   const planks = surface('wood_planks');
-  const furniture = makeFurniture(world, lit), jets = makeJets(drops); g.add(furniture.group, jets); const middle = centre(world, lit); g.add(middle.group, grove());
+  const furniture = makeFurniture(world, lit), jets = makeJets(drops); g.add(furniture.group, jets); const middle = centre(world, lit); g.add(middle.group, grove(), river(lit));
 
   const metal = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45, metalness: 0.7 }), matte = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75 }), wood = new THREE.MeshStandardMaterial({ ...planks, vertexColors: true, roughness: 0.8 });
   const steel = new Shape(), plain = new Shape(), boards = new Shape();
@@ -63,15 +64,7 @@ export async function makeStreet(world: World, lit: Lit[], quick: boolean) {
   }
   for (const p of of('postbox')) { const x = p.x, z = p.y - 0.45; plain.tint('#e0a90f').box(x - 0.24, 0.75, z - 0.17, x + 0.24, 1.42, z + 0.17); plain.tint('#1d2f5c').box(x - 0.25, 1.42, z - 0.18, x + 0.25, 1.5, z + 0.18); plain.tint('#1b1b1d').box(x - 0.17, 1.24, z + 0.165, x + 0.17, 1.28, z + 0.18); steel.tint('#55595e').pipe([x, 0, z], [x, 0.75, z], 0.045); }
 
-  /* ---- kiosks and swings; the slides are in park.ts ---- */
-  for (const p of of('kiosk')) {
-    const x = p.x, z = p.y - 1.45, c = '#26282c', shut = !!p.v; boards.tint('#4a4643').box(x - 2, 0, z - 1.5, x + 2, 2.5, z + 1.5, 1.6); boards.tint('#3a3735').box(x - 2.1, 0, z - 1.6, x + 2.1, 0.14, z + 1.6, 1.6); plain.tint(c).box(x - 2.35, 2.5, z - 1.85, x + 2.35, 2.72, z + 2.15);
-    if (shut) { for (let k = 0; k < 11; k++) plain.tint(k % 2 ? '#6d7176' : '#7b8085').box(x - 1.5, 1.05 + k * 0.1, z + 1.49, x + 1.5, 1.145 + k * 0.1, z + 1.53); continue; }
-    plain.tint('#1a1c1f').box(x - 1.5, 1.05, z + 1.49, x + 1.5, 2.15, z + 1.52); boards.tint('#e0c49a').box(x - 1.7, 0.96, z + 1.5, x + 1.7, 1.04, z + 1.92, 1.6);
-    for (let k = 0; k < 8; k++) { plain.tint(k % 2 ? '#f0e9da' : c); const a = x - 2 + k * 0.5; plain.quad([a, 2.18, z + 2.5], [a + 0.5, 2.18, z + 2.5], [a + 0.5, 2.55, z + 1.52], [a, 2.55, z + 1.52]); plain.quad([a + 0.5, 2.17, z + 2.5], [a, 2.17, z + 2.5], [a, 2.54, z + 1.52], [a + 0.5, 2.54, z + 1.52]); }
-    const m = drawn(512, 96, (q) => { q.fillStyle = c; q.fillRect(0, 0, 512, 96); q.fillStyle = '#d8322a'; q.textAlign = 'center'; q.font = '900 84px Impact, "Arial Black", sans-serif'; q.fillText('RIVER', 256, 79); }), mat = new THREE.MeshStandardMaterial({ map: m, emissiveMap: m, emissive: '#fff', emissiveIntensity: 0 }); lit.push({ material: mat, day: 0, night: 0.8 });
-    g.add(new THREE.Mesh(new THREE.PlaneGeometry(3, 0.56).translate(x, 2.98, z + 2.0), mat)); plain.tint(c).box(x - 1.55, 2.68, z + 1.9, x + 1.55, 3.28, z + 1.99);
-  }
+  /* ---- swings; the slides are in park.ts, River and its neighbour in river.ts ---- */
   for (const p of of('swing')) { const x = p.x, z = p.y - 0.45; steel.tint('#1f4a38'); for (const s of [-1.6, 1.6]) for (const d of [-0.7, 0.7]) steel.pipe([x + s, 0, z + d], [x + s, 2.2, z], 0.045, 0.045, 8); steel.pipe([x - 1.7, 2.2, z], [x + 1.7, 2.2, z], 0.05); steel.tint('#77797d'); for (const s of [-0.75, 0.75]) { for (const d of [-0.2, 0.2]) steel.pipe([x + s + d, 2.2, z], [x + s + d, 0.5, z], 0.01, 0.01, 4); boards.tint('#7a5230').box(x + s - 0.25, 0.46, z - 0.1, x + s + 0.25, 0.5, z + 0.1); } }
   g.add(steel.mesh(metal), plain.mesh(matte), boards.mesh(wood));
   return { group: g, lamps: [...furniture.lights, ...middle.lights, ...market] };

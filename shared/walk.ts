@@ -57,14 +57,26 @@ export const STILL: Still[] = [
 export const FENCES: ['gate' | 'wall' | 'slabs' | 'bars' | 'pickets' | 'stones' | 'iron', Pt, Pt][] = [
   ['gate', [43.2, -86.1], [44, -81.4]], ['gate', [46.6, -69.4], [47.2, -66.6]], // between the houses across from the park
   ['wall', [27.7, -133.7], [24.8, -138.7]], ['gate', [-70.2, -123.4], [-71.6, -127]], // Кеј на Револуцијата; Pace Garden
-  ['bars', [-2.4, -14.4], [-5.4, -28.6]], ['bars', [-6.7, -34.8], [-6.9, -35.6]], ['bars', [-7.8, -39.8], [-10, -50.6]], ['bars', [-10, -50.6], [-13.4, -50.6]], ['bars', [-2.4, -14.4], [-5.8, -14]],
+  ['bars', [-2.4, -14.4], [-5.4, -28.6]], ['bars', [-6.7, -34.8], [-6.9, -35.6]], ['bars', [-7.8, -39.8], [-8.05, -41]], ['bars', [-8.05, -41], [-10.4, -41]], ['bars', [-2.4, -14.4], [-5.8, -14]],
   ['pickets', [34.4, -6.3], [48, -7.5]], ['stones', [37.9, -36.8], [42.8, -14.6]], ['stones', [45.5, -6.9], [45.3, -2.2]], ['iron', [51.2, 28.3], [57.2, 29]],
   ['slabs', [-55.6, -43], [-54.1, -30]], ['slabs', [-53.2, -22], [-51.7, -10]], // the lawn of the post office
 ];
 /** The brick post across the path from the end of the pickets; the other stands at their end. */
 export const GATEPOST: Pt = [49.2, -11];
-/** Cream sunshades of the cafés on the quay, with a table and chairs under each. */
-export const SHADES: Pt[] = [[-14.5, -33], [-13.3, -27], [-12.1, -21], [-11, -15], [-9.9, -9]];
+/** The wall of the river runs this much off north and south. */
+export const QUAY_TURN = Math.atan2(10, 51);
+/**
+ * The two container houses at that wall, the café River and its neighbour by the bridge. at: a spot on the wall; e: metres away from
+ * the river, s: metres along the wall to the south. Measured from two spots across the river and from the air. Drawn in src/three/river.ts.
+ */
+export const RIVER_HOUSE = { at: [-19.27, -45.2] as Pt, e: [0.6, 5], s: [-3.4, 3.4] }, NEIGHBOUR = { at: [-21.35, -55.8] as Pt, e: [0.6, 3.7], s: [-4.2, 4.2] };
+export const beside = ([x, y]: Pt, e: number, s: number): Pt => [x + e * Math.cos(QUAY_TURN) + s * Math.sin(QUAY_TURN), y - e * Math.sin(QUAY_TURN) + s * Math.cos(QUAY_TURN)];
+/** River's terrace: big sunshades, folding tables with four chairs (x, y, turn), long high tables along the wall, a concrete pole. */
+export const RIVER_SHADES: Pt[] = [[-16.6, -38.6], [-15.9, -33.6], [-14.9, -28.6]];
+export const BISTROS: [number, number, number][] = [[-17, -40.6, 0.1], [-15.3, -38.4, 0.5], [-14, -35.4, 0.9], [-14.7, -33.4, 0.2], [-13.6, -31.8, 0.6], [-13.8, -28.4, 0.7]];
+export const LONG_TABLES: Pt[] = [[-16.6, -36.2], [-15.5, -31]], POLE: Pt = [-18.9, -50.2];
+/** Cream sunshades of the cafés on the quay; those after River's have a table and chairs right under them. */
+export const SHADES: Pt[] = [...RIVER_SHADES, [-11, -15], [-9.9, -9]];
 /** The covered terrace south of Ginger: its corners. */
 export const PERGOLA: Pt[] = [[-69.5, -92], [-64.5, -92], [-65.5, -85.5], [-69.5, -85.5]];
 /** On a concrete post at the corner of the culture centre. */

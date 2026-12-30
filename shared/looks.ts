@@ -301,6 +301,7 @@ export const ALLEY: Pt[] = [[14.6, -39], [11.4, -55], [8, -72]];
 /** Is the point inside the outline? */
 export function inside(x: number, y: number, p: readonly (readonly [number, number])[]) {
   let hit = false;
-  for (let i = 0, j = p.length - 1; i < p.length; j = i++) { const [xi, yi] = p[i], [xj, yj] = p[j]; if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) hit = !hit; }
+  // Asked hundreds of thousands of times while the town is laid out: no taking apart of pairs that the line does not cross
+  for (let i = 0, j = p.length - 1; i < p.length; j = i++) { const a = p[i], b = p[j], yi = a[1], yj = b[1]; if (yi > y !== yj > y && x < ((b[0] - a[0]) * (y - yi)) / (yj - yi) + a[0]) hit = !hit; }
   return hit;
 }

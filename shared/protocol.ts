@@ -29,6 +29,7 @@ export interface Player {
   /** the car they sit in, and where: seat 0 drives */ car?: number | null; carSeat?: number | null;
   /** drives the patrol car with its siren on */ siren?: boolean;
   /** what they reached in town, see jobs.ts */ level?: number; /** at work */ job?: { k: JobKind; /** on the tray */ drink?: number };
+  /** dances in this circle, since then: see oro.ts */ oro?: [number, number];
   /** has an account */ verified?: boolean; /** not here: asleep since then, where they left */ asleep?: number;
   /** when this connection began; the newest connection for an id wins */ since: number;
 }
@@ -78,6 +79,8 @@ export type ClientMsg =
   | { t: 'work'; k?: 'waiter' | 'clean' | 'deliver' }
   /** throw the line in, or pull it out, see fish.ts */
   | { t: 'fish'; do: 'cast' | 'pull' }
+  /** into the circle right here, out of it, or a jump on the beat, see oro.ts */
+  | { t: 'oro'; do: 'in' | 'off' | 'beat' }
   /** race against the clock, see race.ts */
   | { t: 'race'; n: number }
   /** buy the car with this place in SHOWN, or have my own brought here, see garage.ts */
@@ -161,6 +164,8 @@ export type ServerMsg =
   | { t: 'health'; hp: number; full: number; why?: string }
   | { t: 'fish'; is: 'cast' | 'bite' | 'early' | 'late' | 'off' }
   | { t: 'fish'; is: 'got'; what: number; kg: number; den: number; /** my heaviest so far */ best?: true }
+  /** this one jumped in the circle; with a name: began to dance in circle `n`, for everybody to hear */
+  | { t: 'oro'; id: string; name?: string; n?: number }
   /** how far I am with the three things of day `d`, see tasks.ts */
   | { t: 'tasks'; d: number; n: number[] }
   /** cars that somebody owns: number, colour, and whose; null when it is the town's again */
@@ -190,7 +195,7 @@ export type ServerMsg =
   | { t: 'reload' };
 
 /** Raise this whenever the map or the tables change. */
-export const MAP = 18;
+export const MAP = 19;
 
 /** A jump: how long it takes in ms, and how far away it is still told. */
 export const LEAP = 800, LEAP_SEEN = 70;
