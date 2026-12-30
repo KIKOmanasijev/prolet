@@ -23,6 +23,7 @@ import type { LawAsk, LawTold } from './law.js';
 import type { FirmAsk, FirmsTold } from './firms.js';
 import type { SideAsk, SideTold } from './partners.js';
 import type { StandingAsk, StandingTold } from './standing.js';
+import type { PowerAsk, PowerTold } from './power.js';
 import type { StreetAsk, StreetTold } from './streetrace.js';
 import type { HomeAsk, HomesTold } from './homes.js';
 import type { Craft, TradeAsk, TradeTold } from './trade.js';
@@ -166,6 +167,7 @@ export type ClientMsg =
   | FirmAsk
   | SideAsk
   | StandingAsk
+  | PowerAsk
   | StreetAsk
   | HomeAsk
   | TradeAsk
@@ -260,6 +262,7 @@ export type ServerMsg =
   | FirmsTold
   | SideTold
   | StandingTold
+  | PowerTold
   | StreetTold
   | HomesTold
   | TradeTold

@@ -1,0 +1,7 @@
+#firms .ways { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; align-items: start; } #firms .way { align-content: start; } #firms .way > .btn { width: 100%; box-sizing: border-box; } #firms .topics { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+#firms .two { display: grid; gap: 2px; } #firms .bid { display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; box-sizing: border-box; } #firms .way .sums { grid-template-columns: minmax(0, 1.1fr) auto; }
+#firms .card > .facts { padding: 8px 12px; font-size: 16px; } #firms .card .line > b:last-child { white-space: nowrap; } #firms .card .line > .btn { flex: none; }
+#firms .meter { display: block; height: 10px; border-radius: 5px; background: linear-gradient(90deg, var(--gold) var(--full), rgba(10, 10, 18, .75) var(--full)); }
+#firms .card.news { background: rgba(61, 143, 74, .3); } #firms .card.news.bad { background: rgba(163, 58, 52, .35); }
+@media (max-width: 720px) { #firms .ways { grid-template-columns: minmax(0, 1fr); } }
+@media (max-height: 460px) { #firms .ways { gap: 6px; } #firms .way { padding: 8px; } #firms .way .sums { font-size: 14px; gap: 2px 8px; } }
