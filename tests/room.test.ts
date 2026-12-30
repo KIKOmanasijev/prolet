@@ -3,7 +3,7 @@ import { joiner, split } from '../server/bus.js';
 import { Room, type BusMsg } from '../server/room.js';
 import { decode, encode, FRAME, pack } from '../shared/audio.js';
 import { parkedCars } from '../shared/cars.js';
-import { STATION } from '../shared/world.js';
+import { atBar, OX, OY, STATION } from '../shared/world.js';
 import { MAP, REPLACED, type ServerMsg } from '../shared/protocol.js';
 
 class Fake {
@@ -273,5 +273,40 @@ for (const n of [1, 2]) {
     for (const x of get(a.id)) expect(x.drink).toBeNull();
     b.say({ t: 'takeaway', drink: 0 });
     for (const x of get(b.id)) expect(x.drink).toBe(0);
+  });
+}
+
+for (const n of [1, 2]) {
+  test(`${n} instance(s): clothes, things in the hand and what people do with them reach everybody`, () => {
+    clock += 60_000;
+    const rooms = town(n), a = enter(rooms[0], 'Ana', { x: OX + 12, y: OY - 6, wear: 1, hand: 2 }), b = enter(rooms[n - 1], 'Bojan'), seen = () => b.c.got.filter((m) => m.t === 'player' && m.p.id === a.id).at(-1) as any, wait = () => { clock += 6000; };
+    a.say({ t: 'wear', wear: 3 }); expect(seen().p).toMatchObject({ wear: 3, hand: 2 });
+    wait(); a.say({ t: 'wear', wear: 'x' }); expect(seen().p.wear).toBe(0);
+    a.say({ t: 'hand', hand: 77 }); expect(seen().p.hand).toBe(0);
+    wait(); a.say({ t: 'deed', what: 'eat' }); expect(b.c.last('deed')).toBeUndefined(); // nothing to eat
+    a.say({ t: 'hand', hand: 5 }); a.say({ t: 'deed', what: 'eat' });
+    expect(b.c.last('deed')).toMatchObject({ id: a.id, what: 'eat' }); expect(seen().p.hand).toBe(0);
+    wait(); a.say({ t: 'deed', what: 'firework', dx: 9999, dy: 0 });
+    const f = b.c.last('deed')!; expect(f.what).toBe('firework'); expect(Math.hypot(f.tx - f.x, f.ty - f.y)).toBeLessThan(28.1);
+    const count = b.c.got.length; a.say({ t: 'deed', what: 'firework' }); a.say({ t: 'deed', what: 'bomb' }); a.say({ t: 'deed' }); expect(b.c.got.length).toBe(count);
+    wait(); a.say({ t: 'hand', hand: 1 }); a.say({ t: 'sit', table: 0, mic: false }); expect(seen().p.hand).toBe(0); // no umbrella at the table
+  });
+  test(`${n} instance(s): a high five takes two, close together and in time`, () => {
+    clock += 60_000;
+    const rooms = town(n), at = { x: OX + 12, y: OY - 6 }, a = enter(rooms[0], 'Ana', at), b = enter(rooms[n - 1], 'Bojan', { x: at.x + 1.5, y: at.y }), out = enter(rooms[0], 'Ivan', { x: at.x + 20, y: at.y });
+    a.say({ t: 'five', to: b.id });
+    for (const q of [a, b, out]) expect(q.c.last('five')).toEqual({ t: 'five', from: a.id, to: b.id, hit: false });
+    b.say({ t: 'five', to: a.id });
+    for (const q of [a, b, out]) expect(q.c.last('five')).toEqual({ t: 'five', from: b.id, to: a.id, hit: true });
+    clock += 5000; a.say({ t: 'five', to: b.id }); clock += 9000; b.say({ t: 'five', to: a.id });
+    expect(a.c.last('five')!.hit).toBe(false); // too late, so this is a new one
+    const before = a.c.got.length; out.say({ t: 'five', to: a.id }); a.say({ t: 'five', to: a.id }); a.say({ t: 'five', to: {} }); expect(a.c.got.length).toBe(before);
+  });
+  test(`${n} instance(s): The bartender hears only who stands at the bar, and makes coffee to go`, () => {
+    clock += 60_000;
+    const rooms = town(n), spot = (() => { for (let y = OY; y < OY + 12; y += 0.5) for (let x = OX + 4; x < OX + 12; x += 0.5) if (atBar(x, y)) return { x, y }; throw new Error('no bar'); })(), a = enter(rooms[0], 'Ana', spot), b = enter(rooms[n - 1], 'Bojan', { x: OX + 12, y: OY - 6 });
+    a.say({ t: 'say', what: 'table' }); expect(b.c.last('say')).toMatchObject({ id: a.id, what: 'table' });
+    a.say({ t: 'takeaway', drink: 1 }); expect((b.c.last('player') as any).p).toMatchObject({ id: a.id, drink: 1 });
+    b.say({ t: 'say', what: 'hi' }); a.say({ t: 'say', what: 'evil' }); expect(b.c.got.filter((m) => m.t === 'say')).toHaveLength(1);
   });
 }

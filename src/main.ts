@@ -2,8 +2,10 @@ import '@fontsource/pixelify-sans/latin-600.css';
 import '@fontsource/pixelify-sans/latin-ext-600.css';
 import '@fontsource/pixelify-sans/cyrillic-600.css';
 import './style.css';
-import { atBar, atStation, blocked, buildWorld, COUNTER, fromBar, H, OX, OY, ROOF, SPAWN, STATION, W, type Dir } from '../shared/world.js';
-import { crashes, drive, inCar, parkedCars, REACH, type Car, type CarStep } from '../shared/cars.js';
+import { Atlas, type Pin } from './atlas.js';
+import { Ambient, around } from './ambient.js';
+import { atBar, atStation, blocked, buildWorld, COUNTER, fromBar, H, OX, OY, SPAWN, stallAt, STATION, W, type Dir } from '../shared/world.js';
+import { assist, drive, inCar, parkedCars, REACH, roll, type Car, type CarStep } from '../shared/cars.js';
 import { BODIES, cleanLook, HAIR_STYLES, isGirl, isPig, LOOK_SIZES, PIG, randomGirl, randomLook, type Look } from '../shared/look.js';
 import { girlName, pigName } from '../shared/names.js';
 import { ID_LEN, MAX_TARGETS, pack, packAll } from '../shared/audio.js';
@@ -13,9 +15,18 @@ import { BANK, inReach, isOwner, OWNER } from '../shared/bank.js';
 import { DRINKS, NOTHING, TO_GO } from '../shared/drinks.js';
 import { cleanStation, STATIONS, type Tuned } from '../shared/radio.js';
 import { YELLS } from '../shared/yell.js';
+import { FLIGHT, GIFT, GUITAR, handsFull, cleanWear, indoors, ITEMS, STALLS, type Item, type ItemId } from '../shared/bag.js';
+import { FIVE_REACH, FIVE_WAIT, SAY, type Say } from '../shared/greet.js';
+import { Ask } from './ask.js';
+import { Bag } from './bag.js';
+import { LASTS, type Burst } from './bursts.js';
+import * as fx from './effects.js';
+import { RISE_TIME } from './fireworks.js';
+import { boom, notes, pluck } from './guitar.js';
+import { bagIcon, handIcon, itemIcon } from './items.js';
 import { MAP, cleanText, MAX_CHAT, MAX_NAME, type Player, type ServerMsg } from '../shared/protocol.js';
 import { sprite, type Canvas, type Ctx } from './canvas.js';
-import { loadArt, pics } from './art.js';
+import { gaps, nextArt, pic, setArt, want, whenArt } from './art.js';
 import { fromWeb } from './art-web.js';
 import { blinking, hash, Motion, RUN, sipping, Track, WALK } from './motion.js';
 import type { View3D } from './three/view.js';
@@ -32,10 +43,10 @@ import { Regulars } from './bots.js';
 const $ = <E extends HTMLElement>(sel: string) => document.querySelector(sel) as E;
 const world = buildWorld();
 $<HTMLCanvasElement>('#logo').getContext('2d')!.drawImage(sign(), 0, 0);
-for (;;) { // nothing can be drawn without the pictures
-  try { await loadArt(fromWeb); break; } catch (e) { console.warn('art', e); (window as unknown as { again?: () => void }).again?.(); $('#enter').textContent = 'Slow connection, trying again…'; await new Promise((ok) => setTimeout(ok, 2500)); }
-}
-try { sessionStorage.removeItem('prolet-again'); } catch { /* storage blocked */ }
+// Pictures arrive while you already walk around. When one is gone, a new version is online: get that page, unless somebody is playing
+setArt(fromWeb, () => { if (!playing && !typing()) (window as unknown as { again?: () => void }).again?.(); });
+want('ui', 'map');
+nextArt(() => { try { sessionStorage.removeItem('prolet-again'); } catch { /* storage blocked */ } });
 const renderer = new Renderer(world);
 const sound = new Sound((bytes) => {
   // Through the server only for those who would really hear it, my table first
@@ -50,31 +61,42 @@ const ctx = canvas.getContext('2d') as Ctx;
 
 /* ---------- the view from behind: loaded while the title screen shows, the map from above is there until then ---------- */
 let solid: View3D | null = null, wantSolid = true, loadingSolid = false;
-const deep = () => (wantSolid ? solid : null);
-async function loadSolid(tries = 0) {
+const deep = () => (wantSolid && !solid?.lost ? solid : null);
+/** The map stands in with little until the 3D view is there; when that takes long, with everything. */
+let patience = 6000;
+/** Not my choice but this device's: the map shows, and next time 3D is tried again. */
+let gaveUp = false, sorry = '';
+function flat(why: string) { wantSolid = false; gaveUp = true; $('#world').hidden = true; ctx.clearRect(0, 0, canvas.width, canvas.height); drawHotbar(); if (playing) toast(why); else sorry = why; }
+/** The bar on the screen: the pictures are its first tenth, the town in 3D the rest. */
+function building(p: number) {
+  const bar = $('#loading'), n = Math.round(10 + p * 90); bar.hidden = false; bar.setAttribute('aria-valuenow', String(n));
+  bar.querySelector('b')!.textContent = `${n}%`; bar.querySelector('i')!.style.transform = `scaleX(${n / 100})`;
+}
+async function loadSolid(anyway = false, tries = 0) {
   if (solid || loadingSolid) return;
   loadingSolid = true;
-  const note = $('#loading'); note.hidden = false;
+  const slow = setTimeout(() => { patience = 0; }, patience); building(0);
   try {
     const { View3D } = await import('./three/view.js');
     const gl = $<HTMLCanvasElement>('#world');
-    solid = await View3D.create(world, gl, touch || (navigator.hardwareConcurrency || 8) <= 4, (p) => { note.textContent = `Building Kočani… ${Math.round(p * 100)}%`; });
-    solid.dist = back;
+    solid = await View3D.create(world, gl, { touch, night, anyway: anyway || navigator.webdriver }, building);
+    solid.dist = back; if (!navigator.webdriver) solid.onStruggle = () => flat('The 3D view is too much for this device, so here is the map. V tries it again.');
     gl.hidden = !wantSolid;
+    solid.onLost = () => toast('The graphics card took a break: here is the map until it is back');
     if (me.seat !== null) faceTable(); else if (playing && !navigator.webdriver) solid.behind([0, -Math.PI / 2, Math.PI / 2, Math.PI][me.dir]);
   } catch (e) {
     console.warn('3D', e);
-    if (tries < 1) { loadingSolid = false; await new Promise((ok) => setTimeout(ok, 1500)); return loadSolid(tries + 1); }
-    wantSolid = false;
-    if (playing) toast('This device cannot show the 3D view, so here is the map');
+    const soft = (e as Error).name === 'NoCard' || /WebGL/i.test(String((e as Error).message));
+    if (tries < 1 && !soft) { clearTimeout(slow); loadingSolid = false; await new Promise((ok) => setTimeout(ok, 1500)); return loadSolid(anyway, tries + 1); }
+    flat('This device cannot show the 3D view well, so here is the map');
   }
-  loadingSolid = false; note.hidden = true;
+  clearTimeout(slow); loadingSolid = false; $('#loading').hidden = true;
 }
 function toggleView() {
-  wantSolid = !wantSolid; save(); stopWalking(); drawHotbar();
+  wantSolid = !wantSolid; gaveUp = false; save(); stopWalking(); drawHotbar();
   $('#world').hidden = !wantSolid || !solid;
   toast(wantSolid ? 'Behind your shoulder' : 'From above');
-  if (wantSolid) void loadSolid(); else ctx.clearRect(0, 0, canvas.width, canvas.height);
+  if (wantSolid) void loadSolid(true); else ctx.clearRect(0, 0, canvas.width, canvas.height);
 }
 /** Sitting down: look over your own shoulder at the table. */
 function faceTable() { if (solid && me.table !== null && !navigator.webdriver) solid.behind([0, -Math.PI / 2, Math.PI / 2, Math.PI][world.tables[me.table].seats[me.seat ?? 0].dir]); }
@@ -84,13 +106,14 @@ function faceTable() { if (solid && me.table !== null && !navigator.webdriver) s
 interface Body extends Player { track: Track; body: Motion; talking: boolean; bubble?: string; bubbleUntil: number; /** when the laptop was last opened or closed */ lidAt: number; yellUntil: number }
 const others = new Map<string, Body>(); // everyone, including me once welcomed
 let myId = '';
-const me = { name: '', look: randomLook() as Look, x: SPAWN.x, y: SPAWN.y, dir: 0 as Dir, moving: false, vx: 0, vy: 0, table: null as number | null, seat: null as number | null, mic: false, near: false, drink: null as number | null, laptop: false, bank: false, car: null as number | null, carSeat: null as number | null };
+const me = { name: '', look: randomLook() as Look, x: SPAWN.x, y: SPAWN.y, dir: 0 as Dir, moving: false, vx: 0, vy: 0, table: null as number | null, seat: null as number | null, mic: false, near: false, wear: 0, hand: 0, drink: null as number | null, laptop: false, bank: false, car: null as number | null, carSeat: null as number | null };
 const waiter = new Waiter(world);
 const regulars = new Regulars(world);
 /** Every car in town. Other people's cars play back slightly late, like their walking. */
 type CarView = Car & { seen: { t: number; x: number; y: number; a: number }[] };
 const cars = new Map<number, CarView>(parkedCars().map((c) => [c.id, { ...c, seen: [] }]));
 const radio = new Radio(() => sound.context, () => { drawHotbar(); drawStations(); });
+const ambient = new Ambient(() => sound.context);
 let tuned: Tuned = { s: 0, at: 0 }, music = true;
 const fromDog = (): [number, number] => [Math.max(0, 1 - Math.hypot(dog.x - me.x, dog.y - me.y) / 11) ** 1.5, (dog.x - me.x) / 9];
 const dog = new Dog(world, Date.now(), () => sound.bark(...fromDog()), () => sound.whine(...fromDog()));
@@ -111,12 +134,14 @@ function saved() { try { return JSON.parse(localStorage.getItem('prolet') ?? '{}
   music = s.music !== false;
   if (typeof s.volume === 'number' && s.volume >= 0 && s.volume <= 1) radio.volume = s.volume;
   me.near = s.near === true;
+  me.wear = cleanWear(s.wear);
+  if (typeof s.around === 'number' && s.around >= 0 && s.around <= 1) ambient.volume = s.around;
   if (s.view === 'map') wantSolid = false;
   if (s.back > 1 && s.back < 10) back = s.back;
   if (Number.isInteger(s.closer) && Math.abs(s.closer) < 10) renderer.zoom = s.closer;
 }
 function save() {
-  try { localStorage.setItem('prolet', JSON.stringify({ near: me.near, name: me.name, look: me.look, picked: bodyPicked, music, volume: radio.volume, closer: renderer.zoom, view: wantSolid ? '3d' : 'map', back: solid?.dist ?? back })); } catch { /* storage blocked */ }
+  try { localStorage.setItem('prolet', JSON.stringify({ near: me.near, bag: bag.keep(), wear: me.wear, name: me.name, look: me.look, picked: bodyPicked, music, volume: radio.volume, around: ambient.volume, closer: renderer.zoom, view: wantSolid || gaveUp ? '3d' : 'map', back: solid?.dist ?? back })); } catch { /* storage blocked */ }
 }
 /** One secret per tab: it lets a reconnect continue as the same person. */
 const key = (() => {
@@ -129,7 +154,7 @@ const key = (() => {
 /* ---------- network and voice ---------- */
 
 const net = new Net(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/api/ws`,
-  () => ({ t: 'hello', map: MAP, v: 5, key, name: me.name, look: me.look, x: me.x, y: me.y, dir: me.dir, table: me.table, seat: me.seat, mic: me.mic, near: me.near, drink: me.drink, laptop: me.laptop, bank: me.bank, radio: tuned, car: me.car, carSeat: me.carSeat }), onMessage, onStatus, undefined, (data) => {
+  () => ({ t: 'hello', map: MAP, v: 5, key, name: me.name, look: me.look, x: me.x, y: me.y, dir: me.dir, table: me.table, seat: me.seat, mic: me.mic, near: me.near, wear: me.wear, hand: me.hand, drink: me.drink, laptop: me.laptop, bank: me.bank, radio: tuned, car: me.car, carSeat: me.carSeat }), onMessage, onStatus, undefined, (data) => {
     const from = new TextDecoder().decode(data.subarray(0, ID_LEN));
     const p = others.get(from);
     if (p && loudness(me, p) >= WORTH / 2 && voice.state(from) !== 'connected') void sound.hear(from, data.subarray(ID_LEN));
@@ -142,14 +167,14 @@ const updater = new Updater(
   () => {
     if (!playing) return !typing();
     const now = performance.now();
-    return !typing() && stations.hidden && voiceMenu.hidden && !ask.open && !me.moving && $('#blocker').hidden && ![...others.values()].some((p) => p.mic && (p.id === myId ? sound.talking('me', now) : loudness(me, p) > 0.1 && sound.talking(p.id, now)));
+    return !typing() && !busyPanel() && !me.moving && $('#blocker').hidden && ![...others.values()].some((p) => p.mic && (p.id === myId ? sound.talking('me', now) : loudness(me, p) > 0.1 && sound.talking(p.id, now)));
   },
-  () => ({ map: MAP, x: me.x, y: me.y, dir: me.dir, table: me.table, seat: me.seat, drink: me.drink, laptop: me.laptop, bank: me.bank, wantMic, car: me.car, carSeat: me.carSeat }),
+  () => ({ map: MAP, x: me.x, y: me.y, dir: me.dir, table: me.table, seat: me.seat, drink: me.drink, laptop: me.laptop, bank: me.bank, wear: me.wear, hand: me.hand, wantMic, car: me.car, carSeat: me.carSeat }),
   () => { if (playing) toast('A new version is here. The game refreshes by itself in a moment.'); },
 );
 
 function onStatus(s: Status) {
-  if (s === 'online') { if (music) radio.play(tuned.s); return block(null); }
+  if (s === 'online') { hum(); return block(null); }
   if (s === 'connecting') return;
   if (s === 'offline') return toast('Connection lost. Coming back…');
   leaveLocally();
@@ -207,6 +232,9 @@ function onMessage(m: ServerMsg) {
       info(`${m.id === myId ? 'You' : b.name} yelled at Serdzho`);
       return;
     }
+    case 'five': return fived(m.from, m.to, m.hit);
+    case 'say': return said(m.id, m.what, m.line);
+    case 'deed': return did(m);
     case 'sig': void voice.receive(m.from, m.data); return;
     case 'full':
       if (m.what === 'car') return toast('This car is full');
@@ -251,6 +279,9 @@ function upsert(p: Player, quiet = false) {
     me.drink = p.drink ?? null;
     me.laptop = !!p.laptop;
     me.bank = !!p.bank;
+    if (me.wear !== (p.wear ?? 0)) { me.wear = p.wear ?? 0; save(); }
+    me.hand = p.hand ?? 0;
+    bag.draw();
     if ((p.car ?? null) !== me.car || (p.carSeat ?? null) !== me.carSeat) {
       const got = me.car === null;
       me.car = p.car ?? null; me.carSeat = p.carSeat ?? null;
@@ -298,7 +329,7 @@ function gossip(what: string, name: string) {
   setTimeout(() => {
     const all = news.get(what)!;
     news.delete(what);
-    info(all.length > 3 ? `${all[0]}, ${all[1]} and ${all.length - 2} others ${what}` : `${list(all)} ${what}`);
+    info(all.length > 3 ? `${all[0]}, ${all[1]} and ${all.length - 2} others ${what}` : `${all.join(' and ')} ${what}`);
   }, 700);
 }
 
@@ -360,42 +391,14 @@ function refresh() {
 
 /* ---------- tables and microphone ---------- */
 
-const ask = $<HTMLDialogElement>('#ask');
-/** `passed`: the table where I said not now, or just got up from; it asks again once I have been away */
-let asking = 0, passed: number | null = null, stillFor = 0;
-ask.addEventListener('close', () => { passed = asking; });
-
-function list(names: string[]) {
-  return names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
-}
-
-function openAsk(table: number, byItself = false) {
-  if (me.table !== null || ask.open) return;
-  asking = table;
-  stopWalking();
-  const t = world.tables[table], here: { name: string; look: Look }[] = [...[...others.values()].filter((p) => p.table === table), ...regulars.list.filter((r) => r.table === table)];
-  $('#ask-title').textContent = t.name;
-  const people = $('#ask-people');
-  people.textContent = '';
-  for (const p of here) people.append(face({ look: p.look }));
-  $('#ask-text').textContent = here.length
-    ? `${list(here.map((p) => p.name))} ${here.length === 1 ? 'is' : 'are'} having coffee here. Do you want to join the conversation?`
-    : 'Nobody is sitting here yet. Do you want to sit down and wait for your friends?';
-  ask.showModal();
-  // When it opens by itself, a key meant for something else must not switch on the microphone
-  if (byItself) ask.focus(); else $('#ask-mic').focus();
-}
-
-async function sit(withMic: boolean) {
-  wantMic = withMic;
-  ask.close();
-  sound.unlock();
-  let mic = false;
-  if (withMic) mic = await getMic(); else if (me.mic || sound.track) { me.mic = false; dropMic(); }
+const sitButton = $('#sit');
+sitButton.addEventListener('click', () => { sitButton.blur(); if (near !== null) sit(near); });
+/** Sitting down takes the microphone along as it is. */
+function sit(table: number) {
   if (!playing || me.table !== null) return;
-  net.send({ t: 'sit', table: asking, mic });
-  // No answer means no chair: do not leave the microphone open
-  if (mic) setTimeout(() => { if (me.table === null && !ask.open && !me.mic) sound.closeMic(); }, 5000);
+  stopWalking();
+  sound.unlock();
+  net.send({ t: 'sit', table, mic: me.mic });
 }
 
 async function getMic() {
@@ -406,7 +409,7 @@ async function getMic() {
   }
 }
 
-function stand() { if (me.table !== null) { passed = me.table; net.send({ t: 'stand' }); } }
+function stand() { if (me.table !== null) net.send({ t: 'stand' }); }
 /** People I do not want to hear, remembered for this tab. */
 const muted = new Set<string>((() => { try { const v = JSON.parse(sessionStorage.getItem('prolet-muted') ?? '[]'); return Array.isArray(v) ? v.filter((x) => typeof x === 'string') : []; } catch { return []; } })());
 for (const id of muted) sound.mute(id, true);
@@ -434,7 +437,7 @@ function drawVoice() {
   $('#voice-now').textContent = me.mic ? `Your mic is on. ${audience()} can hear you.` : 'Your mic is off.';
   for (const [sel, name, more, on] of VOICE) { const b = $(sel); b.querySelector('b')!.textContent = name(); b.querySelector('small')!.textContent = more(); if (sel !== '#v-mic') b.setAttribute('aria-pressed', String(on())); }
 }
-function toggleVoice() { if (voiceMenu.hidden) { stopWalking(); if (sheet) showSheet(false); stations.hidden = true; drawVoice(); } voiceMenu.hidden = !voiceMenu.hidden; }
+function toggleVoice() { if (voiceMenu.hidden) { stopWalking(); if (sheet) showSheet(false); closePanels(); drawVoice(); } voiceMenu.hidden = !voiceMenu.hidden; }
 function pickVoice(i: number) { voiceMenu.hidden = true; VOICE[i][4](); }
 function setNear(near: boolean) {
   if (near === me.near) return;
@@ -444,10 +447,15 @@ function setNear(near: boolean) {
   refresh();
 }
 VOICE.forEach(([sel], i) => $(sel).addEventListener('click', () => { $(sel).blur(); pickVoice(i); }));
+const aroundRow = $<HTMLInputElement>('#around');
+function drawAround() { aroundRow.value = String(Math.round(ambient.volume * 100)); $('#around-val').textContent = `${aroundRow.value}%`; }
+aroundRow.addEventListener('input', () => { ambient.volume = Number(aroundRow.value) / 100; drawAround(); });
+aroundRow.addEventListener('change', save);
+aroundRow.addEventListener('pointerup', () => aroundRow.blur());
+drawAround();
 $('#voice-close').addEventListener('click', () => { voiceMenu.hidden = true; });
 function drawTalkNotes() {
-  $('#ask-note').textContent = me.near ? 'People walking by can hear your table too.' : 'Everyone in town can hear you.';
-  $('#mic-note').textContent = `Your mic is on when you enter, and ${me.near ? 'people near you' : 'everyone in town'} can hear you. ${touch ? 'The mic button' : 'M'} turns it off.`;
+   $('#mic-note').textContent = `Your mic is on when you enter, and ${me.near ? 'people near you' : 'everyone in town'} can hear you. ${touch ? 'The mic button' : 'M'} turns it off.`;
 }
 
 let toldNear = false;
@@ -483,15 +491,14 @@ async function toggleMic() {
 /* ---------- ordering from the waiter ---------- */
 
 const menu = $('#menu');
-$('#menu-face').append(face(WAITER));
 [...DRINKS, 'Nothing for now'].forEach((name, i) => {
   const b = document.createElement('button'), k = document.createElement('kbd');
   b.className = 'btn';
   k.textContent = `${i + 1}`;
   b.append(k);
   if (i < DRINKS.length) {
-    const cv = Object.assign(document.createElement('canvas'), { width: 32, height: 32 }), im = thing(`menu${i}`);
-    cv.getContext('2d')!.drawImage(im, (32 - im.width) >> 1, (32 - im.height) >> 1);
+    const cv = Object.assign(document.createElement('canvas'), { width: 32, height: 32 }), c = cv.getContext('2d')!;
+    whenArt(() => { const im = thing(`menu${i}`); c.drawImage(im, (32 - im.width) >> 1, (32 - im.height) >> 1); });
     b.append(cv);
   } else b.classList.add('none');
   b.append(name);
@@ -502,7 +509,7 @@ $('#menu-face').append(face(WAITER));
 let kiosk = false;
 function openKiosk() { stopWalking(); kiosk = true; }
 function drawMenu() {
-  $('#menu-title').textContent = kiosk ? 'Кафе станица' : 'Waiter';
+  $('#menu-title').textContent = kiosk ? 'Кафе станица' : waiter.name;
   menu.querySelector('p')!.textContent = kiosk ? `Hi ${me.name}! Something hot to go?` : `Hi ${me.name}! What will you drink?`;
   $('#menu-face').replaceChildren(face(kiosk ? STATION_MAN : WAITER));
   menu.querySelectorAll<HTMLElement>('#menu-list .btn').forEach((b, i) => { b.hidden = kiosk && i >= TO_GO && i < DRINKS.length; });
@@ -523,7 +530,7 @@ function order(i: number) {
   net.send({ t: 'order', drink: me.drink });
   menu.hidden = true;
 }
-$('#t-order').addEventListener('click', () => { $('#t-order').blur(); waiter.call(); toast('The waiter is on the way'); });
+$('#t-order').addEventListener('click', () => { $('#t-order').blur(); waiter.call(); toast(`${waiter.name} is on the way`); });
 
 /* ---------- laptop ---------- */
 
@@ -560,6 +567,183 @@ function bankNews(p: Player) {
   else info(p.bank ? `${who} borrowed ${OWNER}'s ${BANK}` : `${OWNER} has the power bank back from ${mine ? 'you' : p.name}`);
 }
 
+/* ---------- the bag ---------- */
+
+const ask = new Ask();
+const isOn = (id: ItemId) => { const i = ITEMS[id] as Item; return id === 'laptop' ? me.laptop : id === 'bank' ? me.bank : i.wear ? !!(me.wear & i.wear) : !!i.hand && me.hand === i.hand; };
+const bag = new Bag(saved().bag, () => save(), useItem, isOn, () => { const before = gaps(), im = person({ look: me.look, wear: me.wear }, 'idle', 0, 0); if (gaps() !== before) nextArt(() => bag.draw()); return im; });
+const busyPanel = () => !stations.hidden || !voiceMenu.hidden || ask.open || bag.open;
+function closePanels() { stations.hidden = voiceMenu.hidden = true; ask.close(); if (bag.open) { bag.show(false); drawHotbar(); } }
+function toggleBag() {
+  const on = !bag.open;
+  closePanels();
+  if (on) { stopWalking(); if (sheet) showSheet(false); bag.show(true); }
+  drawHotbar();
+}
+$('#bag-close').addEventListener('click', () => drawHotbar());
+/** What was used up, taken out of the bag once the server says it happened. */
+const spending = new Map<string, ItemId>();
+function useItem(id: ItemId) {
+  const it = ITEMS[id] as Item;
+  sound.unlock();
+  if (id === 'laptop') return toggleLaptop();
+  if (id === 'bank') return toggleBank();
+  if (me.car !== null) return toast('Get out of the car first');
+  if (it.wear) return net.send({ t: 'wear', wear: me.wear ^ it.wear });
+  if (it.hand) {
+    if (me.hand === it.hand) {
+      if (!it.n) return net.send({ t: 'hand', hand: 0 });
+      const what = it.hand === GIFT ? 'gift' : 'eat'; spending.set(what, id);
+      return net.send({ t: 'deed', what });
+    }
+    const why = handsFull({ table: me.table, car: me.car, leash: !!others.get(myId)?.leash, laptop: me.laptop }, it.hand);
+    if (why) return toast(why);
+    if (it.n) toast(it.hand === GIFT ? 'Use it once more to open it' : 'Use it once more to have it');
+    return net.send({ t: 'hand', hand: it.hand });
+  }
+  if (it.deed === 'treat') { if (Math.hypot(dog.x - me.x, dog.y - me.y) > 4) return toast('Serdzho is too far away to smell it'); spending.set('treat', id); return net.send({ t: 'deed', what: 'treat' }); }
+  if (it.deed === 'photo') { closePanels(); return net.send({ t: 'deed', what: 'photo' }); }
+  if (it.deed === 'firework') {
+    if (me.table !== null) return toast('Get up first');
+    if (indoors(me.x, me.y)) return toast('Not in here! The bartender would kill you. Go outside.');
+    const a = others.get(myId)?.body.angle ?? 0, far = FLIGHT * 0.78;
+    closePanels(); spending.set('firework', id);
+    return net.send({ t: 'deed', what: 'firework', dx: Math.sin(a) * far, dy: Math.cos(a) * far });
+  }
+}
+let bursts: Burst[] = [];
+/** How loud something at this spot is for me, and from which side. */
+const from = (x: number, y: number, reach: number): [number, number] => [Math.max(0, 1 - Math.hypot(x - me.x, y - me.y) / reach) ** 1.5, Math.max(-1, Math.min(1, (x - me.x) / 9))];
+function did(m: Extract<ServerMsg, { t: 'deed' }>) {
+  const p = others.get(m.id), mine = m.id === myId, now = performance.now(), x = p?.body.x ?? m.x, y = p?.body.y ?? m.y, [loud, side] = from(x, y, 16);
+  const say = (text: string, ms = 1600) => { if (p) { p.bubble = text; p.bubbleUntil = now + ms; } };
+  const item = mine ? spending.get(m.what) : undefined;
+  if (item) { spending.delete(m.what); bag.take(item); }
+  if (m.what === 'firework') {
+    bursts.push({ kind: 'rocket', x: m.x, y: m.y, tx: m.tx, ty: m.ty, at: now, seed: Math.floor(m.x * 71 + m.y * 13 + m.tx * 7) % 9973 });
+    const [l, s] = from(m.tx, m.ty, 120); sound.effect('whoosh', fx.whoosh, l * 0.25, s); sound.effect('boom', boom, l * 0.5, s, RISE_TIME);
+    sound.bark(...fromDog());
+  } else if (m.what === 'photo') { bursts.push({ kind: 'flash', x, y, h: 1.5, at: now }); sound.effect('shutter', fx.shutter, loud * 0.4, side); if (mine) setTimeout(() => { snapping = true; }, LASTS.flash + 60); }
+  else if (m.what === 'eat') { sound.effect('bite', fx.bite, loud * 0.35, side); say(['Њам!', 'Мммм…', 'Вкусно!'][Math.floor(m.x * 10) % 3]); }
+  else if (m.what === 'treat') { dog.treat(now); if (mine) toast('Serdzho loves you now'); }
+  else if (m.what === 'gift') {
+    bursts.push({ kind: 'paper', x, y, h: 1.3, at: now }); sound.effect('jingle', fx.jingle, loud * 0.5, side); say('Подарок!');
+    if (mine) {
+      const wish = (['santa', 'shades'] as ItemId[]).filter((id) => !bag.has.has(id)), all: [ItemId, number][] = [['rocket', 3], ['treat', 4], ['ginger', 2], ...wish.map((id) => [id, 1] as [ItemId, number])], [id, n] = all[Math.floor(Math.random() * all.length)];
+      bag.add(id, n); toast(`Inside: ${ITEMS[id].name.toLowerCase()}${n > 1 ? `, ${n} of them` : ''}`);
+    }
+  }
+}
+let snapping = false;
+/** Everything on the screen, as one picture to keep. */
+function develop(flat: boolean) {
+  const gl = $<HTMLCanvasElement>('#world'), w = Math.min(1600, canvas.width), h = Math.round((w * canvas.height) / canvas.width), cv = Object.assign(document.createElement('canvas'), { width: w, height: h }), c = cv.getContext('2d')!;
+  if (!flat) c.drawImage(gl, 0, 0, w, h);
+  c.drawImage(canvas, 0, 0, w, h);
+  c.font = `600 ${Math.round(h / 28)}px "Pixelify Sans", monospace`; c.textAlign = 'right'; c.lineWidth = 4; c.strokeStyle = '#16101c'; c.fillStyle = '#ffe57a';
+  const when = `Пролет, ${new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}`; c.strokeText(when, w - 14, h - 14); c.fillText(when, w - 14, h - 14);
+  const url = cv.toDataURL('image/jpeg', 0.9);
+  $<HTMLImageElement>('#photo-img').src = url; $<HTMLAnchorElement>('#photo-save').href = url; $('#photo').hidden = false;
+}
+$('#photo-close').addEventListener('click', () => { $('#photo').hidden = true; });
+/** Guitars follow the clock, so they are always together; the closest one is the loudest. */
+let strummed = 0;
+function strum() {
+  const now = Date.now(); let loud = 0, side = 0;
+  for (const p of others.values()) if (p.hand === GUITAR && p.car == null) { const [l, s] = from(p.body.x, p.body.y, 18); if (l > loud) { loud = l; side = s; } }
+  if (!loud) { strummed = 0; return; }
+  if (!strummed || strummed < now - 500) strummed = now;
+  if (strummed > now + 200) return;
+  for (const n of notes(strummed, now + 400)) sound.effect(`string${Math.round(n.hz)}`, (rate) => pluck(rate, n.hz), loud * (n.strong ? 0.3 : 0.2), side, (n.at - now) / 1000);
+  strummed = now + 400;
+}
+
+/* ---------- The bartender at the bar, and the Christmas market ---------- */
+
+function talkToBartender() {
+  if (ask.open) return ask.close();
+  const j = waiter.bartender, say = (what: Say) => { net.send({ t: 'move', x: me.x, y: me.y, d: me.dir, m: false }); net.send({ t: 'say', what }); };
+  stopWalking(); closePanels();
+  ask.show(j.name, `Hi ${me.name}! What can I do for you?`, face(BARTENDER), [
+    { text: SAY.hi, note: 'Say hi', run: () => say('hi') },
+    { text: SAY.table, note: 'Is there a table for three?', run: () => say('table') },
+    { text: 'За понеси', note: 'Something to take away', run: takeaway, stay: true },
+    { text: 'Радио', note: 'Change the music', run: openStations },
+  ], me);
+}
+function takeaway() {
+  ask.show(waiter.bartender.name, 'What shall I make you to go?', face(BARTENDER), DRINKS.slice(0, TO_GO).map((name, i) => ({ text: name, icon: thing(`menu${i}`), run: () => {
+    togo = true;
+    waiter.bartender.togo(performance.now(), i, () => { togo = false; if (atBar(me.x, me.y, 0.8) && me.table === null) net.send({ t: 'takeaway', drink: i }); });
+  } })), me);
+}
+/** The bartender is making me something. */
+let togo = false;
+function said(id: string, what: Say, line: number) {
+  const p = others.get(id), now = performance.now(), j = waiter.bartender;
+  if (p) { p.bubble = SAY[what]; p.bubbleUntil = now + 3000; }
+  setTimeout(() => {
+    if (what === 'hi') return j.hello(performance.now(), line);
+    // A real answer: somewhere three chairs are free, inside if possible
+    const taken = [...others.values(), ...regulars.list].map((q) => q.table), free = world.tables.filter((t) => t.seats.length - taken.filter((x) => x === t.id).length >= 3).sort((a, b) => Number(a.smoke) - Number(b.smoke) || a.id - b.id)[0];
+    j.tables(performance.now(), line, free?.name ?? null);
+  }, 1100);
+}
+function shop(v: number) {
+  if (ask.open) return ask.close();
+  const stall = STALLS[v], purse = () => `You have ${bag.coins} ден.`;
+  stopWalking(); closePanels();
+  ask.show(stall.name, purse(), null, stall.sells.map(([id, price]) => ({ text: ITEMS[id].name, note: `${price} ден`, icon: itemIcon(id), stay: true, run: () => {
+    const why = bag.buy(id, price), it = ITEMS[id] as Item;
+    if (why) return ask.say(why);
+    sound.unlock(); sound.effect('coins', fx.coins, 0.4);
+    ask.say(`Повелете! ${it.name} is in your bag (${touch ? 'tap the bag' : 'Q'}). ${purse()}`);
+    if (it.hand && !me.hand && !handsFull({ table: me.table, car: me.car, leash: !!others.get(myId)?.leash }, it.hand)) net.send({ t: 'hand', hand: it.hand });
+  } })), me);
+}
+
+/* ---------- high fives ---------- */
+
+/** Raised hands: whose, for whom, since when. */
+const asks = new Map<string, { to: string; at: number }>();
+let claps: { a: string; b: string; at: number }[] = [];
+const CLAP = 900;
+const inFive = (p: Body) => p.id !== myId && p.car == null && me.car === null && Math.hypot(p.body.x - me.x, p.body.y - me.y) <= FIVE_REACH;
+/** Whoever holds a hand up for me and is close enough. */
+function askedMe() { const now = performance.now(); for (const [id, f] of asks) { const p = others.get(id); if (f.to === myId && now - f.at < FIVE_WAIT && p && inFive(p)) return p; } return null; }
+function nearest() { let best: Body | null = null, d = Infinity; for (const p of others.values()) if (inFive(p)) { const e = Math.hypot(p.body.x - me.x, p.body.y - me.y); if (e < d) { best = p; d = e; } } return best; }
+function highFive(p: Body | null = askedMe() ?? nearest()) {
+  if (!p) return toast('Walk up to somebody for a high five');
+  net.send({ t: 'move', x: me.x, y: me.y, d: me.dir, m: false });
+  net.send({ t: 'five', to: p.id });
+}
+function fived(a: string, b: string, hit: boolean) {
+  const now = performance.now(), p = others.get(a), q = others.get(b);
+  if (!p || !q) return;
+  if (!hit) {
+    asks.set(a, { to: b, at: now });
+    if (b === myId) { toast(`${p.name} wants a high five! ${touch ? 'Tap E.' : 'Press E.'}`); sound.effect('jingle', fx.jingle, 0.15); }
+    else if (a === myId) toast(`Your hand is up for ${q.name}`);
+    return;
+  }
+  asks.delete(a); asks.delete(b);
+  claps.push({ a, b, at: now });
+  const x = (p.body.x + q.body.x) / 2, y = (p.body.y + q.body.y) / 2, [loud, side] = from(x, y, 18);
+  bursts.push({ kind: 'clap', x, y, h: 1.62, at: now + CLAP * 0.4 });
+  sound.effect('clap', fx.clap, loud * 0.7, side, (CLAP * 0.4) / 1000);
+}
+/** How somebody stands while a hand is up: turned to the other one, and a step closer for the clap. */
+function fiveOf(p: Body, now: number): { raise: number; angle?: number; dx: number; dy: number } | null {
+  claps = claps.filter((c) => now - c.at < CLAP);
+  const c = claps.find((q) => q.a === p.id || q.b === p.id), f = asks.get(p.id);
+  if (f && now - f.at >= FIVE_WAIT) asks.delete(p.id);
+  const other = others.get(c ? (c.a === p.id ? c.b : c.a) : f && now - f.at < FIVE_WAIT ? f.to : '');
+  if (!other) return null;
+  const x = other.body.x - p.body.x, y = other.body.y - p.body.y, d = Math.hypot(x, y), sits = p.table !== null, still = !p.moving && !sits, k = c ? Math.max(0.001, (now - c.at) / CLAP) : 0;
+  const step = c && !sits && d > 0.95 ? ((d - 0.95) / (other.table !== null ? 1 : 2)) * Math.sin(Math.PI * Math.min(1, k * 1.25)) : 0;
+  return { raise: k, angle: still && d > 0.05 ? Math.atan2(x, y) : undefined, dx: d ? (x / d) * step : 0, dy: d ? (y / d) * step : 0 };
+}
+
 /* ---------- yelling at Serdzho ---------- */
 
 function yell() { if (dogNear) net.send({ t: 'yell' }); }
@@ -567,7 +751,6 @@ function yell() { if (dogNear) net.send({ t: 'yell' }); }
 /* ---------- radio ---------- */
 
 const stations = $('#stations');
-$('#stations-face').append(face(BARTENDER));
 STATIONS.forEach((s, i) => {
   const b = document.createElement('button'), k = document.createElement('kbd'), name = document.createElement('b'), plays = document.createElement('small'), text = document.createElement('span');
   b.className = 'btn'; b.type = 'button';
@@ -590,7 +773,7 @@ function drawStations() {
   $('#stations-now').textContent = !music ? 'Your radio is off. Press R to hear it.' : radio.state === 'silent' ? `${STATIONS[tuned.s].name} is not answering. Try another one?` : 'What shall we listen to?';
   stations.querySelectorAll('#stations-list .btn').forEach((b, i) => b.setAttribute('aria-pressed', String(i === tuned.s)));
 }
-function openStations() { stopWalking(); voiceMenu.hidden = true; drawStations(); stations.hidden = false; }
+function openStations() { stopWalking(); closePanels(); drawStations(); $('#stations-face').replaceChildren(face(BARTENDER)); stations.hidden = false; }
 function choose(i: number) {
   if (stations.hidden || i >= STATIONS.length) return;
   stations.hidden = true;
@@ -621,7 +804,28 @@ function showSheet(on: boolean) {
 }
 phone.addEventListener('change', () => drawTable());
 $('#t-close').addEventListener('click', () => showSheet(false));
-$('#mini').addEventListener('click', () => { if (!phone.matches) return; const open = $('#corner').classList.toggle('open'); if (open && sheet) showSheet(false); });
+/* The big map: a click on the small one, or as long as Tab is held */
+const atlasBox = $('#atlas'), atlas = new Atlas($<HTMLCanvasElement>('#atlas-map'), () => fromWeb('atlas.webp'));
+let atlasHeld = false;
+function openAtlas(byKey = false) {
+  if (!playing || !atlasBox.hidden) return;
+  if (!byKey) stopWalking();
+  $('#corner').classList.remove('open'); if (sheet) showSheet(false);
+  atlasHeld = byKey; atlasBox.classList.toggle('held', byKey); atlasBox.hidden = false; atlas.show(me.x, me.y);
+}
+function closeAtlas() { atlasBox.hidden = true; atlasHeld = false; }
+$('#mini').addEventListener('click', () => openAtlas());
+$('#atlas-close').addEventListener('click', closeAtlas);
+$('#atlas-me').addEventListener('click', () => atlas.show(me.x, me.y));
+$('#atlas-in').addEventListener('click', () => atlas.zoom(1.5)); $('#atlas-out').addEventListener('click', () => atlas.zoom(1 / 1.5));
+$('#atlas-people').addEventListener('click', () => { closeAtlas(); $('#corner').classList.add('open'); });
+function pins(): Pin[] {
+  const list: Pin[] = [{ name: waiter.name, x: waiter.x, y: waiter.y, kind: 'staff' }, { name: waiter.bartender.name, x: waiter.bartender.x, y: waiter.bartender.y, kind: 'staff' }, { name: 'Serdzho', x: dog.x, y: dog.y, kind: 'dog' }];
+  for (const r of regulars.list) list.push({ name: r.name, x: r.body.x, y: r.body.y, kind: 'regular' });
+  for (const p of others.values()) if (p.id !== myId) list.push({ name: p.name, x: p.body.x, y: p.body.y, kind: 'player', talking: p.talking });
+  // The first ones get the best places for their names
+  return [{ name: `${me.name} (you)`, x: me.x, y: me.y, kind: 'me' as const, talking: others.get(myId)?.talking }, ...list.reverse()];
+}
 // Whatever is open at the bottom pushes the microphone and the chat up
 const sheets = ['#table-panel', '#menu', '#stations', '#voice'].map((s) => $(s));
 const measure = new ResizeObserver(() => {
@@ -748,13 +952,17 @@ const linkIcon = sprite(16, 16, (r) => { r(1, 3, 14, 10, '#1c1420'); r(2, 4, 12,
 
 const eyeIcon = sprite(16, 16, (r) => { r(3, 4, 10, 8, '#1c1420'); r(1, 6, 14, 4, '#1c1420'); r(4, 5, 8, 6, '#fdf8ea'); r(2, 7, 12, 2, '#fdf8ea'); r(6, 5, 4, 6, '#4a90c0'); r(7, 6, 2, 3, '#1c1420'); });
 
-function drawHotbar() {
+function drawHotbar() { whenArt(hotbar); }
+function hotbar() {
   icon('#s-mic', micIcon(me.mic));
   icon('#talk', micIcon(me.mic));
   $('#talk').classList.toggle('on', me.mic);
   icon('#s-table', me.table === null ? tableIcon() : cup());
   icon('#s-chat', chatIcon);
   icon('#s-yell', yellIcon());
+  icon('#s-bag', bagIcon());
+  icon('#s-five', handIcon());
+  $('#s-bag').classList.toggle('on', bag.open);
   icon('#s-laptop', thing(me.laptop ? 'laptop3' : 'lapshut3'));
   $('#s-laptop').hidden = me.table === null;
   $('#s-laptop').classList.toggle('on', me.laptop);
@@ -786,14 +994,18 @@ function usable(): Use | null {
     const c = cars.get(me.car);
     return { label: 'Get out', tap: 'Tap E to get out', x: me.x, y: me.y - 1.6, hint: !!c && c.v === 0, run: () => net.send({ t: 'alight' }) };
   }
+  const five = askedMe();
+  if (five) return { label: `High five ${five.name}`, tap: `Tap E: high five ${five.name}`, x: five.body.x, y: five.body.y - 0.5, hint: true, run: () => highFive(five) };
   if (me.table !== null) return { label: 'Leave table', tap: '', x: me.x, y: me.y, hint: false, run: stand };
   const holding = !!others.get(myId)?.leash, far = Math.hypot(dog.x - me.x, dog.y - me.y);
   const canLeash = !holding && !dog.sad && far < 2.2 && ![...others.values()].some((p) => p.leash);
   const serdzho: Use = { label: 'Take Serdzho on the leash', tap: 'Tap E to walk Serdzho', x: dog.x, y: dog.y - 1.2, hint: true, run: () => net.send({ t: 'leash', on: true }) };
   // He is always around the tables, so there the closer of the two counts
   if (canLeash && near !== null) { const t = world.tables[near]; if (far < Math.hypot(t.x + t.w / 2 - me.x, t.y + 0.5 - me.y)) return serdzho; }
-  if (near !== null) { const t = world.tables[near]; return { label: 'Join table', tap: 'Tap the table to join', x: t.x + t.w / 2, y: t.y, hint: true, run: () => openAsk(t.id) }; }
-  if (bar) return { label: 'Change the music', tap: 'Tap the bar to change the music', x: me.x, y: me.y - 1.15, hint: true, run: () => { if (stations.hidden) openStations(); else stations.hidden = true; } };
+  if (near !== null) { const t = world.tables[near]; return { label: 'Sit down', tap: '', x: t.x + t.w / 2, y: t.y, hint: true, run: () => sit(t.id) }; }
+  if (bar) return { label: 'Talk to the bartender', tap: 'Tap E to talk to the bartender', x: waiter.bartender.x, y: waiter.bartender.y - 0.4, hint: true, run: talkToBartender };
+  const stall = stallAt(me.x, me.y);
+  if (stall) return { label: `Buy: ${STALLS[stall.v].name}`, tap: 'Tap E to buy something', x: stall.x + 0.5, y: stall.y - 0.4, hint: true, run: () => shop(stall.v) };
   if (atStation(me.x, me.y)) return { label: 'Get a coffee to go', tap: 'Tap E for a coffee to go', x: STATION.x, y: STATION.y - 0.6, hint: true, run: openKiosk };
   if (canLeash) return serdzho;
   const c = nearCar();
@@ -811,7 +1023,7 @@ function nearCar() {
 }
 function tableAction() {
   const u = usable();
-  if (u) u.run(); else toast('Nothing to use here. Walk up to a table, a car or the coffee kiosk.');
+  if (u) u.run(); else toast('Nothing to use here. Walk up to a table, the bar, a market stall or a car.');
 }
 async function invite() {
   try { await navigator.clipboard.writeText(location.origin); toast('Invite link copied'); } catch { toast(location.origin); }
@@ -819,7 +1031,7 @@ async function invite() {
 const actions: [string, string, () => void][] = [
   ['#s-mic', 'Microphone', toggleVoice], ['#s-table', 'Use', () => { if (phone.matches && me.table !== null) showSheet(!sheet); else tableAction(); }],
   ['#s-chat', 'Chat', () => (chatForm.hidden ? openChat() : closeChat())], ['#s-link', 'Copy invite link', () => void invite()],
-  ['#s-radio', 'Radio', toggleMusic], ['#s-view', 'Change the view', toggleView], ['#s-laptop', 'Laptop', toggleLaptop], ['#s-bank', 'Power bank', toggleBank], ['#s-yell', 'Yell at Serdzho', yell],
+  ['#s-radio', 'Radio', toggleMusic], ['#s-view', 'Change the view', toggleView], ['#s-laptop', 'Laptop', toggleLaptop], ['#s-bank', 'Power bank', toggleBank], ['#s-yell', 'Yell at Serdzho', yell], ['#s-bag', 'Your bag', toggleBag], ['#s-five', 'High five', () => highFive()],
 ];
 for (const [sel, name, run] of actions) {
   const b = $(sel);
@@ -830,30 +1042,23 @@ for (const [sel, name, run] of actions) {
 $('#t-mic').addEventListener('click', () => { $('#t-mic').blur(); void toggleMic(); });
 $('#talk').addEventListener('click', () => { $('#talk').blur(); toggleVoice(); });
 $('#t-leave').addEventListener('click', stand);
-$('#ask-mic').addEventListener('click', () => void sit(true));
-$('#ask-quiet').addEventListener('click', () => void sit(false));
-$('#ask-no').addEventListener('click', () => ask.close());
 
 function face(o: Outfit) {
   const cv = Object.assign(document.createElement('canvas'), { width: 24, height: 24 });
-  cv.getContext('2d')!.drawImage(portrait(o), 0, 0);
+  whenArt(() => { const c = cv.getContext('2d')!; c.clearRect(0, 0, 24, 24); c.drawImage(portrait(o), 0, 0); });
   return cv;
 }
 
 /* minimap: a shrunken copy of the painted ground */
 const MINI = 2;
 const mini = $<HTMLCanvasElement>('#mini'), mc = mini.getContext('2d')!;
-const small = sprite(W * MINI, H * MINI, (_, c) => {
-  c.drawImage(pics.mini, 0, 0, W * MINI, H * MINI);
-  c.imageSmoothingEnabled = true;
-  c.drawImage(pics.roof, ROOF.x * MINI, ROOF.y * MINI, ROOF.w * MINI, ROOF.h * MINI);
-});
+const lawn = sprite(W * MINI, H * MINI, (r) => r(0, 0, W * MINI, H * MINI, '#5f8c3e')), small = () => pic('map') ?? lawn;
 function drawMini() {
   const w = mini.width, h = mini.height;
   const x = Math.round(Math.max(0, Math.min(W * MINI - w, me.x * MINI - w / 2))), y = Math.round(Math.max(0, Math.min(H * MINI - h, me.y * MINI - h / 2)));
   mc.imageSmoothingEnabled = false;
-  mc.drawImage(small, -x, -y);
-  mc.drawImage(cup(), Math.round((OX + 12) * MINI - x - 6), Math.round((OY + 6) * MINI - y - 6));
+  mc.drawImage(small(), -x, -y);
+  mc.drawImage(cup(), Math.round((OX + 9) * MINI - x - 6), Math.round((OY + 5) * MINI - y - 6));
   const dot = (px: number, py: number, color: string) => { const a = Math.round(px * MINI - x), b = Math.round(py * MINI - y); mc.fillStyle = '#12101f'; mc.fillRect(a - 3, b - 3, 6, 6); mc.fillStyle = color; mc.fillRect(a - 2, b - 2, 4, 4); };
   for (const p of others.values()) if (p.id !== myId) dot(p.x, p.y, '#ffffff');
   for (const r of regulars.list) dot(r.body.x, r.body.y, '#9fe3ff');
@@ -879,12 +1084,16 @@ window.addEventListener('keydown', (e) => {
   lastInput = Date.now();
   if (!playing || e.ctrlKey || e.metaKey || e.altKey) return;
   if (typing()) { if (e.code === 'Escape') closeChat(); return; }
-  if (ask.open && MOVES[e.code] && !e.repeat) ask.close(); // walking on means: not now
-  if (ask.open || !$('#blocker').hidden) return;
+  if (!$('#blocker').hidden) return;
+  if (e.code === 'Tab') { e.preventDefault(); if (e.repeat) return; if (atlasBox.hidden) openAtlas(true); else closeAtlas(); return; }
+  if (!atlasBox.hidden) { if (e.code === 'Escape') return closeAtlas(); if (/^(Equal|NumpadAdd)$/.test(e.code)) return atlas.zoom(1.3); if (/^(Minus|NumpadSubtract)$/.test(e.code)) return atlas.zoom(1 / 1.3); }
   if (!menu.hidden && /^Digit[1-9]$/.test(e.code)) return order(Number(e.code.slice(5)) - 1);
   if (kiosk && e.code === 'Escape') { kiosk = false; return; }
   if (e.code === 'Space' && me.car !== null) { e.preventDefault(); held.add('Space'); return; }
   if (!voiceMenu.hidden) { if (/^Digit[1-3]$/.test(e.code)) return pickVoice(Number(e.code.slice(5)) - 1); if (e.code === 'Escape') { voiceMenu.hidden = true; return; } }
+  if (ask.open) { if (/^Digit[1-9]$/.test(e.code)) return ask.pick(Number(e.code.slice(5)) - 1); if (e.code === 'Escape') return ask.close(); }
+  if (!$('#photo').hidden && e.code === 'Escape') { $('#photo').hidden = true; return; }
+  if (bag.open) { if (/^Digit[1-9]$/.test(e.code)) return bag.pick(Number(e.code.slice(5)) - 1); if (e.code === 'Escape') return toggleBag(); }
   if (!stations.hidden) { if (/^Digit[1-8]$/.test(e.code)) return choose(Number(e.code.slice(5)) - 1); if (e.code === 'Escape') { stations.hidden = true; return; } }
   if (/^(Equal|NumpadAdd)$/.test(e.code)) return zoomBy(1);
   if (/^(Minus|NumpadSubtract)$/.test(e.code)) return zoomBy(-1);
@@ -904,12 +1113,14 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'KeyR') toggleMusic();
   if (e.code === 'KeyL') toggleLaptop();
   if (e.code === 'KeyY') yell();
+  if (e.code === 'KeyQ') toggleBag();
+  if (e.code === 'KeyH') highFive();
   if (e.code === 'KeyB') toggleBank();
   if (e.code === 'KeyV') toggleView();
   if (e.code === 'Enter' || e.code === 'KeyT') { e.preventDefault(); openChat(); }
 });
-window.addEventListener('keyup', (e) => { held.delete(e.code); if (e.code.startsWith('Shift')) held.delete('Shift'); });
-window.addEventListener('blur', () => { fingers.clear(); pinch = null; stopWalking(); });
+window.addEventListener('keyup', (e) => { if (e.code === 'Tab' && atlasHeld) closeAtlas(); held.delete(e.code); if (e.code.startsWith('Shift')) held.delete('Shift'); });
+window.addEventListener('blur', () => { if (atlasHeld) closeAtlas(); fingers.clear(); pinch = null; stopWalking(); });
 
 function zoomBy(step: number) {
   const v = deep(); if (v) { v.zoom(step > 0 ? 0.87 : 1.15); return save(); }
@@ -961,10 +1172,10 @@ function tap(x: number, y: number, lift = 0) {
   if (me.table !== null || me.car !== null) return false;
   const c = nearCar();
   if (c && inCar(c, x, y + lift, 0.6)) { net.send({ t: 'board', c: c.id }); return true; }
-  if (bar && x > COUNTER.x0 && x < COUNTER.x1 + 1 && y > COUNTER.y0 - 1.5 && y < COUNTER.y1 + 1) { openStations(); return true; }
+  if (bar && x > COUNTER.x0 && x < COUNTER.x1 + 1 && y > COUNTER.y0 - 1.5 && y < COUNTER.y1 + 1) { if (!ask.open) talkToBartender(); return true; }
   if (near !== null) {
     const t = world.tables[near];
-    if (x > t.x - 1 && x < t.x + t.w + 1 && y > t.y - 2.2 && y < t.y + 2.2) { openAsk(near); return true; }
+    if (x > t.x - 1 && x < t.x + t.w + 1 && y > t.y - 2.2 && y < t.y + 2.2) { sit(near); return true; }
   }
   return false;
 }
@@ -1001,7 +1212,7 @@ for (const ev of ['pointerup', 'pointercancel'] as const) canvas.addEventListene
 let dpr = 1, view = [0, 0], last = performance.now(), sentAt = 0, sentMoving = false, slowAt = 0, placeName = '';
 
 function resize() {
-  dpr = Math.min(3, window.devicePixelRatio || 1);
+  dpr = Math.min(2, window.devicePixelRatio || 1);
   canvas.width = Math.round(canvas.clientWidth * dpr);
   canvas.height = Math.round(canvas.clientHeight * dpr);
 }
@@ -1015,7 +1226,7 @@ function behindCar(a: number, dt: number, now: number) {
   if (me.carSeat !== 0) for (const k of held) if (TURNS[k]) { v.turn(TURNS[k] * dt * 2.1, 0); lookedAt = now; }
   if (now - lookedAt > 1500) v.chase(a, dt);
 }
-let carSentAt = 0, carSentV = 0;
+let carSentAt = 0, carSentV = 0, wheelAt = 0;
 /** At the wheel: the car moves here and the server is told; as a passenger: ride along. */
 function ride(dt: number, now: number) {
   me.moving = false; me.vx = me.vy = 0;
@@ -1026,12 +1237,10 @@ function ride(dt: number, now: number) {
   for (const k of held) if (MOVES[k]) { steer += MOVES[k][0]; gas -= MOVES[k][1]; }
   gas = Math.max(-1, Math.min(1, gas)); steer = Math.max(-1, Math.min(1, steer));
   const a = c.a;
-  drive(c, dt, gas, steer, held.has('Space'));
-  const nx = c.x + Math.sin(c.a) * c.v * dt, ny = c.y - Math.cos(c.a) * c.v * dt;
-  if (crashes(world, cars.values(), c.id, nx, ny, c.a)) {
-    if (Math.abs(c.v) > 5) toast('Bump!');
-    c.a = a; c.v *= -0.25;
-  } else { c.x = nx; c.y = ny; }
+  wheelAt += (steer - wheelAt) * (1 - Math.exp(-dt * 8)); // hands need a moment to turn the wheel
+  if (Math.abs(wheelAt) < 0.01) wheelAt = 0;
+  drive(c, dt, gas, assist(world, cars.values(), c, dt, wheelAt), held.has('Space'));
+  if (roll(world, cars.values(), c, dt, a) > 7) toast('Bump!');
   me.x = c.x; me.y = c.y;
   behindCar(c.a, dt, now);
   if ((c.v !== 0 && now - carSentAt > 70) || (c.v === 0 && carSentV !== 0)) {
@@ -1077,37 +1286,38 @@ function walk(dt: number, now: number, body?: Motion) {
   }
 }
 
-let nearBy = Infinity; // metres to that table
 function findNear() {
   if (me.table !== null || me.car !== null) return null;
   let best: number | null = null, dist = 1.9;
-  nearBy = Infinity;
   for (const t of world.tables) {
     const d = Math.hypot(Math.max(t.x - me.x, 0, me.x - t.x - t.w), Math.max(t.y - me.y, 0, me.y - t.y - 1));
-    if (d < dist) { dist = nearBy = d; best = t.id; }
+    if (d < dist) { dist = d; best = t.id; }
   }
   return best;
 }
 
 let lift = 0; // an open menu covers the bottom of the screen, so the picture moves up a little
-let beats = 0;
+let beats = 0, due = 0;
 function frame(now: number) {
   requestAnimationFrame(frame);
+  // Never more than 60 pictures a second, whatever the screen can do; half of that while another window is in front or nothing moves
+  const gap = (document.hasFocus() || navigator.webdriver) && !(playing && !held.size && !stick && !gaze && deep()?.calm) ? 1000 / 60 : 1000 / 30;
+  if (now < due - 2 && !(due - now > 17 && (held.size || stick || gaze))) return;
+  due = Math.max(due + gap, now + gap / 2);
   const dt = Math.min(0.05, (now - last) / 1000);
   last = now;
   const actors: Actor[] = [];
   let camX = me.x, camY = me.y;
-  lift += ((!menu.hidden || !stations.hidden || !voiceMenu.hidden || sheet ? 1 : 0) - lift) * (1 - Math.exp(-dt * 6));
+  lift += ((!menu.hidden || busyPanel() || sheet ? 1 : 0) - lift) * (1 - Math.exp(-dt * 6));
 
   if (playing) {
     const mine = others.get(myId)?.body, clock = Date.now();
     walk(dt, now, mine);
     const b = me.table === null && me.car === null && !mine?.busy && atBar(me.x, me.y), n = mine?.busy || b ? null : findNear();
     if (n !== near || b !== bar) { near = n; bar = b; if (!b) stations.hidden = true; drawHotbar(); }
-    // Stop beside a table and it asks by itself
-    if (me.table === null && !mine?.busy && n !== passed) passed = null;
-    stillFor = n !== null && n !== passed && nearBy < 1.5 && !me.moving && !held.size && !stick && !typing() && !ask.open && $('#blocker').hidden ? stillFor + dt : 0;
-    if (stillFor > 0.4) { stillFor = 0; openAsk(n!, true); }
+    if (ask.open && Math.hypot(me.x - ask.spot.x, me.y - ask.spot.y) > 1.1) ask.close();
+    // On phones a button offers the chair; with a keyboard it is E
+    sitButton.hidden = !touch || near === null || me.table !== null || me.car !== null || !menu.hidden || busyPanel() || !chatForm.hidden;
     for (const p of others.values()) {
       if (p.id === myId) Object.assign(p, { x: me.x, y: me.y, dir: me.dir, moving: me.moving, mic: me.mic, table: me.table, car: me.car, carSeat: me.carSeat });
       else if (p.car != null) { const c = cars.get(p.car); if (c) { const at = carAt(c, now); p.x = at.x; p.y = at.y; p.track.reset(at.x, at.y, now); } /* heard from where the car is */ }
@@ -1123,8 +1333,9 @@ function frame(now: number) {
       else if (seated && lid === 'open') { anim = 'type'; const t = (clock + hash(p.id)) % 7000; frame = t < 5000 ? Math.floor(t / 125) % 4 : 0; } // stops to think now and then
       if (p.car != null) continue; // inside, behind the glass
       const togo = p.table === null && p.drink !== null && p.drink >= 0 ? p.drink : null;
+      const five = fiveOf(p, now);
       actors.push({
-        id: p.id, name: p.name, outfit: { look: p.look }, x: b.x, y: b.y, anim, frame, heading: b.heading, angle: b.angle, phase: b.phase, down: b.down, blink: blinking(p.id, clock),
+        id: p.id, name: p.name, outfit: { look: p.look, wear: p.wear }, x: b.x + (five?.dx ?? 0), y: b.y + (five?.dy ?? 0), anim, frame, heading: five?.angle === undefined ? b.heading : (Math.round(five.angle / (Math.PI / 4)) + 8) % 8, angle: five?.angle ?? b.angle, hand: p.hand, raise: five?.raise, phase: b.cycle, speed: b.speed, down: b.down, blink: blinking(p.id, clock),
         seat: b.seated && p.table !== null ? { table: p.table, dir: world.tables[p.table].seats[p.seat ?? 0].dir } : null,
         atTable: p.table !== null || p.mic, mic: p.mic, bank: p.bank, muted: muted.has(p.id), talking: p.talking, bubble: p.bubble,
         laptop: seated ? lid : null, cup: sip === null ? served : null, holds: sip !== null ? { drink: served!, tray: false } : togo !== null ? { drink: togo, tray: false } : null,
@@ -1138,7 +1349,7 @@ function frame(now: number) {
       if (seated && r.bubble) { anim = 'talk'; frame = Math.floor(now / 340) % 4; }
       else if (served !== null && (sip = sipping(r.id, clock)) !== null) { anim = 'sip'; frame = sip; }
       actors.push({
-        id: r.id, name: r.name, outfit: { look: r.look }, x: b.x, y: b.y, anim, frame, heading: b.heading, angle: b.angle, phase: b.phase, down: b.down, blink: blinking(r.id, clock),
+        id: r.id, name: r.name, outfit: { look: r.look }, x: b.x, y: b.y, anim, frame, heading: b.heading, angle: b.angle, phase: b.cycle, speed: b.speed, down: b.down, blink: blinking(r.id, clock),
         seat: b.seated && r.table !== null ? { table: r.table, dir: world.tables[r.table].seats[r.seat ?? 0].dir } : null,
         atTable: false, mic: false, talking: false, bubble: r.bubble, cup: sip === null ? served : null, holds: sip === null ? null : { drink: served!, tray: false },
       });
@@ -1157,8 +1368,8 @@ function frame(now: number) {
     if (close !== dogNear) { dogNear = close; $('#s-yell').hidden = !close; }
     waiter.update(dt, now, [...[...others.values()].filter((p) => p.table === null || p.body.down >= 1).map((p) => ({ id: p.id, name: p.name, table: p.table, x: p.x, y: p.y, drink: p.drink })), ...regulars.list.filter((r) => r.table === null || r.body.down >= 1).map((r) => ({ id: r.id, name: r.name, table: r.table, x: r.body.x, y: r.body.y, drink: r.table === null ? null : r.drink, regular: true }))], myId);
     const staff = { seat: null, atTable: false, mic: false, talking: false, npc: true }, j = waiter.bartender;
-    actors.push({ ...staff, id: 'waiter', name: 'Waiter', outfit: WAITER, x: waiter.x, y: waiter.y, ...waiter.pose(now), heading: waiter.body.heading, phase: waiter.body.phase, blink: blinking('waiter', clock), bubble: waiter.bubble, holds: waiter.carry === null ? null : { drink: waiter.carry, tray: true } });
-    actors.push({ ...staff, id: 'bartender', name: 'Bartender', outfit: BARTENDER, x: j.x, y: j.y, ...j.pose(now, now), heading: j.heading, blink: blinking('bartender', clock), bubble: j.bubble, holds: j.holding === null ? null : { drink: j.holding, tray: false } });
+    actors.push({ ...staff, id: 'waiter', name: waiter.name, outfit: WAITER, x: waiter.x, y: waiter.y, ...waiter.pose(now), heading: waiter.body.heading, phase: waiter.body.cycle, speed: waiter.body.speed, blink: blinking('waiter', clock), bubble: waiter.bubble, holds: waiter.carry === null ? null : { drink: waiter.carry, tray: true } });
+    actors.push({ ...staff, id: 'bartender', name: j.name, outfit: BARTENDER, x: j.x, y: j.y, ...j.pose(now, now), heading: j.heading, blink: blinking('bartender', clock), bubble: j.bubble, holds: j.holding === null ? null : { drink: j.holding, tray: false } });
     if (kiosk && !atStation(me.x, me.y, 1)) kiosk = false;
     const wanted = kiosk || (me.table !== null && waiter.asking(myId));
     if (menu.hidden === wanted) {
@@ -1167,6 +1378,9 @@ function frame(now: number) {
       if (wanted) drawMenu();
     }
     use = usable();
+    const beside = !!others.get(myId) && !!nearest(); if (beside === $('#s-five').hidden) $('#s-five').hidden = !beside;
+    strum();
+    if (togo && !atBar(me.x, me.y, 0.8)) { togo = false; waiter.bartender.forget(); }
   } else {
     // Title screen: drift around the bar
     camX = OX + 12 + Math.sin(now / 9000) * 16;
@@ -1177,7 +1391,9 @@ function frame(now: number) {
     slowAt = now;
     if (playing) {
       drawMini();
-      radio.mix(fromBar(me.x, me.y), [...others.values()].some((p) => p.talking && (p.id === myId || loudness(me, p) > 0.1)));
+      const talking = [...others.values()].some((p) => p.talking && (p.id === myId || loudness(me, p) > 0.1));
+      radio.mix(fromBar(me.x, me.y), talking);
+      ambient.mix(around(me.x, me.y, night, me.car === null ? null : cars.get(me.car)?.v ?? 0), talking);
       if (++beats % 3 === 0) syncVoice(); else setLevels(sound.known());
       for (const li of document.querySelectorAll<HTMLElement>('#table-panel li')) li.classList.toggle('talking', !!others.get(li.dataset.id === 'me' ? myId : li.dataset.id!)?.talking);
       const p = world.places.find((q) => me.x >= q.x0 && me.x < q.x1 && me.y >= q.y0 && me.y < q.y1);
@@ -1185,21 +1401,24 @@ function frame(now: number) {
       nap();
     }
   }
+  if (!atlasBox.hidden) atlas.draw(small(), pic('roof'), pins(), now);
   const w = canvas.width, h = canvas.height;
-  const picture = deep() ?? renderer;
+  const picture = deep() ?? renderer; renderer.rough = wantSolid && !solid && patience > 0;
   if (picture === renderer) camY += (lift * h * 0.17) / renderer.scale / TILE;
   picture.draw(ctx, w, h, {
-    dog: playing ? { x: dog.x, y: dog.y, heading: dog.heading, bubble: dog.bubble, hint: dogNear && !touch && !dog.leashed ? '[Y] Yell' : undefined, ...dog.pose(now) } : null,
+    dog: playing ? { x: dog.x, y: dog.y, heading: dog.heading, bubble: dog.bubble, hint: dogNear && !touch && !dog.leashed ? '[Y] Yell' : undefined, ...dog.pose(now), phase: dog.phase } : null,
     leash: playing && dog.leashed ? (() => { const w = [...others.values()].find((p) => p.leash); return w ? { x: w.body.x, y: w.body.y, dx: dog.x, dy: dog.y } : null; })() : null,
+    bursts: bursts = bursts.filter((b) => now - b.at < LASTS[b.kind]),
     actors, me: playing ? myId : null, camX, camY, time: now, night,
     ready: playing && waiter.bartender.ready !== null ? { drink: waiter.bartender.ready, ...READY } : null,
-    hint: !playing || ask.open || !use || !use.hint || !menu.hidden || !stations.hidden || !voiceMenu.hidden ? null : { x: use.x, y: use.y, label: touch ? use.tap : `[E] ${use.label}` },
+    hint: !playing || !use || !use.hint || !menu.hidden || busyPanel() ? null : { x: use.x, y: use.y, label: touch ? use.tap : `[E] ${use.label}` },
     cars: [...cars.values()].map((c) => {
       const at = carAt(c, now), in_ = playing ? riders(c.id) : [];
       return { id: c.id, x: at.x, y: at.y, a: at.a, color: c.color, names: in_.map((p) => p.name).join(', '), mine: c.id === me.car, talking: in_.some((p) => p.talking), lights: in_.some((p) => (p.id === myId ? me.carSeat : p.carSeat) === 0) };
     }),
   });
   view = renderer.view;
+  if (snapping) { snapping = false; develop(picture === renderer); }
 }
 
 let placeTimer = 0;
@@ -1233,7 +1452,6 @@ setInterval(() => { if (playing && hiddenAt) nap(); }, 30_000); // frames stop i
 function leaveLocally() {
   radio.stop();
   stations.hidden = true;
-  if (ask.open) ask.close();
   dropMic();
   Object.assign(me, { table: null, seat: null, mic: false, drink: null, laptop: false, bank: false, car: null, carSeat: null });
   kiosk = false;
@@ -1293,7 +1511,7 @@ function drawPreview() {
   for (const r of rows) r();
 }
 drawPreview();
-setInterval(() => { if (!playing) { turn++; drawPreview(); } }, 95);
+setInterval(() => { if (!playing && !document.hidden) { turn++; drawPreview(); } }, 95);
 $('#random').addEventListener('click', () => { me.look = randomLook(); byName = null; bodyFromName(); drawPreview(); });
 
 /** The look from before the name changed the body, to go back to when it is typed on (Bojana, then Bojanko). */
@@ -1327,15 +1545,18 @@ $('#join-form').addEventListener('submit', (e) => {
   enter();
 });
 
+/** Coming back by itself, the radio waits for the page: a stream has no end, and the browser would show the page as loading for ever. */
+function hum() { if (before && document.readyState !== 'complete') window.addEventListener('load', hum, { once: true }); else if (music) radio.play(tuned.s); }
 function enter() {
   if (!navigator.webdriver) solid?.behind(0); // looking at Prolet
   sound.unlock();
-  if (music) radio.play(tuned.s);
-  playing = true;
+  hum();
+  playing = true; document.body.classList.add('in-town');
   $('#join').hidden = true;
   $('#hud').hidden = false;
   drawHotbar();
-  info(touch ? 'Left thumb walks, right thumb looks around, two fingers zoom. Stop at a table to sit down.' : 'Walk with WASD, drag the mouse to look around, hold Shift to run. Stop at a table to sit down. M: microphone on or off (its button chooses who hears you), Enter: chat, L: laptop, V: map view, scroll: zoom.');
+  info(touch ? 'Left thumb walks, right thumb looks around, two fingers zoom. Walk up to a table to sit down. The bag is at the top.' : 'Walk with WASD, drag the mouse to look around, hold Shift to run. E sits down, talks to the bartender and uses things, Q: your bag, H: high five, hold Tab: map. M: microphone on or off (its button chooses who hears you), Enter: chat, L: laptop, V: map view, scroll: zoom.');
+  if (sorry) setTimeout(() => toast(sorry), 3500); // after what the microphone has to say
   net.start();
   void defaultMic();
 }
@@ -1356,5 +1577,5 @@ if (before && me.name) {
 
 void document.fonts.load('600 20px "Pixelify Sans"', 'AБ').catch(() => {});
 requestAnimationFrame(frame);
-if (wantSolid) void loadSolid();
+if (wantSolid) void loadSolid(); else $('#loading').hidden = true;
 if (import.meta.env.DEV) Object.assign(window, { town: { me, world, others, cars, dog, view: () => solid, night: (n: number) => { night = n; } } });

@@ -3,7 +3,7 @@
 A small multiplayer town: walk around central Kočani, sit at a table in Prolet, talk by voice or text.
 
 - `shared/`: the map (real OpenStreetMap geometry, 1 tile = 1 metre), looks and message types
-- `server/`, `api/ws.ts`: WebSocket server on Vercel Functions; instances stay in step over Postgres `LISTEN/NOTIFY`, nothing is stored
+- `server/`: the WebSocket town server, one process for everybody; nothing is stored
 - `src/three/`: the 3D view (three.js) from behind your own back; `src/render.ts` is the map view. V or the eye button switches
 - `src/`: movement, waiter and bartender, voice (browser to browser WebRTC), interface
 - `art/`: Blender scripts that render every picture in `src/art/` for the map view (ground, furniture, people, drinks), all with the same camera and sun,
@@ -16,7 +16,23 @@ npm test
 npm run snapshot   # draws the town to snapshots/*.png
 ```
 
-Every push to `main` goes live by itself: Vercel builds it and open pages reload when it suits the player.
+Every push to `main` goes live by itself: our own server builds it (see below) and open pages reload when it suits the player.
+
+### Movement and graphics
+
+`src/gait.ts` is how people walk and run: stride, cadence, joint angles and foot contact from measurements of real people, at any speed.
+`tests/gait.test.ts` fails when feet slide, joints snap or bend too far, or a cycle does not close.
+The 3D view draws at most 60 pictures a second, 30 when nothing nearby moves. `src/three/tune.ts` makes three.js skip light that reaches nothing;
+never use materials with `transmission`, they draw the whole town twice.
+
+### Own server
+
+`deploy/` runs the same town on one Ubuntu server: Caddy in front, one Node process (`deploy/town.ts`), no database.
+Copy the folder there and run `setup.sh` as root; running it again is safe. After every push to `main` GitHub calls
+`/deploy`, and `update.sh` builds the commit, starts it once as a trial and only then puts it online. A commit that does not
+build leaves the old version running. Changes in `deploy/` itself, apart from `town.ts`, need `setup.sh` again.
+In a big crowd everyone hears the nearest voices only, and the 3D view draws the nearest people in full and the rest simply.
+`npx tsx scripts/crowd.ts` fills a town with walking people to measure it.
 
 3D view: walk with WASD, drag to look around, scroll to zoom; on a phone the left thumb walks and the right thumb looks.
 Things that move or can be used get a model in `src/three/` and a place in `View3D.draw()`. A new `PropKind` needs one in both views.
@@ -24,6 +40,9 @@ A name like Bojana starts with a girl, and Martin Dimitrov as a pig (`shared/nam
 Hair for every body, skirts and dresses are fitted in `src/three/wear.ts`; the map view paints them in `girlCell()` of `src/tint.ts`.
 The people come from `art/humans.py` (Blender with the MPFB add-on; set `BLENDER_USER_RESOURCES` if it lives elsewhere),
 surfaces and furniture from `art/surfaces.sh`.
+
+The browser gets small copies of the art from `src/packed/`: after any change in `src/art/` or `src/art3d/` run `npm run pack` (a minute) and commit what it writes; a test reminds you.
+`npx tsx scripts/bench.ts load` and `run` measure loading and drawing, `scripts/weak-e2e.ts` tries browsers where something is missing.
 
 To change the art, run the scripts with Blender (`blender -b -P art/people.py`, `art/dog.py`, `art/things.py`, `art/town.py`).
 After a map change run `npx tsx art/export.ts` before `art/town.py`. That also needs a higher `MAP` in
@@ -55,6 +74,14 @@ hears everyone in town, also from a table; the microphone button switches to "Pe
 gone at 13, less through a wall. Your own table and car are always at full volume. `scripts/town-voice-e2e.ts <url>` and
 `scripts/car-voice-e2e.ts <dev url>` check this, `scripts/near-e2e.ts <url>` checks it in Chromium;
 `scripts/crowd.ts <url> 95 20` sends a crowd (use it on a local server, the crowd is visible to everyone).
+
+`src/ambient.ts` makes the sounds around you (café, river, fountain, birds, market, engine) in code; the microphone button has their volume.
+
+A click on the small map, or holding Tab, opens the big one (`src/atlas.ts`): places, and everybody in town by name.
+
+Q opens the bag (`shared/bag.ts`, `src/bag.ts`): laptop, power bank, jacket, umbrella, guitar, camera, dog treats, fireworks, and what the
+Christmas market sells for denars. What is worn or held is on the Player, so everybody sees it; the bag and the money stay in the browser.
+E at the bar talks to the bartender, H (or E, when asked) is a high five (`shared/greet.ts`). `scripts/bag-e2e.ts <url> [3d|map] [people|market|bar]` checks all of it.
 
 Map data © OpenStreetMap contributors, ODbL. Mr Black, Буре, Аптека Зегин and Два Другара stand where https://zk.mk lists them.
 Surfaces, sky and furniture of the 3D view: Poly Haven (CC0). Bodies, clothes and hair: MakeHuman (CC0).

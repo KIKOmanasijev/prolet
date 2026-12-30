@@ -29,8 +29,7 @@ async function person(name: string) {
   await page.goto(process.argv[2]); await page.waitForSelector('#enter:not([disabled])'); await page.fill('#name', name); await page.click('#enter');
   await page.waitForFunction(() => /in town/.test(document.querySelector('#online')?.textContent ?? ''));
   await toWindowTable(page, at);
-  if (!(await page.waitForSelector('#ask[open]', { timeout: 3000 }).then(() => true, () => false))) await page.keyboard.press('KeyE');
-  await page.click('#ask-mic'); await page.waitForSelector('#table-panel:not([hidden])');
+  await page.keyboard.press('KeyE'); await page.waitForSelector('#table-panel:not([hidden])');
   return { page, seen };
 }
 const file = process.argv[3] ?? 'dist/version.json', was = readFileSync(file, 'utf8');

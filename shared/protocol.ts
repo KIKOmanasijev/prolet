@@ -1,6 +1,8 @@
 import type { Dir } from './world.js';
 import type { Look } from './look.js';
 import type { Mad, Tuned } from './radio.js';
+import type { Deed } from './bag.js';
+import type { Say } from './greet.js';
 import type { CarStep } from './cars.js';
 
 export interface Player {
@@ -11,6 +13,7 @@ export interface Player {
   /** a laptop is open on the table in front of them */ laptop?: boolean;
   /** has Emil's power bank, see bank.ts */ bank?: boolean;
   /** see drinks.ts; while not at a table, a coffee to go from Кафе станица */ drink: number | null;
+  /** clothes from the bag and what is in the hand, see bag.ts */ wear?: number; hand?: number;
   /** walking Serdzho on his leash; only one person at a time */ leash?: boolean;
   /** the car they sit in, and where: seat 0 drives */ car?: number | null; carSeat?: number | null;
   /** when this connection began; the newest connection for an id wins */ since: number;
@@ -26,7 +29,7 @@ export type Signal =
   | { k: 'retry' };
 
 export type ClientMsg =
-  | { t: 'hello'; /** the MAP this page was built with; positions only mean something on the same one */ map: number; /** 2: understands `moves`, 3: keeps the microphone on when getting up */ v?: number; key: string; name: string; look: Look; x: number; y: number; dir: Dir; table: number | null; seat: number | null; mic: boolean; near?: boolean; drink: number | null; laptop?: boolean; bank?: boolean; /** what was playing before we reconnected */ radio?: Tuned; car?: number | null; carSeat?: number | null }
+  | { t: 'hello'; /** the MAP this page was built with; positions only mean something on the same one */ map: number; /** 2: understands `moves`, 3: keeps the microphone on when getting up */ v?: number; key: string; name: string; look: Look; x: number; y: number; dir: Dir; table: number | null; seat: number | null; mic: boolean; near?: boolean; drink: number | null; laptop?: boolean; bank?: boolean; wear?: number; hand?: number; /** what was playing before we reconnected */ radio?: Tuned; car?: number | null; carSeat?: number | null }
   | { t: 'move'; x: number; y: number; d: Dir; m: boolean }
   | { t: 'sit'; table: number; mic: boolean }
   | { t: 'stand' }
@@ -39,12 +42,20 @@ export type ClientMsg =
   | { t: 'alight' }
   /** only from the driver: where the car is now */
   | { t: 'drive'; c: number; x: number; y: number; a: number; v: number }
-  /** a coffee to go, at Кафе станица */
+  /** a coffee to go, at Кафе станица or the bar */
   | { t: 'takeaway'; drink: number }
   /** take Serdzho on the leash, or let him go */
   | { t: 'leash'; on: boolean }
   /** take Emil's power bank, or give it back */
   | { t: 'bank'; on: boolean }
+  /** from the bag: put clothes on or off, take something in the hand, or do something once */
+  | { t: 'wear'; wear: number }
+  | { t: 'hand'; hand: number }
+  | { t: 'deed'; what: Deed; /** a rocket: how far away it bursts */ dx?: number; dy?: number }
+  /** hold up a hand for somebody, or clap theirs when they hold one up */
+  | { t: 'five'; to: string }
+  /** to the bartender, standing at the bar */
+  | { t: 'say'; what: Say }
   /** at Serdzho */
   | { t: 'yell' }
   | { t: 'radio'; s: number }
@@ -66,12 +77,18 @@ export type ServerMsg =
   | ({ t: 'radio'; /** who changed it; missing when we only catch up */ by?: string; mad?: Mad | null } & Tuned)
   /** somebody shouted at Serdzho; `line` picks the words from yell.ts */
   | { t: 'yell'; id: string; line: number }
+  /** one asks another for a high five; `hit` when the other one had asked already */
+  | { t: 'five'; from: string; to: string; hit: boolean }
+  /** somebody talks to the bartender; `line` picks her answer from greet.ts */
+  | { t: 'say'; id: string; what: Say; line: number }
+  /** somebody did something from the bag at x, y; a rocket bursts over tx, ty */
+  | { t: 'deed'; id: string; what: Deed; x: number; y: number; tx: number; ty: number }
   | { t: 'full'; what: 'table' | 'town' | 'car' }
   /** this page has another map than the server */
   | { t: 'reload' };
 
 /** Raise this whenever the map or the tables change. */
-export const MAP = 5;
+export const MAP = 9;
 
 /** Close code: the same player connected somewhere else. */
 export const REPLACED = 4001;

@@ -47,12 +47,12 @@ def ground_material():
         ROAD: worn(ramp(noise(16, 4), (0.3, '#4a4c52'), (0.7, '#63656b'))),
         WATER: ramp(noise(1, 4, vec((1.1, 0.35, 1))), (0.3, '#2c5d6b'), (0.5, '#3f7c89'), (0.7, '#6ba3a8')),
         BANK: mix(ramp(noise(0.3, 4), (0.32, '#467a34'), (0.52, '#578a3c'), (0.72, '#6f9446')), ramp(noise(10, 4), (0.35, '#6a6a6a'), (0.65, '#cccccc')), 0.45, 'OVERLAY'),
-        PLAZA: worn(brick('#b9ab9b', '#c6baa9', '#7f7d7c', 5.2, 5.2, 0.55, 0.0, vec((1, 1, 1), (1.3, 0.6, 0)))),
+        PLAZA: worn(brick('#cbbda6', '#d4c7b1', '#75777c', 7.4, 7.4, 0.5, 0.0, vec((1, 1, 1), (1.3, 0.6, 0), -0.1745))),
         COURT: worn(ramp(noise(12, 3), (0.35, '#9c4238'), (0.65, '#ad5144'))),
         SAND: ramp(noise(7, 5), (0.3, '#c8a96c'), (0.7, '#e3cb93')),
         BRIDGE: brick('#8f6238', '#a87a4a', '#54371f', 0.2, 3.2, 0.012, 0.0), DECK: brick('#9a6b40', '#b08050', '#5e3f25', 2.4, 0.16, 0.007),
         FLOOR: brick('#80502e', '#96623b', '#4e2f1a', 2.0, 0.15, 0.006), WALL: ramp(noise(3), (0, '#3a2a20'), (1, '#3a2a20')), BUILDING: ramp(noise(3), (0, '#55524e'), (1, '#6a665f'))}
-    C[BASIN] = C[WATER]; C[WALL] = C[CONCRETE]; C[PITCH] = worn(ramp(noise(12, 3), (0.35, '#2f7a4c'), (0.65, '#3c8c59')))
+    C[BASIN] = worn(brick('#8a4f3c', '#98604a', '#6a3a2c', 0.8, 0.8, 0.02, 0.0)); C[WALL] = C[CONCRETE]; C[PITCH] = worn(ramp(noise(12, 3), (0.35, '#2f7a4c'), (0.65, '#3c8c59')))
     im = bpy.data.images.new('types', W * S, H * S, alpha=False, float_buffer=True); im.colorspace_settings.name = 'Non-Color'
     a = np.ones((H * S, W * S, 4), np.float32); a[:, :, :3] = G[::-1, :, None] / 16.0; im.pixels.foreach_set(a.ravel()); im.update(); im.pack()
     wob = N.new('ShaderNodeVectorMath'); wob.operation = 'MULTIPLY_ADD'; L.new(noise(2.5, 3, None, True), wob.inputs[0]); wob.inputs[1].default_value = (0.30, 0.30, 0); wob.inputs[2].default_value = (-0.15, -0.15 + H, 0)
@@ -88,17 +88,16 @@ def grass():
     F.object('flowers', mats)
 
 # ---------------------------------------------------------------- houses
-WALLS = dict(house=['#dcc79c', '#cfae93', '#bfcab5'], shop=['#cbb493'], apartment=['#c4b8a2', '#adb8c0', '#ccae86'], public=['#d8cfb8', '#c9b79a', '#c7a58a']); ROOFS = dict(house=['#9c4a34', '#8c4035', '#a35d36'], shop=['#74777c'], apartment=['#7d756e', '#6d757e', '#84695a'], public=['#a5483a', '#6f8788', '#7c4436'])
 def area(q): return sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(q, q[1:] + q[:1])) / 2
 def house(b, n):
-    st, tone, h = b['style'], b['tone'], b['h']; c = WALLS[st][tone % len(WALLS[st])]; r = ROOFS[st][tone % len(ROOFS[st])]
+    st, tone, h = b['style'], b['tone'], b['h']; c, r, tiled = b['wall'], b['tiles'], b['roof'] != 'flat'
     M = Mesh(); m = [grain(f'w{n}', c, c, (2, 2, 2), 0.9)] + mats; bs = next(x for x in m[0].node_tree.nodes if x.type == 'VALTORGB').color_ramp.elements; bs[0].color = [k * 0.86 for k in bs[0].color[:3]] + [1]
-    m += [grain(f'r{n}', r, '#5c3226' if st == 'house' else '#5f6064', (1, 1, 1) if st != 'house' else (9, 3, 3), 0.9), flat(f'trim{n}', '#e4ddcc'), flat(f'pane{n}', '#33495c', 0.12, spec=0.9), flat(f'base{n}', '#77726a'), flat(f'curtain{n}', '#d8cdb4')]; RF, TR, PA, BS, CU = range(len(mats) + 1, len(mats) + 6); p = lambda k: P[k] + 1
+    m += [grain(f'r{n}', r, '#5c3226' if tiled else r, (9, 3, 3) if tiled else (1, 1, 1), 0.9), flat(f'trim{n}', b.get('trim') or '#e4ddcc'), flat(f'pane{n}', '#33495c', 0.12, spec=0.9), flat(f'base{n}', b.get('plinth') or '#77726a'), flat(f'curtain{n}', '#d8cdb4'), flat(f'low{n}', b['low']), flat(f'awn{n}', b.get('awning') or '#c9c3b6')]; RF, TR, PA, BS, CU, LO, AW = range(len(mats) + 1, len(mats) + 8); p = lambda k: P[k] + 1
     for poly in b['base']:
         q = [(x, -y) for x, y in poly]; q = q if area(q) > 0 else q[::-1]; k = len(q)
         M.add([(x, y, z) for z in (0, h) for x, y in q], [(i, (i + 1) % k, k + (i + 1) % k, k + i) for i in range(k)], 0, False); top = [(x, y, h) for x, y in q]
         cx, cy = np.mean(q, 0)
-        if st == 'house':
+        if tiled:
             rid = [(cx + (x - cx) * 0.45, cy + (y - cy) * 0.12, h + 1.1) for x, y in q]; eav = [(cx + (x - cx) * 1.03, cy + (y - cy) * 1.05, h - 0.05) for x, y in q]; M.add(eav + rid, [(i, (i + 1) % k, k + (i + 1) % k, k + i) for i in range(k)] + [tuple(range(k, 2 * k))], RF, False)
             for t in np.linspace(0.08, 0.92, 9):
                 a = [(e[0] + (g[0] - e[0]) * t, e[1] + (g[1] - e[1]) * t, e[2] + (g[2] - e[2]) * t + 0.02) for e, g in zip(eav, rid)]
@@ -121,19 +120,20 @@ def house(b, n):
             if nn[1] > -0.15 or ln < 1.6: continue
             at = lambda s, o, z: V(*(a + d * s + nn * o), z)
             def slab(s0, s1, z0, z1, o, th, mm): M.add([at(u, w, z) for z in (z0, z1) for u, w in ((s0, o + th / 2), (s1, o + th / 2), (s1, o - th / 2), (s0, o - th / 2))], [(0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7), (4, 5, 6, 7), (3, 2, 1, 0)], mm, False)
-            slab(0, ln, 0, 0.45, 0.02, 0.08, BS); cnt = max(1, int((ln - 0.6) / 2.3)); gap = ln / cnt; fl = 1 if st == 'shop' else round(h / 2.6)
+            slab(0, ln, 0, 0.45, 0.02, 0.08, BS); cnt = max(1, int((ln - 0.6) / 2.3)); gap = ln / cnt; fl = b['floors']; u1 = min(1, h / fl / 2.6); shop = b['shop'] and ln > 5
+            if b['low'] != b['wall']: slab(0, ln, 0.4, h / fl, 0.01, 0.05, LO)
             for f in range(fl):
                 z = f * h / fl
-                if f and st == 'apartment': slab(0, ln, z - 0.06, z + 0.06, 0.02, 0.10, TR)
+                if f and fl > 3: slab(0, ln, z - 0.06, z + 0.06, 0.02, 0.10, TR)
                 for j in range(cnt):
                     s = gap * (j + 0.5)
-                    if st == 'shop':
-                        slab(s - gap / 2 + 0.12, s + gap / 2 - 0.12, 0.45, 2.35, 0.03, 0.05, PA); slab(s - 0.03, s + 0.03, 0.45, 2.35, 0.05, 0.05, TR); slab(s - gap / 2, s + gap / 2, 2.40, 2.95, 0.10, 0.12, p(['blue', 'red', 'green', 'yellow'][(j // 3) % 4])); continue
+                    if f == 0 and shop and j % 5 != 2:
+                        slab(s - gap / 2 + 0.12, s + gap / 2 - 0.12, 0.45, 2.35 * u1, 0.03, 0.05, PA); slab(s - 0.03, s + 0.03, 0.45, 2.35 * u1, 0.05, 0.05, TR); slab(s - gap / 2, s + gap / 2, 2.38 * u1, 2.62 * u1, 0.25 if b.get('awning') else 0.10, 0.5 if b.get('awning') else 0.12, AW); continue
                     if f == 0 and j % 5 == 2: slab(s - 0.62, s + 0.62, 0, 2.2, 0.03, 0.06, TR); slab(s - 0.5, s + 0.5, 0.05, 2.1, 0.06, 0.06, p('dark')); slab(s - 0.35, s + 0.35, 1.2, 1.95, 0.08, 0.06, PA); slab(s - 0.85, s + 0.85, 2.3, 2.38, 0.4, 0.8, p('gray')); continue
-                    slab(s - 0.62, s + 0.62, z + 0.85, z + 2.1, 0.02, 0.06, TR); slab(s - 0.54, s + 0.54, z + 0.93, z + 2.02, 0.04, 0.06, PA); slab(s - 0.02, s + 0.02, z + 0.93, z + 2.02, 0.06, 0.06, TR)
-                    if rs.rand() < 0.55: slab(s - 0.52, s - 0.16, z + 0.93, z + 2.0, 0.05, 0.055, CU); slab(s + 0.16, s + 0.52, z + 0.93, z + 2.0, 0.05, 0.055, CU)
-                    slab(s - 0.7, s + 0.7, z + 0.78, z + 0.86, 0.10, 0.2, TR)
-                    if st == 'apartment' and f and (j + tone) % 2 == 0:
+                    slab(s - 0.62, s + 0.62, z + 0.85 * u1, z + 2.1 * u1, 0.02, 0.06, TR); slab(s - 0.54, s + 0.54, z + 0.93 * u1, z + 2.02 * u1, 0.04, 0.06, PA); slab(s - 0.02, s + 0.02, z + 0.93 * u1, z + 2.02 * u1, 0.06, 0.06, TR)
+                    if rs.rand() < 0.55: slab(s - 0.52, s - 0.16, z + 0.93 * u1, z + 2.0 * u1, 0.05, 0.055, CU); slab(s + 0.16, s + 0.52, z + 0.93 * u1, z + 2.0 * u1, 0.05, 0.055, CU)
+                    slab(s - 0.7, s + 0.7, z + 0.78 * u1, z + 0.86 * u1, 0.10, 0.2, TR)
+                    if b['rail'] and f and (j + tone) % 2 == 0:
                         slab(s - 1.0, s + 1.0, z - 0.02, z + 0.10, 0.5, 1.0, TR); slab(s - 1.0, s + 1.0, z + 0.86, z + 0.93, 0.97, 0.06, p('iron'))
                         for u in np.linspace(s - 0.97, s + 0.97, 9): M.limb(at(u, 0.97, z + 0.1), at(u, 0.97, z + 0.88), 0.022, 0.022, p('iron'))
                         if rs.rand() < 0.6: slab(s - 0.6, s + 0.1, z + 0.12, z + 0.34, 0.85, 0.16, p('clay')); leaves(M, rs, at(s - 0.25, 0.85, z + 0.42), (0.38, 0.12, 0.13), 70, p('leaf0'), 0.05, 0.9)
@@ -160,21 +160,21 @@ def bar():
     C = lambda x, y, z, r, h, m, r2=None: M.cyl((bx(x), by(y), z), r, h, P[m], r2)
     # floors as real planes, so their edges stay straight: boards in the hall, tiles where people smoke
     plane = lambda x0, y0, x1, y1, z, m: M.add([(bx(x0), by(y1), z), (bx(x1), by(y1), z), (bx(x1), by(y0), z), (bx(x0), by(y0), z)], [(0, 1, 2, 3)], P[m], False)
-    plane(5.45, -2.2, 28.45, 16.45, .012, 'floor'); plane(-3.45, -2.2, 5.45, 16.45, .012, 'smokefloor'); plane(18, -4, 20, -2, .014, 'floor'); plane(23.5, 4.5, 28.4, 8.5, .016, 'smokefloor'); plane(19.5, 8.5, 28.4, 16.4, .016, 'stone2'); plane(5, -1, 6, 1, .016, 'dark')
+    plane(5.45, -2.2, 22.45, 13.45, .012, 'floor'); plane(-3.45, -2.2, 5.45, 13.45, .012, 'smokefloor'); plane(11, -4, 13, -2, .014, 'floor'); plane(17.5, 9.5, 22.4, 13.4, .016, 'smokefloor'); plane(5, -1, 6, 1, .016, 'dark')
     # north wall in full, the others cut low so you can look in
-    logs(M, bx(-4), by(-2.02), bx(18), by(-2.36), 2.35, 'x'); logs(M, bx(20), by(-2.02), bx(29), by(-2.36), 2.35, 'x'); B(-4.05, -2.42, 2.33, 29.05, -1.98, 2.42, 'pale')
-    for x0, x1 in ((-3.35, 5.33), (5.67, 18), (20, 28.35)): B(x0, -2.03, 0.0, x1, -1.96, 0.14, 'dark')
-    logs(M, bx(-3.65), by(-2.2), bx(-3.31), by(16.3), 1.0, 'y'); logs(M, bx(28.31), by(-2.2), bx(28.65), by(16.3), 1.0, 'y'); logs(M, bx(-3.65), by(16.65), bx(28.65), by(16.31), 0.62, 'x')
-    for y0, y1 in ((-2.2, -1), (1, 2.3), (9.9, 16.3)): logs(M, bx(5.33), by(y0), bx(5.67), by(y1), 1.0, 'y')
-    for x, y, h in ((-3.48, -2.2, 2.4), (28.48, -2.2, 2.4), (-3.48, 16.48, 1.12), (28.48, 16.48, 1.12), (5.5, 16.48, 1.12), (5.5, -2.2, 2.4), (5.5, -0.98, 2.0), (5.5, 1.0, 2.0)): C(x, y, 0, 0.2 if h != 2.0 else 0.13, h, 'log'); C(x, y, h, 0.2 if h != 2.0 else 0.13, 0.012, 'logend')
-    for x in (17.98, 20.02): B(x - 0.09, -2.45, 0, x + 0.09, -1.95, 2.3, 'pale')
-    B(18.15, -1.75, 0.012, 19.85, -0.95, 0.035, 'red'); B(18.25, -1.65, 0.03, 19.75, -1.05, 0.045, 'rug1')
+    logs(M, bx(-4), by(-2.02), bx(11), by(-2.36), 2.35, 'x'); logs(M, bx(13), by(-2.02), bx(23), by(-2.36), 2.35, 'x'); B(-4.05, -2.42, 2.33, 23.05, -1.98, 2.42, 'pale')
+    for x0, x1 in ((-3.35, 5.33), (5.67, 11), (13, 22.35)): B(x0, -2.03, 0.0, x1, -1.96, 0.14, 'dark')
+    logs(M, bx(-3.65), by(-2.2), bx(-3.31), by(13.3), 1.0, 'y'); logs(M, bx(22.31), by(-2.2), bx(22.65), by(13.3), 1.0, 'y'); logs(M, bx(-3.65), by(13.65), bx(22.65), by(13.31), 0.62, 'x')
+    for y0, y1 in ((-2.2, -1), (1, 2.3), (9.9, 13.3)): logs(M, bx(5.33), by(y0), bx(5.67), by(y1), 1.0, 'y')
+    for x, y, h in ((-3.48, -2.2, 2.4), (22.48, -2.2, 2.4), (-3.48, 13.48, 1.12), (22.48, 13.48, 1.12), (5.5, 13.48, 1.12), (5.5, -2.2, 2.4), (5.5, -0.98, 2.0), (5.5, 1.0, 2.0)): C(x, y, 0, 0.2 if h != 2.0 else 0.13, h, 'log'); C(x, y, h, 0.2 if h != 2.0 else 0.13, 0.012, 'logend')
+    for x in (10.98, 13.02): B(x - 0.09, -2.45, 0, x + 0.09, -1.95, 2.3, 'pale')
+    B(11.15, -1.75, 0.012, 12.85, -0.95, 0.035, 'red'); B(11.25, -1.65, 0.03, 12.75, -1.05, 0.045, 'rug1')
     # windows, clock, pictures and the menu on the north wall
-    for x in (-2.2, 1.0, 6.9, 9.9, 13.2, 20.9, 24.9):
+    for x in (-2.2, 1.0, 6.4, 8.7, 13.3, 15.7, 18.9):
         B(x, -2.0, 0.95, x + 2.2, -1.92, 2.1, 'pale'); B(x + 0.1, -1.94, 1.03, x + 2.1, -1.9, 2.02, 'glass'); B(x + 1.06, -1.92, 1.03, x + 1.14, -1.88, 2.02, 'pale'); B(x - 0.08, -1.98, 0.88, x + 2.28, -1.78, 0.95, 'pale')
         for u in (0.12, 1.72): B(x + u, -1.9, 1.05, x + u + 0.36, -1.86, 2.04, 'red')
-    y = by(-1.95); M.tube([((bx(23.87), y, 1.75), V(.24, 0, 0), V(0, 0, .24)), ((bx(23.87), y - 0.06, 1.75), V(.24, 0, 0), V(0, 0, .24))], P['black'], n=20); M.tube([((bx(23.87), y - 0.05, 1.75), V(.2, 0, 0), V(0, 0, .2)), ((bx(23.87), y - 0.075, 1.75), V(.2, 0, 0), V(0, 0, .2))], P['white'], n=20); M.limb((bx(23.87), y - .085, 1.75), (bx(23.87), y - .085, 1.89), 0.012, 0.01, P['black']); M.limb((bx(23.87), y - .085, 1.75), (bx(23.97), y - .085, 1.72), 0.012, 0.01, P['black'])
-    for x, c in ((12.4, 'cream'), (27.4, 'cream')): B(x, -2.0, 1.35, x + 0.55, -1.94, 1.95, 'dark'); B(x + 0.06, -1.95, 1.41, x + 0.49, -1.92, 1.89, c)
+    y = by(-1.95); M.tube([((bx(18.4), y, 1.75), V(.24, 0, 0), V(0, 0, .24)), ((bx(18.4), y - 0.06, 1.75), V(.24, 0, 0), V(0, 0, .24))], P['black'], n=20); M.tube([((bx(18.4), y - 0.05, 1.75), V(.2, 0, 0), V(0, 0, .2)), ((bx(18.4), y - 0.075, 1.75), V(.2, 0, 0), V(0, 0, .2))], P['white'], n=20); M.limb((bx(18.4), y - .085, 1.75), (bx(18.4), y - .085, 1.89), 0.012, 0.01, P['black']); M.limb((bx(18.4), y - .085, 1.75), (bx(18.5), y - .085, 1.72), 0.012, 0.01, P['black'])
+    for x, c in ((21.4, 'cream'),): B(x, -2.0, 1.35, x + 0.55, -1.94, 1.95, 'dark'); B(x + 0.06, -1.95, 1.41, x + 0.49, -1.92, 1.89, c)
     # rugs: under the big table and on the free floor
     def rug(x0, y0, x1, y1):
         B(x0, y0, 0.012, x1, y1, 0.03, 'rug1'); B(x0 + 0.2, y0 + 0.2, 0.02, x1 - 0.2, y1 - 0.2, 0.035, 'rug2'); B(x0 + 0.55, y0 + 0.55, 0.03, x1 - 0.55, y1 - 0.55, 0.04, 'rug1'); n = int((x1 - x0 - 1.4) / 0.68)
@@ -182,24 +182,19 @@ def bar():
             for q in (y0 + 0.72, y1 - 0.95): B(x0 + 0.8 + i * 0.68, q, 0.038, x0 + 1.15 + i * 0.68, q + 0.23, 0.044, 'cream')
         for i in range(int((x1 - x0) / 0.147)):
             for q in (y0 - 0.14, y1): B(x0 + i * 0.147, q, 0.012, x0 + 0.06 + i * 0.147, q + 0.14, 0.02, 'cream', 0)
-    rug(11.6, 11.95, 18.4, 14.95)
-    # the storeroom nobody may enter: crates, kegs and sacks
-    for x, y, w, d, h, m in ((20.2, 9.3, 1.5, 1.0, 0.9, 'wood'), (21.9, 9.3, 1.1, 1.0, 0.6, 'pale'), (20.35, 9.4, 1.0, 0.7, 1.4, 'pale'), (25.2, 9.3, 2.6, 0.7, 1.1, 'dark'), (20.3, 14.2, 1.3, 1.3, 0.8, 'wood'), (26.3, 13.6, 1.4, 1.8, 0.7, 'woodx')):
-        B(x, y, 0.02, x + w, y + d, h, m)
-        for k in np.linspace(0.12, w - 0.12, 4): B(x + k - 0.03, y + 0.04, h, x + k + 0.03, y + d - 0.04, h + 0.02, 'dark', 0)
-    for x, y in ((23.6, 9.8), (24.3, 9.9), (23.9, 10.6), (22.4, 14.9), (23.1, 15.2)): C(x, y, 0.02, 0.28, 0.75, 'steel'); C(x, y, 0.77, 0.24, 0.03, 'gray'); C(x, y, 0.8, 0.05, 0.05, 'black')
+    rug(15.0, 4.0, 21.0, 7.0)
     B(5.03, 3.1, 0.013, 5.97, 8.9, 0.03, 'black')          # rubber mat behind the bar
     M.object('bar', mats)
-    for x, y in ((22, 1.2), (26, 1.2), (8.6, 11.2), (16.5, 10.2), (16, 13.8), (26, 6.4), (11.5, 0), (15.8, 5), (5.5, 4), (5.5, 7.8), (-0.8, 1.4), (-0.8, 5.6), (-0.8, 10), (1, 13.6), (21.8, 6)):
+    for x, y in ((15, 1), (20, 1), (8.6, 10.6), (13.6, 10.6), (18, 6.4), (20, 11.4), (9, 0.4), (12.4, 5), (5.5, 4), (5.5, 7.8), (-0.8, 1.4), (-0.8, 5.6), (0, 10.6)):
         l = bpy.data.lights.new('l', 'POINT'); l.energy = 24; l.color = (1, 0.72, 0.42); l.shadow_soft_size = 0.25; o = bpy.data.objects.new('l', l); o.location = (bx(x), by(y), 2.2); sc.collection.objects.link(o)
 
 def roof():
-    M = Mesh(); x0, x1 = bx(-4.45), bx(29.45); yN, yS, ym = by(-4.4), by(17.35), by(6.4); e, rz = 2.15, 4.6
-    logs(M, bx(-3.8), by(16.9), bx(28.8), by(16.5), 2.05, 'x')
-    for i in range(10):
+    M = Mesh(); x0, x1 = bx(-4.45), bx(23.45); yN, yS, ym = by(-4.4), by(14.35), by(4.95); e, rz = 2.15, 4.6
+    logs(M, bx(-3.8), by(13.9), bx(22.8), by(13.5), 2.05, 'x')
+    for i in range(8):
         x = bx(-2.6 + i * 3.15)
-        M.box((x - 0.1, by(17.00), 0.8), (x + 1.5, by(16.85), 1.95), P['pale']); M.box((x, by(17.03), 0.9), (x + 1.4, by(16.90), 1.85), P['screen']); M.box((x + 0.67, by(17.05), 0.9), (x + 0.73, by(16.90), 1.85), P['pale']); M.box((x - 0.15, by(17.25), 0.62), (x + 1.55, by(16.90), 0.82), P['clay']); leaves(M, rs, (x + 0.7, by(17.10), 0.95), (0.8, 0.14, 0.16), 160, P['leaf0'], 0.06, 0.9)
-        for k in range(9): M.ellipsoid((x - 0.05 + k * 0.18, by(17.22), 1.0 + rs.uniform(-.05, .08)), (0.05, 0.05, 0.05), P[f'bloom{k % 2}'], tiny=True)
+        M.box((x - 0.1, by(14.00), 0.8), (x + 1.5, by(13.85), 1.95), P['pale']); M.box((x, by(14.03), 0.9), (x + 1.4, by(13.90), 1.85), P['screen']); M.box((x + 0.67, by(14.05), 0.9), (x + 0.73, by(13.90), 1.85), P['pale']); M.box((x - 0.15, by(14.25), 0.62), (x + 1.55, by(13.90), 0.82), P['clay']); leaves(M, rs, (x + 0.7, by(14.10), 0.95), (0.8, 0.14, 0.16), 160, P['leaf0'], 0.06, 0.9)
+        for k in range(9): M.ellipsoid((x - 0.05 + k * 0.18, by(14.22), 1.0 + rs.uniform(-.05, .08)), (0.05, 0.05, 0.05), P[f'bloom{k % 2}'], tiny=True)
     for ya, yb, n in ((yS, ym, 36), (yN, ym, 36)):       # rows of clay tiles
         d = V(0, yb - ya, rz - e); 
         for j in range(n):
@@ -211,13 +206,13 @@ def roof():
     M.limb((x0, ym, rz + 0.06), (x1, ym, rz + 0.06), 0.14, 0.14, P['tile1'])
     for x in (x0 + 0.05, x1 - 0.05): M.beam((x, yS, e), (x, ym, rz), 0.14, 0.2, P['pale']); M.beam((x, yN, e), (x, ym, rz), 0.14, 0.2, P['pale'])
     M.beam((x0, yS - 0.03, e), (x1, yS - 0.03, e), 0.08, 0.14, P['pale'])
-    cx, cy = bx(24.5), by(9.5); M.box((cx, cy, 2.6), (cx + 1.0, cy + 0.9, 4.7), P['stone'], 0, 0.03); M.box((cx - 0.1, cy - 0.1, 4.7), (cx + 1.1, cy + 1.0, 4.85), P['stone2'])
+    cx, cy = bx(18.5), by(8.5); M.box((cx, cy, 2.6), (cx + 1.0, cy + 0.9, 4.7), P['stone'], 0, 0.03); M.box((cx - 0.1, cy - 0.1, 4.7), (cx + 1.1, cy + 1.0, 4.85), P['stone2'])
     for k in (0.28, 0.72): M.cyl((cx + k, cy + 0.45, 4.85), 0.14, 0.3, P['clay'], 0.12)
     # awning over the front door
     for i in range(12):
-        x = bx(16.6) + i * 0.4; M.add([(x, by(-4.0), 2.25), (x + 0.4, by(-4.0), 2.25), (x + 0.4, by(-5.0), 1.95), (x, by(-5.0), 1.95)], [(0, 1, 2, 3)], P['red' if i % 2 else 'white'], False)
+        x = bx(9.6) + i * 0.4; M.add([(x, by(-4.0), 2.25), (x + 0.4, by(-4.0), 2.25), (x + 0.4, by(-5.0), 1.95), (x, by(-5.0), 1.95)], [(0, 1, 2, 3)], P['red' if i % 2 else 'white'], False)
     # sign on the ridge
-    sx, w = bx(12.5), 4.0; M.box((sx - w, ym - 0.42, rz + 0.05), (sx + w, ym - 0.24, rz + 1.85), P['dark'], 0, 0.05); M.box((sx - w + 0.14, ym - 0.46, rz + 0.19), (sx + w - 0.14, ym - 0.38, rz + 1.71), P['woodx'], 0, 0.02)
+    sx, w = bx(9.5), 4.0; M.box((sx - w, ym - 0.42, rz + 0.05), (sx + w, ym - 0.24, rz + 1.85), P['dark'], 0, 0.05); M.box((sx - w + 0.14, ym - 0.46, rz + 0.19), (sx + w - 0.14, ym - 0.38, rz + 1.71), P['woodx'], 0, 0.02)
     for s in (-1, 1): M.beam((sx + s * 3, ym - 0.2, rz + 1.2), (sx + s * 3, ym + 1.0, rz - 0.4), 0.1, 0.1, P['iron'])
     o = [M.object('roof', mats)]; F = {'П': ['#####', '#...#', '#...#', '#...#', '#...#', '#...#', '#...#'], 'Р': ['####.', '#...#', '#...#', '####.', '#....', '#....', '#....'], 'О': ['.###.', '#...#', '#...#', '#...#', '#...#', '#...#', '.###.'], 'Л': ['..###', '.#..#', '.#..#', '.#..#', '.#..#', '.#..#', '#...#'], 'Е': ['#####', '#....', '#....', '####.', '#....', '#....', '#####'], 'Т': ['#####', '..#..', '..#..', '..#..', '..#..', '..#..', '..#..']}
     N = Mesh(); u, uz = 0.19, 0.165
@@ -230,12 +225,11 @@ UP = V(0, 0, 1)
 
 def extras():
     M = Mesh()
-    for cx, cy, n in ((-3, 67, 6), (-3, 76, 6), (-47, 66, 6)):
-        for i in range(n): M.box((OX + cx, by(cy + i + 0.78), -0.11), (OX + cx + 2, by(cy + i + 0.3), -0.092), P['white'])
-    # fountain basin
-    x0, x1, y0, y1 = bx(-2), bx(5), by(-75), by(-80)
-    for a, b in (((x0, y0), (x1, y0 + 0.35)), ((x0, y1 - 0.35), (x1, y1)), ((x0, y0), (x0 + 0.35, y1)), ((x1 - 0.35, y0), (x1, y1))): M.box((*a, 0), (*b, 0.42), P['stone'], 0, 0.03)
-    M.box((x0 + .3, y0 + .3, 0.2), (x1 - .3, y1 - .3, 0.24), P['pool'])
+    # zebra crossings
+    for a, b, c, d in T['stripes']: M.beam((bx(a), by(b), -0.09), (bx(c), by(d), -0.09), 0.48, 0.02, P['white'])
+    # stairs of the culture centre
+    q = [np.array((bx(x), by(y))) for x, y in T['steps']]
+    for k in range(5): t = k / 6; a, b, c, d = q[0], q[1], q[2] + (q[1] - q[2]) * t, q[3] + (q[0] - q[3]) * t; v = [(*r, z) for z in (0, 0.18 * (k + 1)) for r in (a, d, c, b)]; M.add(v, [(4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)], P['stone'], False)
     # railings of the bridge
     for pts in ([(-42.5, -63.4), (-38, -64), (-20.5, -65.7)],):
         for s in (-3.2, 3.2):
@@ -275,7 +269,7 @@ for k, a, b, sc_ in (('floor', '#7d4e2d', '#94613a', 0), ('smokefloor', '#6d6a68
     if k != 'floor': br.offset = 0; br.inputs['Brick Width'].default_value = br.inputs['Row Height'].default_value = 0.5
     for i, c in zip(('Color1', 'Color2', 'Mortar'), (a, b, '#4a2d19' if k == 'floor' else '#4c4a49')): br.inputs[i].default_value = (*lin(c), 1)
     t.links.new(g.outputs['Position'], br.inputs[0]); t.links.new(br.outputs[0], next(x for x in t.nodes if x.type == 'BSDF_PRINCIPLED').inputs['Base Color']); add(k, m)
-add('rug1', grain('rug1', '#742a2e', '#8c373a', (14, 14, 14), 0.95)); add('rug2', grain('rug2', '#a8494a', '#b8595a', (14, 14, 14), 0.95)); add('pool', grain('pool', '#3d7f93', '#6db0bd', (1.5, 1.5, 1.5), 0.2)); add('letter', flat('letter', '#ffc14d', emit=0.35))
+add('rug1', grain('rug1', '#742a2e', '#8c373a', (14, 14, 14), 0.95)); add('rug2', grain('rug2', '#a8494a', '#b8595a', (14, 14, 14), 0.95)); add('letter', flat('letter', '#ffc14d', emit=0.35))
 for i, c in enumerate(('#96412e', '#a84c35', '#8a3a2b')): add(f'tile{i}', flat(f'tile{i}', c, 0.85))
 
 ground(); grass(); extras(); bar()
@@ -308,3 +302,4 @@ if not crop:
     for j in range(H * PPM // CH):
         for i in range(W * PPM // CW): subprocess.run(['cwebp', '-quiet', '-q', '84', '-m', '6', '-sharp_yuv', '-noalpha', '-crop', str(i * CW), str(j * CH), str(CW), str(CH), f'{TMP}/town.png', '-o', f'{ROOT}/src/art/ground-{i}-{j}.webp'], check=True)
     subprocess.run(['cwebp', '-quiet', '-q', '90', '-resize', str(W * 2), str(H * 2), '-noalpha', f'{TMP}/town.png', '-o', f'{ROOT}/src/art/mini.webp'], check=True)
+    subprocess.run(['cwebp', '-quiet', '-q', '80', '-m', '6', '-resize', str(W * 5), str(H * 5), '-noalpha', f'{TMP}/town.png', '-o', f'{ROOT}/src/art/atlas.webp'], check=True)   # the big map

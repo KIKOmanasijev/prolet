@@ -20,7 +20,7 @@ export class Sound {
   private faint = new Map<string, GainNode>();
   private gains = new Map<string, GainNode>();
   /** iPhones ignore the volume of an element; there, faint voices go through the mixer instead. */
-  private readonly fixed = (() => { const a = new Audio(); a.volume = 0.5; return a.volume !== 0.5; })();
+  private readonly fixed = (() => { try { const a = new Audio(); a.volume = 0.5; return a.volume !== 0.5; } catch { return false; } })();
 
   /** `onFrame` gets 60 ms pieces of my voice, for people reached through the server. */
   constructor(private onFrame: (bytes: Uint8Array) => void) {}
@@ -49,10 +49,22 @@ export class Sound {
     src.start();
   }
 
+  private made = new Map<string, AudioBuffer>();
+  /** A short sound; `make` runs once per name. */
+  effect(name: string, make: (rate: number) => Float32Array<ArrayBuffer>, loudness: number, side = 0, after = 0) {
+    const ctx = this.ctx;
+    if (!ctx || loudness < 0.004 || ctx.state !== 'running') return;
+    let b = this.made.get(name);
+    if (!b) { const d = make(24_000); b = ctx.createBuffer(1, d.length, 24_000); b.copyToChannel(d, 0); this.made.set(name, b); }
+    const src = ctx.createBufferSource(), gain = ctx.createGain(), pan = ctx.createStereoPanner();
+    src.buffer = b; gain.gain.value = loudness; pan.pan.value = Math.max(-0.8, Math.min(0.8, side));
+    src.connect(gain).connect(pan).connect(ctx.destination); src.start(ctx.currentTime + Math.max(0, after));
+  }
+
   /** Must run inside a click so the browser lets us play sound. */
   unlock() {
-    this.ctx ??= new AudioContext();
-    void this.ctx.resume();
+    try { this.ctx ??= new AudioContext(); } catch (e) { return console.warn('no sound', e); } // the town is fine without
+    void this.ctx.resume().catch(() => {});
     void this.load().catch((e) => console.warn('voice worklet', e));
     for (const p of this.players.values()) void p.play().catch(() => {});
   }

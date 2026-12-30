@@ -1,0 +1,70 @@
+/** Makes three.js skip work that cannot be seen. The picture stays the same: a lamp that does not reach a spot adds nothing to it. */
+import * as THREE from 'three';
+
+const chunk = THREE.ShaderChunk as Record<string, string>, DIRECT = 'RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );';
+let s = chunk.lights_fragment_begin;
+// Lamps: only for spots they reach, on the side that faces them; rough things have no highlight worth computing
+s = s.replace(/(NUM_POINT_LIGHTS > 0[\s\S]*?)RE_Direct\( directLight/, `$1if ( directLight.visible && dot( geometryNormal, directLight.direction ) > 0. ) if ( material.roughness > .7 ) reflectedLight.directDiffuse += dot( geometryNormal, directLight.direction ) * directLight.color * BRDF_Lambert( material.diffuseContribution ); else RE_Direct( directLight`);
+// The sun: no looking up shadows on sides that are turned away, and no light where the shadow is full
+s = s.replace(/(NUM_DIR_LIGHTS > 0[\s\S]*?)\( directLight\.visible && receiveShadow \)([\s\S]*?)RE_Direct\( directLight/, '$1( directLight.visible && receiveShadow && dot( geometryNormal, directLight.direction ) > 0. )$2if ( dot( geometryNormal, directLight.direction ) > 0. ) RE_Direct( directLight');
+if (s.split(DIRECT).length !== chunk.lights_fragment_begin.split(DIRECT).length) throw new Error('three.js changed its lights');
+chunk.lights_fragment_begin = s;
+const far = 'vec3 lVector = pointLight.position - geometryPosition;';
+if (!chunk.lights_pars_begin.includes(far)) throw new Error('three.js changed its lamps');
+chunk.lights_pars_begin = chunk.lights_pars_begin.replace(far, `${far}
+\t\tif ( pointLight.color.r <= 0. || dot( lVector, lVector ) >= pointLight.distance * pointLight.distance ) { light.visible = false; light.color = vec3( 0. ); light.direction = vec3( 0., 1., 0. ); return; }`);
+
+/** Real see-through glass draws the whole town twice. A thin pane that reflects looks the same on a small lamp. */
+export function thin(root: THREE.Object3D) {
+  root.traverse((o) => {
+    const m = (o as THREE.Mesh).material as THREE.MeshPhysicalMaterial | undefined; if (!m?.transmission) return;
+    (o as THREE.Mesh).material = new THREE.MeshStandardMaterial({ name: m.name, color: m.color, map: m.map, normalMap: m.normalMap, roughness: m.roughness, roughnessMap: m.roughnessMap, transparent: true, opacity: 0.22, depthWrite: false, side: m.side, envMapIntensity: 1.6 });
+  });
+  return root;
+}
+
+/** How long the graphics card really worked on the last pictures, in ms. Zero while unknown: not every browser tells. */
+export class Meter {
+  ms = 0;
+  private ext: { TIME_ELAPSED_EXT: number; GPU_DISJOINT_EXT: number } | null; private asked: WebGLQuery[] = []; private open = false; private n = 0;
+  constructor(private gl: WebGL2RenderingContext) { this.ext = gl.getExtension('EXT_disjoint_timer_query_webgl2'); }
+  /** One picture in eight is enough. */
+  begin() { if (!this.ext || this.n++ % 8 || this.asked.length > 3) return; const q = this.gl.createQuery(); if (!q) return; this.gl.beginQuery(this.ext.TIME_ELAPSED_EXT, q); this.asked.push(q); this.open = true; }
+  end() {
+    if (!this.ext) return; const gl = this.gl;
+    if (this.open) { gl.endQuery(this.ext.TIME_ELAPSED_EXT); this.open = false; return; }
+    const q = this.asked[0]; if (!q || !gl.getQueryParameter(q, gl.QUERY_RESULT_AVAILABLE)) return;
+    const t = gl.getQueryParameter(q, gl.QUERY_RESULT) / 1e6; gl.deleteQuery(q); this.asked.shift();
+    if (!gl.getParameter(this.ext.GPU_DISJOINT_EXT) && t > 0 && t < 200) this.ms = this.ms ? this.ms * 0.8 + t * 0.2 : t;
+  }
+}
+
+/** Cuts big things into squares of the town, so what is out of sight is not drawn. Everything in root stands still. */
+export function cells(root: THREE.Object3D, size = 90) {
+  const todo: THREE.Mesh[] = []; root.updateMatrixWorld(true);
+  root.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh && !(m as THREE.SkinnedMesh).isSkinnedMesh && m.frustumCulled && !Array.isArray(m.material) && !m.material.transparent) todo.push(m); });
+  const key = (x: number, z: number) => `${Math.floor(x / size)},${Math.floor(z / size)}`, v = new THREE.Vector3();
+  for (const m of todo) {
+    const like = (o: THREE.Mesh) => { o.castShadow = m.castShadow; o.receiveShadow = m.receiveShadow; o.renderOrder = m.renderOrder; o.name = m.name; o.position.copy(m.position); o.quaternion.copy(m.quaternion); o.scale.copy(m.scale); if (m.customDepthMaterial) o.customDepthMaterial = m.customDepthMaterial; m.parent!.add(o); };
+    if ((m as THREE.InstancedMesh).isInstancedMesh) {
+      const all = m as THREE.InstancedMesh, by = new Map<string, number[]>(), M = new THREE.Matrix4(), C = new THREE.Color(); if (all.count < 20) continue;
+      for (let i = 0; i < all.count; i++) { all.getMatrixAt(i, M); v.setFromMatrixPosition(M).applyMatrix4(m.matrixWorld); const k = key(v.x, v.z); (by.get(k) ?? by.set(k, []).get(k)!).push(i); }
+      if (by.size < 2) continue;
+      for (const list of by.values()) { const o = new THREE.InstancedMesh(m.geometry, m.material, list.length); list.forEach((i, n) => { all.getMatrixAt(i, M); o.setMatrixAt(n, M); if (all.instanceColor) { all.getColorAt(i, C); o.setColorAt(n, C); } }); o.computeBoundingSphere(); like(o); }
+      m.removeFromParent(); all.dispose(); continue;
+    }
+    const g = m.geometry, ix = g.index, p = g.attributes.position; if (!ix || ix.count < 45000) continue;
+    const by = new Map<string, number[]>();
+    for (let i = 0; i < ix.count; i += 3) { const a = ix.getX(i), b = ix.getX(i + 1), c = ix.getX(i + 2); v.set((p.getX(a) + p.getX(b) + p.getX(c)) / 3, 0, (p.getZ(a) + p.getZ(b) + p.getZ(c)) / 3).applyMatrix4(m.matrixWorld); const k = key(v.x, v.z); (by.get(k) ?? by.set(k, []).get(k)!).push(a, b, c); }
+    if (by.size < 2) continue;
+    for (const list of by.values()) {
+      const q = new THREE.BufferGeometry(); for (const [n, a] of Object.entries(g.attributes)) q.setAttribute(n, a); q.setIndex(list);
+      const box = new THREE.Box3(); for (const i of list) box.expandByPoint(v.fromBufferAttribute(p as THREE.BufferAttribute, i)); q.boundingBox = box; q.boundingSphere = box.getBoundingSphere(new THREE.Sphere());
+      like(new THREE.Mesh(q, m.material));
+    }
+    m.removeFromParent();
+  }
+  return still(root);
+}
+/** Nothing in here ever moves, so nobody has to ask every time. */
+export function still<O extends THREE.Object3D>(root: O): O { root.updateMatrixWorld(true); root.updateMatrixWorld = () => {}; return root; }

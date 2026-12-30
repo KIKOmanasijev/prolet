@@ -56,44 +56,44 @@ async function driving() {
 }
 async function coffee() {
   const cof = await visitor('Vesna');
-  await hold(cof.page, 'KeyS', () => cof.at.y > -5.4); await run(cof, 'KeyA', () => cof.at.x < -7); await hold(cof.page, 'KeyA', () => cof.at.x < -10.3); await run(cof, 'KeyW', () => cof.at.y < -34); await hold(cof.page, 'KeyW', () => cof.at.y < -37.3); await hold(cof.page, 'KeyA', () => cof.at.x < -16.3);
+  await hold(cof.page, 'KeyS', () => cof.at.y > -5.4); await run(cof, 'KeyA', () => cof.at.x < -7); await hold(cof.page, 'KeyA', () => cof.at.x < -10.3); await hold(cof.page, 'KeyW', () => cof.at.y < -12); await hold(cof.page, 'KeyD', () => cof.at.x > -9.72); /* between the sunshades and the park */ await run(cof, 'KeyW', () => cof.at.y < -34); await hold(cof.page, 'KeyA', () => cof.at.x < -11.2); await hold(cof.page, 'KeyW', () => cof.at.y < -37.3); await hold(cof.page, 'KeyA', () => cof.at.x < -16.3);
   await cof.page.keyboard.press('KeyE'); await cof.page.waitForTimeout(400); await cof.shot('6-kiosk');
   await cof.page.keyboard.press('Digit1'); await cof.page.waitForTimeout(500);
   check(typeof self(cof)?.drink === 'number' && self(cof).table === null, 'Vesna walks off with a coffee'); await cof.shot('7-coffee');
 }
 async function music() {
   const mus = await visitor('Goran');
-  await toBar(mus.page, mus.at); await mus.page.waitForTimeout(300); await mus.shot('8-inside'); await mus.page.keyboard.press('KeyE'); await mus.page.waitForSelector('#stations', { state: 'visible' });
+  await toBar(mus.page, mus.at); await mus.page.waitForTimeout(300); await mus.shot('8-inside'); await mus.page.keyboard.press('KeyE'); await mus.page.waitForSelector('#ask:not([hidden])'); await mus.page.keyboard.press('Digit4'); await mus.page.waitForSelector('#stations', { state: 'visible' });
   check((await mus.page.inputValue('#volume')) === '10', 'music starts at 10%');
   await mus.page.fill('#volume', '35'); await mus.shot('9-volume');
   check(await mus.page.evaluate(() => Object.values(localStorage).some((v) => /"volume":0\.35/.test(v))), 'the volume is remembered');
 }
-/** When does Serdzho next linger at this spot in the hall? He goes by the clock, so the page's clock is moved to just before. */
+/** From which moment on does Serdzho linger at this spot in the hall some 12 to 22 seconds later? He goes by the clock and by where he was when the page opened. */
 function dogComes(x: number, y: number) {
   const world = buildWorld(), from = Math.floor(Date.now() / ROUND) * ROUND;
-  for (let r = 0; r < 40; r++) {
-    const t0 = from + r * ROUND, dog = new Dog(world, t0), regulars = new Regulars(world, t0);
-    for (let t = 0, close = 0; t < ROUND; t += 50) {
+  for (let k = 0; k < 1200; k++) {
+    const t0 = from + k * 4000, dog = new Dog(world, t0), regulars = new Regulars(world, t0);
+    for (let t = 0, close = 0; t < 26_000; t += 50) {
       regulars.update(0.05, t, t0 + t, new Set());
       dog.update(0.05, t, t0 + t, regulars.list.filter((q) => q.table !== null && q.body.down >= 1).map((q) => ({ id: q.id, table: q.table!, x: q.body.x, y: q.body.y })));
-      close = Math.hypot(dog.x - OX - x, dog.y - OY - y) < 1.6 ? close + 50 : 0;
-      if (close > 1500 && t > 20_000) return t0 + t - 1500;
+      close = t > 12_000 && Math.hypot(dog.x - OX - x, dog.y - OY - y) < 1.4 ? close + 50 : 0;
+      if (close > 6000) return t0;
     }
   }
   throw new Error('he never comes here');
 }
 async function leash() {
-  const when = dogComes(18.8, 6);
-  const v = await visitor('Dana', `const real = Date.now, shift = ${when - 14_000} - real(); Date.now = () => real() + shift;`);
-  await inside(v.page, v.at); await hold(v.page, 'KeyS', () => v.at.y > 5.8);
+  const when = dogComes(11, 8);
+  const v = await visitor('Dana', `const real = Date.now, shift = ${when} - real(); Date.now = () => real() + shift;`);
+  await inside(v.page, v.at); await hold(v.page, 'KeyS', () => v.at.y > 3.6); await hold(v.page, 'KeyA', () => v.at.x < 10.8); await hold(v.page, 'KeyS', () => v.at.y > 7.8);
   await v.page.hover('#s-table'); // the slot says what E does right now
   for (let i = 0; i < 250 && !(await v.page.textContent('#slot-name'))!.includes('Serdzho'); i++) { await v.page.waitForTimeout(80); await v.page.dispatchEvent('#s-table', 'pointerenter'); }
   await v.page.keyboard.press('KeyE'); await v.page.waitForTimeout(500);
   check(self(v)?.leash === true, 'Dana has Serdzho on the leash');
-  await hold(v.page, 'KeyW', () => v.at.y < 1.2); await hold(v.page, 'KeyW', () => v.at.y < -5.5); await v.page.waitForTimeout(500); await v.shot('10-leash');
+  await hold(v.page, 'KeyW', () => v.at.y < 1.2, v.at); await hold(v.page, 'KeyD', () => v.at.x > 11.4, v.at); await hold(v.page, 'KeyW', () => v.at.y < -5.5, v.at); await v.page.waitForTimeout(500); await v.shot('10-leash');
   await v.page.keyboard.press('KeyE'); await v.page.waitForTimeout(500); check(!self(v)?.leash, 'and lets him go');
   check(/^v\d+\.\d+\.\d+/.test(await v.page.textContent('#version') ?? ''), 'the version is in the corner');
 }
 // They do not need each other, so they go at the same time
-await Promise.all([driving, coffee, music, leash].map((part) => part().catch((e) => check(false, `${part.name}: ${e.message}`))));
+await Promise.all([driving, coffee, music, leash].filter((p) => !process.argv[3] || p.name === process.argv[3]).map((part) => part().catch((e) => check(false, `${part.name}: ${e.message}`))));
 console.log(bad ? `PROBLEMS: ${bad}` : 'PASS'); await browser.close(); process.exit(bad ? 1 : 0);

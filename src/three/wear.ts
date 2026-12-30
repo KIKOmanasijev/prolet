@@ -5,7 +5,7 @@ import { PIG_SKIN } from '../../shared/look.js';
 
 type V3 = THREE.Vector3;
 const hairs = new Map<string, THREE.BufferGeometry>(); // `${body}/${hair}`, in the space of that body's head bone
-const skirts: THREE.BufferGeometry[] = []; // skirt, dress; in the space of the model
+const skirts = new Map<string, THREE.BufferGeometry>(); // in the space of the model
 const BONES = ['pelvis', 'spine_01', 'thigh_l', 'thigh_r'];
 const bone = (root: THREE.Object3D, n: string) => root.getObjectByName(n) as THREE.Bone;
 
@@ -26,35 +26,29 @@ function still(root: THREE.Object3D, mesh: THREE.SkinnedMesh) {
 }
 const meshes = (root: THREE.Object3D) => { const l: THREE.SkinnedMesh[] = []; root.traverse((o) => { if ((o as THREE.SkinnedMesh).isSkinnedMesh) l.push(o as THREE.SkinnedMesh); }); return l; };
 
-/** Once, when the models are there. */
-export function prepare(bodies: Record<string, THREE.Object3D>) {
-  for (const b of Object.values(bodies)) b.updateMatrixWorld(true);
-  // The same cap sits on every head, so it tells how one head fits onto another
-  const skull = (b: THREE.Object3D) => { const g = still(b, b.getObjectByName('cap') as THREE.SkinnedMesh); g.computeBoundingBox(); return g.boundingBox!; };
-  const own = new Map(Object.entries(bodies).map(([n, b]) => [n, meshes(b).filter((m) => m.name.startsWith('hair'))]));
-  for (const [to, root] of Object.entries(bodies)) for (const [from, list] of own) for (const m of list) {
-    if (from === to || hairs.has(`${to}/${m.name}`) || own.get(to)!.some((q) => q.name === m.name)) continue;
-    const a = skull(bodies[from]), b = skull(root), size = b.getSize(new THREE.Vector3()).divide(a.getSize(new THREE.Vector3())), ca = a.getCenter(new THREE.Vector3()), cb = b.getCenter(new THREE.Vector3());
-    const fit = new THREE.Matrix4().makeTranslation(cb).multiply(new THREE.Matrix4().makeScale(size.x * 1.03, size.y * 1.03, size.z * 1.03)).multiply(new THREE.Matrix4().makeTranslation(ca.negate()));
-    const head = root.matrixWorld.clone().invert().multiply(bone(root, 'head').matrixWorld).invert();
-    const g = still(bodies[from], m).applyMatrix4(fit), p = g.attributes.position;
-    // Long hair lies on the back; other shoulders are broader than the ones it was made for
-    if (from === 'woman') for (let i = 0; i < p.count; i++) p.setZ(i, p.getZ(i) - 0.085 * THREE.MathUtils.smoothstep(b.min.y - 0.1 - p.getY(i), 0, 0.16));
-    hairs.set(`${to}/${m.name}`, g.applyMatrix4(head));
+const keep = <V>(m: Map<string, V>, k: string, make: () => V) => { let v = m.get(k); if (!v) m.set(k, (v = make())); return v; };
+
+/** Her socks came through the trousers: what is above the shoe goes. */
+export function socks(root: THREE.Object3D) {
+  for (const m of meshes(root)) if (m.name === 'shoes') {
+    const y = still(root, m).attributes.position, i = m.geometry.index!, low: number[] = [];
+    for (let k = 0; k < i.count; k += 3) { const t = [i.getX(k), i.getX(k + 1), i.getX(k + 2)]; if (Math.max(...t.map((v) => y.getY(v))) < 0.115) low.push(...t); }
+    m.geometry.setIndex(low);
   }
-  // Her socks came through the trousers: what is above the shoe goes
-  for (const m of meshes(bodies.woman)) if (m.name === 'shoes') {
-    const y = still(bodies.woman, m).attributes.position, i = m.geometry.index!, keep: number[] = [];
-    for (let k = 0; k < i.count; k += 3) { const t = [i.getX(k), i.getX(k + 1), i.getX(k + 2)]; if (Math.max(...t.map((v) => y.getY(v))) < 0.115) keep.push(...t); }
-    m.geometry.setIndex(keep);
-  }
-  for (const [n, root] of Object.entries(bodies)) pigs.set(n, sculpt(root));
-  skirts.push(sew(bodies.woman, 0.3, 0.05), sew(bodies.woman, 0.38, 0.07));
 }
 
-export function borrowed(name: string, body: string, model: THREE.Object3D) {
-  const g = hairs.get(`${body}/${name}`);
-  if (!g) return null;
+/** Hair of the body `from` for the head of `root`, which is `body`; onto its copy `model`. */
+export function borrowed(name: string, body: string, root: THREE.Object3D, from: THREE.Object3D, model: THREE.Object3D) {
+  const g = keep(hairs, `${body}/${name}`, () => {
+    // The same cap sits on every head, so it tells how one head fits onto another
+    const skull = (o: THREE.Object3D) => { const q = still(o, o.getObjectByName('cap') as THREE.SkinnedMesh); q.computeBoundingBox(); return q.boundingBox!; };
+    const a = skull(from), b = skull(root), size = b.getSize(new THREE.Vector3()).divide(a.getSize(new THREE.Vector3())), ca = a.getCenter(new THREE.Vector3()), cb = b.getCenter(new THREE.Vector3());
+    const fit = new THREE.Matrix4().makeTranslation(cb).multiply(new THREE.Matrix4().makeScale(size.x * 1.03, size.y * 1.03, size.z * 1.03)).multiply(new THREE.Matrix4().makeTranslation(ca.negate()));
+    const head = root.matrixWorld.clone().invert().multiply(bone(root, 'head').matrixWorld).invert(), q = still(from, from.getObjectByName(name) as THREE.SkinnedMesh).applyMatrix4(fit), p = q.attributes.position;
+    // Long hair lies on the back; other shoulders are broader than the ones it was made for
+    if (body !== 'woman') for (let i = 0; i < p.count; i++) p.setZ(i, p.getZ(i) - 0.085 * THREE.MathUtils.smoothstep(b.min.y - 0.1 - p.getY(i), 0, 0.16));
+    return q.applyMatrix4(head);
+  });
   const m = new THREE.Mesh(g); bone(model, 'head').add(m);
   return m;
 }
@@ -82,8 +76,8 @@ function sculpt(root: THREE.Object3D): Part[] {
   const join = (at: string, l: THREE.BufferGeometry[], m: THREE.Material): Part => ({ at, g: mergeGeometries(l).applyMatrix4(into(at)), m });
   return [join('head', pink, PINK), join('head', rose, ROSE), join('head', black, BLACK), join('head', white, WHITE), join('pelvis', [new THREE.TubeGeometry(curl, 50, 0.009, 8)], PINK)];
 }
-export function pigParts(body: string, model: THREE.Object3D) {
-  for (const p of pigs.get(body)!) { const m = new THREE.Mesh(p.g, p.m); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; bone(model, p.at).add(m); }
+export function pigParts(body: string, root: THREE.Object3D, model: THREE.Object3D) {
+  return keep(pigs, body, () => sculpt(root)).map((p) => { const m = new THREE.Mesh(p.g, p.m); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; bone(model, p.at).add(m); return m; });
 }
 
 /** Measures the clothes around the hips and lays cloth over them: `long` metres below the hips, `flare` wider at the hem. */
@@ -113,9 +107,9 @@ function sew(root: THREE.Object3D, long: number, flare: number) {
 }
 
 /** Call while the model still stands in its rest pose. */
-export function skirt(model: THREE.Object3D, dress: boolean) {
+export function skirt(root: THREE.Object3D, model: THREE.Object3D, dress: boolean) {
   model.updateMatrixWorld(true);
-  const m = new THREE.SkinnedMesh(skirts[dress ? 1 : 0]); model.add(m); m.updateMatrixWorld(true);
+  const m = new THREE.SkinnedMesh(keep(skirts, dress ? 'dress' : 'skirt', () => (dress ? sew(root, 0.38, 0.07) : sew(root, 0.3, 0.05)))); model.add(m); m.updateMatrixWorld(true);
   m.bind(new THREE.Skeleton(BONES.map((n) => bone(model, n))), new THREE.Matrix4());
   return m;
 }

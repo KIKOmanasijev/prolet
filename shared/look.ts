@@ -4,6 +4,9 @@ export type Look = [number, number, number, number, number, number, number, numb
 export const SKIN = ['#f6c9a0', '#eab58a', '#d99a6c', '#b87749', '#8a5433', '#5f3822'];
 export const HAIR_COLOR = ['#2b2230', '#5a3620', '#8f5a2b', '#d9a441', '#c4532d', '#8d8f99', '#e9e4d8', '#4a6fd0'];
 export const SHIRT = ['#c0392b', '#2e6fbf', '#3f8f4a', '#d98e2b', '#7a4fb0', '#33364a', '#e4dfd2', '#1f9a9a', '#b8487c', '#6b4a2f'];
+/** A jacket goes with the shirt underneath. */
+export const JACKETS = ['#434a5e', '#74482f', '#4b6a44', '#355488'];
+export const jacketOf = (l: Look) => JACKETS[l[3] % JACKETS.length];
 export const PANTS = ['#2f4270', '#3a3a44', '#6a5238', '#4d5b3a', '#7a7f8c', '#7b2f36'];
 export const HAIR_STYLES = ['Short', 'Long', 'Spiky', 'Bald', 'Cap', 'Bun', 'Beanie', 'Curly'];
 export const BODIES = ['Boy', 'Girl', 'Girl in a skirt', 'Girl in a dress', 'Pig'];

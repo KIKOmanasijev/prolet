@@ -27,7 +27,7 @@ await reads(emil.page, "Ana borrowed Emil's Anker 90W power bank"); await ana.pa
 await ana.page.tap('#s-bank'); await reads(ana.page, 'Emil has the power bank back from you');
 await ana.page.tap('#s-bank'); await ana.page.waitForSelector('#s-bank.on');
 
-await toWindowTable(emil.page, emil.at); await emil.page.waitForSelector('#ask[open]'); await emil.page.click('#ask-quiet');
+await toWindowTable(emil.page, emil.at); await emil.page.keyboard.press('KeyE');
 await emil.page.waitForSelector('#s-laptop:not([hidden])'); await emil.page.waitForTimeout(1500);
 await emil.page.keyboard.press('KeyL'); await emil.page.waitForSelector('#s-bank:not([hidden])');
 await emil.page.keyboard.press('KeyB'); await emil.page.waitForSelector('#s-bank.on');

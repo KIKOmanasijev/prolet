@@ -1,6 +1,9 @@
+import { drawBursts, type Burst } from './bursts.js';
+import { heldThing } from './items.js';
 import { BAR, fromBar, H, OX, OY, ROOF, T, W, idx, inMap, type Prop, type World } from '../shared/world.js';
 import { facing, HALF } from '../shared/cars.js';
-import { chunk, CHUNK, DOG, pics } from './art.js';
+import { FENCES, SHADES, STILL } from '../shared/walk.js';
+import { chunk, CHUNK, DOG, have, pic } from './art.js';
 import { sprite, type Canvas, type Ctx } from './canvas.js';
 import { bubble, label, nameTag } from './labels.js';
 import { bankThing, dogSprite, FOOT_X, FOOT_Y, handAt, person, silhouette, thing, type AnimName, type DogAnim, type Heading, type Outfit } from './sprites.js';
@@ -15,18 +18,21 @@ const SHADE = [0.94, 0.44];
 export interface Actor {
   id: string; name: string; outfit: Outfit; x: number; y: number;
   anim: AnimName; frame: number; heading: Heading; blink?: boolean;
-  /** the same, but smooth, for the 3D view: radians, 0..1 of a stride, 0..1 into the chair */ angle?: number; phase?: number; down?: number;
+  /** the same, but smooth, for the 3D view: radians, 0..1 of a stride, 0..1 into the chair */ angle?: number; phase?: number; down?: number; /** metres per second */ speed?: number;
   /** table and chair direction once really sitting */ seat: { table: number; dir: number } | null;
   atTable: boolean; mic: boolean; muted?: boolean; talking: boolean; bubble?: string;
   /** drink on the table in front of them */ cup?: number | null;
   /** on the table in front of them */ laptop?: 'open' | 'half' | null;
   /** has Emil's power bank */ bank?: boolean;
   /** drink in a hand, on a tray for the waiter */ holds?: { drink: number; tray: boolean } | null; npc?: boolean;
+  /** from the bag, see bag.ts */ hand?: number;
+  /** a hand up for a high five: 0 waiting, up to 1 while clapping */ raise?: number;
 }
 export interface Scene {
   actors: Actor[]; me: string | null; camX: number; camY: number; time: number; night: number;
   /** what E does here, and the spot it floats above */ hint: { x: number; y: number; label: string } | null;
-  dog?: { x: number; y: number; anim: DogAnim; heading: Heading; frame: number; bubble?: string; hint?: string } | null;
+  dog?: { x: number; y: number; anim: DogAnim; heading: Heading; frame: number; phase?: number; bubble?: string; hint?: string } | null;
+  /** rockets, flashes and the like */ bursts?: Burst[];
   /** drink waiting on the bar */ ready?: { drink: number; x: number; y: number } | null;
   /** a leash from a hand to Serdzho's collar */
   leash?: { x: number; y: number; dx: number; dy: number } | null;
@@ -43,6 +49,7 @@ export class Renderer {
   private roofAlpha = 1;
   private still: Item[] = [];
   scale = 2;
+  /** Only until the 3D view is ready: the ground as a blur and people on it, so that nothing big is fetched for it. */ rough = false;
   /** steps closer (+) or further away (-) than what suits the screen */ zoom = 0;
   /** top left corner of the last frame, in tiles */
   view = [0, 0];
@@ -62,6 +69,10 @@ export class Renderer {
         this.still.push({ x: s.x, y: s.y + (s.dir === 3 ? 0.02 : -0.02), draw: (c) => this.put(c, `back${s.dir}`, s.x, s.y) });
       }
     }
+    // Cars that are always parked, gates and fences, sunshades: only here until the picture of the town is made again
+    for (const [x, y, a, color] of STILL) this.still.push({ x: x + OX, y: y + OY + (Math.abs(Math.cos(a)) * HALF.l + Math.abs(Math.sin(a)) * HALF.w) * 0.55, draw: (c, s) => { this.carShadow(c, x + OX, y + OY, a, s.night); this.put(c, `auto${color * 16 + facing(a)}`, x + OX, y + OY); } });
+    for (const [kind, [ax, ay], [bx, by]] of FENCES) this.still.push({ x: (ax + bx) / 2 + OX, y: Math.max(ay, by) + OY, draw: (c) => { const low = kind === 'slabs', h = low ? 0.5 : 1.3; c.strokeStyle = low ? '#e6e3da' : kind === 'wall' ? '#cfc8b8' : '#3b3e44'; c.lineWidth = low || kind === 'wall' ? 4 : 2; for (const q of low ? [h] : [0.2, h * 0.6, h]) { c.beginPath(); c.moveTo((ax + OX) * TILE, (ay + OY - q * RISE) * TILE); c.lineTo((bx + OX) * TILE, (by + OY - q * RISE) * TILE); c.stroke(); } } });
+    for (const [x, y] of SHADES) this.still.push({ x: x + OX, y: y + OY + 1, draw: (c) => { c.fillStyle = '#efe6cf'; c.fillRect((x + OX - 1.3) * TILE, (y + OY - 2.6) * TILE, 2.6 * TILE, 2 * TILE); c.strokeStyle = '#b9ab88'; c.lineWidth = 1; c.beginPath(); c.moveTo((x + OX - 1.3) * TILE, (y + OY - 2.6) * TILE); c.lineTo((x + OX + 1.3) * TILE, (y + OY - 0.6) * TILE); c.moveTo((x + OX + 1.3) * TILE, (y + OY - 2.6) * TILE); c.lineTo((x + OX - 1.3) * TILE, (y + OY - 0.6) * TILE); c.stroke(); } });
   }
 
   /** Draws a thing standing on this spot. */
@@ -119,16 +130,18 @@ export class Renderer {
     c.fillRect(0, 0, w, h);
     c.translate(-cx, -cy);
     // One piece beyond the screen is fetched early, so walking never uncovers an empty spot
+    const mini = pic('map'); c.imageSmoothingEnabled = true; // soft, not in big squares, while the real ones are on their way
     const M = 420, i0 = Math.floor((cx - M) / CHUNK.w), i1 = Math.floor((cx + w + M) / CHUNK.w), j0 = Math.floor((cy - M) / CHUNK.h), j1 = Math.floor((cy + h + M) / CHUNK.h);
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
-      const im = chunk(i, j);
+      const im = this.rough ? null : chunk(i, j);
       if (im) c.drawImage(im, i * CHUNK.w, j * CHUNK.h);
-      else if (i >= 0 && j >= 0 && i < CHUNK.cols && j < CHUNK.rows) c.drawImage(pics.mini, (i * CHUNK.w) / 16, (j * CHUNK.h) / 16, CHUNK.w / 16, CHUNK.h / 16, i * CHUNK.w, j * CHUNK.h, CHUNK.w, CHUNK.h);
+      else if (mini && i >= 0 && j >= 0 && i < CHUNK.cols && j < CHUNK.rows) c.drawImage(mini, (i * CHUNK.w) / 16, (j * CHUNK.h) / 16, CHUNK.w / 16, CHUNK.h / 16, i * CHUNK.w, j * CHUNK.h, CHUNK.w, CHUNK.h);
     }
+    c.imageSmoothingEnabled = false;
     this.ripples(c, cx, cy, w, h, s.time);
 
     const x0 = cx / TILE - 3, x1 = (cx + w) / TILE + 3, y0 = cy / TILE - 1, y1 = (cy + h) / TILE + 6;
-    const items: Item[] = this.still.filter((i) => i.x > x0 && i.x < x1 && i.y > y0 && i.y < y1);
+    const items: Item[] = this.rough && !have('things') ? [] : this.still.filter((i) => i.x > x0 && i.x < x1 && i.y > y0 && i.y < y1);
     for (const a of s.actors) {
       if (a.x < x0 || a.x > x1 || a.y < y0 || a.y > y1) continue;
       if (!a.seat) this.castShadow(c, cx, cy, a.x, a.y, silhouette(a.outfit.apron ? 'staff' : 'guest', a.anim, a.heading, a.frame), FOOT_X, FOOT_Y, 8, s.night);
@@ -162,6 +175,7 @@ export class Renderer {
       items.push({ x: g.x, y: g.y, draw: () => c.drawImage(dogSprite(g.anim, g.heading, g.frame), Math.round(g.x * TILE) - DOG.ax, Math.round(g.y * TILE) - DOG.ay) });
     }
     for (const car of s.cars ?? []) {
+      if (this.rough && !have('autos')) break;
       if (car.x < x0 - 2 || car.x > x1 + 2 || car.y < y0 - 2 || car.y > y1 + 3) continue;
       this.carShadow(c, car.x, car.y, car.a, s.night);
       // Sorted by the corner nearest the bottom of the screen
@@ -185,9 +199,8 @@ export class Renderer {
     const target = d > 5 ? 1 : 0;
     this.roofAlpha += Math.sign(target - this.roofAlpha) * Math.min(0.06, Math.abs(target - this.roofAlpha));
     if (this.roofAlpha > 0.01) {
-      c.globalAlpha = this.roofAlpha;
-      c.drawImage(pics.roof, ROOF.x * TILE, ROOF.y * TILE);
-      c.globalAlpha = 1;
+      const roof = this.rough ? null : pic('roof');
+      if (roof) { c.globalAlpha = this.roofAlpha; c.drawImage(roof, ROOF.x * TILE, ROOF.y * TILE); c.globalAlpha = 1; }
     }
 
     if (s.night > 0.02) this.darkness(c, cx, cy, w, h, s);
@@ -249,6 +262,8 @@ export class Renderer {
     if (hand?.behind) held();
     c.drawImage(person(a.outfit, a.anim, a.heading, a.frame, { blink: a.blink, open: a.talking && a.frame % 2 === 0 }), x - FOOT_X, y - FOOT_Y);
     if (hand && !hand.behind) held();
+    const t = a.hand ? heldThing(a.hand) : null;
+    if (t) { const q = a.hand === 2 ? { x: 0, y: a.seat ? -20 : -26 } : handAt(set, a.anim, a.heading, a.frame, 0), up = a.hand === 1 ? 14 : 0; c.drawImage(t.im, Math.round(x + q.x - t.x), Math.round(y + q.y - t.y - up), t.w, t.h); }
   }
 
   private ripples(c: Ctx, cx: number, cy: number, w: number, h: number, time: number) {
@@ -275,7 +290,7 @@ export class Renderer {
       else if (p.kind === 'stall') lamps.push([p.x, p.y - 1.4, 120]);
       else if (p.kind === 'xmas') lamps.push([p.x, p.y - 2.6, 190]);
     }
-    for (const [x, y] of [[-1, 1], [-1, 6], [0, 13], [5, 3], [5, 8], [12, 0], [9, 12], [16, 5], [16, 12], [22, 0], [26, 1], [24, 10]]) lamps.push([OX + x + 0.5, OY + y, 184 + flicker]);
+    for (const [x, y] of [[-1, 1], [-1, 6], [0, 11], [5, 3], [5, 8], [9, 0], [9, 10], [13, 5], [18, 5], [15, 0], [20, 1], [19, 11]]) lamps.push([OX + x + 0.5, OY + y, 184 + flicker]);
     for (const [x, y] of [[-70, -4], [-7, -103], [3, 122], [53, 55], [-131, -138]]) lamps.push([OX + x, OY + y, 150]); // lit names on the walls
     lamps.push([OX - 17, OY - 41, 130]);
     for (const car of s.cars ?? []) if (car.lights) lamps.push([car.x + Math.sin(car.a) * 3.4, car.y - Math.cos(car.a) * 3.4, 110]); // headlights
@@ -307,6 +322,7 @@ export class Renderer {
     c.textBaseline = 'alphabetic';
     const text = (str: string, x: number, y: number, size: number, color: string) => label(c, str, x, y, size, color);
     const size = Math.round(6.5 * k);
+    if (s.bursts?.length) drawBursts(c, s.bursts, s.time, (x, h, y) => { const [a, b] = at(x, y - h); return [a, b, TILE * z]; });
 
     const roofed = (q: { x: number; y: number }) => this.roofAlpha > 0.5 && q.x > BAR.x0 && q.x < BAR.x1 + 1 && q.y > BAR.y0 && q.y < BAR.y1 + 1;
     if (s.dog && !roofed(s.dog)) {

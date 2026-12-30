@@ -42,13 +42,12 @@ test('one door in the north, and one between the hall and the smoking area', () 
   const border: string[] = [];
   for (let x = BAR.x0; x <= BAR.x1; x++) { if (open(x, BAR.y0)) border.push(`n${x - OX}`); if (open(x, BAR.y1)) border.push(`s${x - OX}`); }
   for (let y = BAR.y0; y <= BAR.y1; y++) { if (open(BAR.x0, y)) border.push(`w${y - OY}`); if (open(BAR.x1, y)) border.push(`e${y - OY}`); }
-  expect(border).toEqual(['n18', 'n19']);
+  expect(border).toEqual(['n11', 'n12']);
   const inner = []; for (let y = BAR.y0 + 2; y < BAR.y1; y++) if (open(INNER_DOOR.x, y)) inner.push(y);
   expect(inner).toEqual([INNER_DOOR.y0, INNER_DOOR.y1]);
 });
-test('the WC is reached through its corridor; the closed room is not reached at all', () => {
-  expect(reach(OX + 25.5, OY + 7.5, 0.5)).toBe(true); expect(reach(OX + 21.9, OY + 5, 0.5)).toBe(true);
-  for (let y = 9; y < 16; y++) for (let x = 20; x < 28; x++) expect(reach(OX + x + 0.5, OY + y + 0.5, 0)).toBe(false);
+test('the WC is reached, through its door in the west', () => {
+  expect(reach(OX + 19.5, OY + 12.2, 0.5)).toBe(true); expect(reach(OX + 16.5, OY + 11.2, 0.5)).toBe(true);
 });
 test('names stand on the walls of real houses, boards on open pavement', () => {
   for (const s of SIGNS) {

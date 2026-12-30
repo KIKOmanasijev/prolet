@@ -58,7 +58,7 @@ export function girlCell(s: Sheet, x0: number, y0: number, w: number, h: number,
 }
 
 /** Ears, a snout and a curly tail on a painted body. */
-export function pigFace(px: Uint8ClampedArray, s: Sheet, x0: number, y0: number, w: number, h: number, heading: number, skin: Rgb[], dark: Rgb[]) {
+export function pigFace(px: Uint8ClampedArray, s: Sheet, x0: number, y0: number, w: number, h: number, heading: number, skin: Rgb[], dark: Rgb[], shades = false) {
   const part = (x: number, y: number) => s.data[((y0 + y) * s.width + x0 + x) * s.step] >> 5, side = Math.sin((heading * Math.PI) / 4), front = Math.cos((heading * Math.PI) / 4);
   const dot = (x: number, y: number, c: Rgb) => { x = Math.round(x); y = Math.round(y); if (x >= 0 && y >= 0 && x < w && y < h) px.set([...c, 255], (y * w + x) * 4); };
   let top = 0; while (top < h - 20 && !Array.from({ length: w }, (_, x) => part(x, top)).some(Boolean)) top++;
@@ -71,7 +71,7 @@ export function pigFace(px: Uint8ClampedArray, s: Sheet, x0: number, y0: number,
   for (const e of [-1, 1]) { const x = mid + e * Math.max(1.6, flat * half * 0.7) - side * 1.5; for (let j = 0; j < 4; j++) for (let i = j < 1 ? 0 : -1; i <= 1; i++) dot(x + i * e, top - 2 + j, j > 1 && i === 0 && front > 0.3 ? ear : light); }
   if (front > -0.3) {
     const eye = top + 7, x = mid + side * half * 0.95, y = top + 9, wide = front > 0.9 ? 2 : 1;
-    for (const e of [-1, 1]) if (front > 0.9 || front > 0.3 || e === Math.sign(side)) for (let j = 0; j < 2; j++) dot(mid + side * half * 0.45 + e * (front > 0.9 ? 3 : front > 0.3 ? 2 : 0), eye + j - 1, hole);
+    for (const e of [-1, 1]) if (front > 0.9 || front > 0.3 || e === Math.sign(side)) for (let j = 0; j < 2; j++) for (let i = shades ? -1 : 0; i <= (shades ? 1 : 0); i++) dot(mid + side * half * 0.45 + e * (front > 0.9 ? 3 : front > 0.3 ? 2 : 0) + i, eye + j - 1, hole);
     for (let j = 0; j < 4; j++) for (let i = -wide; i <= wide; i++) if (wide < 2 || Math.abs(i) < 2 || (j > 0 && j < 3)) dot(x + i, y + j, j < 1 ? light : nose);
     if (front > 0.9) for (const e of [-1, 1]) dot(x + e, y + 2, hole); else dot(x + Math.sign(side), y + 2, hole);
   }

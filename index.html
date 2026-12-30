@@ -14,6 +14,7 @@
     window.again = function () {
       var n = 9;
       try { n = +(sessionStorage.getItem('prolet-again') || 0); sessionStorage.setItem('prolet-again', n + 1); } catch (e) {}
+      if (n >= 4) { var b = document.getElementById('enter'); if (b && b.disabled) b.textContent = 'Could not load. Please refresh'; }
       if (n < 4) setTimeout(function () { location.replace(location.pathname + '?v=' + Date.now()); }, 1500 * (n + 1));
     };
     addEventListener('error', function (e) { var t = e.target; if (t && (t.tagName === 'SCRIPT' || (t.tagName === 'LINK' && t.rel === 'stylesheet'))) window.again(); }, true);
@@ -39,7 +40,9 @@
     <p class="credit">Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors</p>
   </main>
 
-  <div id="loading" role="status" hidden></div>
+  <div id="loading" role="progressbar" aria-label="Building Kočani, please wait" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+    <p><span>Building Kočani, please wait…</span> <b>0%</b></p><div class="track"><i></i></div>
+  </div>
 
   <div id="hud" hidden>
     <nav id="hotbar" aria-label="Actions">
@@ -49,8 +52,10 @@
       <button class="slot" id="s-link" aria-label="Copy invite link"><kbd>I</kbd><canvas width="16" height="16"></canvas></button>
       <button class="slot" id="s-radio" aria-label="Radio"><kbd>R</kbd><canvas width="16" height="16"></canvas></button>
       <button class="slot" id="s-view" aria-label="Change the view"><kbd>V</kbd><canvas width="16" height="16"></canvas></button>
+      <button class="slot" id="s-bag" aria-label="Bag"><kbd>Q</kbd><canvas width="16" height="16"></canvas></button>
       <button class="slot" id="s-laptop" aria-label="Laptop" hidden><kbd>L</kbd><canvas width="16" height="16"></canvas></button>
       <button class="slot" id="s-bank" aria-label="Power bank" hidden><kbd>B</kbd><canvas width="16" height="16"></canvas></button>
+      <button class="slot" id="s-five" aria-label="High five" hidden><kbd>H</kbd><canvas width="16" height="16"></canvas></button>
       <button class="slot" id="s-yell" aria-label="Yell at Serdzho" hidden><kbd>Y</kbd><canvas width="16" height="16"></canvas></button>
       <div id="slot-name" aria-live="polite"></div>
     </nav>
@@ -64,36 +69,48 @@
       </form>
     </section>
     <section id="table-panel" class="panel" hidden><h2></h2><button type="button" class="btn small" id="t-close" aria-label="Close the table panel">X</button><ul></ul><div class="row"><button class="btn small" id="t-mic"></button><button class="btn small" id="t-leave">Leave table</button></div>
-      <div class="row"><button class="btn small" id="t-laptop"></button><button class="btn small" id="t-order">Call the waiter</button></div></section>
+      <div class="row"><button class="btn small" id="t-laptop"></button><button class="btn small" id="t-order">Call Andrej</button></div></section>
     <section id="menu" class="panel choices" aria-labelledby="menu-title" hidden>
-      <div class="menu-head"><span id="menu-face"></span><div><h2 id="menu-title">Waiter</h2><p></p></div></div>
+      <div class="menu-head"><span id="menu-face"></span><div><h2 id="menu-title">Andrej</h2><p></p></div></div>
       <div id="menu-list"></div>
     </section>
     <section id="stations" class="panel choices" aria-labelledby="stations-title" hidden>
       <div class="menu-head"><span id="stations-face"></span><div><h2 id="stations-title">Radio at the bar</h2><p id="stations-now"></p></div></div>
       <div id="stations-list"></div>
-      <label id="volume-row" for="volume">Volume <input type="range" id="volume" min="0" max="100" step="5" /><output id="volume-val" for="volume"></output></label>
+      <label id="volume-row" class="volume-row" for="volume">Volume <input type="range" id="volume" min="0" max="100" step="5" /><output id="volume-val" for="volume"></output></label>
       <button type="button" class="btn small" id="stations-close">Leave it</button>
     </section>
     <section id="voice" class="panel choices" aria-labelledby="voice-title" hidden>
-      <div class="menu-head"><div><h2 id="voice-title">Microphone</h2><p id="voice-now"></p></div></div>
+      <div class="menu-head"><div><h2 id="voice-title">Voice and sound</h2><p id="voice-now"></p></div></div>
       <div id="voice-list"><button type="button" class="btn" id="v-all"><kbd>1</kbd><span><b></b><small></small></span></button><button type="button" class="btn" id="v-near"><kbd>2</kbd><span><b></b><small></small></span></button><button type="button" class="btn" id="v-mic"><kbd>3</kbd><span><b></b><small></small></span></button></div>
+      <label class="volume-row" for="around">Café and town sounds <input type="range" id="around" min="0" max="100" step="5" /><output id="around-val" for="around"></output></label>
       <button type="button" class="btn small" id="voice-close">Close</button>
     </section>
+    <section id="ask" class="panel choices" aria-labelledby="ask-title" hidden>
+      <div class="menu-head"><span id="ask-face"></span><div><h2 id="ask-title"></h2><p id="ask-text"></p></div></div>
+      <div id="ask-list"></div>
+      <button type="button" class="btn small" id="ask-close">Leave</button>
+    </section>
+    <section id="bag" class="panel choices" aria-labelledby="bag-title" hidden>
+      <div class="bag-in"><div class="bag-me"><canvas id="bag-me" width="56" height="72"></canvas><b id="bag-coins"></b></div>
+      <div class="bag-right"><h2 id="bag-title">Your bag</h2><div id="bag-grid"></div></div></div>
+      <p id="bag-about" aria-live="polite"></p>
+      <button type="button" class="btn small" id="bag-close">Close</button>
+    </section>
+    <section id="photo" class="panel" aria-label="Your picture" hidden><img id="photo-img" alt="The picture you took" /><p id="photo-text"></p><div class="row"><a class="btn small" id="photo-save" download="prolet.jpg">Save</a><button type="button" class="btn small" id="photo-close">Close</button></div></section>
+    <section id="atlas" aria-label="Map of the town" hidden>
+      <canvas id="atlas-map" width="900" height="700"></canvas>
+      <div id="atlas-bar"><button type="button" class="btn small" id="atlas-out" aria-label="Zoom out">−</button><button type="button" class="btn small" id="atlas-in" aria-label="Zoom in">+</button><button type="button" class="btn small" id="atlas-me">Find me</button><button type="button" class="btn small" id="atlas-people">People</button><button type="button" class="btn small" id="atlas-close">Close</button></div>
+    </section>
+    <button type="button" id="sit" class="btn" hidden>Sit down</button>
     <button id="talk" class="slot" aria-label="Microphone"><canvas width="16" height="16"></canvas></button>
     <div id="stick" hidden><i></i></div>
   </div>
 
-  <dialog id="ask" class="panel" tabindex="-1" aria-labelledby="ask-title">
-    <h2 id="ask-title"></h2>
-    <div id="ask-people"></div>
-    <p id="ask-text"></p>
-    <p id="ask-note">People walking by can hear your table too.</p>
-    <div class="col"><button class="btn" id="ask-mic">Sit down and talk</button><button class="btn" id="ask-quiet">Sit down with mic off</button><button class="btn" id="ask-no">Not now</button></div>
-  </dialog>
   <div id="version" aria-hidden="true"></div>
   <div id="toast" role="status"></div>
   <div id="blocker" class="screen" hidden><div class="panel"><h2></h2><p></p><button class="btn big"></button></div></div>
   <script type="module" src="/src/main.ts"></script>
+  <script nomodule>document.getElementById('enter').textContent = 'Please update your browser';</script>
 </body>
 </html>

@@ -1,0 +1,241 @@
+# How the town around Prolet really looks
+
+What the 3D view and the pixel map are built from. Colours are estimates made by eye. Positions are metres from Prolet, x to the east, y to the south.
+
+Marks: **seen** = on a photo; **part** = some of it on a photo or from above, the rest filled in; **listed** = in a business listing, sign not seen; **guess** = typical for the town, no evidence.
+
+## Sources
+
+- Outlines, streets, crossings, fountains, benches, trees, floors: OpenStreetMap, © OpenStreetMap contributors, ODbL. `art/around.ts` fetches the houses beyond the map again.
+- Photos from Wikimedia Commons, looked at only, nothing of them is in the game:
+- Ljupco Santov i Rade Kratovce - Kocani.jpg (2023-09-01, CC BY-SA 4.0): https://commons.wikimedia.org/wiki/File:Ljupco_Santov_i_Rade_Kratovce_-_Kocani.jpg
+- Кочани 12.jpg (2023-08-24, CC BY-SA 4.0): https://commons.wikimedia.org/wiki/File:%D0%9A%D0%BE%D1%87%D0%B0%D0%BD%D0%B8_12.jpg
+- Кочанска Река 04.jpg (2023-08-24, CC BY-SA 4.0): https://commons.wikimedia.org/wiki/File:%D0%9A%D0%BE%D1%87%D0%B0%D0%BD%D1%81%D0%BA%D0%B0_%D0%A0%D0%B5%D0%BA%D0%B0_04.jpg
+- Кочанска Река 05.jpg (2023-08-24, CC BY-SA 4.0): https://commons.wikimedia.org/wiki/File:%D0%9A%D0%BE%D1%87%D0%B0%D0%BD%D1%81%D0%BA%D0%B0_%D0%A0%D0%B5%D0%BA%D0%B0_05.jpg
+- Кочанска Река 06.jpg (2023-08-24, CC BY-SA 4.0): https://commons.wikimedia.org/wiki/File:%D0%9A%D0%BE%D1%87%D0%B0%D0%BD%D1%81%D0%BA%D0%B0_%D0%A0%D0%B5%D0%BA%D0%B0_06.jpg
+- Парк на Револуцијата (Кочани) 01.jpg (2023-08-24, CC BY-SA 4.0): https://commons.wikimedia.org/wiki/File:%D0%9F%D0%B0%D1%80%D0%BA_%D0%BD%D0%B0_%D0%A0%D0%B5%D0%B2%D0%BE%D0%BB%D1%83%D1%86%D0%B8%D1%98%D0%B0%D1%82%D0%B0_(%D0%9A%D0%BE%D1%87%D0%B0%D0%BD%D0%B8)_01.jpg
+- Парк на Револуцијата (Кочани) 02.jpg (2023-08-24, CC BY-SA 4.0): https://commons.wikimedia.org/wiki/File:%D0%9F%D0%B0%D1%80%D0%BA_%D0%BD%D0%B0_%D0%A0%D0%B5%D0%B2%D0%BE%D0%BB%D1%83%D1%86%D0%B8%D1%98%D0%B0%D1%82%D0%B0_(%D0%9A%D0%BE%D1%87%D0%B0%D0%BD%D0%B8)_02.jpg
+- Парк на Револуцијата (Кочани) 03.jpg (2023-08-24, CC BY-SA 4.0): https://commons.wikimedia.org/wiki/File:%D0%9F%D0%B0%D1%80%D0%BA_%D0%BD%D0%B0_%D0%A0%D0%B5%D0%B2%D0%BE%D0%BB%D1%83%D1%86%D0%B8%D1%98%D0%B0%D1%82%D0%B0_(%D0%9A%D0%BE%D1%87%D0%B0%D0%BD%D0%B8)_03.jpg
+- Парк на Револуцијата (Кочани) 04.jpg (2023-08-24, CC BY-SA 4.0): https://commons.wikimedia.org/wiki/File:%D0%9F%D0%B0%D1%80%D0%BA_%D0%BD%D0%B0_%D0%A0%D0%B5%D0%B2%D0%BE%D0%BB%D1%83%D1%86%D0%B8%D1%98%D0%B0%D1%82%D0%B0_(%D0%9A%D0%BE%D1%87%D0%B0%D0%BD%D0%B8)_04.jpg
+- Парк на Револуцијата (Кочани) 05.jpg (2023-08-24, CC BY-SA 4.0): https://commons.wikimedia.org/wiki/File:%D0%9F%D0%B0%D1%80%D0%BA_%D0%BD%D0%B0_%D0%A0%D0%B5%D0%B2%D0%BE%D0%BB%D1%83%D1%86%D0%B8%D1%98%D0%B0%D1%82%D0%B0_(%D0%9A%D0%BE%D1%87%D0%B0%D0%BD%D0%B8)_05.jpg
+- Центар за култура „Бели Мугри“ - Кочани 01.jpg (2023-08-24, CC BY-SA 4.0): https://commons.wikimedia.org/wiki/File:%D0%A6%D0%B5%D0%BD%D1%82%D0%B0%D1%80_%D0%B7%D0%B0_%D0%BA%D1%83%D0%BB%D1%82%D1%83%D1%80%D0%B0_%E2%80%9E%D0%91%D0%B5%D0%BB%D0%B8_%D0%9C%D1%83%D0%B3%D1%80%D0%B8%E2%80%9C_-_%D0%9A%D0%BE%D1%87%D0%B0%D0%BD%D0%B8_01.jpg
+- Центар за култура „Бели Мугри“ - Кочани 02.jpg (2023-08-24, CC BY-SA 4.0): https://commons.wikimedia.org/wiki/File:%D0%A6%D0%B5%D0%BD%D1%82%D0%B0%D1%80_%D0%B7%D0%B0_%D0%BA%D1%83%D0%BB%D1%82%D1%83%D1%80%D0%B0_%E2%80%9E%D0%91%D0%B5%D0%BB%D0%B8_%D0%9C%D1%83%D0%B3%D1%80%D0%B8%E2%80%9C_-_%D0%9A%D0%BE%D1%87%D0%B0%D0%BD%D0%B8_02.jpg
+- Центар за култура „Бели Мугри“ - Кочани 03.jpg (2023-08-24, CC BY-SA 4.0): https://commons.wikimedia.org/wiki/File:%D0%A6%D0%B5%D0%BD%D1%82%D0%B0%D1%80_%D0%B7%D0%B0_%D0%BA%D1%83%D0%BB%D1%82%D1%83%D1%80%D0%B0_%E2%80%9E%D0%91%D0%B5%D0%BB%D0%B8_%D0%9C%D1%83%D0%B3%D1%80%D0%B8%E2%80%9C_-_%D0%9A%D0%BE%D1%87%D0%B0%D0%BD%D0%B8_03.jpg
+- "Кочани аериал.JPG" (2008, public domain) on Commons, for the tall blocks in the north-west.
+- Mapillary (CC BY-SA), sequences of 15 July 2021 and June 2022: streets around the park.
+- Google Maps: satellite view, place pages and Street View (pictures of June 2026), looked at only; nothing of them is in the game. See the walk at the end.
+- zk.mk: business names and addresses. The site stopped answering after a few searches, so the list is not complete.
+- All textures are CC0 from Poly Haven, see `art/surfaces.sh`. Everything new is drawn by code.
+
+Where sources disagree the newest one counts.
+
+## Layout compared with OpenStreetMap
+
+- The outlines of the 68 OSM buildings inside the map lie within 4 m of ours. Three of ours cover several houses or parts and are split now: the villa, the apartment house and the post office.
+- Missing: way 1046623659, a one-storey building at (-20,-57), and a gazebo at (-148,105). Not added, because people walk there.
+- Outside the map 756 more houses stand as plain blocks with roofs. Each is the smallest rectangle around its OSM outline. Only a few have a number of floors in OSM; the others are 1 to 3, and 9 for the tall blocks in the north-west, which is a guess.
+- Different on purpose: Prolet's own size and La Cucina's kiosk, the Christmas market, the stalls, the cars. On the listings La Cucina has the same address as Prolet, Никола Карев 1, and its pin is in the same building.
+- The coffee station's place is now listed as River Espresso Studio. The name in the game was kept.
+
+## Ground, river and street furniture
+
+| what | how it is | mark |
+|---|---|---|
+| Square | light beige granite slabs with a grid of dark slate bands | seen; the exact spacing (7.4 m) is a guess |
+| Alley from Nikola Karev to the fountain | 6 m wide, slate borders and cross bands, round lights in the paving | seen |
+| Fountain on the square, [way 1046911716](https://www.openstreetmap.org/way/1046911716) | level with the ground, reddish brown slabs, rows of jets | seen |
+| Fountain on the boulevard island, [way 852063507](https://www.openstreetmap.org/way/852063507) | built like the first one | position OSM, look guess |
+| Nikola Karev | white stone, faces north, "НИКОЛА КАРЕВ 1877-1905" | seen |
+| Busts of Љупчо Сантов and Раде Кратовче | bronze on white plinths, dark plaque between them | seen; position approximate |
+| Park lamps | bent flat steel, one flat LED head | seen |
+| Lamps along the river, tall ones on the boulevard | silver, two heads | seen |
+| Benches and bins | warm wood on dark steel | seen; benches stand where the game had them, not at the 28 OSM positions |
+| Quay walls | rubble stone with a concrete cap | seen |
+| Bridges | concrete on piers, blue-grey posts, five pale turquoise bars | seen |
+| River | grass on both sides, a wide shallow stream over brown stones | seen |
+| Trees | weeping birches and deodar cedars in the park, lindens with white trunks along Маршал Тито | kinds seen, single positions not surveyed |
+| Zebra crossings | 13 | OSM |
+| Give-way and roundabout signs, red and white posts | at the two roundabouts | seen at the western one, the rest guess |
+
+## Buildings
+
+Before the walk 3 were seen, 21 partly seen, 19 guessed, and 24 not described at all (a typical house is made for them by `lookOf`). The walk at the end of this file replaces this table for every house it names; the values that count are in `shared/looks.ts`.
+
+One letter per bay; the letters are explained at the top of `shared/looks.ts`. A house marked "part" or "guess" has no window-by-window survey.
+
+| id | floors | roof | walls / ground floor | upper floors | ground floor | balconies | awning | mark | note |
+|---|---|---|---|---|---|---|---|---|---|
+| [w849619316](https://www.openstreetmap.org/way/849619316) | 2 | hip #b5583a | #ddd6c8 | wBw | wDw | bars | - | guess | outline from OSM, roof kind from above; colour, windows and ground floor typical for the street |
+| villa | 2 | hip #b0502f | #e8dfcc | aaaw | www | - | - | part | loggia and roof seen; split into three parts from the satellite view |
+| villa-annex | 1 | flat #a19d94 | #ddd5c4 | . | WEW | - | - | part | loggia and roof seen; split into three parts from the satellite view |
+| villa-shed | 1 | gable #a05038 | #d2c8b4 | . | w.D | - | - | part | loggia and roof seen; split into three parts from the satellite view |
+| [w849622322](https://www.openstreetmap.org/way/849622322) | 2 | gable #ad4a2c | #efeae0 | WdW | SES | - | #a8322c | guess | outline from OSM, roof kind from above; colour, windows and ground floor typical for the street |
+| [w853300193](https://www.openstreetmap.org/way/853300193) | 5+1 | flat #8f8f8c | #cfc6b3 | BBwBBw | SWESWW | solid | - | part | apartment house on the boulevard; south side seen, courtyard a guess |
+| [w853300194](https://www.openstreetmap.org/way/853300194) | 5+1 | flat #8f8f8c | #d6cebc | BGWWBB BBWWBG GBWWBB BBWWBB | WSEWSW | solid | - | part | apartment house on the boulevard; south side seen, courtyard a guess |
+| [w849618321](https://www.openstreetmap.org/way/849618321) | 2 | gable #b24d2d | #f0ede6 | wLWwwd | SSESWS | bars | #a5302b | part | Два Другара, corner and roof seen; shops on the ground floor partly guessed |
+| [w849618319](https://www.openstreetmap.org/way/849618319) | 2 | flat #2b2b2d | #e6e0d1 | RRR. | RREw | - | - | part | Војни Отсек; height and roof seen from above, windows a guess |
+| post-north | 3 | gable #6b2229 | #ebe6da | RRRR | RRER | - | - | part | post office and Telekom; seen from the river side, the back is a guess |
+| post-south | 1 | hip #74262e | #ece7db | . | RSESR | - | - | part | low part of the post office; seen from the river side |
+| [w223164467](https://www.openstreetmap.org/way/223164467) | 6+1 | flat #b9bbbb | #e6cf92 / #55585e | OOOO WBwL WBwL WBwL WLwB | SSES | curly | - | seen | yellow block, river side and roundabout corner; order and place of the shops partly from listings |
+| [w874436328](https://www.openstreetmap.org/way/874436328) | 6+1 | flat #b9bbbb | #e6cf92 / #55585e | OOOO WBwL WBwL WBwL WLwB | SSES | curly | - | seen | yellow block, river side and roundabout corner; order and place of the shops partly from listings |
+| [w853817516](https://www.openstreetmap.org/way/853817516) | 2 | hip #a8492f | #e2c9a0 | BwB | SDS | bars | #33506e | guess | outline from OSM, roof kind from above; colour, windows and ground floor typical for the street |
+| [w853817517](https://www.openstreetmap.org/way/853817517) | 3 | hip #b5583a | #efe9db | BWB | SES | bars | - | guess | outline from OSM, roof kind from above; colour, windows and ground floor typical for the street |
+| [w37879846](https://www.openstreetmap.org/way/37879846) | 2-3 | hip #85888c | #f2f1ec / #7c7a86 | own model | own model | bars | - | seen | Центар за култура „Бели мугри“; photos of the south front, the south-west corner and the river side |
+| [w849618789](https://www.openstreetmap.org/way/849618789) | 2 | hip #54504e | #dcc4b4 | WWW | WWE | - | - | part | police station, pinkish |
+| [w849621044](https://www.openstreetmap.org/way/849621044) | 2 | hip #a8492f | #e5dcc6 | wdw | wDw | - | - | guess | outline from OSM, roof kind from above; colour, windows and ground floor typical for the street |
+| [w37879844](https://www.openstreetmap.org/way/37879844) | 3 | flat #a9a69d | #ece8de | RRRR | RRRE | - | - | guess | behind the post office; only its outline and roof |
+| [w223164463](https://www.openstreetmap.org/way/223164463) | 3 | gable #a8492f | #b8643f / #e4ddcd | BWWB | SESS | bars | #9c2f2c | part | three storeys (also OSM), colours seen from the river; shopfronts a guess |
+| [w223164464](https://www.openstreetmap.org/way/223164464) | 3 | gable #a8492f | #cbb79a / #a89a84 | wBBw | SESS | bars | #9c2f2c | part | three storeys (also OSM), colours seen from the river; shopfronts a guess |
+| [w849618317](https://www.openstreetmap.org/way/849618317) | 5 | flat #8d8474 | #e2a985 / #cfc8ba | RRGRRB | SSESSS | solid | - | part | five-storey slab, colour and rhythm seen; yard side a guess |
+| [w849618318](https://www.openstreetmap.org/way/849618318) | 3 | hip #7a4030 | #8d6a50 / #2f2c2d | WBW | SSES | bars | #1f1d1f | part | Mr Black, dark brown |
+| [w851883872](https://www.openstreetmap.org/way/851883872) | 2 | hip #a8492f | #e6dcc2 | BwB | gDw | bars | - | guess | outline from OSM, roof kind from above; colour, windows and ground floor typical for the street |
+| [w851883873](https://www.openstreetmap.org/way/851883873) | 2 | hip #a8492f | #d9d5cb | wBw | wDg | bars | - | guess | outline from OSM, roof kind from above; colour, windows and ground floor typical for the street |
+| [w852051473](https://www.openstreetmap.org/way/852051473) | 3 | flat #a8492f | #d9c08c / #8e7f68 | WBwB | SESS | bars | #9c2f2c | part | three storeys (also OSM), colours seen from the river; shopfronts a guess |
+| [w852053040](https://www.openstreetmap.org/way/852053040) | 1 | gable #a8492f | #d7c39c | . | SES | - | #a8322c | guess | outline from OSM, roof kind from above; colour, windows and ground floor typical for the street |
+| [w852095556](https://www.openstreetmap.org/way/852095556) | 2 | hip #a8492f | #efe7d2 | WBW | SES | bars | - | guess | outline from OSM, roof kind from above; colour, windows and ground floor typical for the street |
+| [w853817512](https://www.openstreetmap.org/way/853817512) | 2 | hip #a8492f | #d6b48a | BwB | SES | bars | - | guess | outline from OSM, roof kind from above; colour, windows and ground floor typical for the street |
+| [w853817513](https://www.openstreetmap.org/way/853817513) | 2 | hip #a8492f | #f0ece2 | WwW | SES | - | - | guess | outline from OSM, roof kind from above; colour, windows and ground floor typical for the street |
+| [w853817514](https://www.openstreetmap.org/way/853817514) | 2 | hip #a8492f | #e8d8b4 | wBw | SES | bars | - | guess | outline from OSM, roof kind from above; colour, windows and ground floor typical for the street |
+| [w863355116](https://www.openstreetmap.org/way/863355116) | 5 | flat #8d8474 | #e2a985 / #cfc8ba | RRGRRB | SSESSS | solid | - | part | five-storey slab, colour and rhythm seen; yard side a guess |
+| [w863355117](https://www.openstreetmap.org/way/863355117) | 5 | flat #8d8474 | #e2a985 / #cfc8ba | RRGRRB | SSESSS | solid | - | part | five-storey slab, colour and rhythm seen; yard side a guess |
+| [w874436325](https://www.openstreetmap.org/way/874436325) | 6+1 | flat #b9bbbb | #e6cf92 / #55585e | OOOO WBwL WBwL WBwL WLwB | SSES | curly | - | part | same block along the boulevard; only its beginning is on a photo, the rest is continued |
+| [w874436326](https://www.openstreetmap.org/way/874436326) | 6+1 | flat #b9bbbb | #e6cf92 / #55585e | OOOO WBwL WBwL WBwL WLwB | SSES | curly | - | part | same block along the boulevard; only its beginning is on a photo, the rest is continued |
+| [w874436327](https://www.openstreetmap.org/way/874436327) | 6+1 | flat #b9bbbb | #e6cf92 / #55585e | OOOO WBwL WBwL WBwL WLwB | SSES | curly | - | part | same block along the boulevard; only its beginning is on a photo, the rest is continued |
+| [w1044336438](https://www.openstreetmap.org/way/1044336438) | 1 | flat #9a9b9a | #cfcac0 | . | O.O. | - | - | guess | outline from OSM, roof kind from above; colour, windows and ground floor typical for the street |
+| [w1046622820](https://www.openstreetmap.org/way/1046622820) | 2 | hip #a8492f | #cfae93 | wBw | wDS | bars | - | guess | outline from OSM, roof kind from above; colour, windows and ground floor typical for the street |
+| [w1046622821](https://www.openstreetmap.org/way/1046622821) | 3 | hip #a8492f | #dccfae | BWwB | SESS | bars | - | guess | outline from OSM, roof kind from above; colour, windows and ground floor typical for the street |
+| [w1046622822](https://www.openstreetmap.org/way/1046622822) | 3 | hip #a8492f | #efece4 | wBW | SEg | bars | - | guess | outline from OSM, roof kind from above; colour, windows and ground floor typical for the street |
+| [w1046622823](https://www.openstreetmap.org/way/1046622823) | 3 | hip #a8492f | #d8a779 | BWB | SSE | bars | - | guess | outline from OSM, roof kind from above; colour, windows and ground floor typical for the street |
+| [w1046622824](https://www.openstreetmap.org/way/1046622824) | 4 | hip #a8492f | #e6d9c0 | BWWB | SESS | bars | #8d2f2c | guess | outline from OSM, roof kind from above; colour, windows and ground floor typical for the street |
+| [w1046622825](https://www.openstreetmap.org/way/1046622825) | 3 | flat #7c8583 | #4c7a74 | WBW | SES | bars | - | part | teal house with a flat roof, seen from above |
+
+## Names on the walls
+
+All are in `NAMES` of `shared/looks.ts`. A comment there says which are only listed; the others were seen on the walk or, beyond the edge of the map, on photos of 2022.
+
+## What still differs
+
+- The yards behind the houses are not checked, and Street View has no pictures inside the park, on the square or on Никола Карев north of the boulevard.
+- Shop interiors are eight drawn pictures, not the real shops.
+- The fountain is behind the stalls of the Christmas market. The jets are thin.
+- The sky and the light are those of the game.
+
+## ул. Тодосија Паунов, building by building
+
+Looked up on 29 December 2026. **seen**: on a photo from the street. **listed**: the name and the street come from a map or a directory, the front itself is a guess.
+**guessed**: nothing was found. A house can be seen while its shop is only listed; both are said then. Colours of what was seen are read off photos in summer light.
+
+Sources:
+- **M22** Mapillary, drive of 9 June 2022, northbound from ул. 9-ти Мај to the roundabout, e.g. <https://www.mapillary.com/app/?pKey=689704318761539&focus=photo>; the other keys are in the table.
+- **M21** Mapillary, drives of 6, 15 and 23 July 2021: <https://www.mapillary.com/app/?pKey=413638203195164&focus=photo>, <https://www.mapillary.com/app/?pKey=571215517220763&focus=photo>
+- **C23** Wikimedia Commons, 24 August 2023: [police 01](https://commons.wikimedia.org/wiki/File:Полициска_станица_Кочани_01.jpg), [police 02](https://commons.wikimedia.org/wiki/File:Полициска_станица_Кочани_02.jpg)
+- **O** OpenStreetMap, shops added on 12 July 2026: <https://www.openstreetmap.org/#map=19/41.91452/22.41403>
+- **G** Google Maps labels and satellite view, only looked at, nothing traced: <https://www.google.com/maps/@41.915887,22.413312,111m/data=!3m1!1e3>
+- Directory zk.mk, for house numbers.
+
+The name: OpenStreetMap calls everything north of the roundabout Кеј на Револуцијата, Google calls the stretch along the park Тодосија Паунов. Both agree that it is Кеј на Револуцијата north of ул. АСНОМ, so the game says that there and Тодосија Паунов along the park.
+
+### Along the culture centre and the park, east side, from north to south
+
+OpenStreetMap has no building at all between y -190 and -10 on this side. The houses `row-*`, `kej-*` and `optika` are set out as seen on the walk (last section): order, number and widths seen, depth estimated.
+
+| Building | What is there | Source | House | Shop |
+| --- | --- | --- | --- | --- |
+| w1046622820 to 825 | second row, belongs to ул. 4-ти Јули: now plain houses facing that street | O | guessed | none |
+
+West side: the culture centre and the park; УЈП (tax office, G) in the annex of the villa; UNIQA, two floors, blue sign, and Два Другара, white with a red roof, brown plinth, red awnings (M21, both seen). Butik Anita Kompani and Butik New York are on Google about (49, 6) and (50, 16), where no building of ours fits, so they are left out.
+
+### From the roundabout south, east side
+
+| Building | What is there | Source | House | Shop |
+| --- | --- | --- | --- | --- |
+| w852095556 | three floors, white, balconies with solid parapets, red awning; Filipov Exchange, ПЗУ Др Ленче | M21, G | seen | listed |
+| w853817514 | grey, wide shop windows; Мик | M22 [key](https://www.mapillary.com/app/?pKey=2053782068157467&focus=photo), G | seen, behind trees | listed |
+| w853817513 | old beige render, deep eaves; Аптека Зегин 3 | M21, G | seen, behind trees | listed |
+| w853817512 | grey, old tiles; GSP Audio | M22 [key](https://www.mapillary.com/app/?pKey=5483251195038852&focus=photo) | seen, behind trees | listed |
+| w853817511 | white, two floors, gable, white awnings | M22 [key](https://www.mapillary.com/app/?pKey=409218434488279&focus=photo) | seen | no name found |
+| w853817515 | white, three floors, round balconies, yellow shop sign that cannot be read | M22 [key](https://www.mapillary.com/app/?pKey=711394956765198&focus=photo) | seen | seen, no name |
+| w853817509 | white, smooth parapets; TianDe, blue sign | M22 [key](https://www.mapillary.com/app/?pKey=689704318761539&focus=photo) | seen | seen |
+| w853817510 | cream, tiled hip roof, balcony with ochre panels, long grey awning; S Style | M22 [key](https://www.mapillary.com/app/?pKey=435904797964786&focus=photo), O | seen | listed |
+| w853817507 | white, balcony, grey plinth, pale awning; a shoe shop at no. 37 (O) | M22, same photo | seen | listed, no name |
+| w853817508 | white, three floors, brown blinds, dark shop | M22 [key](https://www.mapillary.com/app/?pKey=893004472094071&focus=photo) | seen | seen, sign cut off |
+| w853817506 | never plastered, flat concrete roof; MM Style, red front | M22 [key](https://www.mapillary.com/app/?pKey=769712890830196&focus=photo) | seen | seen |
+| w853817505 | light render, tiled hip roof, pale green ground floor; Нова 99 | M22 [key](https://www.mapillary.com/app/?pKey=547314333511910&focus=photo) | seen | seen |
+| idnina | low yellow building materials shop Иднина-С on the corner of ул. 9-ти Мај; not in OpenStreetMap, outline guessed | M22 [key](https://www.mapillary.com/app/?pKey=1445186912598402&focus=photo) | seen | seen |
+
+### From the roundabout south, west side
+
+| Building | What is there | Source | House | Shop |
+| --- | --- | --- | --- | --- |
+| w863355117 | east end of the long block: bare beige wall, green sheet roof | M22 [key](https://www.mapillary.com/app/?pKey=435904797964786&focus=photo) | seen | none |
+| w849618789 | police station, no. 12 | C23, M22 | seen | seen |
+| w849618792 | hidden behind maples | none | guessed | none |
+| w849618790 | raw brick, unfinished, reinforcement bars on the roof | M22 [key](https://www.mapillary.com/app/?pKey=547314333511910&focus=photo) | seen in part | none |
+| w849618791 | four floors, beige, corner balconies; Tobacco | M22 [key](https://www.mapillary.com/app/?pKey=1445186912598402&focus=photo) | seen | seen |
+
+### The street itself
+
+Seen on M21 and M22: two one-way carriageways; between them a raised bed behind a wall of stacked concrete, with white pebbles, young conifers and shrubs, and tall blue-grey lamps with two heads; one row of cars along the shops, more beyond the southbound lane; lindens and maples close to the eastern kerb; a zebra at the roundabout and one at ул. 9-ти Мај. The exact place of each tree, shrub, pole and parked car is guessed.
+The houses from w853817511 and w849618792 on stand beyond the edge of the map: they can be seen, not reached.
+
+## The walk of 29 December 2026 on Google Street View (pictures of June 2026, looked at only)
+
+y is the metre along the front, from Prolet; every pano is 10 m from the next, so a shop is placed to about 1 m. All of these are **seen**.
+
+### Тодосија Паунов, east side, from ул. АСНОМ south
+- y -110..-107: low wooden kiosk with a dark red sheet roof, clothes, white panels, on the corner itself
+- -107..-98.7: brown-red house, wide concrete balconies with curly iron: ENTER SOLAR (oval sign), ШАНЕЛ (clothes, wood-look sign)
+- -98.7..-85.9: beige house, stone-clad stair door on the left, balconies: БУТИК АУРА / AURA BOUTIQUE over the whole front; signs ВИВАДЕНТ and ИМПЛАНТИ on its south corner
+- -85.9..-81.2: gate and driveway, raw brick house behind
+- -81.2..-69.2: ochre house, long balconies with steel rails: ESSENCE cosmetics, a hairdresser, a clothes shop with photo strip, SWISS SILVER (black)
+- -69.2..-66.4: passage with a gate
+- -66.4..-57.8: ochre, three floors: СТРУЖАНКА (round sign, red letters), JOBANA (white glazed loggia above, white patterned balcony on top)
+- -57.8..-52: closed shop with an empty window, brown glazed loggia, pink light box
+- -52..-37.4: never finished: bare concrete frame with raw brick over the shops. Textile and household shop with a green awning, АПТЕКА ГАЛЕНИУМ with an NLB cash machine, white door, FIORRI (pink)
+- -37.4..-22.4: green balconies with milky glass panels: clothes with a white awning, ALFA VISION ОЧНА ОПТИКА, a shop with a roller shutter, white door, REBOOT computers
+- -22.4..-7.4: grey stone cladding below, balcony with fan-shaped iron: LOLLIPOP kids boutique (two fronts), a dark green shop, open stairway, GSP PRO AUDIO
+- -7.4..2.7 (w853817517): yellow-ochre, solid balconies with bars between: RED HOT, МЕНУВАЧНИЦА EXCHANGE ЦОНЕ ЧАВДАР (blue and red)
+- 2.7..6.5: gate and yard
+- 6.5..17.6 (w853817516): white, balcony recess dark red: LOLLIPOP again, S STYLE
+- 17..23: gate and yard
+- 23..35 (w851883873): ELEGANT shoes, three bays; white house door; a law office
+- 36..45.5 (w851883872): grey-white, two floors of terracotta loggias: a boutique with red letters, white awning; BOUTIQUE INDIGO
+- 45.5..52.7: one floor, terrace with a brown railing on its roof: cash machine, clothes; then ФИЛИПОВ exchange, yellow
+### Кеј на Револуцијата, east side, from ул. АСНОМ north
+- corner: large beige-brown house, four floors, round balconies with balusters: clothes with a striped awning, ТОШО-КОМЕРЦ (tools)
+- wall with a gate and a tree; PODIUM (IDOL before), white brick, terrace above; NEXTGEN ACCOUNTING, black, terrace above; clothes with a blue awning; МИЛА, cream awning; GO PROM under a round arch, brown; DISNEYLAND children's clothes, arch, white balusters above
+- further north: ЖИКИ ТЕКСТИЛ, green sign, green terrace; raw brick house; ЖИКИ ТЕКСТИЛ KIDS
+
+### Маршал Тито, west side, from the roundabout north (seen across the road)
+- 54..44.5 СПОРТИСИМО (red on dark; Sport Reality before); 44..42 door with notary and driving school signs; 41.3..32 SETEC, a dentist behind glass above it; 32..27 ДЕКОРДОМ with a cash machine; 27..24 Фондација Единство; 23.6..17 MEGASPORT, above it SMARTPRINT; 17..12 a shop with gold letters (listed: Просветно Дело); 12..-1 NLB, dark purple, a second door round the corner, COOL & CUT above that
+- The first floor is dark grey and glazed, with grey pilasters between the windows above. Аптека Ирис was not seen and is not listed there any more
+- post office: behind lindens and firs, a lawn with a chain on small white slabs along the pavement, yellow sign over the entrance (y about -25), telecom mast
+- corner of 22ри Октомври: wooden kiosk with posters, garages, containers. No bakery and no market there. The ochre block w852051473 has a stone plinth and no windows to the east
+- w223164463, raw brick: terrace of GINGER (y -85..-92), GINGER -93..-97.5, ANTARIAS A1 -98..-102, two house doors, INTERIERING (curtains) -106..-111, ГОЛДЕН ФЕШН -112..-116.5
+- -117..-123 low shop with a tiled roof, ОПТИКА; gate of PACE GARDEN -124.5..-126 (closed for now, says Google)
+- w223164464: brown-beige, four floors, dark stone below: glazed stairs, STUDIO IMAGE -138..-141
+- river side: cars parked along the kerb, bridge of 22ри Октомври with a steel frame and a banner, grey railings of flat bars
+
+### Стево Теодосиевски, west (seen)
+- glass corner shop with a lawyer above; newsagent and small shops x -82..-97; Јаја with a pergola about -98; MAT STAR -110; a café with a pink sign about -122 (listed: Sweet Sensation); a brown-red and ochre block with NEPTUN, blue letters, x -150..-126. The game had Нептун at -86
+- in front: plums with dark red leaves, a mulberry and a birch, leaning posts at the kerb
+- listed only: curtains БРИЛИЈАНТ (-65,59), Аптека Еурофарм (-128,39)
+
+### Park side of Тодосија Паунов, villa, boulevard, Никола Карев
+- cars stand square to the road along the whole park and in front of the villa, under old chestnuts and lindens (seen)
+- in front of the villa: a white one-storey office with curved white columns, wide windows with curtains, brown panels, coolers (seen); the tax office is listed there. Butik Anita Kompani and Butik New York are pinned there too, but no shop front is to be seen, so they are not in the game. Where the villa ends and the office begins is an estimate
+- the house that had UNIQA is SIGAL now, a lawyer above it (seen). Google pins Uniqa at (-70,-97). Два Другара: no sign seen, the terrace with chairs is there
+- boulevard, north side: cars under the lindens (seen). Војни Отсек: peeling ochre render, dark red steel columns, ribbon windows (seen)
+- Mr Black's house: five floors, beige-pink, brown mansard, a bakery with a striped awning at the north end (seen)
+- Автошкола СПИД seen from the bridge; Nigona-Dent listed south of Prolet
+
+### Тодосија Паунов south of the roundabout, east side (seen)
+- ФИЛИПОВ exchange at the north end of w852095556, clothes, a shop with a grey sign (listed: Мик); w853817514 clothes; w853817513 children's clothes; w853817512 ZEGIN pharmacy (yellow, blue letters) about y 82, СУЗАНА about y 86. ПЗУ Др Ленче was not seen
+
+### Culture centre and square, from the roads
+- east side of the centre: pierced screens over a glazed ground floor, stairs and a long ramp, two big firs, a billboard on a concrete post on the corner, leaning posts at the kerb, waste containers where the square opens (seen)
+- café shades on the quay by the playground (seen from the other bank; how many and where exactly is an estimate)
+
+### Not seen
+- ул. 4-ти Јули: only the stretch y -40..-120 was looked at: one and two floors, yards with iron fences and vines, some raw brick. Phyrmata Bazata, Буре and Ловен Дом were not seen
+- colours of single cars, trees and bays are not a survey; the depth of every house on the pavement is an estimate

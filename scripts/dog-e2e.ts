@@ -27,7 +27,7 @@ await page.waitForSelector('#enter:not([disabled])');
 await page.fill('#name', 'DogFriend'); await page.click('#enter');
 const near = () => page.evaluate(() => document.querySelector('#s-table')!.classList.contains('on'));
 await toWindowTable(page, at); for (let i = 0; i < 20 && !(await near()); i++) await page.waitForTimeout(100);
-await page.waitForSelector('#ask[open]'); await page.click('#ask-quiet');
+await page.keyboard.press('KeyE');
 await page.waitForSelector('#menu:not([hidden])', { timeout: 20_000 }).catch(async (e) => { await page.screenshot({ path: 'snapshots/dog-fail.png' }); throw e; }); await page.screenshot({ path: 'snapshots/dog-0-menu.png' }); await page.keyboard.press('Digit9');
 const barks = () => page.evaluate('barks') as Promise<number>;
 for (let i = 0; i < 200 && !(await barks()); i++) await page.waitForTimeout(150);

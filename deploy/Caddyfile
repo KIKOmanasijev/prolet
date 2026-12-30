@@ -1,0 +1,51 @@
+{
+	on_demand_tls {
+		ask http://127.0.0.1:3190/
+	}
+	servers {
+		protocols h1 h2 h3
+		timeouts {
+			read_header 10s
+			idle 2m
+		}
+	}
+}
+# Certificates are only made for our own names
+http://127.0.0.1:3190 {
+	bind 127.0.0.1
+	@ours query domain=prolet.hristijan.dev domain=185-241-151-70.sslip.io
+	respond @ours 200
+	respond 403
+}
+# The certificate is made at the first visit after the DNS points here
+https:// {
+	tls {
+		on_demand
+	}
+	handle /api/ws* {
+		reverse_proxy 127.0.0.1:3101 {
+			stream_close_delay 10m
+			lb_try_duration 5s
+			transport http {
+				keepalive_idle_conns_per_host 64
+				dial_timeout 3s
+			}
+		}
+	}
+	handle /deploy {
+		reverse_proxy 127.0.0.1:3102
+	}
+	handle {
+		root * /srv/prolet/web
+		header X-Content-Type-Options nosniff
+		@page not path /assets/*
+		header @page Cache-Control "no-cache"
+		@assets path /assets/*
+		header @assets Cache-Control "public, max-age=31536000, immutable"
+		encode gzip
+		file_server {
+			precompressed zstd br
+			hide .*
+		}
+	}
+}
