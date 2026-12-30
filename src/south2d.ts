@@ -6,7 +6,7 @@ import { sprite, type Canvas, type Ctx } from './canvas.js';
 import { CHUNK, pic, type Pic } from './art.js';
 import { FONT } from './labels.js';
 import { PICS, paintPics } from './south-pics.js';
-import { southFill, BEDS, CANOPIES, FLAGS, laySouth, part, PYLONS, RAILS, RINGS, SOUTH_BUILDINGS, SOUTH_FENCES, SOUTH_LAMPS, southLines, southStripes } from '../shared/south.js';
+import { southFill, BEDS, BUS_YARD, CANOPIES, FLAGS, laySouth, part, PYLONS, RAILS, RINGS, SOUTH_BUILDINGS, SOUTH_FENCES, SOUTH_LAMPS, southLines, southStripes } from '../shared/south.js';
 import { southLook, SOUTH_SIGNS } from '../shared/south-looks.js';
 import { OX, OY, T, type Pt } from '../shared/world.js';
 
@@ -50,12 +50,16 @@ export function paintSouth(c: Ctx, x0: number, y0: number, w: number, h: number,
       for (let f = 0; f < floors; f++) for (let i = 0; i < many; i++) { const x = i * wide, y = -(f + 1) * up; if (!f && shop) { c.fillStyle = '#26323a'; c.fillRect(x + 0.12, y + up * 0.32, wide - 0.24, up * 0.62); c.fillStyle = 'rgba(255,226,170,.5)'; c.fillRect(x + 0.24, y + up * 0.42, wide - 0.48, up * 0.34); } else if (!blank || i % 3 === 1) { const e = Math.min(1.5, wide * 0.5); c.fillStyle = l.frame ?? '#eee'; c.fillRect(x + wide / 2 - e / 2 - 0.08, y + up * 0.24, e + 0.16, up * 0.54); c.fillStyle = id === 'premium' ? '#2f6a58' : '#3a4650'; c.fillRect(x + wide / 2 - e / 2, y + up * 0.3, e, up * 0.42); } }
       c.fillStyle = 'rgba(60,45,45,.35)'; for (let f = 1; f <= floors; f++) c.fillRect(0, -f * up, len, 0.09); c.fillStyle = LINE; c.fillRect(0, -tall - 0.06, len, 0.12);
     });
-    if (P >= 6) for (const s of SOUTH_SIGNS) if (s.on === id) { // names on walls that look towards us
+    if (P >= 6) for (const s of SOUTH_SIGNS) if (s.on === id && s.text.length > 1) { // single letters stand on a roof
+ // names on walls that look towards us
       let most = -99, on: [Pt, Pt] | null = null; for (const e of front) { const [a, b] = e, q = Math.hypot(b[0] - a[0], b[1] - a[1]), to = (Math.atan2(-(b[1] - a[1]), -(b[0] - a[0])) * 180) / Math.PI + 180 + 180, off = Math.abs(((to - s.face + 900) % 360) - 180); if (off < 50 && q - off * 0.7 > most) { most = q - off * 0.7; on = e; } }
       if (on) wall(on[0], on[1], tall, (len) => { const half = Math.min(s.w / 2, len / 2 - 0.05), x = Math.max(half + 0.05, Math.min(len - half - 0.05, len * s.at)), high = Math.min(0.78, up * 0.36), y = -Math.min(tall, up) - 0.02; c.fillStyle = s.bg; c.fillRect(x - half, y, half * 2, high); c.fillStyle = s.fg; c.font = `700 ${high * 0.8}px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.save(); c.translate(x, y + high * 0.54); c.scale(0.05, 0.05); c.font = `700 ${high * 16}px Arial, sans-serif`; c.fillText(s.text, 0, 0, half * 37); c.restore(); });
     }
     c.restore(); path(p); c.strokeStyle = LINE; c.lineWidth = Math.max(1, 0.09 * P); c.stroke();
   }
+  for (const [x, y, deg, l] of BUS_YARD.buses) if (sees([x, y, x, y], 8)) { const a = (deg * Math.PI) / 180, fx = Math.sin(a), fy = -Math.cos(a), w = l < 7 ? 1 : 1.25, at = (u: number, v: number): Pt => [x + fx * u - fy * v, y + fy * u + fx * v], box = (u: number, v: number): Pt[] => [at(-u, -v), at(u, -v), at(u, v), at(-u, v)]; fill(box(l / 2, w).map(([p, q]) => [p + 0.5, q + 0.3]), SHADE); fill(box(l / 2, w), '#26323a'); fill(box(l / 2, w), '#eeeeea', 1.6, LINE); }
+  if (sees(boxOf(BUS_YARD.roof), 6)) { for (const [x, y] of BUS_YARD.posts) stroke([[x, y], [x, y - 3]], '#9aa2a6', 0.2); fill(BUS_YARD.roof, '#e4e4e0', 3, LINE); }
+  if (sees(boxOf(BUS_YARD.passage), 6)) fill(BUS_YARD.passage, '#1c5fa8', 2.6, LINE);
   if (P < 6) { for (const [id, { roof }] of Object.entries(CANOPIES)) fill(roof, id === 'lukoil' ? '#d8232a' : '#7f95aa'); return; }
 
   /* ---- what is thin or stands on posts ---- */

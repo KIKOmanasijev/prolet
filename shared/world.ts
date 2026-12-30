@@ -559,7 +559,6 @@ export function buildWorld(): World {
     place('ул. Тодосија Паунов', 'Todosija Paunov Street', 34, -118, 72, 60),
     place('бул. Стево Теодосиевски', 'Stevo Teodosievski Boulevard', -144, 62, 84, 88),
     place('ул. 4-ти Јули', '4th of July Street', 88, -170, 112, 12),
-    place('Автобуска станица', 'Bus station', 138, 149, 156, 160),
     place('ул. Тодосија Паунов', 'Todosija Paunov Street', 72, 60, 112, 116),
     place('ул. Тодосија Паунов', 'Todosija Paunov Street', 100, 90, 176, 160),
     place('Крушарско Маало', 'Krušarsko Maalo', -144, -120, -58, 62),

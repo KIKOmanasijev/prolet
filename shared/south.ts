@@ -70,10 +70,18 @@ export const SIDE_STREETS: [number, Pt[]][] = [
   [4, [[1080, 139], [1088, 140]]], [4, [[1150, 126], [1149, 140]]], [3, [[842, 109], [858, 98]]],
   [6, INDUSTRY],
 ];
+/** The bus station behind Нова Трговија, from satellite pictures: a passage through the row of shops, a long roof on posts, buses. Buses and vans: x, y, heading in degrees, length. */
+const behind = (t: number, n: number): Pt => [169.9 + 0.702 * t - 0.712 * n, 204.8 + 0.712 * t + 0.702 * n];
+export const BUS_YARD: { passage: Pt[]; roof: Pt[]; posts: Pt[]; buses: [number, number, number, number][] } = {
+  passage: [[188.85, 224.02], [191.1, 226.3], [198.5, 219], [196.37, 216.62]], roof: [[141, 211.6], [151, 212.4], [150, 236.6], [141, 236.6]],
+  posts: [213.5, 219, 224.5, 230, 235.5].flatMap((y): Pt[] => [[142.4, y], [147.6, y]]),
+  buses: [[154.6, 221, 90, 10.5], [154.6, 227, 90, 10.5], [154.6, 233, 90, 10.5], ...[6, 9.7, 13.4, 17.1, 20.8].map((t): [number, number, number, number] => [...behind(t, 5.2), 225, 8]), [155, 212.4, 0, 5.6], [160.4, 212.4, 0, 5.6]],
+};
 /** Car parks and drives of asphalt, forecourts of paving stones, gravel. */
 const LUKOIL_YARD: Pt[] = [[888, 119], [900, 113.5], [936, 111.5], [951, 113], [956, 122], [958, 146], [935, 150], [897, 143]];
 const LOTS: [number, Pt[]][] = [
   [CONCRETE, [[196, 206], [203, 212], [238, 250], [236, 262], [226, 268], [200, 264], [200, 246]]], [ROAD, [[205.5, 226.5], [209.9, 221.4], [231.6, 244], [227, 249], [206, 246.5]]], // in front of Жито
+  [ROAD, [[150, 209], [163, 204.6], [170.5, 204.6], [191, 226.4], [189.4, 244], [177, 242.4], [175.4, 257.6], [172, 264], [163, 262], [158, 250], [150, 240]]], [CONCRETE, [[139.4, 210], [151.4, 210], [151.4, 238.4], [139.4, 238.4]]], [CONCRETE, BUS_YARD.passage], // the bus station
   [CONCRETE, plot(B, 60, 176, -8, -13)], [CONCRETE, plot(B, 184, 292, -8, -12.5)], // shops up to the second roundabout
   [CONCRETE, plot(C, 14, 42, -7, -13.2)], [GRAVEL, plot(C, 52, 70, -11, -26)], [CONCRETE, plot(C, 70, 140, -8, -12.2)],
   [CONCRETE, [[692, 233], [718, 214.5], [745, 195.5], [768, 179], [764, 168], [752, 166], [745, 181], [728, 192], [714, 202.5], [702, 211], [690, 219]]], [ROAD, [[716, 205], [749, 182.5], [762, 171], [765, 177.5], [738, 197], [719, 210]]], // in front of the shops beside ТехноМаркет
@@ -88,7 +96,7 @@ const LOTS: [number, Pt[]][] = [
   [CONCRETE, [[646, 425], [716, 428], [700, 470], [650, 466]]], [ROAD, [[500, 402], [660, 421], [650, 432], [574, 424], [500, 412]]], // Жито Ориз
   [GRAVEL, [[215, 303], [262, 316], [262, 321], [214, 309]]], // the platform
 ];
-export const COURTS: [number, Pt[]][] = [[COURT, [[1983, 147], [1984, 161], [2009, 161], [2009, 147]]], [COURT, [[1989, 75], [1987, 132], [2011, 133], [2013, 75]]], [COURT, [[777, 98.5], [788, 116], [797, 110], [799, 108.5], [787, 91]]]];
+export const COURTS: [number, Pt[]][] = [[CONCRETE, [spot(142.6, -44.6), spot(148.7, -44.6), spot(148.7, -47.8), spot(142.6, -47.8)]], [COURT, [[1983, 147], [1984, 161], [2009, 161], [2009, 147]]], [COURT, [[1989, 75], [1987, 132], [2011, 133], [2013, 75]]], [COURT, [[777, 98.5], [788, 116], [797, 110], [799, 108.5], [787, 91]]]];
 /** Lawns one can walk on. */
 export const LAWNS: Pt[][] = [[[1979, 72], [2226, 66], [2236, 108], [2152, 160], [2098, 186], [2000, 211], [1978, 212]], [...beside(E2, -15), ...beside(E2, 15).reverse()], [[1905, 212], [2000, 214], [2040, 208], [2130, 178], [2136, 188], [2070, 230], [2000, 240], [1905, 230]], [...beside(F, -13), ...beside(F, 13).reverse()], [[700, 88], [752, 170], [778, 157], [828, 120], [850, 108], [800, 75]]];
 
@@ -139,7 +147,7 @@ export const SOUTH_FENCES: [FenceKind, Pt[]][] = [
 
 /** Not in OpenStreetMap: where they were seen, sizes estimated. */
 const SEEN: [string, Pt[]][] = [
-  ['smile', [[206.5, 192.6], [210.6, 196.2], [213, 193.4], [209, 189.8]]], ['kiosk-blue', plot(B, 44, 48, -9.4, -12.4)],
+  ['bus-office', [[183.6, 229.4], [189, 230], [188, 239.6], [182.6, 239]]], ['smile', [[206.5, 192.6], [210.6, 196.2], [213, 193.4], [209, 189.8]]], ['kiosk-blue', plot(B, 44, 48, -9.4, -12.4)],
   ['dekordom', [[584, 331], [595.5, 322.8], [602, 331.5], [590.5, 340]]], ['strip-filipova', plot(C, 16, 38, -13.4, -19)],
   ['strip-beldona', plot(C, 72, 97, -12.4, -20.5)], ['urban-bakery', plot(C, 103, 120, -12.6, -21)], ['wood-shop', plot(C, 123, 131, -12.8, -19)],
   ['bobi', plot(C, 357, 366, -12.6, -17)], ['burek', plot(C, 369, 376, -12.8, -17)], ['hall-brown', [[868, 74], [886, 82], [881, 93], [863, 85]]],
@@ -154,8 +162,8 @@ const SEEN: [string, Pt[]][] = [
   ['alma', [[2097, 221], [2115, 211.5], [2123, 226.5], [2105, 236]]], ['brick-open', [[2080, 230], [2094, 223], [2101.5, 237.5], [2087.5, 244.8]]], ['white-three', [[2158, 187], [2175, 179.5], [2182, 196], [2165, 203.5]]], ['alma-hall', [[2186, 175], [2214, 176.6], [2212.6, 204], [2184.6, 202.4]]],
   ['mill-gate', [[651, 426.5], [657.5, 427.2], [657, 432], [650.5, 431.3]]],
 ];
-/** Нова Трговија is one long roof, but the supermarket at its end has a front of its own. */
-const ROW_ID = 'w849618793', ROW: [string, Pt[]][] = [[ROW_ID, [[169.9, 204.8], [191.1, 226.3], [198.5, 219], [178.7, 196.9]]], ['zhito', [[191.1, 226.3], [189.3, 243.9], [202.4, 245.9], [204.4, 225.6], [198.5, 219]]]];
+/** Нова Трговија is one long roof, but the supermarket at its end has a front of its own, behind the passage to the buses. */
+const ROW_ID = 'w849618793', ROW: [string, Pt[]][] = [[ROW_ID, [[169.9, 204.8], [188.85, 224.02], [196.37, 216.62], [178.7, 196.9]]], ['zhito', [[191.1, 226.3], [189.3, 243.9], [202.4, 245.9], [204.4, 225.6], [198.5, 219]]]];
 export const SOUTH_BUILDINGS: [string, Pt[]][] = [...SURVEYED.filter(([id]) => id !== ROW_ID), ...ROW, ...SEEN];
 /** Roofs on posts: one walks and drives below them. Outline, then where the posts stand. */
 export const CANOPIES: Record<'lukoil' | 'makpetrol', { roof: Pt[]; posts: Pt[]; pumps: Pt[] }> = {
@@ -248,6 +256,7 @@ export function southSolid(): Pt[] {
   for (const [x, y, r] of RINGS) for (let j = -r; j <= r; j += 0.7) for (let i = -r; i <= r; i += 0.7) if (Math.hypot(i, j) < r - 0.3) out.push([x + i, y + j]);
   for (const [x, y] of SOUTH_LAMPS) out.push([x, y]);
   for (const c of Object.values(CANOPIES)) { out.push(...c.posts); for (const [x, y] of c.pumps) for (let i = -1; i <= 1; i += 0.5) out.push([x + i, y], [x + i, y - 0.6]); }
+  out.push(...BUS_YARD.posts); for (const [x, y, a, l] of BUS_YARD.buses) { const s = Math.sin(a * DEG), c = Math.cos(a * DEG); for (let u = -l / 2; u <= l / 2; u += 0.5) for (let v = -1; v <= 1; v += 0.5) out.push([x + s * u + c * v, y - c * u + s * v]); }
   for (const f of FLAGS) out.push([f.x, f.y]);
   for (const p of PYLONS) { if (p.id === 'gate') { for (const s of [-4.4, 4.4]) out.push([p.x + Math.cos(p.turn) * s, p.y - Math.sin(p.turn) * s]); continue; } for (let s = -p.half; s <= p.half; s += 0.45) out.push([p.x + Math.cos(p.turn) * s, p.y - Math.sin(p.turn) * s]); }
   for (const [x, y, a] of FOR_SALE) { const s = Math.sin(a * DEG), c = Math.cos(a * DEG); for (let u = -2; u <= 2; u += 0.5) for (let v = -0.75; v <= 0.75; v += 0.5) out.push([x + s * u + c * v, y - c * u + s * v]); }
@@ -256,7 +265,7 @@ export function southSolid(): Pt[] {
 
 /** Names for where one is, the first that fits. */
 export const SOUTH_PLACES: [string, string, number, number, number, number][] = [
-  ['Жито Маркети', 'Supermarket', 189, 214, 240, 248], ['Копачка', 'Shop', 174, 240, 236, 270], ['Железничка станица', 'Railway station', 205, 270, 300, 326],
+  ['Автобуска станица', 'Bus station', 138, 204, 189, 264], ['Жито Маркети', 'Supermarket', 189, 214, 240, 248], ['Копачка', 'Shop', 174, 240, 236, 270], ['Железничка станица', 'Railway station', 205, 270, 300, 326],
   ['Лукоил', 'Petrol station', 886, 108, 958, 152], ['Premium Gym', 'Gym', 966, 116, 1014, 170], ['Макпетрол', 'Petrol station', 1208, 132, 1294, 176], ['Autowelt', 'Cars for sale', 1406, 160, 1492, 232], ['Autowelt', 'Cars for sale', 1406, 112, 1508, 160],
   ['ТехноМаркет и Жито', 'Shops', 712, 160, 770, 212], ['ОУ „Малина Попиванова“', 'Primary school', 690, 40, 850, 172], ['РУЕН', 'Factory', 1016, 118, 1216, 220], ['Кузе Моторс', 'Vehicle inspection', 1612, 140, 1676, 184],
   ['СОУ „Гошо Викентиев“', 'High school', 1976, 60, 2238, 178], ['Жито Ориз', 'Rice factory', 430, 392, 720, 475], ['ул. Индустриска', 'Industriska Street', 560, 344, 745, 430],
@@ -264,7 +273,7 @@ export const SOUTH_PLACES: [string, string, number, number, number, number][] = 
 ];
 /** The same on the big map. */
 export const SOUTH_PINS: [string, string, number, number][] = [
-  ['Жито Маркети', 'Supermarket', 213, 237], ['Кит-Го', 'Supermarket', 256, 236], ['Железничка станица', 'Trains', 236, 280], ['Железара Веди Метал', 'Tools', 520, 322], ['Жито Ориз', 'Rice factory', 664, 419], ['Urban Bakery', 'Bakery', 662, 252], ['ТехноМаркет', 'Appliances, and a second Жито', 742, 192],
+  ['Автобуска станица', 'Buses', 165, 232], ['Жито Маркети', 'Supermarket', 213, 237], ['Кит-Го', 'Supermarket', 256, 236], ['Железничка станица', 'Trains', 236, 280], ['Железара Веди Метал', 'Tools', 520, 322], ['Жито Ориз', 'Rice factory', 664, 419], ['Urban Bakery', 'Bakery', 662, 252], ['ТехноМаркет', 'Appliances, and a second Жито', 742, 192],
   ['Бурекџилница Боби', 'Burek', 862, 111], ['Лукоил', 'Petrol station', 918, 134], ['Premium Gym', 'Gym', 991, 144.6], ['РУЕН', 'Factory', 1052, 146], ['Макпетрол', 'Petrol station', 1266, 146], ['Autowelt', 'Cars for sale', 1438, 188], ['Кузе Моторс', 'Vehicle inspection', 1638, 170], ['СОУ „Гошо Викентиев“', 'High school', 2130, 128],
 ];
 
