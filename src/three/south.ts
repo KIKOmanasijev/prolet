@@ -98,6 +98,8 @@ export class South {
     }
   }
 
+  /** The squares made in full, for whoever needs their shapes. */
+  get close() { return this.cells.flatMap((c) => c.near ?? []); }
   /** Called for every picture: makes what comes near, one square after the other, and lets go of what is far. */
   update(x: number, z: number, now: number) {
     if (this.gym) { const [u, v] = into(x - OX, z - OY), close = Math.hypot(u - 10, v - 12) < 55; this.gym.room.visible = close; if (close) this.gym.tick(); }

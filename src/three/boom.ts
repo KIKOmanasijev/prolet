@@ -7,7 +7,7 @@ import { HALF, SHOWN } from '../../shared/cars.js';
 import { CONTAINERS, HUTS } from '../../shared/centre.js';
 import { player } from '../../shared/footprints.js';
 import { BEYOND } from '../../shared/paunov.js';
-import { fenced } from '../../shared/solid.js';
+import { fenced, within } from '../../shared/solid.js';
 import { SOUTH_BUILDINGS } from '../../shared/south.js';
 import { rails, tall, type Rail } from '../../shared/tops.js';
 import { beside, NEIGHBOUR, QUAY_TURN, RIVER_HOUSE, SHADES } from '../../shared/walk.js';
@@ -23,9 +23,6 @@ const CELL = 4, CAR_TOP = 1.5, POST_TOP = 4.5;
 function gap(t: Thing, x: number, z: number) {
   const a = x - t.x, b = z - t.z, u = Math.abs(a * t.c - b * t.s) - t.w, v = Math.abs(a * t.s + b * t.c) - t.d;
   return Math.hypot(Math.max(0, u), Math.max(0, v)) + Math.min(0, Math.max(u, v)) - t.r;
-}
-export function within(x: number, z: number, p: Pt[]) {
-  let r = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) { const [a, b] = p[i], [c, d] = p[j]; if (b > z !== d > z && x < ((c - a) * (z - b)) / (d - b) + a) r = !r; } return r;
 }
 const carBox = (c: { x: number; y: number; a: number }): Thing => ({ x: c.x, z: c.y, c: Math.sin(c.a), s: Math.cos(c.a), w: HALF.l - 0.1, d: HALF.w - 0.2, r: 0.2, from: 0, to: CAR_TOP, hard: true });
 

@@ -1,4 +1,5 @@
 import { blocked, type Dir, type Seat, type World } from '../shared/world.js';
+import { housed } from '../shared/solid.js';
 import { strideOf } from './gait.js';
 import { HEADING, type AnimName, type Heading } from './sprites.js';
 
@@ -30,7 +31,7 @@ export function findPath(world: World, from: P, to: P, reach = 14, avoid: (x: nu
       const nx = cx + dx, ny = cy + dy, k = ny * n + nx;
       if (nx < 0 || ny < 0 || nx >= n || ny >= n || prev[k] !== -1) continue;
       const p = at(k);
-      if (k !== goal && (blocked(world, p.x, p.y) || avoid(p.x, p.y))) {
+      if (k !== goal && (blocked(world, p.x, p.y) || housed(p.x, p.y) || avoid(p.x, p.y))) {
         prev[k] = -2; // No need to check the same obstacle again from every neighbour.
         continue;
       }

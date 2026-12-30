@@ -4,9 +4,11 @@
  * The map of closed squares (blocked() in world.ts) stays what everybody uses who looks for a way.
  */
 import { HALF } from './cars.js';
-import { bumps } from './station.js';
+import { BEYOND } from './paunov.js';
+import { SOUTH_BUILDINGS } from './south.js';
+import { bumps, STATION_ID } from './station.js';
 import { apart, near, railAt } from './tops.js';
-import { idx, inMap, OX, OY, T, type World } from './world.js';
+import { BUILDINGS, idx, inMap, OX, OY, T, type Pt, type World } from './world.js';
 
 export const BODY_R = 0.28;
 type Box = { x: number; y: number; a: number };
@@ -43,8 +45,35 @@ function kindOf(world: World, tx: number, ty: number) {
 export const fenced = (world: World, tx: number, ty: number) => kindOf(world, tx, ty) === 2;
 const hash = (x: number, y: number) => Math.floor(x / 4) + 65536 * Math.floor(y / 4);
 
+/** The true outlines of the houses. Their squares leave out a strip along every slanted wall. One can go into the police station, so that one has walls of its own. */
+export const OUTLINES: Pt[][] = [...BUILDINGS.filter((b) => b[3] !== STATION_ID).map((b) => b[2]), ...[...BEYOND, ...SOUTH_BUILDINGS].map((b) => b[1])].map((p) => p.map(([x, y]): Pt => [x + OX, y + OY]));
+export function within(x: number, y: number, p: Pt[]) {
+  let r = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) { const [a, b] = p[i], [c, d] = p[j]; if (b > y !== d > y && x < ((c - a) * (y - b)) / (d - b) + a) r = !r; } return r;
+}
+interface Edge { ax: number; ay: number; bx: number; by: number; house: Pt[] }
+let edges: Map<number, Edge[]> | null = null;
+function edgesAt(x: number, y: number) {
+  if (!edges) {
+    edges = new Map(); for (const p of OUTLINES) p.forEach(([ax, ay], n) => {
+      const [bx, by] = p[(n + 1) % p.length], e = { ax, ay, bx, by, house: p }, room = 1.5;
+      for (let i = Math.floor((Math.min(ax, bx) - room) / 4); i <= Math.floor((Math.max(ax, bx) + room) / 4); i++) for (let j = Math.floor((Math.min(ay, by) - room) / 4); j <= Math.floor((Math.max(ay, by) + room) / 4); j++) { const k = i + 65536 * j, l = edges!.get(k); if (l) l.push(e); else edges!.set(k, [e]); }
+    });
+  }
+  return edges.get(hash(x, y));
+}
+/** Out of the house a body is in or touches, by its nearest wall. */
+function outOf(x: number, y: number, r: number): Push | null {
+  const all = edgesAt(x, y); if (!all) return null; const least = new Map<Pt[], { d: number; dx: number; dy: number; e: Edge }>();
+  for (const e of all) { const ex = e.bx - e.ax, ey = e.by - e.ay, t = Math.max(0, Math.min(1, ((x - e.ax) * ex + (y - e.ay) * ey) / (ex * ex + ey * ey || 1))), dx = x - e.ax - ex * t, dy = y - e.ay - ey * t, d = Math.hypot(dx, dy), b = least.get(e.house); if (d < 1.5 && (!b || d < b.d)) least.set(e.house, { d, dx, dy, e }); }
+  let best: Push | null = null;
+  for (const [house, { d, dx, dy }] of least) { const s = within(x, y, house) ? -1 : 1, deep = r - s * d; if (deep > 1e-4 && d > 1e-6 && (!best || deep > best.deep)) best = { deep, x: (dx / d) * s, y: (dy / d) * s }; }
+  return best;
+}
+/** Would a body here be partly in a house? */
+export const housed = (x: number, y: number) => (outOf(x, y, BODY_R)?.deep ?? 0) > 0.03;
+
 /** The deepest thing a body at this spot is in. */
-function worst(world: World, x: number, y: number, cars: Iterable<Box>, r = BODY_R): Push | null {
+function worst(world: World, x: number, y: number, cars: Iterable<Box>, houses = true, r = BODY_R): Push | null {
   let best: Push | null = null; const take = (deep: number, nx: number, ny: number) => { if (deep > 1e-4 && (!best || deep > best.deep)) best = { deep, x: nx, y: ny }; };
   for (let ty = Math.floor(y - r); ty <= Math.floor(y + r); ty++) for (let tx = Math.floor(x - r); tx <= Math.floor(x + r); tx++) {
     if (kindOf(world, tx, ty) !== 1) {
@@ -67,6 +96,7 @@ function worst(world: World, x: number, y: number, cars: Iterable<Box>, r = BODY
     if (d > 1e-6) take(deep, dx / d, dy / d); else { const l = Math.hypot(ex, ey) || 1; take(deep, ey / l, -ex / l); }
   }
   { const c = world.footprints.contact(x, y); if (c) { const dx = c.x - x, dy = c.y - y, d = Math.hypot(dx, dy); if (d) take(d, dx / d, dy / d); } }
+  if (houses) { const h = outOf(x, y, r); if (h) take(h.deep, h.x, h.y); }
   for (const c of cars) {
     if (Math.abs(c.x - x) > 3.2 || Math.abs(c.y - y) > 3.2) continue; const s = Math.sin(c.a), k = Math.cos(c.a), dx = x - c.x, dy = y - c.y, along = dx * s - dy * k, side = dx * k + dy * s, round = 0.25, l = HALF.l - round, w = HALF.w - round, R = r + round;
     const u = along - Math.max(-l, Math.min(l, along)), v = side - Math.max(-w, Math.min(w, side)), d = Math.hypot(u, v); let nu: number, nv: number, deep: number;
@@ -76,17 +106,17 @@ function worst(world: World, x: number, y: number, cars: Iterable<Box>, r = BODY
   return best;
 }
 /** Does something stop a body here? slack: how much of it may be in there. */
-export const stuck = (world: World, x: number, y: number, cars: Iterable<Box> = [], slack = 0.03) => !inMap(Math.floor(x), Math.floor(y)) || bumps(x, y - 0.15) || (worst(world, x, y, cars)?.deep ?? 0) > slack;
+export const stuck = (world: World, x: number, y: number, cars: Iterable<Box> = [], slack = 0.03, houses = true) => !inMap(Math.floor(x), Math.floor(y)) || bumps(x, y - 0.15) || (worst(world, x, y, cars, houses)?.deep ?? 0) > slack;
 
-/** From a spot by dx, dy, along whatever is in the way. Cars that drove over the spot already do not hold anybody. */
+/** From a spot by dx, dy, along whatever is in the way. Cars that drove over the spot already do not hold anybody, and neither does a house somebody stands in from before. */
 export function glide(world: World, x: number, y: number, dx: number, dy: number, cars: Iterable<Box> = []) {
-  const close = [...cars].filter((c) => Math.abs(c.x - x) < 6 && Math.abs(c.y - y) < 6 && !((worst0(c, x, y)) > 0.3)), n = Math.max(1, Math.ceil(Math.hypot(dx, dy) / 0.12));
+  const close = [...cars].filter((c) => Math.abs(c.x - x) < 6 && Math.abs(c.y - y) < 6 && !((worst0(c, x, y)) > 0.3)), n = Math.max(1, Math.ceil(Math.hypot(dx, dy) / 0.12)), houses = (outOf(x, y, BODY_R)?.deep ?? 0) < BODY_R;
   for (let i = 0; i < n; i++) {
     const ox = x, oy = y; x += dx / n; y += dy / n;
-    for (let pass = 0; pass < 6; pass++) { const p = worst(world, x, y, close); if (!p) break; x += p.x * (p.deep + 1e-5); y += p.y * (p.deep + 1e-5); }
+    for (let pass = 0; pass < 6; pass++) { const p = worst(world, x, y, close, houses); if (!p) break; x += p.x * (p.deep + 1e-5); y += p.y * (p.deep + 1e-5); }
     // Too narrow, or a door of the station: along one side only, or not at all
-    if (stuck(world, x, y, close) && !stuck(world, ox, oy, close)) { const tx = ox + dx / n, ty = oy + dy / n; if (!stuck(world, tx, oy, close, 1e-3)) { x = tx; y = oy; } else if (!stuck(world, ox, ty, close, 1e-3)) { x = ox; y = ty; } else { x = ox; y = oy; } }
-    if (Math.hypot(x - ox, y - oy) > 0.5) { if (n > 1 || stuck(world, x, y, close)) return { x: ox, y: oy }; } // thrown out of something, not walked
+    if (stuck(world, x, y, close, 0.03, houses) && !stuck(world, ox, oy, close, 0.03, houses)) { const tx = ox + dx / n, ty = oy + dy / n; if (!stuck(world, tx, oy, close, 1e-3, houses)) { x = tx; y = oy; } else if (!stuck(world, ox, ty, close, 1e-3, houses)) { x = ox; y = ty; } else { x = ox; y = oy; } }
+    if (Math.hypot(x - ox, y - oy) > 0.5) { if (n > 1 || stuck(world, x, y, close, 0.03, houses)) return { x: ox, y: oy }; } // thrown out of something, not walked
   }
   return { x, y };
 }

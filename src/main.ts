@@ -1290,7 +1290,7 @@ function reachable() {
 /** The closest free ground to a spot on the map. */
 function ground(x: number, y: number) {
   const ok = reachable(); let best: { x: number; y: number } | null = null, near = 40;
-  for (let j = -40; j <= 40; j++) for (let i = -40; i <= 40; i++) { const a = Math.floor(x) + i, b = Math.floor(y) + j, d = Math.hypot(a + 0.5 - x, b + 0.5 - y); if (d >= near || a < 0 || b < 0 || a >= W || b >= H || !ok[b * W + a] || [...cars.values()].some((c) => inCar(c, a + 0.5, b + 0.5, 0.4))) continue; near = d; best = { x: a + 0.5, y: b + 0.5 }; }
+  for (let j = -40; j <= 40; j++) for (let i = -40; i <= 40; i++) { const a = Math.floor(x) + i, b = Math.floor(y) + j, d = Math.hypot(a + 0.5 - x, b + 0.5 - y); if (d >= near || a < 0 || b < 0 || a >= W || b >= H || !ok[b * W + a] || jammed(world, a + 0.5, b + 0.5) || [...cars.values()].some((c) => inCar(c, a + 0.5, b + 0.5, 0.4))) continue; near = d; best = { x: a + 0.5, y: b + 0.5 }; }
   return best;
 }
 let going: { x: number; y: number; name: string } | null = null;
@@ -2110,6 +2110,7 @@ function walk(dt: number, now: number, body?: Motion) {
     if (next && (next.x !== x || next.y !== y)) {
       if (!solidFor(next.x, next.y)) { me.x = next.x; me.y = next.y; }
     } else { me.x = x; me.y = y; }
+    if (v) { const w = v.walk(ox, oy, me.x, me.y); me.x = w.x; me.y = w.y; }
     if (dt > 0 && (me.x !== nx || me.y !== ny)) {
       // In a jump the hands get hold of what the body runs into
       const p = flying && len > 0.05 && now - leapt > 120 ? others.get(myId) : undefined; if (p && getOver(p, dx, dy, now, 0.6)) return;
