@@ -1,10 +1,10 @@
 import { expect, test } from 'vitest';
-import { cleanLook, isGirl, isPig, LOOK_SIZES, PIG, randomLook } from '../shared/look.js';
-import { girlName, lookFor, pigName } from '../shared/names.js';
+import { cleanLook, isGirl, isPig, isPress, PRESS, PRESS_LOOK, LOOK_SIZES, PIG, randomLook } from '../shared/look.js';
+import { girlName, lookFor, pigName, pressName } from '../shared/names.js';
 
 test('names of girls are recognised, in both alphabets', () => {
   for (const n of ['Bojana', 'bojana', 'Бојана', 'Ана', 'Ana Marija', 'Билјана', 'Весна', 'Ќерка', 'Živka', 'Meri', 'Ines', 'BOJANA_99']) expect(girlName(n), n).toBe(true);
-  for (const n of ['Emil', 'Bojan', 'Бојан', 'Никола', 'Nikola', 'Luka', 'Илија', 'Tomica', 'Goce', 'Kiko', 'Saša', 'Саша', 'Ѓорѓи', '', 'a', '123', '☕']) expect(girlName(n), n).toBe(false);
+  for (const n of ['Emil', 'Bojan', 'Бојан', 'Никола', 'Nikola', 'Luka', 'Илија', 'Томица', 'Гоце', 'Kiko', 'Saša', 'Саша', 'Ѓорѓи', '', 'a', '123', '☕']) expect(girlName(n), n).toBe(false);
 });
 
 test('one name is a pig', () => {
@@ -26,4 +26,10 @@ test('looks: old ones keep the body they had, girls have no beard, nonsense beco
   const many = Array.from({ length: 500 }, randomLook), girls = many.filter(isGirl).length;
   expect(girls).toBeGreaterThan(150); expect(girls).toBeLessThan(350);
   for (const l of many) { expect(l).toHaveLength(LOOK_SIZES.length); expect(cleanLook(l)).toEqual(l); }
+});
+
+test('the photographer has one look, and nobody else can have it', () => {
+  for (const n of ['vkr', 'VKR', ' Vkr ', 'вкр']) { expect(pressName(n), n).toBe(true); expect(lookFor(n, cleanLook([3, 1, 2, 3, 4, 0, 1, 2]))).toEqual(PRESS_LOOK); }
+  for (const n of ['vkr2', 'vk', 'vkr foto', '']) { expect(pressName(n), n).toBe(false); expect(isPress(lookFor(n, cleanLook([0, 0, 0, 0, 0, 0, 0, PRESS]))), n).toBe(false); }
+  expect(isGirl(PRESS_LOOK)).toBe(false); expect(Array.from({ length: 300 }, randomLook).some(isPress)).toBe(false);
 });

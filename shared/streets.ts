@@ -16,9 +16,9 @@ export const zoneAt = (x: number, y: number) => ZONES.find(([, p]) => inside(x -
 
 export interface Bill { den: number; what: string }
 /** What the town has together, where it came from, and until when it pays the drinks. */
-export interface Town { coins: number; goal: number; from: Partial<Record<Income, number>>; /** ms left of free drinks */ treat?: number }
+export interface Town { coins: number; goal: number; from: Partial<Record<Income, number>>; /** ms left of free drinks */ treat?: number; /** the best time of each race, and whose it is */ laps?: ({ ms: number; name: string } | null)[] }
 export type Income = 'parking' | 'tickets' | 'repairs' | 'gifts' | 'fines' | 'doctor';
-export const INCOME: Record<Income, string> = { parking: 'parking', tickets: 'tickets', repairs: 'repairs', gifts: 'gifts', fines: 'fines', doctor: 'the doctor' };
+export const INCOME: Record<Income, string> = { parking: 'паркинг', tickets: 'казни за паркинг', repairs: 'поправки', gifts: 'подароци', fines: 'казни за брзина', doctor: 'докторот' };
 export const GOAL = 600, TREAT = 600_000;
 
 /** What a crash costs, by how fast it was in m/s. Below about 30 km/h it is only a bump. */

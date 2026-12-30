@@ -1,11 +1,11 @@
 /** What stands along ул. Тодосија Паунов only once: the petrol stations, the round front of the gym, Autowelt, the gate of the school, the silos. */
 import * as THREE from 'three';
 import { heightAt } from '../../shared/heights.js';
-import { BUS_YARD, CANOPIES, FLAGS, PYLONS, SOUTH_BUILDINGS } from '../../shared/south.js';
+import { BOLLARDS, BUS_YARD, CANOPIES, FLAGS, PYLONS, SOUTH_BUILDINGS } from '../../shared/south.js';
 import { spot } from '../../shared/paunov.js';
 import type { Pt } from '../../shared/world.js';
 import { Side, sides } from './facade.js';
-import { levelled } from './land.js';
+import { floorOf, levelled } from './land.js';
 import type { V3 } from './shape.js';
 import { M, picture, wall, type Kit } from './south.js';
 
@@ -65,6 +65,26 @@ export function landmarks(k: Kit, mine: (p: Pt) => boolean): Set<string> {
 
   /* ---- ТехноМаркет: balconies with a wavy edge on every floor ---- */
   { const p = house('w1044339039'); if (p) level(p, () => { for (const face of [144, 54]) { const w = wall(p, face); for (const y of [4.25, 7.65, 11.05]) { const n = 36, e = (i: number) => 1.15 + Math.sin((i / n) * w.l * 0.62 + y) * 0.62, at = (i: number, h: number, o: number) => w.p((w.l * i) / n, h, o); for (let i = 0; i < n; i++) { k.hard.tint('#f2f1ec').quad(at(i, y, e(i)), at(i + 1, y, e(i + 1)), at(i + 1, y + 0.55, e(i + 1)), at(i, y + 0.55, e(i))); k.hard.quad(at(i, y + 0.55, e(i)), at(i + 1, y + 0.55, e(i + 1)), at(i + 1, y + 0.55, 0), at(i, y + 0.55, 0)); k.hard.quad(at(i, y, 0), at(i + 1, y, 0), at(i + 1, y, e(i + 1)), at(i, y, e(i))); if (y < 11) { k.shine.tint('#b9bec2').pipe(at(i, y + 1.35, e(i) - 0.08), at(i + 1, y + 1.35, e(i + 1) - 0.08), 0.03, 0.03, 4); if (i % 3 === 0) k.shine.pipe(at(i, y + 0.5, e(i) - 0.08), at(i, y + 1.35, e(i) - 0.08), 0.022, 0.022, 4); } } } } }); }
+
+  /* ---- Admiral: one low floor at the corner, black with blue letters, a wall of flat stones with a white leaf, cypresses in boxes ---- */
+  { const p = house('admiral'); if (p) { done.add('admiral'); level(p, () => {
+    const north = wall(p, 10), east = wall(p, 100), H = 3.25; k.shine.tint('#15161b'); for (const w of sides(p)) w.rect(k.shine, 0, -1.5, w.l, H, 0);
+    const roof = grown(p, 0.75); k.hard.tint('#3c3a37'); lid(k.hard, roof, H + 0.42); lid(k.hard, roof, H, true); k.shine.tint('#26241f'); band(k.shine, roof, H, H + 0.42); k.shine.tint('#6b6a66'); for (const w of sides(roof)) w.box(k.shine, 0, H + 0.36, w.l, H + 0.46, -0.05, 0.04);
+    for (const w of [north, east]) { // seen from outside: the letters at the corner, the stones farther on
+      const flip = w === north, S = (s: number) => (flip ? s : w.l - s), at = (a: number, b: number): [number, number] => { const u = S(a), v = S(b); return u < v ? [u, v] : [v, u]; };
+      const put = (a: number, b: number, y0: number, y1: number, key: string, o = 0.05) => { const [u, v] = at(a, b); w.rect(k.names, u, y0, v, y1, o, picture(key)); };
+      put(0.15, 3.35, 1.95, 3.2, 'admiral'); put(1.35, 2.3, 0, 1.92, 'admiral-door', 0.04); put(0.3, 1.1, 0.75, 1.75, 'club', 0.04);
+      put(3.5, 7.2, 0, H - 0.15, 'leaf', 0.08);
+      if (w.l > 9) { const [u, v] = at(7.5, w.l - 0.4); k.mirror.tint('#0f1318'); w.rect(k.mirror, u, 0.5, v, 2.7, 0.03); k.shine.tint('#2b4fae'); w.rect(k.shine, u, 2.75, v, 2.95, 0.05); }
+      const [u, v] = at(3.1, Math.min(w.l, 9)); w.box(k.hard.tint('#4b4742'), u, -0.2, v, 0.34, 1.15, 1.75);
+      for (let s = u + 0.4, i = 0; s < v - 0.2; s += 0.72, i++) { const [x, , z] = w.p(s, 0, 1.45), h = 1.35 + ((i * 7) % 5) * 0.14; k.leaf.tint(['#3f6a2a', '#4a7a30', '#386024'][i % 3]).lathe(x, 0.3, z, [[0.1, 0], [0.3, 0.25], [0.31, h * 0.5], [0.19, h * 0.82], [0, h]], 8); }
+    }
+    const c = north.p(north.l * 0.7, 0, -5); k.shine.tint('#b9bcbd').box(c[0] - 0.7, H + 0.42, c[2] - 0.5, c[0] + 0.7, H + 1.2, c[2] + 0.5);
+  }); } }
+  /* ---- the posts along the kerb there: grey, each leaning its own way ---- */
+  BOLLARDS.forEach((q, i) => { if (!mine(q)) return; const [x, z] = M(q), a = i * 2.4, t = i % 4 === 1 ? 0.2 : 0.09; level([q].map(M), () => { const top: V3 = [x + Math.cos(a) * t, 0.86, z + Math.sin(a) * t]; k.shine.tint('#4a5157').pipe([x, -0.1, z], top, 0.062, 0.062, 8, true); k.hard.tint('#c9c6bb').lathe(x, 0, z, [[0.13, 0], [0.1, 0.035], [0, 0.04]], 7); }); });
+  /* ---- the shops with the pale green top: closed shutters, half of them painted on ---- */
+  { const h = SOUTH_BUILDINGS.find(([n]) => n === 'zhito'), p = h && mine(middle(h[1])) ? h[1].map(M) : null; if (p) levelled(k.all, floorOf(p), () => { const w = wall(p, 90); for (let s = 0.7, i = 0; s < w.l - 3; s += 3.6, i++) { if (i % 4 === 2) continue; w.box(k.shine.tint('#9a968c'), s - 0.12, 0.1, s + 3.12, 2.75, 0, 0.12); w.rect(k.names, s, 0.15, s + 3, 2.6, 0.14, picture(i % 2 ? 'shutter2' : 'shutter')); } const o = w.p(w.l * 0.55, 3.2, 0.3); k.shine.tint('#e6e7e4').box(o[0] - 0.3, 3, o[2] - 0.42, o[0] + 0.3, 3.6, o[2] + 0.42); }); }
 
   /* ---- Autowelt: a cube of black glass at the left end of the grey hall ---- */
   { const p = house('w710997472'); if (p) level(p, () => {

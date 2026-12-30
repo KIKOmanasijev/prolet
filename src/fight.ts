@@ -6,7 +6,7 @@ export interface Swing { id: string; to: string; at: number }
 export class Fight {
   private swings: Swing[] = []; private button = document.createElement('button'); private last = 0;
   constructor(strike: () => void) {
-    Object.assign(this.button, { id: 's-punch', className: 'slot', type: 'button', hidden: true }); this.button.setAttribute('aria-label', 'Hit'); this.button.innerHTML = '<kbd>X</kbd><canvas width="16" height="16"></canvas>';
+    Object.assign(this.button, { id: 's-punch', className: 'slot', type: 'button', hidden: true }); this.button.setAttribute('aria-label', 'Удри'); this.button.innerHTML = '<kbd>X</kbd><canvas width="16" height="16"></canvas>';
     document.querySelector('#s-five')!.after(this.button);
     this.button.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); strike(); });
     const c = this.button.querySelector('canvas')!.getContext('2d')!, r = (x: number, y: number, w: number, h: number, k: string) => { c.fillStyle = k; c.fillRect(x, y, w, h); };

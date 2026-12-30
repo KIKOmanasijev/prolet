@@ -1,6 +1,6 @@
 /**
  * The houses beyond the edge of the map, from OpenStreetMap (© OpenStreetMap contributors, ODbL): npx tsx art/around.ts
- * Each becomes one turned rectangle in src/three/around-data.ts: middle x, y, length, width, angle in degrees, floors.
+ * Each becomes one turned rectangle in shared/around-data.ts: middle x, y, length, width, angle in degrees, floors.
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { OX, OY, type Pt, TOWN } from '../shared/world.js';
@@ -29,5 +29,5 @@ for (const e of JSON.parse(readFileSync(FILE, 'utf8')).elements) {
   const slab = x < -95 && x > -330 && y < -170 && y > -420 && l * w > 330, floors = Number(e.tags['building:levels']) || (slab ? 9 : l * w > 700 ? 2 : l * w < 60 ? 1 : 2 + (Math.round(x * 7 + y) % 3 === 0 ? 1 : 0));
   out.push([x, y, l, w, ((a % 180) + 180) % 180, floors].map(Math.round));
 }
-writeFileSync('src/three/around-data.ts', `/** Made by art/around.ts from OpenStreetMap (© OpenStreetMap contributors, ODbL). x, y, length, width, angle, floors. */\nexport const AROUND = '${out.map((r) => r.join(' ')).join(',')}';\n`);
+writeFileSync('shared/around-data.ts', `/** Made by art/around.ts from OpenStreetMap (© OpenStreetMap contributors, ODbL). x, y, length, width, angle, floors. */\nexport const AROUND = '${out.map((r) => r.join(' ')).join(',')}';\n`);
 console.log(out.length, 'houses beyond the map;', out.filter((r) => r[5] > 5).map((r) => r.join(' ')));

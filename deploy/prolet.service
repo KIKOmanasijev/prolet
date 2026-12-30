@@ -8,6 +8,7 @@ StartLimitIntervalSec=0
 User=prolet
 # PLAYERS: how many fit in; VOICES: voices sent through this server to all listeners together, 17 KB/s each
 Environment=NODE_ENV=production TOWN=3101 PLAYERS=350 VOICES=900
+# RESEND_API_KEY and MAIL_FROM ("Prolet <...>") let people make accounts; without them the town has guests only
 # TURN_URLS, TURN_USERNAME and TURN_CREDENTIAL can go here
 EnvironmentFile=-/etc/prolet.env
 ExecStart=/usr/bin/node --max-old-space-size=3072 /srv/prolet/app/town.cjs

@@ -1,0 +1,15 @@
+/* Looking through the camera */
+#s-cam { background: #23252e; --edge: #8d93a8; --deep: #0d0e13; animation: pop .25s steps(3); }
+#finder { position: fixed; inset: 0; z-index: 6; pointer-events: none; color: #fff; font-size: 18px; text-shadow: 0 1px 2px #000; } #finder[hidden] { display: none; }
+body.finding #hud { visibility: hidden; }
+#finder .frame { position: absolute; inset: max(18px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right)) max(18px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left)); background: linear-gradient(#fff3, #fff3) 33.3% 0 / 1px 100% no-repeat, linear-gradient(#fff3, #fff3) 66.6% 0 / 1px 100% no-repeat, linear-gradient(#fff3, #fff3) 0 33.3% / 100% 1px no-repeat, linear-gradient(#fff3, #fff3) 0 66.6% / 100% 1px no-repeat; }
+#finder .frame i { position: absolute; width: 34px; height: 34px; border: 3px solid #fff; } #finder .frame i:nth-child(1) { left: 0; top: 0; border-width: 3px 0 0 3px; } #finder .frame i:nth-child(2) { right: 0; top: 0; border-width: 3px 3px 0 0; } #finder .frame i:nth-child(3) { left: 0; bottom: 0; border-width: 0 0 3px 3px; } #finder .frame i:nth-child(4) { right: 0; bottom: 0; border-width: 0 3px 3px 0; }
+#finder .focus { position: absolute; left: 50%; top: 50%; width: 54px; height: 40px; margin: -20px 0 0 -27px; border: 2px solid #fff9; } #finder .focus.sharp { border-color: #6ff08a; }
+#finder output { position: absolute; left: 14px; top: 10px; white-space: pre; } #finder .count { position: absolute; left: 0; right: 0; top: 50%; margin-top: -90px; text-align: center; font-size: 150px; line-height: 1; }
+#finder .tools { position: absolute; left: 0; right: 0; bottom: 12px; display: flex; gap: 8px; justify-content: center; align-items: center; flex-wrap: wrap; } #finder .tools button { pointer-events: auto; min-height: 44px; min-width: 44px; }
+#finder .shoot { background: #c4372f; }
+#flash { position: fixed; inset: 0; z-index: 7; background: #fff; opacity: 0; pointer-events: none; } #flash.on { animation: flash .7s ease-out; } @keyframes flash { from { opacity: .8; } }
+@media (prefers-reduced-motion: reduce) { #flash.on { animation: none; } }
+@media (max-height: 480px) { #finder { font-size: 15px; } #finder .count { font-size: 100px; margin-top: -60px; } }
+/* The finished picture lies over it */
+body.finding #photo { visibility: visible; } body.finding:has(#photo:not([hidden])) #finder { display: none; }

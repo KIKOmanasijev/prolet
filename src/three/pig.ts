@@ -49,10 +49,17 @@ export class Pig3D {
     if (wear & SHADES) { const e = s.eyes, add = (g: THREE.BufferGeometry, x: number, y: number, z: number, turn = 0) => { const o = new THREE.Mesh(g, LOOKS.dark); o.position.set(x, y, z); o.rotation.y = turn; head.add(o); }; for (const q of [1, -1]) { add(new THREE.SphereGeometry(1, 20, 14).scale(0.044, 0.034, 0.012), q * (e.x + 0.004), e.y, e.z + 0.012, q * 0.75); add(new THREE.BoxGeometry(0.008, 0.01, 0.16), q * (e.x + 0.034), e.y + 0.012, e.z - 0.09, q * 0.15); } add(new THREE.BoxGeometry(e.x * 1.7, 0.012, 0.01), 0, e.y + 0.016, e.z + 0.036); }
   }
   same(o: Outfit) { return JSON.stringify(o) === this.key; }
-  detail(close: boolean, shade: boolean) { const k = (close ? 1 : 0) + (shade ? 2 : 0); if (k === this.state) return; this.state = k; for (const b of this.bits) b.visible = close; for (const c of this.casts) c.castShadow = shade; }
+  detail(close: boolean, shade: boolean, _far = 0) { const k = (close ? 1 : 0) + (shade ? 2 : 0); if (k === this.state) return; this.state = k; for (const b of this.bits) b.visible = close; for (const c of this.casts) c.castShadow = shade; }
   every(d: number) { return d > 45 ? 3 : d > 22 ? 2 : 1; }
   update(a: Actor, dt: number, time: number, lift: number, every = 1) {
-    this.root.position.set(a.x, lift, a.y);
+    const hit = a.reaction;
+    this.root.position.set(a.x + (hit ? hit.x * hit.step * 0.16 : 0), lift + (hit?.lift ?? 0) * 0.06, a.y + (hit ? hit.y * hit.step * 0.16 : 0));
+    if (a.stumble) {
+      const h = a.stumble;
+      this.root.position.x -= h.dx * h.step * 0.14;
+      this.root.position.z -= h.dy * h.step * 0.14;
+      this.root.position.y += h.lift * 0.06;
+    }
     if (every > 1 && this.now && ++this.turn % every) { this.owed += dt; return; }
     dt += this.owed; this.owed = 0;
     const aim = a.angle ?? (a.heading * Math.PI) / 4; let d = (aim - this.angle) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2;

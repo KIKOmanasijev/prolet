@@ -1,34 +1,54 @@
-import '@fontsource/pixelify-sans/latin-600.css';
-import '@fontsource/pixelify-sans/latin-ext-600.css';
-import './fonts/cyrillic.css';
+import { dateOf } from './when.js';
+import { AccountBox, forget, mySession, tick } from './account.js';
+import '@fontsource-variable/rubik';
 import './style.css';
 import { Atlas, type Pin } from './atlas.js';
 import { legs, slope } from '../shared/heights.js';
 import { Ambient, around, footOn } from './ambient.js';
 import { Pacer } from './pacer.js';
 import { Mine, showStats } from './stats.js';
-import { atBar, atStation, blocked, buildWorld, COUNTER, fromBar, H, OX, OY, SPAWN, stallAt, STATION, TOWN, W, type Dir } from '../shared/world.js';
+import { atBar, atStation, blocked, buildWorld, COUNTER, fromBar, H, OX, OY, parkBins, SPAWN, stallAt, STATION, TOWN, W, type Dir, type Seat, type Table } from '../shared/world.js';
 import { SOUTH_PIC } from './south2d.js';
-import { assist, crashes, drive, engineOf, inCar, nameOf, outline, PATROL, REACH, roll, STICKERS, TAXI, type Car, type CarStep } from '../shared/cars.js';
+import { readSteps, STEPS } from '../shared/wire.js';
+import { weather } from '../shared/weather.js';
+import { slip, SQUEALS, steerOn, still as rolling } from '../shared/slide.js';
+import { assist, crashes, engineOf, inCar, nameOf, outline, PATROL, REACH, roll, STICKERS, TAXI, type Car, type CarStep, SHOWN } from '../shared/cars.js';
 import { isTraffic, CHASER, townCars } from '../shared/traffic.js';
 import { ASK_REACH, ASKERS, GIFTS, INCOME, PARKING, type Income, type Town } from '../shared/streets.js';
 import { Board } from './board.js';
 import { Dash } from './dash.js';
 import { Health } from './health.js';
+import { Body as Asks } from './needs.js';
+import { clockOf, MEDALS, medalOf, RACES } from '../shared/race.js';
+import { alive, FISH, FISH_REACH, FISHING } from '../shared/fish.js';
+import { ALL, dayOf, todays, type Today } from '../shared/tasks.js';
+import { costOf, forSaleAt, tradeIn } from '../shared/garage.js';
+import { pace, SITS, TOILETS, toiletAt, WC } from '../shared/needs.js';
 import { wheelIcon } from './wheel-icons.js';
+import { glide, stuck as jammed } from '../shared/solid.js';
+import { AWAY, CHAIR, Chairs, GRAB, SET } from '../shared/chairs.js';
+import { Impact } from './three/contact.js';
+import { stagger, type CarHit } from './car-hit.js';
 import { Fight } from './fight.js';
+import { Finder } from './finder.js';
+import { develop as graded, inPicture, SHOT } from '../shared/photo.js';
+import { isPress, PRESS_WORD } from '../shared/look.js';
 import { FIST, STEP_OUT } from '../shared/health.js';
 import { BODIES, cleanLook, HAIR_STYLES, isGirl, LOOK_SIZES, randomGirl, randomLook, type Look } from '../shared/look.js';
 import { girlName, lookFor } from '../shared/names.js';
 import { ID_LEN, MAX_TARGETS, pack, packAll } from '../shared/audio.js';
 import { resume, Updater } from './update.js';
+import { homescreen } from './homescreen.js';
 import { news as whatsNew, reading } from './news.js';
-import { apart, loudness, mates as together, mayLink, RANGE, townwide, WORTH } from '../shared/hearing.js';
+import { apart, bound, loudness, mates as together, mayLink, RANGE, townwide, WORTH } from '../shared/hearing.js';
 import { BANK, inReach, isOwner, OWNER } from '../shared/bank.js';
 import { DRINKS, NOTHING, TO_GO } from '../shared/drinks.js';
+import { FOOD_PRICES, FOODS } from '../shared/food.js';
+import { dish } from './dish.js';
+import { broken, fit, fixCosts, fresh, fuelCosts, stationAt, unstep, type Wear } from '../shared/wreck.js';
 import { cleanStation, STATIONS, type Tuned } from '../shared/radio.js';
 import { YELLS } from '../shared/yell.js';
-import { FLIGHT, GIFT, GUITAR, handsFull, cleanWear, indoors, ITEMS, STALLS, type Item, type ItemId } from '../shared/bag.js';
+import { CAMERA, FLIGHT, GIFT, JACKET, GUITAR, handsFull, cleanWear, indoors, ITEMS, STALLS, type Item, type ItemId } from '../shared/bag.js';
 import { DRIVER_AT, TAXI_AT } from '../shared/busstop.js';
 import { inStation, JAIL, shut, spotAt } from '../shared/station.js';
 import { FIVE_REACH, FIVE_WAIT, SAY, type Say } from '../shared/greet.js';
@@ -37,23 +57,30 @@ import { Bag } from './bag.js';
 import { Friends } from './friends.js';
 import { Nudge } from './nudge.js';
 import { Rush } from './rush.js';
-import { titleOf, DRIVER, LAW, OFFICER, POCKET, POOR, PRICES, priceOf, STOPS, WALK as DOGWALK } from '../shared/jobs.js';
+import { medal, shade, turning } from './medals.js';
+import { LEVELS, titleOf, DRIVER, LAW, OFFICER, PARCEL, POCKET, POOR, PRICES, priceOf, STOPS, TIDY, WALK as DOGWALK } from '../shared/jobs.js';
 import { secret, Work } from './work.js';
 import { sirenIcon, WAIL, wail } from './siren.js';
 import { LASTS, type Burst } from './bursts.js';
 import * as fx from './effects.js';
+import { glyph, Phone } from './phone.js';
+import { LINE } from '../shared/calls.js';
+import greeting from './voicemail.mp3?url';
 import { RISE_TIME } from './fireworks.js';
 import { boom, notes, pluck } from './guitar.js';
-import { bagIcon, handIcon, itemIcon } from './items.js';
+import { handIcon, itemIcon } from './items.js';
+import { packOver, readOver, type Over } from '../shared/tops.js';
 import { LEAP, MAP, cleanText, MAX_CHAT, MAX_NAME, type Player, type ServerMsg } from '../shared/protocol.js';
 import { sprite, type Canvas, type Ctx } from './canvas.js';
 import { gaps, nextArt, pic, setArt, want, whenArt } from './art.js';
 import { fromWeb } from './art-web.js';
-import { blinking, facing, hash, height, Motion, RUN, sipping, Track, WALK } from './motion.js';
+import { against, BUMP, hop, HOP, push } from './move.js';
+import { beats as beatsOf, HAND_OVER, jumpHeight, lasts, planVault, vaultPoint, type Vault } from './vault.js';
+import { blinking, facing, GO, hash, LANDS, Motion, RUN, sipping, Track } from './motion.js';
 import type { View3D } from './three/view.js';
 import { nextSight, type Sight } from './sight.js';
 import { nightAt, Renderer, TILE, type Actor } from './render.js';
-import { bankIcon, brakeIcon, cup, jumpIcon, micIcon, noteIcon, person, portrait, sign, tableIcon, thing, yellIcon, type Outfit } from './sprites.js';
+import { bankIcon, brakeIcon, cup, jumpIcon, micIcon, person, portrait, sign, tableIcon, thing, yellIcon, type Outfit } from './sprites.js';
 import { Net, type Status } from './net.js';
 import { READY, Waiter } from './waiter.js';
 import { Voice } from './voice.js';
@@ -70,14 +97,14 @@ setArt(fromWeb, () => { if (!playing && !typing()) (window as unknown as { again
 want('ui', 'map');
 nextArt(() => { try { sessionStorage.removeItem('prolet-again'); } catch { /* storage blocked */ } });
 const renderer = new Renderer(world);
+const touch = matchMedia('(pointer: coarse)').matches;
 const sound = new Sound((bytes) => {
   // Through the server only for those who would really hear it, my table first
   if (!me.mic) return;
-  const ears = [...others.values()].filter((p) => p.id !== myId && loudness(p, me) >= WORTH), to = ears.filter((p) => voice.state(p.id) !== 'connected');
+  const ears = [...others.values()].filter((p) => p.id !== myId && !p.asleep && loudness(p, me) >= WORTH), to = ears.filter((p) => voice.state(p.id) !== 'connected');
   if (to.length > MAX_TARGETS) net.sound(packAll(ears.filter((p) => !to.includes(p)).map((p) => p.id), bytes));
   else if (to.length) net.sound(pack(to.map((p) => p.id), bytes));
-});
-const touch = matchMedia('(pointer: coarse)').matches;
+}, touch);
 const canvas = $<HTMLCanvasElement>('#game');
 const ctx = canvas.getContext('2d') as Ctx;
 
@@ -102,34 +129,39 @@ async function loadSolid(anyway = false, tries = 0) {
   try {
     const { View3D } = await import('./three/view.js');
     const gl = $<HTMLCanvasElement>('#world');
+    chairs3 = await import('./three/chairs.js');
     solid = await View3D.create(world, gl, { touch, night, anyway: anyway || navigator.webdriver }, building);
-    solid.see(first, back); if (!navigator.webdriver) solid.onStruggle = () => flat('The 3D view is too much for this device, so here is the map. ' + (touch ? 'The eye button' : 'V') + ' tries it again.');
+    solid.see(first, back); if (!navigator.webdriver) solid.onStruggle = () => flat('3D-приказот е претежок за овој уред, затоа еве ја мапата. ' + (touch ? '„Поглед“ во телефонот' : 'V') + ' пробува повторно.');
     gl.hidden = !wantSolid;
-    solid.onLost = () => toast('The graphics card took a break: here is the map until it is back');
+    solid.onLost = () => toast('Графичката картичка застана за момент: еве ја мапата додека се врати');
     if (me.seat !== null) faceTable(); else if (playing && !navigator.webdriver) solid.behind([0, -Math.PI / 2, Math.PI / 2, Math.PI][me.dir]);
   } catch (e) {
     console.warn('3D', e);
     const soft = (e as Error).name === 'NoCard' || /WebGL/i.test(String((e as Error).message));
     if (tries < 1 && !soft) { clearTimeout(slow); loadingSolid = false; await new Promise((ok) => setTimeout(ok, 1500)); return loadSolid(anyway, tries + 1); }
-    flat('This device cannot show the 3D view well, so here is the map');
+    flat('Овој уред не може добро да прикаже 3D, затоа еве ја мапата');
   }
   clearTimeout(slow); loadingSolid = false; $('#loading').hidden = true;
 }
+const SEEN: Record<Sight, string> = { first: 'Поглед низ твоите очи', '3d': 'Поглед зад рамото', map: 'Поглед одозгора' };
 function toggleView() {
   const to = gaveUp ? inside3d() : nextSight(seen()); wantSolid = to !== 'map'; first = to === 'first'; if (wantSolid) solid?.see(first); gaveUp = false; save(); stopWalking(); drawHotbar();
   $('#world').hidden = !wantSolid || !solid;
-  toast({ first: 'Through your own eyes', '3d': 'Behind your shoulder', map: 'From above' }[to]);
+  toast(SEEN[to]);
   if (wantSolid) void loadSolid(true); else ctx.clearRect(0, 0, canvas.width, canvas.height);
 }
 /** Sitting down: look over your own shoulder at the table. */
-function faceTable() { if (solid && me.table !== null && !navigator.webdriver) solid.behind(facing(world.tables[me.table].seats[me.seat ?? 0])); }
+function faceTable() { if (solid && me.table !== null && !navigator.webdriver) solid.behind(facing(seatOf(me))); }
+/** Chairs that somebody carried to another table, or carries now. */
+const chairs = new Chairs(world); let chairs3: typeof import('./three/chairs.js') | null = null;
+const seatOf = (p: { x: number; y: number; dir: Dir; table: number | null; seat: number | null }): Seat => (p.table === null ? undefined : chairs.seat(p.table, p.seat ?? 0) ?? world.tables[p.table].seats[p.seat ?? 0]) ?? { x: p.x, y: p.y, dir: p.dir };
 
 /* ---------- state ---------- */
 
-interface Body extends Player { track: Track; body: Motion; talking: boolean; bubble?: string; bubbleUntil: number; /** when the laptop was last opened or closed */ lidAt: number; yellUntil: number; /** when the last jump began, and whether the feet are off the ground */ leapt: number; up?: boolean }
+interface Body extends Player { carHit?: CarHit; track: Track; body: Motion; talking: boolean; bubble?: string; bubbleUntil: number; /** the photographer has the camera at the eye */ aimUntil?: number; /** when the laptop was last opened or closed */ lidAt: number; yellUntil: number; /** when the last jump began, and whether the feet are off the ground */ leapt: number; /** over something this high */ over?: Over; up?: boolean }
 const others = new Map<string, Body>(); // everyone, including me once welcomed
 let myId = '';
-const me = { name: '', look: randomLook() as Look, x: SPAWN.x, y: SPAWN.y, dir: 0 as Dir, moving: false, vx: 0, vy: 0, table: null as number | null, seat: null as number | null, mic: false, near: true, whisper: false, wear: 0, hand: 0, drink: null as number | null, laptop: false, bank: false, car: null as number | null, carSeat: null as number | null };
+const me = { name: '', look: randomLook() as Look, x: SPAWN.x, y: SPAWN.y, dir: 0 as Dir, moving: false, vx: 0, vy: 0, table: null as number | null, seat: null as number | null, mic: false, near: true, whisper: false, wear: 0, hand: 0, drink: null as number | null, food: null as number | null, laptop: false, bank: false, car: null as number | null, carSeat: null as number | null, call: null as string | null };
 const waiter = new Waiter(world);
 /** What I did here, only for my own start page. */
 const tally = new Mine();
@@ -141,6 +173,9 @@ let again = false; // asked for the menu once more on a terrace
 /** Every car in town. Other people's cars play back slightly late, like their walking. */
 type CarView = Car & { seen: { t: number; x: number; y: number; a: number }[] };
 const cars = new Map<number, CarView>(townCars().map((c) => [c.id, { ...c, seen: [] }]));
+/** Dents and petrol of the cars that are not as they stood there first, and what plays in them. */
+const wear = new Map<number, Wear>(), carTunes = new Map<number, number>(), wearOf = (id: number) => wear.get(id) ?? fresh(id);
+const carRadio = new Radio(() => sound.context, () => {}); let quietAt = 0;
 const radio = new Radio(() => sound.context, () => { drawHotbar(); drawStations(); });
 const ambient = new Ambient(() => sound.context);
 let tuned: Tuned = { s: 0, at: 0 }, music = true;
@@ -166,13 +201,13 @@ function saved() { try { return JSON.parse(localStorage.getItem('prolet') ?? '{}
   if (typeof s.volume === 'number' && s.volume >= 0 && s.volume <= 1) radio.volume = s.volume;
   me.near = s.everyone !== true; // people around me, unless the whole town was chosen
   me.wear = cleanWear(s.wear);
-  if (typeof s.around === 'number' && s.around >= 0 && s.around <= 1) ambient.volume = s.around;
+  if (typeof s.around === 'number' && s.around >= 0 && s.around <= 1 && (s.heard || s.around !== 0.6)) ambient.volume = s.around; // 0.6 was the loud start before 1.86.1, when hardly anybody could change it
   if (s.view === 'map') wantSolid = false; first = s.view === 'first';
   if (s.back > 1 && s.back < 10) back = s.back;
   if (Number.isInteger(s.closer) && Math.abs(s.closer) < 10) renderer.zoom = s.closer;
 }
 function save() {
-  try { localStorage.setItem('prolet', JSON.stringify({ everyone: !me.near, bag: bag.keep(), wear: me.wear, name: me.name, look: me.look, picked: bodyPicked, music, volume: radio.volume, around: ambient.volume, closer: renderer.zoom, view: gaveUp ? inside3d() : seen(), back: solid?.dist ?? back })); } catch { /* storage blocked */ }
+  try { localStorage.setItem('prolet', JSON.stringify({ everyone: !me.near, hold: holdTalk, bag: bag.keep(), wear: me.wear, name: me.name, look: me.look, picked: bodyPicked, music, volume: radio.volume, around: ambient.volume, heard: 1, closer: renderer.zoom, view: gaveUp ? inside3d() : seen(), back: solid?.dist ?? back })); } catch { /* storage blocked */ }
 }
 /** One secret per tab: it lets a reconnect continue as the same person. */
 const key = (() => {
@@ -184,8 +219,15 @@ const key = (() => {
 
 /* ---------- network and voice ---------- */
 
+/** This page does not know where I am: with an account the town tells me. */
+let lost = true;
+/** Everybody who is really here. */
+const awake = () => [...others.values()].filter((p) => !p.asleep);
+
+const numbers = new Map<number, string>(); // see wire.ts
 const net = new Net(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/api/ws`,
-  () => ({ t: 'hello', map: MAP, v: 6, key, purse: secret, had: bag.coins, bag: bag.keep().items, name: me.name, look: lookFor(me.name, me.look), x: me.x, y: me.y, dir: me.dir, table: me.table, seat: me.seat, mic: me.mic, near: me.near, whisper: me.whisper, again: !!myId || !!before, wear: me.wear, hand: me.hand, drink: me.drink, laptop: me.laptop, bank: me.bank, radio: tuned, car: me.car, carSeat: me.carSeat, carAt: carSpot() ?? undefined }), onMessage, onStatus, undefined, (data) => {
+  () => ({ t: 'hello', map: MAP, v: 8, key, purse: secret, ...(mySession() && { session: mySession()!, wake: lost }), had: bag.coins, bag: bag.keep().items, name: me.name, look: lookFor(me.name, me.look), x: me.x, y: me.y, dir: me.dir, table: me.table, seat: me.seat, mic: me.mic, near: me.near, whisper: me.whisper, again: !!myId || !!before, own: me.car !== null && me.carSeat === 0 && (ownedBy.has(me.car) ? ownedBy.get(me.car) === myId : !myId && !!before?.own), wear: me.wear, hand: me.hand, drink: me.drink, food: me.food, laptop: me.laptop, bank: me.bank, radio: tuned, car: me.car, carSeat: me.carSeat, carAt: carSpot() ?? undefined }), onMessage, onStatus, undefined, (data) => {
+    if (data[0] === STEPS) { const m = readSteps(data); for (const [n, x, y, d, on] of m.people) { const id = numbers.get(n); if (id) stepped(id, x, y, d, on === 1); } carSteps(m.cars); return; }
     const from = new TextDecoder().decode(data.subarray(0, ID_LEN));
     const p = others.get(from);
     if (p && loudness(me, p) >= WORTH / 2 && voice.state(from) !== 'connected') void sound.hear(from, data.subarray(ID_LEN));
@@ -201,36 +243,40 @@ const updater = new Updater(
   () => {
     if (!playing) return !typing();
     const now = performance.now();
-    return !typing() && !busyPanel() && !friends.wheel.open && !me.moving && $('#blocker').hidden && ![...others.values()].some((p) => p.mic && (p.id === myId ? sound.talking('me', now) : loudness(me, p) > 0.1 && sound.talking(p.id, now)));
+    return !typing() && !busyPanel() && !friends.wheel.open && !mobile.open && !mobile.call && !me.moving && $('#blocker').hidden && ![...others.values()].some((p) => p.mic && (p.id === myId ? sound.talking('me', now) : loudness(me, p) > 0.1 && sound.talking(p.id, now)));
   },
-  () => ({ name: me.name, look: me.look, carAt: carSpot(), map: MAP, x: me.x, y: me.y, dir: me.dir, table: me.table, seat: me.seat, drink: me.drink, laptop: me.laptop, bank: me.bank, wear: me.wear, hand: me.hand, whisper: me.whisper, wantMic, car: me.car, carSeat: me.carSeat }),
+  () => ({ name: me.name, look: me.look, carAt: carSpot(), map: MAP, x: me.x, y: me.y, dir: me.dir, table: me.table, seat: me.seat, drink: me.drink, food: me.food, laptop: me.laptop, bank: me.bank, wear: me.wear, hand: me.hand, whisper: me.whisper, wantMic, car: me.car, carSeat: me.carSeat, own: me.car !== null && ownedBy.get(me.car) === myId }),
   (left) => {
     if (!playing) return;
     const n = $('#update'); n.hidden = false;
-    n.querySelector('b')!.textContent = left === null ? 'A new version is here' : `A new version is here: refresh in ${left}`;
-    n.querySelector('span')!.textContent = left === null ? 'The screen will refresh by itself in a moment. You stay where you are.' : 'The screen goes dark for a moment, then you are back in the same spot.';
+    n.querySelector('b')!.textContent = left === null ? 'Има нова верзија' : `Има нова верзија: освежување за ${left}`;
+    n.querySelector('span')!.textContent = left === null ? 'Екранот сам ќе се освежи за момент. Остануваш каде што си.' : 'Екранот ќе се затемни за момент, па повторно си на истото место.';
   },
 );
 
 function onStatus(s: Status) {
   if (s === 'online') { hum(); return block(null); }
   if (s === 'connecting') return;
-  if (s === 'offline') return toast('Connection lost. Coming back…');
+  if (s === 'offline') return toast('Врската се прекина. Се поврзувам повторно…');
   leaveLocally();
   if (s === 'old') {
     // Once by itself; a page that is still old after that has to be refreshed by hand
     if (updater.go(`map after ${MAP}`)) return;
-    return block('The town was rebuilt', 'Refresh this page to come in.', 'Try again');
+    return block('Градот е обновен', 'Освежи ја страницата за да влезеш.', 'Обиди се повторно');
   }
-  if (s === 'replaced') block('You are in another tab', 'The town is open with this same character somewhere else.', 'Continue here');
-  if (s === 'full') block('The town is full', 'Too many people are here right now. Try again in a moment.', 'Try again');
+  if (s === 'replaced') block('Веќе си во друг прозорец', 'Градот е отворен на друго место со истиот лик.', 'Продолжи тука');
+  if (s === 'full') block('Градот е полн', 'Моментално има премногу луѓе. Обиди се повторно за малку.', 'Обиди се повторно');
 }
 
 function onMessage(m: ServerMsg) {
   if (friends.hear(m)) return;
   switch (m.t) {
     case 'welcome': {
-      myId = m.id;
+      numbers.clear(); crossing = undefined; wear.clear(); carTunes.clear(); chairs.read(m.chairs ?? []);
+      myId = m.id; lost = false;
+      if (m.out && mySession()) { forget(); setTimeout(() => toast('Најави се повторно за да го вратиш профилот'), 3000); drawProfile(); }
+      if (m.woke) { const p = m.players.find((q) => q.id === myId); if (p) { Object.assign(me, { x: p.x, y: p.y, dir: p.dir, moving: false }); if (p.table === null && jammed(world, p.x, p.y)) Object.assign(me, backTo(p)); others.delete(myId); setTimeout(() => toast('Добро утро! Продолжуваш таму каде што заспа'), 600); } }
+      { const mine = m.players.find((q) => q.id === myId)?.name; if (mine && mine !== me.name && me.name) { me.name = mine; save(); } } // somebody else had mine
       voice.ice = m.ice;
       if (m.radio && m.radio.at > tuned.at) tune(m.radio);
       const ids = new Set(m.players.map((p) => p.id));
@@ -241,6 +287,7 @@ function onMessage(m: ServerMsg) {
       if (missing.length) setTimeout(() => { for (const id of missing) if (!cameBack.has(id) && heard === cameBack) removePlayer(id); }, 5000);
       for (const p of m.players) { if (!others.has(p.id)) waiter.known(p); upsert(p, true); }
       if (m.cars) carSteps(m.cars, true);
+      mobile.settle(m.players.find((p) => p.id === m.id)?.call);
       break;
     }
     case 'radio': {
@@ -249,17 +296,21 @@ function onMessage(m: ServerMsg) {
       tune({ s, at: m.at });
       if (!m.by) return;
       const now = performance.now();
-      info(`${m.by} put on ${STATIONS[s].name}`);
+      info(`${m.by} пушти ${STATIONS[s].name}`);
       if (m.mad) waiter.argue(m.mad.who, m.by, m.mad.line, now); else waiter.bartender.approve(now, STATIONS[s].name);
       return;
     }
     case 'player': heard.add(m.p.id); upsert(m.p); break;
     case 'left': removePlayer(m.id); break;
     case 'move': stepped(m.id, m.x, m.y, m.d, m.m); return;
+    case 'who': for (const [n, id] of m.n) numbers.set(n, id); return;
     case 'moves': for (const [id, x, y, d, on] of m.m) stepped(id, x, y, d, on === 1); return;
+    case 'chairs': { const had = chairs.held(myId); chairs.read(m.c); const has = chairs.held(myId); if (had !== has) { sound.effect('grab', fx.thump, has === undefined ? 0.2 : 0.1, 0); drawHotbar(); if (has !== undefined && !toldChair) { toldChair = true; toast('Однеси го столот до друга маса и стави го таму'); } } return; }
     case 'cars': carSteps(m.c); return;
+    case 'wear': for (const w of m.w) wear.set(w[0], unstep(w)); return;
+    case 'carRadio': for (const [c, s] of m.c) { if (s === null) carTunes.delete(c); else carTunes.set(c, s); if (c === me.car) toast(s === null ? 'Радиото во колата е исклучено' : `Во колата свири ${STATIONS[s].name}`); } return;
     case 'chat': {
-      say(m.scope === 'table' ? `${m.name} (whispers)` : m.name, m.text);
+      say(m.scope === 'table' ? `${m.name} (шепоти)` : m.name, m.text);
       const b = others.get(m.id);
       if (b) { b.bubble = m.text; b.bubbleUntil = performance.now() + 4000 + m.text.length * 60; }
       return;
@@ -269,37 +320,50 @@ function onMessage(m: ServerMsg) {
       if (!b) return;
       b.bubble = YELLS[m.line] ?? YELLS[0]; b.bubbleUntil = now + 2200; b.yellUntil = now + 900;
       dog.yell(b.body, now);
-      info(`${m.id === myId ? 'You' : b.name} yelled at Serdzho`);
+      info(`${m.id === myId ? 'Ти му викна' : `${b.name} му викна`} на Серџо`);
       return;
     }
-    case 'jump': { const b = others.get(m.id); if (b && m.id !== myId) b.leapt = performance.now() + 150; return; } // their steps are shown that late, too
+    case 'jump': { const b = others.get(m.id); if (b && m.id !== myId) { b.leapt = performance.now() + 150; b.over = readOver(m.over); } return; } // their steps are shown that late, too
     case 'five': return fived(m.from, m.to, m.hit);
     case 'say': return said(m.id, m.what, m.line);
     case 'deed': return did(m);
     case 'sig': void voice.receive(m.from, m.data); return;
     case 'purse': {
-      const { t: _, ...p } = m; work.pay(p); bag.coins = p.coins; save(); bag.draw(); if (!menu.hidden) drawMenu();
-      if (p.got && p.got.den > 0) { sound.unlock(); sound.effect('coins', fx.coins, 0.4); }
+      const { t: _, ...p } = m, up = work.pay(p); bag.coins = p.coins; save(); bag.draw(); if (!menu.hidden) drawMenu();
+      if (up) { sound.unlock(); sound.effect('jingle', fx.jingle, 0.6); } else if (p.got && p.got.den > 0) { sound.unlock(); sound.effect('coins', fx.coins, 0.4); }
       return;
     }
     case 'jail': return locked(m.left, m.x, m.y);
-    case 'job': if (m.job?.k === 'police' && work.job?.k !== 'police') toast(touch ? 'You are on patrol. The blue button is the siren.' : 'You are on patrol. F is the siren.'); work.take(m.job, performance.now()); serving = false; if (m.job?.k !== 'waiter' || m.job.act?.startsWith('Pick') !== true) waiter.bartender.forget(); return;
+    case 'job': if (m.job?.k === 'police' && work.job?.k !== 'police') toast(touch ? 'Во патрола си. Синото копче е сирената.' : 'Во патрола си. F е сирената.'); work.take(m.job, performance.now()); serving = false; if (m.job?.k !== 'waiter' || m.job.act?.startsWith('Земи:') !== true) waiter.bartender.forget(); return;
     case 'guests': work.come([...m.g, ...ASKERS.map((a) => ({ ...a, table: null, seat: null, drink: null }))]); return;
     case 'town': town = m.town; return;
     case 'parked': return parked(m.place);
     case 'thanks': { const g = work.guests.get(ASKERS[m.to]?.id); if (g) { g.say = ASKERS[m.to].thanks[m.line]; setTimeout(() => { g.say = ASKERS[m.to].say; }, 5000); } return; }
     case 'crash': return crashNear(m);
+    case 'carHit': {
+      const target = others.get(m.id);
+      if (target && !calm.matches && !target.asleep && target.car == null && target.table === null) {
+        target.carHit = { at: performance.now(), vx: m.vx, vy: m.vy };
+      }
+      return;
+    }
+    case 'fish': fished(m); return;
+    case 'tasks': today = { d: m.d, n: m.n }; return;
+    case 'paint': for (const [id, color, who] of m.c) { const c = cars.get(id); if (c) c.color = color; if (who) ownedBy.set(id, who); else ownedBy.delete(id); } return;
+    case 'needs': { const tip = asks_of.set(m.n); if (tip) toast(tip); return; }
     case 'health': { const less = health.set(m.hp, m.full); if (m.why && less > 0) { toast(m.why); if (me.car === null) jolt(Math.min(12, less * 0.4)); } return; }
+    case 'bump': return bumped(m);
     case 'faint': return fainted(m.x, m.y);
     case 'heat': dash.heat = m.n; return;
     case 'punch': return struck(m);
+    case 'phone': mobile.hear(m); return;
     case 'note': toast(m.text); info(m.text); return;
     case 'round': for (const id of m.ids) { const p = others.get(id); if (p && p.drink !== null) waiter.served.set(id, p.drink); } return;
     case 'bag': return bag.sync(m.items);
     case 'bought': return bought(m.id);
     case 'full':
-      if (m.what === 'car') return toast('This car is full');
-      toast('Every chair at this table is taken'); if (me.table === null && !me.mic) sound.closeMic();
+      if (m.what === 'car') return toast('Оваа кола е полна');
+      toast('Сите столчиња на оваа маса се зафатени. Донеси стол од друга маса.'); if (me.table === null && !me.mic) sound.closeMic();
   }
   if (m.t === 'welcome' || (m.t === 'player' && m.p.id === myId)) refresh(); else refreshSoon();
 }
@@ -337,10 +401,10 @@ const riders = (car: number) => [...others.values()].filter((p) => (p.id === myI
 function upsert(p: Player, quiet = false) {
   const old = others.get(p.id);
   if (p.id === myId) {
-    me.drink = p.drink ?? null;
+    me.drink = p.drink ?? null; me.food = p.food ?? null;
     me.laptop = !!p.laptop;
     me.bank = !!p.bank;
-    if (me.whisper !== !!p.whisper) { me.whisper = !!p.whisper; if (!me.whisper && p.table === null && p.car == null) info('You no longer whisper'); }
+    if (me.whisper !== !!p.whisper) { me.whisper = !!p.whisper; if (!me.whisper && p.table === null && p.car == null) info('Веќе не шепотиш'); }
     if (me.wear !== (p.wear ?? 0)) { me.wear = p.wear ?? 0; save(); }
     me.hand = p.hand ?? 0;
     bag.draw();
@@ -349,7 +413,7 @@ function upsert(p: Player, quiet = false) {
       me.car = p.car ?? null; me.carSeat = p.carSeat ?? null;
       stopWalking();
       if (me.car === null) { Object.assign(me, { x: p.x, y: p.y, moving: false }); others.get(myId)?.body.place(p.x, p.y); }
-      else if (got) toast(me.carSeat !== 0 ? `You are a passenger${touch ? '' : '. E gets out.'}` : touch ? 'You drive with your left thumb: up is gas, far up is faster than the limit, down is brake and reverse, sideways steers..' : 'You drive: W gas, hold Shift to go faster than the limit, S brake and reverse, A and D steer, Space handbrake, E gets out.');
+      else if (got) toast(me.carSeat !== 0 ? `Патник си${touch ? '' : '. Со E излегуваш.'}` : touch ? 'Возиш со левиот палец: нагоре е гас, најгоре е побрзо од ограничувањето, надолу е кочница и назад, а лево-десно вртиш.' : 'Возиш: W е гас, држи Shift за побрзо од ограничувањето, S е кочница и назад, A и D вртат, Space е рачна, а со E излегуваш.');
     }
     if (p.table !== me.table || p.seat !== me.seat) {
       const sat = p.table !== null && me.table === null;
@@ -358,19 +422,20 @@ function upsert(p: Player, quiet = false) {
       if (p.table === null) { me.mic &&= p.mic; if (!me.mic) dropMic(); }
       else if (sat) { me.mic = p.mic; applyMic(); }
     }
-  } else if (!quiet && !old) gossip('came to town', p.name);
-  else if (!quiet && old && p.table !== null && p.table === me.table && old.table !== p.table) info(`${p.name} joined the table`);
+  } else if (!quiet && !!old?.asleep !== !!p.asleep && old) { if (p.asleep) { gossip('заспа', p.name); sound.drop(p.id); } else if (Date.now() - old.asleep! > 60_000) gossip('се разбуди', p.name); }
+  else if (!quiet && !old) { if (!p.asleep) gossip('дојде во градот', p.name); }
+  else if (!quiet && old && p.table !== null && p.table === me.table && old.table !== p.table) info(`${p.name} седна на масата`);
   if (!quiet && old && !!old.bank !== !!p.bank) bankNews(p);
-  if (!quiet && old && !!old.leash !== !!p.leash) info(p.leash ? `${p.id === myId ? 'You take' : `${p.name} takes`} Serdzho for a walk` : `${p.id === myId ? 'You let' : `${p.name} lets`} Serdzho go`);
+  if (!quiet && old && !!old.leash !== !!p.leash) info(p.leash ? `${p.id === myId ? 'Го водиш' : `${p.name} го води`} Серџо на прошетка` : `${p.id === myId ? 'Го пушти' : `${p.name} го пушти`} Серџо`);
   const now = performance.now(), track = old?.track ?? new Track(), body = old?.body ?? new Motion(world, p.x, p.y, p.dir);
   if (!old || old.table !== p.table || old.seat !== p.seat || (old.car ?? null) !== (p.car ?? null) || Math.hypot(old.x - p.x, old.y - p.y) > 6) {
     track.reset(p.x, p.y, now);
     // Walk to the chair, unless they already sat there when we came
-    if (p.table !== null) body.sit(world.tables[p.table].seats[p.seat ?? 0], !old || quiet);
+    if (p.table !== null) body.sit(seatOf(p), !old || quiet);
     else if (old && old.table !== null) body.stand();
     else body.place(p.x, p.y);
   }
-  others.set(p.id, { ...p, track, body, talking: false, bubble: old?.bubble, bubbleUntil: old?.bubbleUntil ?? 0, lidAt: old && !quiet && !!old.laptop !== !!p.laptop ? now : old?.lidAt ?? -1e9, yellUntil: old?.yellUntil ?? 0, leapt: old?.leapt ?? -1e9 });
+  others.set(p.id, { ...p, carHit: quiet || p.car != null || p.table !== null || p.asleep ? undefined : old?.carHit, track, body, talking: false, bubble: old?.bubble, bubbleUntil: old?.bubbleUntil ?? 0, aimUntil: old?.aimUntil, lidAt: old && !quiet && !!old.laptop !== !!p.laptop ? now : old?.lidAt ?? -1e9, yellUntil: old?.yellUntil ?? 0, leapt: old?.leapt ?? -1e9, over: old?.over });
 }
 
 function removePlayer(id: string) {
@@ -378,7 +443,7 @@ function removePlayer(id: string) {
   if (!p || id === myId) return;
   others.delete(id);
   sound.drop(id);
-  gossip('went home', p.name);
+  if (!p.asleep) gossip('си отиде дома', p.name);
   refreshSoon();
 }
 
@@ -391,20 +456,21 @@ function gossip(what: string, name: string) {
   setTimeout(() => {
     const all = news.get(what)!;
     news.delete(what);
-    info(all.length > 3 ? `${all[0]}, ${all[1]} and ${all.length - 2} others ${what}` : `${all.join(' and ')} ${what}`);
+    if (all.length > 1) what = what.replace('дојде', 'дојдоа').replace('отиде', 'отидоа').replace('заспа', 'заспаа').replace('се разбуди', 'се разбудија');
+    info(all.length > 3 ? `${all[0]}, ${all[1]} и уште ${all.length - 2} ${what}` : `${all.join(' и ')} ${what}`);
   }, 700);
 }
 
 /** Everybody at my table, or in my car. */
-const mates = () => [...others.values()].filter((p) => p.id !== myId && together(me, p));
+const mates = () => awake().filter((p) => p.id !== myId && together(me, p));
 
 /** Direct voice connections: my table always, and the nearest people I can hear as long as one of us has a microphone on. */
 const MAX_NEAR = 16, LINGER = 20_000;
 const linger = new Map<string, number>();
 function syncVoice() {
-  const now = performance.now(), table = mates().map((p) => p.id), near: Body[] = [], heard = [...table];
+  const now = performance.now(), table = awake().filter((p) => p.id !== myId && bound(me, p)).map((p) => p.id), near: Body[] = [], heard = [...table];
   for (const p of others.values()) {
-    if (p.id === myId || together(me, p)) continue;
+    if (p.id === myId || p.asleep || bound(me, p)) continue;
     // Nothing of a whisper leaves the table, not even over an open line; the others still reach whoever whispers through the server
     if (p.whisper || !mayLink(me, p)) { linger.delete(p.id); if (!p.whisper && loudness(me, p) > 0) heard.push(p.id); continue; }
     const d = apart(me, p), had = (linger.get(p.id) ?? 0) > now;
@@ -433,11 +499,11 @@ function refresh() {
   drawTable();
   drawHotbar();
   drawVoice(); drawTalkNotes(); board.draw();
-  const rest = [...others.values()].filter((p) => p.id !== myId);
+  const rest = awake().filter((p) => p.id !== myId);
   const box = $('#online');
   box.textContent = '';
   const total = document.createElement('em');
-  total.textContent = `${rest.length + 1} in town`; total.title = 'Everybody in town (Tab)'; total.addEventListener('click', () => board.show());
+  total.textContent = `Во градот: ${rest.length + 1}`; total.title = 'Сите во градот (Tab)'; total.addEventListener('click', () => board.show());
   box.append(total);
   // Whoever I can hear comes first
   const rank = (p: Body) => (muted.has(p.id) ? 0 : p.mic ? 0 : 100) + Math.min(99, apart(me, p));
@@ -445,11 +511,12 @@ function refresh() {
     const d = document.createElement('button');
     d.type = 'button';
     d.className = `who${p.mic ? ' live' : ''}${muted.has(p.id) ? ' muted' : ''}`;
-    d.title = muted.has(p.id) ? `Unmute ${p.name}` : `Mute ${p.name}`;
+    d.title = muted.has(p.id) ? `Врати звук: ${p.name}` : `Исклучи звук: ${p.name}`;
     d.setAttribute('aria-pressed', String(muted.has(p.id)));
     d.addEventListener('click', () => { d.blur(); toggleMute(p.id); refresh(); });
-    d.textContent = p.table === null ? `${p.name}${(p.level ?? 1) > 1 ? ` · level ${p.level}` : ''}` : `${p.name} · ${world.tables[p.table]?.name ?? 'table'}`;
-    if (p.level) d.title += `, level ${p.level}`;
+    d.textContent = p.table === null ? `${p.name}${(p.level ?? 1) > 1 ? ` · ниво ${p.level}` : ''}` : `${p.name} · ${world.tables[p.table]?.name ?? 'table'}`;
+    if (p.verified) d.append(tick());
+    if (p.level) d.title += `, ниво ${p.level}`;
     box.append(d);
   }
 }
@@ -469,7 +536,7 @@ function sit(table: number) {
 async function getMic() {
   try { await sound.openMic(); return true; } catch (e) {
     const name = (e as DOMException).name;
-    toast(name === 'NotAllowedError' ? 'Microphone is blocked. Allow it in your browser settings.' : name === 'NotFoundError' ? 'No microphone found' : 'Could not open the microphone');
+    toast(name === 'NotAllowedError' ? 'Микрофонот е блокиран. Дозволи го во поставките на прелистувачот.' : name === 'NotFoundError' ? 'Не е пронајден микрофон' : 'Микрофонот не може да се вклучи');
     return false;
   }
 }
@@ -484,33 +551,35 @@ function toggleMute(id: string) {
   sound.mute(id, on);
   try { sessionStorage.setItem('prolet-muted', JSON.stringify([...muted])); } catch { /* storage blocked */ }
   const name = others.get(id)?.name ?? 'them';
-  toast(on ? `You no longer hear ${name}. Only you muted them.` : `You hear ${name} again`);
+  toast(on ? `${name} веќе не се слуша. Ова важи само за тебе.` : `${name} повторно се слуша`);
   drawTable();
 }
 function applyMic() { if (sound.track) sound.track.enabled = me.mic; voice.setMic(sound.track); }
 function dropMic() { voice.setMic(null); sound.closeMic(); }
 
-const audience = () => (me.whisper ? (me.table !== null ? 'Only your table' : 'Only this car') : me.near ? 'People around you' : 'Everyone in town');
+const audience = () => (me.call ? `${others.get(me.call)?.name ?? 'Соговорникот'} и луѓето до тебе` : me.whisper ? (me.table !== null ? 'само твојата маса' : 'само во колата') : me.near ? 'луѓето околу тебе' : 'сите во градот');
 /** The microphone button: who I talk with, and the microphone itself. */
 const voiceMenu = $('#voice');
 const VOICE: [string, () => string, () => string, () => boolean, () => void][] = [
-  ['#v-near', () => 'People around me', () => 'Louder when closer, silent far away', () => me.near, () => setNear(true)],
-  ['#v-all', () => 'Everyone in town', () => 'Hear and talk to all who chose this too', () => !me.near, () => setNear(false)],
-  ['#v-mic', () => (me.mic ? 'Turn my mic off' : 'Turn my mic on'), () => (me.mic ? 'You keep hearing the others' : 'Nobody hears you now'), () => false, () => void toggleMic()],
-  ['#v-whisper', () => (me.whisper ? 'Stop whispering' : 'Whisper'), () => (me.table !== null ? 'Only your table hears you' : 'Only this car hears you'), () => me.whisper, () => setWhisper(!me.whisper)],
+  ['#v-mic', () => (me.mic ? 'Исклучи го микрофонот' : 'Вклучи го микрофонот'), () => (me.mic ? 'И понатаму ги слушаш другите' : 'Сега никој не те слуша'), () => false, () => void toggleMic()],
+  ['#v-near', () => 'Луѓето околу мене', () => 'Погласно одблизу, тивко оддалеку', () => me.near, () => setNear(true)],
+  ['#v-all', () => 'Сите во градот', () => 'Се слушате со сите што го избрале истото', () => !me.near, () => setNear(false)],
+  ['#v-open', () => 'Постојано вклучен', () => (touch ? 'Допри за да вклучиш, допри за да исклучиш' : 'K го вклучува, K го исклучува'), () => !holdTalk, () => setHold(false)],
+  ['#v-hold', () => (touch ? 'Држи за да зборуваш' : 'Држи K за да зборуваш'), () => 'Те слушаат само додека држиш', () => holdTalk, () => setHold(true)],
+  ['#v-whisper', () => (me.whisper ? 'Престани да шепотиш' : 'Шепоти'), () => (me.table !== null ? 'Те слуша само твојата маса' : 'Те слушаат само во колата'), () => me.whisper, () => setWhisper(!me.whisper)],
 ];
 function drawVoice() {
-  $('#voice-now').textContent = me.mic ? `Your mic is on. ${audience()} can hear you.` : 'Your mic is off.';
+  $('#voice-now').textContent = me.mic ? `Микрофонот е вклучен. Те слушаат: ${audience()}.` : 'Микрофонот е исклучен. Никој не те слуша.';
   $('#v-whisper').hidden = me.table === null && me.car === null;
   for (const [sel, name, more, on] of VOICE) { const b = $(sel); b.querySelector('b')!.textContent = name(); b.querySelector('small')!.textContent = more(); if (sel !== '#v-mic') b.setAttribute('aria-pressed', String(on())); }
 }
 /** Whispering: only the people at my table or in my car hear me; I still hear everyone. It ends when I get up. */
 function setWhisper(on: boolean) {
-  if (on && me.table === null && me.car === null) return toast('Sit down at a table first, then you can whisper');
+  if (on && me.table === null && me.car === null) return toast('Прво седни на маса, па можеш да шепотиш');
   if (on === me.whisper) return;
   me.whisper = on; // before the server says so: the direct lines to everybody else close right now
   net.send({ t: 'whisper', on });
-  toast(on ? `You whisper: only ${me.table !== null ? 'your table' : 'this car'} hears and reads you` : `${audience()} can hear you again`);
+  toast(on ? `Шепотиш: те слушаат и читаат само ${me.table !== null ? 'на твојата маса' : 'во колата'}` : `Повторно те слушаат: ${audience()}`);
   refresh();
 }
 $('#t-whisper').addEventListener('click', () => { $('#t-whisper').blur(); setWhisper(!me.whisper); });
@@ -520,10 +589,11 @@ function setNear(near: boolean) {
   if (near === me.near) return;
   me.near = near; save();
   net.send({ t: 'reach', near });
-  toast(near ? 'You talk with the people around you' : 'You talk with everyone in town');
+  toast(near ? 'Зборуваш со луѓето околу тебе' : 'Зборуваш со сите во градот');
   refresh();
 }
 VOICE.forEach(([sel], i) => $(sel).addEventListener('click', () => { $(sel).blur(); pickVoice(i); }));
+sound.town = () => ambient.volume;
 const aroundRow = $<HTMLInputElement>('#around');
 function drawAround() { aroundRow.value = String(Math.round(ambient.volume * 100)); $('#around-val').textContent = `${aroundRow.value}%`; }
 aroundRow.addEventListener('input', () => { ambient.volume = Number(aroundRow.value) / 100; drawAround(); });
@@ -532,15 +602,38 @@ aroundRow.addEventListener('pointerup', () => aroundRow.blur());
 drawAround();
 $('#voice-close').addEventListener('click', () => { voiceMenu.hidden = true; });
 function drawTalkNotes() {
-   $('#mic-note').textContent = `Your mic is off when you enter. ${touch ? 'The mic button' : 'K'} turns it on, so ${me.near ? 'people near you' : 'everyone in town'} can hear you.`;
+   $('#mic-note').textContent = `Влегуваш со исклучен микрофон. ${touch ? 'Копчето со микрофон' : 'Копчето K'} го вклучува, па те слушаат ${me.near ? 'луѓето околу тебе' : 'сите во градот'}.`;
 }
+
+/** Talking only while K, or the button on a phone, is held. On the phone line the microphone stays open. */
+let holdTalk = saved().hold === true, pressing = false;
+function setHold(on: boolean) {
+  if (on === holdTalk) return; holdTalk = on; save(); if (on && me.mic && !me.call) { setMic(false); wantMic = false; }
+  toast(on ? `Држи ${touch ? 'го копчето' : 'K'} додека зборуваш` : touch ? 'Копчето го вклучува и исклучува микрофонот' : 'K го вклучува и исклучува микрофонот'); refresh();
+}
+async function talkDown() {
+  if (!holdTalk || me.call) return toggleMic();
+  pressing = true; if (micBusy || me.mic) return;
+  micBusy = true; sound.unlock(); const ok = await getMic(); micBusy = false;
+  if (ok && pressing) setMic(true); else if (!me.mic) dropMic();
+}
+function talkUp() { pressing = false; if (holdTalk && !me.call && me.mic) setMic(false); }
+/** Always in sight: does anybody hear me, and how do I change that. */
+function drawMicState() {
+  const b = $('#mic-state'); b.classList.toggle('live', me.mic);
+  b.querySelector('b')!.textContent = me.mic ? 'Микрофонот е вклучен' : 'Микрофонот е исклучен';
+  b.querySelector('span')!.textContent = me.mic ? `Те слушаат: ${audience()}` : holdTalk ? 'Држи K за да зборуваш' : 'Притисни K за да зборуваш';
+  $('#talk small').textContent = me.mic ? 'Те слушаат' : holdTalk ? 'Држи' : 'Исклучен';
+  for (const s of ['#talk', '#s-mic']) $(s).classList.toggle('mute', !me.mic);
+}
+$('#mic-state').addEventListener('click', () => { $('#mic-state').blur(); toggleVoice(); });
 
 let toldNear = false;
 function setMic(on: boolean) {
   me.mic = on; if (on) nudge.hide();
-  applyMic();
+  if (on || !touch) applyMic(); else dropMic(); // a phone plays everything quietly as long as a microphone is open
   net.send({ t: 'mic', on });
-  if (on && me.table === null && !toldNear) { toldNear = true; toast(`Your mic is on. ${audience()} can hear you.${touch ? '' : ' K turns it off.'}`); }
+  if (on && !holdTalk && me.table === null && !toldNear) { toldNear = true; toast(`Микрофонот е вклучен. Те слушаат: ${audience()}.${touch ? '' : ' Со K го исклучуваш.'}`); }
   refresh();
 }
 
@@ -569,7 +662,7 @@ async function toggleMic() {
 /* ---------- ordering from the waiter ---------- */
 
 const menu = $('#menu');
-[...DRINKS, 'Nothing for now'].forEach((name, i) => {
+[...DRINKS, 'Засега ништо'].forEach((name, i) => {
   const b = document.createElement('button'), k = document.createElement('kbd');
   b.className = 'btn';
   k.textContent = `${i + 1}`;
@@ -583,14 +676,30 @@ const menu = $('#menu');
   b.addEventListener('click', () => { b.blur(); order(i); });
   $('#menu-list').append(b);
 });
+/** What the kitchen makes, after the drinks; the numbers are taken, so letters. */
+const FOOD_KEYS = ['KeyX', 'KeyC', 'KeyV'];
+FOODS.forEach((name, i) => {
+  const b = document.createElement('button'), cv = Object.assign(document.createElement('canvas'), { width: 32, height: 32 }), small = Object.assign(document.createElement('small'), { className: 'price', textContent: `${FOOD_PRICES[i]} ден` });
+  b.className = 'btn food'; dish(cv.getContext('2d')!, i, 3, 16, 16, 1.7); b.append(Object.assign(document.createElement('kbd'), { textContent: FOOD_KEYS[i][3] }), cv, name, small);
+  b.addEventListener('click', () => { b.blur(); eat(i); }); $('#menu-list .none').before(b);
+});
+function eat(i: number) {
+  if (menu.hidden || kiosk || cafeOf(me.table)) return;
+  if (me.food !== null) return toast('Прво изеди го тоа што е во чинијата');
+  if (work.purse && work.purse.coins < FOOD_PRICES[i]) return toast(`${FOODS[i]} чини ${FOOD_PRICES[i]} ден. Немаш толку.`);
+  const mine = others.get(myId); me.food = i; if (mine) mine.food = i;
+  if (me.drink === null) { me.drink = NOTHING; if (mine) mine.drink = NOTHING; net.send({ t: 'order', drink: NOTHING }); }
+  net.send({ t: 'meal', food: i }); waiter.answer(); menu.hidden = true;
+}
 /** The coffee kiosk in the park uses the same menu, without the cold drinks. */
 let kiosk = false;
 function openKiosk() { stopWalking(); kiosk = true; }
 function drawMenu() {
-  $('#menu-title').textContent = kiosk ? 'River' : cafeOf(me.table) ?? waiter.name;
-  menu.querySelector('p')!.textContent = kiosk ? `Hi ${me.name}! Something hot to go?` : `Hi ${me.name}! What will you drink?`;
+  $('#menu-title').textContent = kiosk ? 'Ривер' : cafeOf(me.table) ?? waiter.name;
+  menu.querySelector('p')!.textContent = kiosk ? `Здраво, ${me.name}! Нешто топло за носење?` : `Здраво, ${me.name}! Што ќе ${cafeOf(me.table) ? 'пиеш' : 'земеш'}?`;
   $('#menu-face').replaceChildren(face(kiosk || cafeOf(me.table) ? STATION_MAN : WAITER));
-  menu.querySelectorAll<HTMLElement>('#menu-list .btn').forEach((b, i) => { b.hidden = kiosk && i >= TO_GO && i < DRINKS.length; const s = b.querySelector('.price'); if (s && work.purse) s.textContent = `${priceOf(i, work.purse.xp, work.purse.usual)} ден`; });
+  for (const b of menu.querySelectorAll<HTMLElement>('.food')) b.hidden = kiosk || !!cafeOf(me.table);
+  menu.querySelectorAll<HTMLElement>('#menu-list .btn:not(.food)').forEach((b, i) => { b.hidden = kiosk && i >= TO_GO && i < DRINKS.length; const s = b.querySelector('.price'); if (s && work.purse) s.textContent = `${priceOf(i, work.purse.xp, work.purse.usual)} ден`; });
 }
 function order(i: number) {
   if (menu.hidden) return;
@@ -598,23 +707,23 @@ function order(i: number) {
     kiosk = false; menu.hidden = true;
     if (i >= TO_GO) return;
     net.send({ t: 'takeaway', drink: i }); tally.add('drinks', 1);
-    return info(`River: one ${DRINKS[i].toLowerCase()} to go`);
+    return info(`Ривер: ${DRINKS[i].toLowerCase()} за носење`);
   }
   again = false;
   // Ordering the same again still sends him to the bar
-  waiter.served.delete(myId);
+  waiter.served.delete(myId); waiter.answer();
   me.drink = i < DRINKS.length ? i : NOTHING; if (i < DRINKS.length) tally.add('drinks', 1);
   const mine = others.get(myId);
   if (mine) mine.drink = me.drink;
   net.send({ t: 'order', drink: me.drink });
   menu.hidden = true;
 }
-$('#t-order').addEventListener('click', () => { $('#t-order').blur(); if (cafeOf(me.table)) { again = true; return; } waiter.call(); toast(`${waiter.name} is on the way`); });
+$('#t-order').addEventListener('click', () => { $('#t-order').blur(); if (cafeOf(me.table)) { again = true; return; } waiter.call(); toast(`${waiter.name} доаѓа`); });
 
 /* ---------- laptop ---------- */
 
 function toggleLaptop() {
-  if (me.table === null || onBench()) return toast('Sit down at a table first, then take out your laptop');
+  if (me.table === null || onBench()) return toast('Прво седни на маса, па извади го лаптопот');
   net.send({ t: 'laptop', on: !me.laptop });
 }
 $('#t-laptop').addEventListener('click', () => { $('#t-laptop').blur(); toggleLaptop(); });
@@ -627,23 +736,23 @@ let bankUse: BankUse = null, toldBank = false;
 function findBank(): BankUse {
   if (me.bank) return 'give';
   if (isOwner(me)) return me.laptop ? 'take' : null;
-  const rest = [...others.values()].filter((p) => p.id !== myId);
+  const rest = awake().filter((p) => p.id !== myId);
   if (!rest.some((p) => isOwner(p) && inReach(me, p))) return null;
   return rest.some((p) => p.bank) ? 'busy' : 'take';
 }
 function toggleBank() {
-  if (bankUse === 'busy') { const p = [...others.values()].find((q) => q.bank); return toast(p && isOwner(p) ? `${OWNER} is charging a laptop with it` : `${p?.name ?? 'Somebody'} has the power bank now`); }
+  if (bankUse === 'busy') { const p = [...others.values()].find((q) => q.bank); return toast(p && isOwner(p) ? `${OWNER} полни лаптоп со него` : `Пауербанкот сега е кај ${p?.name ?? 'некого'}`); }
   if (bankUse) return net.send({ t: 'bank', on: bankUse === 'take' });
-  toast(isOwner(me) ? 'Open your laptop first, then plug in the power bank' : `Find ${OWNER} to borrow the power bank`);
+  toast(isOwner(me) ? 'Прво отвори го лаптопот, па приклучи го пауербанкот' : `Најди го ${OWNER} за да го позајмиш пауербанкот`);
 }
 function bankLabel() {
-  if (isOwner(me)) return me.bank ? 'Unplug the power bank' : 'Charge your laptop';
-  return me.bank ? 'Give the power bank back' : bankUse === 'busy' ? 'Power bank: taken' : `Borrow ${OWNER}'s ${BANK}`;
+  if (isOwner(me)) return me.bank ? 'Исклучи го пауербанкот' : 'Наполни го лаптопот';
+  return me.bank ? 'Врати го пауербанкот' : bankUse === 'busy' ? 'Пауербанкот е зафатен' : `Позајми ${BANK} од ${OWNER}`;
 }
 function bankNews(p: Player) {
-  const mine = p.id === myId, who = mine ? 'You' : p.name;
-  if (isOwner(p)) info(p.bank ? `${who} plugged the ${BANK} into ${mine ? 'your' : 'a'} laptop` : `${who} unplugged the power bank`);
-  else info(p.bank ? `${who} borrowed ${OWNER}'s ${BANK}` : `${OWNER} has the power bank back from ${mine ? 'you' : p.name}`);
+  const mine = p.id === myId, who = mine ? 'Ти' : p.name;
+  if (isOwner(p)) info(p.bank ? `${who} приклучи ${BANK} на ${mine ? 'твојот ' : ''}лаптоп` : `${who} го исклучи пауербанкот`);
+  else info(p.bank ? `${who} позајми ${BANK} од ${OWNER}` : `${mine ? 'Ти му го врати' : `${p.name} му го врати`} пауербанкот на ${OWNER}`);
 }
 
 /* ---------- the bag ---------- */
@@ -651,8 +760,8 @@ function bankNews(p: Player) {
 const ask = new Ask();
 const isOn = (id: ItemId) => { const i = ITEMS[id] as Item; return id === 'laptop' ? me.laptop : id === 'bank' ? me.bank : i.wear ? !!(me.wear & i.wear) : !!i.hand && me.hand === i.hand; };
 const bag = new Bag(saved().bag, () => save(), useItem, isOn, () => { const before = gaps(), im = person({ look: lookFor(me.name, me.look), wear: me.wear }, 'idle', 0, 0); if (gaps() !== before) nextArt(() => bag.draw()); return im; });
-const busyPanel = () => !stations.hidden || !voiceMenu.hidden || ask.open || bag.open || reading();
-function closePanels() { stations.hidden = voiceMenu.hidden = true; ask.close(); if (bag.open) { bag.show(false); drawHotbar(); } }
+const busyPanel = () => (touch && mobile.open) || !stations.hidden || !voiceMenu.hidden || ask.open || bag.open || reading();
+function closePanels() { mobile.aside(); stations.hidden = voiceMenu.hidden = true; ask.close(); if (bag.open) { bag.show(false); drawHotbar(); } }
 function toggleBag() {
   const on = !bag.open;
   closePanels();
@@ -667,7 +776,8 @@ function useItem(id: ItemId) {
   sound.unlock();
   if (id === 'laptop') return toggleLaptop();
   if (id === 'bank') return toggleBank();
-  if (me.car !== null) return toast('Get out of the car first');
+  if (me.car !== null) return toast('Прво излези од колата');
+  if (it.wear === JACKET && press()) return toast('Твојата маица останува на тебе');
   if (it.wear) return net.send({ t: 'wear', wear: me.wear ^ it.wear });
   if (it.hand) {
     if (me.hand === it.hand) {
@@ -677,15 +787,16 @@ function useItem(id: ItemId) {
     }
     const why = handsFull({ table: me.table, car: me.car, leash: !!others.get(myId)?.leash, laptop: me.laptop }, it.hand);
     if (why) return toast(why);
-    if (it.n) toast(it.hand === GIFT ? 'Use it once more to open it' : 'Use it once more to have it');
+    if (it.n) toast(it.hand === GIFT ? 'Употреби го уште еднаш за да го отвориш' : 'Употреби го уште еднаш за да го земеш');
     return net.send({ t: 'hand', hand: it.hand });
   }
-  if (it.deed === 'treat') { if (Math.hypot(dog.x - me.x, dog.y - me.y) > 4) return toast('Serdzho is too far away to smell it'); spending.set('treat', id); return net.send({ t: 'deed', what: 'treat' }); }
+  if (it.deed === 'treat') { if (Math.hypot(dog.x - me.x, dog.y - me.y) > 4) return toast('Серџо е предалеку за да го намириса'); spending.set('treat', id); return net.send({ t: 'deed', what: 'treat' }); }
+  if (it.deed === 'photo' && press()) { closePanels(); return finder.toggle(); }
   if (it.deed === 'photo') { closePanels(); return net.send({ t: 'deed', what: 'photo' }); }
   if (it.deed === 'firework') {
-    if (me.table !== null) return toast('Get up first');
-    if (inStation(me.x, me.y)) return toast('Not in a police station! Go outside.');
-    if (indoors(me.x, me.y)) return toast('Not in here! The bartender would kill you. Go outside.');
+    if (me.table !== null) return toast('Прво стани');
+    if (inStation(me.x, me.y)) return toast('Не во полициска станица! Излези надвор.');
+    if (indoors(me.x, me.y)) return toast('Не тука внатре! Шанкерот ќе се налути. Излези надвор.');
     const a = others.get(myId)?.body.angle ?? 0, far = FLIGHT * 0.78;
     closePanels(); spending.set('firework', id);
     return net.send({ t: 'deed', what: 'firework', dx: Math.sin(a) * far, dy: Math.cos(a) * far });
@@ -704,25 +815,41 @@ function did(m: Extract<ServerMsg, { t: 'deed' }>) {
     bursts.push({ kind: 'rocket', x: m.x, y: m.y, tx: m.tx, ty: m.ty, at: now, seed: Math.floor(m.x * 71 + m.y * 13 + m.tx * 7) % 9973 });
     const [l, s] = from(m.tx, m.ty, 120); sound.effect('whoosh', fx.whoosh, l * 0.25, s); sound.effect('boom', boom, l * 0.5, s, RISE_TIME);
     sound.bark(...fromDog());
-  } else if (m.what === 'photo') { bursts.push({ kind: 'flash', x, y, h: 1.5, at: now }); sound.effect('shutter', fx.shutter, loud * 0.4, side); if (mine) setTimeout(() => { snapping = true; }, LASTS.flash + 60); }
+  } else if (m.what === 'photo') { bursts.push({ kind: 'flash', x, y, h: 1.5, at: now }); sound.effect('shutter', fx.shutter, loud * 0.4, side); if (mine) setTimeout(() => { snapping = true; }, LASTS.flash + 60); if (p) p.aimUntil = now + 1100; if (m.who?.includes(myId)) { finder.dazzle(); toast(`${p?.name ?? 'Некој'} те фотографира`); } }
+  else if (m.what === 'timer') { say('3', 1000); for (const k of [2, 1]) setTimeout(() => { if (p) { p.bubble = String(k); p.bubbleUntil = performance.now() + 1000; } }, (3 - k) * 1000); if (p) p.aimUntil = now + SHOT.timer + 900; setTimeout(() => { for (const id of m.who ?? []) { const o = others.get(id); if (o) { o.bubble = 'Сирење!'; o.bubbleUntil = performance.now() + 1500; } } }, SHOT.timer - 700); sound.effect('shutter', fx.shutter, loud * 0.1, side); if (m.who?.includes(myId)) toast(`Насмевни се! ${p?.name ?? 'Некој'} те фотографира`); }
   else if (m.what === 'eat') { sound.effect('bite', fx.bite, loud * 0.35, side); say(['Њам!', 'Мммм…', 'Вкусно!'][Math.floor(m.x * 10) % 3]); const fast = mine ? rush.eat(item, now) : null; if (fast) toast(fast); }
-  else if (m.what === 'treat') { dog.treat(now); if (mine) toast('Serdzho loves you now'); }
+  else if (m.what === 'treat') { dog.treat(now); if (mine) toast('Серџо сега те обожава'); }
   else if (m.what === 'gift') {
     bursts.push({ kind: 'paper', x, y, h: 1.3, at: now }); sound.effect('jingle', fx.jingle, loud * 0.5, side); say('Подарок!');
     if (mine && !bag.counted) {
       const wish = (['santa', 'shades'] as ItemId[]).filter((id) => !bag.has.has(id)), all: [ItemId, number][] = [['rocket', 3], ['treat', 4], ['ginger', 2], ...wish.map((id) => [id, 1] as [ItemId, number])], [id, n] = all[Math.floor(Math.random() * all.length)];
-      bag.add(id, n); toast(`Inside: ${ITEMS[id].name.toLowerCase()}${n > 1 ? `, ${n} of them` : ''}`);
+      bag.add(id, n); toast(`Внатре: ${ITEMS[id].name.toLowerCase()}${n > 1 ? `, ${n} парчиња` : ''}`);
     }
   }
+}
+/** Am I the photographer? */
+const press = () => isPress(lookFor(me.name, me.look));
+/** Where I look, on the map. */
+const ahead = (): [number, number] => { const v = deep(); if (v) return [-Math.sin(v.yaw), -Math.cos(v.yaw)]; const a = others.get(myId)?.body.angle ?? 0; return [Math.sin(a), Math.cos(a)]; };
+const finder = new Finder({
+  ready: () => { if (me.car !== null || jailed) { toast(jailed ? 'Не тука внатре' : 'Прво излези од колата'); return false; } closePanels(); if (!atlasBox.hidden) closeAtlas(); if (mobile.open) mobile.back(); return true; },
+  shoot: (timer) => { const [dx, dy] = ahead(); me.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 2 : 1) : dy > 0 ? 0 : 3; if (me.table === null) net.send({ t: 'move', x: me.x, y: me.y, d: me.dir, m: me.moving }); net.send({ t: 'deed', what: timer ? 'timer' : 'photo', dx, dy }); },
+  zoom: (step) => { const v = deep(); if (v) v.zoom(step > 0 ? 0.8 : 1.25); else zoomBy(step); },
+}, touch);
+function peering() {
+  finder.offer(playing && press() && me.car === null && !jailed); const v = deep(); if (v && !!v.lens !== finder.open) v.peer(finder.open);
+  if (finder.open) { const [dx, dy] = ahead(); finder.tell(v?.lens ?? 1, inPicture({ id: myId, x: me.x, y: me.y }, dx, dy, [...others.values()].filter((o) => o.car == null).map((o) => ({ id: o.id, x: o.body.x, y: o.body.y }))).length); }
 }
 let snapping = false;
 /** Everything on the screen, as one picture to keep. */
 function develop(flat: boolean) {
+  const mine = finder.open;
   const gl = $<HTMLCanvasElement>('#world'), w = Math.min(1600, canvas.width), h = Math.round((w * canvas.height) / canvas.width), cv = Object.assign(document.createElement('canvas'), { width: w, height: h }), c = cv.getContext('2d')!;
   if (!flat) c.drawImage(gl, 0, 0, w, h);
-  c.drawImage(canvas, 0, 0, w, h);
-  c.font = `600 ${Math.round(h / 28)}px "Pixelify Sans", monospace`; c.textAlign = 'right'; c.lineWidth = 4; c.strokeStyle = '#16101c'; c.fillStyle = '#ffe57a';
-  const when = `Пролет, ${new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}`; c.strokeText(when, w - 14, h - 14); c.fillText(when, w - 14, h - 14);
+  if (flat || !mine) c.drawImage(canvas, 0, 0, w, h); // no names on a photographer's picture
+  if (mine) { const im = c.getImageData(0, 0, w, h); graded(im.data, finder.grade); c.putImageData(im, 0, 0); }
+  c.font = `600 ${Math.round(h / 28)}px "Rubik Variable", sans-serif`; c.textAlign = 'right'; c.lineWidth = 4; c.strokeStyle = '#16101c'; c.fillStyle = '#ffe57a';
+  const when = `${press() ? `© ${PRESS_WORD} · ` : ''}Пролет, ${dateOf(new Date())}`; c.strokeText(when, w - 14, h - 14); c.fillText(when, w - 14, h - 14);
   const url = cv.toDataURL('image/jpeg', 0.9);
   $<HTMLImageElement>('#photo-img').src = url; $<HTMLAnchorElement>('#photo-save').href = url; $('#photo').hidden = false;
 }
@@ -745,36 +872,37 @@ function talkToBartender() {
   if (ask.open) return ask.close();
   const j = waiter.bartender, say = (what: Say) => { net.send({ t: 'move', x: me.x, y: me.y, d: me.dir, m: false }); net.send({ t: 'say', what }); };
   stopWalking(); closePanels();
-  ask.show(j.name, `Hi ${me.name}! What can I do for you?`, face(BARTENDER), [
-    { text: SAY.hi, note: 'Say hi', run: () => say('hi') },
-    { text: SAY.table, note: 'Is there a table for three?', run: () => say('table') },
-    work.job ? { text: 'Доста за денес', note: 'Stop working', run: () => net.send({ t: 'quit' }) } : { text: 'Има ли работа?', note: 'Serve guests: 40 ден and tips', run: () => { net.send({ t: 'move', x: me.x, y: me.y, d: me.dir, m: false }); net.send({ t: 'work', k: 'waiter' }); } },
-    { text: 'За понеси', note: 'Something to take away', run: takeaway, stay: true },
-    { text: 'Радио', note: 'Change the music', run: openStations },
+  ask.show(j.name, `Здраво, ${me.name}! Што можам да направам за тебе?`, face(BARTENDER), [
+    { text: SAY.hi, note: 'Само поздрав', run: () => say('hi') },
+    { text: SAY.table, note: 'Има ли маса за тројца?', run: () => say('table') },
+    work.job ? { text: 'Доста за денес', note: 'Престани со работа', run: () => net.send({ t: 'quit' }) } : { text: 'Има ли работа?', note: 'Служи гости: 40 ден и бакшиш', run: () => { net.send({ t: 'move', x: me.x, y: me.y, d: me.dir, m: false }); net.send({ t: 'work', k: 'waiter' }); } },
+    ...(work.job ? [] : [{ text: 'Достава', note: `Носи храна низ градот: од ${PARCEL.base + 15} ден и бакшиш`, run: () => { asked(); net.send({ t: 'work', k: 'deliver' }); } }]),
+    { text: 'За понеси', note: 'Нешто за носење', run: takeaway, stay: true },
+    { text: 'Радио', note: 'Смени ја музиката', run: openStations },
   ], me);
 }
 /** What there is to do at the police station. Nobody is shown behind the counter: a voice answers from the duty room. */
 function police(d: NonNullable<ReturnType<typeof spotAt>>): Use {
-  const use = (label: string, run: () => void): Use => ({ label, tap: `Tap E: ${label.toLowerCase()}`, x: d.x, y: d.y, hint: !ask.open, run: () => { if (ask.open) return ask.close(); stopWalking(); closePanels(); sound.unlock(); run(); } });
+  const use = (label: string, run: () => void): Use => ({ label, tap: `Допри: ${label.toLowerCase()}`, x: d.x, y: d.y, hint: !ask.open, run: () => { if (ask.open) return ask.close(); stopWalking(); closePanels(); sound.unlock(); run(); } });
   const answer = (text: string, note: string, reply: string) => ({ text, note, stay: true, run: () => ask.say(reply) });
-  if (d.what === 'cell') return use(shut.has(d.cell) ? 'Open the cell' : 'Shut the cell', () => { sound.effect('gate', fx.jingle, 0.25); if (!shut.delete(d.cell)) { shut.add(d.cell); toast('Behind bars. Good thing you have the key: E lets you out.'); } });
-  if (d.what === 'ticket') return use('Take a number', () => { ticket++; toast(`Your number is ${ticket}. Now serving: ${ticket - 1}.`); });
-  if (d.what === 'booth') return use('Report at the booth', () => ask.show('Пријавница', 'Good day. What brings you here?', null, [
-    answer('На шалтер', 'To the counter', 'Through the front door, the counter is straight ahead.'),
-    answer('За документи', 'For documents', 'Through the front door, then to the left. Take a number.'),
-    answer('Само гледам', 'Just looking', 'Look as long as you like. Mind the flowers.'),
+  if (d.what === 'cell') return use(shut.has(d.cell) ? 'Отвори ја ќелијата' : 'Затвори ја ќелијата', () => { sound.effect('gate', fx.jingle, 0.25); if (!shut.delete(d.cell)) { shut.add(d.cell); toast('Зад решетки си. Среќа што го имаш клучот: со E излегуваш.'); } });
+  if (d.what === 'ticket') return use('Земи број', () => { ticket++; toast(`Твојот број е ${ticket}. На ред е: ${ticket - 1}.`); });
+  if (d.what === 'booth') return use('Пријави се на портирница', () => ask.show('Пријавница', 'Добар ден. По каков повод?', null, [
+    answer('На шалтер', 'До шалтерот', 'Низ главната врата, шалтерот е право напред.'),
+    answer('За документи', 'За документи', 'Низ главната врата, па лево. Земи број.'),
+    answer('Само гледам', 'Само гледам', 'Гледај колку сакаш. Внимавај на цвеќињата.'),
   ], me));
-  if (d.what === 'board') return use('Read the notice board', () => ask.show('Важни броеви', '192 police, 193 fire brigade, 194 ambulance, 112 every emergency.', null, [{ text: 'Во ред', note: 'Got it', run: () => {} }], me));
-  return use('Ring the bell', () => { sound.effect('bell', fx.jingle, 0.5); ask.show('Дежурна служба', `Good day, ${me.name}. How can we help?`, null, [
-    answer('Изгубив нешто', 'I lost something', 'What we have in lost property: three umbrellas, one glove and a set of keys. None of them yours?'),
-    answer('Сакам да пријавам', 'I want to report something', 'Noted, with date and time. Thank you for telling us.'),
-    answer('Серџо лае', 'Serdzho is barking again', 'We know. The whole town knows. Give him a treat.'),
-    { text: 'Довидување', note: 'Goodbye', run: () => {} },
+  if (d.what === 'board') return use('Прочитај ја огласната табла', () => ask.show('Важни броеви', '192 полиција, 193 пожарна, 194 брза помош, 112 за секоја итна состојба.', null, [{ text: 'Во ред', note: 'Јасно', run: () => {} }], me));
+  return use('Заѕвони', () => { sound.effect('bell', fx.jingle, 0.5); ask.show('Дежурна служба', `Добар ден, ${me.name}. Како можеме да помогнеме?`, null, [
+    answer('Изгубив нешто', 'Изгубив нешто', 'Кај изгубени работи имаме: три чадори, една ракавица и клучеви. Ништо твое?'),
+    answer('Сакам да пријавам', 'Сакам да пријавам нешто', 'Запишано, со датум и час. Благодариме што пријави.'),
+    answer('Серџо лае', 'Серџо пак лае', 'Знаеме. Цел град знае. Дај му нешто вкусно.'),
+    { text: 'Довидување', note: 'Пријатно', run: () => {} },
   ], me); });
 }
 let ticket = 41;
 /** Always in front of his taxi at the bus station, always with a cigarette. The game's own body, nobody's portrait. */
-const CABBIE = { id: 'cabbie', name: 'Mika', outfit: { look: [1, 3, 0, 5, 3, 0, 0, 0] as Look, camo: true }, x: DRIVER_AT.x, y: DRIVER_AT.y, heading: 1 as const, angle: DRIVER_AT.angle, smoking: true };
+const CABBIE = { id: 'cabbie', name: 'Мика', outfit: { look: [1, 3, 0, 5, 3, 0, 0, 0] as Look, camo: true }, x: DRIVER_AT.x, y: DRIVER_AT.y, heading: 1 as const, angle: DRIVER_AT.angle, smoking: true };
 const HIS_TAXI = { id: -1, ...TAXI_AT, color: STICKERS, names: '', mine: false, talking: false, lights: false };
 /* ---------- the police ---------- */
 
@@ -784,7 +912,7 @@ function locked(left: number, x: number, y: number) {
   const was = jailed; jailed = left ? performance.now() + left : 0;
   if (!left) { shut.delete(JAIL); if (was) sound.effect('gate', fx.jingle, 0.25); return; }
   leaving = null; closePanels(); stopWalking(); shut.add(JAIL); Object.assign(me, { x, y, vx: 0, vy: 0, moving: false }); others.get(myId)?.body.place(x, y); sound.effect('gate', fx.jingle, 0.35);
-  toast(`Behind bars for speeding. You are free in ${Math.ceil(left / 1000)} seconds.`);
+  toast(`Зад решетки поради брзо возење. На слобода си за ${Math.ceil(left / 1000)} секунди.`);
 }
 const inPatrol = () => me.car === PATROL.id && me.carSeat === 0;
 function toggleSiren() { if (inPatrol()) net.send({ t: 'siren', on: !others.get(myId)?.siren }); }
@@ -798,7 +926,7 @@ function sirens(now: number) {
   const [l, s] = on?.id === myId ? [0.55, 0] : from((on?.body ?? chasing!).x, (on?.body ?? chasing!).y, 130); wailed = now + WAIL; sound.effect('siren', wail, l * 0.3, s);
 }
 function takeaway() {
-  ask.show(waiter.bartender.name, 'What shall I make you to go?', face(BARTENDER), DRINKS.slice(0, TO_GO).map((name, i) => ({ text: name, note: `${work.purse ? priceOf(i, work.purse.xp, work.purse.usual) : PRICES[i]} ден`, icon: thing(`menu${i}`), run: () => {
+  ask.show(waiter.bartender.name, 'Што да ти направам за носење?', face(BARTENDER), DRINKS.slice(0, TO_GO).map((name, i) => ({ text: name, note: `${work.purse ? priceOf(i, work.purse.xp, work.purse.usual) : PRICES[i]} ден`, icon: thing(`menu${i}`), run: () => {
     togo = true;
     waiter.bartender.togo(performance.now(), i, () => { togo = false; if (atBar(me.x, me.y, 0.8) && me.table === null) net.send({ t: 'takeaway', drink: i }); });
   } })), me);
@@ -806,12 +934,13 @@ function takeaway() {
 /** The server took the money: it is in the bag. */
 function bought(id: ItemId) {
   const it = ITEMS[id] as Item; bag.add(id); sound.effect('coins', fx.coins, 0.4);
-  if (ask.open) ask.say(`Повелете! ${it.name} is in your bag (${touch ? 'tap the bag' : 'Q'}). You have ${bag.coins} ден.`);
+  if (ask.open) ask.say(`Повели! ${it.name} е во торбата${touch ? '' : ' (Q)'}. Имаш ${bag.coins} ден.`);
   if (it.hand && !me.hand && !handsFull({ table: me.table, car: me.car, leash: !!others.get(myId)?.leash }, it.hand)) net.send({ t: 'hand', hand: it.hand });
 }
 
 /* ---------- money, levels and work ---------- */
 
+const bins = parkBins(world);
 const work = new Work(world, () => net.send({ t: 'quit' }));
 /** The bartender is making what a guest of mine ordered. */
 let serving = false;
@@ -824,47 +953,103 @@ function doJob() {
 }
 /** Where a free thing of this kind is, shown on the map. */
 function guide(name: string, x: number, y: number) { closePanels(); stopWalking(); openAtlas(); atlas.show(x, y); askTravel(x, y, name); }
+/** All badges there are; those still ahead only as a shadow. */
+function openMedals() {
+  const xp = work.purse?.xp ?? 0, look = (l: number) => { $('#ask-face').replaceChildren(turning(l)); ask.say(l <= work.level ? `Ниво ${l}: ${titleOf(l)}. ${l === work.level ? `Сега си тука, ${work.next}.` : 'Оваа значка е твоја.'}` : `Ниво ${l}: ${titleOf(l)}. Ти требаат уште ${LEVELS[l - 1] - xp} поени.`); };
+  ask.show('Значки', '', null, LEVELS.map((need, i) => ({ text: titleOf(i + 1), note: `Ниво ${i + 1} · ${need} поени`, icon: (i < work.level ? medal(i + 1) : shade(i + 1)) ?? undefined, run: () => look(i + 1), stay: true })), me); look(work.level);
+}
 function openWork() {
   if (ask.open) return ask.close();
   stopWalking(); closePanels(); const p = work.purse; if (!p) return;
   const taxi = [...cars.values()].filter((c) => c.color === TAXI && !riders(c.id).length).sort((a, b) => Math.hypot(a.x - me.x, a.y - me.y) - Math.hypot(b.x - me.x, b.y - me.y))[0], far = work.level < DRIVER, spot = { x: OX + 7.5, y: OY + 2.5 };
-  ask.show(`${p.coins} ден · Level ${work.level}`, `You have ${p.xp} points: ${work.next}. Sitting with others counts too. Below ${POOR} ден you get ${POCKET} every minute.`, null, [
-    ...(work.job ? [{ text: 'Доста за денес', note: 'Stop working', run: () => net.send({ t: 'quit' }) }] : [
-      { text: 'Келнер', note: 'Serve guests in Prolet: 40 ден and tips. Ask the bartender', run: () => guide('the bar', spot.x, spot.y) },
-      { text: 'Серџо', note: `Walk him around the park: ${DOGWALK.pay} ден. Take his leash`, run: () => guide('Serdzho', dog.x, dog.y) },
-      { text: 'Такси', note: far ? `Drive passengers from level ${DRIVER}: 80 to 200 ден` : 'Drive passengers: 80 to 200 ден. Get into a yellow car', run: () => (taxi ? guide('the taxi', taxi.x, taxi.y) : toast('Somebody drives every taxi right now')) },
-      { text: 'Полицаец', note: work.level < OFFICER ? `Patrol in the police car from level ${OFFICER}: up to ${LAW.most} ден` : `Arrest people and catch speeding drivers: up to ${LAW.most} ден. Get into the police car`, run: () => { const c = cars.get(PATROL.id)!; if (riders(PATROL.id).length) toast('Somebody is on patrol right now'); else guide('the police car', c.x, c.y); } },
+  ask.show(`${p.coins} ден · Ниво ${work.level}`, `Имаш ${p.xp} поени: ${work.next}. Се брои и седењето со други. Под ${POOR} ден добиваш по ${POCKET} секоја минута.`, turning(work.level), [
+    { text: 'Значки', note: `Десет нивоа, десет значки. Твојата: ${titleOf(work.level)}`, icon: medal(work.level) ?? undefined, run: openMedals, stay: true },
+    ...(work.job ? [{ text: 'Доста за денес', note: 'Престани со работа', run: () => net.send({ t: 'quit' }) }] : [
+      { text: 'Келнер', note: 'Служи гости во Пролет: 40 ден и бакшиш. Прашај го шанкерот', run: () => guide('шанкот', spot.x, spot.y) },
+      { text: 'Достава', note: 'Носи храна низ градот, пеш или со кола. Прашај го шанкерот', run: () => guide('шанкот', spot.x, spot.y) },
+      { text: 'Риболов', note: 'Лови риба во реката и продај ја', run: () => { const f = [...FISHING].sort((a, b) => Math.hypot(a.at[0] + OX - me.x, a.at[1] + OY - me.y) - Math.hypot(b.at[0] + OX - me.x, b.at[1] + OY - me.y))[0]; guide('место за риболов', f.at[0] + OX, f.at[1] + OY); } },
+      { text: 'Трка', note: `Против часовникот, до ${MEDALS[0].den} ден`, run: openRaces, stay: true },
+      { text: 'Серџо', note: `Прошетај го низ паркот: ${DOGWALK.pay} ден. Земи го поводникот`, run: () => guide('Серџо', dog.x, dog.y) },
+      { text: 'Чист парк', note: `Собери го ѓубрето во паркот: ${TIDY.pay} ден. Почни од канта`, run: () => { const b = [...bins].sort((p, q) => Math.hypot(p.x - me.x, p.y - me.y) - Math.hypot(q.x - me.x, q.y - me.y))[0]; guide('канта во паркот', b.x, b.y + 1); } },
+      { text: 'Такси', note: far ? `Вози патници од ниво ${DRIVER}: од 80 до 200 ден` : 'Вози патници: од 80 до 200 ден. Влези во жолта кола', run: () => (taxi ? guide('таксито', taxi.x, taxi.y) : toast('Сите таксија моментално се зафатени')) },
+      { text: 'Полицаец', note: work.level < OFFICER ? `Патрола во полициска кола од ниво ${OFFICER}: до ${LAW.most} ден` : `Апси и фаќај брзи возачи: до ${LAW.most} ден. Влези во полициската кола`, run: () => { const c = cars.get(PATROL.id)!; if (riders(PATROL.id).length) toast('Некој веќе е во патрола'); else guide('полициската кола', c.x, c.y); } },
     ]),
-    ...(p.bills?.length ? [{ text: `Плати ${p.bills.reduce((s, b) => s + b.den, 0)} ден`, note: `Your bills: ${p.bills.map((b) => `${b.what} ${b.den}`).join(', ')}`, run: () => net.send({ t: 'pay', what: 'bills' }) }] : []),
-    ...(town ? [{ text: 'Каса на градот', note: `The town chest: ${town.coins} of ${town.goal} ден`, run: openTown, stay: true }] : []),
-    ...(me.car === null ? [{ text: 'Викни такси', note: 'Call a taxi with a real driver', run: callTaxi, stay: true }] : []),
+    ...(p.bills?.length ? [{ text: `Плати ${p.bills.reduce((s, b) => s + b.den, 0)} ден`, note: `Твоите сметки: ${p.bills.map((b) => `${b.what} ${b.den}`).join(', ')}`, run: () => net.send({ t: 'pay', what: 'bills' }) }] : []),
+    ...(town ? [{ text: 'Каса на градот', note: `Собрано: ${town.coins} од ${town.goal} ден`, run: openTown, stay: true }] : []),
+    ...(me.car === null ? [{ text: 'Викни такси', note: 'Такси со вистински возач', run: callTaxi, stay: true }] : []),
   ], me);
 }
 let town: Town | null = null;
+/* ---------- fishing, races, the things of the day, and a car of my own ---------- */
+let rod: 'cast' | 'bite' | null = null;
+function fish() {
+  sound.unlock(); if (rod) return net.send({ t: 'fish', do: 'pull' });
+  const f = FISHING.find(({ at }) => Math.hypot(at[0] + OX - me.x, at[1] + OY - me.y) < FISH_REACH); if (!f) return;
+  stopWalking(); me.dir = f.dir; asked(); net.send({ t: 'fish', do: 'cast' });
+}
+function fished(m: Extract<ServerMsg, { t: 'fish' }>) {
+  if (m.is === 'cast') { rod = 'cast'; sound.effect('splash', fx.splash, 0.25); return info('Чекај да гризне, па влечи!'); }
+  if (m.is === 'bite') { rod = 'bite'; sound.effect('splash', fx.splash, 0.5); navigator.vibrate?.(200); return toast('Гризе! Влечи!'); }
+  rod = null;
+  if (m.is === 'got') { const f = FISH[m.what]; sound.effect('splash', fx.splash, 0.45); return toast(alive(m.what) ? `${f.name}, ${m.kg} кг!${m.best ? ' Твој рекорд!' : ''}` : m.den ? `${f.name}. Барем реката е почиста.` : `${f.name}… Обиди се пак!`); }
+  toast(m.is === 'early' ? 'Прерано! Чекај да гризне.' : m.is === 'late' ? 'Побегна! Повлечи побрзо.' : 'Ја собра прачката.');
+}
+function openRaces() {
+  const best = work.purse?.laps ?? [], drives = me.car !== null && me.carSeat === 0;
+  ask.show('Трки', drives ? 'Помини низ сите точки по ред. Времето тргнува од стартот. Држи Shift за побрзо.' : 'Прво седни зад волан, па избери трка.', null, RACES.map((r, n) => {
+    const mine = best[n], first = town?.laps?.[n];
+    return { text: `${r.name} · ${(r.metres / 1000).toFixed(1)} км`, note: `${mine ? `Твое: ${clockOf(mine)}${MEDALS[medalOf(r, mine)] ? `, ${MEDALS[medalOf(r, mine)].name}` : ''}` : r.about}. Злато: ${clockOf(r.limits[0])}${first ? `. Рекорд: ${first.name}, ${clockOf(first.ms)}` : ''}`, run: () => (me.car !== null && me.carSeat === 0 ? net.send({ t: 'race', n }) : toast('Прво седни зад волан, па избери трка.')) };
+  }), me);
+}
+let today: Today | null = null;
+function openTasks() {
+  if (ask.open) return ask.close(); stopWalking(); closePanels();
+  const d = dayOf(Date.now()), n = today?.d === d ? today.n : [0, 0, 0], list = todays(today && today.d > d ? today.d : d), done = list.filter((k, i) => n[i] >= k.n).length;
+  ask.show(`Задачи за денес · ${done} од 3`, `За сите три добиваш уште ${ALL.den} ден. Утре има нови.`, null, list.map((k, i) => ({ text: `${n[i] >= k.n ? '✓ ' : ''}${k.text}`, note: n[i] >= k.n ? 'Завршено' : `${k.step ? `${n[i]} од ${k.n} m` : `${n[i]} од ${k.n}`} · ${k.den} ден`, run: () => {} })), me);
+}
+/** Whose each car is, by its number. */
+const ownedBy = new Map<number, string>();
+function openGarage() {
+  if (ask.open) return ask.close(); stopWalking(); closePanels(); const mine = work.purse?.car, lot = SHOWN[0], had = [...ownedBy].find(([, who]) => who === myId)?.[0], c = had === undefined ? undefined : cars.get(had);
+  ask.show('Гаража', mine === undefined ? 'Уште немаш своја кола. Избери една на плацот на Аутовелт.' : `Твоја кола: ${nameOf(mine)}. Само ти можеш да ја возиш, а другите можат да се возат со тебе.`, null, [
+    ...(mine === undefined ? [] : [{ text: 'Викни ја', note: 'Ќе те чека на најблиската улица', run: () => { asked(); net.send({ t: 'car', do: 'call' }); } }]),
+    ...(c ? [{ text: 'Каде е?', note: 'Покажи ја на мапата', run: () => guide('твојата кола', c.x, c.y) }] : []),
+    { text: 'Аутовелт', note: mine === undefined ? 'Купи кола, од 1200 ден' : 'Замени ја за друга', run: () => guide('Аутовелт', lot.x, lot.y + 4) },
+  ], me);
+}
+function buyCar(n: number) {
+  if (ask.open) return ask.close(); stopWalking(); closePanels(); const c = SHOWN[n], old = work.purse?.car, back = tradeIn(old), price = Math.max(0, costOf(c.color) - back), have = work.purse?.coins ?? 0, name = nameOf(c.color);
+  ask.show(`${name} · ${costOf(c.color)} ден`, `${engineOf(c.color).class === 'fast' ? 'Брза кола' : 'Сигурна кола за секој ден'}, до ${Math.round(engineOf(c.color).top * 3.6)} km/h.${old === undefined ? '' : ` За твојата ${nameOf(old)} добиваш ${back} ден.`}`, null, [
+    { text: `Купи за ${price} ден`, note: have < price ? `Имаш ${have} ден. Уште малку работа!` : 'Твоја е, засекогаш', run: () => { asked(); net.send({ t: 'car', do: 'buy', n }); } },
+    { text: 'Само гледам', note: 'Затвори', run: () => {} },
+  ], me);
+}
 const asked = () => net.send({ t: 'move', x: me.x, y: me.y, d: me.dir, m: false });
 function giveTo(to: number) {
   if (ask.open) return ask.close();
   stopWalking(); closePanels(); const a = ASKERS[to];
-  ask.show(a.name, a.say, null, [...GIFTS.map((den) => ({ text: `${den} ден`, note: den > (work.purse?.coins ?? 0) ? 'You do not have that much' : 'Give', run: () => { asked(); net.send({ t: 'give', to, den }); sound.effect('coins', fx.coins, 0.4); } })), { text: 'Друг пат', note: 'Another time', run: () => {} }], me);
+  ask.show(a.name, a.say, null, [...GIFTS.map((den) => ({ text: `${den} ден`, note: den > (work.purse?.coins ?? 0) ? 'Немаш толку' : 'Дај', run: () => { asked(); net.send({ t: 'give', to, den }); sound.effect('coins', fx.coins, 0.4); } })), { text: 'Друг пат', note: 'Затвори', run: () => {} }], me);
 }
 function parked(place: string) {
-  ask.show(`Паркинг · ${place}`, `This is a paid car park: ${PARKING.price} ден for ten minutes. A warden walks around, and a ticket costs ${PARKING.ticket} ден.`, null, [
-    { text: `Плати ${PARKING.price} ден`, note: 'Pay the meter', run: () => { net.send({ t: 'pay', what: 'parking' }); sound.effect('coins', fx.coins, 0.4); } },
-    { text: 'Само минута', note: 'Take the risk', run: () => {} },
+  ask.show(`Паркинг · ${place}`, `Паркингот се плаќа: ${PARKING.price} ден за десет минути. Има контрола, а казната е ${PARKING.ticket} ден.`, null, [
+    { text: `Плати ${PARKING.price} ден`, note: 'Плати паркинг', run: () => { net.send({ t: 'pay', what: 'parking' }); sound.effect('coins', fx.coins, 0.4); } },
+    { text: 'Само минута', note: 'Ризикувај', run: () => {} },
   ], me);
 }
 /** What the town has together, and what it is for. */
 function openTown() {
   const t = town; if (!t) return;
   const from = (Object.entries(t.from) as [Income, number][]).sort((a, b) => b[1] - a[1]).map(([k, den]) => `${INCOME[k]} ${den}`).join(', ');
-  ask.show(`Каса на градот · ${t.coins} of ${t.goal} ден`, `${t.treat ? 'The town pays the drinks right now! ' : 'When it is full, the town pays everybody\'s drinks for ten minutes. '}${from ? `So far from: ${from}.` : ''}`, null, [...GIFTS.slice(1).map((den) => ({ text: `Дај ${den} ден`, note: 'Give to the town', run: () => net.send({ t: 'give', to: 'town', den }) })), { text: 'Во ред', note: 'Close', run: () => {} }], me);
+  ask.show(`Каса на градот · ${t.coins} од ${t.goal} ден`, `${t.treat ? 'Градот сега ги плаќа пијалаците! ' : 'Кога ќе се наполни, градот десет минути ги плаќа пијалаците на сите. '}${from ? `Досега од: ${from}.` : ''}`, null, [...GIFTS.slice(1).map((den) => ({ text: `Дај ${den} ден`, note: 'Дај за градот', run: () => net.send({ t: 'give', to: 'town', den }) })), { text: 'Во ред', note: 'Затвори', run: () => {} }], me);
 }
-function callTaxi() { ask.show('Такси', 'Where to? You pay the driver when you arrive.', null, STOPS.map(([name], to) => ({ text: name, run: () => { net.send({ t: 'move', x: me.x, y: me.y, d: me.dir, m: false }); net.send({ t: 'taxi', to }); } })), me); }
+function callTaxi() { ask.show('Такси', 'Каде? На возачот му плаќаш кога ќе стигнеш.', null, STOPS.map(([name], to) => ({ text: name, run: () => { net.send({ t: 'move', x: me.x, y: me.y, d: me.dir, m: false }); net.send({ t: 'taxi', to }); } })), me); }
 $('#purse').addEventListener('click', () => { $('#purse').blur(); openWork(); });
 $('#t-round').addEventListener('click', () => { $('#t-round').blur(); net.send({ t: 'round' }); });
 /** The arrow in the box points where the goal is, the way I look now. */
 function drawJob(now: number) {
   const j = work.job; if (!j) return;
+  // Of the litter, whatever lies closest is next
+  if (j.litter?.length) { const q = j.litter.reduce((a, b) => (Math.hypot(b.x - me.x, b.y - me.y) < Math.hypot(a.x - me.x, a.y - me.y) ? b : a)); j.x = q.x; j.y = q.y; }
   const dx = j.x - me.x, dy = j.y - me.y, l = Math.hypot(dx, dy), v = deep(), [rx, ry] = v?.steer(1, 0) ?? [1, 0], [fx_, fy] = v?.steer(0, -1) ?? [0, -1];
   work.draw(now, j.r === 0 || l < 1 ? null : Math.atan2(dx * rx + dy * ry, dx * fx_ + dy * fy), l);
 }
@@ -882,7 +1067,7 @@ function said(id: string, what: Say, line: number) {
 }
 function shop(v: number) {
   if (ask.open) return ask.close();
-  const stall = STALLS[v], purse = () => `You have ${bag.coins} ден.`;
+  const stall = STALLS[v], purse = () => `Имаш ${bag.coins} ден.`;
   stopWalking(); closePanels();
   ask.show(stall.name, purse(), null, stall.sells.map(([id, price]) => ({ text: ITEMS[id].name, note: `${price} ден`, icon: itemIcon(id), stay: true, run: () => {
     const why = bag.cannot(id, price);
@@ -901,9 +1086,9 @@ const friends = new Friends($('#hud'), {
   avoid: (x, y) => { for (const c of cars.values()) if (Math.abs(c.x - x) < 3 && Math.abs(c.y - y) < 3 && inCar(c, x, y, 0.35)) return true; return false; },
   special: (id) => {
     const asker = ASKERS.findIndex((a) => a.id === id);
-    if (asker >= 0) return [{ icon: wheelIcon('coin'), text: 'Give money', off: Math.hypot(ASKERS[asker].x - me.x, ASKERS[asker].y - me.y) > ASK_REACH ? 'Come closer' : null, run: () => giveTo(asker) }];
-    if (id === 'bartender') return [{ icon: wheelIcon('drink'), text: 'Order', note: 'A drink, work, or other music', off: bar ? null : 'Come to the bar', run: talkToBartender }];
-    if (id === 'waiter') return [{ icon: wheelIcon('drink'), text: 'Order', off: me.table === null || cafeOf(me.table) ? 'Sit down at a table in Prolet first' : null, run: () => { waiter.call(); toast(`${waiter.name} is on the way`); } }];
+    if (asker >= 0) return [{ icon: wheelIcon('coin'), text: 'Дај пари', off: Math.hypot(ASKERS[asker].x - me.x, ASKERS[asker].y - me.y) > ASK_REACH ? 'Приближи се' : null, run: () => giveTo(asker) }];
+    if (id === 'bartender') return [{ icon: wheelIcon('drink'), text: 'Нарачај', note: 'Пијалак, работа или друга музика', off: bar ? null : 'Дојди до шанкот', run: talkToBartender }];
+    if (id === 'waiter') return [{ icon: wheelIcon('drink'), text: 'Нарачај', off: me.table === null || cafeOf(me.table) ? 'Прво седни на маса во Пролет' : null, run: () => { waiter.call(); toast(`${waiter.name} доаѓа`); } }];
     return [];
   },
 });
@@ -914,12 +1099,12 @@ const friends = new Friends($('#hud'), {
 const asks = new Map<string, { to: string; at: number }>();
 let claps: { a: string; b: string; at: number }[] = [];
 const CLAP = 900;
-const inFive = (p: Body) => p.id !== myId && p.car == null && me.car === null && Math.hypot(p.body.x - me.x, p.body.y - me.y) <= FIVE_REACH;
+const inFive = (p: Body) => p.id !== myId && !p.asleep && p.car == null && me.car === null && Math.hypot(p.body.x - me.x, p.body.y - me.y) <= FIVE_REACH;
 /** Whoever holds a hand up for me and is close enough. */
 function askedMe() { const now = performance.now(); for (const [id, f] of asks) { const p = others.get(id); if (f.to === myId && now - f.at < FIVE_WAIT && p && inFive(p) && !friends.ignores(id)) return p; } return null; }
 function nearest() { let best: Body | null = null, d = Infinity; for (const p of others.values()) if (inFive(p)) { const e = Math.hypot(p.body.x - me.x, p.body.y - me.y); if (e < d) { best = p; d = e; } } return best; }
 function highFive(p: Body | null = askedMe() ?? nearest()) {
-  if (!p) return toast('Walk up to somebody for a high five');
+  if (!p) return toast('Приближи се до некого за „Дај пет“');
   net.send({ t: 'move', x: me.x, y: me.y, d: me.dir, m: false });
   net.send({ t: 'five', to: p.id });
 }
@@ -929,8 +1114,8 @@ function fived(a: string, b: string, hit: boolean) {
   if (!hit) {
     asks.set(a, { to: b, at: now });
     if (b === myId && friends.ignores(a)) return;
-    if (b === myId) { toast(`${p.name} wants a high five! ${touch ? 'Tap the green button.' : 'Press E.'}`); sound.effect('jingle', fx.jingle, 0.15); }
-    else if (a === myId) toast(`Your hand is up for ${q.name}`);
+    if (b === myId) { toast(`${p.name} вели „Дај пет“! ${touch ? 'Допри го зеленото копче.' : 'Притисни E.'}`); sound.effect('jingle', fx.jingle, 0.15); }
+    else if (a === myId) toast(`Чекаш „Дај пет“ од ${q.name}`);
     return;
   }
   asks.delete(a); asks.delete(b);
@@ -964,7 +1149,7 @@ function struck(m: { id: string; to: string; n: number; strong: boolean; dx: num
   const p = others.get(m.id), q = others.get(m.to); if (!p || !q) return;
   fight.add(m.id, m.to, performance.now());
   const [loud, side] = m.id === myId || m.to === myId ? [1, 0] : from(q.body.x, q.body.y, 18);
-  if (m.n === 0) { sound.effect('whoosh', fx.whoosh, loud * 0.3, side); if (m.id === myId) toast('Missed!'); else if (m.to === myId) toast('You dodged it!'); return; }
+  if (m.n === 0) { sound.effect('whoosh', fx.whoosh, loud * 0.3, side); if (m.id === myId) toast('Промаши!'); else if (m.to === myId) toast('Избегна удар!'); return; }
   sound.effect(m.strong ? 'crash' : 'bump', m.strong ? fx.crash : fx.bump, loud * (m.strong ? 0.45 : 0.7), side);
   if (m.to === myId) { me.vx += m.dx; me.vy += m.dy; }
 }
@@ -972,16 +1157,53 @@ function struck(m: { id: string; to: string; n: number; strong: boolean; dx: num
 /* ---------- yelling at Serdzho ---------- */
 
 /** Space, or the button on a phone. Drawn at once; the server tells the others. */
+let crossing: { path: Vault; at: number; ms: number; x: number; y: number; v: number } | undefined;
+/** When both feet came down, whether to go up again at once, and how many times faster than usual I can run right now. */
+let landedAt = -Infinity, hopAsked = false, legsNow = 1, bumpedAt = 0;
+
+function walkInput(v: ReturnType<typeof deep>) {
+  let dx = stick?.dx ?? 0, dy = stick?.dy ?? (runOn ? -1 : 0);
+  for (const k of held) if (MOVES[k] && !(v && TURNS[k])) { dx += MOVES[k][0]; dy += MOVES[k][1]; }
+  return v ? v.steer(dx, dy) : [dx, dy];
+}
+
+/** The wall of the river: nobody jumps down there. */
+function atRiver(x: number, y: number) { if (!solid) return false; const q = solid.barriers.slide(x, y, x, y); return q.x !== x || q.y !== y; }
+function unsafeVault(x: number, y: number) {
+  if (atRiver(x, y)) return true;
+  for (const c of cars.values()) if (Math.abs(c.x - x) < 4 && Math.abs(c.y - y) < 4 && inCar(c, x, y, 0.32)) return true;
+  return false;
+}
+
+function occupiedBench(id: number) {
+  for (const p of others.values()) if (p.table === id) return true;
+  return false;
+}
+
 function jump() {
   const p = others.get(myId), now = performance.now();
-  if (!playing || !p || me.table !== null || me.car !== null || p.body.busy || now - p.leapt < LEAP + 30) return;
-  p.leapt = now; net.send({ t: 'jump' });
+  if (!playing || !p || me.table !== null || me.car !== null || p.body.busy || chairs.held(myId) !== undefined) return;
+  if (crossing) { if (crossing.at + crossing.ms - now < HOP.early) hopAsked = true; return; }
+  const up = p.leapt + (p.over ? lasts(p.over) : LEAP * LANDS) - now; if (up > 0) { if (up < HOP.early) hopAsked = true; return; } // a little early: it counts when the feet are down
+  hopAsked = false; hop(me, RUN * legsNow, now - landedAt);
+  const v = deep(); let [dx, dy] = walkInput(v); if (Math.hypot(dx, dy) < 0.05) [dx, dy] = v ? v.steer(0, -1) : [[0, 1], [-1, 0], [1, 0], [0, -1]][me.dir]; // standing still: over what one looks at
+  if (getOver(p, dx, dy, now, 1.1 + Math.hypot(me.vx, me.vy) * 0.11)) return;
+  crossing = undefined; p.leapt = now; p.over = undefined;
+  net.send({ t: 'jump' });
+}
+/** Over the fence, bench or car in this direction, if there is one close enough and room behind it. */
+function getOver(p: Body, dx: number, dy: number, now: number, reach: number) {
+  const near = [...cars.values()].filter((c) => Math.abs(c.x - me.x) < 7 && Math.abs(c.y - me.y) < 7), path = !jailed && !p.leash && planVault(world, me, dx, dy, occupiedBench, atRiver, near, reach); if (!path) return false;
+  net.send({ t: 'move', x: me.x, y: me.y, d: me.dir, m: true }); // so that the others see it from here
+  crossing = { path, at: now, ms: lasts(path), x: me.x, y: me.y, v: Math.min(path.top > HAND_OVER ? 2.4 : RUN, Math.hypot(me.vx, me.vy)) }; p.leapt = now; p.over = path;
+  p.body.angle = Math.atan2(path.dx, path.dy); net.send({ t: 'jump', over: packOver(path) });
+  setTimeout(() => { if (crossing?.path === path) sound.effect('grab', fx.thump, 0.16, 0); }, crossing.ms * beatsOf(path)[0]); return true;
 }
 /** Where somebody is in a jump. Both feet come down together, and can be heard. */
 function leapOf(p: Body, now: number) {
-  const k = (now - p.leapt) / LEAP, air = k > 0 ? height(k) : 0;
+  const k = (now - p.leapt) / (p.over ? lasts(p.over) : LEAP), air = k > 0 ? jumpHeight(k, p.over) : 0;
   if (air > 0) p.up = true; else if (p.up) { p.up = false; footstep(p.id === myId, p.body, 1.7); }
-  return k < 0 || k >= 1 ? null : { leap: k, air };
+  return k < 0 || k >= 1 ? null : { leap: k, air, over: p.over };
 }
 
 function yell() { if (dogNear) net.send({ t: 'yell' }); }
@@ -1008,14 +1230,14 @@ volume.addEventListener('change', save);
 volume.addEventListener('pointerup', () => volume.blur()); // keys walk and choose stations again
 drawVolume();
 function drawStations() {
-  $('#stations-now').textContent = !music ? `Your radio is off. ${touch ? 'Tap the note at the top' : 'Press R'} to hear it.` : radio.state === 'silent' ? `${STATIONS[tuned.s].name} is not answering. Try another one?` : 'What shall we listen to?';
+  $('#stations-now').textContent = !music ? `Радиото ти е исклучено. ${touch ? 'Вклучи го во телефонот.' : 'Притисни R за да го слушаш.'}` : radio.state === 'silent' ? `${STATIONS[tuned.s].name} не работи во моментов. Да пробаме друго?` : 'Што ќе слушаме?';
   stations.querySelectorAll('#stations-list .btn').forEach((b, i) => b.setAttribute('aria-pressed', String(i === tuned.s)));
 }
 function openStations() { stopWalking(); closePanels(); drawStations(); $('#stations-face').replaceChildren(face(BARTENDER)); stations.hidden = false; }
 function choose(i: number) {
   if (stations.hidden || i >= STATIONS.length) return;
   stations.hidden = true;
-  if (i === tuned.s) return toast(`${STATIONS[i].name} is already on`);
+  if (i === tuned.s) return toast(`${STATIONS[i].name} веќе свири`);
   net.send({ t: 'move', x: me.x, y: me.y, d: me.dir, m: false }); // the server checks that we are at the bar
   net.send({ t: 'radio', s: i });
 }
@@ -1028,7 +1250,7 @@ function toggleMusic() {
   music = !music;
   save();
   if (music) { sound.unlock(); radio.play(tuned.s); } else radio.stop();
-  toast(music ? `Radio on: ${STATIONS[tuned.s].name}` : 'Radio off, only for you');
+  toast(music ? `Радиото е вклучено: ${STATIONS[tuned.s].name}` : 'Радиото е исклучено, само за тебе');
   drawHotbar(); drawStations();
 }
 
@@ -1070,15 +1292,15 @@ function ground(x: number, y: number) {
 let going: { x: number; y: number; name: string } | null = null;
 /** What keeps me from travelling, or null. */
 function stuck() {
-  if (jailed || (me.car === PATROL.id && me.carSeat !== 0 && [...others.values()].some((p) => p.siren))) return 'Not while the police has you';
-  return work.job && work.job.k !== 'waiter' ? 'Finish your job first, or stop it' : null;
+  if (jailed || (me.car === PATROL.id && me.carSeat !== 0 && [...others.values()].some((p) => p.siren))) return 'Не додека те држи полицијата';
+  return work.job && work.job.k !== 'waiter' ? 'Прво заврши ја работата, или откажи ја' : null;
 }
 function askTravel(x: number, y: number, name: string) {
   const no = stuck(); if (no) return toast(no);
   const to = ground(x, y);
-  if (!to) return toast('Nobody can walk there');
+  if (!to) return toast('Таму не може да се оди');
   going = { ...to, name }; atlas.flag = to; $('#atlas-go').hidden = false;
-  $('#atlas-where').textContent = name ? `Travel to ${name}?` : 'Travel to this spot?'; $('#atlas-yes').focus({ preventScroll: true });
+  $('#atlas-where').textContent = name ? `Да одиме: ${name}?` : 'Да одиме на ова место?'; $('#atlas-yes').focus({ preventScroll: true });
 }
 $('#atlas-no').addEventListener('click', () => { $('#atlas-go').hidden = true; atlas.flag = null; going = null; });
 /** Set out: up from the chair or out of the car first, and the server is asked for both. */
@@ -1099,7 +1321,7 @@ function travel(now: number) {
   Object.assign(me, { x, y, vx: 0, vy: 0, moving: false }); others.get(myId)?.body.place(x, y);
   net.send({ t: 'move', x, y, d: me.dir, m: false });
   const veil = $('#veil'); veil.classList.remove('go'); void veil.offsetWidth; veil.classList.add('go');
-  info(name ? `You are at ${name}` : 'You are there');
+  info(name ? `Стигна: ${name}` : 'Стигна');
 }
 $('#mini').addEventListener('click', () => { stopWalking(); openAtlas(); });
 $('#atlas-close').addEventListener('click', closeAtlas);
@@ -1109,31 +1331,101 @@ $('#atlas-people').addEventListener('click', () => { closeAtlas(); board.show();
 
 /* ---------- everybody in town, on Tab ---------- */
 
+const ago = (ms: number) => { const m = Math.max(1, Math.round(ms / 60_000)), h = Math.round(m / 60), d = Math.round(h / 24); return m < 60 ? `пред ${m} мин` : h < 24 ? `пред ${h} ч` : `пред ${d} ${d === 1 ? 'ден' : 'дена'}`; };
 function doing(p: Body) {
-  if (p.table !== null) return world.tables[p.table]?.name ?? 'At a table';
+  if (p.asleep) return `Спие, не е тука · ${ago(Date.now() - p.asleep)}`;
+  if (p.table !== null) return world.tables[p.table]?.name ?? 'На маса';
   const { x, y } = p.body, at = world.places.find((q) => x >= q.x0 && x < q.x1 && y >= q.y0 && y < q.y1)?.name, there = at ? ` · ${at}` : '';
-  const what = p.job ? { waiter: 'Waiter', taxi: 'Taxi driver', police: 'On patrol', dog: 'Walks Serdzho' }[p.job.k] : p.car != null ? ((p.id === myId ? me.carSeat : p.carSeat) === 0 ? 'Driving' : 'Rides along') : p.leash ? 'Walks Serdzho' : 'On foot';
-  return what + there;
+  const what = p.job ? { waiter: 'Келнер', taxi: 'Таксист', police: 'Во патрола', dog: 'Го шета Серџо', clean: 'Го чисти паркот', deliver: 'Носи храна', race: 'Се трка' }[p.job.k] : p.car != null ? ((p.id === myId ? me.carSeat : p.carSeat) === 0 ? 'Вози' : 'Патник') : p.leash ? 'Го шета Серџо' : 'Пеш';
+  return (p.call ? 'На телефон · ' : '') + what + there;
 }
 const board = new Board(
-  () => [...others.values()].map((p) => { const mine = p.id === myId, level = mine ? work.level : p.level ?? 1, mic = mine ? me.mic : p.mic; return { id: p.id, name: p.name, me: mine, level, title: titleOf(level), doing: doing(p), far: Math.hypot(p.body.x - me.x, p.body.y - me.y), mic: !mic ? 'off' as const : (mine ? me.whisper : p.whisper) ? 'whisper' as const : 'on' as const, talking: p.talking, muted: muted.has(p.id) }; }),
+  () => [...others.values()].map((p) => { const mine = p.id === myId, level = mine ? work.level : p.level ?? 1, mic = mine ? me.mic : p.mic; return { id: p.id, name: p.name, me: mine, verified: p.verified, asleep: p.asleep, level, title: titleOf(level), doing: doing(p), far: Math.hypot(p.body.x - me.x, p.body.y - me.y), mic: !mic ? 'off' as const : (mine ? me.whisper : p.whisper) ? 'whisper' as const : 'on' as const, talking: p.talking, muted: muted.has(p.id), call: mobile.call?.id === p.id ? 'me' as const : p.call && !mine ? 'other' as const : null }; }),
   (id) => { const p = others.get(id)!; return face({ look: lookFor(p.name, p.look), wear: p.wear }); },
   toggleMute,
-  (id) => {
-    const p = others.get(id); if (!p) return;
-    const no = stuck(); if (no) return toast(no);
-    const to = ground(p.body.x, p.body.y); if (!to) return toast(`Nobody can walk to ${p.name} right now`);
-    setOut({ ...to, name: `${p.name}'s side` });
-  },
+  (id) => travelTo(id),
+  (id) => mobile.dial(id),
 );
+function travelTo(id: string) {
+  const p = others.get(id); if (!p) return;
+  const no = stuck(); if (no) return toast(no);
+  const to = ground(p.body.x, p.body.y); if (!to) return toast(`Сега не може да се стигне до ${p.name}`);
+  setOut({ ...to, name: `кај ${p.name}` });
+}
+
+/* ---------- the phone, on P ---------- */
+
+/** How the microphone was before the call; it goes back to that. */
+let micWas = false, wantWas = false;
+/** Whoever is on the phone is heard, also when their microphone was off; one that is opening just now is waited for. */
+async function callMic(id: string) {
+  while (micBusy && me.call === id) await new Promise((ok) => setTimeout(ok, 50));
+  if (me.call !== id || me.mic) return;
+  await toggleMic(); if (!me.call) afterCall(); // they hung up while it was opening
+}
+function afterCall() { if (micWas || !me.mic) return; setMic(false); wantMic = wantWas; }
+const away = (run: () => void) => () => { mobile.close(); run(); };
+$('#s-phone').append(glyph('phone'));
+const mobile: Phone = new Phone({
+  parent: $('#hud'), button: $('#s-phone'), touch,
+  apps: [
+    { name: 'Телефон', icon: 'phone', look: ['#4fdc72', '#1fa347'], run: () => mobile.show('calls') },
+    { name: 'Луѓе', icon: 'people', look: ['#5cb2ff', '#1f6fe0'], run: away(() => board.show()) },
+    { name: 'Мапа', icon: 'map', look: ['#ffb14a', '#e8622c'], run: away(() => { stopWalking(); openAtlas(); }) },
+    { name: 'Работа', icon: 'work', look: ['#ffd45c', '#d99a12'], run: away(openWork) },
+    { name: 'Радио', icon: 'radio', look: ['#ff5f8f', '#c9307a'], run: () => mobile.show('radio'), on: () => music },
+    { name: 'Торба', icon: 'bag', look: ['#c98f62', '#8a5630'], run: away(toggleBag) },
+    { name: 'Глас', icon: 'mic', look: ['#b58cff', '#6b3fd1'], run: away(toggleVoice), on: () => me.mic },
+    { name: 'Такси', icon: 'taxi', look: ['#ffe14d', '#e0a800'], run: away(() => { if (me.car !== null) return toast('Веќе седиш во кола'); stopWalking(); closePanels(); callTaxi(); }) },
+    { name: 'Задачи', icon: 'tasks', look: ['#ff9d5c', '#d9541e'], run: away(openTasks) },
+    { name: 'Гаража', icon: 'car', look: ['#7fb4ff', '#2f5fc4'], run: away(openGarage) },
+    { name: 'Покани', icon: 'invite', look: ['#4fd8d0', '#16918f'], run: () => void invite() },
+    { name: 'Поглед', icon: 'eye', look: ['#8fa3c8', '#4b5d86'], run: toggleView, on: () => wantSolid },
+    { name: 'Поставки', icon: 'settings', look: ['#a5a9b5', '#5b5f6b'], run: () => mobile.show('settings') },
+    { name: touch ? 'Помош' : 'Копчиња', icon: 'help', look: ['#7d86ff', '#3d43c4'], run: () => mobile.show('help') },
+  ],
+  help: touch ? [
+    ['Палка', 'Одење и возење. Најгоре е трчање'], ['Екран', 'Влечи за да гледаш наоколу, со два прста зумираш'], ['Зелено', 'Што можеш да направиш тука'], ['Човек', 'Допри некого за да направите нешто заедно'], ['Мапа', 'Допри ја, па задржи на место за да отидеш таму'], ['Микрофон', 'Вклучи, исклучи. Кој те слуша избираш во „Глас“'],
+  ] : [
+    ['W A S D', 'Одење или возење'], ['Глувче', 'Влечи за да гледаш наоколу, тркалцето зумира'], ['Shift', 'Трчање, или побрзо возење'], ['Space', 'Скок, или рачна кочница'], ['E', 'Користи што е блиску, седни, разговарај'], ['O', 'Земи или врати стол'], ['P', 'Телефон, и јавување на повик'], ['Z', 'Одбиј повик или прашање'], ['K', 'Зборувај: вклучи или исклучи микрофон'], ['N', 'Шепоти, на маса или во кола'], ['Enter', 'Пораки'], ['Tab', 'Сите во градот'], ['M', 'Мапа'], ['Q', 'Торба'], ['J', 'Пари и работа'], ['G', 'Направи нешто со некого'], ['H', 'Дај пет'], ['X', 'Удри'], ['L', 'Лаптоп, на маса'], ['R', 'Радио; во кола: следна станица'], ['V', 'Поглед: твоите очи, зад рамото или одозгора'], ['I', 'Копирај линк за покана'],
+  ],
+  sliders: [
+    { name: 'Јачина на радиото', read: () => radio.volume, set: (v) => { radio.volume = v; drawVolume(); }, done: save },
+    { name: 'Звуци од градот', read: () => ambient.volume, set: (v) => { ambient.volume = v; drawAround(); }, done: save },
+  ],
+  profile: () => (mySession() ? { name: me.name, verified: true } : account.ready ? { name: me.name, verified: false } : null), openProfile: () => { mobile.close(); account.show(); },
+  contacts: () => [...others.values()].filter((p) => p.id !== myId).map((p) => ({ id: p.id, name: p.name, verified: p.verified, doing: doing(p), busy: !!p.call, away: !!p.asleep })).sort((a, b) => Number(a.away) - Number(b.away) || a.name.localeCompare(b.name) || (a.id < b.id ? -1 : 1)),
+  face: (id) => { const p = others.get(id); return p ? face({ look: lookFor(p.name, p.look), wear: p.wear }) : null; },
+  send: (what, to) => { sound.unlock(); net.send(what === 'call' ? { t: 'phone', do: what, to: to! } : { t: 'phone', do: what }); },
+  talks: (id) => {
+    me.call = id;
+    if (id) { if (muted.has(id)) toggleMute(id); micWas = me.mic || (micBusy && !holdTalk); wantWas = wantMic; void callMic(id); }
+    else afterCall();
+    refresh();
+  },
+  tape: {
+    greet: (done) => sound.clip(greeting, 0, 0.5, done), play: (pcm, done) => sound.clip(pcm, LINE, 0.9, done), send: (m) => net.send(m),
+    listen: async (on) => {
+      micWas = me.mic || (micBusy && !holdTalk); wantWas = wantMic; while (micBusy) await new Promise((ok) => setTimeout(ok, 50));
+      if (!me.mic) await toggleMic(); if (!me.mic) { wantMic = wantWas; return false; } sound.tape = on; return true;
+    },
+    quit: () => { sound.tape = null; afterCall(); },
+  },
+  mic: () => me.mic, toggleMic: () => void toggleMic(), quiet: (id) => muted.has(id) || friends.ignores(id), refuse: (id) => friends.ignores(id),
+  talk: { hold: () => holdTalk, toggle: () => setHold(!holdTalk) },
+  radio: { on: () => (me.car !== null ? carTunes.has(me.car) : music), station: () => STATIONS[me.car !== null ? carTunes.get(me.car) ?? 0 : tuned.s].name, toggle: () => { if (me.car !== null) carDial(); else toggleMusic(); } }, view: { solid: () => wantSolid, says: () => SEEN[seen()], toggle: toggleView },
+  sound: (name, make, loud) => sound.effect(name, make, loud, 0, 0, false), info: (text) => info(text),
+  changed: () => { if (mobile?.open) { if (touch) stopWalking(); if (sheet) showSheet(false); } },
+});
+function togglePhone() { if (!mobile.open) { closePanels(); closeAtlas(); board.close(); if (!chatForm.hidden) closeChat(); } mobile.key(); }
 function pins(): Pin[] {
-  const list: Pin[] = [{ name: waiter.name, x: waiter.x, y: waiter.y, kind: 'staff' }, { name: waiter.bartender.name, x: waiter.bartender.x, y: waiter.bartender.y, kind: 'staff' }, { name: 'Serdzho', x: dog.x, y: dog.y, kind: 'dog' }];
+  const list: Pin[] = [{ name: waiter.name, x: waiter.x, y: waiter.y, kind: 'staff' }, { name: waiter.bartender.name, x: waiter.bartender.x, y: waiter.bartender.y, kind: 'staff' }, { name: 'Серџо', x: dog.x, y: dog.y, kind: 'dog' }];
   for (const r of regulars.list) list.push({ name: r.name, x: r.body.x, y: r.body.y, kind: 'regular' });
-  for (const p of others.values()) if (p.id !== myId) list.push({ name: p.name, x: p.body.x, y: p.body.y, kind: 'player', talking: p.talking });
+  for (const p of awake()) if (p.id !== myId) list.push({ name: p.name, x: p.body.x, y: p.body.y, kind: 'player', talking: p.talking });
   for (const g of work.guests.values()) if (g.table === null) list.push({ name: g.name, x: g.x, y: g.y, kind: 'regular' });
   // The first ones get the best places for their names
-  if (work.job && work.job.r) list.push({ name: 'Your job', x: work.job.x, y: work.job.y, kind: 'dog' });
-  return [{ name: `${me.name} (you)`, x: me.x, y: me.y, kind: 'me' as const, talking: others.get(myId)?.talking }, ...list.reverse()];
+  if (work.job && work.job.r) list.push({ name: 'Твојата работа', x: work.job.x, y: work.job.y, kind: 'dog' });
+  return [{ name: `${me.name} (ти)`, x: me.x, y: me.y, kind: 'me' as const, talking: others.get(myId)?.talking }, ...list.reverse()];
 }
 // Whatever is open at the bottom pushes the microphone and the chat up
 const sheets = ['#table-panel', '#menu', '#stations', '#voice', '#ask', '#bag'].map((s) => $(s));
@@ -1163,7 +1455,7 @@ document.addEventListener('visibilitychange', () => void stayAwake());
 function drawTable() {
   const panel = $('#table-panel');
   if (me.table === null) sheet = false;
-  else if (phone.matches && !toldCup) { toldCup = true; toast('Tap the cup for your table'); }
+  else if (phone.matches && !toldCup) { toldCup = true; toast('Допри ја шолјата за твојата маса'); }
   panel.hidden = me.table === null || (phone.matches && !sheet);
   $('#s-table').setAttribute('aria-expanded', String(!panel.hidden));
   void stayAwake();
@@ -1177,24 +1469,24 @@ function drawTable() {
     li.append(a, b);
     if (id !== 'me') {
       const m = document.createElement('button'), on = muted.has(id);
-      m.type = 'button'; m.className = 'btn mute'; m.textContent = on ? 'Unmute' : 'Mute';
-      m.setAttribute('aria-pressed', String(on)); m.setAttribute('aria-label', `${on ? 'Unmute' : 'Mute'} ${name}`);
+      m.type = 'button'; m.className = 'btn mute'; m.textContent = on ? 'Врати звук' : 'Исклучи звук';
+      m.setAttribute('aria-pressed', String(on)); m.setAttribute('aria-label', `${on ? 'Врати звук' : 'Исклучи звук'} ${name}`);
       m.addEventListener('click', () => { m.blur(); toggleMute(id); });
       li.append(m);
     }
     ul.append(li);
   };
-  row('me', `${me.name} (you)`, me.mic ? (me.whisper ? 'whispering' : 'mic on') : 'mic off');
+  row('me', `${me.name} (ти)`, me.mic ? (me.whisper ? 'шепоти' : 'микрофон вклучен') : 'микрофон исклучен');
   for (const p of mates()) {
-    row(p.id, p.name, muted.has(p.id) ? 'muted by you' : `${p.mic ? (p.whisper ? 'whispering' : 'mic on') : 'mic off'}${voice.state(p.id) === 'connected' ? '' : ' · via server'}`);
+    row(p.id, p.name, muted.has(p.id) ? 'без звук кај тебе' : `${p.mic ? (p.whisper ? 'шепоти' : 'микрофон вклучен') : 'микрофон исклучен'}${voice.state(p.id) === 'connected' ? '' : ' · преку сервер'}`);
   }
-  $('#t-mic').textContent = me.mic ? 'Mic off' : 'Mic on';
+  $('#t-mic').textContent = me.mic ? 'Исклучи микрофон' : 'Вклучи микрофон';
   $('#t-mic').classList.toggle('live', me.mic);
-  $('#t-whisper').textContent = me.whisper ? 'Stop whispering' : onBench() ? 'Whisper on this bench' : 'Whisper to this table'; $('#t-leave').textContent = onBench() ? 'Get up' : 'Leave table'; $('#t-whisper').setAttribute('aria-pressed', String(me.whisper));
+  $('#t-whisper').textContent = me.whisper ? 'Престани да шепотиш' : onBench() ? 'Шепоти на клупата' : 'Шепоти на масата'; $('#t-leave').textContent = onBench() ? 'Стани' : 'Стани од маса'; $('#t-whisper').setAttribute('aria-pressed', String(me.whisper));
   for (const b of ['#t-order', '#t-laptop']) $(b).hidden = onBench();
-  $('#t-order').textContent = cafeOf(me.table) ? 'Order again' : `Call ${waiter.name}`;
+  $('#t-order').textContent = cafeOf(me.table) ? 'Нарачај пак' : `Викни ${waiter.name}`;
   $('#t-round').hidden = onBench() || !mates().length;
-  $('#t-laptop').textContent = me.laptop ? 'Close laptop' : 'Laptop on table';
+  $('#t-laptop').textContent = me.laptop ? 'Затвори лаптоп' : 'Извади лаптоп';
 }
 
 /* ---------- chat ---------- */
@@ -1216,7 +1508,7 @@ const info = (text: string) => line('info', text);
 function openChat() {
   if (sheet) showSheet(false);
   stopWalking();
-  chatForm.hidden = false; chatText.placeholder = !me.whisper ? 'Say to everyone' : me.table !== null ? 'Only to your table' : 'Only to this car';
+  chatForm.hidden = false; chatText.placeholder = !me.whisper ? 'Напиши им на сите' : me.table !== null ? 'Само за твојата маса' : 'Само за колата';
   chat.classList.add('open');
   log.scrollTop = log.scrollHeight;
   chatText.focus();
@@ -1261,23 +1553,19 @@ function icon(slot: string, img: Canvas) {
   c.drawImage(img, (16 - w) >> 1, (16 - h) >> 1, w, h);
 }
 const chatIcon = sprite(16, 16, (r) => { r(1, 2, 14, 10, '#1c1420'); r(2, 3, 12, 8, '#fdf8ea'); r(3, 11, 4, 3, '#1c1420'); r(4, 10, 2, 3, '#fdf8ea'); for (const x of [4, 7, 10]) r(x, 6, 2, 2, '#34448c'); });
-const linkIcon = sprite(16, 16, (r) => { r(1, 3, 14, 10, '#1c1420'); r(2, 4, 12, 8, '#f3dfa6'); for (let i = 0; i < 6; i++) { r(2 + i, 4 + i, 1, 1, '#a8713f'); r(13 - i, 4 + i, 1, 1, '#a8713f'); } r(7, 8, 2, 3, '#c0392b'); });
 
-const eyeIcon = sprite(16, 16, (r) => { r(3, 4, 10, 8, '#1c1420'); r(1, 6, 14, 4, '#1c1420'); r(4, 5, 8, 6, '#fdf8ea'); r(2, 7, 12, 2, '#fdf8ea'); r(6, 5, 4, 6, '#4a90c0'); r(7, 6, 2, 3, '#1c1420'); });
 
 let braking: boolean | null = null;
 function drawHotbar() { whenArt(hotbar); }
 function hotbar() {
-  icon('#s-mic', micIcon(me.mic));
+  icon('#s-mic', micIcon(me.mic)); drawMicState();
   icon('#talk', micIcon(me.mic));
   $('#talk').classList.toggle('on', me.mic); for (const s of ['#talk', '#s-mic']) $(s).classList.toggle('whisper', me.whisper);
   icon('#s-table', me.table === null ? tableIcon() : cup());
-  $('#s-table').hidden = touch && me.table === null; // the big button does it there
+  $('#s-table').hidden = me.table === null && (touch || !use); // on a phone the big button does it
   icon('#s-chat', chatIcon);
   icon('#s-yell', yellIcon()); icon('#s-siren', sirenIcon());
-  icon('#s-bag', bagIcon());
-  icon('#s-five', handIcon());
-  $('#s-bag').classList.toggle('on', bag.open);
+  icon('#s-five', handIcon()); icon('#s-chair', wheelIcon('chair')); $('#s-chair').classList.toggle('on', chairs.held(myId) !== undefined);
   icon('#s-laptop', thing(me.laptop ? 'laptop3' : 'lapshut3'));
   $('#s-laptop').hidden = me.table === null;
   $('#s-laptop').classList.toggle('on', me.laptop);
@@ -1287,15 +1575,8 @@ function hotbar() {
   $('#s-bank').classList.toggle('on', me.bank);
   $('#s-bank').classList.toggle('idle', bankUse === 'busy');
   $('#s-bank').setAttribute('aria-pressed', String(me.bank));
-  icon('#s-link', linkIcon);
-  icon('#s-view', eyeIcon);
-  $('#s-view').classList.toggle('on', wantSolid);
-  icon('#s-radio', noteIcon(music));
-  $('#s-radio').classList.toggle('idle', !music);
-  $('#s-radio').setAttribute('aria-pressed', String(music));
   $('#s-mic').classList.toggle('on', me.mic);
   $('#s-table').classList.toggle('on', !!use);
-  $('#s-table').classList.toggle('idle', !use);
   $('#s-chat').classList.toggle('on', !chatForm.hidden);
 }
 
@@ -1305,73 +1586,119 @@ function hotbar() {
 interface Use { label: string; /** null: no button for it now */ tap?: string | null; x: number; y: number; hint: boolean; run: () => void }
 let use: Use | null = null;
 function usable(): Use | null {
+  if (crossing) return null;
   const wants = friends.question(); if (wants) return { ...wants, tap: null, hint: false };
   if (me.car !== null) {
     const c = cars.get(me.car);
     const fast = Math.abs(c?.v ?? 0) > STEP_OUT;
-    return { label: fast ? 'Jump out' : 'Get out', x: me.x, y: me.y - 1.6, hint: !!c && !fast, run: () => net.send({ t: 'alight' }) };
+    return { label: fast ? 'Скокни надвор' : 'Излези', x: me.x, y: me.y - 1.6, hint: !!c && !fast, run: () => net.send({ t: 'alight' }) };
   }
-  if (jailed) return { label: `Behind bars: ${Math.max(0, Math.ceil((jailed - performance.now()) / 1000))} s`, x: me.x, y: me.y - 1.2, hint: true, run: () => toast('The door is locked. Wait until your time is over.') };
+  if (jailed) return { label: `Зад решетки: ${Math.max(0, Math.ceil((jailed - performance.now()) / 1000))} с`, x: me.x, y: me.y - 1.2, hint: true, run: () => toast('Вратата е заклучена. Почекај да ти истече времето.') };
+  if (rod) return { label: rod === 'bite' ? 'Влечи!' : 'Чекај да гризне…', tap: rod === 'bite' ? 'Влечи!' : 'Чекај…', x: me.x, y: me.y - 1.4, hint: true, run: fish };
   const five = askedMe();
-  if (five) return { label: `High five ${five.name}`, x: five.body.x, y: five.body.y - 0.5, hint: true, run: () => highFive(five) };
-  if (me.table !== null) return { label: onBench() ? 'Get up' : 'Leave table', tap: null, x: me.x, y: me.y, hint: false, run: stand };
-  if (work.job?.act && Math.hypot(work.job.x - me.x, work.job.y - me.y) <= work.job.r) { const j = work.job; return { label: serving ? 'One moment…' : j.act!, tap: serving ? null : undefined, x: j.x, y: j.y - 0.6, hint: true, run: doJob }; }
+  if (five) return { label: `Дај пет: ${five.name}`, x: five.body.x, y: five.body.y - 0.5, hint: true, run: () => highFive(five) };
+  if (me.table !== null) return { label: onBench() ? 'Стани' : 'Стани од маса', tap: null, x: me.x, y: me.y, hint: false, run: stand };
+  if (work.job?.act && Math.hypot(work.job.x - me.x, work.job.y - me.y) <= work.job.r) { const j = work.job; return { label: serving ? 'Само момент…' : j.act!, tap: serving ? null : undefined, x: j.x, y: j.y - 0.6, hint: true, run: doJob }; }
+  const carried = chairs.held(myId); if (carried !== undefined) return putting(carried);
   // Somebody right in front of me counts more than a thing, unless the thing is closer; without a thing, anybody close will do
   const thing = usableThing(), who = friends.before(!thing);
-  if (who && (!thing || Math.hypot(who.x - me.x, who.y - me.y) < Math.hypot(thing.x - me.x, thing.y - me.y))) return { label: `Interact with ${who.name}`, tap: who.name, x: who.x, y: who.y - 0.5, hint: !friends.wheel.open, run: () => friends.open(who.id) };
+  if (who && (!thing || Math.hypot(who.x - me.x, who.y - me.y) < Math.hypot(thing.x - me.x, thing.y - me.y))) return { label: `Направи нешто со ${who.name}`, tap: who.name, x: who.x, y: who.y - 0.5, hint: !friends.wheel.open, run: () => friends.open(who.id) };
   return thing;
+}
+/** A chair in the hands: to the closest table with room for it, or back where it was. */
+function putting(id: number): Use {
+  const off = (t: Table) => Math.hypot(Math.max(t.x - me.x, 0, me.x - t.x - t.w), Math.max(t.y - me.y, 0, me.y - t.y - t.h));
+  const close = world.tables.filter((t) => off(t) < SET && chairs.fits(id, t.id)).sort((a, b) => off(a) - off(b)), t = close.find((q) => chairs.room(id, q.id, me));
+  if (t) return { label: 'Стави го столот тука', x: t.x + t.w / 2, y: t.y, hint: true, run: () => net.send({ t: 'chair', put: t.id }) };
+  return { label: close.length ? 'Нема место за стол. Врати го' : 'Врати го столот', tap: 'Врати го столот', x: me.x, y: me.y - 1.4, hint: true, run: () => net.send({ t: 'chair' }) };
+}
+/** The closest chair I could take right now. */
+function freeChair() {
+  const p = others.get(myId); if (!p || me.table !== null || me.car !== null || jailed || crossing || p.job || p.leash || p.drink !== null) return;
+  let best: number | undefined, d = GRAB; const sat = new Set([...others.values(), ...work.guests.values(), ...regulars.list].filter((q) => q.table !== null).map((q) => `${q.table}:${q.seat}`));
+  for (const h of chairs.homes) {
+    const m = chairs.moved.get(h.id); if (m && 'by' in m) continue; const table = m ? m.table : h.table, seat = m ? AWAY + h.id : h.seat, s = chairs.seat(table, seat); if (!s) continue;
+    const e = Math.hypot(s.x - me.x, s.y - me.y); if (e < d && !sat.has(`${table}:${seat}`)) { best = h.id; d = e; }
+  }
+  return best;
+}
+let toldChair = false, chairsAt = 0;
+/** O: takes the closest free chair, or lets go of the one in my hands. */
+function chairKey() {
+  if (!playing) return; if (chairs.held(myId) !== undefined) return net.send({ t: 'chair' });
+  const id = freeChair(); if (id !== undefined) return net.send({ t: 'chair', take: id });
+  const p = others.get(myId); toast(me.table !== null ? 'Прво стани' : p && (p.job || p.leash || p.drink !== null) ? 'Рацете ти се полни' : 'Тука нема слободен стол');
+}
+/** Where every chair is that is not in its place. */
+function strayChairs() {
+  const out: { id: number; x: number; y: number; a: number; up?: number; tall: boolean }[] = [];
+  for (const [id, m] of chairs.moved) { const tall = !!world.tables[chairs.homes[id]?.table]?.tall; if (!('by' in m)) out.push({ id, x: m.x, y: m.y, a: m.a, tall }); else { const b = others.get(m.by)?.body; if (b) out.push({ id, x: b.x, y: b.y, a: b.angle, up: tall ? 0.2 : 0.3, tall }); } }
+  return out;
 }
 /** The same for things: tables, the bar, stalls, cars, Serdzho. */
 function usableThing(): Use | null {
   const holding = !!others.get(myId)?.leash, far = Math.hypot(dog.x - me.x, dog.y - me.y);
   const canLeash = !holding && !dog.sad && far < 2.2 && ![...others.values()].some((p) => p.leash);
-  const serdzho: Use = { label: 'Take Serdzho on the leash', tap: 'Walk Serdzho', x: dog.x, y: dog.y - 1.2, hint: true, run: () => net.send({ t: 'leash', on: true }) };
+  const serdzho: Use = { label: 'Земи го Серџо на поводник', tap: 'Прошетај го Серџо', x: dog.x, y: dog.y - 1.2, hint: true, run: () => net.send({ t: 'leash', on: true }) };
   // He is always around the tables, so there the closer of the two counts
   if (canLeash && near !== null) { const t = world.tables[near]; if (far < Math.hypot(t.x + t.w / 2 - me.x, t.y + t.h / 2 - me.y)) return serdzho; }
-  if (near !== null) { const t = world.tables[near]; return { label: 'Sit down', x: t.x + t.w / 2, y: t.y, hint: true, run: () => sit(t.id) }; }
-  if (bar) return { label: 'Talk to the bartender', x: waiter.bartender.x, y: waiter.bartender.y - 0.4, hint: true, run: talkToBartender };
+  // The bins of the park stand beside benches: there too the closer one counts
+  const bin = work.job || !work.purse || holding ? undefined : bins.find((b) => Math.hypot(b.x - me.x, b.y - me.y) < TIDY.reach), seat = near === null ? null : world.tables[near];
+  if (bin && (!seat || Math.hypot(bin.x - me.x, bin.y - me.y) < Math.hypot(seat.x + seat.w / 2 - me.x, seat.y + seat.h / 2 - me.y))) return { label: `Исчисти го паркот: ${TIDY.pay} ден`, tap: 'Исчисти го паркот', x: bin.x, y: bin.y - 1.2, hint: true, run: () => { asked(); net.send({ t: 'work', k: 'clean' }); } };
+  const wc = toiletAt(me.x - OX, me.y - OY);
+  if (wc && !holding) return { label: relief ? 'Само момент…' : 'Оди во тоалет', tap: relief ? null : 'Тоалет', x: wc[1][0] + OX, y: wc[1][1] + OY - 0.6, hint: true, run: relieve };
+  const river = !holding && FISHING.find(({ at }) => Math.hypot(at[0] + OX - me.x, at[1] + OY - me.y) < FISH_REACH);
+  if (river) return { label: 'Фрли јадица', tap: 'Лови риба', x: river.at[0] + OX, y: river.at[1] + OY - 1, hint: true, run: fish };
+  if (near !== null) { const t = world.tables[near]; return { label: 'Седни', x: t.x + t.w / 2, y: t.y, hint: true, run: () => sit(t.id) }; }
+  if (bar) return { label: 'Разговарај со шанкерот', x: waiter.bartender.x, y: waiter.bartender.y - 0.4, hint: true, run: talkToBartender };
   const asks_ = ASKERS.findIndex((a) => Math.hypot(a.x - me.x, a.y - me.y) < ASK_REACH);
-  if (asks_ >= 0) return { label: 'Give something', x: ASKERS[asks_].x, y: ASKERS[asks_].y - 1.2, hint: !ask.open, run: () => giveTo(asks_) };
+  if (asks_ >= 0) return { label: 'Дај нешто', x: ASKERS[asks_].x, y: ASKERS[asks_].y - 1.2, hint: !ask.open, run: () => giveTo(asks_) };
   const stall = stallAt(me.x, me.y);
-  if (stall) return { label: `Buy: ${STALLS[stall.v].name}`, x: stall.x + 0.5, y: stall.y - 0.4, hint: true, run: () => shop(stall.v) };
-  if (atStation(me.x, me.y)) return { label: 'Get a coffee to go', tap: 'Coffee to go', x: STATION.x, y: STATION.y - 0.6, hint: true, run: openKiosk };
+  if (stall) return { label: `Купи: ${STALLS[stall.v].name}`, x: stall.x + 0.5, y: stall.y - 0.4, hint: true, run: () => shop(stall.v) };
+  if (atStation(me.x, me.y)) return { label: 'Земи кафе за носење', tap: 'Кафе за носење', x: STATION.x, y: STATION.y - 0.6, hint: true, run: openKiosk };
   const desk = spotAt(me.x, me.y);
   if (desk) return police(desk);
   if (canLeash) return serdzho;
+  const lot = holding ? -1 : forSaleAt(me.x, me.y);
+  if (lot >= 0) { const c = SHOWN[lot]; return { label: `Купи: ${nameOf(c.color)} · ${costOf(c.color)} ден`, tap: `Купи: ${nameOf(c.color)}`, x: c.x, y: c.y - 1.4, hint: !ask.open, run: () => buyCar(lot) }; }
   const c = nearCar();
   if (c) {
     const free = !riders(c.id).some((p) => p.carSeat === 0);
-    return { label: c.color === TAXI ? (free ? 'Drive the taxi' : 'Get into the taxi') : `${free ? 'Drive' : 'Get in'}: ${nameOf(c.color)} · ${engineOf(c.color).class}`, x: c.x, y: c.y - 1.4, hint: true, run: () => net.send({ t: 'board', c: c.id }) };
+    if (ownedBy.get(c.id) === myId && free) return { label: `Вози ја твојата ${nameOf(c.color)}`, tap: 'Твојата кола', x: c.x, y: c.y - 1.4, hint: true, run: () => net.send({ t: 'board', c: c.id }) };
+    return { label: isTraffic(c.id) && free ? `Преземи: ${nameOf(c.color)}` : c.color === TAXI ? (free ? 'Вози го таксито' : 'Влези во таксито') : `${free ? 'Вози' : 'Влези'}: ${nameOf(c.color)} · ${engineOf(c.color).class}`, x: c.x, y: c.y - 1.4, hint: true, run: () => net.send({ t: 'board', c: c.id }) };
   }
-  if (holding) return { label: 'Let Serdzho go', x: me.x, y: me.y, hint: false, run: () => net.send({ t: 'leash', on: false }) };
+  if (holding) return { label: 'Пушти го Серџо', x: me.x, y: me.y, hint: false, run: () => net.send({ t: 'leash', on: false }) };
   return null;
 }
 function nearCar() {
   let best: CarView | null = null, d = REACH;
-  for (const c of cars.values()) { const e = Math.hypot(c.x - me.x, c.y - me.y); if (!isTraffic(c.id) && e < d && inCar(c, me.x, me.y, 1.3)) { best = c; d = e; } }
+  // One in traffic stops a little before whoever stands in its way, and is taken from there
+  for (const c of cars.values()) { const e = Math.hypot(c.x - me.x, c.y - me.y), drives = isTraffic(c.id) && !riders(c.id).length; if (c.id === CHASER || (drives && Math.abs(c.v) > 4)) continue; if (e < (drives ? d + 1.8 : d) && inCar(c, me.x, me.y, drives ? 3 : 1.3)) { best = c; d = Math.min(d, e); } }
   return best;
 }
 function tableAction() {
   const u = usable();
-  if (u) u.run(); else toast('Nothing to use here. Walk up to a table, the bar, a market stall or a car.');
+  if (u) u.run(); else toast('Тука нема што да се користи. Приближи се до маса, шанк, тезга или кола.');
 }
 async function invite() {
   if (touch && navigator.share) { try { return await navigator.share({ title: document.title, url: location.origin }); } catch (e) { if ((e as DOMException).name === 'AbortError') return; } }
-  try { await navigator.clipboard.writeText(location.origin); toast('Invite link copied'); } catch { toast(location.origin); }
+  try { await navigator.clipboard.writeText(location.origin); toast('Линкот за покана е копиран'); } catch { toast(location.origin); }
 }
 const actions: [string, string, () => void][] = [
-  ['#s-mic', 'Microphone', toggleVoice], ['#s-table', 'Use', () => { if (phone.matches && me.table !== null) showSheet(!sheet); else tableAction(); }],
-  ['#s-chat', 'Chat', () => (chatForm.hidden ? openChat() : closeChat())], ['#s-link', 'Copy invite link', () => void invite()],
-  ['#s-radio', 'Radio', toggleMusic], ['#s-view', 'Change the view', toggleView], ['#s-laptop', 'Laptop', toggleLaptop], ['#s-bank', 'Power bank', toggleBank], ['#s-yell', 'Yell at Serdzho', yell], ['#s-siren', 'Siren', toggleSiren], ['#s-bag', 'Your bag', toggleBag], ['#s-five', 'High five', () => highFive()],
+  ['#s-mic', 'Микрофон', () => void toggleMic()], ['#s-table', 'Користи', () => { if (phone.matches && me.table !== null) showSheet(!sheet); else tableAction(); }],
+  ['#s-chat', 'Пораки', () => (chatForm.hidden ? openChat() : closeChat())], ['#s-phone', 'Телефон', togglePhone],
+  ['#s-laptop', 'Лаптоп', toggleLaptop], ['#s-bank', 'Пауербанк', toggleBank], ['#s-yell', 'Викни му на Серџо', yell], ['#s-siren', 'Сирена', toggleSiren], ['#s-five', 'Дај пет', () => highFive()], ['#s-chair', 'Стол', chairKey],
 ];
 for (const [sel, name, run] of actions) {
   const b = $(sel);
   b.addEventListener('click', () => { b.blur(); run(); });
-  b.addEventListener('pointerenter', () => { $('#slot-name').textContent = sel === '#s-table' ? use?.label ?? 'Use' : sel === '#s-laptop' ? (me.laptop ? 'Put the laptop away' : 'Put your laptop on the table') : sel === '#s-bank' ? bankLabel() : sel === '#s-table' && bar ? 'Change the music' : sel === '#s-radio' ? `Radio: ${!music ? 'off' : radio.state === 'silent' ? `${STATIONS[tuned.s].name}, no signal` : STATIONS[tuned.s].name}` : name; });
+  b.addEventListener('pointerenter', () => { $('#slot-name').textContent = sel === '#s-table' ? use?.label ?? 'Користи' : sel === '#s-laptop' ? (me.laptop ? 'Тргни го лаптопот' : 'Стави го лаптопот на маса') : sel === '#s-bank' ? bankLabel() : sel === '#s-chair' ? (chairs.held(myId) === undefined ? 'Земи го столот' : 'Врати го столот') : name; });
   b.addEventListener('pointerleave', () => { $('#slot-name').textContent = ''; });
 }
 $('#t-mic').addEventListener('click', () => { $('#t-mic').blur(); void toggleMic(); });
-$('#talk').addEventListener('click', () => { $('#talk').blur(); toggleVoice(); });
+$('#talk').addEventListener('pointerdown', (e) => { if (holdTalk) { e.preventDefault(); void talkDown(); } });
+for (const ev of ['pointerup', 'pointercancel', 'pointerleave'] as const) $('#talk').addEventListener(ev, talkUp);
+$('#talk').addEventListener('click', () => { $('#talk').blur(); if (!holdTalk || me.call) void toggleMic(); });
 $('#t-leave').addEventListener('click', stand);
 
 function face(o: Outfit) {
@@ -1392,7 +1719,7 @@ function drawMini() {
   if (x < TOWN.w * MINI && y < TOWN.h * MINI) mc.drawImage(small(), -x, -y, TOWN.w * MINI, TOWN.h * MINI);
   mc.drawImage(cup(), Math.round((OX + 9) * MINI - x - 6), Math.round((OY + 5) * MINI - y - 6));
   const dot = (px: number, py: number, color: string) => { const a = Math.round(px * MINI - x), b = Math.round(py * MINI - y); mc.fillStyle = '#12101f'; mc.fillRect(a - 3, b - 3, 6, 6); mc.fillStyle = color; mc.fillRect(a - 2, b - 2, 4, 4); };
-  for (const p of others.values()) if (p.id !== myId) dot(p.x, p.y, '#ffffff');
+  for (const p of awake()) if (p.id !== myId) dot(p.x, p.y, '#ffffff');
   for (const r of regulars.list) dot(r.body.x, r.body.y, '#9fe3ff');
   if (work.job?.r) { const e = 5, a = Math.max(e, Math.min(w - e, work.job.x * MINI - x)), b = Math.max(e, Math.min(h - e, work.job.y * MINI - y)); mc.fillStyle = '#12101f'; mc.fillRect(a - 5, b - 5, 10, 10); mc.fillStyle = Math.floor(performance.now() / 400) % 2 ? '#ff9d3c' : '#ffe57a'; mc.fillRect(a - 3, b - 3, 6, 6); }
   dot(me.x, me.y, '#ffe57a');
@@ -1424,7 +1751,7 @@ function restStick() {
   if (!el.classList.contains('rest')) { el.classList.add('rest'); el.classList.remove('lock'); el.style.left = el.style.top = ''; $('#stick i').style.transform = ''; }
   if (el.classList.contains('on') !== runOn) el.classList.toggle('on', runOn);
 }
-function thumbs() { document.body.classList.toggle('swapped', swapped); $('#thumbs').textContent = swapped ? 'Thumbs: look left, walk right' : 'Thumbs: walk left, look right'; }
+function thumbs() { document.body.classList.toggle('swapped', swapped); $('#thumbs').textContent = swapped ? 'Палци: лево гледаш, десно одиш' : 'Палци: лево одиш, десно гледаш'; }
 $('#thumbs').hidden = !touch; thumbs();
 $('#thumbs').addEventListener('click', () => { swapped = !swapped; try { localStorage.setItem('prolet-thumbs', swapped ? 'swapped' : ''); } catch { /* storage blocked */ } thumbs(); stopWalking(); });
 /** The jump button; at the wheel it is the handbrake for as long as it is held. */
@@ -1438,6 +1765,7 @@ async function wide() {
   try { await (screen.orientation as ScreenOrientation & { lock?: (to: string) => Promise<void> }).lock?.('landscape'); } catch { /* not on this phone */ }
 }
 $('#turn-full').hidden = !document.fullscreenEnabled;
+homescreen($('#join-form'), $('#turn-full'));
 $('#turn-full').addEventListener('click', () => { $('#turn-full').blur(); void wide(); });
 const typing = () => document.activeElement instanceof HTMLInputElement;
 
@@ -1447,13 +1775,19 @@ window.addEventListener('keydown', (e) => {
   if (typing()) { if (e.code === 'Escape') closeChat(); return; }
   if (!$('#blocker').hidden) return;
   if (friends.wheel.key(e)) return;
+  if (finder.open && !$('#photo').hidden && /^(Escape|Space|Enter)$/.test(e.code)) { e.preventDefault(); if (!e.repeat) $('#photo').hidden = true; return; }
+  if (finder.key(e.code, e.repeat)) return e.preventDefault();
   if (e.code === 'Tab') { e.preventDefault(); if (!e.repeat) { closeAtlas(); board.press(performance.now()); } return; }
   if (board.open && e.code === 'Escape') return board.close();
+  if (e.code === 'KeyP') { if (!e.repeat) togglePhone(); return; }
+  if (e.code === 'KeyZ' && mobile.asks) return net.send({ t: 'phone', do: 'end' });
+  if (mobile.open && e.code === 'Escape') return mobile.back();
   if (!atlasBox.hidden) { if (e.code === 'Escape') return closeAtlas(); if (e.code === 'Enter' && document.activeElement instanceof HTMLButtonElement) return; if (/^(Equal|NumpadAdd)$/.test(e.code)) return atlas.zoom(1.3); if (/^(Minus|NumpadSubtract)$/.test(e.code)) return atlas.zoom(1 / 1.3); }
   if (!menu.hidden && /^Digit[1-9]$/.test(e.code)) return order(Number(e.code.slice(5)) - 1);
+  if (!menu.hidden && FOOD_KEYS.includes(e.code)) return eat(FOOD_KEYS.indexOf(e.code));
   if (kiosk && e.code === 'Escape') { kiosk = false; return; }
   if (e.code === 'Space' && me.car !== null) { e.preventDefault(); held.add('Space'); return; }
-  if (!voiceMenu.hidden) { if (/^Digit[1-4]$/.test(e.code)) return pickVoice(Number(e.code.slice(5)) - 1); if (e.code === 'Escape') { voiceMenu.hidden = true; return; } }
+  if (!voiceMenu.hidden) { if (/^Digit[1-6]$/.test(e.code)) return pickVoice(Number(e.code.slice(5)) - 1); if (e.code === 'Escape') { voiceMenu.hidden = true; return; } }
   if (ask.open) { if (/^Digit[1-9]$/.test(e.code)) return ask.pick(Number(e.code.slice(5)) - 1); if (e.code === 'Escape') return ask.close(); }
   if (!$('#photo').hidden && e.code === 'Escape') { $('#photo').hidden = true; return; }
   if (bag.open) { if (/^Digit[1-9]$/.test(e.code)) return bag.pick(Number(e.code.slice(5)) - 1); if (e.code === 'Escape') return toggleBag(); }
@@ -1464,8 +1798,8 @@ window.addEventListener('keydown', (e) => {
   // Physical keys, so WASD also works with a Macedonian layout
   if (MOVES[e.code]) {
     e.preventDefault();
-    if (me.table !== null && !(deep() && TURNS[e.code])) { if (!e.repeat) toast('Press E to leave the table'); return; }
-    if (me.car !== null && me.carSeat !== 0 && !(deep() && TURNS[e.code])) { if (!e.repeat) toast('Only the driver steers. E gets out.'); return; }
+    if (me.table !== null && !(deep() && TURNS[e.code])) { if (!e.repeat) toast('Притисни E за да станеш од маса'); return; }
+    if (me.car !== null && me.carSeat !== 0 && !(deep() && TURNS[e.code])) { if (!e.repeat) toast('Само возачот управува. Со E излегуваш.'); return; }
     held.add(e.code);
     return;
   }
@@ -1473,25 +1807,27 @@ window.addEventListener('keydown', (e) => {
   if (e.repeat || document.activeElement instanceof HTMLButtonElement && (e.code === 'Enter' || e.code === 'Space')) return;
   if (e.code === 'KeyE') { e.preventDefault(); tableAction(); }
   if (e.code === 'KeyM') { if (atlasBox.hidden) openAtlas(); else closeAtlas(); }
-  if (e.code === 'KeyK') void toggleMic();
+  if (e.code === 'KeyK') void talkDown();
   if (e.code === 'KeyN') setWhisper(!me.whisper);
   if (e.code === 'KeyI') void invite();
-  if (e.code === 'KeyR') toggleMusic();
+  if (e.code === 'KeyR') { if (me.car !== null) carDial(); else toggleMusic(); }
   if (e.code === 'KeyL') toggleLaptop();
   if (e.code === 'KeyY') yell();
   if (e.code === 'KeyF') toggleSiren();
   if (e.code === 'KeyQ') toggleBag();
   if (e.code === 'KeyH') highFive();
+  if (e.code === 'KeyO') chairKey();
   if (e.code === 'KeyG') friends.key();
   if (e.code === 'KeyZ') friends.answer(false);
   if (e.code === 'KeyX') strike();
+  if (e.code === 'KeyC') finder.toggle();
   if (e.code === 'KeyB') toggleBank();
   if (e.code === 'KeyJ') openWork();
   if (e.code === 'KeyV') toggleView();
   if (e.code === 'Enter' || e.code === 'KeyT') { e.preventDefault(); openChat(); }
 });
-window.addEventListener('keyup', (e) => { if (e.code === 'Tab') board.release(performance.now()); held.delete(e.code); if (e.code.startsWith('Shift')) held.delete('Shift'); });
-window.addEventListener('blur', () => { board.lost(); fingers.clear(); pinch = null; stopWalking(); });
+window.addEventListener('keyup', (e) => { if (e.code === 'Tab') board.release(performance.now()); if (e.code === 'KeyK') talkUp(); held.delete(e.code); if (e.code.startsWith('Shift')) held.delete('Shift'); });
+window.addEventListener('blur', () => { board.lost(); talkUp(); fingers.clear(); pinch = null; stopWalking(); });
 
 function zoomBy(step: number) {
   const v = deep(); if (v) { v.zoom(step > 0 ? 0.87 : 1.15); return save(); }
@@ -1610,12 +1946,26 @@ function behindCar(a: number, dt: number, now: number) {
 let carSentAt = 0, carSentV = 0, wheelAt = 0, dazed = 0;
 /** Another car pushes mine. */
 const shove = { x: 0, y: 0 };
-const health = new Health();
-function fainted(x: number, y: number) {
-  health.faint(); leaving = null; closePanels(); stopWalking(); held.clear(); Object.assign(me, { x, y, vx: 0, vy: 0, moving: false }); others.get(myId)?.body.place(x, y);
-  setTimeout(() => toast('You fainted. The doctor brought you to Prolet: take a rest.'), 1500);
+const health = new Health((loud) => sound.effect('heart', fx.heart, loud));
+/** What my body asks for. A touch on one says what helps; the closest toilet is shown on the map. */
+const asks_of = new Asks((i, helps) => {
+  if (i !== WC) return toast(helps);
+  if (!playing || jailed) return;
+  const [name, [x, y]] = [...TOILETS].sort((a, b) => Math.hypot(a[1][0] + OX - me.x, a[1][1] + OY - me.y) - Math.hypot(b[1][0] + OX - me.x, b[1][1] + OY - me.y))[0]; guide(`тоалет: ${name}`, x + OX, y + OY);
+});
+let relief = 0;
+function relieve() {
+  if (relief) return; if (asks_of.now && asks_of.now[WC] > 96) return toast('Не ти се оди сега.');
+  stopWalking(); const at = [me.x, me.y], mine = (relief = window.setTimeout(() => {
+    if (relief !== mine) return; relief = 0; if (!playing || Math.hypot(me.x - at[0], me.y - at[1]) > 1.2) return toast('Уште не заврши!');
+    net.send({ t: 'move', x: me.x, y: me.y, d: me.dir, m: false }); net.send({ t: 'wc' }); sound.effect('flush', fx.flush, 0.3); toast('Ах, олеснување. Измиј раце!');
+  }, SITS));
 }
-const dash = new Dash(), calm = matchMedia('(prefers-reduced-motion: reduce)');
+function fainted(x: number, y: number) {
+  crossing = undefined; impact.cancel(); health.faint(); leaving = null; closePanels(); stopWalking(); held.clear(); Object.assign(me, { x, y, vx: 0, vy: 0, moving: false }); others.get(myId)?.body.place(x, y);
+  setTimeout(() => toast('Се онесвести. Докторот те донесе во Пролет: одмори малку.'), 1500);
+}
+const impact = new Impact(), dash = new Dash(), calm = matchMedia('(prefers-reduced-motion: reduce)');
 /** What a crash feels like, v in m/s. */
 function jolt(v: number, far = 0, side = 0) {
   const loud = Math.min(1, v / 14) * Math.max(0, 1 - far / 70) ** 2;
@@ -1628,8 +1978,9 @@ function jolt(v: number, far = 0, side = 0) {
 function crashNear(m: { x: number; y: number; v: number; o?: number; vx: number; vy: number }) {
   const mine = me.car !== null && me.car === m.o, far = mine ? 0 : Math.hypot(m.x - me.x, m.y - me.y);
   jolt(m.v, far, sideOf(m.x, m.y));
-  if (mine && me.carSeat === 0) { shove.x = m.vx; shove.y = m.vy; toast('Somebody ran into you!'); }
+  if (mine && me.carSeat === 0) { shove.x = m.vx; shove.y = m.vy; toast('Некој те удри со кола!'); }
 }
+let slide = rolling(), slideOf = -1;
 /** At the wheel: the car moves here and the server is told; as a passenger: ride along. */
 function ride(dt: number, now: number) {
   me.moving = false; me.vx = me.vy = 0;
@@ -1643,9 +1994,14 @@ function ride(dt: number, now: number) {
   const a = c.a;
   wheelAt += (steer - wheelAt) * (1 - Math.exp(-dt * 8)); // hands need a moment to turn the wheel
   if (Math.abs(wheelAt) < 0.01) wheelAt = 0;
-  drive(c, dt, gas, assist(world, cars.values(), c, dt, wheelAt, Math.abs(gas) < 0.6), held.has('Space'), slope(c.x, c.y, Math.sin(c.a), -Math.cos(c.a)), held.has('Shift') || !!stick?.lock);
+  if (slideOf !== c.id) { slideOf = c.id; slide = rolling(); }
+  const loose = Math.abs(slide.side) > SQUEALS; // whoever slides steers alone
+  steerOn(c, slide, dt, gas, loose || held.has('Space') ? wheelAt : assist(world, cars.values(), c, dt, wheelAt, Math.abs(gas) < 0.6), held.has('Space'), slope(c.x, c.y, Math.sin(c.a), -Math.cos(c.a)), held.has('Shift') || !!stick?.lock, c.id === PATROL.id ? undefined : fit(wearOf(c.id), engineOf(c.color).top), weather(Date.now()).wet);
+  const flank = slip(world, cars.values(), c, slide, dt); if (flank > 3) { net.send({ t: 'crash', v: flank }); jolt(flank); }
+  dash.wear(c.id === PATROL.id ? { ...wearOf(c.id), fuel: 1 } : wearOf(c.id)); pumps(c);
   const v = c.v, hit = roll(world, cars.values(), c, dt, a);
   if (hit > 2.5) {
+    slide = rolling();
     // Thrown back a little, and it takes a moment to find the pedal again
     const dir = Math.sign(v), fx = Math.sin(c.a) * dir, fy = -Math.cos(c.a) * dir, nose = outline(c.x + fx * 0.8, c.y + fy * 0.8, c.a), o = [...cars.values()].find((q) => q !== c && Math.hypot(q.x - c.x, q.y - c.y) < 7 && (nose.some(([x, y]) => inCar(q, x, y)) || outline(q.x, q.y, q.a).some(([x, y]) => inCar({ x: c.x + fx * 0.8, y: c.y + fy * 0.8, a: c.a }, x, y))));
     c.v = -dir * Math.min(4, hit * 0.22); if (hit > 5) dazed = now + 420;
@@ -1655,48 +2011,117 @@ function ride(dt: number, now: number) {
   tally.add('driven', Math.hypot(c.x - me.x, c.y - me.y));
   me.x = c.x; me.y = c.y;
   behindCar(c.a, dt, now);
-  if ((c.v !== 0 && now - carSentAt > 70) || (c.v === 0 && carSentV !== 0)) {
-    carSentAt = now; carSentV = c.v;
+  const goes = c.v || slide.side;
+  if ((goes !== 0 && now - carSentAt > 70) || (goes === 0 && carSentV !== 0)) {
+    carSentAt = now; carSentV = goes;
     net.send({ t: 'drive', c: c.id, x: c.x, y: c.y, a: c.a, v: c.v });
   }
 }
+/** Whoever stops at the pumps is asked what they need, once. */
+let asksAtPump = true;
+function pumps(c: Car) {
+  const s = Math.abs(c.v) < 0.3 ? stationAt(c.x, c.y) : undefined; if (!s) { if (!stationAt(c.x, c.y)) asksAtPump = true; return; } if (!asksAtPump || busyPanel()) return;
+  const w = wearOf(c.id), fuel = c.id === PATROL.id ? 0 : fuelCosts(w), mend = fixCosts(w); if (fuel < 2 && !mend) return;
+  asksAtPump = false; const serve = (what: 'fuel' | 'fix') => { net.send({ t: 'service', what }); setTimeout(() => { asksAtPump = true; }, 600); };
+  ask.show(s.name, mend > 60 ? 'Леле, што се случи со колата? Ќе ја средиме.' : 'Добар ден! Што да биде?', null, [...(fuel >= 2 ? [{ text: 'Наполни резервоар', note: `${fuel} ден`, run: () => serve('fuel') }] : []), ...(mend ? [{ text: 'Поправи ја колата', note: `${mend} ден`, run: () => serve('fix') }] : []), { text: 'Ништо, фала', run: () => {} }], me);
+}
+/** The next station of the radio in this car; after the last one it is off. */
+function carDial() {
+  if (me.car === null) return; const s = carTunes.get(me.car); sound.unlock(); net.send({ t: 'carRadio', s: s === undefined ? 0 : s + 1 < STATIONS.length ? s + 1 : null });
+}
+/** Hears the radio of my car, or, dull and quiet, that of one close by. */
+function carMusic(talking: boolean, now: number) {
+  let id = me.car !== null && carTunes.has(me.car) ? me.car : null, far = 0;
+  if (id === null) { far = 17; for (const c of carTunes.keys()) { const q = cars.get(c); if (!q || c === me.car) continue; const at = carAt(q, now), d = Math.hypot(at.x - me.x, at.y - me.y); if (d < far) { far = d; id = c; } } }
+  if (id !== null) { quietAt = now; carRadio.play(carTunes.get(id)!); } else if (carRadio.state !== 'off' && now - quietAt > 4000) carRadio.stop();
+  carRadio.volume = radio.volume; carRadio.mix(id === null ? 99 : 0, talking, id === me.car ? 1.15 : 0.45 * (1 - far / 17) ** 1.6);
+}
 /** Walls, and parked cars unless I am standing inside one already. */
 function solidFor(x: number, y: number) {
-  if (blocked(world, x, y)) return true;
+  if (jammed(world, x, y)) return true;
   for (const c of cars.values()) if (Math.abs(c.x - x) < 3 && Math.abs(c.y - y) < 3 && inCar(c, x, y, 0.25) && !inCar(c, me.x, me.y, 0.25)) return true;
   return false;
+}
+
+/** Everybody who stands or walks here is in the way, but only softly. */
+function bodies(dt: number, now: number, mine?: Motion) {
+  if (Math.hypot(me.vx, me.vy) < 0.3) return;
+  const meet = (x: number, y: number, p?: Body) => {
+    if (Math.abs(x - me.x) > 0.6 || Math.abs(y - me.y) > 0.6) return;
+    const hit = against(me, me.x, me.y, x, y, dt); if (!hit || hit.v < BUMP || now - bumpedAt < 700) return;
+    bumpedAt = now; if (!calm.matches) impact.hit(now, hit.v, hit.v > 4.8 ? { dx: hit.dx, dy: hit.dy, foot: hit.dy * Math.sin(mine?.angle ?? 0) - hit.dx * Math.cos(mine?.angle ?? 0) > 0.25 ? 1 : 0 } : undefined);
+    sound.effect('thump', fx.thump, Math.min(0.8, hit.v / 8), 0); if (touch) navigator.vibrate?.(Math.min(60, hit.v * 8));
+    if (p) { p.carHit = { at: now, vx: hit.dx * hit.v * 1.6, vy: hit.dy * hit.v * 1.6 }; net.send({ t: 'move', x: me.x, y: me.y, d: me.dir, m: true }); net.send({ t: 'bump', to: p.id, v: hit.v }); }
+  };
+  for (const p of others.values()) if (p.id !== myId && p.car == null && p.table === null && !p.asleep) meet(p.body.x, p.body.y, p);
+  for (const r of regulars.list) if (r.table === null) meet(r.body.x, r.body.y); for (const g of work.guests.values()) if (g.table === null) meet(g.body.x, g.body.y);
+  meet(waiter.x, waiter.y); meet(CABBIE.x, CABBIE.y);
+}
+/** Somebody ran into somebody. */
+function bumped(m: { id: string; to: string; vx: number; vy: number }) {
+  if (m.id === myId) return; const q = others.get(m.to); if (!q) return;
+  q.carHit = { at: performance.now(), vx: m.vx * 1.6, vy: m.vy * 1.6 };
+  const [loud, side] = m.to === myId ? [1, 0] : from(q.body.x, q.body.y, 14); sound.effect('thump', fx.thump, loud * Math.min(0.8, Math.hypot(m.vx, m.vy) / 8), side);
+  if (m.to === myId) { me.vx += m.vx * 0.5; me.vy += m.vy * 0.5; if (touch) navigator.vibrate?.(50); }
 }
 
 function walk(dt: number, now: number, body?: Motion) {
   // The ones that drive by themselves are where one sees them, also for whoever runs into them
   for (const c of cars.values()) if (isTraffic(c.id)) { const { x, y, a } = carAt(c, now); c.x = x; c.y = y; c.a = a; }
   dash.draw(me.car !== null && me.carSeat === 0 ? cars.get(me.car)?.v ?? 0 : null, dt, me.x, me.y, engineOf(cars.get(me.car ?? -1)?.color ?? 0));
+  if (me.car !== null || me.table !== null || calm.matches) impact.cancel();
+  // A forced move (travel, boarding, sitting or respawning) takes precedence.
+  if (crossing && (me.car !== null || me.table !== null || me.x !== crossing.x || me.y !== crossing.y)) crossing = undefined;
   if (me.car !== null) return ride(dt, now);
   const v = deep(); if (runOn && (!v || me.table !== null)) runOn = false;
-  let dx = stick?.dx ?? 0, dy = stick?.dy ?? (runOn ? -1 : 0);
-  for (const k of held) if (MOVES[k] && !(v && TURNS[k])) { dx += MOVES[k][0]; dy += MOVES[k][1]; }
-  if (v) [dx, dy] = v.steer(dx, dy);
+  let [dx, dy] = walkInput(v);
   const led = friends.steer(dx, dy, now); if (led) [dx, dy] = led;
   const len = Math.hypot(dx, dy), free = me.table === null && !body?.busy;
   // Pushing the stick all the way runs, like Shift
-  const speed = !free || len < 0.05 ? 0 : held.has('Shift') || runOn || led?.[2] || (stick && len > 0.92) ? RUN : WALK * (stick ? Math.min(1, len * 1.3) : 1), climb = speed ? legs(slope(me.x, me.y, dx, dy)) : 1; // uphill takes longer
-  // Bodies need a moment to get going, and stop a bit faster than they start
-  const k = free ? 1 - Math.exp(-dt * (speed ? 11 : 18)) : 1;
-  const quick = speed * climb * rush.times(now);
-  me.vx += ((speed ? (dx / len) * quick : 0) - me.vx) * k;
-  me.vy += ((speed ? (dy / len) * quick : 0) - me.vy) * k;
+  const speed = !free || len < 0.05 ? 0 : chairs.held(myId) !== undefined ? GO * 0.8 * (stick ? Math.min(1, len * 1.3) : 1) : held.has('Shift') || runOn || led?.[2] || (stick && len > 0.92) ? RUN : GO * (stick ? Math.min(1, len * 1.3) : 1), climb = speed ? legs(slope(me.x, me.y, dx, dy)) : 1; // uphill takes longer
+  legsNow = climb * rush.times(now) * pace(asks_of.now) * health.pace;
+  const leapt = others.get(myId)?.leapt ?? -Infinity, flying = !crossing && now - leapt < LEAP * LANDS && !others.get(myId)?.over;
+  if (!flying && !crossing && landedAt < leapt) { landedAt = now - 20; if (v && !calm.matches) v.feel.sink = 0.03 + Math.min(0.05, Math.hypot(me.vx, me.vy) * 0.006); if (hopAsked) { jump(); return walk(0, now, body); } }
+  if (free) push(me, dt, dx, dy, speed * legsNow, RUN * legsNow, flying, now - landedAt); else me.vx = me.vy = 0;
+  if (free && !crossing && !led) bodies(dt, now, body);
+  if (v) v.feel.fast += ((calm.matches ? 0 : Math.max(0, Math.min(1, (Math.hypot(me.vx, me.vy) - 4) / 7))) - v.feel.fast) * (1 - Math.exp(-dt * 5));
   me.moving = free && (speed > 0 || Math.hypot(me.vx, me.vy) > 0.25);
-  if (me.moving) {
+  if (crossing) {
+    const { path, at, ms } = crossing, phase = (now - at) / ms, [, over, , down] = beatsOf(path);
+    const { end } = path;
+    // Keep a committed arc when the stick is released. If the landing fills
+    // before takeoff, stay on the original side instead of entering a car.
+    const gone = path.car !== undefined && Math.abs(cars.get(path.car)?.v ?? 0) > 0.4, busy = phase < over && ((path.table !== undefined && occupiedBench(path.table)) || gone || unsafeVault(end.x, end.y));
+    const point = busy ? path.start : vaultPoint(path, phase);
+    tally.add('walked', Math.hypot(point.x - me.x, point.y - me.y));
+    me.x = crossing.x = point.x; me.y = crossing.y = point.y;
+    me.dir = Math.abs(path.dx) > Math.abs(path.dy) ? (path.dx > 0 ? 2 : 1) : path.dy > 0 ? 0 : 3;
+    me.vx = me.vy = 0;
+    me.moving = !busy && phase < down;
+    if (!me.moving) { if (!busy) { me.vx = path.dx * crossing.v; me.vy = path.dy * crossing.v; } crossing = undefined; } // and on they run
+  } else if (me.moving) {
     const nx = me.x + me.vx * dt, ny = me.y + me.vy * dt, ox = me.x, oy = me.y;
-    if (!solidFor(nx, me.y)) me.x = nx; else me.vx = 0;
-    if (!solidFor(me.x, ny)) me.y = ny; else me.vy = 0;
+    const { x, y } = glide(world, ox, oy, nx - ox, ny - oy, cars.values());
+    const next = v?.barriers.slide(ox, oy, x, y);
+    if (next && (next.x !== x || next.y !== y)) {
+      if (!solidFor(next.x, next.y)) { me.x = next.x; me.y = next.y; }
+    } else { me.x = x; me.y = y; }
+    if (dt > 0 && (me.x !== nx || me.y !== ny)) {
+      // In a jump the hands get hold of what the body runs into
+      const p = flying && len > 0.05 && now - leapt > 120 ? others.get(myId) : undefined; if (p && getOver(p, dx, dy, now, 0.6)) return;
+      if (!calm.matches) impact.contact(now, me.vx, me.vy, (nx - me.x) / dt, (ny - me.y) / dt, speed === RUN, body?.angle);
+      // A correction out of an overlapping spawn must not launch the player.
+      const scale = Math.min(1 / dt, Math.hypot(me.vx, me.vy) / Math.max(1e-6, Math.hypot(me.x - ox, me.y - oy)));
+      me.vx = (me.x - ox) * scale; me.vy = (me.y - oy) * scale;
+      me.moving = Math.hypot(me.vx, me.vy) > 0.05;
+    }
     tally.add('walked', Math.hypot(me.x - ox, me.y - oy));
     if (speed) me.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 2 : 1) : dy > 0 ? 0 : 3;
   } else me.vx = me.vy = 0;
   if (v) {
     for (const k of held) if (TURNS[k]) { v.turn(TURNS[k] * dt * 2.1, 0); lookedAt = now; }
     // The camera swings behind you by itself, unless you just looked around
-    if (me.moving && now - lookedAt > 1200 && !navigator.webdriver) v.follow(me.vx, me.vy, dt);
+    if (me.moving && !finder.open && now - lookedAt > 1200 && !navigator.webdriver) v.follow(me.vx, me.vy, dt);
   }
   if ((me.moving && now - sentAt > 90) || me.moving !== sentMoving) {
     sentAt = now; sentMoving = me.moving;
@@ -1738,8 +2163,8 @@ function frame(now: number) {
     const b = me.table === null && me.car === null && !mine?.busy && atBar(me.x, me.y), n = mine?.busy || b ? null : findNear();
     if (n !== near || b !== bar) { near = n; bar = b; if (!b) stations.hidden = true; drawHotbar(); }
     if (ask.open && Math.hypot(me.x - ask.spot.x, me.y - ask.spot.y) > 1.1) ask.close();
-    drawJob(now); rush.draw($('#hud'), now); nudge.place(now, busyPanel() || friends.wheel.open || !menu.hidden || !atlasBox.hidden || board.open);
-    if (touch) { restStick(); const on = me.table === null && (me.car === null || me.carSeat === 0) && chatForm.hidden && menu.hidden && !busyPanel(), el = $('#jump'); if (el.hidden === on) el.hidden = !on; const brake = me.car !== null; if (brake !== braking) { braking = brake; icon('#jump', brake ? brakeIcon() : jumpIcon()); el.setAttribute('aria-label', brake ? 'Handbrake' : 'Jump'); } }
+    drawJob(now); rush.draw($('#hud'), now); mobile.update(now); nudge.place(now, busyPanel() || mobile.open || friends.wheel.open || !menu.hidden || !atlasBox.hidden || board.open);
+    if (touch) { restStick(); const on = me.table === null && (me.car === null || me.carSeat === 0) && chatForm.hidden && menu.hidden && !busyPanel(), el = $('#jump'); if (el.hidden === on) el.hidden = !on; const brake = me.car !== null; if (brake !== braking) { braking = brake; icon('#jump', brake ? brakeIcon() : jumpIcon()); el.setAttribute('aria-label', brake ? 'Рачна кочница' : 'Скок'); } }
     for (const p of others.values()) {
       if (p.id === myId) Object.assign(p, { x: me.x, y: me.y, dir: me.dir, moving: me.moving, mic: me.mic, table: me.table, car: me.car, carSeat: me.carSeat });
       else if (p.car != null) { const c = cars.get(p.car); if (c) { const at = carAt(c, now); p.x = at.x; p.y = at.y; p.track.reset(at.x, at.y, now); } /* heard from where the car is */ }
@@ -1747,25 +2172,32 @@ function frame(now: number) {
       { const was = b.cycle; b.update(dt, p.id === myId ? me : p.track.at(now)); if (p.car == null && !p.up && b.speed > 0.6 && Math.floor(was * 2) !== Math.floor(b.cycle * 2)) footstep(p.id === myId, b); }
       if (p.bubble && now > p.bubbleUntil) p.bubble = undefined;
       p.talking = p.id === myId ? me.mic && sound.talking('me', now) : p.mic && loudness(me, p) > 0 && sound.talking(p.id, now);
-      const seated = b.down >= 1 && p.table !== null, served = !seated ? null : cafeOf(p.table) ? (p.drink !== null && p.drink >= 0 ? p.drink : null) : waiter.served.get(p.id) ?? null;
+      const seated = b.down >= 1 && p.table !== null, served = !seated || p.asleep ? null : cafeOf(p.table) ? (p.drink !== null && p.drink >= 0 ? p.drink : null) : waiter.served.get(p.id) ?? null;
       let { anim, frame } = b.pose(now), sip = null as number | null;
       if (p.job?.drink !== undefined && p.table === null && p.car == null) { const on = b.speed > 0.3; anim = on ? 'traywalk' : 'trayidle'; if (!on) frame = 0; }
+      const plate = seated ? waiter.plate(p.id, now) : null;
       const lid = now - p.lidAt < 260 ? 'half' : p.laptop ? 'open' : null;
       if (seated && (p.talking || now < p.yellUntil)) { anim = 'talk'; frame = Math.floor(now / 340) % 4; }
       else if (served !== null && (sip = sipping(p.id, clock)) !== null) { anim = 'sip'; frame = sip; }
+      else if (plate?.left && (clock + hash(p.id)) % 5200 < 3600) { anim = 'type'; frame = Math.floor(clock / 230) % 4; } // knife and fork
       else if (seated && lid === 'open') { anim = 'type'; const t = (clock + hash(p.id)) % 7000; frame = t < 5000 ? Math.floor(t / 125) % 4 : 0; } // stops to think now and then
+      if (p.car != null || p.table !== null || p.asleep || calm.matches) p.carHit = undefined;
       if (p.car != null) continue; // inside, behind the glass
+      const reaction = p.carHit && stagger(p.carHit, now);
+      if (p.carHit && !reaction) p.carHit = undefined;
       const togo = p.table === null && p.drink !== null && p.drink >= 0 ? p.drink : null;
       const five = fiveOf(p, now), leap = p.table === null ? leapOf(p, now) : null;
+      if (p.id === myId && (reaction || leap || p.asleep || b.seated)) impact.cancel();
       actors.push({
-        id: p.id, name: p.name, outfit: { look: lookFor(p.name, p.look), wear: p.wear, ...(p.job?.k === 'waiter' && { apron: '#33323c' }) }, x: b.x + (five?.dx ?? 0), y: b.y + (five?.dy ?? 0), anim, frame, heading: five?.angle === undefined ? b.heading : (Math.round(five.angle / (Math.PI / 4)) + 8) % 8, angle: five?.angle ?? b.angle, hand: p.hand, raise: five?.raise, leap: leap?.leap, air: leap?.air, phase: b.cycle, speed: b.speed, down: b.down, blink: blinking(p.id, clock),
-        seat: b.seated && p.table !== null ? { table: p.table, dir: world.tables[p.table].seats[p.seat ?? 0].dir } : null,
-        atTable: p.table !== null || p.mic, mic: p.mic, bank: p.bank, muted: muted.has(p.id), talking: p.talking, bubble: p.bubble,
-        laptop: seated ? lid : null, cup: sip === null ? served : null, holds: sip !== null ? { drink: served!, tray: false } : p.job?.drink !== undefined ? { drink: p.job.drink, tray: true } : togo !== null ? { drink: togo, tray: false } : null,
+        stumble: p.id === myId ? impact.stumble(now) : undefined, recoil: p.id === myId ? impact.recoil(now) : 0,
+        reaction, id: p.id, name: p.name, level: p.id === myId ? work.level : p.level ?? 1, outfit: { look: lookFor(p.name, p.look), wear: p.wear, ...(p.job?.k === 'waiter' && { apron: '#33323c' }) }, x: b.x + (five?.dx ?? 0), y: b.y + (five?.dy ?? 0), anim, frame, heading: five?.angle === undefined ? b.heading : (Math.round(five.angle / (Math.PI / 4)) + 8) % 8, angle: five?.angle ?? b.angle, hand: chairs.held(p.id) !== undefined ? CHAIR : p.hand || (isPress(lookFor(p.name, p.look)) && !seated && p.table === null && !p.leash && togo === null && !p.job?.drink ? CAMERA : p.hand), aims: now < (p.aimUntil ?? 0) || (p.id === myId && finder.open), raise: five?.raise, leap: leap?.leap, air: leap?.air, over: leap?.over, phase: b.cycle, speed: b.speed, down: b.down, blink: !!p.asleep || blinking(p.id, clock), verified: p.verified, asleep: !!p.asleep,
+        seat: b.seated && p.table !== null ? { table: p.table, dir: seatOf(p).dir } : null,
+        atTable: p.asleep ? p.table !== null && !world.tables[p.table].bench : p.table !== null || p.mic, mic: p.mic, bank: p.bank, muted: muted.has(p.id), talking: p.talking, bubble: p.bubble,
+        plate, laptop: seated ? lid : null, cup: sip === null ? served : null, holds: sip !== null ? { drink: served!, tray: false } : p.job?.drink !== undefined ? { drink: p.job.drink, tray: true } : togo !== null ? { drink: togo, tray: false } : null,
       });
     }
     if (mine) { camX = mine.x; camY = mine.y; }
-    regulars.update(dt, now, clock, new Set([...others.values()].filter((p) => p.table !== null).map((p) => `${p.table}:${p.seat}`).concat([...work.guests.values()].filter((g) => g.table !== null).map((g) => `${g.table}:${g.seat}`))));
+    regulars.update(dt, now, clock, new Set([...others.values()].filter((p) => p.table !== null).map((p) => `${p.table}:${p.seat}`).concat([...work.guests.values()].filter((g) => g.table !== null).map((g) => `${g.table}:${g.seat}`)).concat([...chairs.moved.keys()].map((id) => `${chairs.homes[id]?.table}:${chairs.homes[id]?.seat}`))));
     for (const g of work.guests.values()) {
       const b = g.body; b.update(dt, b); let { anim, frame } = b.pose(now), sip = null as number | null; const sits = g.table !== null;
       if (g.say && sits) { anim = 'talk'; frame = Math.floor(now / 340) % 4; } else if (g.drink !== null && (sip = sipping(g.id, clock)) !== null) { anim = 'sip'; frame = sip; }
@@ -1782,7 +2214,7 @@ function frame(now: number) {
         atTable: false, mic: false, talking: false, bubble: r.bubble, cup: sip === null ? served : null, holds: sip === null ? null : { drink: served!, tray: false },
       });
     }
-    const seated = [...others.values()].filter((p) => p.table !== null && !cafeOf(p.table) && p.body.down >= 1);
+    const seated = awake().filter((p) => p.table !== null && !cafeOf(p.table) && p.body.down >= 1);
     const walker = [...others.values()].find((p) => p.leash && p.car == null);
     dog.leash(walker ? { x: walker.body.x, y: walker.body.y } : null);
     // He begs from the regulars only while no real guest is sitting
@@ -1790,11 +2222,11 @@ function frame(now: number) {
     const bankNow = mine ? findBank() : null;
     if (bankNow !== bankUse) {
       bankUse = bankNow; drawHotbar();
-      if (bankNow === 'take' && !toldBank) { toldBank = true; toast(`${isOwner(me) ? 'Charge your laptop with your' : `${OWNER} lends a`} ${BANK}. ${touch ? 'Tap the battery.' : 'Press B.'}`); }
+      if (bankNow === 'take' && !toldBank) { toldBank = true; toast(`${isOwner(me) ? 'Наполни го лаптопот. Имаш' : `${OWNER} позајмува`} ${BANK}. ${touch ? 'Допри ја батеријата.' : 'Притисни B.'}`); }
     }
     const close = !!mine && !dog.sad && Math.hypot(dog.x - mine.x, dog.y - mine.y) < 2.8;
     if (close !== dogNear) { dogNear = close; $('#s-yell').hidden = !close; }
-    waiter.update(dt, now, [...[...others.values()].filter((p) => !cafeOf(p.table) && (p.table === null || p.body.down >= 1)).map((p) => ({ id: p.id, name: p.name, table: p.table, x: p.x, y: p.y, drink: p.drink })), ...regulars.list.filter((r) => !cafeOf(r.table) && (r.table === null || r.body.down >= 1)).map((r) => ({ id: r.id, name: r.name, table: r.table, x: r.body.x, y: r.body.y, drink: r.table === null ? null : r.drink, regular: true }))], myId);
+    waiter.update(dt, now, [...awake().filter((p) => !cafeOf(p.table) && (p.table === null || p.body.down >= 1)).map((p) => ({ id: p.id, name: p.name, table: p.table, x: p.x, y: p.y, drink: p.drink, food: p.food })), ...regulars.list.filter((r) => !cafeOf(r.table) && (r.table === null || r.body.down >= 1)).map((r) => ({ id: r.id, name: r.name, table: r.table, x: r.body.x, y: r.body.y, drink: r.table === null ? null : r.drink, regular: true }))], myId);
     const staff = { seat: null, atTable: false, mic: false, talking: false, npc: true }, j = waiter.bartender;
     actors.push({ ...staff, id: 'waiter', name: waiter.name, outfit: WAITER, x: waiter.x, y: waiter.y, ...waiter.pose(now), heading: waiter.body.heading, phase: waiter.body.cycle, speed: waiter.body.speed, blink: blinking('waiter', clock), bubble: waiter.bubble, holds: waiter.carry === null ? null : { drink: waiter.carry, tray: true } });
     actors.push({ ...staff, ...CABBIE, anim: 'idle', frame: Math.floor(now / 400) % 4, blink: blinking('cabbie', clock), clock: now / 1000 });
@@ -1806,14 +2238,15 @@ function frame(now: number) {
       if (wanted && sheet) showSheet(false);
       if (wanted) drawMenu();
     }
-    use = usable(); sirens(now); board.update(now);
+    { const was = !!use; use = usable(); if (was !== !!use) drawHotbar(); } sirens(now); board.update(now);
     // On touch screens a button says and does what E does with a keyboard
     const tap = touch && use && menu.hidden && !kiosk && !busyPanel() && !sheet && chatForm.hidden && atlasBox.hidden ? (use.tap === undefined ? use.label : use.tap) : null;
     if (sitButton.hidden !== !tap) sitButton.hidden = !tap;
     if (tap && sitButton.textContent !== tap) sitButton.textContent = tap;
     const beside = !!others.get(myId) && !!nearest(); if (beside === $('#s-five').hidden) $('#s-five').hidden = !beside;
-    fight.near(me.table === null && me.car === null && !jailed && [...others.values()].some((p) => p.id !== myId && p.table === null && p.car == null && Math.hypot(p.body.x - me.x, p.body.y - me.y) < FIST.reach));
-    strum();
+    const seat = chairs.held(myId) !== undefined || freeChair() !== undefined; if (seat === $('#s-chair').hidden) $('#s-chair').hidden = !seat;
+    fight.near(me.table === null && me.car === null && !jailed && awake().some((p) => p.id !== myId && p.table === null && p.car == null && Math.hypot(p.body.x - me.x, p.body.y - me.y) < FIST.reach));
+    strum(); peering(); snores(now);
     if (togo && !atBar(me.x, me.y, 0.8)) { togo = false; waiter.bartender.forget(); }
   } else {
     // Title screen: drift around the bar
@@ -1826,8 +2259,9 @@ function frame(now: number) {
     if (playing) {
       drawMini();
       const talking = [...others.values()].some((p) => p.talking && (p.id === myId || loudness(me, p) > 0.1));
-      radio.mix(fromBar(me.x, me.y), talking);
-      ambient.mix(around(me.x, me.y, night, me.car === null ? null : cars.get(me.car)?.v ?? 0, engineOf(cars.get(me.car ?? -1)?.color ?? 0).top), talking, (x, y) => sideOf(me.x + x, me.y + y, 1));
+      radio.mix(me.car !== null && carTunes.has(me.car) ? 99 : fromBar(me.x, me.y), talking); carMusic(talking, now);
+      const tyres = me.car === null || me.carSeat !== 0 ? 0 : Math.min(1, Math.max(0, (Math.abs(slide.side) - SQUEALS * 0.7) / 4));
+      ambient.mix({ ...around(me.x, me.y, night, me.car === null ? null : cars.get(me.car)?.v ?? 0, engineOf(cars.get(me.car ?? -1)?.color ?? 0).top), tyres }, talking, (x, y) => sideOf(me.x + x, me.y + y, 1));
       if (++beats % 3 === 0) syncVoice(); else setLevels(sound.known());
       for (const li of document.querySelectorAll<HTMLElement>('#table-panel li')) li.classList.toggle('talking', !!others.get(li.dataset.id === 'me' ? myId : li.dataset.id!)?.talking);
       const p = world.places.find((q) => me.x >= q.x0 && me.x < q.x1 && me.y >= q.y0 && me.y < q.y1);
@@ -1840,21 +2274,30 @@ function frame(now: number) {
   const picture = deep() ?? renderer; renderer.rough = wantSolid && !solid && patience > 0;
   if (picture === renderer) camY += (lift * h * 0.17) / renderer.scale / TILE;
   if (playing) friends.dress(actors, now, picture === renderer);
+  const stray = strayChairs(); if (picture === solid) chairs3?.placeChairs(stray, chairsAt ? Math.min(0.1, (now - chairsAt) / 1000) : 0); chairsAt = now;
   picture.draw(ctx, w, h, {
     dog: playing ? { x: dog.x, y: dog.y, heading: dog.heading, bubble: dog.bubble, hint: dogNear && !touch && !dog.leashed ? '[Y] Yell' : undefined, ...dog.pose(now), phase: dog.phase } : null,
     leash: playing && dog.leashed ? (() => { const w = [...others.values()].find((p) => p.leash); return w ? { x: w.body.x, y: w.body.y, dx: dog.x, dy: dog.y } : null; })() : null,
     bursts: bursts = bursts.filter((b) => now - b.at < LASTS[b.kind]),
     actors, me: playing ? myId : null, camX, camY, time: now, night,
     ready: playing && waiter.bartender.ready !== null ? { drink: waiter.bartender.ready, ...READY } : null,
-    small: touch ? dpr : undefined, hint: touch || !playing || !use || !use.hint || !menu.hidden || busyPanel() ? null : { x: use.x, y: use.y, label: `[E] ${use.label}` },
-    goal: playing && work.job?.r ? { x: work.job.x, y: work.job.y } : null,
+    small: touch ? dpr : undefined, hint: touch || finder.open || !playing || !use || !use.hint || !menu.hidden || busyPanel() ? null : { x: use.x, y: use.y, label: `[E] ${use.label}` },
+    chairs: stray, litter: playing ? work.job?.litter : undefined, goal: playing && work.job?.r ? { x: work.job.x, y: work.job.y } : null,
     cars: [HIS_TAXI, ...[...cars.values()].map((c) => {
       const at = carAt(c, now), in_ = playing && taken.has(c.id) ? riders(c.id) : [];
-      return { id: c.id, x: at.x, y: at.y, a: at.a, color: c.color, names: in_.map((p) => p.name).join(', '), mine: c.id === me.car, steer: c.id === me.car && me.carSeat === 0 ? wheelAt : undefined, talking: in_.some((p) => p.talking), lights: isTraffic(c.id) || in_.some((p) => (p.id === myId ? me.carSeat : p.carSeat) === 0), siren: in_.some((p) => p.siren) || (c.id === CHASER && Math.abs(c.v) > 0.5) };
+      return { id: c.id, x: at.x, y: at.y, a: at.a, color: c.color, names: in_.map((p) => p.name).join(', '), mine: c.id === me.car, steer: c.id === me.car && me.carSeat === 0 ? wheelAt : undefined, talking: in_.some((p) => p.talking), ...(wear.has(c.id) && { dents: wear.get(c.id)!.d, broken: broken(wear.get(c.id)!) }), lights: isTraffic(c.id) || in_.some((p) => (p.id === myId ? me.carSeat : p.carSeat) === 0), siren: in_.some((p) => p.siren) || (c.id === CHASER && Math.abs(c.v) > 0.5) };
     })],
   });
   view = renderer.view;
   if (snapping) { snapping = false; develop(picture === renderer); }
+}
+
+/** Whoever sleeps close by snores; two of them at most, or nobody hears the others. */
+const snored = new Map<string, number>();
+function snores(now: number) {
+  if (now < (snored.get('') ?? 0)) return; snored.set('', now + 400);
+  const near = [...others.values()].filter((p) => p.asleep && Math.hypot(p.body.x - me.x, p.body.y - me.y) < 7).sort((a, b) => Math.hypot(a.body.x - me.x, a.body.y - me.y) - Math.hypot(b.body.x - me.x, b.body.y - me.y)).slice(0, 2);
+  for (const p of near) { if (now < (snored.get(p.id) ?? 0)) continue; snored.set(p.id, now + 3600 + (hash(p.id) % 1200)); const [l, side] = from(p.body.x, p.body.y, 7); sound.effect('snore', fx.snore, l * 0.22 * (ambient.volume > 0 ? 1 : 0), side); }
 }
 
 let placeTimer = 0;
@@ -1862,7 +2305,7 @@ function showPlace(name: string, sub: string) {
   placeName = name;
   const el = $('#place');
   el.querySelector('b')!.textContent = name;
-  el.querySelector('span')!.textContent = sub;
+  el.querySelector('span')!.textContent = sub === name ? '' : sub;
   el.classList.add('show');
   clearTimeout(placeTimer);
   placeTimer = window.setTimeout(() => el.classList.remove('show'), 2600);
@@ -1875,7 +2318,7 @@ function nap() {
   if (idle < (me.table === null ? 20 : 120) * 60_000) return;
   leaveLocally();
   net.stop(true);
-  block('You dozed off', 'Nothing happened for a while, so your chair was given away.', 'Wake up');
+  block('Задрема', 'Подолго време ништо не се случи, па столчето го зеде друг.', 'Разбуди се');
 }
 document.addEventListener('visibilitychange', () => { hiddenAt = document.hidden ? Date.now() : 0; });
 // Talking, or listening to somebody, counts as being here
@@ -1886,16 +2329,18 @@ setInterval(() => {
 setInterval(() => { if (playing && hiddenAt) nap(); }, 30_000); // frames stop in a hidden tab
 
 function leaveLocally() {
+  lost = true;
+  mobile.drop();
   board.close();
-  radio.stop();
+  radio.stop(); carRadio.stop();
   stations.hidden = true;
   dropMic();
-  Object.assign(me, { table: null, seat: null, mic: false, drink: null, laptop: false, bank: false, car: null, carSeat: null });
-  kiosk = false; friends.reset();
+  Object.assign(me, { table: null, seat: null, mic: false, drink: null, food: null, laptop: false, bank: false, car: null, carSeat: null });
+  kiosk = false; friends.reset(); finder.offer(false);
   bankUse = null; $('#s-bank').hidden = true;
   dogNear = false; $('#s-yell').hidden = $('#s-siren').hidden = true; jailed = 0; shut.delete(JAIL);
   menu.hidden = true;
-  if (blocked(world, me.x, me.y)) Object.assign(me, SPAWN);
+  if (jammed(world, me.x, me.y)) Object.assign(me, SPAWN);
   others.clear();
   voice.sync([]);
   drawTable();
@@ -1921,9 +2366,23 @@ window.addEventListener('pageshow', (e) => { if (e.persisted && playing) { leave
 const nameInput = $<HTMLInputElement>('#name');
 nameInput.value = nameInput.value || me.name;
 $<HTMLButtonElement>('#enter').disabled = false;
-$('#enter').textContent = 'Enter Kočani';
+/** The start page: a guest first, an account for whoever wants to keep things. */
+const account: AccountBox = new AccountBox({
+  me: () => ({ name: cleanText(playing ? me.name : nameInput.value, MAX_NAME), look: me.look }), before: () => { stopWalking(); held.clear(); },
+  done: ({ fresh, name, look }) => {
+    if (playing) { if (fresh) { try { sessionStorage.setItem('prolet-said', 'Профилот е твој. Кога ќе излезеш, заспиваш тука.'); } catch { /* fine */ } if (updater.go(`account ${Date.now()}`)) return; } return location.reload(); }
+    if (look && !fresh) { me.look = cleanLook(look); bodyPicked = true; } if (name) nameInput.value = me.name = name; save(); drawPreview(); nameInput.focus();
+  },
+  left: () => location.reload(),
+}, () => drawProfile());
+function drawProfile() {
+  const mine = !!mySession(), enter = $('#enter'), link = $('#profile'); enter.textContent = mine ? 'Влези' : 'Влези како гостин'; if (mine) enter.append(tick());
+  link.hidden = !mine && !account.ready; link.textContent = mine ? 'Твојот профил' : 'Имаш профил или сакаш да го зачуваш напредокот?';
+}
+$('#profile').addEventListener('click', () => account.show());
+drawProfile();
 
-const LABELS = ['Skin', 'Hair', 'Hair color', 'Shirt', 'Pants', 'Beard', 'Glasses', 'Body'];
+const LABELS = ['Тен', 'Коса', 'Боја на коса', 'Маица', 'Панталони', 'Брада', 'Очила', 'Тело'];
 const rows = [7, 0, 1, 2, 3, 4, 5, 6].map((i) => {
   const label = LABELS[i];
   const row = document.createElement('div');
@@ -1935,16 +2394,17 @@ const rows = [7, 0, 1, 2, 3, 4, 5, 6].map((i) => {
     b.addEventListener('click', () => { me.look[i] = (me.look[i] + step + LOOK_SIZES[i]) % LOOK_SIZES[i]; me.look = cleanLook(me.look); if (i === 7) bodyPicked = true; drawPreview(); });
     return b;
   };
-  row.append(button('<', -1, 'Previous'), text, button('>', 1, 'Next'));
+  row.append(button('<', -1, 'Претходно'), text, button('>', 1, 'Следно'));
   $('#looks').append(row);
-  return () => { row.hidden = i === 5 && isGirl(me.look); text.textContent = i === 7 ? BODIES[me.look[7]] : i === 1 ? HAIR_STYLES[me.look[1]] : i > 4 ? `${label}: ${me.look[i] ? 'yes' : 'no'}` : label; };
+  return () => { row.hidden = (i === 5 && isGirl(me.look)) || isPress(lookFor(nameInput.value, me.look)); text.textContent = i === 7 ? BODIES[me.look[7]] : i === 1 ? HAIR_STYLES[me.look[1]] : i > 4 ? `${label}: ${me.look[i] ? 'да' : 'не'}` : label; };
 });
 let turn = 0;
 function drawPreview() {
   const c = $<HTMLCanvasElement>('#preview').getContext('2d')!, walking = turn % 64 > 23;
   c.fillStyle = '#6f9550'; c.fillRect(0, 0, 56, 64); c.fillStyle = '#5f8543'; c.fillRect(0, 50, 56, 14);
   c.fillStyle = 'rgba(18,14,34,.25)'; c.fillRect(19, 55, 18, 4);
-  c.drawImage(person({ look: me.look }, walking ? 'walk' : 'idle', walking ? Math.floor((turn % 64 - 24) / 5) % 8 : 0, walking ? turn % 8 : Math.floor(turn / 6) % 4), 4, 1);
+  const special = isPress(lookFor(nameInput.value, me.look)); $('#random').hidden = special; // one look only
+  c.drawImage(person({ look: special ? lookFor(nameInput.value, me.look) : me.look }, walking ? 'walk' : 'idle', walking ? Math.floor((turn % 64 - 24) / 5) % 8 : 0, walking ? turn % 8 : Math.floor(turn / 6) % 4), 4, 1);
   for (const r of rows) r();
 }
 drawPreview();
@@ -1993,7 +2453,7 @@ function enter() {
   $('#join').hidden = true;
   $('#hud').hidden = false;
   drawHotbar();
-  info(touch ? `${swapped ? 'Right' : 'Left'} thumb walks, the other one looks around. Pull the stick far up to keep running, two fingers zoom. Tap on somebody to do something with them. A green button shows what you can do where you stand. Your money under the map opens the work. The microphone button also swaps the thumbs.` : 'Walk with WASD, drag the mouse to look around, hold Shift to run, Space jumps. E sits down, talks to people and uses things, Q: your bag, J: money and work, E or a click on somebody: do something with them, H: high five, X: hit, M: map, Tab: everybody in town. K: microphone on or off (its button chooses who hears you), N at a table: whisper, Enter: chat, L: laptop, V: own eyes, over the shoulder or map, scroll: zoom.');
+  info(touch ? `Со ${swapped ? 'десниот' : 'левиот'} палец одиш, со другиот гледаш наоколу. Зеленото копче покажува што можеш да направиш тука. Допри некого за да направите нешто заедно. Сѐ друго е во телефонот: повици, мапа, работа, торба, радио и поставки.` : 'Одиш со WASD, гледаш наоколу со влечење на глувчето. E: седни, разговарај, користи. K: зборувај. Enter: напиши порака. P: телефон, со мапа, работа, поставки и сите копчиња.');
   if (sorry) setTimeout(() => toast(sorry), 3500); // after what the microphone has to say
   if (!before) tally.add('visits', 1);
   net.start();
@@ -2005,12 +2465,13 @@ showStats($('#stats'), tally, () => !playing);
 /** The same spot in a town that may have changed since: the nearest free one, and the chair only if it still stands there. */
 function backTo(was: { x: number; y: number; table: number | null; seat: number | null; car?: number | null }) {
   if (was.table !== null) {
+    if ((was.seat ?? 0) >= AWAY) return { table: was.table, seat: was.seat }; // on a chair somebody brought: the server knows if it is still there
     let best: { table: number; seat: number } | null = null, near = 1.2;
     for (const t of world.tables) t.seats.forEach((s, seat) => { const d = Math.hypot(s.x - was.x, s.y - was.y); if (d < near) { near = d; best = { table: t.id, seat }; } });
     if (best) return best;
   }
   if (was.car != null) return {};
-  for (let r = 0; r < 12; r += 0.5) for (let a = 0; a < 16; a++) { const x = was.x + Math.cos(a * 0.3927) * r, y = was.y + Math.sin(a * 0.3927) * r; if (!blocked(world, x, y)) return { x, y, table: null, seat: null }; }
+  for (let r = 0; r < 12; r += 0.5) for (let a = 0; a < 16; a++) { const x = was.x + Math.cos(a * 0.3927) * r, y = was.y + Math.sin(a * 0.3927) * r; if (!(r ? blocked : jammed)(world, x, y)) return { x, y, table: null, seat: null }; }
   return { ...SPAWN, table: null, seat: null };
 }
 // Back after a new version: same place, same chair, no questions
@@ -2018,18 +2479,18 @@ const before = resume();
 if (before?.name) { me.name = cleanText(before.name, MAX_NAME); if (before.look) me.look = cleanLook(before.look); }
 if (before && me.name) {
   const { map: _map, wantMic: want, name: _name, look: _look, carAt, ...was } = before;
-  Object.assign(me, was, backTo(was));
+  lost = false; Object.assign(me, was, backTo(was));
   const c = was.car != null ? cars.get(was.car) : undefined;
   if (c && carAt) Object.assign(c, { x: carAt[0], y: carAt[1], a: carAt[2] });
   wantMic = want;
   enter();
-  toast('Updated to the new version');
+  { let said = ''; try { said = sessionStorage.getItem('prolet-said') ?? ''; sessionStorage.removeItem('prolet-said'); } catch { /* fine */ } toast(said || 'Новата верзија е тука'); }
   // The browser may keep the sound off until the first tap or key
   const wake = () => { sound.unlock(); if (music) radio.play(tuned.s); };
   for (const ev of ['pointerdown', 'keydown'] as const) window.addEventListener(ev, wake, { once: true, capture: true });
 }
 
-void document.fonts.load('600 20px "Pixelify Sans"', 'AБ').catch(() => {});
+void document.fonts.load('600 20px "Rubik Variable"', 'AБ').catch(() => {});
 requestAnimationFrame(frame);
 if (wantSolid) void loadSolid(); else $('#loading').hidden = true;
 if (import.meta.env.DEV) Object.assign(window, { town: { me, world, others, cars, dog, view: () => solid, night: (n: number) => { night = n; } } });

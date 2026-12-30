@@ -1,20 +1,26 @@
 <!doctype html>
-<html lang="en">
+<html lang="mk">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>Prolet: coffee with friends in Kočani</title>
-  <meta name="description" content="Walk through Kočani, sit down at Prolet and talk with your friends." />
-  <meta property="og:title" content="Prolet: coffee with friends in Kočani" />
-  <meta property="og:description" content="Walk through Kočani, sit down at Prolet and talk with your friends." />
+  <title>Пролет: кафе со друштвото во Кочани</title>
+  <meta name="description" content="Прошетај низ Кочани, седни во Пролет и муабети со друштвото." />
+  <meta property="og:title" content="Пролет: кафе со друштвото во Кочани" />
+  <meta property="og:description" content="Прошетај низ Кочани, седни во Пролет и муабети со друштвото." />
   <meta name="theme-color" content="#2f7d38" />
   <link rel="icon" href="/cup.svg" />
+  <link rel="manifest" href="/app.json" />
+  <link rel="apple-touch-icon" href="/icon-180.png" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Пролет" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <script>
     // A new version may go live while this page is loading, and its files are gone then: fetch the page again, a few times at most
     window.again = function () {
       var n = 9;
       try { n = +(sessionStorage.getItem('prolet-again') || 0); sessionStorage.setItem('prolet-again', n + 1); } catch (e) {}
-      if (n >= 4) { var b = document.getElementById('enter'); if (b && b.disabled) b.textContent = 'Could not load. Please refresh'; }
+      if (n >= 4) { var b = document.getElementById('enter'); if (b && b.disabled) b.textContent = 'Не се вчита. Освежи ја страницата'; }
       if (n < 4) setTimeout(function () { location.replace(location.pathname + '?v=' + Date.now()); }, 1500 * (n + 1));
     };
     addEventListener('error', function (e) { var t = e.target; if (t && (t.tagName === 'SCRIPT' || (t.tagName === 'LINK' && t.rel === 'stylesheet'))) window.again(); }, true);
@@ -22,109 +28,109 @@
 </head>
 <body>
   <canvas id="world" aria-hidden="true" hidden></canvas>
-  <canvas id="game" aria-label="Central Kočani"></canvas>
+  <canvas id="game" aria-label="Центарот на Кочани"></canvas>
 
   <main id="join" class="screen">
     <canvas id="logo" width="156" height="36" role="img" aria-label="Пролет"></canvas>
-    <p class="tag">Morning coffee in Kočani</p>
+    <p class="tag">Утринско кафе во Кочани</p>
     <form id="join-form" class="panel">
       <div class="join-grid">
-        <div class="mirror"><canvas id="preview" width="56" height="64"></canvas><button type="button" class="btn small" id="random">Random</button></div>
+        <div class="mirror"><canvas id="preview" width="56" height="64"></canvas><button type="button" class="btn small" id="random">Случајно</button></div>
         <div id="looks"></div>
       </div>
-      <label for="name">Your name</label>
-      <input id="name" maxlength="16" autocomplete="nickname" placeholder="Name" required />
-      <button class="btn big" id="enter" disabled>Loading Kočani…</button>
+      <label for="name">Твоето име</label>
+      <input id="name" maxlength="16" autocomplete="nickname" placeholder="Име" required />
+      <button class="btn big" id="enter" disabled>Се вчитува Кочани…</button>
       <p id="mic-note"></p>
+      <button type="button" class="link" id="profile" hidden></button>
     </form>
-    <section id="stats" aria-label="The town in numbers" hidden></section>
-    <p class="credit">Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors</p>
+    <section id="stats" aria-label="Градот во бројки" hidden></section>
+    <p class="credit">Мапа © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> и соработници</p>
   </main>
 
-  <div id="loading" role="progressbar" aria-label="Building Kočani, please wait" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-    <p><span>Building Kočani, please wait…</span> <b>0%</b></p><div class="track"><i></i></div>
+  <div id="loading" role="progressbar" aria-label="Го градиме Кочани, почекај малку" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+    <p><span>Го градиме Кочани, почекај малку…</span> <b>0%</b></p><div class="track"><i></i></div>
   </div>
 
   <div id="hud" hidden>
-    <nav id="hotbar" aria-label="Actions">
-      <button class="slot" id="s-mic" aria-label="Microphone"><kbd>K</kbd><canvas width="16" height="16"></canvas></button>
-      <button class="slot" id="s-table" aria-label="Table"><kbd>E</kbd><canvas width="16" height="16"></canvas></button>
-      <button class="slot" id="s-chat" aria-label="Chat"><kbd>↵</kbd><canvas width="16" height="16"></canvas></button>
-      <button class="slot" id="s-link" aria-label="Copy invite link"><kbd>I</kbd><canvas width="16" height="16"></canvas></button>
-      <button class="slot" id="s-radio" aria-label="Radio"><kbd>R</kbd><canvas width="16" height="16"></canvas></button>
-      <button class="slot" id="s-view" aria-label="Change the view"><kbd>V</kbd><canvas width="16" height="16"></canvas></button>
-      <button class="slot" id="s-bag" aria-label="Bag"><kbd>Q</kbd><canvas width="16" height="16"></canvas></button>
-      <button class="slot" id="s-laptop" aria-label="Laptop" hidden><kbd>L</kbd><canvas width="16" height="16"></canvas></button>
-      <button class="slot" id="s-bank" aria-label="Power bank" hidden><kbd>B</kbd><canvas width="16" height="16"></canvas></button>
-      <button class="slot" id="s-five" aria-label="High five" hidden><kbd>H</kbd><canvas width="16" height="16"></canvas></button>
-      <button class="slot" id="s-yell" aria-label="Yell at Serdzho" hidden><kbd>Y</kbd><canvas width="16" height="16"></canvas></button>
-      <button class="slot" id="s-siren" aria-label="Siren" hidden><kbd>F</kbd><canvas width="16" height="16"></canvas></button>
+    <nav id="hotbar" aria-label="Дејства">
+      <button class="slot" id="s-mic" aria-label="Микрофон"><kbd>K</kbd><canvas width="16" height="16"></canvas></button>
+      <button class="slot" id="s-chat" aria-label="Пораки"><kbd>↵</kbd><canvas width="16" height="16"></canvas></button>
+      <button class="slot" id="s-phone" aria-label="Телефон"><kbd>P</kbd></button>
+      <button class="slot" id="s-table" aria-label="Маса"><kbd>E</kbd><canvas width="16" height="16"></canvas></button>
+      <button class="slot" id="s-laptop" aria-label="Лаптоп" hidden><kbd>L</kbd><canvas width="16" height="16"></canvas></button>
+      <button class="slot" id="s-bank" aria-label="Пауербанк" hidden><kbd>B</kbd><canvas width="16" height="16"></canvas></button>
+      <button class="slot" id="s-five" aria-label="Дај пет" hidden><kbd>H</kbd><canvas width="16" height="16"></canvas></button>
+      <button class="slot" id="s-chair" aria-label="Стол" hidden><kbd>O</kbd><canvas width="16" height="16"></canvas></button>
+      <button class="slot" id="s-yell" aria-label="Викни му на Серџо" hidden><kbd>Y</kbd><canvas width="16" height="16"></canvas></button>
+      <button class="slot" id="s-siren" aria-label="Сирена" hidden><kbd>F</kbd><canvas width="16" height="16"></canvas></button>
       <div id="slot-name" aria-live="polite"></div>
     </nav>
-    <aside id="corner"><canvas id="mini" width="176" height="132" aria-label="Minimap"></canvas><button type="button" id="purse" class="btn small" aria-label="Money, level and work" hidden><b></b><span></span><i></i></button><div id="gains" aria-live="polite"></div><div id="online"></div></aside>
-    <section id="job" class="panel" aria-label="Your job" hidden><i id="job-arrow" aria-hidden="true"></i><div><b id="job-text" aria-live="polite"></b><span id="job-far"></span><i id="job-left" hidden></i></div><button type="button" class="btn small" id="job-quit">Stop</button></section>
+    <button type="button" id="mic-state"><i></i><b></b><span></span><u>Подеси</u></button>
+    <aside id="corner"><canvas id="mini" width="176" height="132" aria-label="Мала мапа"></canvas><button type="button" id="purse" class="btn small" aria-label="Пари, ниво и работа" hidden><b></b><span></span><i></i></button><div id="gains" aria-live="polite"></div><div id="online"></div></aside>
+    <section id="job" class="panel" aria-label="Твојата работа" hidden><i id="job-arrow" aria-hidden="true"></i><div><b id="job-text" aria-live="polite"></b><span id="job-far"></span><i id="job-left" hidden></i></div><button type="button" class="btn small" id="job-quit">Откажи</button></section>
     <div id="place"><b></b><span></span></div>
     <section id="chat">
       <div id="log" role="log" aria-live="polite"></div>
       <form id="chat-form" class="panel" hidden>
-        <input id="chat-text" maxlength="240" autocomplete="off" aria-label="Message" placeholder="Say to everyone" />
-        <button class="btn small">Send</button>
+        <input id="chat-text" maxlength="240" autocomplete="off" aria-label="Порака" placeholder="Напиши им на сите" />
+        <button class="btn small">Прати</button>
       </form>
     </section>
-    <section id="table-panel" class="panel" hidden><h2></h2><button type="button" class="btn small" id="t-close" aria-label="Close the table panel">X</button><ul></ul><div class="row"><button class="btn small" id="t-mic"></button><button class="btn small" id="t-leave">Leave table</button></div>
-      <div class="row"><button class="btn small" id="t-laptop"></button><button class="btn small" id="t-order">Call Andrej</button></div>
-      <div class="row"><button class="btn small" id="t-whisper" aria-pressed="false"></button><button class="btn small" id="t-round" hidden>Buy a round</button></div></section>
+    <section id="table-panel" class="panel" hidden><h2></h2><button type="button" class="btn small" id="t-close" aria-label="Затвори">X</button><ul></ul><div class="row"><button class="btn small" id="t-mic"></button><button class="btn small" id="t-leave">Стани од маса</button></div>
+      <div class="row"><button class="btn small" id="t-laptop"></button><button class="btn small" id="t-order">Викни Андреј</button></div>
+      <div class="row"><button class="btn small" id="t-whisper" aria-pressed="false"></button><button class="btn small" id="t-round" hidden>Плати тура</button></div></section>
     <section id="menu" class="panel choices" aria-labelledby="menu-title" hidden>
-      <div class="menu-head"><span id="menu-face"></span><div><h2 id="menu-title">Andrej</h2><p></p></div></div>
+      <div class="menu-head"><span id="menu-face"></span><div><h2 id="menu-title">Андреј</h2><p></p></div></div>
       <div id="menu-list"></div>
     </section>
     <section id="stations" class="panel choices" aria-labelledby="stations-title" hidden>
-      <div class="menu-head"><span id="stations-face"></span><div><h2 id="stations-title">Radio at the bar</h2><p id="stations-now"></p></div></div>
+      <div class="menu-head"><span id="stations-face"></span><div><h2 id="stations-title">Радио на шанкот</h2><p id="stations-now"></p></div></div>
       <div id="stations-list"></div>
-      <label id="volume-row" class="volume-row" for="volume">Volume <input type="range" id="volume" min="0" max="100" step="5" /><output id="volume-val" for="volume"></output></label>
-      <button type="button" class="btn small" id="stations-close">Leave it</button>
+      <label id="volume-row" class="volume-row" for="volume">Јачина <input type="range" id="volume" min="0" max="100" step="5" /><output id="volume-val" for="volume"></output></label>
+      <button type="button" class="btn small" id="stations-close">Остави</button>
     </section>
     <section id="voice" class="panel choices" aria-labelledby="voice-title" hidden>
-      <div class="menu-head"><div><h2 id="voice-title">Voice and sound</h2><p id="voice-now"></p></div></div>
-      <div id="voice-list"><button type="button" class="btn" id="v-near"><kbd>1</kbd><span><b></b><small></small></span></button><button type="button" class="btn" id="v-all"><kbd>2</kbd><span><b></b><small></small></span></button><button type="button" class="btn" id="v-mic"><kbd>3</kbd><span><b></b><small></small></span></button><button type="button" class="btn" id="v-whisper" hidden><kbd>4</kbd><span><b></b><small></small></span></button></div>
-      <label class="volume-row" for="around">Café and town sounds <input type="range" id="around" min="0" max="100" step="5" /><output id="around-val" for="around"></output></label>
+      <div class="menu-head"><div><h2 id="voice-title">Глас и звук</h2><p id="voice-now"></p></div></div>
+      <div id="voice-list"><button type="button" class="btn" id="v-mic"><kbd>1</kbd><span><b></b><small></small></span></button><h3>Кој те слуша</h3><button type="button" class="btn" id="v-near"><kbd>2</kbd><span><b></b><small></small></span></button><button type="button" class="btn" id="v-all"><kbd>3</kbd><span><b></b><small></small></span></button><button type="button" class="btn" id="v-whisper" hidden><kbd>6</kbd><span><b></b><small></small></span></button><h3>Како зборуваш</h3><button type="button" class="btn" id="v-open"><kbd>4</kbd><span><b></b><small></small></span></button><button type="button" class="btn" id="v-hold"><kbd>5</kbd><span><b></b><small></small></span></button></div>
+      <label class="volume-row" for="around">Звуци од градот <input type="range" id="around" min="0" max="100" step="5" /><output id="around-val" for="around"></output></label>
       <button type="button" class="btn small" id="thumbs" hidden></button>
-      <button type="button" class="btn small" id="voice-close">Close</button>
+      <button type="button" class="btn small" id="voice-close">Затвори</button>
     </section>
     <section id="ask" class="panel choices" aria-labelledby="ask-title" hidden>
       <div class="menu-head"><span id="ask-face"></span><div><h2 id="ask-title"></h2><p id="ask-text"></p></div></div>
       <div id="ask-list"></div>
-      <button type="button" class="btn small" id="ask-close">Leave</button>
+      <button type="button" class="btn small" id="ask-close">Затвори</button>
     </section>
     <section id="bag" class="panel choices" aria-labelledby="bag-title" hidden>
       <div class="bag-in"><div class="bag-me"><canvas id="bag-me" width="56" height="72"></canvas><b id="bag-coins"></b></div>
-      <div class="bag-right"><h2 id="bag-title">Your bag</h2><div id="bag-grid"></div></div></div>
+      <div class="bag-right"><h2 id="bag-title">Твојата торба</h2><div id="bag-grid"></div></div></div>
       <p id="bag-about" aria-live="polite"></p>
-      <button type="button" class="btn small" id="bag-close">Close</button>
+      <button type="button" class="btn small" id="bag-close">Затвори</button>
     </section>
-    <section id="photo" class="panel" aria-label="Your picture" hidden><img id="photo-img" alt="The picture you took" /><p id="photo-text"></p><div class="row"><a class="btn small" id="photo-save" download="prolet.jpg">Save</a><button type="button" class="btn small" id="photo-close">Close</button></div></section>
-    <section id="atlas" aria-label="Map of the town" hidden>
+    <section id="photo" class="panel" aria-label="Твојата слика" hidden><img id="photo-img" alt="Сликата што ја направи" /><p id="photo-text"></p><div class="row"><a class="btn small" id="photo-save" download="prolet.jpg">Зачувај</a><button type="button" class="btn small" id="photo-close">Затвори</button></div></section>
+    <section id="atlas" aria-label="Мапа на градот" hidden>
       <canvas id="atlas-map" width="900" height="700"></canvas>
-      <div id="atlas-go" class="panel" role="dialog" aria-labelledby="atlas-where" hidden><b id="atlas-where"></b><div class="row"><button type="button" class="btn small" id="atlas-yes">Go there</button><button type="button" class="btn small" id="atlas-no">Stay here</button></div></div>
-      <div id="atlas-tip">Hold a spot to travel there</div>
-      <div id="atlas-bar"><button type="button" class="btn small" id="atlas-out" aria-label="Zoom out">−</button><button type="button" class="btn small" id="atlas-in" aria-label="Zoom in">+</button><button type="button" class="btn small" id="atlas-me">Find me</button><button type="button" class="btn small" id="atlas-people">People</button><button type="button" class="btn small" id="atlas-close">Close</button></div>
+      <div id="atlas-go" class="panel" role="dialog" aria-labelledby="atlas-where" hidden><b id="atlas-where"></b><div class="row"><button type="button" class="btn small" id="atlas-yes">Оди таму</button><button type="button" class="btn small" id="atlas-no">Остани тука</button></div></div>
+      <div id="atlas-tip">Задржи на место за да отидеш таму</div>
+      <div id="atlas-bar"><button type="button" class="btn small" id="atlas-out" aria-label="Оддалечи">−</button><button type="button" class="btn small" id="atlas-in" aria-label="Приближи">+</button><button type="button" class="btn small" id="atlas-me">Каде сум</button><button type="button" class="btn small" id="atlas-people">Луѓе</button><button type="button" class="btn small" id="atlas-close">Затвори</button></div>
     </section>
-    <button type="button" id="sit" class="btn" hidden>Sit down</button>
-    <button id="talk" class="slot" aria-label="Microphone"><canvas width="16" height="16"></canvas></button>
-    <button id="jump" class="slot" aria-label="Jump" hidden><canvas width="16" height="16"></canvas></button>
-    <div id="dash" role="img" aria-label="Speedometer" hidden></div>
+    <button type="button" id="sit" class="btn" hidden>Седни</button>
+    <button id="talk" class="slot" aria-label="Микрофон"><canvas width="16" height="16"></canvas><small></small></button>
+    <button id="jump" class="slot" aria-label="Скок" hidden><canvas width="16" height="16"></canvas></button>
+    <div id="dash" role="img" aria-label="Брзиномер" hidden></div>
     <div id="stick" class="rest" hidden><i></i></div>
   </div>
 
-  <div id="turn" role="alert"><div class="phone"></div><b>Turn your phone sideways</b><p>The town needs the wide screen. If nothing happens, switch off the rotation lock of your phone.</p><button type="button" class="btn" id="turn-full">Full screen</button></div>
+  <div id="turn" role="alert"><div class="phone"></div><b>Сврти го телефонот настрана</b><p>На градот му треба широк екран. Ако ништо не се случи, исклучи го заклучувањето на ротацијата.</p><button type="button" class="btn" id="turn-full">Цел екран</button></div>
 
-  <button type="button" id="version" aria-haspopup="dialog" title="What is new"></button>
-  <dialog id="news" class="panel" aria-labelledby="news-title"><h2 id="news-title">What is new</h2><div id="news-list" tabindex="-1"></div><button type="button" class="btn" id="news-close" autofocus>Close</button></dialog>
+  <button type="button" id="version" aria-haspopup="dialog" title="Што има ново"></button>
+  <dialog id="news" class="panel" aria-labelledby="news-title"><h2 id="news-title">Што има ново</h2><div id="news-list" tabindex="-1"></div><button type="button" class="btn" id="news-close" autofocus>Затвори</button></dialog>
   <div id="veil" aria-hidden="true"></div>
   <div id="update" class="panel" role="status" hidden><b></b><span></span></div>
   <div id="toast" role="status"></div>
   <div id="blocker" class="screen" hidden><div class="panel"><h2></h2><p></p><button class="btn big"></button></div></div>
   <script type="module" src="/src/main.ts"></script>
-  <script nomodule>document.getElementById('enter').textContent = 'Please update your browser';</script>
+  <script nomodule>document.getElementById('enter').textContent = 'Освежи го прелистувачот на нова верзија';</script>
 </body>
 </html>

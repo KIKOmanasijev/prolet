@@ -4,6 +4,7 @@
 #health.half i:last-of-type { background: linear-gradient(#f7c65b, #c98420); } #health.low i:last-of-type { background: linear-gradient(#ff7a6b, #b3262a); } #health.low { animation: health-low 1s steps(2) infinite; }
 #health b { position: absolute; inset: 0; display: grid; place-items: center; font-size: 13px; line-height: 1; }
 #hurt { position: fixed; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(ellipse at center, transparent 45%, rgba(190, 18, 22, .75) 100%); z-index: 1; } #faint { position: fixed; inset: 0; background: #000; opacity: 0; pointer-events: none; z-index: 20; }
+#weak { position: fixed; inset: 0; pointer-events: none; opacity: 0; transform: scale(1.16); transition: opacity .6s; z-index: 1; background: radial-gradient(ellipse 62% 60% at center, transparent 55%, rgba(120, 6, 12, .55) 82%, rgba(70, 0, 6, .92) 100%); } #blood { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; opacity: 0; transition: opacity 1.5s; z-index: 1; }
 @keyframes health-low { 50% { box-shadow: 0 0 0 2px #ff5148; } }
 @media (max-width: 720px), (pointer: coarse) { #health { width: 116px; height: 16px; margin-top: 4px; border-width: 2px; } #health b { font-size: 12px; } }
 @media (prefers-reduced-motion: reduce) { #health.low { animation: none; } #health i { transition: none; } }
@@ -11,3 +12,5 @@
 @media (pointer: coarse) { #s-punch { position: fixed; right: calc(max(12px, env(safe-area-inset-right)) + 168px); bottom: calc(var(--low, 12px) + 6px); width: 72px; height: 72px; border-radius: 50%; touch-action: none; } #s-punch canvas { width: 44px; height: 44px; } .swapped #s-punch { right: auto; left: calc(max(12px, env(safe-area-inset-left)) + 168px); } }
 /* The ring around the 50 on the speedometer: how close the police is */
 #dash .heat { stroke: #ff5148; stroke-width: 5; }
+/* Not on top of an open panel */
+@media (pointer: coarse) { #hud.sheet #s-punch, #hud:has(#bag:not([hidden]), #voice:not([hidden]), #menu:not([hidden]), #ask:not([hidden]), #stations:not([hidden]), #chat.open) #s-punch { display: none; } }

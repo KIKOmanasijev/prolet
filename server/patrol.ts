@@ -43,7 +43,7 @@ export class Patrol {
     let back = q.length - 1, far = 0; while (back > 0 && far < 38) { far += Math.hypot(q[back][0] - q[back - 1][0], q[back][1] - q[back - 1][1]); back--; } if (far < 25) return;
     this.limit.delete(id); const [x, y, a] = q[back];
     this.chase = { id, trail: q.slice(back), v: Math.abs(c.v), since: this.h.now(), stood: 0 }; Object.assign(this.car, { x, y, a, v: Math.abs(c.v) });
-    this.h.note(id, 'Police behind you! Pull over and stop, or try to get away.');
+    this.h.note(id, 'Полиција зад тебе! Застани покрај патот, или пробај да избегаш.');
   }
   forget(id: string) { this.trails.delete(id); this.limit.delete(id); }
   /** Gives true when the patrol car moved. */
@@ -63,7 +63,7 @@ export class Patrol {
     // Whoever gets out close by is caught as well; further away they are gone
     if (!c) return end(left < 22 ? false : null);
     if (Math.abs(c.v) < 1 && left < 16) { k.stood += dt; if (k.stood > 1.2) return end(false); } else k.stood = 0;
-    if (left > STOP.lost) { this.h.note(k.id, 'You lost the police. Better drive slowly for a while.'); this.heat.set(k.id, 35); return end(null); }
+    if (left > STOP.lost) { this.h.note(k.id, 'Полицијата те изгуби. Подобро вози полека некое време.'); this.heat.set(k.id, 35); return end(null); }
     if (t - k.since > STOP.gives) return end(true);
     return true;
   }

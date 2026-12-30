@@ -4,7 +4,7 @@ export interface Quality {
   /** hardly a graphics card at all */ weak: boolean;
   /** lamps that really shine at once */ lamps: number;
   /** pixels of the shadow map; 0 for none */ shadow: number;
-  /** most pixels drawn per frame, and per pixel of the page */ pixels: number; dpr: number;
+  /** most pixels drawn per frame (good cards sharpen them up to the page, see lens.ts), and per pixel of the page */ pixels: number; dpr: number;
 }
 const SOFT = /swiftshader|llvmpipe|softpipe|software|basic render/i;
 /** Old or tiny graphics: Intel before Iris Xe, small Mali, Adreno and PowerVR, first Radeon and GeForce chips. */
@@ -12,7 +12,7 @@ const SMALL = /(intel.*(hd|uhd) graphics|gma |mali-(4|t\d|g[357]\d\b)|adreno.*\b
 
 export function judge(gpu: string, cores: number, memory: number, touch: boolean): Quality {
   const weak = SOFT.test(gpu) || (cores <= 2 && memory <= 2), quick = weak || touch || cores <= 4 || memory <= 4 || SMALL.test(gpu);
-  return { quick, weak, lamps: weak ? 2 : quick ? 4 : 7, shadow: weak ? 0 : quick ? 1024 : 2048, pixels: weak ? 0.5e6 : quick ? 1.6e6 : 4.2e6, dpr: weak ? 1 : quick ? 1.4 : 2 };
+  return { quick, weak, lamps: weak ? 2 : quick ? 4 : 7, shadow: weak ? 0 : quick ? 1024 : 2048, pixels: weak ? 0.5e6 : quick ? 1.6e6 : 2.8e6, dpr: weak ? 1 : quick ? 1.4 : 2 };
 }
 export const isSoft = (gpu: string) => SOFT.test(gpu);
 /** The name of the graphics card, or '' when the browser keeps it to itself. */

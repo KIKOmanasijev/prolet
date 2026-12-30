@@ -35,8 +35,8 @@ export class Bag {
     const n = (this.has.get(id) ?? 0) - 1; if (n > 0) this.has.set(id, n); else this.has.delete(id); this.save(); this.draw(); }
   /** Why I cannot buy this, or null. */
   cannot(id: ItemId, price: number): string | null {
-    if (!(ITEMS[id] as Item).n && this.has.has(id)) return 'You already have one';
-    return this.coins < price ? `That costs ${price} ден, and you have ${this.coins}. There is work in town: tap your money under the map.` : null;
+    if (!(ITEMS[id] as Item).n && this.has.has(id)) return 'Веќе имаш';
+    return this.coins < price ? `Чини ${price} ден, а имаш ${this.coins}. Во градот има работа: допри ги парите под мапата.` : null;
   }
   private list() { return IDS.filter((id) => this.has.has(id)); }
   /** The number keys use the first nine. */
@@ -63,6 +63,6 @@ export class Bag {
       return b;
     }));
     if (held >= 0) (grid.children[held] as HTMLElement).focus({ preventScroll: true });
-    $('#bag-about').textContent = this.told || 'Pick something to use it, put it on or take it in your hand.';
+    $('#bag-about').textContent = this.told || 'Избери нешто за да го користиш, облечеш или земеш в рака.';
   }
 }

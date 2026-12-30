@@ -4,6 +4,10 @@ import { HEADING, type AnimName, type Heading } from './sprites.js';
 
 /** Metres per second. Nobody walks faster than 2.2; above that people start to run. */
 export const WALK = 2.2, RUN = 7;
+/** How fast a player goes who does not press anything else: a light jog. */
+export const GO = 3.4;
+/** rad/s: nobody faces the other way at once. */
+const TURN = 11;
 /** Ground covered by one full cycle (two steps) of the drawn walk and run in art/people.py, for the map view; feet slide if these are wrong. */
 export const STRIDE = { walk: 1.2, run: 1.94 };
 
@@ -24,9 +28,12 @@ export function findPath(world: World, from: P, to: P, reach = 14, avoid: (x: nu
     const c = queue[q], cx = c % n, cy = Math.floor(c / n);
     for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) {
       const nx = cx + dx, ny = cy + dy, k = ny * n + nx;
-      if (nx < 0 || ny < 0 || nx >= n || ny >= n || prev[k] >= 0) continue;
+      if (nx < 0 || ny < 0 || nx >= n || ny >= n || prev[k] !== -1) continue;
       const p = at(k);
-      if (k !== goal && (blocked(world, p.x, p.y) || avoid(p.x, p.y))) continue;
+      if (k !== goal && (blocked(world, p.x, p.y) || avoid(p.x, p.y))) {
+        prev[k] = -2; // No need to check the same obstacle again from every neighbour.
+        continue;
+      }
       if (dx && dy && (blocked(world, p.x, at(c).y) || blocked(world, at(c).x, p.y))) continue; // no cutting corners
       prev[k] = c;
       queue.push(k);
@@ -87,6 +94,16 @@ export class Motion {
 
   sit(seat: Seat, instantly = false) {
     this.seat = seat; this.chasing = false; this.from = null;
+    // A bench is solid. Walk up to its open side before lowering onto the seat.
+    if (!instantly && seat.a !== undefined) {
+      const s = Math.sin(seat.a), c = Math.cos(seat.a);
+      for (const d of [0.65, 0.85, -0.75]) {
+        const spot = { x: seat.x + s * d, y: seat.y + c * d };
+        if (blocked(this.world, spot.x, spot.y)) continue;
+        const route = findPath(this.world, this, spot);
+        if (route && route.length < 26) { this.path = route; return; }
+      }
+    }
     const path = instantly ? null : findPath(this.world, this, seat);
     if (path && path.length < 26) { path.pop(); this.path = path; return; }
     this.path = []; this.x = seat.x; this.y = seat.y; this.down = 1; this.heading = eighth(seat); this.angle = facing(seat);
@@ -145,7 +162,7 @@ export class Motion {
     if (this.speed > 2.95) this.fast = true; else if (this.speed < 2.6) this.fast = false;
     this.cycle = (this.cycle + d / strideOf(this.speed, this.fast)) % 1;
     this.phase = (this.phase + d / (this.running ? STRIDE.run : STRIDE.walk)) % 1;
-    this.angle = Math.atan2(this.flow.x, this.flow.y);
+    const to = Math.atan2(this.flow.x, this.flow.y), by = Math.atan2(Math.sin(to - this.angle), Math.cos(to - this.angle)), most = TURN * dt; this.angle += Math.max(-most, Math.min(most, by));
     this.turn((Math.round(Math.atan2(this.flow.x, this.flow.y) / (Math.PI / 4)) + 8) % 8, dt);
   }
   private fast = false;

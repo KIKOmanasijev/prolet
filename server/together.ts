@@ -39,7 +39,7 @@ export class Together {
   private note(id: string, text: string) { this.h.tell(id, { t: 'note', text }); }
   private blocked(by: string, whom: string) { return !!this.blocks.get(by)?.has(whom); }
   /** Doing something together counts a little, once in ten minutes for each pair. */
-  private bond(a: string, b: string) { const k = pair(a, b), t = this.h.now(); if (t - (this.friends.get(k) ?? -Infinity) < FRIENDS) return; this.friends.set(k, t); for (const id of [a, b]) this.h.pay(id, 0, 3, 'Good company'); }
+  private bond(a: string, b: string) { const k = pair(a, b), t = this.h.now(); if (t - (this.friends.get(k) ?? -Infinity) < FRIENDS) return; this.friends.set(k, t); for (const id of [a, b]) this.h.pay(id, 0, 3, 'Добро друштво'); }
 
   act(id: string, m: { what?: unknown; to?: unknown; den?: unknown; item?: unknown; drink?: unknown }) {
     const { h } = this, a = h.who(id), b = h.who(m.to), what = m.what; if (!a || !isAct(what) || a.p === b?.p) return;
@@ -53,42 +53,42 @@ export class Together {
   }
   /** Why not, now. Asked again when the answer comes. */
   private refused(what: Act, a: Folk, b: Folk, drink?: number): string | null {
-    if (!a.here || !b.here) return `${(a.here ? b : a).p.name} is not here right now`;
-    if (/^(walk|table|car|hug|dance)$/.test(what) && (this.h.held(a.p.id) || this.h.held(b.p.id))) return 'Not while the police is involved';
+    if (!a.here || !b.here) return `${(a.here ? b : a).p.name} моментално не е тука`;
+    if (/^(walk|table|car|hug|dance)$/.test(what) && (this.h.held(a.p.id) || this.h.held(b.p.id))) return 'Не додека е вмешана полицијата';
     return cannot(what, a.p, b.p, { drink });
   }
 
   /* ---------- money and things ---------- */
   private money(a: Folk, b: Folk, den: unknown) {
     const { h } = this, t = h.now(), from = a.p.id, to = b.p.id; if (!a.purse) return;
-    if (typeof den !== 'number' || !Number.isInteger(den) || den < 1 || den > MOST_GIFT) return this.note(from, `Whole denars, from 1 to ${MOST_GIFT}`);
+    if (typeof den !== 'number' || !Number.isInteger(den) || den < 1 || den > MOST_GIFT) return this.note(from, `Цели денари, од 1 до ${MOST_GIFT}`);
     if (t - (this.gave.get(from) ?? -Infinity) < GAP) return; // a second click is not a second gift
-    if (!b.purse || b.purse === a.purse) return this.note(from, b.purse ? 'That is your own purse' : `${b.p.name} has no purse yet`);
-    if (this.blocked(to, from)) return this.note(from, `${b.p.name} takes nothing right now`);
-    if (a.purse.coins < den) return this.note(from, `You have ${a.purse.coins} ден`);
-    if (b.purse.coins + den > RICH) return this.note(from, `${b.p.name} has more than enough`);
-    const gave = a.purse.gave ?? 0; if (levelOf(a.purse.xp) < GROWN && gave + den > NEWCOMER) return this.note(from, `Until level ${GROWN} you can give away ${NEWCOMER} ден in all${gave < NEWCOMER ? `: ${NEWCOMER - gave} ден left` : ''}`);
+    if (!b.purse || b.purse === a.purse) return this.note(from, b.purse ? 'Тоа е твојот паричник' : `${b.p.name} уште нема паричник`);
+    if (this.blocked(to, from)) return this.note(from, `${b.p.name} моментално не прима ништо`);
+    if (a.purse.coins < den) return this.note(from, `Имаш ${a.purse.coins} ден`);
+    if (b.purse.coins + den > RICH) return this.note(from, `${b.p.name} има повеќе од доволно`);
+    const gave = a.purse.gave ?? 0; if (levelOf(a.purse.xp) < GROWN && gave + den > NEWCOMER) return this.note(from, `До ниво ${GROWN} можеш да подариш вкупно ${NEWCOMER} ден${gave < NEWCOMER ? `: остануваат ${NEWCOMER - gave} ден` : ''}`);
     this.gave.set(from, t); a.purse.gave = Math.min(RICH, gave + den);
-    h.pay(from, -den, 0, `For ${b.p.name}`); h.pay(to, den, 0, `From ${a.p.name}`);
-    this.note(to, `${a.p.name} gives you ${den} ден`); h.near(a.p, { t: 'act', what: 'give', a: from, b: to });
+    h.pay(from, -den, 0, `За ${b.p.name}`); h.pay(to, den, 0, `Од ${a.p.name}`);
+    this.note(to, `${a.p.name} ти даде ${den} ден`); h.near(a.p, { t: 'act', what: 'give', a: from, b: to });
   }
   private thing(a: Folk, b: Folk, item: ItemId): string | null {
-    if (!a.purse || !b.purse || a.purse === b.purse || !room(b.purse, item)) return `${b.p.name} has no room for that`;
-    return count(a.purse, item) ? null : `${a.p.name} no longer has it`;
+    if (!a.purse || !b.purse || a.purse === b.purse || !room(b.purse, item)) return `${b.p.name} нема место за тоа`;
+    return count(a.purse, item) ? null : `${a.p.name} веќе го нема тоа`;
   }
 
   /* ---------- questions ---------- */
   private ask(a: Folk, b: Folk, o: { what: Asked; item?: ItemId; drink?: number }) {
     const { h } = this, t = h.now(), from = a.p.id, to = b.p.id, name = b.p.name;
-    if ((this.noes.get(`${from}>${to}`)?.until ?? 0) > t) return this.note(from, `Give ${name} a moment`);
+    if ((this.noes.get(`${from}>${to}`)?.until ?? 0) > t) return this.note(from, `Почекај малку: ${name}`);
     if (o.item) { const why = this.thing(a, b, o.item); if (why) return this.note(from, why); }
-    if (o.what === 'drink' && (a.purse?.coins ?? 0) < PRICES[o.drink!]) return this.note(from, `That costs ${PRICES[o.drink!]} ден, and you have ${a.purse?.coins ?? 0}`);
-    if (o.what === 'walk' && this.walks.get(to) === from) return this.note(from, `${name} walks with you already`);
+    if (o.what === 'drink' && (a.purse?.coins ?? 0) < PRICES[o.drink!]) return this.note(from, `Чини ${PRICES[o.drink!]} ден, а имаш ${a.purse?.coins ?? 0}`);
+    if (o.what === 'walk' && this.walks.get(to) === from) return this.note(from, `${name} веќе оди со тебе`);
     // Both want the same: that is a yes
     const back = [...this.offers.values()].find((q) => q.from === to && q.to === from && q.what === o.what && !q.item && o.what !== 'drink' && !q.quiet); if (back) return this.reply(from, { n: back.n, yes: true });
     const mine = [...this.offers.values()].find((q) => q.from === from);
     if (mine) { if (mine.to === to && mine.what === o.what && mine.item === o.item && mine.drink === o.drink) return; this.end(mine, 'gone'); }
-    const quiet = this.blocked(to, from); if (!quiet && [...this.offers.values()].filter((q) => q.to === to && !q.quiet).length >= 3) return this.note(from, `Everybody asks ${name} something right now`);
+    const quiet = this.blocked(to, from); if (!quiet && [...this.offers.values()].filter((q) => q.to === to && !q.quiet).length >= 3) return this.note(from, `${name} сега има премногу барања`);
     const q: Offer = { ...o, n: ++this.n, from, to, at: t, quiet }; this.offers.set(q.n, q); this.show(q);
   }
   private show(q: Offer, only?: string) { for (const id of q.quiet ? [q.from] : [q.from, q.to]) if (!only || only === id) this.h.tell(id, { t: 'offer', n: q.n, from: q.from, to: q.to, what: q.what, item: q.item, drink: q.drink, left: Math.max(0, q.at + WAITS - this.h.now()) }); }
@@ -100,7 +100,7 @@ export class Together {
     const key = `${q.from}>${q.to}`;
     if (m.yes !== true) { const n = (this.noes.get(key)?.n ?? 0) + 1; this.noes.set(key, { n, until: h.now() + (n > 1 ? 60_000 : 8000) }); return this.end(q, 'no'); }
     // Gone before anything happens: whatever comes next, this question cannot be answered twice
-    const a = h.who(q.from), b = h.who(q.to), why = !a || !b ? 'Too late' : this.refused(q.what, a, b, q.drink); this.end(q, why ? 'gone' : 'yes');
+    const a = h.who(q.from), b = h.who(q.to), why = !a || !b ? 'Предоцна' : this.refused(q.what, a, b, q.drink); this.end(q, why ? 'gone' : 'yes');
     if (why) { for (const who of [q.from, q.to]) this.note(who, why); return; }
     this.noes.delete(key);
     const no = this.go(q, a!, b!); if (no) { for (const who of [q.from, q.to]) this.note(who, no); return; }
@@ -112,21 +112,21 @@ export class Together {
     switch (q.what) {
       case 'shake': case 'hug': case 'dance': case 'toast': show(q.what); return null;
       case 'rps': {
-        if ([...this.duels.values()].some((d) => [d.a, d.b].some((x) => x === from || x === to))) return 'One game at a time';
+        if ([...this.duels.values()].some((d) => [d.a, d.b].some((x) => x === from || x === to))) return 'Една по една игра';
         this.duels.set(q.n, { a: from, b: to, at: h.now(), hands: new Map() });
         h.tell(from, { t: 'duel', n: q.n, with: to, left: THINK }); h.tell(to, { t: 'duel', n: q.n, with: from, left: THINK }); return null;
       }
       case 'walk': this.part(to); if (this.walks.get(from) === to) this.part(from); this.walks.set(to, from); for (const id of [from, to]) h.tell(id, { t: 'walk', lead: from, who: to, on: true }); return null;
-      case 'table': return h.seat(to, a.p.table!) ? null : 'Every chair at this table is taken';
-      case 'car': return h.ride(to, a.p.car!) ? null : 'There is no free seat, or the car is moving';
+      case 'table': return h.seat(to, a.p.table!) ? null : 'Сите столчиња на оваа маса се зафатени';
+      case 'car': return h.ride(to, a.p.car!) ? null : 'Нема слободно седиште, или колата се движи';
       case 'drink': {
-        const den = PRICES[q.drink!]; if (!a.purse || a.purse.coins < den) return `${a.p.name} cannot pay for it any more`;
-        h.pay(from, -den, 0, `${DRINKS[q.drink!]} for ${b.p.name}`); h.drink(to, q.drink!); this.note(to, `${a.p.name} buys you: ${DRINKS[q.drink!].toLowerCase()}. Наздравје!`); show('give'); return null;
+        const den = PRICES[q.drink!]; if (!a.purse || a.purse.coins < den) return `${a.p.name} веќе не може да плати`;
+        h.pay(from, -den, 0, `${DRINKS[q.drink!]} за ${b.p.name}`); h.drink(to, q.drink!); this.note(to, `${a.p.name} те почасти: ${DRINKS[q.drink!].toLowerCase()}. Наздравје!`); show('give'); return null;
       }
       case 'thing': {
-        const item = q.item!, why = this.thing(a, b, item); if (why || !take(a.purse!, item)) return why ?? 'It is gone';
+        const item = q.item!, why = this.thing(a, b, item); if (why || !take(a.purse!, item)) return why ?? 'Веќе го нема';
         put(b.purse!, item); h.bag(a.purse!); h.bag(b.purse!); show('give');
-        this.note(to, `${a.p.name} gives you: ${ITEMS[item].name.toLowerCase()}. It is in your bag.`); return null;
+        this.note(to, `${a.p.name} ти даде: ${ITEMS[item].name.toLowerCase()}. Во торбата е.`); return null;
       }
     }
   }
@@ -155,7 +155,7 @@ export class Together {
   back(id: string) { for (const q of this.offers.values()) if (q.from === id || (q.to === id && !q.quiet)) this.show(q, id); }
   left(id: string) {
     for (const q of [...this.offers.values()]) if (q.from === id || q.to === id) this.end(q, 'gone');
-    for (const [n, d] of this.duels) if (d.a === id || d.b === id) { this.duels.delete(n); this.note(d.a === id ? d.b : d.a, 'The game is over: nobody is there any more'); }
+    for (const [n, d] of this.duels) if (d.a === id || d.b === id) { this.duels.delete(n); this.note(d.a === id ? d.b : d.a, 'Играта заврши: веќе нема никој'); }
     for (const [who, lead] of [...this.walks]) if (who === id || lead === id) this.part(who);
     this.blocks.delete(id); this.gave.delete(id);
   }

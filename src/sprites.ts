@@ -1,6 +1,6 @@
 import type { Dir } from '../shared/world.js';
 import { SANTA, JACKET, SHADES } from '../shared/bag.js';
-import { CAMO, DRESS, HAIR_COLOR, isGirl, isPig, jacketOf, PANTS, PIG_SKIN, SHIRT, SKIN, SKIRT, TIGHTS, type Look } from '../shared/look.js';
+import { CAMO, DRESS, HAIR_COLOR, isGirl, isPig, isPress, jacketOf, PANTS, PIG_SKIN, SHIRT, shirtOf, SKIN, SKIRT, TIGHTS, type Look } from '../shared/look.js';
 import { DOG, gaps, have, PEOPLE, pic, PIGS, sheet, SHEETS, THINGS } from './art.js';
 import { mix, outlined, shade, sprite, type Canvas } from './canvas.js';
 import { girlCell, paintCell, ramp, rgb, rim, type Rgb } from './tint.js';
@@ -66,6 +66,14 @@ function pigPicture(o: Outfit, n: number, blink: boolean, shadow = false): Canva
   });
 }
 
+const VKR = ['10101010111', '10101100101', '10101100110', '01001010101'];
+/** Three letters across the chest or the back, wherever this picture has the shirt. */
+function letters(px: Uint8ClampedArray, shirt: (i: number, j: number) => boolean) {
+  const wide = (j: number) => { let a = -1, b = -1; for (let i = 0; i < PERSON_W; i++) if (shirt(i, j)) { if (a < 0) a = i; b = i; } return [a, b, b - a] as const; };
+  let top = 0; while (top < PERSON_H && wide(top)[2] < 9) top++; const [a, b] = wide(top + 2), left = Math.round((a + b) / 2 - 5);
+  VKR.forEach((row, j) => [...row].forEach((on, i) => { const u = left + i, v = top + 4 + j; if (on === '1' && v < PERSON_H && shirt(u, v)) px.set([244, 244, 240], (v * PERSON_W + u) * 4); }));
+}
+
 export function person(o: Outfit, anim: AnimName, heading: Heading, frame: number, face: { blink?: boolean; open?: boolean } = {}): Canvas {
   if (isPig(o.look)) return pigPicture(o, pigCell(anim, heading, frame, face.open), !!face.blink);
   const set = o.apron ? 'staff' : 'guest', n = cell(set, anim, heading, frame);
@@ -73,18 +81,19 @@ export function person(o: Outfit, anim: AnimName, heading: Heading, frame: numbe
     const [s, hair, hc, sh, pa, beard, glasses, body] = o.look, before = gaps(), girl = isGirl(o.look), skirt = girl && !o.apron && body >= SKIRT, skin = SKIN[s], hairC = HAIR_COLOR[hc], wear = o.wear ?? 0, santa = !!(wear & SANTA), hat = santa ? '#c8202c' : SHIRT[(sh + 3) % SHIRT.length], top = santa ? 6 : hair;
     const x = (n % PEOPLE[set].cols) * PERSON_W, y = Math.floor(n / PEOPLE[set].cols) * PERSON_H, px = new Uint8ClampedArray(PERSON_W * PERSON_H * 4);
     const put = (layer: string, ...colors: string[]) => { const q = sheet(`${set}-${layer}`); if (q) paintCell(px, q, x, y, PERSON_W, PERSON_H, [undefined, ...colors.map(R)]); };
-    const colors = [skin, wear & JACKET ? jacketOf(o.look) : SHIRT[sh], skirt ? TIGHTS : PANTS[pa], '#3a2a24', face.blink ? shade(skin, -0.25) : '#2c2430', face.open ? '#5a1f24' : girl ? mix(skin, '#c2304f', 0.65) : shade(skin, -0.3), body === DRESS ? SHIRT[sh] : PANTS[pa]], figureSheet = sheet(`${set}-body`);
+    const colors = [skin, wear & JACKET ? jacketOf(o.look) : shirtOf(o.look), skirt ? TIGHTS : PANTS[pa], '#3a2a24', face.blink ? shade(skin, -0.25) : '#2c2430', face.open ? '#5a1f24' : girl ? mix(skin, '#c2304f', 0.65) : shade(skin, -0.3), body === DRESS ? SHIRT[sh] : PANTS[pa]], figureSheet = sheet(`${set}-body`);
     if (girl && figureSheet) paintCell(px, girlCell(figureSheet, x, y, PERSON_W, PERSON_H, skirt ? (body === DRESS ? 12 : 9) : 0), 0, 0, PERSON_W, PERSON_H, [undefined, ...colors.map(R)]);
     else put('body', ...colors);
     if (o.camo && figureSheet) for (let j = 0; j < PERSON_H; j++) for (let i = 0; i < PERSON_W; i++) { // patches of three by two pixels
       const v = figureSheet.data[((y + j) * figureSheet.width + x + i) * figureSheet.step]; if (v >> 5 !== 3) continue;
       const a = Math.floor((i + (j >> 1) % 2) / 3), b = j >> 1, q = R(CAMO[(a * 7 + b * 5 + ((a * b) % 3)) % CAMO.length])[v & 31]; px.set(q, (j * PERSON_W + i) * 4);
     }
+    if (isPress(o.look) && !o.apron && figureSheet && (heading === 0 || heading === 4)) letters(px, (i, j) => figureSheet.data[((y + j) * figureSheet.width + x + i) * figureSheet.step] >> 5 === 2);
     if (o.apron) put('apron', o.apron);
     if (beard) put('beard', hairC);
     if (top !== 3) put(`hair${top}`, hairC, hat, santa ? '#f6f1e6' : shade(hat, -0.25));
     if (glasses || wear & SHADES) put('glasses', wear & SHADES ? '#08070c' : '#2a2630');
-    if (gaps() !== before) return figure(skin, o.apron ? '#1b1c20' : wear & JACKET ? jacketOf(o.look) : SHIRT[sh], PANTS[pa], hairC);
+    if (gaps() !== before) return figure(skin, o.apron ? '#1b1c20' : wear & JACKET ? jacketOf(o.look) : shirtOf(o.look), PANTS[pa], hairC);
     rim(px, PERSON_W, PERSON_H, 0.48);
     return sprite(PERSON_W, PERSON_H, (_, c) => { const im = c.createImageData(PERSON_W, PERSON_H); im.data.set(px); c.putImageData(im, 0, 0); });
   });

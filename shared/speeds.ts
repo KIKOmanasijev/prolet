@@ -19,7 +19,7 @@ export const PATROL_ENGINE: Engine = { class: 'medium', top: 27.5, pull: 9 };
 /** Fast are the BMWs and the Alfas, nothing else. Slow are the small ones and the old ones. */
 export const CLASSES: Record<ModelId, Class> = {
   bmw3: 'fast', e92: 'fast', f11: 'fast', giulia: 'fast',
-  golf: 'medium', passat: 'medium', a4: 'medium', cclass: 'medium', astra: 'medium', octavia: 'medium', focus: 'medium', duster: 'medium', p407: 'medium',
+  golf: 'medium', passat: 'medium', a4: 'medium', cclass: 'medium', eclass: 'medium', astra: 'medium', octavia: 'medium', focus: 'medium', duster: 'medium', p407: 'medium',
   golf2: 'slow', p206: 'slow', clio: 'slow', punto: 'slow', yugo: 'slow', yaris: 'slow', c3: 'slow',
 };
 /** From these parts of its top speed on a car is in the next gear. */

@@ -5,7 +5,7 @@ import { OX, OY } from '../../shared/world.js';
 import { inside } from '../../shared/looks.js';
 import { BEYOND, onStreet } from '../../shared/paunov.js';
 import { bySouth, southFill } from '../../shared/south.js';
-import { AROUND } from './around-data.js';
+import { AROUND } from '../../shared/around-data.js';
 import { drawn } from './assets.js';
 import { heightAt } from '../../shared/heights.js';
 import { levelled } from './land.js';

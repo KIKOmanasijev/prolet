@@ -29,19 +29,27 @@ node scripts/claim.mjs start "<topic in a few plain words>" <files or folders yo
 - Several changes pushed together are one release: the biggest of them counts. Raising minor sets patch to 0.
 - Only tools, tests or documents changed: no new version, no email, no entry in the changelog.
 
+## The game speaks Macedonian
+
+- Every text a player sees is in Macedonian, Cyrillic: `index.html`, buttons, messages, jobs, people in the town, and the changelog. Short, everyday words, "ти", and forms that fit any gender ("дојде во градот", not "дошол"). Names of brands, car models and radio stations stay as they are. Code, comments, commits and this file stay English.
+- New text goes in Macedonian right away; when you merge English texts from somebody else, translate them.
+- The font is Rubik (`Rubik Variable`), for reading. Pixel drawings are for pictures, not for letters. Dates: `src/when.ts`.
+
 ## Changelog in the game
 
 Players open `src/changelog.ts` from the version number in the corner. Every new version gets an entry at the top (a test fails without it): the version, the date, a title of a few words, one to five short sentences.
 
 **It is public. Write only what a player can now see or do, in general words**, from the finished game, not from the conversation:
 
-- Good: "Hold a spot on the map to travel there." For a fix, what works again: "Cars no longer get stuck at the bridge."
+- Good: "Држи на некое место на мапата за да отидеш таму." For a fix, what works again: "Колите веќе не заглавуваат на мостот."
 - Never: what your user asked for or said, why or by whom something was made, names or nicknames of real people, addresses, contacts, number plates; how it is built (files, tools, services, AI); security holes, ways to cheat, plans, or things still broken. If a change is only internal or about security, write "Small improvements."
 - `tests/changelog.test.ts` catches the obvious slips only. Read every line once more as a stranger would.
 
-## After a release: email the maintainers
+## After a release: check that it is live, email only for a major version
 
-A push to `main` deploys to https://prolet.hristijan.dev by itself, usually in under two minutes. When you pushed a new version (the `version` in `package.json` went up) and you have a Gmail tool that can send:
+**Patch and minor releases get no email.** Send one only for a major version, or when your user asks for it for this release.
+
+A push to `main` deploys to https://prolet.hristijan.dev by itself, usually in under two minutes. When you pushed a new version (the `version` in `package.json` went up), do step 1; steps 2 and 3 only when an email is due and you have a Gmail tool that can send:
 
 1. **Wait until it is live.** The JavaScript of the live page must contain the new version and the commit you pushed:
    ```sh
@@ -54,4 +62,4 @@ A push to `main` deploys to https://prolet.hristijan.dev by itself, usually in u
 
 The maintainers are the GitHub users `ivansandev`, `KIKOmanasijev` and `emilgorgijev`. This repository is public, so their addresses are **not** written here: they are in `CLAUDE.local.md`, which git ignores. If that file or an address is missing, ask your user, never guess, and save the answer there. Never commit the addresses.
 
-Without a Gmail tool: skip the email and mention it to your user.
+An email is due but there is no Gmail tool: skip it and mention it to your user.

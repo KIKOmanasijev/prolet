@@ -1,14 +1,18 @@
 /** Everybody in town: real bodies with clothes, hair and a face, dressed from eight numbers. */
+import { stumblePose } from './contact.js';
+import { bracePose } from '../car-hit.js';
 import * as THREE from 'three';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
-import { JACKET, SANTA, SHADES } from '../../shared/bag.js';
-import { CAMO, DRESS, HAIR_COLOR, isGirl, jacketOf, PANTS, SHIRT, SKIN, SKIRT, TIGHTS } from '../../shared/look.js';
+import { CAMERA, JACKET, SANTA, SHADES } from '../../shared/bag.js';
+import { CAMO, DRESS, HAIR_COLOR, isGirl, isPress, jacketOf, PANTS, PRESS_WORD, SHIRT, shirtOf, SKIN, SKIRT, TIGHTS } from '../../shared/look.js';
 import type { Actor } from '../render.js';
 import type { Outfit } from '../sprites.js';
 import { FIRST, texture, there, whole } from './assets.js';
 import * as P from './pose.js';
+import { Carriage } from './carriage.js';
 import { santa, shades, type Fit } from './carry.js';
 import { borrowed, skirt, socks } from './wear.js';
+import { leanMoving } from './lean.js';
 
 type Body = 'man' | 'tee' | 'woman';
 const bodies = {} as Record<Body, THREE.Object3D>, tex: Record<string, THREE.Texture> = {};
@@ -36,8 +40,15 @@ export function dressed(o: Outfit) {
 const worn = (c: string) => { const q = new THREE.Color(c), h = { h: 0, s: 0, l: 0 }; q.getHSL(h); return q.setHSL(h.h, h.s * 0.62, h.l * 0.92); };
 const made = new Map<string, THREE.Material>();
 const memo = <M extends THREE.Material>(k: string, make: () => M) => { let m = made.get(k) as M | undefined; if (!m) made.set(k, (m = make())); return m; };
+/** The fine hairs of cloth catch light at the edge. */
+const FUZZ = '#include <lights_fragment_end>\n{ float edge = 1. - saturate(dot(normal, normalize(vViewPosition))); reflectedLight.indirectDiffuse *= .92 + .75 * edge * edge * edge; }';
+/** Light goes a little way through skin: red where it turns into the shade. */
+const SKIN_LIGHT = `#include <lights_fragment_end>
+#if NUM_DIR_LIGHTS > 0
+{ float turned = dot(normal, directionalLights[0].direction); reflectedLight.directDiffuse += directionalLights[0].color * diffuseColor.rgb * vec3(.036, .011, .006) * smoothstep(-.4, .05, turned) * (1. - smoothstep(.05, .55, turned)); }
+#endif`;
 /** Only how light the picture is counts; the colour comes from the outfit. */
-const grey = (m: THREE.MeshStandardMaterial, gain: number, flat = 0) => { m.onBeforeCompile = (s) => { s.uniforms.gain = { value: gain }; s.uniforms.flatten = { value: flat }; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float gain, flatten;').replace('#include <map_fragment>', 'vec4 px = texture2D(map, vMapUv); float lum = mix(dot(px.rgb, vec3(.3, .59, .11)) * gain, 1., flatten); diffuseColor *= vec4(vec3(lum), px.a);'); }; m.customProgramCacheKey = () => 'grey'; return m; };
+const grey = (m: THREE.MeshStandardMaterial, gain: number, flat = 0) => { m.onBeforeCompile = (s) => { s.uniforms.gain = { value: gain }; s.uniforms.flatten = { value: flat }; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float gain, flatten;').replace('#include <map_fragment>', 'vec4 px = texture2D(map, vMapUv); float lum = mix(dot(px.rgb, vec3(.3, .59, .11)) * gain, 1., flatten); diffuseColor *= vec4(vec3(lum), px.a);').replace('#include <lights_fragment_end>', FUZZ); }; m.customProgramCacheKey = () => 'grey'; return m; };
 
 /** From the numbers stored in a model file, which are packed, to metres before anything moved. */
 function unpacked(m: THREE.SkinnedMesh) { const i = Math.max(0, m.skeleton.bones.findIndex((b) => b.name === 'head')); return m.skeleton.bones[i].matrixWorld.clone().multiply(m.skeleton.boneInverses[i]).multiply(m.bindMatrix); }
@@ -96,12 +107,27 @@ float patches(vec3 p) { return cloudy(p) * .7 + cloudy(p * 2.7) * .3; }`).replac
   };
   m.customProgramCacheKey = () => 'camo' + size.toFixed(6); return m;
 }
+/** The photographer's shirt: the word on the chest and, bigger, on the back, laid on where the cloth is before anything moves. */
+function lettered(base: THREE.MeshStandardMaterial, mesh: THREE.SkinnedMesh, rig: P.Rig, o: Outfit) {
+  const m = base.clone(), cv = Object.assign(document.createElement('canvas'), { width: 256, height: 128 }), c = cv.getContext('2d')!; m.color.set(shirtOf(o.look));
+  c.fillStyle = '#fff'; c.font = 'italic 900 112px "Arial Black", Arial, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(PRESS_WORD, 124, 58, 236);
+  const word = new THREE.CanvasTexture(cv); word.anisotropy = 8; const to = unpacked(mesh), skull = rig.skull.clone();
+  m.onBeforeCompile = (q, r) => {
+    base.onBeforeCompile(q, r); Object.assign(q.uniforms, { word: { value: word }, metres: { value: to }, skull: { value: skull } });
+    q.vertexShader = q.vertexShader.replace('#include <common>', '#include <common>\nuniform mat4 metres; varying vec3 vCloth;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvCloth = (metres * vec4(position, 1.)).xyz;');
+    q.fragmentShader = q.fragmentShader.replace('#include <common>', `#include <common>
+varying vec3 vCloth; uniform sampler2D word; uniform vec3 skull;
+float written(vec2 mid, float wide, float side) { vec2 u = vec2(side * (vCloth.x - mid.x), vCloth.y - mid.y) / vec2(wide, wide * .5) + .5; return u.x > 0. && u.x < 1. && u.y > 0. && u.y < 1. ? texture2D(word, u).a : 0.; }`).replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.86), vCloth.z > skull.z ? written(vec2(0., skull.y - .27), .24, 1.) : written(vec2(0., skull.y - .25), .3, -1.));`);
+  };
+  m.customProgramCacheKey = () => 'lettered'; return m;
+}
 function material(name: string, body: Body, o: Outfit): THREE.Material | null {
   const [s, , hc, sh, pa, beard] = o.look, hair = HAIR_COLOR[hc], sex = body === 'woman' ? 'woman' : 'man';
   if (name === 'skin') return memo(`skin${sex}${s}${beard}${hc}`, () => {
     const c = new THREE.Color(SKIN[s]), base = new THREE.Color(SKIN[0]), m = new THREE.MeshStandardMaterial({ map: tex[`skin-${sex}`], roughness: 0.52, color: new THREE.Color(c.r / base.r, c.g / base.g, c.b / base.b), vertexColors: true });
     const dark = new THREE.Color(hair).multiplyScalar(0.55), grows = beard && sex === 'man' ? 0.92 : 0;
-    m.onBeforeCompile = (q) => { q.uniforms.beard = { value: dark }; q.uniforms.grows = { value: grows }; q.fragmentShader = q.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 beard; uniform float grows; float hsh(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }').replace('#include <color_fragment>', `{ vec2 u = vMapUv * vec2(900., 260.); float n = mix(hsh(floor(u)), hsh(floor(u * 1.7)), .5); float b = smoothstep(.12, .5, vColor.r) * grows; diffuseColor.rgb = mix(diffuseColor.rgb, beard * (.55 + n * .9), b * (.72 + .28 * n)); }`); };
+    m.onBeforeCompile = (q) => { q.uniforms.beard = { value: dark }; q.uniforms.grows = { value: grows }; q.fragmentShader = q.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 beard; uniform float grows; float hsh(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }').replace('#include <color_fragment>', `{ vec2 u = vMapUv * vec2(900., 260.); float n = mix(hsh(floor(u)), hsh(floor(u * 1.7)), .5); float b = smoothstep(.12, .5, vColor.r) * grows; diffuseColor.rgb = mix(diffuseColor.rgb, beard * (.55 + n * .9), b * (.72 + .28 * n)); }`).replace('#include <roughnessmap_fragment>', 'float roughnessFactor = roughness * (.84 + .34 * hsh(floor(vMapUv * 700.)));').replace('#include <lights_fragment_end>', SKIN_LIGHT); };
     m.customProgramCacheKey = () => 'skin';
     return m;
   });
@@ -112,9 +138,9 @@ function material(name: string, body: Body, o: Outfit): THREE.Material | null {
   if (name === 'skirt') { const c = o.look[7] === DRESS ? SHIRT[sh] : PANTS[pa]; return memo(`skirt${c}`, () => new THREE.MeshStandardMaterial({ color: worn(c), roughness: 0.9, side: THREE.DoubleSide })); }
   if (name === 'pants') return memo(`pants${body}${legs}`, () => grey(new THREE.MeshStandardMaterial({ ...suit, map: tex[`suit-${body}-diffuse`], color: worn(legs), side: THREE.DoubleSide }), body === 'man' ? 7 : 6, legs === TIGHTS ? 1 : 0.12));
   if (name === 'shoes') return memo(`shoes${body}`, () => new THREE.MeshStandardMaterial({ map: tex[body === 'man' ? 'shoes04' : 'shoes02'], roughness: 0.6, color: body === 'man' ? '#d8c4b4' : '#ffffff' }));
-  if (name === 'eyes') return memo('eyes', () => new THREE.MeshStandardMaterial({ map: tex.eyes, roughness: 0.12, color: '#d9d3cc' }));
+  if (name === 'eyes') return memo('eyes', () => new THREE.MeshStandardMaterial({ map: tex.eyes, roughness: 0.045, envMapIntensity: 1.7, color: '#d9d3cc' }));
   if (name === 'brows' || name === 'lashes') return memo(name + (name === 'brows' ? hc : ''), () => new THREE.MeshStandardMaterial({ map: tex[name], color: name === 'brows' ? new THREE.Color(hair).multiplyScalar(0.7) : '#120c0a', transparent: true, depthWrite: false, roughness: 1, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2 }));
-  if (name.startsWith('hair')) return memo(name + hc, () => grey(new THREE.MeshStandardMaterial({ map: tex[name], color: hair, roughness: 0.55, side: THREE.DoubleSide, alphaTest: 0.35, alphaToCoverage: true }), HAIR_LIGHT[name] ?? 3));
+  if (name.startsWith('hair')) return memo(name + hc, () => grey(new THREE.MeshStandardMaterial({ map: tex[name], color: hair, roughness: 0.44, side: THREE.DoubleSide, alphaTest: 0.35, alphaToCoverage: true }), HAIR_LIGHT[name] ?? 3));
   if (name === 'hat') return memo(`hat${ho || sh}`, () => new THREE.MeshStandardMaterial({ color: ho ? '#b81a26' : SHIRT[(sh + 3) % SHIRT.length], roughness: 0.95, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -500 }));
   if (name === 'glasses') return memo('glasses', () => new THREE.MeshStandardMaterial({ color: '#141214', roughness: 0.3, metalness: 0.3 }));
   if (name === 'apron') return memo(`apron${o.apron}`, () => new THREE.MeshStandardMaterial({ color: o.apron ?? '#333', roughness: 0.9, side: THREE.DoubleSide }));
@@ -143,9 +169,9 @@ export class Person {
   readonly rig: P.Rig;
   private key = ''; private angle = 0; private fresh = true; private now: P.Pose | null = null; private lids: THREE.Mesh[] = []; private mouth = 0; private doing = ''; private left = 0;
   used = 0; /** its programs are there, so it can be shown */ ready = false;
-  private bits: THREE.Object3D[] = []; private casts: THREE.Object3D[] = []; private state = -1;
+  private far = 0; private bits: THREE.Object3D[] = []; private casts: THREE.Object3D[] = []; private state = -1;
   /** close: with the face; shade: near enough to throw a shadow. */
-  detail(close: boolean, shade: boolean) { const k = (close ? 1 : 0) + (shade ? 2 : 0); if (k === this.state) return; this.state = k; for (const b of this.bits) b.visible = close; for (const c of this.casts) c.castShadow = shade; }
+  detail(close: boolean, shade: boolean, far = 0) { this.far = Math.max(0, far - 0.4); const k = (close ? 1 : 0) + (shade ? 2 : 0); if (k === this.state) return; this.state = k; for (const b of this.bits) b.visible = close; for (const c of this.casts) c.castShadow = shade; }
   constructor(public outfit: Outfit) {
     const body = bodyOf(outfit), model = clone(bodies[body]), has = outfit.wear ?? 0, wear = new Set(parts(outfit));
     this.rig = new P.Rig(model); this.key = JSON.stringify(outfit);
@@ -155,7 +181,7 @@ export class Person {
       // The clothes are one thing with two parts: the shirt, then the trousers
       const suit = m.parent?.name === 'suit', name = suit ? (m.parent!.children.indexOf(m) ? 'pants' : 'shirt') : m.name, optional = /^(hair|cap|beanie|glasses|apron)/.test(name);
       if (optional && !wear.has(name)) { drop.push(m); return; }
-      let mat = material(name === 'body' ? 'skin' : name === 'cap' || name === 'beanie' ? 'hat' : name, body, outfit); if (outfit.camo && name === 'pants') mat = memo(`camo${body}`, () => camouflage(mat as THREE.MeshStandardMaterial, m)); if (mat) m.material = name === 'body' && body === 'woman' && has & JACKET ? memo(`sleeve${outfit.look[0]}${jacketOf(outfit.look)}`, () => sleeves(mat as THREE.MeshStandardMaterial, jacketOf(outfit.look), this.rig, m)) : mat;
+      let mat = material(name === 'body' ? 'skin' : name === 'cap' || name === 'beanie' ? 'hat' : name, body, outfit); if (outfit.camo && name === 'pants') mat = memo(`camo${body}`, () => camouflage(mat as THREE.MeshStandardMaterial, m)); if (isPress(outfit.look) && !outfit.apron && name === 'shirt') mat = memo(`lettered${body}`, () => lettered(mat as THREE.MeshStandardMaterial, m, this.rig, outfit)); if (mat) m.material = name === 'body' && body === 'woman' && has & JACKET ? memo(`sleeve${outfit.look[0]}${jacketOf(outfit.look)}`, () => sleeves(mat as THREE.MeshStandardMaterial, jacketOf(outfit.look), this.rig, m)) : mat;
       if (outfit.fat && !/^(eyes|brows|lashes|shoes)/.test(name)) fatten(m, this.rig);
       m.castShadow = !/^(eyes|brows|lashes)/.test(name); m.receiveShadow = true; m.frustumCulled = false;
       if (/^(eyes|brows|lashes)/.test(name)) this.bits.push(m); else this.casts.push(m);
@@ -169,7 +195,7 @@ export class Person {
     for (const n of wear) if (n.startsWith('hair') && !model.getObjectByName(n)) add(borrowed(n, body, bodies[body], bodies[LONG.includes(n) ? 'woman' : 'tee'], model), n);
     if (skirted(outfit)) add(skirt(bodies.woman, model, outfit.look[7] === DRESS), 'skirt');
     if (outfit.camo) this.pockets(model);
-    this.root.add(model);
+    leanMoving(model, () => this.far, (m) => ((m as THREE.SkinnedMesh).isSkinnedMesh ? unpacked(m as THREE.SkinnedMesh).getMaxScaleOnAxis() : 1)); this.root.add(model);
     if (this.top.children.length) { this.top.traverse((o) => { o.castShadow = true; this.casts.push(o); }); this.root.add(this.top); }
   }
   /** Big pockets with a flap on the outside of both thighs, which move with them. */
@@ -196,6 +222,7 @@ export class Person {
 
   /** How often bones move: from far away every second or third picture is enough. d: metres to the eye. */
   every(d: number) { return d > 45 ? 3 : d > 22 ? 2 : 1; }
+  private carriage = new Carriage();
   private turn = Math.floor(Math.random() * 6); private owed = 0;
   update(a: Actor, dt: number, time: number, lift: number, every = 1) {
     if (every > 1 && !this.fresh && ++this.turn % every) { this.owed += dt; this.root.position.set(a.x, lift, a.y); return; }
@@ -205,14 +232,18 @@ export class Person {
     this.angle += this.fresh ? d : d * (1 - Math.exp(-dt * 13));
     this.root.rotation.y = this.angle; this.root.position.set(a.x, 0, a.y);
     // Poses melt into each other. After a fifth of a second a step is exactly the step, or feet would slide
-    const steps = a.anim === 'walk' || a.anim === 'run' || a.anim === 'traywalk'; if (a.anim !== this.doing) { this.doing = a.anim; this.left = steps ? 0.2 : 0; }
-    const q = this.fresh ? 1 : steps ? (this.left > dt ? dt / this.left : 1) : 1 - Math.exp(-dt * 9); this.left = Math.max(0, this.left - dt);
+    const steps = !a.over && (a.anim === 'walk' || a.anim === 'run' || a.anim === 'traywalk'); if (a.anim !== this.doing) { this.doing = a.anim; this.left = steps ? 0.2 : 0; }
+    const q = this.fresh ? 1 : steps ? (this.left > dt ? dt / this.left : 1) : 1 - Math.exp(-dt * (a.over ? 22 : 9)); this.left = Math.max(0, this.left - dt);
     this.now = this.now ? blend(this.now, k, q) : k; this.fresh = false;
     if (lift) this.root.position.y = lift;
-    this.rig.apply(this.now); this.top.position.copy(this.rig.head); this.top.quaternion.copy(this.rig.facing);
+    const recoil = a.recoil ?? 0, held = this.carriage.move(this.now, a, this.angle, aim, dt);
+    const pose = a.reaction && !a.seat ? bracePose(held, a.reaction, this.angle, !!a.air)
+      : a.stumble && !a.seat ? stumblePose(held, a.stumble, this.angle) : held;
+    this.rig.apply(recoil && !a.seat ? { ...pose, lean: (pose.lean ?? 0) - 0.17 * recoil, nod: (pose.nod ?? 0) + 0.12 * recoil, hip: pose.hip - 0.045 * recoil } : pose);
+    this.top.position.copy(this.rig.head); this.top.quaternion.copy(this.rig.facing);
     void this.mouth;
   }
-  private pose(a: Actor, t: number): P.Pose { if (a.smoking) return P.smoke(a.clock ?? t); const p = this.move(a, t); if (a.leap !== undefined && !a.seat) return P.leap(p, a.leap, a.speed ?? 0); if (a.raise !== undefined) return P.raise(p, a.raise, t); if (a.hand && !/^(run|lower|sip)$/.test(a.anim)) return P.hold(p, a.hand, a.hand === 2 ? Date.now() / 1000 : t); return a.holds && !a.holds.tray && !a.npc && !a.seat && /^(idle|walk)$/.test(a.anim) ? P.carry(p) : p; }
+  private pose(a: Actor, t: number): P.Pose { if (a.asleep) return P.sleep(t, a.seat ? (a.atTable ? 'table' : 'bench') : 'ground'); if (a.smoking) return P.smoke(a.clock ?? t); if (a.aims && a.hand === CAMERA) return P.aim(this.move(a, t)); const p = this.move(a, t); if (a.leap !== undefined && !a.seat) return a.over ? P.climb(p, a.leap, a.over) : P.leap(p, a.leap, a.speed ?? 0); if (a.raise !== undefined) return P.raise(p, a.raise, t); if (a.hand && !/^(run|lower|sip)$/.test(a.anim)) return P.hold(p, a.hand, a.hand === 2 ? Date.now() / 1000 : t); return a.holds && !a.holds.tray && !a.npc && !a.seat && /^(idle|walk)$/.test(a.anim) ? P.carry(p) : p; }
   private stride(a: Actor, phase: number) { return P.stride(phase, a.speed ?? (a.anim === 'run' ? 7 : 2.2), a.anim === 'run', this.rig.legs, this.rig.tall); }
   private move(a: Actor, t: number): P.Pose {
     const f = a.frame / 8, phase = a.phase ?? f;

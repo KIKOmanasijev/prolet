@@ -22,7 +22,7 @@ await page.locator('#nudge button').first()[phone ? 'tap' : 'click'](); await pa
 if (!phone) {
   const fast = async (key: string) => { const n = sent.length, t = Date.now(), from = { ...at }; await page.keyboard.down('ShiftLeft'); await page.keyboard.down(key); await page.waitForTimeout(450); await page.keyboard.up(key); await page.keyboard.up('ShiftLeft'); await page.waitForTimeout(300); const m = sent.slice(n).filter((q) => q.t === 'move'); const most = Math.hypot(m.at(-1).x - m[0].x, m.at(-1).y - m[0].y); return { most, ms: Date.now() - t, from, moves: m.length }; };
   const usual = await fast('KeyA'); await page.keyboard.press('KeyQ'); await page.waitForTimeout(300); await shot('2-bag');
-  const donut = page.locator('#bag button', { hasText: 'Doughnut' }).first(), slot = (await donut.count()) ? donut : page.locator('#bag [aria-label*="Doughnut"]').first(); await slot.click(); await page.waitForTimeout(400); await slot.click(); await page.waitForTimeout(500);
+  const donut = page.locator('#bag button', { hasText: 'Крофна' }).first(), slot = (await donut.count()) ? donut : page.locator('#bag [aria-label*="Doughnut"]').first(); await slot.click(); await page.waitForTimeout(400); await slot.click(); await page.waitForTimeout(500);
   check(await page.isVisible('#rush'), 'super speed after a doughnut'); await page.keyboard.press('KeyQ'); await page.waitForTimeout(200); const quick = await fast('KeyD'); await shot('3-fast');
   check(quick.most > usual.most * 1.6, `faster: ${usual.most.toFixed(2)} m, now ${quick.most.toFixed(2)} m in the same time`);
   await page.waitForTimeout(28_500); check(!(await page.isVisible('#rush')), 'and it ends');

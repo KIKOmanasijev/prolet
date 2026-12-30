@@ -14,12 +14,12 @@ const noiseOf = (seed: number) => () => { seed = (Math.imul(seed, 1103515245) + 
 /** Makes the end of a loop run into its beginning. */
 function seamless(x: Sound, over: number): Sound {
   const n = x.length - over, out = new Float32Array(n);
-  for (let i = 0; i < n; i++) { const k = i / over; out[i] = i < over ? x[i] * Math.sqrt(k) + x[n + i] * Math.sqrt(1 - k) : x[i]; }
+  out.set(x.subarray(0, n)); for (let i = 0, m = Math.min(n, over); i < m; i++) { const k = i / over; out[i] = x[i] * Math.sqrt(k) + x[n + i] * Math.sqrt(1 - k); }
   return out;
 }
 /** Scales to a loudness (root mean square), without clipping. */
 function level(x: Sound, rms: number): Sound {
-  let sum = 0, peak = 0; for (const v of x) { sum += v * v; peak = Math.max(peak, Math.abs(v)); }
+  let sum = 0, peak = 0; for (let i = 0; i < x.length; i++) { const v = x[i]; sum += v * v; if (v > peak) peak = v; else if (-v > peak) peak = -v; }
   const k = Math.min(rms / (Math.sqrt(sum / x.length) || 1), 0.95 / (peak || 1)); for (let i = 0; i < x.length; i++) x[i] *= k;
   return x;
 }
@@ -63,12 +63,18 @@ export function water(rate: number, bright: boolean, seconds = 8): Sound {
 /** Air and a town far away. */
 export function wind(rate: number, seconds = 16): Sound {
   const out = new Float32Array(Math.floor(rate * (seconds + 1))), rnd = noiseOf(5);
-  let a = 0, b = 0;
+  let a = 0, b = 0, gust = 0;
   for (let i = 0; i < out.length; i++) {
-    const t = i / rate, gust = 0.55 + 0.25 * Math.sin((2 * Math.PI * t) / seconds) + 0.2 * Math.sin((6 * Math.PI * t) / seconds + 1);
+    if (i % 64 === 0) { const t = i / rate; gust = 0.55 + 0.25 * Math.sin((2 * Math.PI * t) / seconds) + 0.2 * Math.sin((6 * Math.PI * t) / seconds + 1); } // a gust takes seconds: nobody hears the steps, and a phone is done in a third of the time
     a += (rnd() - a) * (0.012 + 0.02 * gust); b += (a - b) * 0.08; out[i] = b * gust;
   }
   return level(seamless(out, rate), 0.1);
+}
+/** Rubber that slides over asphalt: a hoarse howl that never keeps its note. Three seconds, without a seam. */
+export function squeal(rate: number): Sound {
+  const n = rate * 3, out = new Float32Array(n), rnd = noiseOf(63), w = (2 * Math.PI) / 3; let a = 0, b = 0, p = 0;
+  for (let i = 0; i < n + 2000; i++) { const t = i / rate, hz = 760 + 60 * Math.sin(t * w * 7) + 45 * Math.sin(t * w * 17 + 1); p += (2 * Math.PI * hz) / rate; const x = rnd(); a += (x - a) * 0.22; b += (a - b) * 0.05; out[i % n] = Math.tanh((a - b) * 1.5 + (0.34 * Math.sin(p) + 0.2 * Math.sin(p * 1.505) + 0.1 * Math.sin(p * 2.98)) * (0.8 + 0.5 * a)) * 0.7; }
+  return seamless(out, 3000);
 }
 /** One second of a small engine; played faster as the car speeds up. */
 export function engine(rate: number): Sound {
@@ -120,7 +126,7 @@ export function footOn(world: World, x: number, y: number): Ground {
   const t = world.tiles[Math.floor(y) * W + Math.floor(x)]; return t === T.Grass || t === T.Bank ? 'grass' : 'hard';
 }
 
-export interface Around { /** right at the water one hears the single splashes too */ ripple: number; /** where the water is from here, a step of length 1 or less */ bankX: number; bankY: number; cafe: number; wind: number; river: number; fountain: number; market: number; birds: number; engine: number; /** how fast the engine turns, 1 at rest */ turns: number }
+export interface Around { /** right at the water one hears the single splashes too */ ripple: number; /** where the water is from here, a step of length 1 or less */ bankX: number; bankY: number; cafe: number; wind: number; river: number; fountain: number; market: number; birds: number; engine: number; /** tyres that slide, 0 to 1 */ tyres: number; /** how fast the engine turns, 1 at rest */ turns: number }
 /** How loud everything is at this spot, each 0 to 1. */
 export function around(x: number, y: number, night: number, car: number | null, top = TOP): Around {
   const px = Math.max(BAR.x0 - x, 0, x - BAR.x1 - 1), py = Math.max(BAR.y0 - y, 0, y - BAR.y1 - 1), out = Math.hypot(px, py), inside = out === 0, near = (d: number, r: number) => Math.max(0, 1 - d / r) ** 2, open = (inside ? 0.12 : 1) * (car === null ? 1 : 0.45);
@@ -130,15 +136,15 @@ export function around(x: number, y: number, night: number, car: number | null, 
   const square = Math.hypot(x - OX - 1.5, y - OY + 77.5);
   return {
     cafe: inside ? 1 : 0.3 * near(out, 9) * open, wind: open, river: river * open, ripple: near(bank, 9) * open, bankX: side * Math.min(1, bank / 5), bankY: 0, fountain: near(square, 24) * open, market: near(square, 26) * open,
-    birds: (1 - night) * open * (y - OY < -3 && rx > -40 && rx < 52 ? 1 : 0.35), engine: car === null ? 0 : 1, turns: car === null ? 1 : 0.8 + revs(car, top) * 1.5 + Math.abs(car) * 0.02,
+    birds: (1 - night) * open * (y - OY < -3 && rx > -40 && rx < 52 ? 1 : 0.35), engine: car === null ? 0 : 1, tyres: 0, turns: car === null ? 1 : 0.8 + revs(car, top) * 1.5 + Math.abs(car) * 0.02,
   };
 }
 
-const LOUD = { cafe: 0.42, wind: 0.1, river: 0.95, ripple: 0.5, fountain: 0.8, market: 0.3, birds: 0.4, engine: 0.16 };
+const LOUD = { cafe: 0.42, wind: 0.1, river: 0.95, ripple: 0.5, fountain: 0.8, market: 0.3, birds: 0.4, engine: 0.16, tyres: 0.3 };
 type Layer = keyof typeof LOUD;
 export class Ambient {
   /** 0 to 1, only for this player */
-  volume = 0.6;
+  volume = 0.25;
   private out: GainNode | null = null;
   private layers = new Map<Layer, { gain: GainNode; src: AudioBufferSourceNode; soft: BiquadFilterNode; pan: StereoPannerNode }>();
   /** recordings: on their way, there, or lost */
@@ -172,11 +178,11 @@ export class Ambient {
     if (l) return l;
     const from: Partial<Record<Layer, keyof typeof RECORDED>> = { cafe: 'cafe', market: 'cafe', river: 'river', ripple: 'river', fountain: 'fountain', birds: 'birds' }, tape = from[name] && this.tape(ctx, from[name]!);
     if (from[name] && !tape) return undefined;
-    const make: Partial<Record<Layer, (r: number) => Sound>> = { cafe: murmur, market: murmur, wind, river: (r) => water(r, false), ripple: (r) => water(r, true), fountain: (r) => water(r, true), engine };
+    const make: Partial<Record<Layer, (r: number) => Sound>> = { cafe: murmur, market: murmur, wind, river: (r) => water(r, false), ripple: (r) => water(r, true), fountain: (r) => water(r, true), engine, tyres: squeal };
     const src = ctx.createBufferSource(), gain = ctx.createGain(), soft = ctx.createBiquadFilter(), pan = ctx.createStereoPanner();
     if (tape && tape !== 'lost') src.buffer = tape; else if (make[name]) src.buffer = this.buffer(ctx, name === 'market' ? 'cafe' : name, make[name]!);
     src.loop = true; gain.gain.value = 0;
-    soft.type = name === 'ripple' ? 'highpass' : 'lowpass'; soft.frequency.value = { cafe: 5200, market: 2600, wind: 900, river: 2600, ripple: 1500, fountain: 9000, birds: 9000, engine: 700 }[name];
+    soft.type = name === 'ripple' ? 'highpass' : 'lowpass'; soft.frequency.value = { cafe: 5200, market: 2600, wind: 900, river: 2600, ripple: 1500, fountain: 9000, birds: 9000, engine: 700, tyres: 3200 }[name];
     if (name === 'ripple') src.playbackRate.value = 1.22;
     src.connect(soft).connect(gain).connect(pan).connect(this.out!); src.start(0, src.buffer ? Math.random() * src.buffer.duration : 0);
     l = { gain, src, soft, pan }; this.layers.set(name, l);
@@ -207,7 +213,7 @@ export class Ambient {
       if (!this.layers.has(name)) { if (v < 0.002 || built) continue; built = true; }
       const l = this.layer(ctx, name);
       if (!l) continue; // still on its way
-      l.gain.gain.setTargetAtTime(v, t, 0.5);
+      l.gain.gain.setTargetAtTime(v, t, name === 'tyres' ? 0.05 : 0.5);
       if (name === 'river' || name === 'ripple') { l.pan.pan.setTargetAtTime(side(a.bankX, a.bankY) * 0.75, t, 0.25); if (name === 'river') l.soft.frequency.setTargetAtTime(700 + 9500 * a.river ** 1.3, t, 0.4); } // far water is only a rush
       if (name === 'engine') l.src.playbackRate.setTargetAtTime(a.turns, t, 0.15);
     }

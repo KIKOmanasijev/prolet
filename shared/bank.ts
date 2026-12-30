@@ -2,7 +2,7 @@ import { apart, mates, type Ear } from './hearing.js';
 
 /** One power bank for the whole town. Emil brings it; whoever has it now carries `bank` on their Player. */
 export const OWNER = 'Emil';
-export const BANK = 'Anker 90W power bank';
+export const BANK = 'пауербанк Anker 90W';
 const REACH = 2.5; // metres
 
 /** Goes by name, there are no accounts. */

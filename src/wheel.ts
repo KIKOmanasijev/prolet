@@ -17,8 +17,8 @@ export class Wheel {
   constructor(parent: HTMLElement, private touch: boolean) {
     this.box.id = 'wheel'; this.box.hidden = true; this.under.id = 'wheel-note'; this.under.setAttribute('aria-live', 'polite'); this.form.className = 'panel'; this.form.hidden = true;
     this.input.type = 'text'; this.input.inputMode = 'numeric'; this.input.pattern = '[0-9]*'; this.input.maxLength = 5; this.input.autocomplete = 'off';
-    const go = Object.assign(document.createElement('button'), { className: 'btn', textContent: 'Give' }), no = Object.assign(document.createElement('button'), { className: 'btn small', type: 'button', textContent: 'Back' }), label = document.createElement('label');
-    label.append('How much, in ден?', this.input); const row = document.createElement('div'); row.className = 'row'; row.append(go, no); this.form.append(label, row);
+    const go = Object.assign(document.createElement('button'), { className: 'btn', textContent: 'Дај' }), no = Object.assign(document.createElement('button'), { className: 'btn small', type: 'button', textContent: 'Назад' }), label = document.createElement('label');
+    label.append('Колку денари?', this.input); const row = document.createElement('div'); row.className = 'row'; row.append(go, no); this.form.append(label, row);
     const hub = document.createElement('div'); hub.id = 'wheel-hub'; hub.append(this.ring, this.under, this.form); this.box.append(hub); parent.append(this.box);
     this.box.addEventListener('pointerdown', (e) => { if (e.target === this.box || e.target === hub || e.target === this.ring) { e.preventDefault(); this.close(); } });
     this.box.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -84,15 +84,15 @@ export class Wheel {
       g.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') this.move(i); }); g.addEventListener('click', () => this.pick(i));
       return g;
     });
-    const mid = el('g', { class: 'mid', role: 'menuitem', 'aria-label': this.stack.length > 1 ? 'Back' : 'Close' }, el('circle', { r: IN - 5 }));
+    const mid = el('g', { class: 'mid', role: 'menuitem', 'aria-label': this.stack.length > 1 ? 'Назад' : 'Затвори' }, el('circle', { r: IN - 5 }));
     if (top.face) { const im = el('image', { x: -24, y: -40, width: 48, height: 48 }); im.setAttribute('href', picture(top.face)); mid.append(im); }
     const name = el('text', { y: top.face ? 24 : this.stack.length > 1 ? -4 : 5 }); name.textContent = top.title.length > 11 ? `${top.title.slice(0, 10)}…` : top.title; mid.append(name);
-    if (this.stack.length > 1) { const t = el('text', { class: 'key', y: 16 }); t.textContent = '< back'; mid.append(t); }
+    if (this.stack.length > 1) { const t = el('text', { class: 'key', y: 16 }); t.textContent = '< назад'; mid.append(t); }
     mid.addEventListener('click', () => this.up());
     this.ring.replaceChildren(...this.parts, mid); this.tell();
   }
 }
 /** The slice that asks for a number. */
-export const OTHER = 'Other…';
+export const OTHER = 'Друго…';
 /** More than fit go on another wheel. */
-function pages(all: Slice[]): Slice[] { return all.length <= MOST ? all : [...all.slice(0, MOST - 1), { text: 'More', sub: () => all.slice(MOST - 1) }]; }
+function pages(all: Slice[]): Slice[] { return all.length <= MOST ? all : [...all.slice(0, MOST - 1), { text: 'Повеќе', sub: () => all.slice(MOST - 1) }]; }

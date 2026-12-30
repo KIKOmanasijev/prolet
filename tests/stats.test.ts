@@ -30,7 +30,7 @@ test('the start page can ask for them, without names', async () => {
   } finally { app.close(); }
 });
 test('reads well', () => {
-  expect([way(4), way(642), way(3400), way(128_400)]).toEqual(['0 m', '640 m', '3.4 km', '128 km']);
-  expect(own({ visits: 0, walked: 0, driven: 0, drinks: 0 })).toBe(''); expect(own({ visits: 1, walked: 1520, driven: 0, drinks: 2 })).toBe('You so far: 1 visit, 2 drinks, 1.5 km walked');
-  expect(lines(new Stats().read(0, 0)).map((l) => l.join(' '))).toContain('0 visits today');
+  expect([way(4), way(642), way(3400), way(128_400)]).toEqual(['0 м', '640 м', '3.4 км', '128 км']);
+  expect(own({ visits: 0, walked: 0, driven: 0, drinks: 0 })).toBe(''); expect(own({ visits: 1, walked: 1520, driven: 0, drinks: 2 })).toBe('Ти досега: 1 посета, 2 пијалаци, 1.5 км пешачење');
+  expect(lines(new Stats().read(0, 0)).map((l) => l.join(' '))).toContain('0 посети денес');
 });

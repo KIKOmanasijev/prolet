@@ -1,6 +1,6 @@
 /** What people hold and wear from their bags. */
 import * as THREE from 'three';
-import { CHESTNUTS, COCOA, DONUT, FLOSS, GIFT, GINGER, GUITAR, UMBRELLA, WINE } from '../../shared/bag.js';
+import { CAMERA, CHESTNUTS, COCOA, DONUT, FLOSS, GIFT, ROD, GINGER, GUITAR, UMBRELLA, WINE } from '../../shared/bag.js';
 import { Shape } from './shape.js';
 
 const plain = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, side: THREE.DoubleSide }), soft = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 }), glossy = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.25, side: THREE.DoubleSide });
@@ -38,6 +38,10 @@ export function held(hand: number, seed: number): THREE.Object3D {
       s.tint(hand === WINE ? '#b3202c' : '#2f5f9c'); for (let k = 0; k < 6; k++) { const P = (t: number): [number, number, number] => [0.037 + Math.sin(t) * 0.028, 0.005 + Math.cos(t) * 0.03, 0]; s.pipe(P((k / 6) * Math.PI), P(((k + 1) / 6) * Math.PI), 0.005, 0.005, 6); }
       if (hand === WINE) { s.tint('#e8943a').pipe([0.012, 0.032, 0.004], [0.012, 0.037, 0.004], 0.018, 0.018, 14, true); s.tint('#7a4a22').pipe([-0.012, 0, 0], [-0.03, 0.09, -0.01], 0.004, 0.004, 6, true); } else for (const [x, z] of [[0.01, 0.01], [-0.012, 0.004], [0.002, -0.014]]) s.tint('#fbf3ea').box(x - 0.008, 0.026, z - 0.008, x + 0.008, 0.042, z + 0.008);
       g.add(s.mesh(glossy)); return g;
+    } else if (hand === CAMERA) { // held at its right end; the lens looks ahead
+      const b = new Shape().tint('#191a1e'); b.box(-0.02, -0.045, -0.03, 0.12, 0.05, 0.022); b.box(0.022, 0.05, -0.026, 0.078, 0.078, 0.018); b.tint('#101114').box(-0.024, -0.047, -0.032, 0.012, 0.044, 0.04); b.tint('#26282e').pipe([0.05, 0, 0.02], [0.05, 0, 0.07], 0.041, 0.041, 24, true); b.pipe([0.05, 0, 0.07], [0.05, 0, 0.115], 0.038, 0.043, 24); g.add(b.mesh(plain));
+      s.tint('#c23a30').pipe([0.05, 0, 0.0705], [0.05, 0, 0.074], 0.0415, 0.0415, 24); s.tint('#b9bdc4').pipe([-0.002, 0.05, 0.012], [-0.002, 0.057, 0.012], 0.007, 0.007, 12, true); s.pipe([0.1, 0.05, -0.006], [0.1, 0.059, -0.006], 0.011, 0.011, 16, true); s.tint('#2c4f86').box(0.03, -0.034, -0.0325, 0.108, 0.034, -0.03);
+      const eye = new THREE.Mesh(new THREE.CircleGeometry(0.036, 24), lens); eye.position.set(0.05, 0, 0.1); g.add(eye);
     } else if (hand === DONUT) {
       const t = new THREE.Mesh(new THREE.TorusGeometry(0.036, 0.02, 10, 22), new THREE.MeshStandardMaterial({ color: '#c98a45', roughness: 0.8 })), i = new THREE.Mesh(new THREE.TorusGeometry(0.036, 0.0205, 8, 22), new THREE.MeshStandardMaterial({ color: '#ea7fa8', roughness: 0.25 })); i.scale.set(1.02, 1.02, 0.8); i.position.z = 0.006;
       t.position.y = i.position.y = 0.05; g.add(t, i); return g;
@@ -48,6 +52,9 @@ export function held(hand: number, seed: number): THREE.Object3D {
       s.tint('#e9e2d0').pipe([0, -0.07, 0], [0, 0.06, 0], 0.008, 0.052, 16); for (let i = 0; i < 8; i++) { const a = i * 2.4, d = i ? 0.03 : 0; s.tint(i % 2 ? '#4a2412' : '#6b3a1c'); ball(s, Math.cos(a) * d, 0.062 + (i % 3) * 0.008, Math.sin(a) * d, 0.0165, 0.8, 8); }
     } else if (hand === FLOSS) {
       s.tint('#f1ead8').pipe([0, -0.08, 0], [0, 0.14, 0], 0.005, 0.005, 6, true); const f = new Shape(); for (let i = 0; i < 11; i++) { const a = i * 2.4, h = 0.1 + i * 0.017, d = 0.045 * Math.sin((i / 11) * Math.PI); f.tint(i % 2 ? '#f7a6cf' : '#fcc3e0'); ball(f, Math.cos(a) * d, h, Math.sin(a) * d, 0.068 - Math.abs(i - 5) * 0.004, 0.9, 12); } g.add(f.mesh(soft));
+    } else if (hand === ROD) { // the line goes from the tip down to the water, over the wall
+      s.tint('#3a2718').pipe([0, -0.05, -0.28], [0, 0.03, 0.12], 0.016, 0.014, 8, true); s.tint('#2b2d33').pipe([-0.03, -0.05, 0.02], [0.03, -0.05, 0.02], 0.035, 0.035, 14, true); s.tint('#7a5a2c').pipe([0, 0.03, 0.12], [0, 0.95, 1.9], 0.011, 0.004, 8);
+      s.tint('#e8eef4').pipe([0, 0.95, 1.9], [0, -0.4, 4.4], 0.0035, 0.0035, 4); s.pipe([0, -0.4, 4.4], [0, -2.9, 6.6], 0.0035, 0.0035, 4);
     } else if (hand === GIFT) {
       s.tint('#2f7a42').box(-0.09, 0.02, -0.07, 0.09, 0.14, 0.07); s.tint('#e8c24a').box(-0.093, 0.018, -0.012, 0.093, 0.143, 0.012); s.box(-0.012, 0.018, -0.073, 0.012, 0.143, 0.073);
       for (const q of [-1, 1]) for (let k = 0; k < 6; k++) { const P = (t: number): [number, number, number] => [q * (0.032 - Math.cos(t) * 0.032), 0.145 + Math.sin(t) * 0.022, 0]; s.pipe(P((k / 6) * Math.PI), P(((k + 1) / 6) * Math.PI), 0.006, 0.006, 5); }

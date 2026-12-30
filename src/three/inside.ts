@@ -1,8 +1,10 @@
 /** Prolet's inside, from photos of the real one: the window room, bar, round tables, bottle shelves, dark room and WC. Metres from Prolet, x east, z south. */
 import * as THREE from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
-import { OX as X, OY as Z, onBench, type World } from '../../shared/world.js';
+import { OX as X, OY as Z, onBench, type Table, type World } from '../../shared/world.js';
+import { Chairs } from '../../shared/chairs.js';
 import { surface } from './assets.js';
+import { keepDrawn, meshOf } from './chairs.js';
 import * as print from './prints.js';
 import { many, Shape, type V3 } from './shape.js';
 
@@ -144,6 +146,7 @@ export function furnish(world: World, C: number) {
   const stool = (c: string, wooden: boolean) => { const h = 0.72, s = wooden ? plain : dark; cushion(c, -0.19, h - 0.08, -0.19, 0.19, h, 0.19); s.tint(wooden ? '#a87848' : BLACK); if (wooden) { for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) s.pipe([a * 0.15, h - 0.08, b * 0.15], [a * 0.2, 0, b * 0.2], 0.02, 0.015, 8); for (const k of [-1, 1]) { s.box(-0.18, 0.24, k * 0.18 - 0.01, 0.18, 0.27, k * 0.18 + 0.01); s.box(k * 0.18 - 0.01, 0.3, -0.18, k * 0.18 + 0.01, 0.33, 0.18); } } else for (const a of [-1, 1]) for (const b of [-1, 1]) { s.box(a * 0.17 - 0.012, 0, b * 0.17 - 0.012, a * 0.17 + 0.012, h - 0.08, b * 0.17 + 0.012); if (a > 0) s.box(-0.17, 0.2, b * 0.17 - 0.01, 0.17, 0.22, b * 0.17 + 0.01); if (b > 0) s.box(a * 0.17 - 0.01, 0.2, -0.17, a * 0.17 + 0.01, 0.22, 0.17); } };
   const napkins = (x: number, z: number, y: number, turn: number, c = '#efeeea') => put(x, z, turn, () => { china.tint(c).box(-0.07, y, -0.055, 0.07, y + 0.14, 0.055); china.tint('#fbfaf6').box(-0.05, y + 0.14, -0.015, 0.05, y + 0.165, 0.015); dark.tint('#333').box(-0.03, y + 0.045, 0.055, 0.03, y + 0.105, 0.057); });
   const TURN = [0, -Math.PI / 2, Math.PI / 2, Math.PI], TEAL = '#3f6478', YELLOW = '#c99a34', GREEN = '#55665a', PINK = '#c4a294', BROWN = '#4a3a35';
+  const ids = new Chairs(world), chair = (t: Table, i: number, draw: () => void) => { const s = t.seats[i], id = ids.idOf(t.id, i), at = { x: s.x, z: s.y, turn: TURN[s.dir] }, go = () => put(s.x - X, s.y - Z, at.turn, draw); if (id === undefined) go(); else keepDrawn(id, all, at, go); };
   for (const t of world.tables) {
     if (t.cafe) continue;
     const x0 = t.x - X, z0 = t.y - Z, cx = x0 + t.w / 2, cz = z0 + t.h / 2, back = t.id >= 10;
@@ -152,7 +155,7 @@ export function furnish(world: World, C: number) {
       put(cx, cz, 0, () => { for (const z of [-0.62, 0.62]) { for (const s of [-1, 1]) dark.pipe([s * 0.12, 0.7, z], [s * 0.36, 0, z], 0.032, 0.032, 4); dark.box(-0.2, 0.67, z - 0.035, 0.2, 0.71, z + 0.035); } dark.box(-0.02, 0.62, -0.62, 0.02, 0.66, 0.62); });
       napkins(cx - 0.05, z0 + 0.35, 0.755, 0.4); sheetOf(2, 0.12, 0.17, cx + 0.12, 0.755, z0 + 0.55, 0.5, 0.05); sheetOf(2, 0.12, 0.17, cx + 0.12, 0.755, z0 + 0.5, 0.5 + Math.PI, 0.05);
       for (const s of 'WE') if (onBench(t, s === 'E' ? 1 : 2)) put(s === 'E' ? x0 + 1.3 : x0 - 0.3, cz, s === 'E' ? -Math.PI / 2 : Math.PI / 2, () => bench(1.9, back ? '#5b5f5c' : t.id === 0 ? TEAL : GREEN));
-      t.seats.forEach((s, i) => { if (!onBench(t, s.dir)) put(s.x - X, s.y - Z, TURN[s.dir], () => armchair(back ? ['#7c8076', '#6a6f6a'][i % 2] : i % 2 ? TEAL : YELLOW)); });
+      t.seats.forEach((s, i) => { if (!onBench(t, s.dir)) chair(t, i, () => armchair(back ? ['#7c8076', '#6a6f6a'][i % 2] : i % 2 ? TEAL : YELLOW)); });
     }
     if (t.smoke) {
       wood.tint(OAK); box(wood, x0 + 0.03, 0.71, z0 + 0.05, x0 + t.w - 0.03, 0.755, z0 + 0.95, 1.3); dark.tint(BLACK);
@@ -164,16 +167,16 @@ export function furnish(world: World, C: number) {
       wood.tint(OAK); box(wood, x0 + 0.02, 1.03, z0 + 0.02, x0 + 0.98, 1.075, z0 + 1.98, 1.3); dark.tint(BLACK);
       for (const z of [z0 + 0.14, z0 + 1.8]) { for (const x of [x0 + 0.1, x0 + 0.84]) box(dark, x, 0, z, x + 0.06, 1.03, z + 0.06); box(dark, x0 + 0.1, 0.97, z, x0 + 0.9, 1.03, z + 0.06); box(dark, x0 + 0.1, 0, z, x0 + 0.9, 0.04, z + 0.06); } box(dark, x0 + 0.47, 0.97, z0 + 0.14, x0 + 0.53, 1.03, z0 + 1.86);
       napkins(cx, z0 + 0.4, 1.075, 0.3 + t.id, t.id % 2 ? '#1f2023' : '#efeeea');
-      t.seats.forEach((s, i) => put(s.x - X, s.y - Z, TURN[s.dir], () => (s.dir === 3 ? stool('#2b2c30', false) : tallChair(i % 3 === 1 ? '#8f9a8d' : PINK))));
+      t.seats.forEach((s, i) => chair(t, i, () => (s.dir === 3 ? stool('#2b2c30', false) : tallChair(i % 3 === 1 ? '#8f9a8d' : PINK))));
     }
     if (t.look === 'round') {
       wood.tint('#dfae72').lathe(X + cx, 1.03, Z + cz, [[0, 0], [0.455, 0], [0.475, 0.012], [0.475, 0.034], [0.46, 0.045]], 36); const top = 1.0755, n = 30; for (let k = 0; k < n; k++) { const a = (k / n) * 6.2832, b = ((k + 1) / n) * 6.2832, i = wood.pos.length; wood.tri([X + cx, top, Z + cz], [X + cx + Math.cos(b) * 0.462, top, Z + cz + Math.sin(b) * 0.462], [X + cx + Math.cos(a) * 0.462, top, Z + cz + Math.sin(a) * 0.462]); for (let q = 0; q < 3; q++) { wood.uv[(i / 3 + q) * 2] = wood.pos[i + q * 3] / 1.3; wood.uv[(i / 3 + q) * 2 + 1] = wood.pos[i + q * 3 + 2] / 1.3; } }
       put(cx, cz, 0.4, () => { dark.tint(BLACK); for (let k = 0; k < 3; k++) { const a = k * 2.0944, c = Math.cos(a), s = Math.sin(a); dark.pipe([c * 0.09, 1.03, s * 0.09], [c * 0.34, 0, s * 0.34], 0.03, 0.03, 4); dark.pipe([c * 0.26, 0.33, s * 0.26], [Math.cos(a + 2.0944) * 0.26, 0.33, Math.sin(a + 2.0944) * 0.26], 0.01, 0.01, 5); } }); napkins(cx + 0.03, cz - 0.02, 1.075, 0.7 + t.id);
-      t.seats.forEach((s, i) => put(s.x - X, s.y - Z, TURN[s.dir], () => stool([YELLOW, '#5f7382', BROWN][(i + t.id) % 3], (i + t.id) % 3 === 2)));
+      t.seats.forEach((_, i) => chair(t, i, () => stool([YELLOW, '#5f7382', BROWN][(i + t.id) % 3], (i + t.id) % 3 === 2)));
     }
     if (t.look === 'ledge') {
       misc.tint('#3d3a36'); box(misc, 10.84, 1.03, 2.03, 13.16, 1.075, 2.62); dark.tint(BLACK); for (const x of [10.9, 13.04]) for (const z of [2.1, 2.5]) box(dark, x, 0, z, x + 0.05, 1.03, z + 0.05); for (const z of [2.1, 2.5]) { box(dark, 10.9, 0.24, z, 13.09, 0.29, z + 0.05); box(dark, 10.9, 0.97, z, 13.09, 1.03, z + 0.05); }
-      t.seats.forEach((s) => put(s.x - X, s.y - Z, TURN[s.dir], () => { cloth.tint(BROWN).lathe(0, 0.65, 0, [[0, 0], [0.18, 0], [0.195, 0.03], [0.18, 0.065], [0, 0.07]], 20); plain.tint('#8a6440'); for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) plain.pipe([a * 0.12, 0.65, b * 0.12], [a * 0.2, 0, b * 0.2], 0.018, 0.013, 8); }));
+      t.seats.forEach((_, i) => chair(t, i, () => { cloth.tint(BROWN).lathe(0, 0.65, 0, [[0, 0], [0.18, 0], [0.195, 0.03], [0.18, 0.065], [0, 0.07]], 20); plain.tint('#8a6440'); for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) plain.pipe([a * 0.12, 0.65, b * 0.12], [a * 0.2, 0, b * 0.2], 0.018, 0.013, 8); }));
       // The golden telephone, and a small Santa
       put(12.0, 2.42, Math.PI + 0.25, () => { const y = 1.075; gold.tint('#d7a94e'); gold.lathe(0, y, 0, [[0.115, 0], [0.12, 0.02], [0.07, 0.04], [0.045, 0.1], [0.05, 0.13], [0, 0.135]], 22); gold.pipe([0, y + 0.07, 0.05], [0, y + 0.085, 0.085], 0.055, 0.055, 22, true); dark.tint('#e9dfc6').pipe([0, y + 0.083, 0.082], [0, y + 0.087, 0.09], 0.035, 0.035, 18, true); for (const s of [-1, 1]) { gold.pipe([s * 0.05, y + 0.12, 0], [s * 0.065, y + 0.2, 0], 0.01, 0.014, 8); gold.pipe([s * 0.1, y + 0.215, 0], [s * 0.12, y + 0.165, 0], 0.02, 0.036, 14, true); } gold.pipe([-0.1, y + 0.215, 0], [0.1, y + 0.215, 0], 0.014, 0.014, 10, true); for (let k = 0; k < 16; k++) { const a = k * 1.3; gold.pipe([-0.12 - k * 0.008, y + 0.012 + Math.cos(a) * 0.008, 0.03 + Math.sin(k * 0.4) * 0.05], [-0.128 - k * 0.008, y + 0.012 + Math.cos(a + 1.3) * 0.008, 0.03 + Math.sin(k * 0.4 + 0.4) * 0.05], 0.007, 0.007, 5); } });
       put(12.85, 2.4, Math.PI, () => { const y = 1.075; cloth.tint('#a8232a').lathe(0, y, 0, [[0.09, 0], [0.1, 0.05], [0.06, 0.17], [0, 0.18]], 16); cloth.tint('#e3b99a').lathe(0, y + 0.215, 0, ball(0.045), 14); cloth.tint('#f4f1ea').lathe(0, y + 0.185, 0.02, ball(0.044), 12); cloth.lathe(0, y + 0.245, 0, [[0.05, 0], [0.052, 0.02], [0.04, 0.025]], 14); cloth.tint('#a8232a').lathe(0, y + 0.265, 0, [[0.044, 0], [0, 0.12]], 14); });
@@ -249,7 +252,7 @@ export function furnish(world: World, C: number) {
     if (real) real.visible = looks; mirror.visible = !looks;
   };
 
-  const plaster = surface('painted_plaster_wall'), add = (s: Shape, m: THREE.Material, cast = true) => { if (!s.empty) g.add(s.mesh(m, cast)); };
+  const plaster = surface('painted_plaster_wall'), add = (s: Shape, m: THREE.Material, cast = true) => { if (!s.empty) g.add(meshOf(s, s.mesh(m, cast))); };
   add(wall, std({ ...plaster, roughness: 0.9 })); add(rough, std({ ...print.relief(), bumpScale: 1.6, roughness: 0.85 })); add(wood, std({ map: print.oak(), roughness: 0.5 })); add(plain, std({ roughness: 0.9 })); add(dark, std({ roughness: 0.42, metalness: 0.55 })); add(cloth, std({ roughness: 0.95 })); add(chrome, std({ roughness: 0.16, metalness: 0.95 })); add(china, std({ roughness: 0.2 })); add(misc, std({ roughness: 0.45 }));
   add(walnut, strip); add(motif, std({ map: print.motifs(), roughness: 0.4 })); add(stone, std({ map: print.granite(), roughness: 0.25 })); const cut = print.slate(); add(slate, std({ map: cut, roughness: 0.45 })); add(pale, std({ map: cut, roughness: 0.4, emissiveMap: cut, emissive: '#fff', emissiveIntensity: 0.16 }));
   add(floor, std({ map: print.slabs(), roughness: 0.55 }), false); add(old, std({ map: print.oldTiles(), roughness: 0.5 }), false); add(gold, std({ roughness: 0.22, metalness: 0.9 })); add(shine, std({ roughness: 0.14, metalness: 0.55 })); add(leaf, std({ roughness: 0.75 }), false); add(paper, std({ map: print.papers(), roughness: 0.8 }), false);

@@ -200,7 +200,7 @@ export const NAMES: Name[] = [
   { text: 'ПОШТА', x: -59, y: -25, w: 3.4, z: 3.2, h: 0.8, bg: '#f2c51d', fg: '#1d2f5c' },
   { text: 'МАКЕДОНСКИ ТЕЛЕКОМ', x: -60.5, y: -40, w: 6.4, z: 3.0, h: 0.5, bg: '#e2007a', fg: '#ffffff' }, // listed
   { text: 'TAVIP', x: -70.5, y: -71.6, w: 2.8, z: 2.9, h: 0.6, bg: '#1d6fb4', fg: '#ffffff' }, // listed
-  { text: 'Ginger', x: -64.3, y: -95.4, w: 4.2, z: 2.85, h: 0.75, bg: '#efe9dc', fg: '#c62a26', script: true },
+  { text: 'Џинџер', x: -64.3, y: -95.4, w: 4.2, z: 2.85, h: 0.75, bg: '#efe9dc', fg: '#c62a26', script: true },
   { text: 'ANTARIAS  A1', x: -65.1, y: -100, w: 3.8, z: 2.85, bg: '#f4f3ef', fg: '#d6201c' },
   { text: 'INTERIERING', x: -66.4, y: -108.3, w: 4.8, z: 2.85, h: 0.65, bg: '#6b4a3a', fg: '#f3e6cb' },
   { text: 'ГОЛДЕН ФЕШН', x: -67.4, y: -114.2, w: 3.8, z: 2.85, h: 0.65, bg: '#1b1b1d', fg: '#d9b45a' },

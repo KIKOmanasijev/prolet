@@ -4,7 +4,7 @@ A small multiplayer town: walk around central Kočani, sit at a table in Prolet,
 
 - `shared/`: the map (real OpenStreetMap geometry, 1 tile = 1 metre), looks and message types
 - `server/`: the WebSocket town server, one process for everybody; it keeps a few totals and nothing about anybody
-- `src/three/`: the 3D view (three.js) from behind your own back or through your own eyes; `src/render.ts` is the map view. V or the eye button goes through the three
+- `src/three/`: the 3D view (three.js) from behind your own back or through your own eyes; `src/render.ts` is the map view. V or „Поглед“ in the phone goes through the three
 - `src/`: movement, waiter and bartender, voice (browser to browser WebRTC), interface
 - `art/`: Blender scripts that render every picture in `src/art/` for the map view (ground, furniture, people, drinks), all with the same camera and sun,
   and make the people of the 3D view in `src/art3d/`
@@ -106,7 +106,12 @@ everything on the graphics card, puts houses level on their slope, and draws the
 `/api/stats` shows them. Your own numbers (`src/stats.ts`) stay in your browser.
 
 A click on the small map, or M, opens the big one (`src/atlas.ts`): places, and everybody in town by name. Tab shows the scoreboard
-(`src/board.ts`): level, what they do, mute, and travel to them. K is the microphone.
+(`src/board.ts`): level, what they do, call, mute, and travel to them. K is the microphone.
+
+P takes out the phone (`src/phone.ts`): calls, and everything that does not have to be on the screen all the time (map, work, bag, radio, taxi,
+settings, all keys). New things of that kind become an app there (`apps` in `src/main.ts`), not another button; the bar has microphone, chat, phone
+and what can be done right now. The server connects calls (`shared/calls.ts`, `server/calls.ts`), one per person; `shared/hearing.ts` lets the two
+hear each other however far apart, and only people close by hear the talk. Ring, vibrate or silent is kept in the browser.
 
 Q opens the bag (`shared/bag.ts`, `src/bag.ts`): laptop, power bank, jacket, umbrella, guitar, camera, dog treats, fireworks, and what the
 Christmas market sells for denars. What is worn or held is on the Player, so everybody sees it. What runs out is counted on the server (`server/bag.ts`), the rest stays in the browser.
@@ -121,4 +126,9 @@ Surfaces, sky and furniture of the 3D view: Poly Haven (CC0). Bodies, clothes an
 Heights: Terrain Tiles by Mapzen on AWS, from SRTM (NASA, USGS) and other public sources.
 Sounds from Wikimedia Commons: "Forest lawn creek" (Dsw4), "Fountain in toulouse" (aldor), "Restaurant ambience" (stephan), all public domain, and
 "Réveil des oiseaux" (Joseph Sardin, CC0).
-Letters: Pixelify Sans, SIL Open Font License 1.1; `art/fix-font.py` makes the Cyrillic part, where К looked like Ќ.
+Letters: Rubik, SIL Open Font License 1.1.
+The voice of the voicemail (`src/voicemail.mp3`) is made by a machine, with OmniVoice (k2-fsa), whose model is CC BY-NC 4.0: not for commercial use.
+
+## Accounts
+
+Optional: guests play as before. A code by email (six digits, ten minutes, five tries) makes an account and signs in; there are no passwords. `server/accounts.ts` keeps them in `/var/lib/prolet/accounts.json`: hashes of the address, of codes and of sessions, never the address itself. Codes go out through Resend (`server/mail.ts`) with `RESEND_API_KEY` and `MAIL_FROM` from `/etc/prolet.env` on the server; without them the town has guests only. `npx tsx server/dev.ts` prints the code instead. Whoever has an account and leaves stays asleep where they were for three days, and goes on from there.
