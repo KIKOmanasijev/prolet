@@ -13,6 +13,7 @@ import { heightAt } from '../../shared/heights.js';
 import { floorOf, levelled } from './land.js';
 import { paunov } from './paunov.js';
 import { front } from './front.js';
+import { steps } from './steps.js';
 import { walk } from './walk.js';
 import { Shape, type V3 } from './shape.js';
 
@@ -66,6 +67,6 @@ export async function makeTown(lit: Lit[], quick: boolean) {
   await breath();
   const done = b.finish(quick, { tiles, slate, plaster }); lit.push({ material: done.face, day: 0.16, night: 0.62 }, { material: done.inner, day: 0.42, night: 0.72 }, { material: board, day: 0.04, night: 0.75 });
   group.add(...done.meshes, names.mesh(board, false), back.mesh(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, metalness: 0.3, side: THREE.DoubleSide })));
-  group.add(paunov()); await breath(); group.add(walk(), corners(), front());
+  group.add(paunov()); await breath(); group.add(walk(), corners(), front(), steps());
   return group;
 }

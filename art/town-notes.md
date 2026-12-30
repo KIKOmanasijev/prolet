@@ -328,3 +328,10 @@ A round picture taken about 85 m over the river beside the culture centre. The s
 - **guessed**: the two gates of the fence, how many tables there are, the ground under the trees, the terrace wall behind the culture centre.
 - `shared/grove.ts` says where, `src/three/grove.ts` and `src/grove.ts` draw it, `art/grove.ts` makes the ground of the map view.
 - Два Другара: a contributor's word that its sign belongs on the east side of the house.
+
+## The stairs beside the exchange office, 30 December 2026 (Street View and satellite pictures of June 2026, looked at only)
+
+- **seen**: straight stairs uphill between the clothes shop and ФИЛИПОВ exchange, up to Ловен Дом; worn pale concrete, short landings, weeds in the joints; no handrail; on the left a sloping strip of concrete, then the wall of a garden level with the roof of the shop, green hanging over it, red bars further up; on the right the wall of the exchange office. The shop goes only a few metres back from the street.
+- **estimated**: 2.8 m wide; the direction, from the path in OpenStreetMap and two views; the shop is five metres deep instead of ten.
+- **guessed**: how many steps (36 in flights of 10, 12 and 14, fitted to the slope: a car hid the lowest ones and the upper ones run together), the height of the wall, the edge on the right.
+- `shared/steps.ts` says where, `src/three/steps.ts` draws it. The ground is cut away under the steps. People walk up, cars do not.
