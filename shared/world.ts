@@ -8,6 +8,7 @@ import { BED, BEYOND, GREEN, LANES, open as reached, POSTS, SIDES, spot } from '
 import { bumps, WING } from './station.js';
 import { STANDS } from './busstop.js';
 import { BAYS, BILLBOARD, FENCES, FRONT, GATEPOST, ISLANDS, PERGOLA, RING, RIVERSIDE, ROUND, SHADES } from './walk.js';
+import { LENGTH, spot as stair, WALL } from './steps.js';
 import { CEDAR, surveyed, TREES } from './trees.js';
 import { BARS, BOARDS, CLEAR, GROVE, GROVE_BENCHES, GROVE_BINS, GROVE_LAMPS, GROVE_TREES, HOUSE, LEDGES, LODGE, PICKETS, PLAY, SEESAW, SLIDE, SQUARES, STROLL } from './grove.js';
 import { CENTRE_BENCHES, CENTRE_BINS, CENTRE_LAMPS, CENTRE_PARKINGS, CENTRE_PATHS, CENTRE_QUAYS, CENTRE_STREETS, CENTRE_WALKS, CONTAINERS, HUTS, LAWN, NORTH, PAVED, PLAYGROUNDS, RICE, RICE_LAMPS, STAIRS, TOWERS, TOWER_LAWN, ZONE } from './centre.js';
@@ -319,6 +320,7 @@ function layPiece(S: number, W: number, H: number, OX: number, OY: number) {
   line([[-14, 64], [-12, 51], [-9.5, 32], [-7.5, 13], [-7.5, -4]], 5, T.Road);
   rect(1, 72, 42, 74, T.Grass);
   rect(-7, 72, 0, 74, T.Concrete);
+  poly([stair(-1, -2.2), stair(LENGTH + 1, -2.2), stair(LENGTH + 1, 2.4), stair(-1, 2.4)], T.Concrete); // the stairs beside the exchange office
   // Two fountains without a rim: one walks right through them
   for (const p of [...FOUNTAINS, RICE]) poly(p, T.Basin);
 
@@ -389,6 +391,8 @@ export function buildWorld(): World {
   const at = (x: number, y: number) => block(Math.floor(x + OX), Math.floor(y + OY));
   for (const [, a, b] of FENCES) for (let t = 0; t <= 1; t += 0.05) at(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t);
   for (const [x, y] of [...SHADES, ...PERGOLA, BILLBOARD, FRONT.post, FRONT.covered, [FRONT.covered[0] - 1.35, FRONT.covered[1] + 0.5] as Pt, FRONT.ash]) at(x, y);
+  // The garden wall beside the stairs, and what hangs over it
+  for (let s = WALL.from; s < WALL.to; s += 0.4) at(...stair(s, WALL.o - 0.3));
   // The frames around Prolet's terrace
   for (const [a, b] of FRONT.panels) for (let x = a + 0.1; x < b; x += 0.4) at(x, FRONT.z);
   for (let y = FRONT.side[0]; y < FRONT.side[1]; y += 0.4) at(FRONT.x1, y);
@@ -485,6 +489,7 @@ export function buildWorld(): World {
     const k = idx(Math.floor(x + OX), Math.floor(y + OY)), t = tiles[k]; if (t === T.Building || t === T.Road || (kind !== 'bush' && props.some((p) => Math.hypot(p.x - x - OX, p.y - y - OY) < 1.6))) continue;
     props.push({ kind, x: OX + x, y: OY + y, v }); if (kind !== 'bush') block(Math.floor(x + OX), Math.floor(y + OY - 0.3));
   }
+  for (let s = 7.5, i = 0; s < WALL.to; s += 1.9, i++) { const [x, y] = stair(s, WALL.o - 1.4); add('bush', Math.floor(x), Math.floor(y), i % 4); }
   for (const [x, y] of HEDGES) add('bush', Math.round(x), y, Math.round(x) % 4);
 
   // Trees and bushes on open grass, away from paths and the way into the bar

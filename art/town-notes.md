@@ -332,6 +332,13 @@ A round picture taken about 85 m over the river beside the culture centre. The s
 - `shared/grove.ts` says where, `src/three/grove.ts` and `src/grove.ts` draw it, `art/grove.ts` makes the ground of the map view.
 - Два Другара: a contributor's word that its sign belongs on the east side of the house.
 
+## The stairs beside the exchange office, 30 December 2026 (Street View and satellite pictures of June 2026, looked at only)
+
+- **seen**: straight stairs uphill between the clothes shop and ФИЛИПОВ exchange, up to Ловен Дом; worn pale concrete, short landings, weeds in the joints; no handrail; on the left a sloping strip of concrete, then the wall of a garden level with the roof of the shop, green hanging over it, red bars further up; on the right the wall of the exchange office. The shop goes only a few metres back from the street.
+- **estimated**: 2.8 m wide; the direction, from the path in OpenStreetMap and two views; the shop is five metres deep instead of ten.
+- **guessed**: how many steps (36 in flights of 10, 12 and 14, fitted to the slope: a car hid the lowest ones and the upper ones run together), the height of the wall, the edge on the right.
+- `shared/steps.ts` says where, `src/three/steps.ts` draws it. The ground is cut away under the steps. People walk up, cars do not.
+
 ## ул. Тодосија Паунов as far as the high school, 30 December 2026 (street pictures of June 2026, a few of October 2025, and satellite pictures, looked at only)
 
 - **seen**: the order of everything along the street and its names, colours and number of floors: the row Нова Трговија with Жито Маркети at its end, Копачка and Admiral, Smile Burger, Кикирики, Кит-Го, the yellow railway station, ELKOM, the barber, Дисконт Дани, CFMOTO, Веди Метал, Златка, Аптека Филипова, Електра, Dekordom, Beldona, Urban Bakery, Avto Express, ТехноМаркет with the second Жито, the primary school on its hill, the two burek shops, Лукоил (price board, six flags, white roof with a red band, red shop, glazed café), Premium Gym (three floors with round corners, silver bands, green mirrors, a glass gable), РУЕН, the unfinished tower, Макпетрол, the long wall with paintings, Autowelt on both sides of the street (grey hall, black glass cube, white flags, banner on the fence), Флорис, Кузе Моторс, Керамика, the old factory, the gate and the brick-red high school with its rows of conifers, Алма.

@@ -1,6 +1,7 @@
 /** The ground, the deep river channel with its walls, and the hills around the town. */
 import * as THREE from 'three';
 import { across, OX, OY, RIVER, ROADS, T, TOWN } from '../../shared/world.js';
+import { UNDER } from '../../shared/steps.js';
 import { STREETS } from '../../shared/town.js';
 import { makeAround } from './around.js';
 import { breath, layers, surface } from './assets.js';
@@ -67,7 +68,7 @@ export async function makeGround(quick: boolean, laid: Promise<Laid>) {
       vec3 gN; float gR; ${NOISE}
       int tileAt(ivec2 p){ return int(texelFetch(tiles, clamp(p, ivec2(0), ivec2(area.zw * ${S}.) - 1), 0).r * 255. + .5); }`)
       .replace('#include <map_fragment>', `
-      if (texture2D(hole, (vAt - area.xy) / area.zw).r > .5) discard;
+      if (texture2D(hole, (vAt - area.xy) / area.zw).r > .5 || ${UNDER('vAt', OX, OY)}) discard;
       { vec2 g = (vAt - area.xy) * ${S}. - .5; ivec2 c = ivec2(floor(g)); vec2 f = fract(g), dx = dFdx(vAt), dy = dFdy(vAt);
         int k[4]; k[0] = tileAt(c); k[1] = tileAt(c + ivec2(1,0)); k[2] = tileAt(c + ivec2(0,1)); k[3] = tileAt(c + ivec2(1,1));
         bool soft = k[0]==0 || k[1]==0 || k[2]==0 || k[3]==0; float ragged = (vnoise(vAt * 9.) - .5) * (soft ? .5 : .08); vec2 q = smoothstep(${quick ? '.2, .8' : '0., 1.'}, f + ragged);

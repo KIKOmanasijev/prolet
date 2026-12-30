@@ -3,6 +3,7 @@
  * the others ride along. Metres in map tiles, `a` is the heading: 0 north, π/2 east.
  */
 import { ROWS, spot } from './paunov.js';
+import { noCars } from './steps.js';
 import { bay, SLANT, STILL } from './walk.js';
 import { FOR_SALE, SOUTH_CARS } from './south.js';
 import { blocked, H, idx, inMap, OX, OY, T, W, type PropKind, type World } from './world.js';
@@ -95,6 +96,7 @@ function obstacles(world: World): Obstacles {
   if (o) return o;
   o = { solid: world.solid.slice(), posts: new Map() };
   world.tiles.forEach((t, i) => { if (t === T.Floor) o!.solid[i] = 1; }); // walls that stand at an angle are not in the grid
+  o.solid.forEach((_, i) => { if (noCars((i % W) + 0.5 - OX, Math.floor(i / W) + 0.5 - OY)) o!.solid[i] = 1; }); // people climb the stairs, cars do not
   for (const p of world.props) {
     const r = POSTS[p.kind], at = idx(Math.floor(p.x), Math.floor(p.y));
     if (!r || !world.solid[at]) continue;
