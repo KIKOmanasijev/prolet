@@ -17,6 +17,8 @@ export const REACH = 3.4;
 export type CarStep = [number, number, number, number, number, number];
 export interface Car { id: number; x: number; y: number; a: number; v: number; color: number; at: number }
 
+/** Colours 0 to 5 are plain cars; these two are models of their own. */
+export const POLICE = 6, GT = 7;
 /** x, y relative to Prolet, heading, colour. Along Никола Карев, then the cars that stood around town. */
 const PARKED: [number, number, number, number][] = [
   ...[[7, 0], [13, 1], [19, 2], [25, 3], [33, 4], [39, 5], [46, 0], [52, 1]].map(([y, c]) => {
@@ -27,6 +29,8 @@ const PARKED: [number, number, number, number][] = [
   ...[1, 3].map((i, c): [number, number, number, number] => [bay(i)[0] - 0.5, bay(i)[1] + 1, SLANT.a, c]), [-43, -30, 0, 2], [48, -44, 0, 3], [43, -66, 0, 4], [58, 0, 0, 5],
   [-46, 106, 0, 0], [-42, 106, 0, 1], [-36, 106, 0, 3], [-32, 106, 0, 2], [-44, 117, 0, 4], [-40, 117, 0, 5], [-54, 126, 0, 0], [-78, 96, 0, 1], [-86, 91, 0, 2], [-92, 91, 0, 3], [-104, 90, 0, 1],
   [-70, -132, 0, 5], [-62.5, -100, 0, 1], [98, -70, 0, 2], [95, -100, 0, 0],
+  // The Peugeots 408: the patrol car in front of the police station, the GT in front of Ginger. New cars go to the end, so that the others keep their numbers
+  [97.6, 126.6, 0, POLICE], [-61.9, -94.4, 0, GT],
 ];
 export const parkedCars = (): Car[] => PARKED.map(([x, y, a, color], id) => ({ id, x: OX + x + 0.5, y: OY + y - 1, a, v: 0, color, at: 0 }));
 
