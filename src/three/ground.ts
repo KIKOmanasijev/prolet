@@ -52,7 +52,9 @@ export const laying = (quick: boolean) => new Promise<Laid>((ok) => {
   try {
     const w = new Worker(new URL('./lay.worker.ts', import.meta.url), { type: 'module' });
     w.onmessage = (e: MessageEvent<Laid>) => { if (!done) { done = true; ok(e.data); } w.terminate(); };
-    w.onerror = () => { w.terminate(); self(); }; setTimeout(self, 4000); w.postMessage(S);
+    w.onerror = () => { w.terminate(); self(); }; // Doing the same work here as well would only make a busy device slower: only when there has been no sign of life at all, and never before an answer that already lies there was read
+    let alive = false; const old = w.onmessage; w.onmessage = (e: MessageEvent<Laid | 0>) => { if (e.data === 0) alive = true; else old!.call(w, e); };
+    setTimeout(() => setTimeout(() => { if (!alive) self(); }, 500), 4000); setTimeout(self, 30_000); w.postMessage(S);
   } catch { self(); }
 });
 

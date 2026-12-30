@@ -375,7 +375,17 @@ export function buildWorld(): World {
   };
 
   /** The tiles around a shape. */
-  const near2 = (p: Pt[], fn: (tx: number, ty: number) => void) => { const xs = p.map((q) => q[0]), ys = p.map((q) => q[1]); for (let ty = Math.max(0, Math.floor(Math.min(...ys) + OY)); ty <= Math.min(H - 1, Math.max(...ys) + OY); ty++) for (let tx = Math.max(0, Math.floor(Math.min(...xs) + OX)); tx <= Math.min(W - 1, Math.max(...xs) + OX); tx++) fn(tx, ty); };
+  const near2 = (p: Pt[], fn: (tx: number, ty: number) => void) => { const xs = p.map((q) => q[0]), ys = p.map((q) => q[1]), x0 = Math.max(0, Math.floor(Math.min(...xs) + OX)), x1 = Math.min(W - 1, Math.max(...xs) + OX), y1 = Math.min(H - 1, Math.max(...ys) + OY); for (let ty = Math.max(0, Math.floor(Math.min(...ys) + OY)); ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) fn(tx, ty); };
+  /** The tiles whose middle is inside a shape, row by row between its edges: the same ones that inside() finds, without asking for every tile. */
+  const filled = (p: Pt[], fn: (tx: number, ty: number) => void) => {
+    const ys = p.map((q) => q[1]), y1 = Math.min(H - 1, Math.max(...ys) + OY), cut: number[] = [];
+    for (let ty = Math.max(0, Math.floor(Math.min(...ys) + OY)); ty <= y1; ty++) {
+      const y = ty + 0.5 - OY; cut.length = 0;
+      for (let i = 0, j = p.length - 1; i < p.length; j = i++) { const a = p[i], b = p[j]; if (a[1] > y !== b[1] > y) cut.push(((b[0] - a[0]) * (y - a[1])) / (b[1] - a[1]) + a[0]); }
+      cut.sort((a, b) => a - b);
+      for (let k = 0; k + 1 < cut.length; k += 2) for (let tx = Math.max(0, Math.floor(cut[k] + OX) - 1); tx < W; tx++) { const x = tx + 0.5 - OX; if (x >= cut[k + 1]) break; if (x >= cut[k]) fn(tx, ty); }
+    }
+  };
 
   each((tx, ty) => {
     const t = tiles[idx(tx, ty)];
@@ -383,7 +393,7 @@ export function buildWorld(): World {
   });
 
   // The stairs of the culture centre
-  near2(STEPS, (tx, ty) => { if (inside(tx + 0.5 - OX, ty + 0.5 - OY, STEPS)) solid[idx(tx, ty)] = 1; });
+  filled(STEPS, (tx, ty) => { solid[idx(tx, ty)] = 1; });
 
   // The lawn of the roundabout stands behind a wall
   near2([[RING.x - RING.r, RING.y - RING.r], [RING.x + RING.r, RING.y + RING.r]], (tx, ty) => { if (Math.hypot(tx + 0.5 - OX - RING.x, ty + 0.5 - OY - RING.y) < RING.r) solid[idx(tx, ty)] = 1; });
@@ -397,7 +407,7 @@ export function buildWorld(): World {
   each((tx, ty) => { if (!reached(tx + 0.5 - OX, ty + 0.5 - OY) && !openSouth(tx + 0.5 - OX, ty + 0.5 - OY, tiles[idx(tx, ty)])) solid[idx(tx, ty)] = 1; });
   // East and south of the centre everything is closed but the street and what belongs to it
   for (let ty = 0; ty < H; ty++) for (let tx = ty < TOWN.h ? TOWN.w : 0; tx < W; tx++) { const k = ty * W + tx, t = tiles[k]; if (t === T.Grass || !openSouth(tx + 0.5 - OX, ty + 0.5 - OY, t)) solid[k] = 1; }
-  for (const p of LAWNS) near2(p, (tx, ty) => { const k = idx(tx, ty); if ((tx >= TOWN.w || ty >= TOWN.h) && tiles[k] === T.Grass && inside(tx + 0.5 - OX, ty + 0.5 - OY, p)) solid[k] = 0; });
+  for (const p of LAWNS) filled(p, (tx, ty) => { const k = idx(tx, ty); if ((tx >= TOWN.w || ty >= TOWN.h) && tiles[k] === T.Grass) solid[k] = 0; });
   for (const [, p] of SOUTH_BUILDINGS) near2(p, (tx, ty) => { if (tiles[idx(tx, ty)] === T.Building) solid[idx(tx, ty)] = 1; });
   for (const [x, y] of southSolid()) block(Math.floor(x + OX), Math.floor(y + OY));
 
@@ -467,7 +477,8 @@ export function buildWorld(): World {
   add('xmas', 1, -86, 0, 1);
   add('swing', -7, -18, 0, 3); add('slide', -8, -24, 0, 2); add('slide', -10, -37, 1, 2);
   // The fountain of the centre is a pool, not jets: nobody walks through it
-  each((tx, ty) => { const x = tx + 0.5 - OX, y = ty + 0.5 - OY; if (inside(x, y, RICE) || (x > STAIRS[0][0] && x < STAIRS[1][0] && y > STAIRS[0][1] - 0.4 && y < STAIRS[1][1] + 0.4)) solid[idx(tx, ty)] = 1; });
+  filled(RICE, (tx, ty) => { solid[idx(tx, ty)] = 1; });
+  each((tx, ty) => { const x = tx + 0.5 - OX, y = ty + 0.5 - OY; if ((x > STAIRS[0][0] && x < STAIRS[1][0] && y > STAIRS[0][1] - 0.4 && y < STAIRS[1][1] + 0.4)) solid[idx(tx, ty)] = 1; });
   for (const [x, y] of TOWERS) for (const j of [-1, 0]) for (const i of [-1, 0]) at(x + i + 0.5, y + j + 0.5);
   for (const [x, y, w, d] of HUTS) for (let j = -d / 2; j < d / 2; j++) for (let i = -w / 2; i < w / 2; i++) at(x + i + 0.5, y + j + 0.5);
   for (const [x, y] of [...CONTAINERS, GATEPOST, ...MAALO_SOLID]) at(x, y);
@@ -502,13 +513,13 @@ export function buildWorld(): World {
       if (!inMap(X + OX, Y + OY) || solid[k] || !(t === T.Grass || t === T.Concrete || t === T.Sand || (t === T.Plaza && (Y < -61 || X < -9)))) continue;
       if ([-1, 0, 1].some((a) => [-1, 0, 1].some((b) => [T.Bank, T.Water].includes(tiles[idx(X + OX + a, Y + OY + b)])))) continue; // not in the wall of the river
       // One can still walk past on every side
-      if (props.some((p) => Math.hypot(p.x - X - OX - 0.5, p.y - Y - OY - 0.95) < 1.5) || Math.hypot(X + OX - SPAWN.x, Y + OY - SPAWN.y) < 4) continue;
+      if (props.some((p) => Math.abs(p.x - X - OX - 0.5) < 1.5 && Math.hypot(p.x - X - OX - 0.5, p.y - Y - OY - 0.95) < 1.5) || Math.hypot(X + OX - SPAWN.x, Y + OY - SPAWN.y) < 4) continue;
       const cost = d + (t === T.Plaza ? 1.5 : 0); if (cost < near) { near = cost; best = [X, Y]; }
     }
     if (best) add(v >= CEDAR ? 'pine' : 'tree', best[0], best[1], v >= CEDAR ? v - CEDAR : v, 1);
   }
   for (const [kind, x, y, v] of SOUTH_TREES) {
-    const k = idx(Math.floor(x + OX), Math.floor(y + OY)), t = tiles[k]; if (t === T.Building || t === T.Road || (kind !== 'bush' && props.some((p) => Math.hypot(p.x - x - OX, p.y - y - OY) < 1.6))) continue;
+    const k = idx(Math.floor(x + OX), Math.floor(y + OY)), t = tiles[k]; if (t === T.Building || t === T.Road || (kind !== 'bush' && props.some((p) => Math.abs(p.x - x - OX) < 1.6 && Math.hypot(p.x - x - OX, p.y - y - OY) < 1.6))) continue;
     props.push({ kind, x: OX + x, y: OY + y, v }); if (kind !== 'bush') post(Math.floor(x + OX), Math.floor(y + OY - 0.3));
   }
   for (let s = 7.5, i = 0; s < WALL.to; s += 1.9, i++) { const [x, y] = stair(s, WALL.o - 1.4); add('bush', Math.floor(x), Math.floor(y), i % 4); }
