@@ -15,7 +15,7 @@ import { CENTRE_BENCHES, CENTRE_BINS, CENTRE_LAMPS, CENTRE_PARKINGS, CENTRE_PATH
 import { CENTRE_TREES, TERRACES } from './centre-looks.js';
 import { EDGE, H, OX, OY, TOWN, W } from './size.js';
 import { LAWNS, laySouth, openSouth, SOUTH_BUILDINGS, SOUTH_PLACES, SOUTH_TREES, southSolid } from './south.js';
-import { OUTER, PARKINGS, PITCHES, PROMENADES, SIGNS, STREETS, WALKS } from './town.js';
+import { FORECOURT, OUTER, PARKINGS, PITCHES, PROMENADES, SIGNS, STREETS, WALKS } from './town.js';
 
 export { H, OX, OY, TOWN, W };
 
@@ -152,7 +152,7 @@ const LAMPS: Pt[] = [
   [-9, -7], [-13, 16], [-3, 34], [-17, 38], [-10, 62], [20, 62], [45, 62], [-33, 10], [-34, 32], [-40, -45],
   [-34, -18], [10, -63], [-18, -76], [25, -80], [4, -14], [-2, -9],
   [-63, -92], [-62, -128], [-68, -156], [-62, -124], [-30, -120], [-36, -148], [21, -122], [-2, -157], [62, -115], [90, -115], [89, -90], [94, -60],
-  [-95, -50], [-117, -30], [-106, 25], [-90, 63], [-118, 63], [-138, 63], [-101, 82], [-60, 110], [-27, 104], [-8, 100], [-9, 116], [50, 104], [88, 64], [108, 88], [-103, 118], [-50, -26], [-55, -8],
+  [-95, -50], [-117, -30], [-106, 25], [-90, 63], [-118, 63], [-138, 63], [-101, 82], [-60, 110], [-27, 104], [-8, 100], [-9, 116], [50, 104], [88, 64], [108, 88], [-103, 118], [64, 101], [-50, -26], [-55, -8],
 ];
 /** Market stalls around the fountain, facing south. v: what they sell. */
 const MARKET: [number, number, number][] = [[-9, -84, 0], [-4, -84, 1], [6, -84, 2], [11, -84, 3], [-12, -78, 2], [-12, -73, 3], [22, -85, 1], [22, -79, 0]];
@@ -311,6 +311,7 @@ function layPiece(S: number, W: number, H: number, OX: number, OY: number) {
   });
   for (const p of ISLANDS) poly(p, T.Concrete);
   near([[90, 88]], 9, (tx, ty, x, y) => { const i = idx(tx, ty); if (Math.hypot(x - 90, y - 88) < 9 && tiles[i] === T.Grass) tiles[i] = T.Concrete; }); // up to the raised bed it is all paved
+  poly(FORECOURT.slabs, T.Concrete); line([[96, 101], [103, 107]], 8, T.Concrete, T.Grass); poly(FORECOURT.road, T.Road); for (const p of FORECOURT.weeds) poly(p, T.Grass);
   poly([[-51.6, 77], [-51.4, 75.6], [-46, 72.8], [-41, 72], [-41, 74.5], [-46, 74.7], [-50.6, 77]], T.Gravel); // stones between the lanes
   for (const [x, y] of SQUARES) rect(Math.floor(x) - 1, Math.floor(y) - 1, Math.floor(x) + 1, Math.floor(y) + 1, T.Grass);
   poly(RIVERSIDE, T.Road);
@@ -538,7 +539,7 @@ export function buildWorld(): World {
     place('Ловен Дом', 'Museum', 86, 12, 112, 40),
     place('Плоштад', 'Square with the fountain', -26, -103, 33, -61),
     place('Сетек', 'Appliance store', -60, 31, -46, 42),
-    place('Uni Konzum', 'Book store', 56, 104, 80, 114),
+    place('Uni Konzum', 'Book store', 68, 104, 78, 114),
     place('ПЗУ Др Ленче', 'Doctor', 76, 52, 91, 64),
     place('Phyrmata Bazata', 'Museum', 88, -88, 100, -72),
     place('Mr Black', 'Café bar', -13, 100, 14, 130),

@@ -86,7 +86,7 @@ One letter per bay; the letters are explained at the top of `shared/looks.ts`. A
 | [w37879844](https://www.openstreetmap.org/way/37879844) | 3 | flat #a9a69d | #ece8de | RRRR | RRRE | - | - | guess | behind the post office; only its outline and roof |
 | [w223164463](https://www.openstreetmap.org/way/223164463) | 3 | gable #a8492f | #b8643f / #e4ddcd | BWWB | SESS | bars | #9c2f2c | part | three storeys (also OSM), colours seen from the river; shopfronts a guess |
 | [w223164464](https://www.openstreetmap.org/way/223164464) | 3 | gable #a8492f | #cbb79a / #a89a84 | wBBw | SESS | bars | #9c2f2c | part | three storeys (also OSM), colours seen from the river; shopfronts a guess |
-| [w849618317](https://www.openstreetmap.org/way/849618317) | 5 | flat #8d8474 | #e2a985 / #cfc8ba | RRGRRB | SSESSS | solid | - | part | five-storey slab, colour and rhythm seen; yard side a guess |
+| [w849618317](https://www.openstreetmap.org/way/849618317) | 5 | flat, edge #4a2f2b | #d8d6d0 | KHwKHK | KKDKHK | mixed | - | part | north side from the street pictures of June 2026; bays between the trees and the yard side a guess |
 | [w849618318](https://www.openstreetmap.org/way/849618318) | 3 | hip #7a4030 | #8d6a50 / #2f2c2d | WBW | SSES | bars | #1f1d1f | part | Mr Black, dark brown |
 | [w851883872](https://www.openstreetmap.org/way/851883872) | 2 | hip #a8492f | #e6dcc2 | BwB | gDw | bars | - | guess | outline from OSM, roof kind from above; colour, windows and ground floor typical for the street |
 | [w851883873](https://www.openstreetmap.org/way/851883873) | 2 | hip #a8492f | #d9d5cb | wBw | wDg | bars | - | guess | outline from OSM, roof kind from above; colour, windows and ground floor typical for the street |
@@ -96,8 +96,8 @@ One letter per bay; the letters are explained at the top of `shared/looks.ts`. A
 | [w853817512](https://www.openstreetmap.org/way/853817512) | 2 | hip #a8492f | #d6b48a | BwB | SES | bars | - | guess | outline from OSM, roof kind from above; colour, windows and ground floor typical for the street |
 | [w853817513](https://www.openstreetmap.org/way/853817513) | 2 | hip #a8492f | #f0ece2 | WwW | SES | - | - | guess | outline from OSM, roof kind from above; colour, windows and ground floor typical for the street |
 | [w853817514](https://www.openstreetmap.org/way/853817514) | 2 | hip #a8492f | #e8d8b4 | wBw | SES | bars | - | guess | outline from OSM, roof kind from above; colour, windows and ground floor typical for the street |
-| [w863355116](https://www.openstreetmap.org/way/863355116) | 5 | flat #8d8474 | #e2a985 / #cfc8ba | RRGRRB | SSESSS | solid | - | part | five-storey slab, colour and rhythm seen; yard side a guess |
-| [w863355117](https://www.openstreetmap.org/way/863355117) | 5 | flat #8d8474 | #e2a985 / #cfc8ba | RRGRRB | SSESSS | solid | - | part | five-storey slab, colour and rhythm seen; yard side a guess |
+| [w863355116](https://www.openstreetmap.org/way/863355116) | 5 | flat, edge #4a2f2b | #d8d6d0, base #c9ab88 | HKwHKH | KEDHKK | mixed | УНИ КОНЗУМ, blue on light | part | north side from the street pictures of June 2026; bays between the trees and the yard side a guess |
+| [w863355117](https://www.openstreetmap.org/way/863355117) | 5 | flat, edge #3f4a46 | #d8d6d0 | KHwHK | KHDHK | mixed | - | part | north side from the street pictures of June 2026; the yard side a guess |
 | [w874436325](https://www.openstreetmap.org/way/874436325) | 6+1 | flat #b9bbbb | #e6cf92 / #55585e | OOOO WBwL WBwL WBwL WLwB | SSES | curly | - | part | same block along the boulevard; only its beginning is on a photo, the rest is continued |
 | [w874436326](https://www.openstreetmap.org/way/874436326) | 6+1 | flat #b9bbbb | #e6cf92 / #55585e | OOOO WBwL WBwL WBwL WLwB | SSES | curly | - | part | same block along the boulevard; only its beginning is on a photo, the rest is continued |
 | [w874436327](https://www.openstreetmap.org/way/874436327) | 6+1 | flat #b9bbbb | #e6cf92 / #55585e | OOOO WBwL WBwL WBwL WLwB | SSES | curly | - | part | same block along the boulevard; only its beginning is on a photo, the rest is continued |
@@ -349,3 +349,14 @@ A round picture taken about 85 m over the river beside the culture centre. The s
 - The ground follows satellite heights, smoothed along the street so that one can drive.
 - Not found on any map: Џајката. It is missing here.
 - `shared/south.ts` says where everything is, `shared/south-looks.ts` what it looks like and what is written on it. `src/three/south.ts` builds the street in squares of 128 m when somebody comes near, `src/three/landmarks-south.ts` what is there only once. The map view is painted while one walks (`src/south2d.ts`); after a change run `npx tsx art/south.ts` for the big map.
+
+## The long block south of the roundabout, north side
+
+From street pictures of June 2026, taken on the road at (74.4, 88.1) and (92, 93.8); places measured where both show the same thing.
+
+- **Seen:** the front stands at y 111. Closed balconies next to open, projecting ones with railings; a recess with a downpipe; a dark roof edge that goes up in steps, greenish at the east end. Tan ground floor in the middle part.
+- **Seen:** УНИ КОНЗУМ is on this side, over one small shop front at x 70.5 to 73.7. Its board is about 3.4 m wide in blue Cyrillic letters. No standing board in front of it and no other shop: the rest are flats down to the ground.
+- **Seen:** kerb at y 97 (x 74) to y 99.4 (x 92), paving up to a strip of weeds along the wall, cars parked with their noses to the block, a lamp at (64.3, 101.8), trees at x 86, 80, 74, 66.6 and 64.
+- **From one picture only:** trees at x 57.7 and 52.5.
+- **Guessed:** the exact order of the bays behind the trees, which balcony is closed how, the two trees at the east end (robinias in reality, lindens here), the whole yard side.
+- The map view still has the old ground there (grass, a path) until somebody with Blender runs art/export.ts and art/town.py.

@@ -144,7 +144,7 @@ export class Builder {
   }
 
   /** One floor of one side. */
-  floor(side: Side, look: Look, letters: string, y0: number, y1: number, ground: boolean) {
+  floor(side: Side, look: Look, letters: string, y0: number, y1: number, ground: boolean, last = false) {
     const exact = letters[0] === '=', L = exact ? letters.slice(1) : letters, l = side.l, bay = look.bay ?? 3.1, n = exact ? L.length : Math.max(1, Math.round(l / bay)), w = l / n, wall = (ground && look.base) || look.wall, frame = look.frame ?? '#f0ede6', trim = look.trim ?? '#ddd6c6', holes: Hole[] = [], pick = <V>(q: V[]) => q[Math.floor(this.rand() * q.length)], tight = w < 2;
     for (let k = 0; k < n; k++) {
       let c = L[(k + (exact ? 0 : Math.floor((L.length - (n % L.length)) / 2))) % L.length]; if (tight && !'.sDCSEAPg'.includes(c)) c = w < 1.2 ? '.' : 's';
@@ -163,6 +163,16 @@ export class Builder {
         if (c !== 'B') { const on = this.light(); this.put(side, s0, y0 + 0.92, s1, y1 - 0.18, o - 0.06, pane(pick(['big', 'office2', 'widedark'])), frame, on); const L2 = new Side(this.xy(side.p(s0, 0, 0)), this.xy(side.p(s0, 0, o - 0.06))), R2 = new Side(this.xy(side.p(s1, 0, o - 0.06)), this.xy(side.p(s1, 0, 0))); for (const e of [L2, R2]) this.put(e, 0, y0 + 0.92, e.l, y1 - 0.18, 0, pane('dark'), frame, on); side.box(this.trim.tint(trim), s0, y1 - 0.2, s1, y1 - 0.14, 0, o); }
         else if (this.rand() < 0.3) this.laundry(side, s0 + 0.3, s1 - 0.3, y0 + 1.75, o * 0.8);
         if (c === 'B' && this.rand() < 0.28) this.dish(side, s1 - 0.25, y0 + 1.25, o);
+      }
+      if (c === 'K' || c === 'H') { // K: a loggia closed by whoever lives there, no two alike. H: one that stands out between two cheeks, open or glazed
+        const o = c === 'H' ? 1.1 : 0.03, cheek = c === 'H' ? 0.16 : 0.1, s0 = a + cheek, s1 = b - cheek, sill = y0 + 0.95, t = y1 - 0.24, shut = this.rand(), kind = pick<Pane>(['shut', 'shut', 'office2', 'wideshut', 'big', 'office']), tint = pick(['#ffffff', '#ffffff', '#dfe3e6', '#a98a6a', '#c9ccd0']), own = this.rand() < 0.14 ? '#b08d62' : look.railing ?? wall;
+        if (c === 'H') { this.walls.tint(wall); side.box(this.walls, a, y0 - 0.16, b, y0 + 0.02, 0, o, 'fb'); for (const [x, z] of [[a, s0], [s1, b]]) side.box(this.walls, x, y0, z, y1, 0, o, 'fs'); side.rect(this.walls, s0, t, s1, y1, o); side.box(this.trim.tint(trim), s0, y0, s1, y0 + 0.02, 0, o, 't'); this.trim.sheet(side.p(s0, t, 0), side.p(s1, t, 0), side.p(s1, t, o), side.p(s0, t, o), 3); }
+        if (c === 'K' || shut < 0.4) { // the parapet with glass or roller shutters over it
+          if (!ground || c === 'K') side.box(this.trim.tint(ground ? wall : own), s0, y0 + 0.02, s1, sill, o - 0.06, o + 0.02, 'ft');
+          this.put(side, s0, sill, s1, t, o - 0.02, pane(ground ? pick<Pane>(['office2', 'big', 'wide']) : kind), tint, kind === 'shut' ? 0 : this.light());
+          if (c === 'K' && !ground && this.rand() < (look.ac ?? 0.2)) this.cooler(side, s1 - 1, y0 + 0.2);
+        } else { open(s0, y0 + 0.02, s1, t); this.put(side, s0, y0 + 0.02, s1, t, -0.02, pane('loggia'), tint, this.light()); if (!ground) this.railing(side, s0, s1, y0, o - 0.06, { ...look, rail: shut < 0.7 ? 'bars' : 'solid', railing: shut < 0.7 ? '#4c4a4a' : own }, false); if (this.rand() < 0.4) this.laundry(side, s0 + 0.3, s1 - 0.3, y0 + 1.75, o * 0.7); }
+        if (c === 'H' && last) side.box(this.trim.tint(look.eaves ?? trim), a - 0.1, y1 - 0.02, b + 0.1, y1 + 0.85, -0.6, o + 0.12, 'ftbs'); // its roof is a step higher
       }
       if (c === 'U') { // a dark room behind bare columns, bricked up to the height of the knee
         const t = y1 - 0.3, h = open(a + 0.16, y0 + 0.02, b - 0.16, t), brick = this.rand() < 0.45; this.walls.tint('#8f8a80'); this.walls.sheet(side.p(h.s0, y0, 0), side.p(h.s0, y0, -0.9), side.p(h.s0, t, -0.9), side.p(h.s0, t, 0), 3); this.walls.sheet(side.p(h.s1, y0, -0.9), side.p(h.s1, y0, 0), side.p(h.s1, t, 0), side.p(h.s1, t, -0.9), 3); this.walls.sheet(side.p(h.s0, t, -0.9), side.p(h.s1, t, -0.9), side.p(h.s1, t, 0), side.p(h.s0, t, 0), 3);
@@ -215,7 +225,7 @@ export class Builder {
       const f = facing(s);
       for (let k = 0; k < look.floors; k++) {
         const y0 = base + (k ? low + (k - 1) * tall : 0), y1 = k ? y0 + tall : base + low, up = Array.isArray(look.up) ? look.up[(k - 1 + look.up.length) % look.up.length] : look.up;
-        this.floor(s, look, f ? (k ? up : look.ground) : k ? (s.heading > -60 && s.heading < 60 ? look.yard : look.side) ?? 'w.w' : (look.side ?? 'w.w').replace(/[BLGd]/g, 'w'), y0, y1, !k);
+        this.floor(s, look, f ? (k ? up : look.ground) : k ? (s.heading > -60 && s.heading < 60 ? look.yard : look.side) ?? 'w.w' : (look.side ?? 'w.w').replace(/[BLGd]/g, 'w'), y0, y1, !k, k === look.floors - 1);
         if (k === 1) side_band(this, s, y0, trim, 0.22, 0.07); else if (k && look.floors > 3) side_band(this, s, y0, trim, 0.1, 0.04);
       }
       if (!base && look.plinth) s.box(this.trim.tint(look.plinth), 0, 0, s.l, 0.36, 0, 0.035, 'ft');
@@ -225,7 +235,7 @@ export class Builder {
       const t = look.top, q = inset(p, t.back); this.lid(p, H + 0.02, this.slab('#a39f95')); this.edge(p, H, 0.18, 0.75, look.railing ?? trim);
       this.house(q, { ...look, floors: 1, low: 2.75, wall: t.wall, base: undefined, plinth: undefined, pillars: undefined, ground: t.up, side: 'w.w', roof: t.roof, tiles: t.tiles, rise: 2, top: undefined, chimneys: look.chimneys, ac: 0.3 }, H); return;
     }
-    const slope = look.roof !== 'flat' && p.length >= 4; if (!slope) { this.lid(inset(p, 0.18), H + 0.1, this.slab(look.tiles)); this.edge(p, H, 0.2, look.terrace ? 0.12 : 0.42, trim); if (look.terrace) for (const s of sides(p)) this.railing(s, 0.1, s.l - 0.1, H + 0.12, -0.1, { ...look, rail: 'bars', railing: look.terrace }, false); if (look.vault) this.vault(p, H + 0.12, look.vault, look.wall); }
+    const slope = look.roof !== 'flat' && p.length >= 4; if (!slope) { this.lid(inset(p, 0.18), H + 0.1, this.slab(look.tiles)); this.edge(p, H, 0.2, look.terrace ? 0.12 : 0.42, look.eaves ?? trim); if (look.terrace) for (const s of sides(p)) this.railing(s, 0.1, s.l - 0.1, H + 0.12, -0.1, { ...look, rail: 'bars', railing: look.terrace }, false); if (look.vault) this.vault(p, H + 0.12, look.vault, look.wall); }
     else this.pitched(p, H, look, trim);
     this.chimneys(p, H, look);
   }
