@@ -1,37 +1,39 @@
 /**
  * Premium Gym & Fitness on ул. Тодосија Паунов, right beside Лукоил: the gym is upstairs, above the shops.
- * It stands a little askew, so everything here is in its own metres: u along the front from the western corner, v from the front into the house.
+ * It stands a little askew, so everything here is in its own metres: u along the front from the western corner of the hall, v from the front into the house.
  * The rooms are from its own photos; how one gets upstairs, the sizes and the exact places are estimates (art/town-notes.md).
  */
 import { OX, OY } from './size.js';
 import type { Pt } from './world.js';
 
 /** How far it is turned, and the ground it stands on, in metres above the floor of Prolet. */
-export const TILT = (6 * Math.PI) / 180, BASE = 5.3;
-const X = 983, Y = 147, C = Math.cos(TILT), S = Math.sin(TILT);
+export const TILT = (-1 * Math.PI) / 180, BASE = 5.3;
+const X = 983, Y = 141.6, C = Math.cos(TILT), S = Math.sin(TILT);
 /** From the gym's metres to metres from Prolet, and back. */
 export const out = (u: number, v: number): Pt => [X + u * C - v * S, Y + u * S + v * C];
 export const into = (x: number, y: number): Pt => [(x - X) * C + (y - Y) * S, (y - Y) * C - (x - X) * S];
 
 /** The front hall ends at MID, where the floor drops by a metre to the hall behind it. */
 export const FRONT = 19.1, MID = 14.6, DEEP = 25;
-/** The staircase beside the house: from, into, to, back; it opens into the lower hall. */
-export const TOWER = [-2.4, 10.4, 0, 22] as const, FOOT = 12.4, HEAD = 19, GATE: Pt = [19.5, 21.5];
+/** The front goes on this far west of the hall: the pharmacy, and somebody else's rooms above it. */
+export const WEST = -5.6;
+/** The corridor from the door in the front and the staircase at its end: from, into, to, back; it opens into the lower hall. */
+export const TOWER = [-2.4, 0, 0, 22] as const, FOOT = 12.4, HEAD = 19, GATE: Pt = [19.5, 21.5];
 /** Floors and ceiling, above BASE. */
 export const LOW = 3.45, HIGH = 4.55, CEILING = 7.6;
 /** The black steps between both halls. */
 export const STEPS = [9, MID, 11.4, 16.3] as const;
-export const OUTLINE: Pt[] = [out(0, 0), out(FRONT, 0), out(FRONT, DEEP), out(0, DEEP), out(0, TOWER[3]), out(TOWER[0], TOWER[3]), out(TOWER[0], TOWER[1]), out(0, TOWER[1])];
+export const OUTLINE: Pt[] = [out(WEST, 0), out(FRONT, 0), out(FRONT, DEEP), out(0, DEEP), out(0, TOWER[3]), out(TOWER[0], TOWER[3]), out(TOWER[0], MID), out(WEST, MID)];
 /** The tiles one may stand on; a little more than the house, the walls below do the rest. */
 export const FLOORS: Pt[][] = [[out(-0.9, 13), out(FRONT + 0.9, 13), out(FRONT + 0.9, DEEP + 0.9), out(-0.9, DEEP + 0.9)], [out(-0.9, -0.9), out(FRONT + 0.9, -0.9), out(FRONT + 0.9, 14), out(-0.9, 14)], [out(TOWER[0] - 0.9, TOWER[1] - 0.9), out(1, TOWER[1] - 0.9), out(1, TOWER[3] + 0.9), out(TOWER[0] - 0.9, TOWER[3] + 0.9)]];
 
 type Box = readonly [number, number, number, number]; // u0, v0, u1, v1
 const T = 0.3, R = 3.2;
-/** The round corners at the front, as three straight pieces each: from, to. */
+/** The round corner at the front, as three straight pieces: from, to. The other one is at the far end of the pharmacy. */
 const arc = (n: number): Pt => { const a = (n / 3) * (Math.PI / 2); return [T / 2 + R * (1 - Math.cos(a)), T / 2 + R * (1 - Math.sin(a))]; };
-export const CORNERS: [Pt, Pt][] = [0, 1, 2].flatMap((i): [Pt, Pt][] => { const [a, b] = [arc(i), arc(i + 1)]; return [[a, b], [[FRONT - a[0], a[1]], [FRONT - b[0], b[1]]]]; });
+export const CORNERS: [Pt, Pt][] = [0, 1, 2].flatMap((i): [Pt, Pt][] => { const [a, b] = [arc(i), arc(i + 1)]; return [[[FRONT - a[0], a[1]], [FRONT - b[0], b[1]]], [[WEST + a[0], a[1]], [WEST + b[0], b[1]]]]; });
 export const WALLS: Box[] = [
-  [R, 0, FRONT - R, T], [0, R, T, GATE[0]], [0, GATE[1], T, DEEP], [FRONT - T, R, FRONT, DEEP], [0, DEEP - T, FRONT, DEEP],
+  [0, 0, FRONT - R, T], [0, 0, T, GATE[0]], [WEST, R, WEST + T, MID], [WEST, MID - T, TOWER[0], MID], [0, GATE[1], T, DEEP], [FRONT - T, R, FRONT, DEEP], [0, DEEP - T, FRONT, DEEP],
   [TOWER[0], TOWER[1], TOWER[0] + 0.2, TOWER[3]], [TOWER[0], TOWER[3] - 0.2, 0, TOWER[3]], [TOWER[0], TOWER[1], TOWER[0] + 0.45, TOWER[1] + 0.2], [-0.25, TOWER[1], 0.1, TOWER[1] + 0.2],
 ];
 export const COLUMNS: Pt[] = [[5.6, 7.4], [12.6, 7.4]], COUNTER: Box = [2.4, 22, 6.6, 22.6], SCREEN: Box = [7.35, 19, 7.5, DEEP - T], RACK: Box = [8, 24.1, 13.6, DEEP - T];
@@ -42,6 +44,10 @@ const THINGS: Box[] = [
   ...COLUMNS.map(([u, v]): Box => [u - 0.25, v - 0.25, u + 0.25, v + 0.25]), ...TABLES.map(([u, v]): Box => [u - 0.75, v - 0.35, u + 0.75, v + 0.35]),
   COUNTER, SCREEN, RACK, [COUNTER[0], 22, COUNTER[0] + 0.5, DEEP - T], [1.5, 19.4, 1.9, 19.75], [1.5, 21.3, 1.9, 21.6], // the counter goes round its corner; the turnstile
 ];
+
+/** The tables of the grill in front of the house. */
+export const OUTSIDE: Pt[] = [[14.6, -2.6], [12.4, -2.4], [10.2, -2.6], [8, -2.4], [5.8, -2.6]];
+export const gymTables = (): Pt[] => OUTSIDE.map(([u, v]) => out(u, v));
 
 /* ---------- the machines ---------- */
 
@@ -92,7 +98,7 @@ export function machineAt(x: number, y: number, free: (n: number) => boolean = (
 /* ---------- where one can go ---------- */
 
 /** Is this inside, the staircase too? World metres. */
-export function inGym(x: number, y: number) { const [u, v] = into(x - OX, y - OY); return (u > 0 && u < FRONT && v > 0 && v < DEEP && !(v < R + T / 2 && Math.hypot(Math.max(0, R + T / 2 - Math.min(u, FRONT - u)), R + T / 2 - v) > R)) || (u > TOWER[0] && u <= 0 && v > TOWER[1] && v < TOWER[3]); }
+export function inGym(x: number, y: number) { const [u, v] = into(x - OX, y - OY); return (u > 0 && u < FRONT && v > 0 && v < DEEP && !(v < R + T / 2 && Math.hypot(Math.max(0, R + T / 2 - (FRONT - u)), R + T / 2 - v) > R)) || (u > TOWER[0] && u <= 0 && v > TOWER[1] && v < TOWER[3]); }
 /** The floor here, above BASE. */
 export function floorAt(u: number, v: number) {
   const part = (a: number, b: number) => Math.max(0, Math.min(1, (v - a) / (b - a)));
