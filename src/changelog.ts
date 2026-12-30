@@ -4,6 +4,7 @@
  */
 export interface Release { v: string; date: string; title: string; news: string[] }
 export const CHANGELOG: Release[] = [
+  { v: '1.55.1', date: '2026-12-30', title: 'The corner by the roundabout', news: ['The zebra crossing south of the roundabout leads right to the pavement of the long block.', 'Tall old trees, cars along the street and a no stopping sign stand at that corner.'] },
   { v: '1.55.0', date: '2026-12-30', title: 'A new coupe and smoke', news: ['A white BMW coupe with tan leather seats is parked in front of Prolet. Get in and drive it.', 'Smoke puffs out of the exhaust of every car that is being driven, more when you speed up.', 'The wheels keep rolling at high speed too.'] },
   { v: '1.53.3', date: '2026-12-30', title: 'Below the street', news: ['The car yard of Autowelt lies five metres below the street, behind a tall concrete wall with a railing.', 'The side street from the roundabout leads down to it.'] },
   { v: '1.53.2', date: '2026-12-30', title: 'Shops down the street', news: ['The shops on ул. Тодосија Паунов, from the roundabout to ул. 9-ти Мај, look as they do today.', 'Албион has its sign, and shops that are gone have lost theirs.'] },
