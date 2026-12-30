@@ -6,6 +6,7 @@
  * Everything here is lines and shapes: the walls of the game, the 3D view and the view from above are all made from them.
  */
 import { spot } from './paunov.js';
+import { pitSpot, STEP } from './pit.js';
 import { OX, OY, TOWN } from './size.js';
 import { SURVEYED } from './south-houses.js';
 import type { PropKind, Pt } from './world.js';
@@ -136,7 +137,7 @@ export const SOUTH_FENCES: [FenceKind, Pt[]][] = [
   ['iron', beside(part(B, 106, 126), -13.2)], ['wood', [[976, 164], [1012, 167]]], ['rail', [[899, 146], [932, 150.6]]],
   ['mesh', beside(part(E1, 20, 80), 11.8)], ['mesh', beside(part(E1, 90, 118), 11.8)],
   ['mural', beside(part(E1, 238, 376), -12)], ['wall', beside(part(E1, 112, 156), -11.8)],
-  ['rail', beside(part(E2, 20, 85), 9.4)], ['glass', beside(part(E2, 12, 98), -13.6)], ['glass', [[1411.5, 145], [1410.5, 128.5]]],
+  ['pipe', beside(part(E2, STEP.from, STEP.to), STEP.o - 0.4)], ['glass', beside(part(E2, 12, 98), -13.6)], ['glass', [[1411.5, 145], [1410.5, 128.5]]],
   ['white', beside(part(E2, 112, 205), -11)], ['white', beside(part(E2, 262, 330), -11)], ['white', beside(part(E2, 344, 398), -11)], ['mesh', beside(part(E2, 412, 426), -11)], ['mesh', beside(part(E2, 440, 505), -11)],
   ['white', [[1978, 212], [2000, 210.5], [2040, 203], [2092, 187.5], [2110, 181]]], ['iron', [[2110, 181], [2129.5, 173.5]]], ['iron', [[2141, 169.5], [2154, 163.5], [2236, 113.5]]],
   ['mesh', [[1980.5, 144.5], [1981, 163.5], [2011.5, 163.5]]], ['mesh', [[2015.5, 74], [2014, 134.5]]],
@@ -251,7 +252,7 @@ export function openSouth(x: number, y: number, tile: number) {
 /** Every spot that something thin or small stands on, close enough together that nobody slips through. */
 export function southSolid(): Pt[] {
   const out: Pt[] = [], run = (p: Pt[]) => { for (let i = 1; i < p.length; i++) { const l = Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]), n = Math.max(1, Math.ceil(l / 0.4)); for (let k = 0; k <= n; k++) out.push([p[i - 1][0] + ((p[i][0] - p[i - 1][0]) * k) / n, p[i - 1][1] + ((p[i][1] - p[i - 1][1]) * k) / n]); } };
-  for (const [, p] of SOUTH_FENCES) run(p);
+  for (const [, p] of SOUTH_FENCES) run(p); run([pitSpot(STEP.from, STEP.o + 0.5), pitSpot(STEP.to, STEP.o + 0.5)]);
   for (const [p, a, b] of BEDS) for (const o of [-0.4, 0.4]) run(beside(part(p, a, b), o));
   for (const [x, y, r] of RINGS) for (let j = -r; j <= r; j += 0.7) for (let i = -r; i <= r; i += 0.7) if (Math.hypot(i, j) < r - 0.3) out.push([x + i, y + j]);
   for (const [x, y] of SOUTH_LAMPS) out.push([x, y]);

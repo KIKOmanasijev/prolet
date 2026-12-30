@@ -4,6 +4,7 @@
  */
 export interface Release { v: string; date: string; title: string; news: string[] }
 export const CHANGELOG: Release[] = [
+  { v: '1.53.3', date: '2026-12-30', title: 'Below the street', news: ['The car yard of Autowelt lies five metres below the street, behind a tall concrete wall with a railing.', 'The side street from the roundabout leads down to it.'] },
   { v: '1.53.2', date: '2026-12-30', title: 'Shops down the street', news: ['The shops on ул. Тодосија Паунов, from the roundabout to ул. 9-ти Мај, look as they do today.', 'Албион has its sign, and shops that are gone have lost theirs.'] },
   { v: '1.53.0', date: '2026-12-30', title: 'Fast and slow cars', news: [
     'The gas alone now keeps to the speed limit. Hold Shift for a boost and go faster.',
