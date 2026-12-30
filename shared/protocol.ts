@@ -38,6 +38,7 @@ export interface Player {
   /** has a board in front of them, see tabla.ts */ tabla?: 1;
   /** plays football for the red or the blue, see football.ts */ team?: 1 | 2;
   /** trains on this machine, since then: see gym.ts */ train?: [number, number];
+  /** at Пониква: 1 pulls a sledge, 2 rides it, 3 is on the lift, 4 sits behind `on`; see ponikva.ts */ sled?: import('./ponikva.js').Sled; on?: string;
   /** cooks in Prolet, see kitchen.ts */ cook?: 1;
   /** a prisoner, in an orange vest */ vest?: true;
   /** has an account */ verified?: boolean; /** not here: asleep since then, where they left */ asleep?: number;
@@ -95,6 +96,8 @@ export type ClientMsg =
   | { t: 'sparkler' }
   /** Коледе: pick up wood, throw it in the fire, begin to sing at a door, and how well it went; see koleda.ts */
   | { t: 'koleda'; do: 'take' | 'feed' | 'sing' | 'sung'; hits?: number }
+  /** to Пониква and back, and the sledges there; see ponikva.ts */
+  | import('./ponikva.js').PonikvaAsk
   /** at my table: open a board or join the one there, play against the house, a whole turn, give up; see tabla.ts */
   | { t: 'tabla'; do: 'open' | 'house' | 'play' | 'quit'; stake?: number; n?: number; moves?: [number, number][] }
   /** on the pitch: into a team, out of it, begin, or how I touched the ball; see football.ts */
@@ -193,6 +196,7 @@ export type ServerMsg =
   | { t: 'oro'; id: string; name?: string; n?: number }
   /** the fires of Коледе, wood and doors, see koleda.ts */
   | ({ t: 'koleda' } & import('./koleda.js').News)
+  | import('./ponikva.js').PonikvaTold
   /** the board on my table, or that there is none */
   | { t: 'tabla'; g: import('./tabla.js').Seen | null }
   /** the match on the pitch; and where its ball is and goes, after the touch of `by` */

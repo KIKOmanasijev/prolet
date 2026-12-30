@@ -2,6 +2,7 @@
  * Cars anyone can drive. The driver's browser moves the car and the server passes it on;
  * the others ride along. Metres in map tiles, `a` is the heading: 0 north, π/2 east.
  */
+import { touching, up } from './ponikva.js';
 import { KAREV_SOUTH_CARS } from './karev-south.js';
 import { INNO_CARS } from './innoverse.js';
 import { MAALO_CARS } from './maalo.js';
@@ -129,6 +130,7 @@ function obstacles(world: World): Obstacles {
 }
 /** Would a car standing here hit a wall, a tree, or another car? */
 export function crashes(world: World, cars: Iterable<Car>, me: number, x: number, y: number, a: number) {
+  if (up(x)) { if (outline(x, y, a, -0.06).some(([px, py]) => touching(px, py, 0.05)) || touching(x, y, 0.8)) return true; } else {
   const o = obstacles(world);
   for (const [px, py] of outline(x, y, a, -0.06)) {
     const tx = Math.floor(px), ty = Math.floor(py);
@@ -136,7 +138,7 @@ export function crashes(world: World, cars: Iterable<Car>, me: number, x: number
   }
   for (let ty = Math.max(0, Math.floor(y) - 3); ty <= Math.min(H - 1, Math.floor(y) + 3); ty++) for (let tx = Math.max(0, Math.floor(x) - 3); tx <= Math.min(W - 1, Math.floor(x) + 3); tx++) {
     for (const [px, py, r] of o.posts.get(idx(tx, ty)) ?? []) if (inCar({ x, y, a }, px, py, r - 0.06)) return true;
-  }
+  } }
   for (const c of cars) {
     if (c.id === me || Math.hypot(c.x - x, c.y - y) > HALF.l * 2 + 0.5) continue;
     if (outline(x, y, a).some(([px, py]) => inCar(c, px, py, -0.06)) || outline(c.x, c.y, c.a).some(([px, py]) => inCar({ x, y, a }, px, py, -0.06))) return true;

@@ -5,6 +5,7 @@
  */
 import * as THREE from 'three';
 import { CELL, FROM, ground, heightAt, ROWS, SIDE } from '../../shared/heights.js';
+import { EDGE, TABLE as UP, table as hill } from '../../shared/ponikva.js';
 import { DUG, pitInto } from '../../shared/pit.js';
 import { H as FULL_H, OX, OY, TOWN, W as FULL_W } from '../../shared/world.js';
 import { texture } from './assets.js';
@@ -14,12 +15,14 @@ import { riverMask } from './rivermask.js';
 import { Shape } from './shape.js';
 
 const { w: W, h: H } = TOWN, EAST = FULL_W + 180, SOUTH = FULL_H + 60;
-const table = new THREE.DataTexture(Uint16Array.from(ground, (v) => THREE.DataUtils.toHalfFloat(v)), SIDE, ROWS, THREE.RedFormat, THREE.HalfFloatType);
+/** The town, and below it in the same picture Пониква; see shared/ponikva.ts. */
+const ALL = ROWS + 1 + UP.rows, both = new Uint16Array(SIDE * ALL); ground.forEach((v, i) => { both[i] = THREE.DataUtils.toHalfFloat(v); }); hill.forEach((v, i) => { both[(ROWS + 1 + Math.floor(i / UP.side)) * SIDE + (i % UP.side)] = THREE.DataUtils.toHalfFloat(v); });
+const table = new THREE.DataTexture(both, SIDE, ALL, THREE.RedFormat, THREE.HalfFloatType);
 table.minFilter = table.magFilter = THREE.LinearFilter; table.unpackAlignment = 2; table.needsUpdate = true;
 table.clone = () => table; // every material asks for its own copy; one is enough
 export const LAND = { value: table };
 /** For the few shaders that are written by hand; they need the uniform `land: LAND`. */
-export const LANDED = `uniform sampler2D land; ${DUG}float landHeight(vec2 p){ return dug(p, texture2D(land, (p - vec2(${FROM.x}., ${FROM.y}.)) / vec2(${(CELL * SIDE).toFixed(1)}, ${(CELL * ROWS).toFixed(1)}) + vec2(${(0.5 / SIDE).toFixed(8)}, ${(0.5 / ROWS).toFixed(8)})).r); }\n`;
+export const LANDED = `uniform sampler2D land; ${DUG}float landHeight(vec2 p){ vec2 q = p.x > ${EDGE}. ? clamp((p - vec2(${UP.x}., ${UP.y}.)) / ${UP.cell}., vec2(0.), vec2(${UP.side - 1}., ${UP.rows - 1}.)) + vec2(0., ${ROWS + 1}.) : clamp((p - vec2(${FROM.x}., ${FROM.y}.)) / ${CELL}., vec2(0.), vec2(${SIDE - 1}., ${ROWS - 1}.)); return dug(p, texture2D(land, (q + .5) / vec2(${SIDE}., ${ALL}.)).r); }\n`;
 
 const chunk = THREE.ShaderChunk as Record<string, string>, swap = (name: string, a: string, b: string) => { if (!chunk[name].includes(a)) throw new Error(`three.js changed ${name}`); chunk[name] = chunk[name].replace(a, b); };
 chunk.logdepthbuf_pars_vertex = '#define ON_LAND\n' + LANDED + chunk.logdepthbuf_pars_vertex; // in the vertex shader of everything that stands on the ground, before main; skies have none

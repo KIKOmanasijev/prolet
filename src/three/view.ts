@@ -29,6 +29,9 @@ import { Boom } from './boom.js';
 import { Drawn } from './drawn.js';
 import { heightAt, rise } from '../../shared/heights.js';
 import { flat, LAND, LANDED } from './land.js';
+import { inHut, PARKED, PX, PY, snowfall, up as aloft } from '../../shared/ponikva.js';
+import type { Mountain } from './ponikva.js';
+const LEFT = PARKED.map(([x, y, a, color], i) => ({ id: 101_000 + i, x: x + PX, y: y + PY, a, v: 0, color, names: '', mine: false, talking: false, lights: false }));
 import { AIR, Rain, wets } from './air.js';
 import { Touch } from './touch.js';
 import { stuck } from '../../shared/solid.js';
@@ -67,7 +70,7 @@ const STOOL = 0.27, SUN = new THREE.Vector3(0.46, 0.78, 0.43).normalize();
 export class NoCard extends Error { name = 'NoCard'; }
 
 export class View3D {
-  barriers!: Walls; private boom: Boom; private drawn = new Drawn(() => [...this.lasting.filter((o) => o !== this.trees_), ...(this.south?.close ?? [])]); private trees_: THREE.Object3D | null = null;
+  barriers!: Walls; private boom: Boom; private drawn = new Drawn(() => [...this.lasting.filter((o) => o !== this.trees_), ...(this.south?.close ?? []), ...(this.mountain ? [this.mountain.still] : [])]); private trees_: THREE.Object3D | null = null;
   yaw = 0; pitch = 0.2; /** metres behind the player */ dist = 3.6; /** looking through a camera: how many times closer everything is; 0: not */ lens = 0;
   /** on television, looking from the side of the pitch; see football-tv.ts */ tv: import('../football-tv.js').Shot | null = null;
   /** Through your own eyes. */ first = false; /** how far the zoom is pulled out: 1 is all the way in */ private reach = 3.6;
@@ -117,13 +120,14 @@ export class View3D {
     v.flow = ground.tick; v.grow = nature.grow; v.trees = nature.look; cells(town); cells(street.group); cells(ground.group, 180); v.indoors = bar.group.children.filter((o) => (o as THREE.Group).isGroup); v.outdoor = street.lamps; v.indoor = [...bar.lamps, ...station.lamps, ...LAMPS, ...HUB_LAMPS]; v.station = station.group; v.lasting = [town, street.group, bar.group, station.group, park, nature.group]; v.trees_ = nature.group; v.gates = station.tick; v.doors = bar.tick;
     s.add(ground.group, town, bar.group, station.group, park, street.group, nature.group, v.onTables, v.cars.root, v.oil.mesh, v.litter.root, v.crowd.root, v.rope); v.rope.frustumCulled = false; v.rope.castShadow = true; v.rope.visible = false;
     if (v.farsun) { for (const o of v.lasting) if (o !== nature.group) FarSun.cast(o); nature.wide(); Probe.show(ground.group); }
+    v.valley = [ground.group, town, bar.group, station.group, park, street.group, nature.group, v.south.group, v.oil.mesh, v.litter.root];
     // Sky: the photo by day, stars by night
     picture_.wrapS = THREE.RepeatWrapping;
-    v.sky = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { map: { value: picture_ }, night: { value: 0 }, turn: { value: 0.24 }, boost: { value: 1 }, grey: { value: 0 }, below: { value: 0 } },
+    v.sky = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { map: { value: picture_ }, night: { value: 0 }, turn: { value: 0.24 }, boost: { value: 1 }, grey: { value: 0 }, below: { value: 0 }, floor_: { value: new THREE.Vector3(0.25, 0.235, 0.2) } },
       vertexShader: 'varying vec3 d; void main(){ d = position; vec4 p = projectionMatrix * mat4(mat3(modelViewMatrix)) * vec4(position, 1.); gl_Position = p.xyww; }',
-      fragmentShader: `varying vec3 d; uniform sampler2D map; uniform float night, turn, boost, grey, below; float h(vec3 p){ return fract(sin(dot(p, vec3(12.9, 78.2, 37.7))) * 43758.5); }
+      fragmentShader: `varying vec3 d; uniform sampler2D map; uniform float night, turn, boost, grey, below; uniform vec3 floor_; float h(vec3 p){ return fract(sin(dot(p, vec3(12.9, 78.2, 37.7))) * 43758.5); }
         void main(){ vec3 n = normalize(d); float up = max(n.y, .004); vec2 u = vec2(atan(n.z, n.x) / 6.28318 + turn, .5 + asin(up) / 3.14159);
-          vec3 day = textureGrad(map, u, vec2(.0006, 0.), vec2(0., .0006)).rgb; day = mix(vec3(dot(day, vec3(.3, .59, .11))), day, .72); day = day * day * 1.1 + day * .75; day = mix(vec3(.62, .74, .86), day, smoothstep(.0, .22, n.y)); day = mix(day, vec3(.5, .54, .58) * (.75 + .35 * max(n.y, 0.)), grey * .9); day = mix(day, vec3(.25, .235, .2) * (1. - .35 * grey), below * smoothstep(.0, -.1, n.y));
+          vec3 day = textureGrad(map, u, vec2(.0006, 0.), vec2(0., .0006)).rgb; day = mix(vec3(dot(day, vec3(.3, .59, .11))), day, .72); day = day * day * 1.1 + day * .75; day = mix(vec3(.62, .74, .86), day, smoothstep(.0, .22, n.y)); day = mix(day, vec3(.5, .54, .58) * (.75 + .35 * max(n.y, 0.)), grey * .9); day = mix(day, floor_ * (1. - .35 * grey), below * smoothstep(.0, -.1, n.y));
           vec3 dark = mix(vec3(.030, .040, .075), vec3(.006, .010, .028), smoothstep(0., .6, n.y)); vec3 g = floor(n * 210.); float st = step(.9983, h(g)) * smoothstep(.05, .3, n.y); dark += st * vec3(.8, .86, 1.) * (.3 + .7 * h(g + 3.));
           gl_FragColor = vec4(mix(day, dark, night) * boost, 1.); 
           #include <tonemapping_fragment>
@@ -140,7 +144,7 @@ export class View3D {
     // Smoke over the ashtrays
     const n = 9 * world.tables.filter((t) => t.smoke).length, g = new THREE.BufferGeometry(), at = new Float32Array(n * 3), id = new Float32Array(n * 2); world.tables.filter((t) => t.smoke).forEach((t, i) => { for (let k = 0; k < 9; k++) { at.set([t.x + t.w / 2 + 0.16, 0.8, t.y + 0.56], (i * 9 + k) * 3); id.set([k / 9 + i * 0.13, t.id], (i * 9 + k) * 2); } });
     g.setAttribute('position', new THREE.BufferAttribute(at, 3)); g.setAttribute('seed', new THREE.BufferAttribute(id, 2));
-    v.smoke = new THREE.Points(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { land: LAND, time: { value: 0 }, busy: { value: new Float32Array(32) } }, vertexShader: LANDED + 'attribute vec2 seed; uniform float time; uniform float busy[32]; varying float a; void main(){ float t = fract(time * .22 + seed.x); vec3 p = position + vec3(sin(t * 7. + seed.y + time * .4) * .09 * t, t * 1.1, cos(t * 5. + seed.y) * .07 * t); a = (1. - t) * smoothstep(0., .1, t) * .16 * busy[int(seed.y + .5)]; vec4 v = modelMatrix * vec4(p, 1.); v.y += landHeight(position.xz); v = viewMatrix * v; gl_PointSize = (30. + 260. * t) / -v.z; gl_Position = projectionMatrix * v; }', fragmentShader: 'varying float a; void main(){ float d = length(gl_PointCoord - .5) * 2.; gl_FragColor = vec4(vec3(.82), a * smoothstep(1., 0., d)); }' })); v.smoke.frustumCulled = false; s.add(v.smoke, v.smoker.root, v.siren.root, v.shells.lights);
+    v.smoke = new THREE.Points(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { land: LAND, time: { value: 0 }, busy: { value: new Float32Array(32) } }, vertexShader: LANDED + 'attribute vec2 seed; uniform float time; uniform float busy[32]; varying float a; void main(){ float t = fract(time * .22 + seed.x); vec3 p = position + vec3(sin(t * 7. + seed.y + time * .4) * .09 * t, t * 1.1, cos(t * 5. + seed.y) * .07 * t); a = (1. - t) * smoothstep(0., .1, t) * .16 * busy[int(seed.y + .5)]; vec4 v = modelMatrix * vec4(p, 1.); v.y += landHeight(position.xz); v = viewMatrix * v; gl_PointSize = (30. + 260. * t) / -v.z; gl_Position = projectionMatrix * v; }', fragmentShader: 'varying float a; void main(){ float d = length(gl_PointCoord - .5) * 2.; gl_FragColor = vec4(vec3(.82), a * smoothstep(1., 0., d)); }' })); v.smoke.frustumCulled = false; v.valley.push(v.smoke); s.add(v.smoke, v.smoker.root, v.siren.root, v.shells.lights);
     s.traverse((o) => { if (!(o as THREE.Bone).isBone && !(o as THREE.Light).isLight && o !== v.onTables) { o.updateMatrix(); } });
     // The graphics card gets its programs ready beside the page
     v.surround(o.night); v.size(canvas.clientWidth || 800, canvas.clientHeight || 600);
@@ -168,7 +172,17 @@ export class View3D {
   }
   private _part: Set<number> | null = null;
   private get partition() { return (this._part ??= new Set(this.world.props.filter((p) => p.kind === 'wall').map((p) => idx(Math.floor(p.x), Math.floor(p.y))))); }
-  private roofed(x: number, z: number) { return x > BAR.x0 && x < BAR.x1 + 1 && z > BAR.y0 && z < BAR.y1 + 1 || inStation(x, z) || inGym(x, z) || inHub(x, z); }
+  private roofed(x: number, z: number) { return x > BAR.x0 && x < BAR.x1 + 1 && z > BAR.y0 && z < BAR.y1 + 1 || inStation(x, z) || inGym(x, z) || inHub(x, z) || (aloft(x) && inHut(x, z)); }
+
+  /** Пониква is built when somebody goes there, during the ride; the town is out of sight meanwhile. */
+  private mountain: Mountain | null = null; private climbing: Promise<void> | null = null; private aloft = false; private valley: THREE.Object3D[] = [];
+  climb() {
+    return (this.climbing ??= import('./ponikva.js').then(async ({ makeMountain }) => {
+      const m = await makeMountain(this.q.quick, this.lit, breath); if (this.farsun) FarSun.cast(m.still); m.group.visible = false; this.scene.add(m.group); this.outdoor.push(...m.lamps); this.indoor.push(...m.warm); m.look(PX, PY + 200, 0, 1, 3); lean(m.still);
+      await Promise.race([prepared(m.group), new Promise((ok) => setTimeout(ok, 6000))]); this.mountain = m; this.envNight = -1;
+    }).catch((e) => { this.climbing = null; throw e; }));
+  }
+  private shift(on: boolean) { if (on === this.aloft) { if (on && this.mountain) this.mountain.group.visible = true; return; } this.aloft = on; for (const o of this.valley) o.visible = !on; if (this.mountain) this.mountain.group.visible = on; (this.sky.uniforms.floor_.value as THREE.Vector3).set(...(on ? [0.62, 0.68, 0.76] : [0.25, 0.235, 0.2]) as [number, number, number]); this.envNight = -1; this.fresh = true; if (on && !this.mountain) void this.climb().catch(() => {}); }
 
   /** Direction on the map for a push on the stick or keys: x to the right, y towards the viewer. */
   steer(dx: number, dy: number): [number, number] { const c = Math.cos(this.yaw), s = Math.sin(this.yaw); return [dx * c + dy * s, -dx * s + dy * c]; }
@@ -244,7 +258,7 @@ export class View3D {
   private lampsIn = 0; private lampsAt = new THREE.Vector3(1e9, 0, 0); private _c = new THREE.Color();
   private light(s: Scene, x: number, z: number) {
     const n = s.night, day = 1 - n;
-    const w = weather(Date.now()); this.grey = Math.min(1, w.rain + w.wet * 0.35); AIR.value.set(w.wet, w.rain, (s.time / 1000) % 1000, 0); this.sky.uniforms.grey.value = this.grey; const g = this.grey;
+    const w = this.aloft ? { rain: 0, wet: 0 } : weather(Date.now()); this.grey = this.aloft ? snowfall(Date.now()) * 0.8 : Math.min(1, w.rain + w.wet * 0.35); AIR.value.set(w.wet, w.rain, (s.time / 1000) % 1000, 0); this.sky.uniforms.grey.value = this.grey; const g = this.grey;
     if (Math.abs(n - this.envNight) > 0.06 || this.envNight < 0 || Math.abs(g - this.envGrey) > 0.2 || (g !== this.envGrey && (g === 0 || g === 1))) this.surround(n);
     const k = this.inside; this.scene.environmentIntensity = (0.95 - 0.38 * k) * (0.35 + 0.65 * day) * (1 + 0.15 * g) + n * 0.9;
     this.sun.intensity = (4.7 * day + 0.4 * n) * (1 - 0.86 * g); this.sun.color.set(n > 0.5 ? '#8ea6d8' : '#ffe8c6').lerp(this._c.set('#ff9a54'), n > 0 && n < 1 ? 0.7 * (1 - Math.abs(n - 0.4)) : 0);
@@ -327,7 +341,7 @@ export class View3D {
     if (++this.count === 3) { go(); for (const o of this.lasting) lean(o); void Dog3D.make(this.q.quick).then(async (d) => { await prepared(d.root); this.dog = d; this.scene.add(d.root); }); }
     arrive(); tend(); this.size(width, height); SIGHT.pixel = (2 * Math.tan((this.camera.fov * Math.PI) / 360)) / (this.eyes?.height || this.canvas.height); SIGHT.eye.copy(this.camera.position);
     const me = s.actors.find((a) => a.id === s.me), ride = s.me ? s.cars?.find((q) => q.mine) : undefined, x = ride?.x ?? me?.x ?? s.camX, z = ride?.y ?? me?.y ?? s.camY;
-    this.gaze(me, !!ride, dt, time); this.place(s, me, ride, dt, time); this.camera.updateMatrixWorld(); this.view.setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(this.camera.projectionMatrix, this.camera.matrixWorldInverse)); this.doors(s.actors, this.camera.position, dt, !this.q.quick); this.south?.update(x, z, time); this.cars.update(x > SHOWN[0].x - 400 ? [...(s.cars ?? []), ...FOR_SALE] : s.cars ?? [], dt, s.night, x, z, this.inSight); this.oil.update(s.cars ?? [], dt); this.litter.update(s.litter); this.siren.update(s.cars ?? [], time); this.light(s, x, z); this.grow(x, z); this.flow(time); wind.value = time / 1000; drops.uniforms.time.value = time / 1000;
+    this.gaze(me, !!ride, dt, time); this.place(s, me, ride, dt, time); this.camera.updateMatrixWorld(); this.shift(aloft(x)); this.view.setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(this.camera.projectionMatrix, this.camera.matrixWorldInverse)); this.doors(s.actors, this.camera.position, dt, !this.q.quick); if (!this.aloft) this.south?.update(x, z, time); this.cars.update(x > SHOWN[0].x - 400 ? [...(s.cars ?? []), ...FOR_SALE] : this.aloft ? [...(s.cars ?? []), ...LEFT] : s.cars ?? [], dt, s.night, x, z, this.inSight); this.oil.update(s.cars ?? [], dt); this.litter.update(s.litter); this.siren.update(s.cars ?? [], time); this.light(s, x, z); if (!this.aloft) { this.grow(x, z); this.flow(time); } wind.value = time / 1000; drops.uniforms.time.value = time / 1000;
 
     const cam = this.camera, eye = cam.position, shade = this.sun.castShadow ? this.sun.shadow.camera.right : 0, sx = this.sun.target.position.x, sz = this.sun.target.position.z;
 
@@ -358,7 +372,7 @@ export class View3D {
     this.tables(s); this.leash(s);
     { const a = s.actors.find((q) => q.smoking); this.smoker.update(a && (this.people.get(a.id) as Person | undefined), a?.clock ?? 0, dt, eye); }
     // Far away: simpler trees, less fur, and no chairs behind windows you cannot make out
-    { const f = Math.hypot(ahead.x, ahead.z) || 1; this.trees(eye.x, eye.z, ahead.x / f, ahead.z / f, Math.abs(ahead.y) > 0.55 ? 3 : Math.atan(Math.tan((this.camera.fov * Math.PI) / 360) * this.camera.aspect) + (Math.abs(ahead.y) > 0.3 ? 0.35 : 0.1)); } if (s.dog && this.dog) { const dx = s.dog.x - eye.x, dz = s.dog.y - eye.z, d = Math.hypot(dx, dz); this.dog.look(d); if (d > 90 || (d > 4 && dx * ahead.x + dz * ahead.z < -2)) this.dog.root.visible = false; }
+    { const f = Math.hypot(ahead.x, ahead.z) || 1; (this.aloft ? this.mountain?.look ?? (() => {}) : this.trees)(eye.x, eye.z, ahead.x / f, ahead.z / f, Math.abs(ahead.y) > 0.55 ? 3 : Math.atan(Math.tan((this.camera.fov * Math.PI) / 360) * this.camera.aspect) + (Math.abs(ahead.y) > 0.3 ? 0.35 : 0.1)); } if (s.dog && this.dog) { const dx = s.dog.x - eye.x, dz = s.dog.y - eye.z, d = Math.hypot(dx, dz); this.dog.look(d); if (d > 90 || (d > 4 && dx * ahead.x + dz * ahead.z < -2)) this.dog.root.visible = false; }
     const away = Math.hypot(eye.x - (BAR.x0 + BAR.x1) / 2, eye.z - (BAR.y0 + BAR.y1) / 2) > 75; for (const o of this.indoors) o.visible = !away;
     { const [a, b] = stationAt(15, 5); this.station.visible = Math.hypot(eye.x - a - OX, eye.z - b - OY) < 170; } this.gates(dt);
     const u = (this.smoke.material as THREE.ShaderMaterial).uniforms; u.time.value = time / 1000; (u.busy.value as Float32Array).fill(0); for (const a of s.actors) if (a.seat && a.seat.table < 32) (u.busy.value as Float32Array)[a.seat.table] = 1;
@@ -366,9 +380,10 @@ export class View3D {
     if (this.shade.due([s.actors, s.cars ?? [], s.dog ? [{ id: 0, x: s.dog.x, y: s.dog.y }] : []], sx, sz, shade * 1.65 + 3 /* the light comes at a slant, so its square reaches further on the ground */, this.inside > 0.9 || s.night > 0.9 ? 3 : 2) || this.count < 5) this.renderer.shadowMap.needsUpdate = true;
     this.shells.update(s.bursts, time, (this.eyes?.height || this.canvas.height) / (2 * Math.tan((this.camera.fov * Math.PI) / 360))); SPARKLING.value = (time / 1000) % 1000;
     this.touch.update(s, x, z); this.rain.update(eye, time / 1000, this.inside > 0.5 ? 0 : AIR.value.y, 1 - 0.75 * s.night);
+    if (this.aloft) this.mountain?.update({ eye, time, now: Date.now(), night: s.night, big: (this.eyes?.height || this.canvas.height) / (2 * Math.tan((this.camera.fov * Math.PI) / 360)), snow: this.inside > 0.5 ? 0 : snowfall(Date.now()), actors: s.actors, sleds: s.sleds ?? [] });
     this.shines(); this.dark = s.night;
     if (this.eyes && this.farsun) { const h = this.eyes.haze, low = 4 * s.night * (1 - s.night); /* most at dawn and dusk */ h.much.value = (1 - s.night) * (1 - this.grey) * (1 - 0.75 * this.inside) * (2.3 + 1.5 * low); h.colour.value.copy(this.sun.color); h.into.value.copy(this.farsun.matrix); }
-    this.meter.begin(); this.shoot(); this.meter.end(); this.probe?.tend(x, z, s.night, this.grey);
+    this.meter.begin(); this.shoot(); this.meter.end(); if (!this.aloft) this.probe?.tend(x, z, s.night, this.grey);
     this.labels(c, s, width, height, dt); this.rest(s);
   }
 

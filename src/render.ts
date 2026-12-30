@@ -1,3 +1,5 @@
+import { HUT, LAMPS as SLOPE_LAMPS, PX, PY, up } from '../shared/ponikva.js';
+import { ground2d, sled2d, things2d } from './ponikva2d.js';
 import { Chairs } from '../shared/chairs.js';
 import { drawBursts, type Burst } from './bursts.js';
 import type { Over } from '../shared/tops.js';
@@ -32,7 +34,7 @@ const RISE = Math.tan((40 * Math.PI) / 180);
 /** How far a shadow moves right and up for each pixel of height. */
 const SHADE = [0.94, 0.44];
 
-export interface Act { k: Shown | 'oro' | 'spark' | /** football */ 'kick' | 'spin' | 'cut' | 'slide' | 'trip' | 'fall' | 'cheer' | /** v: which machine */ 'train'; /** in a circle: how far through a jump, 0 to 1 */ hop?: number; t: number; side: 0 | 1; v?: [number, number] }
+export interface Act { k: Shown | 'oro' | 'spark' | /** football */ 'kick' | 'spin' | 'cut' | 'slide' | 'trip' | 'fall' | 'cheer' | /** on a sledge, v: leaning and how high; pulled by the lift */ 'sled' | 'tow' | /** v: which machine */ 'train'; /** in a circle: how far through a jump, 0 to 1 */ hop?: number; t: number; side: 0 | 1; v?: [number, number] }
 export interface Actor {
   stumble?: import('./three/contact.js').Stumble;
   recoil?: number;
@@ -57,6 +59,7 @@ export interface Actor {
 const INKS: Record<string, string> = { k: '#2a2430', w: '#f4f0e6', g: '#c9c4b8', r: '#d2382f', s: '#c8ccd2', b: '#3f8f4e', l: '#7fc98a', y: '#f2c62f', o: '#b98a1c' };
 const LITTER2D = [['.kkk..', 'kwwgk.', 'kwgwwk', 'kgwwgk', '.kkkk.'], ['.kkkk.', 'ksrrsk', 'ksrrsk', 'ksrrsk', '.kkkk.'], ['kkk....', 'kblkkkk', 'kbbbblk', 'kbbbbbk', '.kkkkk.'], ['..kk..', '.kyyk.', 'kyokyk', 'yok.oy', 'k....k']];
 export interface Scene {
+  /** sledges at Пониква, see ponikva.ts */ sleds?: import('./three/ponikva.js').Slider[];
   actors: Actor[]; me: string | null; camX: number; camY: number; time: number; night: number;
   /** on a phone: its pixels per dot, so that names stay readable */ small?: number;
   /** chairs that are not in their places */ chairs?: { id: number; x: number; y: number; a: number; up?: number; tall: boolean }[];
@@ -171,7 +174,7 @@ export class Renderer {
     c.imageSmoothingEnabled = false;
 
     const limit = (v: number, size: number, max: number) => (size >= max ? (max - size) / 2 : Math.max(0, Math.min(max - size, v)));
-    const cx = Math.round(limit(s.camX * TILE - w / 2, w, W * TILE)), cy = Math.round(limit(s.camY * TILE - 20 - h / 2, h, H * TILE));
+    const high = up(s.camX), cx = high ? Math.round(s.camX * TILE - w / 2) : Math.round(limit(s.camX * TILE - w / 2, w, W * TILE)), cy = high ? Math.round(s.camY * TILE - 20 - h / 2) : Math.round(limit(s.camY * TILE - 20 - h / 2, h, H * TILE));
     this.view = [cx / TILE, cy / TILE];
 
     c.setTransform(1, 0, 0, 1, 0, 0);
@@ -181,18 +184,19 @@ export class Renderer {
     // One piece beyond the screen is fetched early, so walking never uncovers an empty spot
     const mini = pic('map'); c.imageSmoothingEnabled = true; // soft, not in big squares, while the real ones are on their way
     const M = 420, i0 = Math.floor((cx - M) / CHUNK.w), i1 = Math.floor((cx + w + M) / CHUNK.w), j0 = Math.floor((cy - M) / CHUNK.h), j1 = Math.floor((cy + h + M) / CHUNK.h);
-    this.frame++;
-    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+    this.frame++; if (high) ground2d(c, TILE);
+    if (!high) for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
       const old = i < CHUNK.cols && j < CHUNK.rows, im = this.rough ? null : old ? chunk(i, j) : i < 0 || j < 0 || i * 32 >= W || j * 30 >= H ? null : southPiece(i, j, this.frame);
       if (im) c.drawImage(im, i * CHUNK.w, j * CHUNK.h);
       else if (mini && i >= 0 && j >= 0 && i < CHUNK.cols && j < CHUNK.rows) c.drawImage(mini, (i * CHUNK.w) / 16, (j * CHUNK.h) / 16, CHUNK.w / 16, CHUNK.h / 16, i * CHUNK.w, j * CHUNK.h, CHUNK.w, CHUNK.h);
     }
     c.imageSmoothingEnabled = false;
-    this.ripples(c, cx, cy, w, h, s.time);
+    if (!high) this.ripples(c, cx, cy, w, h, s.time);
 
     const x0 = cx / TILE - 3, x1 = (cx + w) / TILE + 3, y0 = cy / TILE - 1, y1 = (cy + h) / TILE + 6;
-    const gone = new Set(s.chairs?.map((q) => q.id));
+    const gone = new Set(s.chairs?.map((q) => q.id)); if (high) for (const q of s.sleds ?? []) sled2d(c, q.x, q.y - q.h * RISE, q.a, TILE);
     const items: Item[] = this.rough && !have('things') ? [] : this.still.filter((i) => !(i.chair !== undefined && gone.has(i.chair)) && i.x > x0 && i.x < x1 && i.y > y0 && i.y < y1);
+    if (high) items.push(...things2d(x0, x1, y0, y1, TILE, RISE, { x: s.camX, y: s.camY }));
     for (const q of s.chairs ?? []) {
       const u = Math.sin(q.a), v = Math.cos(q.a), dir = Math.abs(u) > Math.abs(v) ? (u > 0 ? 2 : 1) : v > 0 ? 0 : 3, x = q.x + (q.up ? u * 0.4 : 0), y = q.y + (q.up ? v * 0.3 : 0), at = y - (q.up ?? 0) * RISE;
       if (q.tall) items.push({ x, y: y - 0.02, draw: (c) => this.put(c, 'stool0', x, at) }); else items.push({ x, y: y - 0.02, draw: (c) => this.put(c, `seat${dir}`, x, at) }, { x, y: y + (dir === 3 ? 0.02 : -0.02), draw: (c) => this.put(c, `back${dir}`, x, at) });
@@ -367,6 +371,7 @@ export class Renderer {
     for (const [x, y] of [[-70, -4], [-7, -103], [3, 122], [53, 55], [-131, -138]]) lamps.push([OX + x, OY + y, 150]); // lit names on the walls
     lamps.push([OX - 17, OY - 41, 130]);
     for (const [x, y] of SOUTH_LAMPS) lamps.push([OX + x, OY + y, 260]); for (const [x, y] of LIT) lamps.push([OX + x, OY + y, 260]);
+    if (up(s.camX)) { for (const [x, y] of SLOPE_LAMPS) lamps.push([x + PX, y + PY, 230]); lamps.push([HUT.x + PX, HUT.y + PY, 260 + flicker]); }
     for (const [x, y] of FLOODS) lamps.push([x, y, 330]);
     if (season(Date.now())) for (const { at: [x, y] } of FIRES) lamps.push([OX + x, OY + y, 240 + flicker]);
     for (const car of s.cars ?? []) if (car.lights) lamps.push([car.x + Math.sin(car.a) * 3.4, car.y - Math.cos(car.a) * 3.4, 110]); // headlights

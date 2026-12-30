@@ -7,6 +7,7 @@ import { HALF } from './cars.js';
 import { HOUSE_ID } from './greenhub.js';
 import { BEYOND } from './paunov.js';
 import { SOUTH_BUILDINGS } from './south.js';
+import { touching, up } from './ponikva.js';
 import { bumps, STATION_ID } from './station.js';
 import { apart, near, railAt } from './tops.js';
 import { BUILDINGS, idx, inMap, OX, OY, T, type Pt, type World } from './world.js';
@@ -36,6 +37,7 @@ function piecesOf(world: World) {
 /** 1: closed as a whole, 2: only for the fences on it, 3: only for the furniture on it. */
 const kinds = new WeakMap<World, Uint8Array>();
 function kindOf(world: World, tx: number, ty: number) {
+  if (up(tx)) return 0;
   if (!inMap(tx, ty)) return 1; const k = idx(tx, ty); if (!world.walking[k]) return 0;
   let all = kinds.get(world); if (!all) kinds.set(world, (all = new Uint8Array(world.walking.length))); if (all[k]) return all[k];
   const t = world.tiles[k]; if (t !== T.Wall && t !== T.Building && piecesOf(world).has(k)) return (all[k] = 3);
@@ -96,7 +98,7 @@ function worst(world: World, x: number, y: number, cars: Iterable<Box>, houses =
     if (deep <= 1e-4 || !fenced(world, Math.floor(px), Math.floor(py))) continue; // an open gate, or somebody else's wall
     if (d > 1e-6) take(deep, dx / d, dy / d); else { const l = Math.hypot(ex, ey) || 1; take(deep, ey / l, -ex / l); }
   }
-  { const c = world.footprints.contact(x, y); if (c) { const dx = c.x - x, dy = c.y - y, d = Math.hypot(dx, dy); if (d) take(d, dx / d, dy / d); } }
+  if (up(x)) { const p = touching(x, y, r); if (p) take(p.deep, p.x, p.y); } else { const c = world.footprints.contact(x, y); if (c) { const dx = c.x - x, dy = c.y - y, d = Math.hypot(dx, dy); if (d) take(d, dx / d, dy / d); } }
   if (houses) { const h = outOf(x, y, r); if (h) take(h.deep, h.x, h.y); }
   for (const c of cars) {
     if (Math.abs(c.x - x) > 3.2 || Math.abs(c.y - y) > 3.2) continue; const s = Math.sin(c.a), k = Math.cos(c.a), dx = x - c.x, dy = y - c.y, along = dx * s - dy * k, side = dx * k + dy * s, round = 0.25, l = HALF.l - round, w = HALF.w - round, R = r + round;
@@ -107,7 +109,7 @@ function worst(world: World, x: number, y: number, cars: Iterable<Box>, houses =
   return best;
 }
 /** Does something stop a body here? slack: how much of it may be in there. */
-export const stuck = (world: World, x: number, y: number, cars: Iterable<Box> = [], slack = 0.03, houses = true) => !inMap(Math.floor(x), Math.floor(y)) || bumps(x, y - 0.15) || (worst(world, x, y, cars, houses)?.deep ?? 0) > slack;
+export const stuck = (world: World, x: number, y: number, cars: Iterable<Box> = [], slack = 0.03, houses = true) => (!up(x) && (!inMap(Math.floor(x), Math.floor(y)) || bumps(x, y - 0.15))) || (worst(world, x, y, cars, houses)?.deep ?? 0) > slack;
 
 /** From a spot by dx, dy, along whatever is in the way. Cars that drove over the spot already do not hold anybody, and neither does a house somebody stands in from before. */
 export function glide(world: World, x: number, y: number, dx: number, dy: number, cars: Iterable<Box> = []) {

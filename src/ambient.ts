@@ -2,6 +2,7 @@
  * The sounds of the town. The river, the fountain, the café and the sparrows are recordings (free ones, see README);
  * wind, cups, bells, footsteps and the engine of your car are made from scratch, and so is everything until a recording is there.
  */
+import { groundAt, up } from '../shared/ponikva.js';
 import { TOP } from '../shared/cars.js';
 import { revs } from '../shared/speeds.js';
 import { across, BAR, H, OX, OY, RIVER, RIVER_END, T, W, type World } from '../shared/world.js';
@@ -108,20 +109,22 @@ export function bells(rate: number): Sound {
   return level(out, 0.06);
 }
 
-export type Ground = 'hard' | 'grass' | 'wood';
+export type Ground = 'hard' | 'grass' | 'wood' | 'snow';
 /** One footstep: the heel, then the sole. Grass only rustles. */
 export function foot(rate: number, on: Ground, kind: number): Sound {
-  const n = Math.floor(rate * (on === 'grass' ? 0.2 : 0.16)), out = new Float32Array(n), rnd = noiseOf(300 + kind * 131 + on.length * 17), pitch = { hard: 1, grass: 0.8, wood: 0.62 }[on] * (0.92 + (kind % 4) * 0.055);
+  const n = Math.floor(rate * (on === 'grass' ? 0.2 : on === 'snow' ? 0.24 : 0.16)), out = new Float32Array(n), rnd = noiseOf(300 + kind * 131 + on.length * 17), pitch = { hard: 1, grass: 0.8, wood: 0.62, snow: 1.3 }[on] * (0.92 + (kind % 4) * 0.055);
   let low = 0, mid = 0, slow = 0;
   for (let i = 0; i < n; i++) {
     const t = i / rate, x = rnd(), late = t - 0.055; low += (x - low) * 0.05 * pitch; mid += (x - mid) * 0.34 * pitch; slow += (mid - slow) * 0.06;
     const heel = Math.exp(-t * 95) * Math.min(1, t * 1500), sole = late > 0 ? Math.exp(-late * 48) * Math.min(1, late * 260) : 0, thud = Math.sin(2 * Math.PI * 88 * pitch * t) * Math.exp(-t * 55);
-    out[i] = on === 'grass' ? (mid - slow) * Math.sin(Math.PI * Math.min(1, t / 0.19)) ** 2 * (0.6 + 0.4 * x) + low * heel : (mid - slow) * (heel + sole * 0.42) + low * 2.4 * heel + thud * (on === 'wood' ? 0.55 : 0.2);
+    // Snow gives way in many small steps
+    out[i] = on === 'snow' ? (x * 0.35 + (mid - slow)) * Math.sin(Math.PI * Math.min(1, t / 0.22)) ** 1.4 * (0.25 + 0.75 * Math.abs(Math.sin(t * 260 + kind) * Math.sin(t * 91))) + low * heel : on === 'grass' ? (mid - slow) * Math.sin(Math.PI * Math.min(1, t / 0.19)) ** 2 * (0.6 + 0.4 * x) + low * heel : (mid - slow) * (heel + sole * 0.42) + low * 2.4 * heel + thud * (on === 'wood' ? 0.55 : 0.2);
   }
   return level(out, 0.1);
 }
 /** What is under the feet at this spot. */
 export function footOn(world: World, x: number, y: number): Ground {
+  if (up(x)) return (['snow', 'hard', 'snow', 'wood'] as const)[groundAt(x, y)];
   if (x >= BAR.x0 && x < BAR.x1 && y >= BAR.y0 && y < BAR.y1) return 'wood';
   const t = world.tiles[Math.floor(y) * W + Math.floor(x)]; return t === T.Grass || t === T.Bank ? 'grass' : 'hard';
 }
