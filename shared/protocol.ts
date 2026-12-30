@@ -87,6 +87,8 @@ export type ClientMsg =
   | { t: 'train'; n: number }
   /** lights a sparkler on the square, see newyear.ts */
   | { t: 'sparkler' }
+  /** Коледе: pick up wood, throw it in the fire, begin to sing at a door, and how well it went; see koleda.ts */
+  | { t: 'koleda'; do: 'take' | 'feed' | 'sing' | 'sung'; hits?: number }
   /** at my table: open a board or join the one there, play against the house, a whole turn, give up; see tabla.ts */
   | { t: 'tabla'; do: 'open' | 'house' | 'play' | 'quit'; stake?: number; n?: number; moves?: [number, number][] }
   /** on the pitch: into a team, out of it, begin, or how I touched the ball; see football.ts */
@@ -179,6 +181,8 @@ export type ServerMsg =
   | { t: 'fish'; is: 'got'; what: number; kg: number; den: number; /** my heaviest so far */ best?: true }
   /** this one jumped in the circle; with a name: began to dance in circle `n`, for everybody to hear */
   | { t: 'oro'; id: string; name?: string; n?: number }
+  /** the fires of Коледе, wood and doors, see koleda.ts */
+  | ({ t: 'koleda' } & import('./koleda.js').News)
   /** the board on my table, or that there is none */
   | { t: 'tabla'; g: import('./tabla.js').Seen | null }
   /** the match on the pitch; and where its ball is and goes, after the touch of `by` */

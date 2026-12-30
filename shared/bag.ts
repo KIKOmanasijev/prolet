@@ -15,6 +15,8 @@ export const CAMERA = 10;
 export const ROD = 11;
 /** Burns on the square around New Year; only the server gives it, see newyear.ts. */
 export const SPARKLER = 12;
+/** An armful for the fire; only the server gives it, see koleda.ts. */
+export const WOOD = 13;
 export const isFood = (hand: number) => hand >= WINE && hand <= FLOSS;
 /** Things done once, which everybody around sees. */
 export const DEEDS = ['photo', 'treat', 'firework', 'eat', 'gift', /** a picture in three seconds */ 'timer'] as const;

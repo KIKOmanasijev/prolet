@@ -1,4 +1,5 @@
 /** The Christmas market, containers and the playground; lamps, benches and the like come from furniture.ts. */
+import { FIRES, season } from '../../shared/koleda.js';
 import { FLOODS } from '../../shared/football.js';
 import * as THREE from 'three';
 import { OX, OY, type World } from '../../shared/world.js';
@@ -68,7 +69,7 @@ export async function makeStreet(world: World, lit: Lit[], quick: boolean) {
   /* ---- swings; the slides are in park.ts, River and its neighbour in river.ts ---- */
   for (const p of of('swing')) { const x = p.x, z = p.y - 0.45; steel.tint('#1f4a38'); for (const s of [-1.6, 1.6]) for (const d of [-0.7, 0.7]) steel.pipe([x + s, 0, z + d], [x + s, 2.2, z], 0.045, 0.045, 8); steel.pipe([x - 1.7, 2.2, z], [x + 1.7, 2.2, z], 0.05); steel.tint('#77797d'); for (const s of [-0.75, 0.75]) { for (const d of [-0.2, 0.2]) steel.pipe([x + s + d, 2.2, z], [x + s + d, 0.5, z], 0.01, 0.01, 4); boards.tint('#7a5230').box(x + s - 0.25, 0.46, z - 0.1, x + s + 0.25, 0.5, z + 0.1); } }
   g.add(steel.mesh(metal), plain.mesh(matte), boards.mesh(wood));
-  return { group: g, lamps: [...furniture.lights, ...middle.lights, ...market, ...FLOODS.map(([x, y]) => new THREE.Vector3(x, 5, y))] };
+  return { group: g, lamps: [...furniture.lights, ...middle.lights, ...market, ...FLOODS.map(([x, y]) => new THREE.Vector3(x, 5, y)), ...(season(Date.now()) ? FIRES.map(({ at: [x, y] }) => new THREE.Vector3(OX + x, 1.8, OY + y)) : [])] };
 }
 
 /** Water shot straight up out of the paving; it falls back around the same spot. */

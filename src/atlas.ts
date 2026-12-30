@@ -3,6 +3,7 @@ import type { Ctx } from './canvas.js';
 import { FONT, label } from './labels.js';
 import { H, OX, OY, ROOF, W } from '../shared/world.js';
 import { pic, type Pic } from './art.js';
+import { FIRES, season } from '../shared/koleda.js';
 import { SOUTH_PINS } from '../shared/south.js';
 import { TOWN } from '../shared/world.js';
 import { SOUTH_PIC as S } from './south2d.js';
@@ -16,6 +17,7 @@ const PLACES: [string, string, number, number][] = [
   ['Мистер Блек', 'Кафе-бар', 3, 113], ['Два Другара', 'Ресторан', 61, 51], ['Буре', 'Кафе-бар', -131, -145], ['Сетек', 'Бела техника', -60, 37], ['Уни Конзум', 'Книжарница', 64, 109], ['Др Ленче', 'Доктор', 81, 57], ['Бутик Аура', 'Облека', 46, -91], ['Лолипоп', 'Детска облека', 62, -19], ['Џинџер', 'Бар', -71, -96], ['Мегаспорт', 'Спортска опрема', -58, 20], ['Паце Гарден', 'Ресторан', -75, -125],
   ['Ловен Дом', 'Музеј', 100, 25], ['Фрмата Базата', 'Музеј', 93, -80], ['Полициска станица', 'Полиција', 102, 126], ['Спортски терени', 'Спортски терени', -120, 110], ['Крушарско Маало', 'Маало', -105, -60],
   ['ул. Маршал Тито', 'Улица', -47, -40], ['ул. Тодосија Паунов', 'Улица', 58, 12], ['бул. Стево Теодосиевски', 'Булевар', 10, 74], ...SOUTH_PINS,
+  ...(season(Date.now()) ? FIRES.map((f): [string, string, number, number] => [f.name, 'Дрва за Коледе', ...f.at]) : []),
 ];
 const COLORS = { me: '#ffe57a', player: '#ffffff', regular: '#9fe3ff', staff: '#ffb3d1', dog: '#e8b98a' };
 

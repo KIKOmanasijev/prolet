@@ -1,6 +1,6 @@
 /** What people hold and wear from their bags. */
 import * as THREE from 'three';
-import { CAMERA, CHESTNUTS, COCOA, DONUT, FLOSS, GIFT, ROD, GINGER, GUITAR, SPARKLER, UMBRELLA, WINE } from '../../shared/bag.js';
+import { CAMERA, CHESTNUTS, COCOA, DONUT, FLOSS, GIFT, ROD, GINGER, GUITAR, SPARKLER, UMBRELLA, WINE, WOOD } from '../../shared/bag.js';
 import { sparkle } from './fireworks.js';
 import { Shape } from './shape.js';
 
@@ -56,6 +56,8 @@ export function held(hand: number, seed: number): THREE.Object3D {
     } else if (hand === ROD) { // the line goes from the tip down to the water, over the wall
       s.tint('#3a2718').pipe([0, -0.05, -0.28], [0, 0.03, 0.12], 0.016, 0.014, 8, true); s.tint('#2b2d33').pipe([-0.03, -0.05, 0.02], [0.03, -0.05, 0.02], 0.035, 0.035, 14, true); s.tint('#7a5a2c').pipe([0, 0.03, 0.12], [0, 0.95, 1.9], 0.011, 0.004, 8);
       s.tint('#e8eef4').pipe([0, 0.95, 1.9], [0, -0.4, 4.4], 0.0035, 0.0035, 4); s.pipe([0, -0.4, 4.4], [0, -2.9, 6.6], 0.0035, 0.0035, 4);
+    } else if (hand === WOOD) { // three pieces under the arm
+      for (const [x, y, r, c, a] of [[0, 0, 0.032, '#7a5434', 0.02], [0.055, 0.02, 0.028, '#93683f', -0.03], [0.02, 0.058, 0.03, '#6a482c', 0.04]] as const) { s.tint(c).pipe([x - a, y, -0.36], [x + a, y + 0.01, 0.4], r, r * 0.86, 9); for (const z of [-0.36, 0.4]) s.tint('#d6b483').pipe([x + (z > 0 ? a : -a), y + (z > 0 ? 0.01 : 0), z - 0.002], [x + (z > 0 ? a : -a), y + (z > 0 ? 0.01 : 0), z + 0.002], r * 0.86, r * 0.86, 9, true); }
     } else if (hand === SPARKLER) {
       s.tint('#8d9197').pipe([0, -0.07, 0], [0, 0.17, 0], 0.0022, 0.0022, 5, true); s.tint('#4a4a4e').pipe([0, 0.17, 0], [0, 0.31, 0], 0.0045, 0.0045, 6, true); g.add(sparkle(0.31));
     } else if (hand === GIFT) {

@@ -12,6 +12,7 @@ import { handIcon, itemIcon } from './items.js';
 import { findPath } from './motion.js';
 import { Football } from './football.js';
 import { Gym } from './gym.js';
+import { Koleda } from './koleda.js';
 import { NewYear } from './newyear.js';
 import { Oro } from './oro.js';
 import { Tabla } from './tabla.js';
@@ -44,7 +45,7 @@ const smooth = (t: number) => { t = Math.max(0, Math.min(1, t)); return t * t * 
 const clink = (rate: number) => { const out = new Float32Array(Math.floor(rate * 0.7)); for (let i = 0; i < out.length; i++) { const t = i / rate; out[i] = 0.3 * (Math.sin(t * 2 * Math.PI * 2489) * Math.exp(-t * 9) + 0.6 * Math.sin(t * 2 * Math.PI * 3729) * Math.exp(-t * 13) + 0.3 * Math.sin(t * 2 * Math.PI * 5274) * Math.exp(-t * 20)); } return out; };
 
 export class Friends {
-  readonly wheel: Wheel; private oro: Oro; private gym: Gym; private newyear: NewYear; private tabla: Tabla; readonly football: Football;
+  readonly wheel: Wheel; private oro: Oro; private gym: Gym; private newyear: NewYear; private tabla: Tabla; readonly football: Football; readonly koleda: Koleda;
   private actors: Actor[] = []; private doing = new Map<string, Doing>(); private said = new Map<string, { text: string; until: number }>();
   private asked: Question[] = []; private card = document.createElement('section'); private button = document.createElement('button');
   /** I walk over to somebody, and then do this */ private errand: { id: string; near: number; until: number; run: () => void } | null = null;
@@ -52,7 +53,7 @@ export class Friends {
   private way: { x: number; y: number }[] = []; private wayAt = 0; private looked = 0;
   private blocked: Set<string>;
   constructor(hud: HTMLElement, private p: Page) {
-    this.wheel = new Wheel(hud, p.touch); this.oro = new Oro(hud, p); this.gym = new Gym(hud, p); this.newyear = new NewYear(hud, p); this.tabla = new Tabla(hud, p); this.football = new Football(hud, p);
+    this.wheel = new Wheel(hud, p.touch); this.oro = new Oro(hud, p); this.gym = new Gym(hud, p); this.newyear = new NewYear(hud, p); this.tabla = new Tabla(hud, p); this.football = new Football(hud, p); this.koleda = new Koleda(hud, p);
     this.card.id = 'offer'; this.card.className = 'panel'; this.card.hidden = true; this.card.setAttribute('role', 'alertdialog'); hud.append(this.card);
     const b = this.button; b.id = 's-people'; b.className = 'slot'; b.hidden = true; b.setAttribute('aria-label', 'Направи нешто со некого'); b.append(Object.assign(document.createElement('kbd'), { textContent: 'G' }), Object.assign(document.createElement('canvas'), { width: 16, height: 16 }));
     b.querySelector('canvas')!.getContext('2d')!.drawImage(wheelIcon('people'), 0, 0); b.addEventListener('click', () => { b.blur(); this.key(); }); document.querySelector('#s-five')?.after(b);
@@ -150,7 +151,7 @@ export class Friends {
     this.p.send({ t: 'block', id, on }); this.p.toast(on ? `Веќе нема да добиваш барања од ${this.p.others.get(id)?.name ?? 'тој играч'}` : `Пак ќе добиваш барања од ${this.p.others.get(id)?.name ?? 'тој играч'}`);
   }
   /** Waits for something that is about to begin: not somebody who forgot the page. */
-  get patient() { return this.newyear.waiting; }
+  get patient() { return this.newyear.waiting || this.koleda.singing; }
   ignores(id: string) { return this.blocked.has(id); }
 
   /* ---------- questions ---------- */
@@ -179,6 +180,7 @@ export class Friends {
     switch (m.t) {
       case 'welcome': for (const id of this.blocked) p.send({ t: 'block', id, on: true }); this.asked = []; this.draw(); return false;
       case 'oro': this.oro.hear(m); return true;
+      case 'koleda': this.koleda.hear(m); return true;
       case 'tabla': this.tabla.hear(m); return true;
       case 'football': case 'ball': case 'feet': case 'kickoff': this.football.hear(m); return true;
       case 'left': this.along.delete(m.id); if (this.lead === m.id) this.lead = null; this.doing.delete(m.id); return false;
@@ -233,7 +235,7 @@ export class Friends {
     }
     this.oro.dress(actors, now, flat, !!this.asked.length || this.wheel.open || !!this.before(false));
     this.gym.dress(actors, now, flat, !!this.asked.length || this.wheel.open || !!this.before(false));
-    this.newyear.dress(actors, now, flat); this.tabla.dress(actors, flat); this.football.dress(actors, now, flat);
+    this.newyear.dress(actors, now, flat); this.tabla.dress(actors, flat); this.football.dress(actors, now, flat); this.koleda.dress(actors, now, flat);
     if (!this.doing.size) return;
     const spots = new Map<string, Actor>(), was = new Map<string, { x: number; y: number }>(); for (const a of actors) if (this.doing.has(a.id)) { spots.set(a.id, a); } for (const d of this.doing.values()) { const o = d.with === undefined ? undefined : this.actor(d.with); if (o) spots.set(o.id, o); } for (const [id, a] of spots) was.set(id, { x: a.x, y: a.y });
     for (const [id, d] of this.doing) {
@@ -265,6 +267,7 @@ export class Friends {
 
   /** Where my legs should go by themselves: along with somebody, or over to them. dx, dy: what my own hands say, which always wins. */
   steer(dx: number, dy: number, now: number): [number, number, boolean] | null {
+    this.koleda.keep();
     if (this.gym.step(dx, dy, now)) { this.errand = null; return [0, 0, false]; }
     if (this.oro.step(dx, dy, now)) { this.errand = null; return [0, 0, false]; }
     const ball = this.football.steer(dx, dy, now); if (ball) { this.errand = null; return ball; }
@@ -284,5 +287,5 @@ export class Friends {
   }
   private free(x: number, y: number) { const { me, world, avoid } = this.p, d = Math.hypot(x - me.x, y - me.y), n = Math.ceil(d / 0.3); for (let i = 1; i < n; i++) { const a = me.x + ((x - me.x) * i) / n, b = me.y + ((y - me.y) * i) / n; if (blocked(world, a, b) || avoid(a, b)) return false; } return true; }
   /** Left town, or fell asleep. */
-  reset() { this.wheel.close(); this.oro.reset(); this.gym.reset(); this.newyear.reset(); this.tabla.reset(); this.football.reset(); this.errand = null; this.lead = null; this.along.clear(); this.asked = []; this.doing.clear(); this.said.clear(); this.actors = []; this.button.hidden = true; this.draw(); }
+  reset() { this.wheel.close(); this.oro.reset(); this.gym.reset(); this.newyear.reset(); this.tabla.reset(); this.football.reset(); this.koleda.reset(); this.errand = null; this.lead = null; this.along.clear(); this.asked = []; this.doing.clear(); this.said.clear(); this.actors = []; this.button.hidden = true; this.draw(); }
 }

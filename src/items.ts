@@ -1,5 +1,5 @@
 /** Small pictures of everything in the bag, 16 by 16, and the bigger ones held in a hand on the map. */
-import { CAMERA, ROD, SPARKLER, GUITAR, IDS, ITEMS, UMBRELLA, type Item, type ItemId } from '../shared/bag.js';
+import { CAMERA, ROD, SPARKLER, WOOD, GUITAR, IDS, ITEMS, UMBRELLA, type Item, type ItemId } from '../shared/bag.js';
 import { outlined, sprite, type Canvas, type Rect } from './canvas.js';
 
 const made = new Map<string, Canvas>();
@@ -31,6 +31,7 @@ const BY_HAND = new Map<number, ItemId>(IDS.flatMap((id) => { const h = (ITEMS[i
 export function heldThing(hand: number): { im: Canvas; w: number; h: number; x: number; y: number } | null {
   if (hand === CAMERA) return { im: itemIcon('camera'), w: 13, h: 13, x: 5, y: 9 };
   if (hand === ROD) return { im: rodIcon(), w: 34, h: 34, x: 4, y: 31 };
+  if (hand === WOOD) return { im: woodIcon(), w: 22, h: 14, x: 11, y: 7 };
   if (hand === SPARKLER) return { im: sparklerIcon(), w: 13, h: 13, x: 3, y: 12 };
   const id = BY_HAND.get(hand); if (!id) return null;
   const im = itemIcon(id);
@@ -38,6 +39,7 @@ export function heldThing(hand: number): { im: Canvas; w: number; h: number; x: 
   if (hand === GUITAR) return { im, w: 30, h: 30, x: 14, y: 20 };
   return { im, w: 13, h: 13, x: 6, y: 10 };
 }
+export const woodIcon = () => once('wood', () => outlined(sprite(22, 14, (r) => { for (const [x, y, c] of [[2, 1, '#8a5f38'], [0, 5, '#a4743f'], [3, 9, '#7a5230']] as const) { r(x, y, 18, 4, c); r(x, y, 18, 1, '#c1925a'); r(x, y, 2, 4, '#e0bb85'); } })));
 export const sparklerIcon = () => once('sparkler', () => sprite(14, 14, (r) => { for (let i = 0; i < 9; i++) r(2 + (i >> 1), 12 - i, 1, 1, '#8d9197'); r(6, 3, 3, 3, '#fff6c8'); r(7, 0, 1, 9, '#ffcf3a'); r(3, 4, 9, 1, '#ffcf3a'); for (const [x, y] of [[4, 1], [10, 1], [4, 7], [10, 7], [12, 3], [2, 2]]) r(x, y, 1, 1, '#ffe57a'); }));
 const rodIcon = () => once('rod', () => sprite(34, 34, (r) => { for (let i = 0; i < 26; i++) r(3 + i, 31 - i, i < 6 ? 3 : 2, 1, i < 6 ? '#5a3a20' : '#8a6a3a'); r(7, 27, 3, 3, '#2b2d33'); for (let i = 0; i < 24; i++) r(29 + (i > 12 ? 1 : 0), 6 + i, 1, 1, '#dfe6ee'); r(29, 29, 3, 2, '#e0402f'); r(29, 31, 3, 2, '#ffffff'); }));
 export const bagIcon = () => once('bag', () => outlined(sprite(14, 14, (r) => { r(5, 0, 4, 1, '#8a5a34'); r(4, 1, 1, 2, '#8a5a34'); r(9, 1, 1, 2, '#8a5a34'); ball(r, 1, 2, 12, 12, '#b0713c'); r(1, 6, 12, 1, '#7a4a2a'); r(4, 8, 6, 4, '#c98a50'); r(6, 5, 2, 4, '#ffe57a'); })));
