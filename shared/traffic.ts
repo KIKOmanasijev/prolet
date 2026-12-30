@@ -2,7 +2,8 @@
  * Cars that drive around town by themselves. Their ways are closed loops along the real streets, on the right-hand side;
  * the server moves them (server/traffic.ts), browsers only show them. Metres from Prolet, turned into map tiles at the end.
  */
-import { colorOf, EVERYDAY, PAINTS, parkedCars, type Car } from './cars.js';
+import { spot } from './paunov.js';
+import { colorOf, EVERYDAY, PAINTS, parkedCars, PATROL, POLICE, type Car } from './cars.js';
 import { OX, OY } from './size.js';
 import { RING, ROUND } from './walk.js';
 import type { Pt } from './world.js';
@@ -42,6 +43,9 @@ export const FIRST = parkedCars().length;
 export const isTraffic = (id: number) => id >= FIRST;
 /** Which way each of them takes, and where on it it begins. */
 export const DRIVERS = HOW_MANY.flatMap((n, way) => Array.from({ length: n }, (_, i) => ({ way, at: Math.floor((i * ways[way].n) / n) })));
-export const townCars = (): Car[] => [...parkedCars(), ...DRIVERS.map(({ way, at }, i) => ({ id: FIRST + i, x: ways[way].x[at], y: ways[way].y[at], a: ways[way].a[at], v: 0, color: colorOf(EVERYDAY[(i * 3) % EVERYDAY.length], (i * 4 + 1) % PAINTS.length), at: 0 }))];
+/** The town's second patrol car, next to the first one until somebody speeds: see server/patrol.ts. Nobody else drives it. */
+export const CHASER = FIRST + DRIVERS.length;
+const [HX, HY] = spot(24, -10.2);
+export const townCars = (): Car[] => [...parkedCars(), ...DRIVERS.map(({ way, at }, i) => ({ id: FIRST + i, x: ways[way].x[at], y: ways[way].y[at], a: ways[way].a[at], v: 0, color: colorOf(EVERYDAY[(i * 3) % EVERYDAY.length], (i * 4 + 1) % PAINTS.length), at: 0 })), { id: CHASER, x: OX + HX, y: OY + HY, a: PATROL.a, v: 0, color: POLICE, at: 0 }];
 /** Is this spot in the way of the traffic? */
 export const inTheWay = (x: number, y: number) => ways.some((w) => w.x.some((px, i) => Math.abs(px - x) < 1.7 && Math.hypot(px - x, w.y[i] - y) < 1.7));

@@ -1,6 +1,7 @@
 import { drawBursts, type Burst } from './bursts.js';
 import { heldThing } from './items.js';
 import { BAR, fromBar, H, OX, OY, ROOF, onBench, T, W, idx, inMap, type Prop, type World } from '../shared/world.js';
+import { groveItems } from './grove.js';
 import { autoOf, HALF, lookOf, STICKERS, TAXI } from '../shared/cars.js';
 import { flash } from './siren.js';
 import { FENCES, FRONT, SHADES } from '../shared/walk.js';
@@ -87,6 +88,7 @@ export class Renderer {
       const stand = ([x, y]: readonly [number, number], w: number, h: number, colour: string) => this.still.push({ x: x + OX, y: y + OY, draw: (c) => { c.fillStyle = colour; c.fillRect(X(x - w / 2), Y(y, h), w * TILE, h * RISE * TILE); } });
       stand([FRONT.post[0] + 0.5, FRONT.post[1] + 0.5], 0.28, 4.9, '#4a4540'); stand(FRONT.ash, 0.26, 0.72, '#8e9296'); stand(FRONT.covered, 1.4, 0.8, '#9a9ea6'); stand([FRONT.covered[0] - 1.35, FRONT.covered[1] + 0.5], 0.72, 0.75, '#2a2c30'); }
     for (const [kind, [ax, ay], [bx, by]] of FENCES) this.still.push({ x: (ax + bx) / 2 + OX, y: Math.max(ay, by) + OY, draw: (c) => { const low = kind === 'slabs', h = low ? 0.5 : 1.3; c.strokeStyle = low ? '#e6e3da' : kind === 'wall' ? '#cfc8b8' : '#3b3e44'; c.lineWidth = low || kind === 'wall' ? 4 : 2; for (const q of low ? [h] : [0.2, h * 0.6, h]) { c.beginPath(); c.moveTo((ax + OX) * TILE, (ay + OY - q * RISE) * TILE); c.lineTo((bx + OX) * TILE, (by + OY - q * RISE) * TILE); c.stroke(); } } });
+    this.still.push(...groveItems(RISE));
     for (const [x, y] of SHADES) this.still.push({ x: x + OX, y: y + OY + 1, draw: (c) => { c.fillStyle = '#efe6cf'; c.fillRect((x + OX - 1.3) * TILE, (y + OY - 2.6) * TILE, 2.6 * TILE, 2 * TILE); c.strokeStyle = '#b9ab88'; c.lineWidth = 1; c.beginPath(); c.moveTo((x + OX - 1.3) * TILE, (y + OY - 2.6) * TILE); c.lineTo((x + OX + 1.3) * TILE, (y + OY - 0.6) * TILE); c.moveTo((x + OX + 1.3) * TILE, (y + OY - 2.6) * TILE); c.lineTo((x + OX - 1.3) * TILE, (y + OY - 0.6) * TILE); c.stroke(); } });
   }
 

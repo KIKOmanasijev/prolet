@@ -320,3 +320,11 @@ A round picture taken about 85 m over the river beside the culture centre. The s
 ## Serdzho, 30 December 2026 (four photos by a contributor, looked at only)
 
 **seen**: short white coat; black head with a white blaze from nape to muzzle, tan over the eyes and on the cheeks; large dark brown eyes; ears that fold over; a short tail carried upright; a black collar. In `src/three/dog.ts`, painted on his skin. The small pictures of the map view (`art/dog.py`, Blender) still show the old brown coat.
+
+## The small park on the quay, 30 December 2026 (street and satellite pictures of June 2026, looked at only)
+
+- **seen**: the broad pale walkway with squares of grass and dark plums; the wooden playground behind a brown picket fence: a big and a small house on legs with a bridge, stairs and slides, a yellow slide with a blue ladder, blue swings with an orange bar, a blue seesaw; a low concrete wall around the bed with the long tables; tall black pines, lindens and catalpas; the curved lamps; benches and bins along the river; the clearing of smooth concrete that opens to the street.
+- **estimated**: all positions, to about two metres. The road and the river of the game run a little further west here than the real ones, so the playground is narrower and the walkway follows them.
+- **guessed**: the two gates of the fence, how many tables there are, the ground under the trees, the terrace wall behind the culture centre.
+- `shared/grove.ts` says where, `src/three/grove.ts` and `src/grove.ts` draw it, `art/grove.ts` makes the ground of the map view.
+- Два Другара: a contributor's word that its sign belongs on the east side of the house.
