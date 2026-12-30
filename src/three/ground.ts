@@ -1,7 +1,8 @@
 /** The ground, the deep river channel with its walls, and the hills around the town. */
 import * as THREE from 'three';
 import { Walls } from './contact.js';
-import { across, OX, OY, RIVER, ROADS, T, TOWN } from '../../shared/world.js';
+import { LOWER, STREAM } from '../../shared/karev.js';
+import { across, OX, OY, RIVER, RIVER_END, ROADS, T, TOWN } from '../../shared/world.js';
 import { UNDER } from '../../shared/steps.js';
 import { STREETS } from '../../shared/town.js';
 import { makeAround } from './around.js';
@@ -119,13 +120,13 @@ export async function makeGround(quick: boolean, laid: Promise<Laid>) {
   const steel = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45, metalness: 0.35 }), capping = new THREE.MeshStandardMaterial({ ...wall, vertexColors: true, roughness: 0.95 });
   const walls = new Shape(), rail = new Shape(), caps = new Shape(), under = new Shape(); walls.color = [1.5, 1.36, 1.16]; caps.color = [1.15, 1.18, 1.42];
   const barriers = new Walls();
-  for (const l of lines) {
-    if (l.length < 6) continue;
-    const p = simple(l, 0.16).map(([x, y]) => [(x + 0.5) / 2, (y + 0.5) / 2]);
+  // Behind the edge of the old town the walls follow the drawn line itself; the river is on the right hand
+  const south = [[...LOWER.west].reverse(), LOWER.east].map((p) => { const out: number[][] = []; for (let i = 1; i < p.length; i++) { const [a, b] = [p[i - 1], p[i]], n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 3)); for (let k = i > 1 ? 1 : 0; k <= n; k++) out.push([a[0] + ((b[0] - a[0]) * k) / n + OX, a[1] + ((b[1] - a[1]) * k) / n + OY]); } return out.filter(([, z]) => z >= H - 1.6); });
+  for (const p of [...lines.filter((l) => l.length > 5).map((l) => simple(l, 0.16).map(([x, y]) => [(x + 0.5) / 2, (y + 0.5) / 2])), ...south]) {
     let run = 0;
     for (let i = 1; i < p.length; i++) {
       const [ax, az] = p[i - 1], [bx, bz] = p[i], len = Math.hypot(bx - ax, bz - az), m = 3;
-      if (len < 0.01 || (az < 0.8 && bz < 0.8) || (az > H - 0.8 && bz > H - 0.8)) continue;
+      if (len < 0.01 || (az < 0.8 && bz < 0.8) || (az > H - 0.8 && bz > H - 0.8 && !south.includes(p))) continue;
       const u: [number, number, number, number] = [run / m, -DEPTH / m, (run + len) / m, 0]; run += len;
       // The river is on the right hand, so the face looks that way
       const bridge = len > 2.5 && Math.abs(bx - ax) > Math.abs(bz - az) * 1.2, face = bridge ? under : walls;
@@ -147,7 +148,7 @@ export async function makeGround(quick: boolean, laid: Promise<Laid>) {
     }
   }
   // Where the river leaves the map
-  for (const y of [-OY, 129]) { const [a, b] = across(RIVER, y), z = y + OY; walls.quad([a + OX - 2, -DEPTH - 0.6, z], [b + OX + 2, -DEPTH - 0.6, z], [b + OX + 2, 0.5, z], [a + OX - 2, 0.5, z], [0, 0, 8, 1.4]); walls.quad([b + OX + 2, -DEPTH - 0.6, z], [a + OX - 2, -DEPTH - 0.6, z], [a + OX - 2, 0.5, z], [b + OX + 2, 0.5, z], [0, 0, 8, 1.4]); }
+  for (const y of [-OY, RIVER_END - 0.05]) { const [a, b] = across(RIVER, y), z = y + OY; walls.quad([a + OX - 2, -DEPTH - 0.6, z], [b + OX + 2, -DEPTH - 0.6, z], [b + OX + 2, 0.5, z], [a + OX - 2, 0.5, z], [0, 0, 8, 1.4]); walls.quad([b + OX + 2, -DEPTH - 0.6, z], [a + OX - 2, -DEPTH - 0.6, z], [a + OX - 2, 0.5, z], [b + OX + 2, 0.5, z], [0, 0, 8, 1.4]); }
   for (const q of [walls, caps, rail, under]) bend(q);
   group.add(walls.mesh(conc), caps.mesh(capping), rail.mesh(steel), under.mesh(new THREE.MeshBasicMaterial({ color: '#0d0e0c' }), false, false));
 
@@ -156,12 +157,14 @@ export async function makeGround(quick: boolean, laid: Promise<Laid>) {
   const floor = new Shape(), water = new Shape(), grid: V3[][] = [], n = 16, winds = (y: number, a: number, b: number) => (a + b) / 2 + Math.sin(y / 13) * 2.4,
     // How it really runs between the two bridges, seen from a drone: y, x
     RUN = [[-300, -96], [-290, -88], [-280, -84], [-270, -79], [-260, -76], [-250, -75], [-240, -74.5], [-230, -73], [-220, -70.5], [-210, -66.5], [-200, -62], [-190, -57.5], [-180, -53.5], [-170, -50.5], [-160, -49.5], [-150, -48.5], [-140, -47], [-130, -46.5], [-120, -46], [-110, -45], [-100, -43], [-90, -41.5]],
-    mid = (y: number, a: number, b: number) => { const k = (y + 300) / 10, i = Math.floor(k); if (i < 0 || i >= RUN.length - 1) { const w = winds(y, a, b), [e, s] = i < 0 ? RUN[0] : RUN[RUN.length - 1], t = Math.min(1, Math.abs(y - e) / 14); return s + (w - s) * t; } const x = RUN[i][1] + (RUN[i + 1][1] - RUN[i][1]) * (k - i); return Math.max(a + 4, Math.min(b - 4, x)); }, half = (y: number) => (y > -300 && y < -90 ? 2.6 : 4.3) + 0.7 * Math.sin(y / 6);
-  for (let y = -OY; y <= H - OY; y += 1) {
-    const yy = Math.min(129, y), [a, b] = across(RIVER, yy), m = mid(y, a, b), r = half(y), row: V3[] = [];
+    mid = (y: number, a: number, b: number) => { const k = (y + 300) / 10, i = Math.floor(k); if (i < 0 || i >= RUN.length - 1) { const down = Math.max(0, Math.min(1, (y - 88) / 14)), w = winds(y, a, b) * (1 - down) + (b - STREAM) * down, [e, s] = i < 0 ? RUN[0] : RUN[RUN.length - 1], t = Math.min(1, Math.abs(y - e) / 14); return s + (w - s) * t; } const x = RUN[i][1] + (RUN[i + 1][1] - RUN[i][1]) * (k - i); return Math.max(a + 4, Math.min(b - 4, x)); }, half = (y: number) => (y > -300 && y < -90 ? 2.6 : 4.3 - 2 * Math.max(0, Math.min(1, (y - 88) / 14))) + 0.7 * Math.sin(y / 6);
+  /** Below the boulevard the grass rises from the water to the pavement in the west, almost up to it. */
+  const rises = (x: number, y: number, a: number, m: number, r: number) => { const t = Math.max(0, Math.min(1, (m - r - 1 - x) / Math.max(1, m - r - 1 - a))); return (DEPTH - 1) * Math.max(0, Math.min(1, (y - 92) / 14)) * t * t * (3 - 2 * t); };
+  for (let y = -OY; y <= RIVER_END; y += 1) {
+    const yy = Math.min(RIVER_END, y), [a, b] = across(RIVER, yy), m = mid(y, a, b), r = half(y), row: V3[] = [];
     for (let i = 0; i <= n; i++) {
       const x = a - 1.4 + ((b - a + 2.8) * i) / n, d = Math.abs(x - m) - r, bump = Math.sin(x * 1.7 + y * 0.6) * 0.07 + Math.sin(x * 0.7 - y * 0.35) * 0.1;
-      row.push([x + OX, -DEPTH + 0.25 + bump + (d < 0 ? -0.75 : Math.min(0.5, d * 0.35) - 0.15), y + OY]);
+      row.push([x + OX, -DEPTH + 0.25 + bump + (d < 0 ? -0.75 : Math.min(0.5, d * 0.35) - 0.15) + rises(x, y, a, m, r), y + OY]);
     }
     grid.push(row);
   }
@@ -173,12 +176,12 @@ export async function makeGround(quick: boolean, laid: Promise<Laid>) {
   g.setIndex(ix); g.computeVertexNormals();
   const bed = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ ...grass, color: new THREE.Color(0.48, 0.86, 0.5), roughness: 1, vertexColors: true })); bed.receiveShadow = true;
   void floor;
-  for (let y = -OY; y < H - OY; y += 1) {
-    const [a, b] = across(RIVER, Math.min(129, y)), [c, d] = across(RIVER, Math.min(129, y + 1)), l = -DEPTH - 0.02, m0 = mid(y, a, b), m1 = mid(y + 1, c, d), r0 = half(y) + 0.9, r1 = half(y + 1) + 0.9;
+  for (let y = -OY; y < RIVER_END - 1; y += 1) {
+    const [a, b] = across(RIVER, y), [c, d] = across(RIVER, y + 1), l = -DEPTH - 0.02, m0 = mid(y, a, b), m1 = mid(y + 1, c, d), r0 = half(y) + 0.9, r1 = half(y + 1) + 0.9;
     water.quad([m0 - r0 + OX, l, y + OY], [m1 - r1 + OX, l, y + 1 + OY], [m1 + r1 + OX, l, y + 1 + OY], [m0 + r0 + OX, l, y + OY]); { const n = water.uv.length; water.uv.splice(n - 8, 8, 0, 0, 0, 1, 1, 1, 1, 0); }
   }
   /** How high the grass at the bottom is. */
-  const bed_ = (x: number, z: number) => { const y = z - OY, [a, b] = across(RIVER, Math.min(129, y)), X = x - OX, d = Math.abs(X - mid(y, a, b)) - half(y); return X < a + 0.4 || X > b - 0.4 || d < 0.35 ? null : -DEPTH + 0.1 + Math.sin(X * 1.7 + y * 0.6) * 0.07 + Math.sin(X * 0.7 - y * 0.35) * 0.1 + Math.min(0.5, d * 0.35); };
+  const bed_ = (x: number, z: number) => { const y = z - OY, [a, b] = across(RIVER, Math.min(RIVER_END, y)), X = x - OX, m = mid(y, a, b), d = Math.abs(X - m) - half(y); return X < a + 0.4 || X > b - 0.4 || d < 0.35 ? null : -DEPTH + 0.1 + Math.sin(X * 1.7 + y * 0.6) * 0.07 + Math.sin(X * 0.7 - y * 0.35) * 0.1 + Math.min(0.5, d * 0.35) + rises(X, y, a, m, half(y)); };
   const waves = new THREE.DataTexture(ripples, 256, 256); waves.minFilter = THREE.LinearMipmapLinearFilter; waves.magFilter = THREE.LinearFilter; waves.generateMipmaps = true; waves.anisotropy = 4; waves.needsUpdate = true; // bumps that tile
   waves.wrapS = waves.wrapT = THREE.RepeatWrapping;
   const wet = new THREE.MeshStandardMaterial({ color: '#5a5a45', roughness: 0.1, metalness: 0.05, normalMap: waves, normalScale: new THREE.Vector2(0.3, 0.3), transparent: true });

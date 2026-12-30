@@ -10,6 +10,7 @@ import { H as FULL_H, OX, OY, TOWN, W as FULL_W } from '../../shared/world.js';
 import { texture } from './assets.js';
 import { FAR, HILLS } from './hills-data.js';
 import { NOISE } from './ground.js';
+import { riverMask } from './rivermask.js';
 import { Shape } from './shape.js';
 
 const { w: W, h: H } = TOWN, EAST = FULL_W + 180, SOUTH = FULL_H + 60;
@@ -71,9 +72,11 @@ export function makeLand() {
     const a = spot(i, j), b = spot(i + 1, j), c = spot(i + 1, j + 1), d = spot(i, j + 1); near.index.push(a, d, b, b, d, c);
   }
   const meadow = new THREE.MeshStandardMaterial({ map: texture('t/leafy_grass.webp'), color: new THREE.Color(0.6, 0.85, 0.42), roughness: 1 });
-  meadow.onBeforeCompile = (s) => { // not under the map, where it would fill the river
+  const LOW = [Math.floor(OX - 170), H - 4, 130, 100], wet = riverMask(LOW[0], LOW[1], LOW[2], LOW[3]);
+  meadow.onBeforeCompile = (s) => { // not under the map, where it would fill the river, nor in the river further south
+    s.uniforms.wet = { value: wet };
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vAt;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvAt = position.xz;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec2 vAt; ${NOISE}`).replace('#include <map_fragment>', `if (vAt.x > 0. && vAt.y > 0. && vAt.x < ${W}. && vAt.y < ${H}.) discard;\n#include <map_fragment>\n{ float dry = smoothstep(.35, .75, vnoise(vAt * .021) * .6 + vnoise(vAt * .09) * .4); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(.5, .4, .1))) * vec3(1.7, 1.35, .75), dry * .75); }`);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec2 vAt; uniform sampler2D wet; ${NOISE}`).replace('#include <map_fragment>', `{ vec2 q = (vAt - vec2(${LOW[0]}., ${LOW[1]}.)) / vec2(${LOW[2]}., ${LOW[3]}.); if (q.x > 0. && q.y > 0. && q.x < 1. && q.y < 1. && texture2D(wet, q).r > .5) discard; }\nif (vAt.x > 0. && vAt.y > 0. && vAt.x < ${W}. && vAt.y < ${H}.) discard;\n#include <map_fragment>\n{ float dry = smoothstep(.35, .75, vnoise(vAt * .021) * .6 + vnoise(vAt * .09) * .4); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(.5, .4, .1))) * vec3(1.7, 1.35, .75), dry * .75); }`);
   };
   { // in pieces, so that only those in sight are drawn
     const all = near.geometry(), by = new Map<number, number[]>(); for (let k = 0; k < near.index.length; k += 3) { const x = near.pos[near.index[k] * 3], q = Math.floor(x / 320); (by.get(q) ?? by.set(q, []).get(q)!).push(near.index[k], near.index[k + 1], near.index[k + 2]); }

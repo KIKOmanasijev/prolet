@@ -106,7 +106,7 @@ export const CENTRE_LOOKS: Record<string, Look> = {
   'w183984204': { floors: 2, low: 3.6, tall: 4, bay: 4, wall: '#dcdad2', plinth: '#8f8a80', trim: '#b9b4a8', frame: '#8d8f90', front: [0], up: 'RRR', ground: '..D.', side: '.R.', yard: 'RR', roof: 'gable', tiles: '#b04a3c', rise: 2 },
   'w1046914121': { floors: 1, low: 2.8, wall: '#7a5a3e', trim: '#5a4030', front: [0, 90, 180, 270], up: '.', ground: '.', roof: 'hip', tiles: '#7a4a38', rise: 1.4 }, // a gazebo; build it open
   // The grammar school: long, three floors, a brown-grey roof with solar panels; roof from above, walls a guess
-  'w183984202': { floors: 3, low: 3.6, tall: 3.4, bay: 3.8, wall: '#e2d8c2', plinth: '#8f8a80', trim: '#cfc4ae', frame: '#eceae4', front: [90, 270], up: 'RRR', ground: 'RRDRR', side: '.w.', roof: 'gable', tiles: '#93806f', rise: 1.8, chimneys: 1 },
+  'w183984202': { floors: 3, low: 3.6, tall: 3.4, bay: 3.8, wall: '#e0ddd6', plinth: '#8f8a80', trim: '#d98a63', frame: '#eceae4', front: [90, 270], up: 'RRR', ground: 'RRDRR', side: '.w.', roof: 'gable', tiles: '#93806f', rise: 1.8, chimneys: 1 },
 
   /* ---- 4: the houses along Кеј на Револуцијата that OSM lacks; outlines are in .art/centre-notes.txt ---- */
   'quay-1': HOUSE('#d8c27e', 3, '#a65a40', { low: 3.4, front: [270], up: 'BBw', ground: 'SDSS', shops: 'oce', ac: 0.4 }), // seen

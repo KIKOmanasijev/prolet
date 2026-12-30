@@ -446,3 +446,9 @@ From street pictures of June 2026 (east of the gym also October 2025) and the sa
 - **The gym:** 25 m wide and about 6 m closer to the street than before. The hall inside is as it was; the part to the west (pharmacy, rooms above) cannot be entered. The shelters on the roof, one strip of green windows, the door in the front.
 - **Moved to where the satellite picture has them:** the red hall behind the gym, the red hall and the white rows of РУЕН (east of the side street; there is a meadow where one of them stood). The large hall of РУЕН is new.
 - **Judged by eye:** heights, where exactly each pole, sign and bin stands, which car is parked where, the pictures on the wall and in the windows (not copied), the backs of all houses.
+
+## Below the boulevard: the river, ул. Гочо Делчев side and the schools (1.108.0)
+- Data in `shared/karev.ts`. The river is open there (OSM has a car park on a bridge, which is not there any more): about 20 m of grass, the water along the high wall in the east, a low parapet in the west. `LOWER` are its two walls, `RIVER_END` where it stops.
+- Outside the old town the ground sheets and the meadow get their hole for the river from `src/three/rivermask.ts`.
+- `KIRIL_PITCH` is level (`WAYS` in `shared/heights.ts`) and must stay free of props.
+- Signs of offices carry only the profession, never the names of people.

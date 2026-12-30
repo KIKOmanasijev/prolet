@@ -18,6 +18,7 @@ import { CENTRE_BENCHES, CENTRE_BINS, CENTRE_LAMPS, CENTRE_PARKINGS, CENTRE_PATH
 import { CENTRE_TREES, TERRACES } from './centre-looks.js';
 import { EDGE, H, OX, OY, TOWN, W } from './size.js';
 import { FLOORS, gymBlocks } from './gym.js';
+import { LOWER } from './karev.js';
 import { CORNERS, hubBlocks, hubTables } from './greenhub.js';
 import { LAWNS, laySouth, openSouth, SOUTH_BUILDINGS, SOUTH_PLACES, SOUTH_TREES, southSolid } from './south.js';
 import { FORECOURT, OUTER, PARKINGS, PITCHES, PROMENADES, SIGNS, STREETS, WALKS } from './town.js';
@@ -77,9 +78,11 @@ export function across(p: Pt[], y: number) {
 }
 
 const PARK: Pt[] = [[26, -115], [32, -80], [34, -74], [43, -44], [51, -7], [-11, -3], [-21, -54], [-36, -140], [-48, -191], [-59, -233], [-76, -280], [-53, -248], [-29, -209], [5, -149]];
+/** Where the river ends in the south, for now below the bridge of the railway. */
+export const RIVER_END = 251.9;
 export const RIVER: Pt[] = [
-  [-36, -140], [-21, -54], [-11, -3], [-20, 63], [-25, 86], [-42, 123], [-67, 130],
-  [-45, 83], [-43, 79], [-40, 62], [-34, 18], [-35, -4], [-37, -25], [-42, -58], [-58, -141], ...NORTH.west, ...[...NORTH.east].reverse(),
+  [-36, -140], [-21, -54], [-11, -3], [-20, 63], ...LOWER.east, ...[...LOWER.west].reverse(),
+  [-43, 79], [-40, 62], [-34, 18], [-35, -4], [-37, -25], [-42, -58], [-58, -141], ...NORTH.west, ...[...NORTH.east].reverse(),
 ];
 /** Both edges of the river between the square and the bridge, where people stroll on top of the walls. */
 const QUAYS: Pt[][] = [
@@ -289,7 +292,7 @@ function layPiece(S: number, W: number, H: number, OX: number, OY: number) {
   line(NORTH.west, 6.4, T.Concrete); line(NORTH.east, 5, T.Plaza);
   poly(RIVER, T.Bank);
   near(RIVER, 0, (tx, ty, x, y) => {
-    if (tiles[idx(tx, ty)] !== T.Bank) return;
+    if (tiles[idx(tx, ty)] !== T.Bank || y > 120) return; // further south: karev.ts
     const [west, east] = across(RIVER, y);
     if (Math.abs(x - (west + east) / 2 - Math.sin(y / 13) * 2.4) < 2.7 + 0.5 * Math.sin(y / 6)) tiles[idx(tx, ty)] = T.Water;
   });
