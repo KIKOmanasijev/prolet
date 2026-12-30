@@ -41,7 +41,7 @@ export interface CareerHost {
   /** something in a purse changed */ touch(): void;
   /** middle level of everybody who plays */ middle(): number;
   /** the names on the wall */ wall(): string[];
-  /** in the middle of a piece of work? */ working?(id: string): boolean; /** what they keep of a pay */ earned?(id: string, den: number): number;
+  /** in the middle of a piece of work? */ working?(id: string): boolean; /** what they keep of a pay */ earned?(id: string, den: number, c: CareerId): number;
   /** only sums, never who */ count(what: string, n: number): void;
 }
 /** Only until the next start. */
@@ -111,7 +111,7 @@ export class Careers {
       if (grade > (e.most ?? 1) || opt.pass === false || opt.unpaid) { m.exam = undefined; w.s[k] = Math.max(0, w.s[k] - 100); told.exam = 'failed'; }
       else if (--e.left > 0) told.exam = e.left; else { m.exam = undefined; w.r[k] = rank + 1; told.up = rank + 1; }
     }
-    if (p.den && h.earned) told.den = p.den = Math.max(0, Math.round(h.earned(id, p.den)));
+    if (p.den && h.earned) told.den = p.den = Math.max(0, Math.round(h.earned(id, p.den, c)));
     h.touch(); h.pay(id, p.den, xp, ''); h.tell(id, told);
     h.count(`${c}:${neutral ? 'fair' : grade}`, 1); h.count('minutes', credit);
     if (extra) h.pay(id, extra, 0, 'Вредна недела');

@@ -94,5 +94,5 @@ test('caught by the town police for the second time: behind bars', () => {
   t.wait(LAW.jail / 1000 + 2); expect(a.c.last('jail')!.left).toBe(0);
 });
 test('whoever keeps running from the police gets a bill', () => {
-  const t = town(), a = t.enter('Ana'); onRoad(a, 0); along(t, a, at, 20, 110); expect(a.c.last('purse')!.bills).toMatchObject([{ den: STOP.fled }]);
+  const t = town(), a = t.enter('Ana'); onRoad(a, 0); along(t, a, at, 20, 110); expect(a.c.last('purse')!.bills).toMatchObject([{ den: STOP.fled * 0.9 }]);
 });

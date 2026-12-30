@@ -141,8 +141,8 @@ test('the town chest gets paid for crashes, parking and gifts; bills wait, and t
   clock += 500_000; room.tick(); expect(a.purse().bills).toBeUndefined(); clock += 200_000; room.tick(); expect(a.purse().bills).toHaveLength(1);
   for (let i = 0; i < 2; i++) { a.go(c.x + 1.5, c.y); drive(); a.say({ t: 'alight' }); clock += 200_000; room.tick(); } expect(a.purse().bills).toHaveLength(3);
   a.say({ t: 'board', c: c.id }); expect(a.c.last('player')!.p.car).toBeNull(); expect(a.c.last('note')!.text).toMatch(/3 неплатени/);
-  a.say({ t: 'pay', what: 'bills' }); expect(a.purse().bills).toBeUndefined(); expect(a.purse().coins).toBe(left - 180); expect(chest().from.tickets).toBe(180);
-  a.say({ t: 'give', to: 'town', den: 10 }); expect(chest().from.gifts).toBe(10); a.say({ t: 'give', to: 'town', den: -50 }); a.say({ t: 'give', to: 0, den: 10 }); expect(a.purse().coins).toBe(left - 190);
+  a.say({ t: 'pay', what: 'bills' }); expect(a.purse().bills).toBeUndefined(); expect(a.purse().coins).toBe(left - 162); expect(chest().from.tickets).toBe(162);
+  a.say({ t: 'give', to: 'town', den: 10 }); expect(chest().from.gifts).toBe(10); a.say({ t: 'give', to: 'town', den: -50 }); a.say({ t: 'give', to: 0, den: 10 }); expect(a.purse().coins).toBe(left - 172);
   a.say({ t: 'board', c: FIRST }); expect(a.c.last('player')!.p.car ?? null).toBeNull();
   for (let i = 0; i < 40; i++) { clock += 125; room.drive(); } expect(a.c.got.filter((m) => m.t === 'cars').flatMap((m) => (m as Extract<ServerMsg, { t: 'cars' }>).c).some((s) => s[0] >= FIRST)).toBe(true);
 });

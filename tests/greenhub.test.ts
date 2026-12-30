@@ -5,7 +5,7 @@ import { toiletAt } from '../shared/needs.js';
 import { glide, stuck } from '../shared/solid.js';
 import { buildWorld, OX, OY, standPoint } from '../shared/world.js';
 
-const world = buildWorld(), tables = world.tables.filter((t) => t.turn !== undefined);
+const world = buildWorld(), tables = world.tables.filter((t) => t.cafe === 'Green Hub');
 /** Every spot one gets to on foot from here, on a grid of 20 cm in the house's own metres. */
 function reach(from: [number, number]) {
   const seen = new Set<string>(), key = (i: number, j: number) => `${i},${j}`, [u0, v0] = into(...from), a = Math.round(u0 / 0.2), b = Math.round(v0 / 0.2), list = [[a, b]]; seen.add(key(a, b));
@@ -29,7 +29,7 @@ describe('Green Hub', () => {
     for (let i = 0; i <= 10; i++) { const [x, y] = out(i, -1.2), [a, b] = out(i, 2), q = glide(world, x + OX, y + OY, a - x, b - y); expect(into(q.x - OX, q.y - OY)[1], `${i}`).toBeLessThan(0.05); }
   });
   it('has a table with seats for every desk, and one gets up next to them', () => {
-    expect(tables.map((t) => t.id)).toEqual(tables.map((_, i) => world.tables.length - tables.length + i)); expect(tables.length).toBe(DESKS.length);
+    expect(tables.every((t) => world.tables[t.id] === t)).toBe(true); expect(tables.length).toBe(DESKS.length);
     for (const t of tables) t.seats.forEach((s, i) => { expect(inHub(s.x, s.y)).toBe(true); const p = standPoint(world, t, i); expect(Math.hypot(p.x - s.x, p.y - s.y), `${t.name} ${i}`).toBeLessThan(0.8); expect(inHub(p.x, p.y)).toBe(true); expect(stuck(world, p.x, p.y), `${t.name} ${i}`).toBe(false); });
   });
 });

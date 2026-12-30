@@ -1,6 +1,6 @@
 /** The police station's wing along the street, as it stands there (Street View, June 2026, and Wikimedia Commons, 2023; looked at only), and its rooms, which are a guess. The wing behind is in town.ts. */
 import * as THREE from 'three';
-import { BARS, BOOTH, BUNKS, CELLS, CHAIRS, CONIFERS, COUNTER_AT, DEEP, DESK, DOOR, FRONT, GLOBES, INNER, out, POLES, PORCHES, RAMP, RISE, ROOMS, shut, SIDE_DOOR, STEPS, SUNK, TICKETS } from '../../shared/station.js';
+import { BARS, BOOTH, BUNKS, CELLS, CHAIRS, CONIFERS, COUNTER_AT, DEEP, DESK, DINNER, DOOR, FRONT, GLOBES, INNER, out, POLES, PORCHES, RAMP, RISE, ROOMS, shut, SIDE_DOOR, STEPS, STOOLS, SUNK, TICKETS } from '../../shared/station.js';
 import { OX, OY } from '../../shared/world.js';
 import { drawn, surface } from './assets.js';
 import { CEILING } from './bar.js';
@@ -144,7 +144,9 @@ export function makeStation(lit: Lit[]) {
   /* ---- two cells ---- */
   const bar = (a: number, b: number, s: Shape, v = BARS) => { s.tint('#3c4046'); for (let u = a + 0.05; u < b; u += 0.12) s.pipe([u, 0.02, v], [u, C, v], 0.013, 0.013, 6); for (const y of [0.1, 1.05, 2.2]) s.box(a, y, v - 0.02, b, y + 0.05, v + 0.02); };
   for (const { from, to, door } of CELLS) { bar(from, door[0], steel); bar(door[1], to, steel); steel.tint('#3c4046'); for (const u of door) steel.box(u - 0.035, 0, BARS - 0.035, u + 0.035, C, BARS + 0.035); }
-  const gates = CELLS.map(({ door }) => { const s = new Shape(); s.tint('#4a4f57'); for (let u = 0.08; u < door[1] - door[0]; u += 0.12) s.pipe([u, 0.05, 0], [u, 2.2, 0], 0.013, 0.013, 6); for (const y of [0.05, 1.05, 2.15]) s.box(0.03, y, -0.02, door[1] - door[0] - 0.03, y + 0.05, 0.02); s.tint('#2b2d31').box(door[1] - door[0] - 0.2, 0.95, -0.05, door[1] - door[0] - 0.05, 1.2, 0.05); const g = new THREE.Group(); g.userData.moves = true; g.position.set(door[0], 0, BARS); g.add(s.mesh(mat({ metalness: 0.6, roughness: 0.4 }))); g.rotation.y = -1.5; room.add(g); return g; });
+  // The third one closes the way out of the whole room, for whoever serves a sentence
+  const gates = [...CELLS.map(({ door }) => ({ door, at: [door[0], BARS], turn: 0 })), { door: INNER, at: [ROOMS[0], INNER[0]], turn: -Math.PI / 2 }].map(({ door, at, turn }) => { const s = new Shape(); s.tint('#4a4f57'); for (let u = 0.08; u < door[1] - door[0]; u += 0.12) s.pipe([u, 0.05, 0], [u, 2.2, 0], 0.013, 0.013, 6); for (const y of [0.05, 1.05, 2.15]) s.box(0.03, y, -0.02, door[1] - door[0] - 0.03, y + 0.05, 0.02); s.tint('#2b2d31').box(door[1] - door[0] - 0.2, 0.95, -0.05, door[1] - door[0] - 0.05, 1.2, 0.05); const g = new THREE.Group(); g.userData.moves = true; g.position.set(at[0], 0, at[1]); g.add(s.mesh(mat({ metalness: 0.6, roughness: 0.4 }))); g.rotation.y = turn - 1.5; room.add(g); return { g, turn }; });
+  { const [a, b, c, d] = DINNER; wood.tint('#a98a60').box(a, 0.72, b, c, 0.756, d, 1.6); steel.tint('#3c4046'); for (const u of [a + 0.06, c - 0.1]) for (const v of [b + 0.05, d - 0.09]) steel.box(u, 0, v, u + 0.04, 0.72, v + 0.04); for (const [u, v, dir] of STOOLS) chair(u, v, dir ? -1 : 1, '#4b5a6e'); } // where prisoners and visitors sit
   for (const [a, b, c, d] of BUNKS) { wood.tint('#a98a60').box(a, 0.4, b, c, 0.46, d, 1.6); steel.tint('#3c4046').box(a, 0, b, a + 0.05, 0.4, d); steel.box(c - 0.05, 0, b, c, 0.4, d); plain.tint('#4b5a6e').box(a + 0.05, 0.46, b + 0.05, c - 0.05, 0.56, d - 0.03); plain.tint('#e3e1da').box(c - 0.55, 0.56, b + 0.12, c - 0.1, 0.65, d - 0.1); }
 
   /* ---- signs, papers and flags ---- */
@@ -180,7 +182,7 @@ export function makeStation(lit: Lit[]) {
   const ribs = drawn(128, 32, (c) => { const g = c.createLinearGradient(0, 0, 64, 0); g.addColorStop(0, '#c98a72'); g.addColorStop(0.72, '#c08069'); g.addColorStop(0.8, '#8d5343'); g.addColorStop(0.9, '#d79c85'); g.addColorStop(1, '#c98a72'); for (const x of [0, 64]) { c.save(); c.translate(x, 0); c.fillStyle = g; c.fillRect(0, 0, 64, 32); c.restore(); } }); ribs.wrapS = ribs.wrapT = THREE.RepeatWrapping;
   group.add(skin.mesh(mat({ normalMap: plaster.normalMap, roughness: 0.95 })), trim.mesh(mat({ roughness: 0.75 })), metal.mesh(mat({ roughness: 0.5, metalness: 0.3 })), glass.mesh(mat({ roughness: 0.12, metalness: 0.1, envMapIntensity: 1.3 })), slab.mesh(mat({ normalMap: plaster.normalMap, roughness: 0.95 })), lawn.mesh(mat({ ...surface('leafy_grass'), roughness: 1 })), roof.mesh(mat({ map: ribs, roughness: 0.6, metalness: 0.15 })), green.mesh(mat({ roughness: 1, side: THREE.DoubleSide, flatShading: true })), clear.mesh(pane(), false, false));
 
-  return { group, lamps, tick: (dt: number) => gates.forEach((g, i) => { const to = shut.has(i) ? 0 : -1.5; g.rotation.y += (to - g.rotation.y) * (1 - Math.exp(-dt * 9)); g.updateMatrix(); }) };
+  return { group, lamps, tick: (dt: number) => gates.forEach(({ g, turn }, i) => { const to = turn + (shut.has(i) ? 0 : -1.5); g.rotation.y += (to - g.rotation.y) * (1 - Math.exp(-dt * 9)); g.updateMatrix(); }) };
 }
 /** One upright stone of the kerb. */
 function stone2(s: Shape, u: number, v: number, d: number) { s.tint(['#a8a194', '#989184', '#b3ad9f'][Math.floor(Math.abs(u * 31 + v * 17)) % 3]).box(u, -0.2, v, u + 0.18, 0.24 + d, v + 0.13, 1, 'unsew'); }

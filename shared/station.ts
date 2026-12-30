@@ -4,7 +4,7 @@
  * v from the front into the house. The outside is from photos; nobody has published the inside, so the rooms are a guess (art/town-notes.md).
  */
 import { OX, OY } from './size.js';
-import type { Pt } from './world.js';
+import type { Pt, Table } from './world.js';
 
 export const STATION_ID = 'w849618789';
 export const FRONT = 31, DEEP = 10.5;
@@ -33,6 +33,8 @@ export const BOOTH: Box = [22.9, -4, 24.6, -2.3], POLES: Pt[] = [[5.9, -3.1], [4
 export const CONIFERS: [number, number, number][] = [[25.9, -3, 11], [19.4, -2.7, 4.2], [14.4, -1.6, 2.6]];
 export const CHAIRS: Box[] = [[16, 0.35, 19.6, 0.95]], BUNKS: Box[] = [[0.35, 9.3, 3.8, 10.2], [7.6, 9.3, 11.05, 10.2]];
 export const DESK: Box = [22.9, 6, 30.6, 6.8], TICKETS: Box = [22.85, 3.5, 23.3, 4];
+/** Where prisoners and their visitors sit, in front of the bars. */
+export const DINNER: Box = [7.7, 2, 9.1, 2.7], STOOLS = [[8.05, 1.62, 0], [8.75, 1.62, 0], [8.05, 3.08, 3], [8.75, 3.08, 3]] as const;
 export const WALLS: Box[] = [
   [0, 0, PORCHES[0][0], 0.3], [PORCHES[0][1], 0, DOOR[0], 0.3], [DOOR[1], 0, PORCHES[1][0], 0.3], [PORCHES[1][1], 0, FRONT, 0.3],
   [0, DEEP - 0.3, FRONT, DEEP], [0, 0, 0.3, DEEP], [FRONT - 0.3, 0, FRONT, DEEP],
@@ -41,7 +43,7 @@ export const WALLS: Box[] = [
   ...ROOMS.flatMap((u): Box[] => [[u - 0.1, 0.3, u + 0.1, INNER[0]], [u - 0.1, INNER[1], u + 0.1, DEEP]]), [5.6, BARS, 5.8, DEEP],
 ];
 const FULL: Box[] = [
-  ...WALLS, ...CHAIRS, ...BUNKS, DESK, TICKETS, BOOTH, [ROOMS[0], COUNTER_AT[0], ROOMS[1], COUNTER_AT[1]],
+  ...WALLS, ...CHAIRS, ...BUNKS, DINNER, DESK, TICKETS, BOOTH, [ROOMS[0], COUNTER_AT[0], ROOMS[1], COUNTER_AT[1]],
   [PORCHES[0][0], -0.35, PORCHES[0][1], SUNK], [STEPS[0] - 0.25, STEPS[1], STEPS[0], 0], [STEPS[2], STEPS[1], STEPS[2] + 0.2, 0], [RAMP[0] - 0.1, RAMP[1], RAMP[0], 0.1], [RAMP[2], RAMP[1], RAMP[2] + 0.1, 0.1],
   ...CELLS.flatMap(({ from, to, door }): Box[] => [[from, BARS - 0.05, door[0], BARS + 0.05], [door[1], BARS - 0.05, to, BARS + 0.05]]),
   ...[...POLES, ...GLOBES, ...CONIFERS].map(([u, v]): Box => [u - 0.12, v - 0.12, u + 0.12, v + 0.12]),
@@ -61,13 +63,25 @@ export const JAIL = 1;
 export const jailSpot = (n: number) => { const [x, y] = out(7 + (n % 4) * 0.95, 7 + (n % 3) * 0.6); return { x: x + OX, y: y + OY }; };
 export const inJail = (x: number, y: number) => { const [u, v] = into(x - OX, y - OY); return u > CELLS[JAIL].from - 0.1 && u < CELLS[JAIL].to + 0.1 && v > BARS && v < DEEP; };
 
+/** The room with the two cells, where a sentence is served; only its way out is closed, and only for prisoners. In `shut` that way is the one after the cells. */
+export const PRISON = 'Затвор', GATE = CELLS.length;
+export const inPrison = (x: number, y: number) => { const [u, v] = into(x - OX, y - OY); return u > 0.2 && u < ROOMS[0] - 0.1 && v > 0.2 && v < DEEP - 0.2; };
+export const prisonSpot = (n: number) => { const [x, y] = out(2.4 + (n % 4) * 0.95, 1.6 + (n % 3) * 0.8); return { x: x + OX, y: y + OY }; };
+/** In front of the station, for whoever is free again. */
+export const freeSpot = () => { const [x, y] = out(21.4, -4.6); return { x: x + OX, y: y + OY }; };
+/** One table with four chairs; it gets this number in the world. */
+export function prisonTable(id: number): Table {
+  const [u0, v0, u1, v1] = DINNER, [x, y] = out((u0 + u1) / 2, (v0 + v1) / 2), w = (u1 - u0 + v1 - v0) * K, turn = -Math.PI / 4;
+  return { id, name: 'Маса во затворот', x: x + OX - w / 2, y: y + OY - w / 2, w, h: w, tall: false, smoke: false, look: 'plain', cafe: PRISON, turn, top: 0.756, seats: STOOLS.map(([u, v, dir]) => { const [a, b] = out(u, v); return { x: a + OX, y: b + OY, dir, a: (dir ? Math.PI : 0) + turn }; }) };
+}
+
 const within = (u: number, v: number, [a, b, c, d]: Box, r = 0) => u > a - r && u < c + r && v > b - r && v < d + r;
 /** x and y on the map from here on. */
 export const inStation = (x: number, y: number) => { const [u, v] = into(x - OX, y - OY); return u > 0 && u < FRONT && v > 0 && v < DEEP; };
 /** Does somebody r metres around bump into something here? */
 export function bumps(x: number, y: number, r = 0.27) {
   const [u, v] = into(x - OX, y - OY); if (u < -1 || u > FRONT + 1 || v < -5 || v > DEEP + 1) return false;
-  return FULL.some((b) => within(u, v, b, r)) || [...shut].some((i) => within(u, v, [CELLS[i].door[0], BARS - 0.05, CELLS[i].door[1], BARS + 0.05], r));
+  return FULL.some((b) => within(u, v, b, r)) || [...shut].some((i) => within(u, v, i === GATE ? [ROOMS[0] - 0.1, INNER[0], ROOMS[0] + 0.1, INNER[1]] : [CELLS[i].door[0], BARS - 0.05, CELLS[i].door[1], BARS + 0.05], r));
 }
 /** A wall up to the ceiling: the camera and the names stop there. */
 export const walled = (x: number, y: number) => { const [u, v] = into(x - OX, y - OY); return u > -1 && u < FRONT + 1 && v > -1 && v < DEEP + 1 && WALLS.some((b) => within(u, v, b)); };

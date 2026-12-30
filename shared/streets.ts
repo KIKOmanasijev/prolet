@@ -14,7 +14,8 @@ const ZONES: [string, Pt[]][] = [['Трговски центар', CENTRE_PARKIN
 /** The paid car park at this spot. */
 export const zoneAt = (x: number, y: number) => ZONES.find(([, p]) => inside(x - OX, y - OY, p))?.[0] ?? null;
 
-export interface Bill { den: number; what: string }
+/** See law.ts. `k`: a fine, a bill, or what is left of one; `first`: the amount before it grew; `at`: when it was on their screen; `due`: when the next step comes; `more`: how often a part gave more days; `w`: they work this one off; `g`: had its extra time after an absence. */
+export interface Bill { den: number; what: string; k?: 0 | 1 | 2; first?: number; at?: number; due?: number; step?: number; more?: number; w?: 1; g?: 1 }
 /** What the town has together, where it came from, and until when it pays the drinks. */
 export interface Town { coins: number; goal: number; from: Partial<Record<Income, number>>; /** ms left of free drinks */ treat?: number; /** the best time of each race, and whose it is */ laps?: ({ ms: number; name: string } | null)[] }
 export type Income = 'parking' | 'tickets' | 'repairs' | 'gifts' | 'fines' | 'doctor';

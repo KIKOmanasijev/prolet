@@ -490,6 +490,8 @@ export class Jobs {
       d.told = t; d.text = close ? `Остани блиску: ${d.name}! ${Math.round((d.hold / LAW.hold) * 100)}%` : `${d.name} вози пребрзо! Остани блиску за да има фаќање`; this.tell(id);
     }
   }
+  /** The town's own officer stands next to somebody for a while. */
+  officer(p: Player, name: string, say: string) { const g: Customer & { until?: number } = this.person({ ...this.curb(p.x, p.y), dir: 0, table: null, seat: null }); g.name = name; g.say = say; g.until = this.h.now() + 60_000; this.guests.set(g.id, g); this.show(); }
   /** Whoever drove this car gets out and lets a player have it. */
   lends(c: Car) { const g: Customer & { until?: number } = this.person({ ...this.curb(c.x, c.y), dir: 0, table: null, seat: null }); g.say = this.pick(['Ајде, вози ти!', 'Само внимавај со неа!', 'Врати ми ја цела!']); g.until = this.h.now() + 40_000; this.guests.set(g.id, g); this.show(); }
   /** The police has them once more; true when it is the cell this time. Only a fine the first time, and every other time after that. */

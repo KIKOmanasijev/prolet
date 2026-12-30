@@ -1,0 +1,32 @@
+/* The bar under the purse: it stays for as long as something waits, and its colour and its word say how urgent it is */
+#due { --tone: #5b8def; position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; width: 264px; margin: 8px 0 0 auto; padding: 4px 6px 4px 10px; border-radius: 10px; background: rgba(20, 24, 46, .95); box-shadow: inset 4px 0 0 var(--tone), inset 0 0 0 1px var(--tone), 0 2px 8px rgba(0, 0, 0, .35); text-align: left; pointer-events: auto; }
+#due[hidden] { display: none; } #due.yellow { --tone: #f2c53d; } #due.orange { --tone: #ff8a3c; background: rgba(66, 34, 16, .96); } #due.red { --tone: #ff4d42; background: rgba(110, 18, 20, .96); animation: due 1.8s ease-in-out infinite; } #due.grey { --tone: #98a0b5; } #due.cell { --tone: #ff9a3c; } #due.duty { --tone: #6fb4ff; }
+#due.thin { --tone: transparent; background: rgba(18, 16, 31, .6); padding: 0 8px; } #due.thin b { font-size: 13px; font-weight: 500; color: #c9d2ff; }
+@keyframes due { 50% { background: rgba(160, 26, 26, .98); } }
+#due .text { min-width: 0; min-height: 44px; padding: 3px 0; border: 0; background: none; color: #fff; font: inherit; text-align: left; line-height: 1.2; cursor: pointer; touch-action: manipulation; } #due .text:focus-visible { outline: 3px solid var(--gold); outline-offset: 1px; border-radius: 6px; } #due.thin .text { min-height: 28px; }
+#due em { display: block; font-style: normal; font-weight: 700; font-size: 13px; color: var(--tone); text-transform: uppercase; letter-spacing: .03em; } #due.red em { color: #ffd0c9; } #due em:empty, #due span:empty, #due small:empty { display: none; }
+#due b { display: block; font-size: 15px; font-weight: 600; } #due span { display: block; font-size: 15px; color: var(--gold); font-variant-numeric: tabular-nums; } #due small { display: block; margin-top: 2px; font-size: 13px; color: #dfe4ff; }
+#due .btn { min-width: 60px; min-height: 44px; margin: 0; padding: 4px 10px; font-size: 16px; } #due .go, #law .go { background: #3d8f4a; --edge: #8fdc85; } #due .say { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+#purse.owes span { color: inherit; }
+
+/* The pages */
+#law { width: min(560px, calc(100vw - 20px)); max-height: min(700px, calc(100dvh - 20px)); padding: 14px; text-align: left; font-size: 16px; line-height: 1.3; } #law[open] { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 10px; } #law::backdrop { background: rgba(10, 8, 24, .6); } #law h2:focus { outline: 0; }
+#law .body { overflow-y: auto; overscroll-behavior: contain; display: grid; gap: 8px; align-content: start; padding-right: 4px; touch-action: pan-y; } #law small, #law .small { font-size: 14px; color: #c9d2ff; } #law .big { font-size: 19px; } #law footer { display: flex; flex-wrap: wrap; gap: 6px; } #law footer:empty { display: none; }
+#law .btn { min-height: 44px; margin: 0; font-size: 16px; padding: 6px 14px; } #law .btn:disabled { opacity: .5; cursor: default; } #law .row { display: flex; flex-wrap: wrap; gap: 6px; } #law .stack { display: grid; gap: 8px; } #law .stack .btn { min-height: 52px; font-size: 18px; } #law .no { background: #6b2a33; } #law .sure { background: #c23b34; --edge: #ff9b8a; }
+#law .tip { background: rgba(255, 229, 122, .13); border-radius: 10px; padding: 8px 10px; color: var(--gold); } #law .tip.good { background: rgba(143, 220, 133, .14); color: #a9ecA0; } #law .tip:empty { display: none; } #law .time { font-size: 18px; color: var(--gold); font-variant-numeric: tabular-nums; }
+#law .card { --tone: #98a0b5; display: grid; gap: 6px; padding: 10px 12px 10px 16px; border-radius: 12px; background: rgba(0, 0, 0, .3); box-shadow: inset 5px 0 0 var(--tone), inset 0 0 0 1px rgba(255, 255, 255, .1); } #law .blue { --tone: #5b8def; } #law .yellow { --tone: #f2c53d; } #law .orange { --tone: #ff8a3c; } #law .red { --tone: #ff4d42; }
+#law .title { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; } #law .title b { font-size: 18px; } #law .title strong { color: var(--gold); font-size: 18px; white-space: nowrap; } #law .state { display: flex; gap: 10px; font-variant-numeric: tabular-nums; } #law .state em { font-style: normal; font-weight: 700; color: var(--tone); }
+#law .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; } #law .grid .btn { min-height: 64px; font-size: 26px; } #law .grid .btn:disabled { opacity: .25; } #law .grid .hit { background: #3d8f4a; }
+
+@media (max-width: 720px), (pointer: coarse) {
+  /* One line and the button: what, how much, how long, and what it becomes. The whole sentence is one touch away */
+  #due { width: max-content; max-width: 60vw; margin-top: 4px; padding: 0 0 0 9px; gap: 8px; } #due .text { padding: 2px 0; } #due em { font-size: 11px; line-height: 1.1; } #due b, #due span { font-size: 13px; line-height: 1.15; } #due small { font-size: 0; margin: 0; } #due small::before { content: attr(data-short); font-size: 12px; line-height: 1.15; } #due .btn { font-size: 15px; padding: 2px 9px; min-width: 56px; }
+}
+@media (max-height: 480px) { #law { max-height: calc(100dvh - 8px); padding: 8px 12px; } #law[open] { gap: 6px; } #law h2 { font-size: 20px; } #law .stack { grid-template-columns: repeat(3, 1fr); } #law .stack .btn { font-size: 15px; padding: 4px 8px; } #law .grid .btn { min-height: 48px; } #law .grid.k0 { grid-template-columns: repeat(6, 1fr); } }
+@media (prefers-reduced-motion: reduce) { #due.red { animation: none; } }
+/* A phone on its side: under the purse are the thumbs, so it lies beside the small map, right of the buttons and above the job */
+@media (min-width: 560px) and (max-height: 500px) and (pointer: coarse) {
+  #due { position: absolute; top: 0; right: 122px; margin: 0; width: max-content; max-width: min(350px, calc(100vw - 390px)); min-height: 46px; } #due .text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #due em { font-size: 10px; } body:has(#due:not([hidden])) #tabla-pill { top: 66px; } #due.thin { min-height: 0; }
+  #due em, #due b, #due span, #due small { display: inline; } #due em:not(:empty) { margin-right: 6px; } #due b::after { content: '\A'; white-space: pre; } #due.thin b::after { content: none; } #due small:not([data-short=''])::before { content: ' · ' attr(data-short); }
+}
+@media (min-width: 560px) and (max-width: 740px) and (max-height: 500px) and (pointer: coarse) { #hud:has(#due:not([hidden])) #hotbar { max-width: 242px; } }

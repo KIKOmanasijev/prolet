@@ -8,7 +8,7 @@ import { ALLEY, FOUNTAINS, inside, STEPS } from './looks.js';
 import { INNO_BUSHES, INNO_PAVED, INNO_ROW, INNO_SOLID, TRACK } from './innoverse.js';
 import { MAALO_SOLID, NOSES } from './maalo.js';
 import { BED, BEYOND, GREEN, LANES, open as reached, POSTS, SIDES, spot } from './paunov.js';
-import { bumps, WING } from './station.js';
+import { bumps, prisonTable, WING } from './station.js';
 import { STANDS } from './busstop.js';
 import { BAYS, BILLBOARD, FENCES, FRONT, GATEPOST, ISLANDS, PERGOLA, beside, BISTROS, LONG_TABLES, NEIGHBOUR, POLE, RING, RIVER_HOUSE, RIVERSIDE, ROUND, SHADES } from './walk.js';
 import { LENGTH, spot as stair, WALL } from './steps.js';
@@ -34,7 +34,7 @@ export type Pt = [number, number];
 export type Dir = 0 | 1 | 2 | 3; // down, left, right, up
 export interface Seat { x: number; y: number; dir: Dir; /** where it faces in radians, if not exactly that way: 0 south, π/2 east */ a?: number }
 /** tall: a high table for one drink each, with bar stools. smoke: in the smoking area. */
-export interface Table { id: number; name: string; x: number; y: number; w: number; /** how far it runs from north to south */ h: number; tall: boolean; smoke: boolean; look: TableLook; seats: Seat[]; /** stands outside, on the terrace of this café */ cafe?: string; /** a bench without a table: nobody serves there */ bench?: true; /** stands at this angle in the rooms of Green Hub, see greenhub.ts: it has walls and pictures of its own */ turn?: number; /** how high its top is, if not as usual */ top?: number }
+export interface Table { id: number; name: string; x: number; y: number; w: number; /** how far it runs from north to south */ h: number; tall: boolean; smoke: boolean; look: TableLook; seats: Seat[]; /** stands outside, on the terrace of this café */ cafe?: string; /** a bench without a table: nobody serves there */ bench?: true; /** stands at this angle in the rooms of Green Hub or of the station, which draw it themselves */ turn?: number; /** how high its top is, if not as usual */ top?: number }
 /** booth: oak on steel between benches, high: the same but tall, round: tall on three legs, ledge: the shelf between the pillars */
 export type TableLook = 'plain' | 'booth' | 'high' | 'round' | 'ledge';
 export type PropKind =
@@ -624,7 +624,7 @@ export function buildWorld(): World {
   const walking = solid.slice();
   for (let i = 0; i < solid.length; i++) if (solid[i] === reserved) { walking[i] = 0; solid[i] = 1; }
   const footprints = new Footprints([...props, ...GREEN], tables, RICE_LAMPS, LEDGES, [...gymBlocks(), ...hubBlocks()]);
-  tables.push(...hubTables(tables.length));
+  tables.push(...hubTables(tables.length)); tables.push(prisonTable(tables.length));
   return { tiles, solid, walking, footprints, buildings, props, tables, places };
 }
 

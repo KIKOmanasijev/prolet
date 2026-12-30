@@ -71,6 +71,7 @@ import type { CareerId } from '../shared/careers.js';
 import { Online } from './online.js';
 import { Kitchen } from './kitchen.js';
 import { DISHES, STOVE } from '../shared/kitchen.js';
+import { LawBox } from './law.js';
 import { secret, Work } from './work.js';
 import { sirenIcon, WAIL, wail } from './siren.js';
 import { LASTS, type Burst } from './bursts.js';
@@ -285,7 +286,7 @@ function onStatus(s: Status) {
 }
 
 function onMessage(m: ServerMsg) {
-  if (friends.hear(m) || career.take(m) || online.take(m) || kitchen.take(m)) return;
+  if (friends.hear(m) || career.take(m) || online.take(m) || kitchen.take(m) || law.take(m)) return;
   switch (m.t) {
     case 'welcome': {
       numbers.clear(); crossing = undefined; wear.clear(); carTunes.clear(); chairs.read(m.chairs ?? []);
@@ -977,6 +978,11 @@ const online: Online = new Online({
 });
 const todo = new Todo(), JOBS: Record<Job['k'], string> = { waiter: 'Келнер', deliver: 'Достава', clean: 'Чист парк', dog: 'Прошетка со Серџо', taxi: 'Такси', police: 'Полиција', race: 'Трка' };
 const byWay = <P>(list: P[], at: (p: P) => { x: number; y: number }) => [...list].sort((a, b) => Math.hypot(at(a).x - me.x, at(a).y - me.y) - Math.hypot(at(b).x - me.x, at(b).y - me.y))[0];
+const law: LawBox = new LawBox({
+  send: (m) => net.send(m), toast, still: () => { stopWalking(); closePanels(); }, purse: () => work.purse, people: () => awake().filter((p) => p.id !== myId).map((p) => ({ id: p.id, name: p.name })), playing: () => playing,
+  put: (x, y) => { leaving = null; crossing = undefined; stopWalking(); Object.assign(me, { x, y, vx: 0, vy: 0, moving: false }); others.get(myId)?.body.place(x, y); }, park: () => { const b = [...bins].sort((p, q) => Math.hypot(p.x - me.x, p.y - me.y) - Math.hypot(q.x - me.x, q.y - me.y))[0]; guide('канта во паркот', b.x, b.y + 1); },
+  sound: (what) => { sound.unlock(); if (what === 'coins') sound.effect('coins', fx.coins, 0.4); else if (what === 'gate') sound.effect('gate', fx.jingle, 0.3); else sound.effect('thump', fx.thump, 0.25); },
+});
 function openWork() {
   if (todo.open) return todo.close();
   stopWalking(); closePanels(); if (work.purse) todo.show(whatToDo);
@@ -1325,7 +1331,7 @@ function ground(x: number, y: number) {
 let going: { x: number; y: number; name: string } | null = null;
 /** What keeps me from travelling, or null. */
 function stuck() {
-  if (jailed || (me.car === PATROL.id && me.carSeat !== 0 && [...others.values()].some((p) => p.siren))) return 'Не додека те држи полицијата';
+  if (jailed || law.inside || (me.car === PATROL.id && me.carSeat !== 0 && [...others.values()].some((p) => p.siren))) return 'Не додека те држи полицијата';
   return work.job && work.job.k !== 'waiter' ? 'Прво заврши ја работата, или откажи ја' : null;
 }
 function askTravel(x: number, y: number, name: string) {
@@ -1406,6 +1412,7 @@ const mobile: Phone = new Phone({
     { name: 'Луѓе', icon: 'people', look: ['#5cb2ff', '#1f6fe0'], run: away(() => board.show()) },
     { name: 'Мапа', icon: 'map', look: ['#ffb14a', '#e8622c'], run: away(() => { stopWalking(); openAtlas(); }) },
     { name: 'Кариера', icon: 'work', look: ['#ffd45c', '#d99a12'], run: away(() => career.open()) },
+    { name: 'Сметки', icon: 'bill', look: ['#7fd6a0', '#2f8f5b'], run: away(() => law.bills()) },
     { name: 'Радио', icon: 'radio', look: ['#ff5f8f', '#c9307a'], run: () => mobile.show('radio'), on: () => music },
     { name: 'Торба', icon: 'bag', look: ['#c98f62', '#8a5630'], run: away(toggleBag) },
     { name: 'Глас', icon: 'mic', look: ['#b58cff', '#6b3fd1'], run: away(toggleVoice), on: () => me.mic },
@@ -1639,7 +1646,7 @@ function usable(): Use | null {
   // Somebody right in front of me counts more than a thing, unless the thing is closer; without a thing, anybody close will do
   const thing = usableThing(), who = friends.before(!thing);
   if (who && (!thing || Math.hypot(who.x - me.x, who.y - me.y) < Math.hypot(thing.x - me.x, thing.y - me.y))) return { label: `Направи нешто со ${who.name}`, tap: who.name, x: who.x, y: who.y - 0.5, hint: !friends.wheel.open, run: () => friends.open(who.id) };
-  return online.use() ?? thing ?? career.use();
+  return online.use() ?? thing ?? career.use() ?? law.use(me);
 }
 /** A chair in the hands: to the closest table with room for it, or back where it was. */
 function putting(id: number): Use {
@@ -1650,7 +1657,7 @@ function putting(id: number): Use {
 }
 /** The closest chair I could take right now. */
 function freeChair() {
-  const p = others.get(myId); if (!p || me.table !== null || me.car !== null || jailed || crossing || p.job || p.leash || p.drink !== null) return;
+  const p = others.get(myId); if (!p || me.table !== null || me.car !== null || jailed || law.inside || crossing || p.job || p.leash || p.drink !== null) return;
   let best: number | undefined, d = GRAB; const sat = new Set([...others.values(), ...work.guests.values(), ...regulars.list].filter((q) => q.table !== null).map((q) => `${q.table}:${q.seat}`));
   for (const h of chairs.homes) {
     const m = chairs.moved.get(h.id); if (m && 'by' in m) continue; const table = m ? m.table : h.table, seat = m ? AWAY + h.id : h.seat, s = chairs.seat(table, seat); if (!s) continue;
@@ -2229,7 +2236,7 @@ function frame(now: number) {
       if (p.id === myId && (reaction || leap || p.asleep || b.seated)) impact.cancel();
       actors.push({
         stumble: p.id === myId ? impact.stumble(now) : undefined, recoil: p.id === myId ? impact.recoil(now) : 0,
-        reaction, id: p.id, name: p.name, level: p.id === myId ? work.level : p.level ?? 1, founder: p.founder, outfit: { look: lookFor(p.name, p.look), wear: p.wear, ...(p.cook ? { apron: '#f1eee6' } : p.job?.k === 'waiter' && { apron: '#33323c' }) }, x: b.x + (five?.dx ?? 0), y: b.y + (five?.dy ?? 0), anim, frame, heading: five?.angle === undefined ? b.heading : (Math.round(five.angle / (Math.PI / 4)) + 8) % 8, angle: five?.angle ?? b.angle, hand: chairs.held(p.id) !== undefined ? CHAIR : p.hand || (isPress(lookFor(p.name, p.look)) && !seated && p.table === null && !p.leash && togo === null && !p.job?.drink ? CAMERA : p.hand), aims: now < (p.aimUntil ?? 0) || (p.id === myId && finder.open), raise: five?.raise, leap: leap?.leap, air: leap?.air, over: leap?.over, phase: b.cycle, speed: b.speed, down: b.down, blink: !!p.asleep || blinking(p.id, clock), verified: p.verified, asleep: !!p.asleep,
+        reaction, id: p.id, name: p.name, level: p.id === myId ? work.level : p.level ?? 1, founder: p.founder, outfit: { look: lookFor(p.name, p.look), wear: p.wear, ...(p.cook ? { apron: '#f1eee6' } : p.job?.k === 'waiter' && { apron: '#33323c' }), ...(p.vest && { apron: '#f07818' }) }, x: b.x + (five?.dx ?? 0), y: b.y + (five?.dy ?? 0), anim, frame, heading: five?.angle === undefined ? b.heading : (Math.round(five.angle / (Math.PI / 4)) + 8) % 8, angle: five?.angle ?? b.angle, hand: chairs.held(p.id) !== undefined ? CHAIR : p.hand || (isPress(lookFor(p.name, p.look)) && !seated && p.table === null && !p.leash && togo === null && !p.job?.drink ? CAMERA : p.hand), aims: now < (p.aimUntil ?? 0) || (p.id === myId && finder.open), raise: five?.raise, leap: leap?.leap, air: leap?.air, over: leap?.over, phase: b.cycle, speed: b.speed, down: b.down, blink: !!p.asleep || blinking(p.id, clock), verified: p.verified, asleep: !!p.asleep,
         seat: b.seated && p.table !== null ? { table: p.table, dir: seatOf(p).dir } : null,
         atTable: p.asleep ? p.table !== null && !world.tables[p.table].bench : p.table !== null || p.mic, mic: p.mic, bank: p.bank, muted: muted.has(p.id), talking: p.talking, bubble: p.bubble,
         plate, laptop: seated ? lid : null, cup: sip === null ? served : null, holds: sip !== null ? { drink: served!, tray: false } : p.job?.drink !== undefined ? { drink: p.job.drink, tray: true } : togo !== null ? { drink: togo, tray: false } : null,
@@ -2379,7 +2386,7 @@ function leaveLocally() {
   Object.assign(me, { table: null, seat: null, mic: false, drink: null, food: null, laptop: false, bank: false, car: null, carSeat: null });
   kiosk = false; friends.reset(); finder.offer(false);
   bankUse = null; $('#s-bank').hidden = true;
-  dogNear = false; $('#s-yell').hidden = $('#s-siren').hidden = true; jailed = 0; shut.delete(JAIL);
+  dogNear = false; $('#s-yell').hidden = $('#s-siren').hidden = true; jailed = 0; shut.delete(JAIL); law.reset();
   menu.hidden = true;
   if (jammed(world, me.x, me.y)) Object.assign(me, SPAWN);
   others.clear();

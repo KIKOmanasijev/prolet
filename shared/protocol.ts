@@ -15,6 +15,7 @@ import type { TogetherAsk, TogetherTold } from './together.js';
 import type { CareerAsk, CareerTold } from './careers.js';
 import type { OnlineAsk, OnlineTold } from './online.js';
 import type { KitchenAsk, KitchenTold } from './kitchen.js';
+import type { LawAsk, LawTold } from './law.js';
 
 export interface Player {
   id: string; name: string; look: Look;
@@ -37,6 +38,7 @@ export interface Player {
   /** plays football for the red or the blue, see football.ts */ team?: 1 | 2;
   /** trains on this machine, since then: see gym.ts */ train?: [number, number];
   /** cooks in Prolet, see kitchen.ts */ cook?: 1;
+  /** a prisoner, in an orange vest */ vest?: true;
   /** has an account */ verified?: boolean; /** not here: asleep since then, where they left */ asleep?: number;
   /** when this connection began; the newest connection for an id wins */ since: number;
 }
@@ -140,6 +142,7 @@ export type ClientMsg =
   | CareerAsk
   | OnlineAsk
   | KitchenAsk
+  | LawAsk
   | { t: 'bye' };
 
 export type ServerMsg =
@@ -222,12 +225,13 @@ export type ServerMsg =
   | CareerTold
   | OnlineTold
   | KitchenTold
+  | LawTold
   | { t: 'full'; what: 'table' | 'town' | 'car' }
   /** this page has another map than the server */
   | { t: 'reload' };
 
 /** Raise this whenever the map or the tables change. */
-export const MAP = 27;
+export const MAP = 28;
 
 /** A jump: how long it takes in ms, and how far away it is still told. */
 export const LEAP = 800, LEAP_SEEN = 70;
