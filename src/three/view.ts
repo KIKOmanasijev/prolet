@@ -22,10 +22,12 @@ import { Pig3D, pigReady } from './pig.js';
 import { laying, makeGround } from './ground.js';
 import type { Walls } from './contact.js';
 import { Boom } from './boom.js';
+import { Drawn } from './drawn.js';
 import { heightAt, rise } from '../../shared/heights.js';
 import { flat, LAND, LANDED } from './land.js';
 import { AIR, Rain, wets } from './air.js';
 import { Touch } from './touch.js';
+import { stuck } from '../../shared/solid.js';
 import { weather } from '../../shared/weather.js';
 import { makeNature, wind } from './nature.js';
 import { dressed, lightBodies, Person } from './people.js';
@@ -59,7 +61,7 @@ const STOOL = 0.27, SUN = new THREE.Vector3(0.46, 0.78, 0.43).normalize();
 export class NoCard extends Error { name = 'NoCard'; }
 
 export class View3D {
-  barriers!: Walls; private boom: Boom;
+  barriers!: Walls; private boom: Boom; private drawn = new Drawn(() => [...this.lasting.filter((o) => o !== this.trees_), ...(this.south?.close ?? [])]); private trees_: THREE.Object3D | null = null;
   yaw = 0; pitch = 0.2; /** metres behind the player */ dist = 3.6; /** looking through a camera: how many times closer everything is; 0: not */ lens = 0;
   private renderer: THREE.WebGLRenderer; private scene = new THREE.Scene(); private camera = new THREE.PerspectiveCamera(58, 1, 0.08, 12_000);
   private sun = new THREE.DirectionalLight('#fff1dc', 4.2); private fill = new THREE.HemisphereLight('#cfe0f2', '#6b6a52', 0.35);
@@ -104,7 +106,7 @@ export class View3D {
     const town = await count(makeTown(v.lit, quick)), bar = await count(makeBar(world, v.lit)), ground = await count(makeGround(quick, laid)), street = await count(makeStreet(world, v.lit, quick)), station = makeStation(v.lit), park = await count(makePark(world, v.lit)), nature = await count(makeNature(world, quick, ground.bed)), picture_ = await count(sky);
     v.barriers = ground.barriers;
     v.south = new South(quick, v.lit, ground.paint); s.add(v.south.group);
-    v.flow = ground.tick; v.grow = nature.grow; v.trees = nature.look; cells(town); cells(street.group); cells(ground.group, 180); v.indoors = bar.group.children.filter((o) => (o as THREE.Group).isGroup); v.outdoor = street.lamps; v.indoor = [...bar.lamps, ...station.lamps]; v.station = station.group; v.lasting = [town, street.group, bar.group, station.group, park, nature.group]; v.gates = station.tick; v.doors = bar.tick;
+    v.flow = ground.tick; v.grow = nature.grow; v.trees = nature.look; cells(town); cells(street.group); cells(ground.group, 180); v.indoors = bar.group.children.filter((o) => (o as THREE.Group).isGroup); v.outdoor = street.lamps; v.indoor = [...bar.lamps, ...station.lamps]; v.station = station.group; v.lasting = [town, street.group, bar.group, station.group, park, nature.group]; v.trees_ = nature.group; v.gates = station.tick; v.doors = bar.tick;
     s.add(ground.group, town, bar.group, station.group, park, street.group, nature.group, v.onTables, v.cars.root, v.oil.mesh, v.litter.root, v.crowd.root, v.rope); v.rope.frustumCulled = false; v.rope.castShadow = true; v.rope.visible = false;
     if (v.farsun) { for (const o of v.lasting) if (o !== nature.group) FarSun.cast(o); nature.wide(); Probe.show(ground.group); }
     // Sky: the photo by day, stars by night
@@ -266,17 +268,22 @@ export class View3D {
     // What stands around: from the head outwards, so that nothing the head is already beside pushes the camera into it
     const eye = this.look, boom = this.boom, up0 = eye.y - heightAt(eye.x, eye.z); boom.around(eye.x, up0, eye.z, o.x + dir.x * want, o.z + dir.z * want, s.cars);
     if (this.high(o.x, o.z) > o.y - heightAt(o.x, o.z) || boom.hits(o.x, o.y - heightAt(o.x, o.z), o.z, true)) o.copy(this.look);
+    const drawn = this.drawn, tip = o.clone().addScaledVector(dir, want), aside = o.distanceTo(eye); drawn.tend(eye.x, eye.z); drawn.around(eye, tip);
+    if (aside > 0.01 && drawn.free(eye, o.clone().sub(eye).divideScalar(aside), aside + 0.15) < aside + 0.15) o.copy(eye);
     const under = this.roofed(at.x, at.y); let free = want;
     for (let d = 0.1; d <= want + 0.25; d += 0.08) {
       const x = o.x + dir.x * d, z = o.z + dir.z * d, y = o.y + dir.y * d - heightAt(x, z), hit = [[0.16, 0], [-0.16, 0], [0, 0.16], [0, -0.16]].some(([a, b]) => { const q = this.high(x + a, z + b); return q > 0 && (under ? !this.door(x, y, z) : y < q); });
       if (hit || boom.hits(x, y, z, true) || y < 0.22 + (under ? up : 0) || (under && y > CEILING + up - 0.3)) { free = Math.max(0.35, d - 0.2); break; }
     }
+    if (!this.lens) free = Math.max(0.35, Math.min(free, drawn.free(o, dir, free + 0.12) - 0.12));
     this.near += (free - this.near) * (this.fresh || free < this.near ? 1 - Math.exp(-dt * 40) : 1 - Math.exp(-dt * 5)); if (this.near > free) this.near = free; this.fresh = false;
     // Thin things may stand between the two, only the camera itself is never in one: on this side of it then
-    if (!this.lens) for (let d = this.near; d >= 0.35; d -= 0.05) { const x = o.x + dir.x * d, z = o.z + dir.z * d; if (!boom.hits(x, o.y + dir.y * d - heightAt(x, z), z)) { this.near = d; break; } }
+    if (!this.lens) for (let d = this.near; d >= 0.35; d -= 0.05) { const p = tip.copy(o).addScaledVector(dir, d); if (!boom.hits(p.x, p.y - heightAt(p.x, p.z), p.z) && !drawn.touches(p)) { this.near = d; break; } }
     cam.position.copy(o).addScaledVector(dir, this.near); cam.lookAt(o.clone().addScaledVector(dir, -4)); if (this.feel.sink) { cam.position.y -= Math.min(this.feel.sink, 0.12); this.feel.sink = this.feel.sink < 0.004 ? 0 : this.feel.sink * Math.exp(-dt * 11); }
     this.inside += ((under ? 1 : 0) - this.inside) * (1 - Math.exp(-dt * 3));
   }
+  /** A step of mine from one spot to another, along what is really drawn. Indoors every table and chair has a place in solid.ts. */
+  walk(ox: number, oy: number, x: number, y: number) { return this.roofed(x, y) || this.roofed(ox, oy) ? { x, y } : this.drawn.step(ox, oy, x, y, (a, b) => heightAt(a, b) + rise(a, b), (a, b) => !stuck(this.world, a, b)); }
   /** The camera may look through the open doors. */
   private door(x: number, y: number, z: number) { const a = x - OX, b = z - OY; return y < 2.35 && ((a > 14.1 && a < 15.9 && b < 0) || (a > 2.8 && a < 4.2 && b > 0.1 && b < 1.1)); }
   private lift(a: Actor) { return a.air ? a.air + rise(a.x, a.y) : a.seat && this.world.tables[a.seat.table].tall ? STOOL : rise(a.x, a.y); }
