@@ -34,6 +34,7 @@
 }
 @media (min-width: 721px) and (max-width: 1080px) and (pointer: fine) { #chat { bottom: calc(82px + env(safe-area-inset-bottom)); } }
 @media (max-width: 720px), (pointer: coarse) { #on-call { left: max(12px, env(safe-area-inset-left)); transform: none; bottom: auto; top: calc(84px + env(safe-area-inset-top)); } #phone { right: 50%; margin-right: -152px; } }
+@media (pointer: coarse) { #hud:has(#job:not([hidden])) #on-call { top: calc(146px + env(safe-area-inset-top)); } } /* the job has that place */
 /* On its side it has to be a wide one */
 @media (max-height: 480px) {
   #phone { width: min(600px, calc(100vw - 24px)); height: calc(100dvh - 16px); right: 50%; margin-right: calc(min(600px, 100vw - 24px) / -2); bottom: 8px; border-radius: 34px; } #phone .glass { border-radius: 26px; } #phone header { padding: 7px 24px 3px; } #phone .home { height: 20px; } #phone .home::after { top: 8px; }
