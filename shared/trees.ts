@@ -11,7 +11,7 @@ export const TREES: [number, number, number][] = [
   // The square: two dark ones by the steps, one behind the fountain, the birch at the car park, two ball trees at the path into the park
   [-22, -89, PLANE], [-15.5, -87.5, LINDEN], [5, -90, LINDEN], [20, -96.5, BIRCH], [27, -74.5, BALL], [21, -71.5, BALL],
   // East of the centre for culture: firs and broad crowns
-  [18, -108, YOUNG], [14, -114.5, LINDEN], [14, -128, SPRUCE], [10.5, -134, YOUNG], [8.3, -140.5, SPRUCE], [4, -147, LINDEN],
+  [13.5, -109.5, CEDAR], [17, -114, CEDAR], [14, -128, SPRUCE], [10.5, -134, YOUNG], [8.3, -140.5, SPRUCE], [4, -147, LINDEN],
   // The park, north-west: chestnuts and lindens behind the kiosks, a tall fir among them
   [-13, -60.5, LINDEN], [-6.5, -57.5, CHESTNUT], [1.5, -57, CHESTNUT], [-12, -48, PLANE], [-5, -48.5, SPRUCE], [2, -47.5, PLANE], [-2, -42, CHESTNUT],
   // North-east: planes and lindens over the parked cars
@@ -29,12 +29,11 @@ export const TREES: [number, number, number][] = [
   // The boulevard: lindens over the parked cars with one plum, and the shorter row on the south side
   [-9, 61, LINDEN], [-2.5, 61, LINDEN], [4, 61, LINDEN], [10, 61, LINDEN], [15.5, 61, LINDEN], [20.5, 61, PLUM], [26, 61, LINDEN], [32, 61, LINDEN], [39, 61, LINDEN], [48, 61, LINDEN],
   [4.5, 82, LINDEN], [10, 82, LINDEN], [15.5, 82, LINDEN], [21, 82, LINDEN], [27, 82, LINDEN], [33.5, 82, LINDEN],
-  [70, 74, SPRUCE],
   // Along the river on ул. Маршал Тито, white trunks; the last before the bridge is a grey willow
   [-65.5, -138, LINDEN], [-62.7, -128, LINDEN], [-61, -121, LINDEN], [-58.5, -114.5, LINDEN], [-56, -103, LINDEN], [-54, -91, LINDEN], [-51, -76.5, WILLOW],
   // In front of the post office, and of the yellow block
   [-61, -51, LINDEN], [-57, -43, LINDEN], [-60, -46, SPRUCE], [-57.5, -36, PLANE], [-57, -27.5, YOUNG], [-59, -20, LINDEN], [-57, -13, LINDEN], [-56, -7, LINDEN],
-  [-51.5, 3, LINDEN], [-51, 8, LINDEN], [-50.5, 13.5, LINDEN], [-52, 27, YOUNG],
+  [-48.6, 7.5, LINDEN], [-48.8, 12.5, LINDEN], [-51, 30.4, YOUNG],
   // Between the houses across from the park, and further down that street
   [37, -87, PLANE], [38.5, -77, PLANE], [42, -71, YOUNG], [52, -27, YOUNG], [55, -14, YOUNG], [64, 19, YOUNG], [69, 33, YOUNG], [71, 45, YOUNG],
   // South and west along the boulevard: dark red plums, a mulberry and a birch

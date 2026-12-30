@@ -10,7 +10,9 @@ T = json.load(open(f'{TMP}/town.json')); S, W, H, OX, OY = (T[k] for k in ('S', 
 G = np.fromfile(f'{TMP}/ground.bin', np.uint8).reshape(H * S, W * S)
 G = G.copy(); G[(OY - 5) * S:(OY + 1) * S, (OX - 6) * S:(OX - 4) * S] = 2   # no leftover path beside the wall
 GRASS, GRAVEL, PAVER, CONCRETE, ROAD, WATER, BANK, BRIDGE, SAND, DECK, FLOOR, WALL, BUILDING, BASIN, PITCH, PLAZA, COURT = range(17)
-crop = [float(a) for a in sys.argv[sys.argv.index('--') + 1:]] if '--' in sys.argv else []
+ARGS = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
+only = [tuple(map(int, a.split(','))) for a in ARGS if ',' in a]      # just these pieces of the ground, as in ground-6-11.webp: 6,11
+crop = [float(a) for a in ARGS] if not only else []
 sc = reset(); light(3.3, power=0.8); rs = np.random.RandomState(7)
 P, mats = palette(); SG = T['signs']; models.SIGNS = SG; signs(P, mats, SG)
 def add(k, m): P[k] = len(mats); mats.append(m)
@@ -158,34 +160,39 @@ def logs(M, x0, y0, x1, y1, h, axis, r=0.13, m='log'):
 def bar():
     M = Mesh(); B = lambda x0, y0, z0, x1, y1, z1, m, bev=0.012: M.box((bx(x0), by(y1), z0), (bx(x1), by(y0), z1), P[m], 0, bev)
     C = lambda x, y, z, r, h, m, r2=None: M.cyl((bx(x), by(y), z), r, h, P[m], r2)
-    # floors as real planes, so their edges stay straight: boards in the hall, tiles where people smoke
+    # floors as real planes, so their edges stay straight: stone tiles inside, boards in the dark room, terrazzo where people smoke
     plane = lambda x0, y0, x1, y1, z, m: M.add([(bx(x0), by(y1), z), (bx(x1), by(y1), z), (bx(x1), by(y0), z), (bx(x0), by(y0), z)], [(0, 1, 2, 3)], P[m], False)
-    plane(5.45, -2.2, 22.45, 13.45, .012, 'floor'); plane(-3.45, -2.2, 5.45, 13.45, .012, 'smokefloor'); plane(11, -4, 13, -2, .014, 'floor'); plane(17.5, 9.5, 22.4, 13.4, .016, 'smokefloor'); plane(5, -1, 6, 1, .016, 'dark')
-    # north wall in full, the others cut low so you can look in
-    logs(M, bx(-4), by(-2.02), bx(11), by(-2.36), 2.35, 'x'); logs(M, bx(13), by(-2.02), bx(23), by(-2.36), 2.35, 'x'); B(-4.05, -2.42, 2.33, 23.05, -1.98, 2.42, 'pale')
-    for x0, x1 in ((-3.35, 5.33), (5.67, 11), (13, 22.35)): B(x0, -2.03, 0.0, x1, -1.96, 0.14, 'dark')
-    logs(M, bx(-3.65), by(-2.2), bx(-3.31), by(13.3), 1.0, 'y'); logs(M, bx(22.31), by(-2.2), bx(22.65), by(13.3), 1.0, 'y'); logs(M, bx(-3.65), by(13.65), bx(22.65), by(13.31), 0.62, 'x')
-    for y0, y1 in ((-2.2, -1), (1, 2.3), (9.9, 13.3)): logs(M, bx(5.33), by(y0), bx(5.67), by(y1), 1.0, 'y')
-    for x, y, h in ((-3.48, -2.2, 2.4), (22.48, -2.2, 2.4), (-3.48, 13.48, 1.12), (22.48, 13.48, 1.12), (5.5, 13.48, 1.12), (5.5, -2.2, 2.4), (5.5, -0.98, 2.0), (5.5, 1.0, 2.0)): C(x, y, 0, 0.2 if h != 2.0 else 0.13, h, 'log'); C(x, y, h, 0.2 if h != 2.0 else 0.13, 0.012, 'logend')
-    for x in (10.98, 13.02): B(x - 0.09, -2.45, 0, x + 0.09, -1.95, 2.3, 'pale')
-    B(11.15, -1.75, 0.012, 12.85, -0.95, 0.035, 'red'); B(11.25, -1.65, 0.03, 12.75, -1.05, 0.045, 'rug1')
-    # windows, clock, pictures and the menu on the north wall
-    for x in (-2.2, 1.0, 6.4, 8.7, 13.3, 15.7, 18.9):
-        B(x, -2.0, 0.95, x + 2.2, -1.92, 2.1, 'pale'); B(x + 0.1, -1.94, 1.03, x + 2.1, -1.9, 2.02, 'glass'); B(x + 1.06, -1.92, 1.03, x + 1.14, -1.88, 2.02, 'pale'); B(x - 0.08, -1.98, 0.88, x + 2.28, -1.78, 0.95, 'pale')
-        for u in (0.12, 1.72): B(x + u, -1.9, 1.05, x + u + 0.36, -1.86, 2.04, 'red')
-    y = by(-1.95); M.tube([((bx(18.4), y, 1.75), V(.24, 0, 0), V(0, 0, .24)), ((bx(18.4), y - 0.06, 1.75), V(.24, 0, 0), V(0, 0, .24))], P['black'], n=20); M.tube([((bx(18.4), y - 0.05, 1.75), V(.2, 0, 0), V(0, 0, .2)), ((bx(18.4), y - 0.075, 1.75), V(.2, 0, 0), V(0, 0, .2))], P['white'], n=20); M.limb((bx(18.4), y - .085, 1.75), (bx(18.4), y - .085, 1.89), 0.012, 0.01, P['black']); M.limb((bx(18.4), y - .085, 1.75), (bx(18.5), y - .085, 1.72), 0.012, 0.01, P['black'])
-    for x, c in ((21.4, 'cream'),): B(x, -2.0, 1.35, x + 0.55, -1.94, 1.95, 'dark'); B(x + 0.06, -1.95, 1.41, x + 0.49, -1.92, 1.89, c)
-    # rugs: under the big table and on the free floor
-    def rug(x0, y0, x1, y1):
-        B(x0, y0, 0.012, x1, y1, 0.03, 'rug1'); B(x0 + 0.2, y0 + 0.2, 0.02, x1 - 0.2, y1 - 0.2, 0.035, 'rug2'); B(x0 + 0.55, y0 + 0.55, 0.03, x1 - 0.55, y1 - 0.55, 0.04, 'rug1'); n = int((x1 - x0 - 1.4) / 0.68)
-        for i in range(n):
-            for q in (y0 + 0.72, y1 - 0.95): B(x0 + 0.8 + i * 0.68, q, 0.038, x0 + 1.15 + i * 0.68, q + 0.23, 0.044, 'cream')
-        for i in range(int((x1 - x0) / 0.147)):
-            for q in (y0 - 0.14, y1): B(x0 + i * 0.147, q, 0.012, x0 + 0.06 + i * 0.147, q + 0.14, 0.02, 'cream', 0)
-    rug(15.0, 4.0, 21.0, 7.0)
-    B(5.03, 3.1, 0.013, 5.97, 8.9, 0.03, 'black')          # rubber mat behind the bar
+    plane(3.4, -2.2, 22.4, 13.4, .012, 'slab'); plane(-3.4, -2.2, 3.4, 13.4, .012, 'smokefloor'); plane(14, -4, 16, -2, .014, 'slab'); plane(3.7, 8, 11, 13, .016, 'floor'); plane(16.6, -2, 22.2, 2, .016, 'smokefloor')
+    # north wall in full with tall windows, the others cut low so you can look in
+    for x0, x1 in ((3.3, 4), (8.6, 8.9), (13.7, 14), (16, 16.3), (21.8, 22.6)): B(x0, -2.4, 0, x1, -2.0, 2.4, 'navy')
+    for x0, x1, n in ((4, 8.6, 3), (8.9, 13.7, 3), (16.3, 21.8, 4)):
+        B(x0, -2.35, 0, x1, -2.03, 0.3, 'navy'); B(x0, -2.35, 2.2, x1, -2.03, 2.4, 'navy'); B(x0, -2.2, 0.3, x1, -2.12, 2.2, 'glass', 0)
+        for i in range(n + 1): u = x0 + (x1 - x0) * i / n; B(u - 0.04, -2.25, 0.3, u + 0.04, -2.0, 2.2, 'coal', 0)
+        for i in range(int((x1 - x0) / 0.1)): M.ellipsoid((bx(x0 + i * 0.1), by(-1.95), 2.18 - abs(math.sin(i * 0.35)) * 0.06), (0.08, 0.05, 0.06), P[f'leaf{i % 2}'], tiny=True); (i % 6 == 3) and M.ellipsoid((bx(x0 + i * 0.1), by(-1.9), 2.02), (0.07, 0.07, 0.07), P['brass'])
+    for x in (13.98, 16.02): B(x - 0.06, -2.45, 0, x + 0.06, -1.95, 2.3, 'coal')
+    # clear nylon between steel posts where people smoke
+    for i in range(5): x = -3.3 + i * 1.65; B(x - 0.04, -2.34, 0, x + 0.04, -2.26, 2.4, 'coal', 0); B(x - 0.04, 13.2, 0, x + 0.04, 13.28, 0.8, 'coal', 0)
+    for i in range(11): y = -2.3 + i * 1.55; B(-3.34, y - 0.04, 0, -3.26, y + 0.04, 1.0, 'coal', 0)
+    B(-3.3, -2.34, 2.32, 3.3, -2.26, 2.4, 'coal', 0); B(-3.34, -2.3, 0.94, -3.26, 13.2, 1.0, 'coal', 0); B(-3.3, 13.2, 0.74, 3.3, 13.28, 0.8, 'coal', 0)
+    # the walls inside, and the solid blocks: kitchen, storage
+    for y0, y1 in ((-2.2, 0), (2, 13.3)): B(3.32, y0, 0, 3.68, y1, 1.0, 'navy')
+    B(22, -2.2, 0, 22.4, 13.4, 1.0, 'navy'); B(3.3, 13, 0, 22.4, 13.4, 0.7, 'plaster')
+    B(16, 2, 0, 22.1, 9, 1.0, 'plaster'); B(15.98, 1.96, 0, 22.1, 2.1, 1.02, 'navy'); B(11, 8, 0, 14, 13.1, 1.0, 'plaster'); B(13.9, 10, 0, 16.1, 13.1, 1.0, 'plaster'); B(13.98, 9.96, 0, 15.98, 10.3, 1.0, 'oak'); B(13.7, 8, 0, 14.0, 10, 1.0, 'oak'); [C(14.15 + k * 0.13, 10.14, 1.0, 0.04, 0.24, 'dark') for k in range(14)]; [C(13.85, 8.15 + k * 0.13, 1.0, 0.04, 0.24, 'dark') for k in range(14)]; B(16.2, 2.3, 1.0, 21.9, 8.8, 1.012, 'coal', 0); B(11.2, 8.2, 1.0, 13.8, 12.9, 1.012, 'coal', 0); B(3.7, 7.94, 0, 6.95, 8.06, 1.0, 'coal')
+    # pillars with their beams cut off, lace in blue and red
+    for x in (10.5, 13.5):
+        B(x - 0.36, 2.14, 0, x + 0.36, 2.86, 2.2, 'plaster')
+        for i in range(9): B(x - 0.3 + rs.uniform(0, .5), 2.86, 0.2 + i * 0.2, x - 0.22 + rs.uniform(0, .5), 2.87, 0.34 + i * 0.2, ['blue', 'steel', 'red'][i % 3], 0)
+    B(9.36, 2.2, 0, 9.86, 2.7, 1.3, 'white'); B(9.44, 2.7, 0.75, 9.78, 2.72, 1.2, 'blue', 0)
+    # benches of the low tables: slats with cushions
+    for x, y, c in ((19.5, -2, 'teal'), (21.3, -2, 'green'), (4.7, 8, 'gray'), (4.7, 11, 'gray'), (10.3, 8, 'gray'), (10.3, 11, 'gray')):
+        B(x - 0.24, y + 0.05, 0.3, x + 0.24, y + 1.95, 0.4, 'oak'); B(x - 0.22, y + 0.08, 0.4, x + 0.22, y + 1.92, 0.46, c)
+    for y in (-1, 2, 5, 8, 11):
+        for q in (y - 0.35, y + 1.35): B(-1.95, q - 0.24, 0.3, -0.05, q + 0.24, 0.4, 'oak'); B(-1.92, q - 0.22, 0.4, -0.08, q + 0.22, 0.46, 'green')
+    # shelves in the niche and a painting over the last table
+    for k in range(9): C(18.5 + k * 0.32, 1.9, 1.02, 0.04, 0.24, ['green', 'dark', 'white'][k % 3])
+    B(4.6, 2.9, 0.013, 6.2, 7.9, 0.03, 'black')          # rubber mat behind the bar
     M.object('bar', mats)
-    for x, y in ((15, 1), (20, 1), (8.6, 10.6), (13.6, 10.6), (18, 6.4), (20, 11.4), (9, 0.4), (12.4, 5), (5.5, 4), (5.5, 7.8), (-0.8, 1.4), (-0.8, 5.6), (0, 10.6)):
+    for x, y in ((15, 1), (20, 1), (5.5, 10.6), (9.5, 10.6), (18, 11), (15, 6), (9, 0.4), (10.5, 5), (7.2, 4), (7.2, 7), (-0.8, 1.4), (-0.8, 5.6), (-0.8, 10.6)):
         l = bpy.data.lights.new('l', 'POINT'); l.energy = 24; l.color = (1, 0.72, 0.42); l.shadow_soft_size = 0.25; o = bpy.data.objects.new('l', l); o.location = (bx(x), by(y), 2.2); sc.collection.objects.link(o)
 
 def roof():
@@ -264,7 +271,7 @@ def extras():
             M.limb((bx(x), by(my - 1.6), 2), (bx(x), by(my + 1.6), 2), 0.05, 0.05, P['white'])
     M.object('extras', mats)
 
-for k, a, b, sc_ in (('floor', '#7d4e2d', '#94613a', 0), ('smokefloor', '#6d6a68', '#7d7975', 0)):
+for k, a, b, sc_ in (('floor', '#7d4e2d', '#94613a', 0), ('smokefloor', '#9d9a92', '#a9a69d', 0), ('slab', '#5d5b58', '#676560', 0)):
     m = flat(k, a, 0.55 if k == 'floor' else 0.8); t = m.node_tree; br = t.nodes.new('ShaderNodeTexBrick'); g = t.nodes.new('ShaderNodeNewGeometry'); br.inputs['Scale'].default_value = 1; br.inputs['Brick Width'].default_value = 2.2; br.inputs['Row Height'].default_value = 0.17; br.inputs['Mortar Size'].default_value = 0.008
     if k != 'floor': br.offset = 0; br.inputs['Brick Width'].default_value = br.inputs['Row Height'].default_value = 0.5
     for i, c in zip(('Color1', 'Color2', 'Mortar'), (a, b, '#4a2d19' if k == 'floor' else '#4c4a49')): br.inputs[i].default_value = (*lin(c), 1)
@@ -283,7 +290,7 @@ def ghost(k, v, x, y, w=3):
 for p in T['props']:
     if p['kind'] != 'barista': ghost(p['kind'], p['v'] % 2 if p['kind'] == 'pine' else [0, 1, 2, 3, 2, 1, 3, 3][p['v']] if p['kind'] == 'tree' else p['v'], p['x'], p['y'])
 for t in T['tables']:
-    ghost('tall' if t['tall'] else 'table', 0, t['x'] + t['w'] / 2, t['y'] + 0.5, t['w'])
+    ghost('long' if t['h'] > 1 or t['look'] == 'ledge' else 'tall' if t['tall'] else 'table', 2 if t['look'] == 'ledge' else int(t['tall']) if t['h'] > 1 else 0, t['x'] + t['w'] / 2, t['y'] + t['h'] - 0.5, t['w'])
     for s in t['seats']:
         if t['tall']: ghost('stool', 0, s['x'], s['y']); continue
         ghost('seat', s['dir'], s['x'], s['y']); ghost('back', s['dir'], s['x'], s['y'])
@@ -292,18 +299,26 @@ for o in R: o.hide_render = True
 if crop:
     camera(crop[0], -crop[1], crop[2], crop[3], PPM); render(f'{TMP}/crop.png', 48)
     if len(crop) > 4: sys.exit()
-else:   # in pieces with a rim of a metre: the whole map at once does not fit on a graphics card
+elif not only:   # in pieces with a rim of a metre: the whole map at once does not fit on a graphics card
     whole = np.zeros((H * PPM, W * PPM, 3), np.uint8); pw, ph, e = 96, 120, 1
     for j in range(0, H, ph):
         for i in range(0, W, pw):
             camera(i - e, -(j - e), pw + 2 * e, ph + 2 * e, PPM); render(f'{TMP}/piece.png', 96); q = pixels(f'{TMP}/piece.png')[e * PPM:-e * PPM, e * PPM:-e * PPM, :3]
             whole[j * PPM:(j + ph) * PPM, i * PPM:(i + pw) * PPM] = q; print('piece', i, j, flush=True)
     write_png(f'{TMP}/town.png', whole); del whole
+if only:   # the small maps get the new pieces pasted in
+    web = lambda *a: subprocess.run([*a], check=True); small = {'mini': (2, '90'), 'atlas': (5, '80')}; art = lambda n: f'{ROOT}/src/art/{n}.webp'; maps = {}
+    for n in small: web('dwebp', '-quiet', art(n), '-o', f'{TMP}/{n}.png'); maps[n] = pixels(f'{TMP}/{n}.png')[..., :3].copy()
+    for i, j in only:
+        camera(i * 32 - 1, -(j * 30 - 1), 34, 32, PPM); render(f'{TMP}/piece.png', 96); q = pixels(f'{TMP}/piece.png')[PPM:-PPM, PPM:-PPM, :3]; write_png(f'{TMP}/piece1.png', q.copy()); print('piece', i, j, flush=True)
+        web('cwebp', '-quiet', '-q', '84', '-m', '6', '-sharp_yuv', '-noalpha', f'{TMP}/piece1.png', '-o', art(f'ground-{i}-{j}'))
+        for n, (k, _) in small.items(): web('cwebp', '-quiet', '-lossless', '-resize', str(32 * k), str(30 * k), f'{TMP}/piece1.png', '-o', f'{TMP}/bit.webp'); web('dwebp', '-quiet', f'{TMP}/bit.webp', '-o', f'{TMP}/bit.png'); maps[n][j * 30 * k:(j + 1) * 30 * k, i * 32 * k:(i + 1) * 32 * k] = pixels(f'{TMP}/bit.png')[..., :3]
+    for n, (_, q) in small.items(): write_png(f'{TMP}/{n}.png', maps[n]); web('cwebp', '-quiet', '-q', q, '-m', '6', '-noalpha', f'{TMP}/{n}.png', '-o', art(n))
 for o in sc.collection.objects: o.hide_render = o.type == 'MESH' and o not in R or (o.type == 'LIGHT' and o.data.type == 'POINT')
 rx, ry, rw, rh = (T['roof'][k] for k in 'xywh')
 camera(rx, -ry, rw, rh, PPM * 2); render(f'{TMP}/roof.png', 48); a = pixels(f'{TMP}/roof.png').astype(float); h, w = a.shape[0] // 2, a.shape[1] // 2; b = a.reshape(h, 2, w, 2, 4); al = b[..., 3:] / 255; s = al.sum((1, 3)); rgb = (b[..., :3] * al).sum((1, 3)) / np.maximum(s, 1e-6)
 write_png(f'{TMP}/roof1.png', np.dstack([rgb, np.where(s[..., 0] > 1.9, 255, 0)]).round().astype(np.uint8)); subprocess.run(['cwebp', '-quiet', '-q', '88', '-alpha_q', '100', f'{TMP}/roof1.png', '-o', f'{ROOT}/src/art/roof.webp'], check=True)
-if not crop:
+if not crop and not only:
     CW, CH = 1024, 960
     for j in range(H * PPM // CH):
         for i in range(W * PPM // CW): subprocess.run(['cwebp', '-quiet', '-q', '84', '-m', '6', '-sharp_yuv', '-noalpha', '-crop', str(i * CW), str(j * CH), str(CW), str(CH), f'{TMP}/town.png', '-o', f'{ROOT}/src/art/ground-{i}-{j}.webp'], check=True)

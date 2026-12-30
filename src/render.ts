@@ -1,6 +1,6 @@
 import { drawBursts, type Burst } from './bursts.js';
 import { heldThing } from './items.js';
-import { BAR, fromBar, H, OX, OY, ROOF, T, W, idx, inMap, type Prop, type World } from '../shared/world.js';
+import { BAR, fromBar, H, OX, OY, ROOF, onBench, T, W, idx, inMap, type Prop, type World } from '../shared/world.js';
 import { facing, HALF } from '../shared/cars.js';
 import { FENCES, SHADES, STILL } from '../shared/walk.js';
 import { chunk, CHUNK, DOG, have, pic } from './art.js';
@@ -27,9 +27,11 @@ export interface Actor {
   /** drink in a hand, on a tray for the waiter */ holds?: { drink: number; tray: boolean } | null; npc?: boolean;
   /** from the bag, see bag.ts */ hand?: number;
   /** a hand up for a high five: 0 waiting, up to 1 while clapping */ raise?: number;
+  /** in a jump: how far through it (0 to 1), and how high the feet are */ leap?: number; air?: number;
 }
 export interface Scene {
   actors: Actor[]; me: string | null; camX: number; camY: number; time: number; night: number;
+  /** on a phone: its pixels per dot, so that names stay readable */ small?: number;
   /** what E does here, and the spot it floats above */ hint: { x: number; y: number; label: string } | null;
   dog?: { x: number; y: number; anim: DogAnim; heading: Heading; frame: number; phase?: number; bubble?: string; hint?: string } | null;
   /** rockets, flashes and the like */ bursts?: Burst[];
@@ -59,10 +61,11 @@ export class Renderer {
     this.shadow = sprite(4, 4, () => {});
     for (const p of world.props) if (p.kind !== 'barista') this.still.push(this.propItem(p));
     for (const t of world.tables) {
-      const x = t.x + t.w / 2;
-      this.still.push({ x, y: t.y + 0.49, draw: (c) => this.put(c, t.tall ? 'tall0' : `table${t.w}`, x, t.y + 0.5) });
+      const x = t.x + t.w / 2, z = t.y + t.h - 1;
+      this.still.push({ x, y: z + 0.49, draw: (c) => this.put(c, t.look === 'ledge' ? 'long2' : t.h > 1 ? `long${t.tall ? 1 : 0}` : t.tall ? 'tall0' : `table${t.w}`, x, z + 0.5) });
       if (t.smoke) this.still.push({ x, y: t.y + 0.495, draw: (c) => this.put(c, 'ashtray0', x + 0.12, t.y + 0.62 - 0.75 * RISE) });
       for (const s of t.seats) {
+        if (onBench(t, s.dir)) continue; // painted with the floor
         if (t.tall) { this.still.push({ x: s.x, y: s.y - 0.02, draw: (c) => this.put(c, 'stool0', s.x, s.y) }); continue; }
         this.still.push({ x: s.x, y: s.y - 0.02, draw: (c) => this.put(c, `seat${s.dir}`, s.x, s.y) });
         // The back of a chair facing away covers the person sitting in it
@@ -147,16 +150,16 @@ export class Renderer {
       if (!a.seat) this.castShadow(c, cx, cy, a.x, a.y, silhouette(a.outfit, a.anim, a.heading, a.frame), ...footOf(a.outfit), 8, s.night);
       items.push({ x: a.x, y: a.seat && a.seat.dir !== 0 && a.seat.dir !== 3 ? a.y + 0.005 : a.y, draw: () => this.actor(c, a) });
       if (!a.seat || (a.cup == null && !a.laptop && !a.bank)) continue;
-      const t = this.world.tables[a.seat.table], d = a.seat.dir, seat = a.seat, top = (t.tall ? 1.05 : 0.75) * RISE;
+      const t = this.world.tables[a.seat.table], d = a.seat.dir, seat = a.seat, top = (t.tall ? 1.05 : 0.75) * RISE, z = t.y + t.h - 1;
       if (a.laptop) {
-        const lx = d === 2 ? t.x + 0.27 : d === 1 ? t.x + t.w - 0.27 : a.x, ly = t.y + (d === 0 ? 0.28 : d === 3 ? 0.73 : 0.5), name = `${a.laptop === 'open' ? 'laptop' : 'lapshut'}${seat.dir}`;
-        items.push({ x: lx, y: t.y + 0.508, draw: () => this.put(c, name, lx, ly - top) });
+        const lx = d === 2 ? t.x + 0.27 : d === 1 ? t.x + t.w - 0.27 : a.x, ly = t.y + (d === 0 ? 0.28 : d === 3 ? t.h - 0.27 : a.y - t.y), name = `${a.laptop === 'open' ? 'laptop' : 'lapshut'}${seat.dir}`;
+        items.push({ x: lx, y: z + 0.508, draw: () => this.put(c, name, lx, ly - top) });
       }
       if (a.bank) {
         // Further in than the drink, with a cable when there is a laptop to charge
         const side = a.x < t.x + t.w / 2 - 0.1 ? 1 : -1, im = bankThing();
-        const bx = d === 2 ? t.x + 0.3 : d === 1 ? t.x + t.w - 0.3 : a.x + side * 0.42, by = t.y + (d === 0 ? 0.62 : d === 3 ? 0.5 : 0.14);
-        items.push({ x: bx, y: t.y + 0.509, draw: () => {
+        const bx = d === 2 ? t.x + 0.3 : d === 1 ? t.x + t.w - 0.3 : a.x + side * 0.42, by = t.y + (d === 0 ? 0.62 : d === 3 ? t.h - 0.5 : a.y - t.y - 0.36);
+        items.push({ x: bx, y: z + 0.509, draw: () => {
           const x = Math.round(bx * TILE), y = Math.round((by - top) * TILE);
           c.fillStyle = '#1c1420';
           if (a.laptop && (d === 0 || d === 3)) c.fillRect(side > 0 ? x - 8 : x + 3, y, 6, 1);
@@ -166,8 +169,8 @@ export class Renderer {
       if (a.cup == null) continue;
       // Beside the laptop, on the side with more room
       const aside = a.laptop ? (a.x < t.x + t.w / 2 - 0.1 ? 0.36 : -0.36) : d === 0 ? -0.16 : 0.2;
-      const px = d === 2 ? t.x + 0.34 : d === 1 ? t.x + t.w - 0.34 : a.x + aside, py = t.y + (d === 0 ? 0.36 : d === 3 ? 0.78 : a.laptop ? 0.84 : 0.62), drink = a.cup;
-      items.push({ x: px, y: t.y + 0.51, draw: () => this.put(c, `drink${drink}`, px, py - top) });
+      const px = d === 2 ? t.x + 0.34 : d === 1 ? t.x + t.w - 0.34 : a.x + aside, py = t.y + (d === 0 ? 0.36 : d === 3 ? t.h - 0.22 : a.y - t.y + (a.laptop ? 0.34 : 0.12)), drink = a.cup;
+      items.push({ x: px, y: z + 0.51, draw: () => this.put(c, `drink${drink}`, px, py - top) });
     }
     if (s.dog) {
       const g = s.dog;
@@ -249,7 +252,7 @@ export class Renderer {
   }
 
   /** A bar stool is higher than a chair. */
-  private lift(a: Actor) { return a.seat && this.world.tables[a.seat.table].tall ? 0.27 * RISE : 0; }
+  private lift(a: Actor) { return a.air ? a.air * RISE : a.seat && this.world.tables[a.seat.table].tall ? 0.27 * RISE : 0; }
 
   private actor(c: Ctx, a: Actor) {
     const x = Math.round(a.x * TILE), y = Math.round((a.y - this.lift(a)) * TILE), [fx, fy] = footOf(a.outfit);
@@ -290,7 +293,7 @@ export class Renderer {
       else if (p.kind === 'stall') lamps.push([p.x, p.y - 1.4, 120]);
       else if (p.kind === 'xmas') lamps.push([p.x, p.y - 2.6, 190]);
     }
-    for (const [x, y] of [[-1, 1], [-1, 6], [0, 11], [5, 3], [5, 8], [9, 0], [9, 10], [13, 5], [18, 5], [15, 0], [20, 1], [19, 11]]) lamps.push([OX + x + 0.5, OY + y, 184 + flicker]);
+    for (const [x, y] of [[-1, 1], [-1, 6], [0, 11], [6, 3], [6, 6], [9, 0], [7, 10], [11, 5], [15, 5], [15, 0], [20, 0], [19, 11]]) lamps.push([OX + x + 0.5, OY + y, 184 + flicker]);
     for (const [x, y] of [[-70, -4], [-7, -103], [3, 122], [53, 55], [-131, -138]]) lamps.push([OX + x, OY + y, 150]); // lit names on the walls
     lamps.push([OX - 17, OY - 41, 130]);
     for (const car of s.cars ?? []) if (car.lights) lamps.push([car.x + Math.sin(car.a) * 3.4, car.y - Math.cos(car.a) * 3.4, 110]); // headlights
@@ -316,7 +319,7 @@ export class Renderer {
   }
 
   private labels(c: Ctx, s: Scene, at: (x: number, y: number) => number[], width: number, height: number) {
-    const k = this.scale * 0.75 + 1; // text grows a little slower than the picture
+    const k = Math.max(this.scale * 0.75 + 1, (s.small ?? 0) * 1.75); // text grows a little slower than the picture
     const z = this.scale;
     c.textAlign = 'center';
     c.textBaseline = 'alphabetic';

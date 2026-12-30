@@ -158,7 +158,7 @@ export class View3D {
   calm = false; private seenAt = new THREE.Matrix4(); private restless = 0;
   private rest(s: Scene) {
     const e = this.camera.matrixWorld.elements, o = this.seenAt.elements, eye = this.camera.position, close = (x: number, y: number, d: number) => Math.hypot(x - eye.x, y - eye.z) < d;
-    if (e.some((v, i) => Math.abs(v - o[i]) > 0.0015) || s.actors.some((a) => !/^(idle|sit|talk|type|sip|work)$/.test(a.anim) && close(a.x, a.y, 11)) || s.bursts?.length || (s.dog && /walk|trot|slink|bark/.test(s.dog.anim) && close(s.dog.x, s.dog.y, 11)) || s.cars?.some((c) => c.mine || (c.names && close(c.x, c.y, 45))) || s.actors.some((a) => a.raise !== undefined || a.hand === GUITAR)) this.restless = s.time;
+    if (e.some((v, i) => Math.abs(v - o[i]) > 0.0015) || s.actors.some((a) => !/^(idle|sit|talk|type|sip|work)$/.test(a.anim) && close(a.x, a.y, 11)) || s.bursts?.length || (s.dog && /walk|trot|slink|bark/.test(s.dog.anim) && close(s.dog.x, s.dog.y, 11)) || s.cars?.some((c) => c.mine || (c.names && close(c.x, c.y, 45))) || s.actors.some((a) => a.raise !== undefined || a.leap !== undefined || a.hand === GUITAR)) this.restless = s.time;
     this.seenAt.copy(this.camera.matrixWorld); const calm = s.time - this.restless > 700; if (calm !== this.calm) { this.calm = calm; this.slow = this.frames = 0; } // another speed is measured anew
   }
 
@@ -193,7 +193,7 @@ export class View3D {
     if (!me && !ride) { // the title screen drifts along the bar and over the river
       const t = time / 24000, x = OX + 6 + Math.sin(t) * 15, z = OY - 13.5 + Math.cos(t * 1.3) * 3.5; this.eye.set(x, heightAt(x, z) + 3.1 + Math.sin(t * 0.7) * 0.8, z); this.look.set(OX + 13 + Math.sin(t * 0.8) * 7, 1.7, OY + 0); cam.position.copy(this.eye); cam.lookAt(this.look); this.yaw = 0; this.inside += (0 - this.inside) * 0.05; return;
     }
-    const at = (ride ?? me)!, seated = !!me?.seat, h = ride ? 1.45 : me && seated ? 1.12 + this.lift(me) : me && isPig(me.outfit.look) ? 1.05  : 1.52, up = rise(at.x, at.y), k = this.fresh ? 1 : 1 - Math.exp(-dt * 16);
+    const at = (ride ?? me)!, seated = !!me?.seat, h = ride ? 1.45 : me && seated ? 1.12 + this.lift(me) : me && isPig(me.outfit.look) ? 1.05 : 1.52, floor = rise(at.x, at.y), up = floor + (me?.air ?? 0) * 0.45, k = this.fresh ? 1 : 1 - Math.exp(-dt * 16);
     this.look.lerp(new THREE.Vector3(at.x, h + up + heightAt(at.x, at.y), at.y), ride ? 1 : k);
     // A little over the right shoulder
     const want = ride ? 3.6 + this.dist * 0.95 : seated ? Math.min(this.dist, 5) : this.dist, cp = Math.cos(this.pitch), dir = new THREE.Vector3(Math.sin(this.yaw) * cp, Math.sin(this.pitch), Math.cos(this.yaw) * cp), side = ride ? 0 : Math.min(0.38, want * 0.1), o = this.look.clone().add(new THREE.Vector3(Math.cos(this.yaw) * side, 0.12, -Math.sin(this.yaw) * side));
@@ -208,8 +208,8 @@ export class View3D {
     this.inside += ((under ? 1 : 0) - this.inside) * (1 - Math.exp(-dt * 3));
   }
   /** The camera may look through the open doors. */
-  private door(x: number, y: number, z: number) { const a = x - OX, b = z - OY; return y < 2.35 && ((a > 11.1 && a < 12.9 && b < 0) || (a > 4.8 && a < 6.2 && b > -0.8 && b < 0.8)); }
-  private lift(a: Actor) { return a.seat && this.world.tables[a.seat.table].tall ? STOOL : rise(a.x, a.y); }
+  private door(x: number, y: number, z: number) { const a = x - OX, b = z - OY; return y < 2.35 && ((a > 14.1 && a < 15.9 && b < 0) || (a > 2.8 && a < 4.2 && b > 0.2 && b < 1.8)); }
+  private lift(a: Actor) { return a.air ? a.air + rise(a.x, a.y) : a.seat && this.world.tables[a.seat.table].tall ? STOOL : rise(a.x, a.y); }
 
   draw(c: Ctx, width: number, height: number, s: Scene) {
     try { this.paint(c, width, height, s); } catch (e) { console.error('3D', e); this.lost = true; this.losses = 9; this.onStruggle(); } // the map still works
@@ -278,7 +278,7 @@ export class View3D {
       if (a.hand) { const p = this.people.get(a.id), code = a.hand; if (p?.root.visible) { const seed = a.id.charCodeAt(0) + a.id.charCodeAt(1), make = () => held(code, seed); if (code === GUITAR) { const r = p.root.rotation.y, up = (a.seat ? 0.78 : p instanceof Pig3D ? 0.9 : 1.03) + p.root.position.y, o = put(`${a.id}x${code}`, make, a.x + Math.sin(r) * 0.17, up, a.y + Math.cos(r) * 0.17, r); o.rotation.z = 0.24; } else { const h = this.hand(p, 0); put(`${a.id}x${code}`, make, h.x, h.y, h.z, p.root.rotation.y); } } }
       if (!a.seat) continue;
       const t = this.world.tables[a.seat.table], d = a.seat.dir, top = t.tall ? 1.075 : 0.756, turn = (a.heading * Math.PI) / 4, fx = d === 1 ? -1 : d === 2 ? 1 : 0, fz = d === 0 ? 1 : d === 3 ? -1 : 0, rx = -fz, rz = fx; // forwards, and to their right
-      const ex = d === 2 ? t.x : d === 1 ? t.x + t.w : a.x, ez = d === 0 ? t.y + 0.04 : d === 3 ? t.y + 0.96 : t.y + 0.5, at = (f: number, r: number): [number, number] => [ex + fx * f + rx * r, ez + fz * f + rz * r], in1 = t.tall ? 0.2 : 0.24;
+      const ex = d === 2 ? t.x : d === 1 ? t.x + t.w : a.x, ez = d === 0 ? t.y + 0.04 : d === 3 ? t.y + t.h - 0.04 : a.y, at = (f: number, r: number): [number, number] => [ex + fx * f + rx * r, ez + fz * f + rz * r], in1 = t.tall ? 0.2 : 0.24;
       if (a.laptop) { const [x, z] = at(t.tall ? 0.22 : 0.23, 0), o = put(`${a.id}l`, () => things.laptop(), x, top, z, turn + Math.PI); things.lid(o, a.laptop === 'open'); }
       if (a.bank) { const [x, z] = at(t.tall ? 0.28 : 0.34, -0.3); put(`${a.id}b`, things.bank, x, top, z, turn + 0.3); }
       if (a.cup != null) { const [x, z] = at(in1, a.laptop ? 0.27 : 0.17), cup = a.cup; put(`${a.id}c${cup}`, () => drink(cup), x, top, z, turn); }
@@ -294,15 +294,15 @@ export class View3D {
   /** The same, asked only now and then for each of them. */
   private behindWall(id: string, x: number, y: number, z: number) { let v = this.walls.get(id); if (v === undefined || (this.count + this.turnOf++) % 6 === 0) this.walls.set(id, (v = this.covered(x, y, z))); return v; }
   private covered(x: number, y: number, z: number) { y += heightAt(x, z) + rise(x, z); const e = this.camera.position, d = Math.hypot(x - e.x, z - e.z), n = Math.ceil(d / 0.4); for (let i = 1; i < n; i++) { const t = i / n, px = e.x + (x - e.x) * t, py = e.y + (y - e.y) * t, pz = e.z + (z - e.z) * t; if (this.high(px, pz) > py - heightAt(px, pz) && !this.door(px, py, pz)) { if (this.window(px, py, pz)) continue; return true; } } return false; }
-  private window(x: number, y: number, z: number) { const a = x - OX, b = z - OY; return y > 0.7 && y < 2.6 && (b < -1.9 || a < -2.9 || a > 21.9 || (a > 4.8 && a < 6.2 && b > 2)); }
+  private window(x: number, y: number, z: number) { const a = x - OX, b = z - OY; return y > 0.7 && y < 2.6 && (b < -1.9 || a < -2.9 || (a > 2.8 && a < 4.2 && b > 2.6 && b < 7)); }
 
   private labels(c: Ctx, s: Scene, width: number, height: number, dt: number) {
     c.clearRect(0, 0, width, height); this.turnOf = 0;
-    const p = new THREE.Vector3(), base = Math.max(1, Math.min(height / 430, width / (width < height ? 330 : 640))), at = (x: number, y: number, z: number): [number, number, number] | null => { p.set(x, y + heightAt(x, z) + rise(x, z), z).applyMatrix4(this.camera.matrixWorldInverse); const d = -p.z; if (d < 0.2) return null; p.applyMatrix4(this.camera.projectionMatrix); return [((p.x + 1) / 2) * width, ((1 - p.y) / 2) * height, d]; };
+    const p = new THREE.Vector3(), base = Math.max(1, (s.small ?? 0) * 1.5, Math.min(height / 430, width / (width < height ? 330 : 640))), at = (x: number, y: number, z: number): [number, number, number] | null => { p.set(x, y + heightAt(x, z) + rise(x, z), z).applyMatrix4(this.camera.matrixWorldInverse); const d = -p.z; if (d < 0.2) return null; p.applyMatrix4(this.camera.projectionMatrix); return [((p.x + 1) / 2) * width, ((1 - p.y) / 2) * height, d]; };
     const fade = (id: string, on: boolean) => { const v = this.hidden.get(id) ?? 0, n = v + ((on ? 1 : 0) - v) * (1 - Math.exp(-dt * 10)); this.hidden.set(id, n); return n; };
     const list: { d: number; draw: () => void }[] = [];
     for (const a of s.actors) {
-      const y = a.seat ? 1.42 + this.lift(a) : isPig(a.outfit.look) ? 1.2 : 1.92, q = at(a.x, y, a.y); if (!q || q[2] > 32 || q[0] < -200 || q[0] > width + 200 || q[1] < -100 || q[1] > height + 200) continue;
+      const y = a.seat ? 1.42 + this.lift(a) : (isPig(a.outfit.look) ? 1.2 : 1.92) + (a.air ?? 0), q = at(a.x, y, a.y); if (!q || q[2] > 32 || q[0] < -200 || q[0] > width + 200 || q[1] < -100 || q[1] > height + 200) continue;
       const mine = a.id === s.me, o = mine ? 1 : fade(a.id, !this.behindWall(a.id, a.x, y, a.y)); if (o < 0.03) continue;
       const k = base * (mine ? 1.35 : Math.max(0.95, Math.min(1.75, 5.5 / q[2]))), size = Math.round(7.4 * k);
       list.push({ d: q[2], draw: () => { c.globalAlpha = o * Math.min(1, (32 - q[2]) / 6); if (!mine || a.talking || a.bubble || a.atTable) nameTag(c, a, q[0], q[1], size, k, mine, s.time); if (a.bubble) bubble(c, a.bubble, q[0], q[1] - 10 * k, size, k); c.globalAlpha = 1; } });

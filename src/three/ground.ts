@@ -6,6 +6,7 @@ import { makeAround } from './around.js';
 import { breath, layers, surface } from './assets.js';
 import { lay, SLATE, type Laid } from './lay.js';
 import { bend, makeLand } from './land.js';
+import { RING, ROUND } from '../../shared/walk.js';
 import { makeRoads } from './roads.js';
 import { Shape, type V3 } from './shape.js';
 
@@ -16,8 +17,8 @@ const WEIRS = [-118, -34, 47];
 const NAMES = ['leafy_grass', 'sandy_gravel', 'pavement_03', 'concrete_tiles_02', 'asphalt_02', 'large_floor_tiles_02', 'wood_floor'];
 /** For every kind of tile: surface, metres per repeat, tint, roughness. */
 const LOOK: Record<number, [number, number, V3, number]> = {
-  [T.Grass]: [0, 2.6, [0.62, 0.92, 0.40], 1], [T.Gravel]: [1, 2, [0.92, 0.84, 0.72], 1], [T.Paver]: [2, 2.2, [1.45, 1.36, 1.28], 0.9], [T.Concrete]: [3, 2.4, [2.5, 2.4, 2.25], 0.9],
-  [T.Road]: [4, 3.4, [1.35, 1.32, 1.3], 0.92], [T.Basin]: [5, 2.6, [1.25, 0.5, 0.3], 0.34], [SLATE]: [5, 2.1, [0.52, 0.53, 0.58], 0.7], [T.Sand]: [1, 2, [1.12, 0.96, 0.72], 1], [T.Plaza]: [5, 2.6, [2.4, 1.98, 1.62], 0.85], [T.Floor]: [6, 2, [0.72, 0.62, 0.55], 0.55],
+  [T.Grass]: [0, 2.6, [0.62, 0.92, 0.40], 1], [T.Gravel]: [1, 2, [0.92, 0.84, 0.72], 1], [T.Paver]: [2, 2.2, [1.45, 1.36, 1.28], 0.9], [T.Concrete]: [4, 2.4, [3.7, 3.5, 3.2], 0.9],
+  [T.Road]: [4, 3.4, [2.65, 2.52, 2.32], 0.92], [T.Basin]: [5, 2.6, [1.25, 0.5, 0.3], 0.34], [SLATE]: [5, 2.1, [0.52, 0.53, 0.58], 0.7], [T.Sand]: [1, 2, [1.12, 0.96, 0.72], 1], [T.Plaza]: [5, 2.6, [2.4, 1.98, 1.62], 0.85], [T.Floor]: [6, 2, [0.72, 0.62, 0.55], 0.55],
   [T.Court]: [1, 1, [0.62, 0.20, 0.13], 1], [T.Pitch]: [1, 1, [0.16, 0.36, 0.20], 1],
 };
 const other = LOOK[T.Concrete];
@@ -70,8 +71,12 @@ export async function makeGround(quick: boolean, laid: Promise<Laid>) {
         bool soft = k[0]==0 || k[1]==0 || k[2]==0 || k[3]==0; float ragged = (vnoise(vAt * 9.) - .5) * (soft ? .5 : .08); vec2 q = smoothstep(${quick ? '.2, .8' : '0., 1.'}, f + ragged);
         float wt[4]; wt[0] = (1.-q.x)*(1.-q.y); wt[1] = q.x*(1.-q.y); wt[2] = (1.-q.x)*q.y; wt[3] = q.x*q.y;
         vec3 col = vec3(0.); gN = vec3(0.); gR = 0.; float road = 0.; bool same = k[0]==k[1] && k[0]==k[2] && k[0]==k[3];
-        for (int i = 0; i < 4; i++) { if (same && i > 0) break; float a = same ? 1. : wt[i]; vec3 l = look[k[i]]; vec3 u = vec3(vAt * l.y, l.x);
-          col += a * textureGrad(diffs, u, dx * l.y, dy * l.y).rgb * tint[k[i]]; gN += a * (textureGrad(nors, u, dx * l.y, dy * l.y).xyz * 2. - 1.); gR += a * l.z; if (k[i] == ${T.Road}) road += a; }
+        for (int i = 0; i < 4; i++) { if (same && i > 0) break; float a = same ? 1. : wt[i]; vec3 l = look[k[i]]; vec3 u = vec3(vAt * l.y, l.x), c1 = textureGrad(diffs, u, dx * l.y, dy * l.y).rgb;
+          if (k[i] == ${T.Concrete}) { // small light blocks, laid like bricks
+            vec2 b = vAt / vec2(.24, .12); b.x += .5 * mod(floor(b.y), 2.); vec2 e = min(fract(b), 1. - fract(b)) * vec2(.24, .12); float far = max(length(dx), length(dy)), seen = 1. - smoothstep(.012, .05, far), j = 1. - smoothstep(.003, .007 + far, min(e.x, e.y));
+            c1 = mix(vec3(.105, .102, .098), c1, .4) * (1. + (h21(floor(b)) - .5) * .22 * seen) * (1. - .42 * j * seen); }
+          if (k[i] == ${T.Road}) c1 = mix(vec3(.105, .102, .098), c1, .5); // bleached by the sun, cracks hardly darker than the rest
+          col += a * c1 * tint[k[i]]; gN += a * (textureGrad(nors, u, dx * l.y, dy * l.y).xyz * 2. - 1.); gR += a * l.z; if (k[i] == ${T.Road}) road += a; }
         float big = vnoise(vAt * .11) * .55 + vnoise(vAt * .47 + 7.) * .45, spots = smoothstep(.62, .8, vnoise(vAt * 1.3 + 31.)) * .16;
         col *= mix(.78, 1.16, big) - (k[0] == ${T.Grass} || k[0] == ${T.Floor} ? 0. : spots);
         if (k[0] == 0) { float dry = smoothstep(.46, .74, vnoise(vAt * .21 + 3.) * .6 + vnoise(vAt * .9) * .4); col = mix(col, vec3(dot(col, vec3(.4, .5, .1))) * vec3(1.3, 1.02, .58), dry * .62); }
@@ -176,11 +181,12 @@ export async function makeGround(quick: boolean, laid: Promise<Laid>) {
   await breath();
   /* ---- lines on the roads ---- */
   const paint = new Shape();
-  for (const [width, p] of [...ROADS, ...STREETS]) if (width > 4) for (let i = 1, off = 0; i < p.length; i++) {
+  for (const [width, p] of [ROADS[0], ...ROADS.slice(2), ...STREETS]) if (width > 4) for (let i = 1, off = 0; i < p.length; i++) {
     const [ax, ay] = p[i - 1], [bx, by] = p[i], l = Math.hypot(bx - ax, by - ay);
     for (; off < l; off += 5) {
       const a = off / l, b = Math.min(1, (off + 2) / l), x = ax + (bx - ax) * a + OX, z = ay + (by - ay) * a + OY, X = ax + (bx - ax) * b + OX, Z = ay + (by - ay) * b + OY, nx = ((by - ay) / l) * 0.06, nz = (-(bx - ax) / l) * 0.06;
       if (id[Math.floor(z * S) * w + Math.floor(x * S)] !== T.Road || id[Math.floor(Z * S) * w + Math.floor(X * S)] !== T.Road) continue;
+      if ((x < OX - 36 && x > OX - 60 && z > OY + 10 && z < OY + 62) || Math.hypot(x - OX - ROUND.x, z - OY - ROUND.y) < 16 || Math.hypot(x - OX - RING.x, z - OY - RING.y) < 19 || (x > OX + 28 && x < OX + 48 && z < OY - 108 && z > OY - 125)) continue; // corners.ts has these
       paint.quad([x + nx, 0.012, z + nz], [x - nx, 0.012, z - nz], [X - nx, 0.012, Z - nz], [X + nx, 0.012, Z + nz]);
     }
     off -= l;

@@ -13,7 +13,7 @@ const [ana, bojan, ivan] = await Promise.all(['Ana', 'Bojan', 'Ivan'].map(visito
 /** Does the talking light of this person come on for this listener within a few seconds? The fake microphone beeps once a second. */
 const hears = (p: Page, who: string, ms = 2600) => p.evaluate(([who, ms]) => new Promise<boolean>((ok) => { const end = Date.now() + (ms as number), t = setInterval(() => { const o = [...(window as any).town.others.values()].find((q: any) => q.name === who); if (o?.talking) { clearInterval(t); ok(true); } else if (Date.now() > end) { clearInterval(t); ok(false); } }, 30); }), [who, ms] as [string, number]);
 const lines = (p: Page) => p.evaluate(() => document.querySelectorAll('audio').length);
-const sit = async (p: Page) => { await p.evaluate(() => { const t = (window as any).town, b = t.world.tables[0]; Object.assign(t.me, { x: b.x + b.w / 2, y: b.y + 1.7 }); }); await p.waitForTimeout(400); await p.keyboard.press('KeyE'); await p.waitForFunction(() => (window as any).town.me.table !== null); };
+const sit = async (p: Page) => { await p.evaluate(() => { const t = (window as any).town, b = t.world.tables[0]; Object.assign(t.me, { x: b.x + b.w / 2, y: b.y + b.h + 0.5 }); }); await p.waitForTimeout(400); await p.keyboard.press('KeyE'); await p.waitForFunction(() => (window as any).town.me.table !== null); };
 await sit(ana); await sit(bojan); await ivan.waitForTimeout(3500);
 check((await Promise.all([hears(ivan, 'Ana'), hears(bojan, 'Ana'), hears(ana, 'Ivan')])).every(Boolean), 'first everyone hears everyone');
 const before = await lines(ivan); await ana.keyboard.press('KeyN'); await ana.waitForTimeout(900);

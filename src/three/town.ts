@@ -7,6 +7,7 @@ import { REAR, STATION_ID } from '../../shared/station.js';
 import { SIGNS } from '../../shared/town.js';
 import { breath, drawn, surface } from './assets.js';
 import { Builder, Side, sides } from './facade.js';
+import { corners } from './corners.js';
 import { culture, mast } from './landmarks.js';
 import { heightAt } from '../../shared/heights.js';
 import { floorOf, levelled } from './land.js';
@@ -64,6 +65,6 @@ export async function makeTown(lit: Lit[], quick: boolean) {
   await breath();
   const done = b.finish(quick, { tiles, slate, plaster }); lit.push({ material: done.face, day: 0.16, night: 0.62 }, { material: board, day: 0.04, night: 0.75 });
   group.add(...done.meshes, names.mesh(board, false), back.mesh(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, metalness: 0.3, side: THREE.DoubleSide })));
-  group.add(paunov()); await breath(); group.add(walk());
+  group.add(paunov()); await breath(); group.add(walk(), corners());
   return group;
 }

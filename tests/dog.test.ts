@@ -10,7 +10,7 @@ test('he can stand everywhere he likes to be', () => { for (const h of HAUNTS) e
 
 test('he strolls without jumps or walls, visits, barks and leaves again', () => {
   let barks = 0, visits = 0, away = 0, now = 0;
-  const from = 20_000 * ROUND, rounds = 14, guests = [guest('a', 0), guest('b', 7, 3)], dog = new Dog(world, from, () => barks++);
+  const from = 20_000 * ROUND, rounds = 14, guests = [guest('a', 0), guest('b', 10, 1)], dog = new Dog(world, from, () => barks++);
   let was = false, near = 0;
   for (let t = 0; t < rounds * ROUND; t += 50) {
     const { x, y } = dog; now += 50;
@@ -32,7 +32,7 @@ test('with nobody at a table he keeps quiet', () => {
   expect(barks).toBe(0);
 });
 test('two friends see him at the same table, even when one came later', () => {
-  const from = 20_000 * ROUND, guests = [guest('a', 0), guest('b', 7, 3), guest('c', 5)];
+  const from = 20_000 * ROUND, guests = [guest('a', 0), guest('b', 10, 1), guest('c', 5)];
   const one = new Dog(world, from), two = new Dog(world, from + 30_000);
   let both = 0;
   for (let t = 0; t < 8 * ROUND; t += 50) {
@@ -50,7 +50,7 @@ test('the bark is a short, clean sound', () => {
 });
 
 test('yelled at, he stops barking, whines once, slinks away and forgives', () => {
-  const from = 20_000 * ROUND, g = guest('a', 7, 3);
+  const from = 20_000 * ROUND, g = guest('a', 10, 1);
   let barks = 0, whines = 0, yelled = -1, sadSeen = false, slinkSeen = false, forgave = 0, extra = 0;
   const dog = new Dog(world, from, () => { barks++; if (yelled >= 0 && !forgave) extra++; }, () => whines++);
   for (let t = 0; t < 14 * ROUND; t += 50) {

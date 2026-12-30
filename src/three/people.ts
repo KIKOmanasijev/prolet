@@ -41,6 +41,30 @@ const grey = (m: THREE.MeshStandardMaterial, gain: number, flat = 0) => { m.onBe
 
 /** From the numbers stored in a model file, which are packed, to metres before anything moved. */
 function unpacked(m: THREE.SkinnedMesh) { const i = Math.max(0, m.skeleton.bones.findIndex((b) => b.name === 'head')); return m.skeleton.bones[i].matrixWorld.clone().multiply(m.skeleton.boneInverses[i]).multiply(m.bindMatrix); }
+/** A big belly, a double chin and thick limbs: every point of skin and clothes moves out from the bone it hangs on. */
+function fatten(mesh: THREE.SkinnedMesh, rig: P.Rig) {
+  const g = mesh.geometry.clone(), p = g.attributes.position, si = g.attributes.skinIndex, sw = g.attributes.skinWeight, to = unpacked(mesh), back = to.clone().invert(), names = mesh.skeleton.bones.map((b) => b.name);
+  const v = new THREE.Vector3(), head = rig.skull, hill = (y: number, at: number, wide: number) => Math.exp(-(((y - at) / wide) ** 2)), [sr, er, hr, sl, el, hl] = rig.arms, out = new Float32Array(p.count * 3), q = new THREE.Vector3(), d = new THREE.Vector3();
+  const limb = (a: THREE.Vector3, b: THREE.Vector3, by: number) => { d.copy(b).sub(a); q.copy(d).multiplyScalar(v.clone().sub(a).dot(d) / d.lengthSq()).add(a); return v.clone().sub(q).multiplyScalar(by); };
+  for (let i = 0; i < p.count; i++) {
+    v.fromBufferAttribute(p, i).applyMatrix4(to); const move = new THREE.Vector3();
+    for (let k = 0; k < 4; k++) {
+      const w = sw.getComponent(i, k); if (!w) continue; const n = names[si.getComponent(i, k)], s = n.endsWith('_l');
+      if (/^(pelvis|spine|clavicle|thigh)/.test(n)) { const belly = hill(v.y, head.y - 0.53, 0.2), chest = hill(v.y, head.y - 0.28, 0.12), side = belly * 0.55 + chest * 0.22, ahead = v.z > head.z ? belly * 1.35 + chest * 0.3 : belly * 0.3; move.x += v.x * side * w; move.z += (v.z - head.z + (v.z > head.z ? 0.05 : 0)) * ahead * w; if (n.startsWith('thigh')) move.x += (v.x - Math.sign(v.x) * 0.09) * 0.25 * w; }
+      else if (n.startsWith('upperarm')) move.addScaledVector(limb(s ? sl : sr, s ? el : er, 0.42), w);
+      else if (n.startsWith('lowerarm')) move.addScaledVector(limb(s ? el : er, s ? hl : hr, 0.25), w);
+      else if (n.startsWith('neck')) { move.x += v.x * 0.35 * w; move.z += (v.z - head.z) * 0.3 * w; }
+      else if (n === 'head') { const jaw = hill(v.y, head.y + 0.03, 0.075); move.x += v.x * (0.05 + jaw * 0.24) * w; move.z += Math.max(0, v.z - head.z) * jaw * 0.06 * w; move.y -= jaw * 0.008 * w; }
+    }
+    v.add(move).applyMatrix4(back).toArray(out, i * 3);
+  }
+  g.setAttribute('position', new THREE.BufferAttribute(out, 3));
+  // Light as on the new shape; points that share a place share it, so no seams show
+  const flat = new THREE.BufferGeometry(); flat.setIndex(g.index); flat.setAttribute('position', g.attributes.position); flat.computeVertexNormals(); const n = flat.attributes.normal, sum = new Map<string, THREE.Vector3>(), key = (i: number) => `${p.getX(i)},${p.getY(i)},${p.getZ(i)}`;
+  for (let i = 0; i < p.count; i++) { const c = key(i), a = sum.get(c); v.fromBufferAttribute(n, i); if (a) a.add(v); else sum.set(c, v.clone()); }
+  const nor = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i++) sum.get(key(i))!.clone().normalize().toArray(nor, i * 3);
+  g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); mesh.geometry = g;
+}
 /** Sleeves for a body that has none: the skin of the arms, down to the wrists, becomes cloth. */
 function sleeves(skin: THREE.MeshStandardMaterial, color: string, rig: P.Rig, mesh: THREE.SkinnedMesh) {
   const real = unpacked(mesh), back = real.clone().invert(), arm = rig.arms.map((p) => p.clone().applyMatrix4(back)), size = real.getMaxScaleOnAxis(), m = skin.clone(), f = (v: number) => (v / size).toFixed(5);
@@ -117,6 +141,7 @@ export class Person {
       const suit = m.parent?.name === 'suit', name = suit ? (m.parent!.children.indexOf(m) ? 'pants' : 'shirt') : m.name, optional = /^(hair|cap|beanie|glasses|apron)/.test(name);
       if (optional && !wear.has(name)) { drop.push(m); return; }
       const mat = material(name === 'body' ? 'skin' : name === 'cap' || name === 'beanie' ? 'hat' : name, body, outfit); if (mat) m.material = name === 'body' && body === 'woman' && has & JACKET ? memo(`sleeve${outfit.look[0]}${jacketOf(outfit.look)}`, () => sleeves(mat as THREE.MeshStandardMaterial, jacketOf(outfit.look), this.rig, m)) : mat;
+      if (outfit.fat && !/^(eyes|brows|lashes|shoes)/.test(name)) fatten(m, this.rig);
       m.castShadow = !/^(eyes|brows|lashes)/.test(name); m.receiveShadow = true; m.frustumCulled = false;
       if (/^(eyes|brows|lashes)/.test(name)) this.bits.push(m); else this.casts.push(m);
       if (/^eyes/.test(name)) this.lids.push(m);
@@ -157,7 +182,7 @@ export class Person {
     this.rig.apply(this.now); this.top.position.copy(this.rig.head); this.top.quaternion.copy(this.rig.facing);
     void this.mouth;
   }
-  private pose(a: Actor, t: number): P.Pose { const p = this.move(a, t); if (a.raise !== undefined) return P.raise(p, a.raise, t); if (a.hand && !/^(run|lower|sip)$/.test(a.anim)) return P.hold(p, a.hand, a.hand === 2 ? Date.now() / 1000 : t); return a.holds && !a.holds.tray && !a.npc && !a.seat && /^(idle|walk)$/.test(a.anim) ? P.carry(p) : p; }
+  private pose(a: Actor, t: number): P.Pose { const p = this.move(a, t); if (a.leap !== undefined && !a.seat) return P.leap(p, a.leap, a.speed ?? 0); if (a.raise !== undefined) return P.raise(p, a.raise, t); if (a.hand && !/^(run|lower|sip)$/.test(a.anim)) return P.hold(p, a.hand, a.hand === 2 ? Date.now() / 1000 : t); return a.holds && !a.holds.tray && !a.npc && !a.seat && /^(idle|walk)$/.test(a.anim) ? P.carry(p) : p; }
   private stride(a: Actor, phase: number) { return P.stride(phase, a.speed ?? (a.anim === 'run' ? 7 : 2.2), a.anim === 'run', this.rig.legs, this.rig.tall); }
   private move(a: Actor, t: number): P.Pose {
     const f = a.frame / 8, phase = a.phase ?? f;
@@ -165,7 +190,7 @@ export class Person {
       case 'walk': case 'run': return this.stride(a, phase); case 'sit': return P.sit(t); case 'lower': return P.lower(a.down ?? a.frame / 3);
       case 'sip': return P.sip((a.frame + 1) / 4, t); case 'talk': return P.talk(t); case 'type': return P.typing(t, a.frame > 0);
       case 'trayidle': return P.tray(P.stand(t)); case 'traywalk': return P.tray(this.stride(a, phase)); case 'reach': return P.reach((a.frame + 1) / 3); case 'work': return P.work(t); case 'wipe': return P.wipe(t);
-      default: return P.stand(t);
+      default: return this.outfit.fat ? { ...P.stand(t), wide: 0.22 } : P.stand(t);
     }
   }
 }

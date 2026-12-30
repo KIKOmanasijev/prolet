@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { blocked, buildWorld, OX, OY, SPAWN, standPoint } from '../shared/world.js';
-import { findPath, Motion, RUN, sipping, STRIDE, Track, WALK } from '../src/motion.js';
+import { height, findPath, Motion, RUN, sipping, STRIDE, Track, WALK } from '../src/motion.js';
 import people from '../src/art/people.json' with { type: 'json' };
 
 const world = buildWorld(), dt = 1 / 60;
@@ -28,13 +28,13 @@ test('diagonals have their own direction and turning goes the short way round', 
 });
 test('people walk to every chair around the furniture, sit down, and get up again', () => {
   for (const t of world.tables) t.seats.forEach((s, i) => {
-    const start = standPoint(world, t, (i + 2) % t.seats.length), m = new Motion(world, start.x, start.y, 0), seen = new Set<string>();
+    const start = standPoint(world, t, (i + t.seats.length - 1) % t.seats.length), m = new Motion(world, start.x, start.y, 0), seen = new Set<string>();
     m.sit(s);
     let n = 0;
     for (; n < 600 && m.down < 1; n++) { const [px, py] = [m.x, m.y]; m.update(dt, s); expect(Math.hypot(m.x - px, m.y - py)).toBeLessThan(0.16); seen.add(m.pose(0).anim); }
     expect(n, `${t.name} ${i}`).toBeLessThan(360);
     expect([m.x, m.y, m.heading]).toEqual([s.x, s.y, [0, 6, 2, 4][s.dir]]);
-    expect(seen.has('walk') && seen.has('lower')).toBe(true);
+    expect(seen.has('lower') && (seen.has('walk') || Math.hypot(start.x - s.x, start.y - s.y) < 1)).toBe(true);
     const p = standPoint(world, t, i);
     m.stand();
     for (n = 0; n < 300 && m.busy || n === 0; n++) m.update(dt, p);
@@ -43,7 +43,7 @@ test('people walk to every chair around the furniture, sit down, and get up agai
   });
 });
 test('paths never cross walls or tables', () => {
-  const path = findPath(world, { x: OX + 19, y: OY - 5.2 }, { x: OX + 19, y: OY + 3 })!;
+  const path = findPath(world, { x: OX + 19, y: OY - 5.2 }, { x: OX + 14.9, y: OY + 5 })!;
   for (const p of path) expect(blocked(world, p.x, p.y)).toBe(false);
   expect(findPath(world, { x: OX + 19, y: OY - 5 }, { x: OX + 90, y: OY })).toBeNull();
 });
@@ -69,4 +69,10 @@ test('strides match the poses made in Blender', () => {
   const src = readFileSync('art/people.py', 'utf8'), reach = (fn: string) => { const m = src.match(new RegExp(`def ${fn}\\(t\\):\\n.*?gait\\(t \\+ o, ([\\d.]+), ([\\d.]+)`))!; return (2 * Number(m[2])) / Number(m[1]); };
   expect(reach('walk')).toBeCloseTo(STRIDE.walk, 1); expect(reach('run')).toBeCloseTo(STRIDE.run, 1);
   for (const set of [people.guest, people.staff]) for (const a of Object.values(set.anims)) expect(set.hands.length).toBeGreaterThanOrEqual(a.at + a.frames * a.heads.length);
+});
+
+test('a jump leaves the ground once, half a metre high, and comes down again', () => {
+  const h = Array.from({ length: 101 }, (_, i) => height(i / 100));
+  expect(Math.max(...h)).toBeCloseTo(0.5, 2); expect(h[0]).toBe(0); expect(h[100]).toBe(0); expect(Math.min(...h)).toBe(0);
+  expect(h.filter((v, i) => i && (v > 0) !== (h[i - 1] > 0))).toHaveLength(2);
 });

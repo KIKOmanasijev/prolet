@@ -127,7 +127,7 @@ dialog::backdrop { background: rgba(10, 8, 24, .45); }
   #hud:has(#chat.open) :is(#s-yell, #s-bank) { display: none; } #hud:has(#s-yell:not([hidden])) #chat:not(.open) #log { width: calc(100% - 160px); }
   #chat.open ~ #talk { display: none; }
   #mini { pointer-events: auto; touch-action: manipulation; }
-  #corner.open #online { max-height: 45dvh; overflow-y: auto; pointer-events: auto; background: rgba(18, 16, 31, .7); padding: 6px 8px; margin-top: 4px; } #corner.open #online .who { display: block; font-size: 17px; min-height: 36px; }
+  #corner.open #online { max-height: 45dvh; overflow-y: auto; pointer-events: auto; background: rgba(18, 16, 31, .7); padding: 6px 8px; margin-top: 4px; } #corner.open #online .who { display: block; font-size: 17px; min-height: 40px; min-width: 64px; text-align: right; }
   .choices, #table-panel { left: 12px; right: 12px; bottom: var(--low); transform: none; width: auto; max-height: calc(100dvh - 210px); overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; pointer-events: auto; z-index: 3; }
   #table-panel { margin: 0; padding: 12px; gap: 8px; } #table-panel h2 { padding-right: 52px; line-height: 40px; } #table-panel .btn { min-height: 44px; } #table-panel .btn.mute { min-height: 40px; }
   #t-close { display: block; position: absolute; right: 8px; top: 8px; width: 44px; padding: 0; }
@@ -171,3 +171,62 @@ body:has(#atlas:not([hidden])) #toast { display: none; }
 #photo { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) rotate(-1.5deg); z-index: 5; pointer-events: auto; background: #f8f4ea; padding: 14px 14px 10px; width: min(520px, calc(100vw - 32px)); display: grid; gap: 8px; } #photo[hidden] { display: none; } #photo img { width: 100%; display: block; } #photo p { font-size: 18px; text-align: center; } #photo a { text-decoration: none; text-align: center; display: grid; place-items: center; }
 @media (max-width: 720px), (pointer: coarse) { #bag-grid { grid-template-columns: repeat(6, minmax(0, 44px)); gap: 4px; } #bag-grid .slot { width: 100%; height: 44px; } .bag-in { gap: 10px; } .bag-me { padding: 5px; } #bag-me { width: 70px; height: 90px; } #bag-coins { font-size: 14px; } }
 @media (max-height: 480px) { #bag-grid { grid-template-columns: repeat(9, minmax(0, 44px)); } #bag-title { font-size: 18px; } #bag-me { width: 56px; height: 72px; } }
+.in-town { user-select: none; -webkit-user-select: none; } /* a long press walks, it does not mark words */
+#photo-img { -webkit-touch-callout: default; } /* on an iPhone a long press keeps the picture */
+/* Phones: the button that does what can be done here, above the chat; below, 14 px is the smallest anyone can read */
+@media (max-width: 720px), (pointer: coarse) {
+  .look { grid-template-columns: 48px 1fr 48px; } #join { overflow-x: hidden; } #corner:not(.open) .who { pointer-events: none; }
+  :is(#menu-face, #stations-face, #ask-face) canvas { width: 56px; height: 56px; } .volume-row input { height: 40px; }
+  #sit { bottom: calc(var(--low) + 136px); max-width: calc(100vw - 24px); min-height: 52px; white-space: nowrap; }
+  #hud.sheet #chat:not(.open) #log { max-height: 48px; } body:has(#hud.sheet) #toast { top: calc(120px + env(safe-area-inset-top)); padding: 6px 12px; background: rgba(18, 16, 31, .88); }
+  #menu-list, :is(#stations-list, #voice-list, #ask-list) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .choices > .btn.small { position: sticky; bottom: 0; min-height: 44px; } /* the way out is always in sight */
+}
+@media (pointer: coarse) and (min-height: 760px) and (max-width: 599px) { .look .btn { height: 38px; } }
+/* On its side: right under the thumb, beside the microphone */
+@media (min-width: 600px) and (max-width: 720px), (min-width: 600px) and (pointer: coarse) {
+  #sit { left: auto; transform: none; right: calc(max(12px, env(safe-area-inset-right)) + 84px); bottom: calc(var(--low) + 8px); } #sit:active { transform: translateY(2px); }
+  #hud:has(#sit:not([hidden])) #chat:not(.open) #log { width: calc(100vw - 400px); max-width: 100%; }
+  .choices, #table-panel { width: min(560px, 100vw - 188px - 2 * max(env(safe-area-inset-left), env(safe-area-inset-right))); max-height: calc(100dvh - 114px); }
+  #menu-list, :is(#stations-list, #voice-list, #ask-list) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  #place { top: 62px; } #toast { top: 46%; } #corner.open #online { max-height: calc(100dvh - 210px); }
+}
+/* There is no height to spare there, so the way out is in the corner */
+@media (max-height: 480px) and (min-width: 560px) and (pointer: coarse) {
+  .choices > .btn.small { position: absolute; top: 8px; right: 8px; bottom: auto; min-height: 40px; } .choices .menu-head, #bag-title { padding-right: 96px; } #bag-title { line-height: 36px; }
+}
+/* The narrowest phones */
+@media (max-width: 374px) {
+  #hotbar { max-width: calc(100vw - 120px); } #mini { width: 88px; height: 66px; } #hud.sheet #chat:not(.open) { display: none; }
+  .screen { padding: 10px; } .look { grid-template-columns: 42px 1fr 42px; font-size: 16px; } #preview { width: 84px; height: 96px; }
+  .bag-in { flex-direction: column; } #bag-me { display: none; } .volume-row { flex-wrap: wrap; } .volume-row :is(#volume, #around) { flex: 1 0 60%; }
+  #menu-list .btn, :is(#stations-list, #voice-list, #ask-list) .btn { font-size: 14px; padding: 6px; gap: 5px; }
+  #atlas-bar { gap: 2px; } #atlas-bar .btn { padding: 6px 8px; min-width: 40px; }
+}
+/* Thumbs on a phone: one walks, the other looks around and has the buttons; `swapped` mirrors them */
+#stick { border-radius: 50%; } #stick i { border-radius: 50%; }
+#stick.rest { left: calc(max(20px, env(safe-area-inset-left)) + 72px); top: auto; bottom: calc(var(--low, 12px) + 16px); margin: 0 0 0 -60px; opacity: .55; }
+#stick::before { content: ''; position: absolute; left: 50%; top: -46px; width: 14px; height: 14px; margin-left: -9px; border: solid rgba(255, 255, 255, .55); border-width: 4px 0 0 4px; transform: rotate(45deg); }
+#stick.rest::before { display: none; } #stick.lock::before, #stick.rest.on::before { display: block; border-color: var(--gold); } #stick.rest.on { opacity: .9; }
+#jump { position: absolute; right: calc(max(12px, env(safe-area-inset-right)) + 80px); bottom: calc(var(--low, 12px) + 6px); width: 76px; height: 76px; border-radius: 50%; touch-action: none; } #jump canvas { width: 44px; height: 44px; }
+#thumbs { width: 100%; }
+#turn { display: none; }
+@media (pointer: coarse) {
+  #hud:not(:has(#stick[hidden])) #chat:not(.open) { left: calc(max(20px, env(safe-area-inset-left)) + 160px); width: min(360px, calc(100vw - 370px)); }
+  .swapped #stick.rest { left: auto; right: calc(max(20px, env(safe-area-inset-right)) + 12px); margin: 0; }
+  .swapped #talk, .swapped #s-yell, .swapped #s-bank { right: auto; left: max(12px, env(safe-area-inset-left)); }
+  .swapped #jump { right: auto; left: calc(max(12px, env(safe-area-inset-left)) + 80px); }
+  .swapped #hud:not(:has(#stick[hidden])) #chat:not(.open) { left: calc(max(20px, env(safe-area-inset-left)) + 176px); }
+}
+/* In town a phone lies on its side */
+@media (pointer: coarse) and (orientation: portrait) and (max-width: 600px) {
+  .in-town #toast, .in-town #place { display: none; }
+  .in-town #turn { display: grid; align-content: center; justify-items: center; gap: 16px; position: fixed; inset: 0; z-index: 8; padding: 24px; background: #12101f; text-align: center; font-size: 19px; line-height: 1.35; } #turn b { font-size: 26px; color: var(--gold); } #turn p { max-width: 300px; }
+  #turn .phone { width: 58px; height: 100px; border: 5px solid #c9d2ff; box-shadow: 0 0 0 3px var(--ink); animation: tip 2.4s ease-in-out infinite; }
+}
+@keyframes tip { 0%, 25% { transform: none; } 60%, 100% { transform: rotate(-90deg); } }
+/* What can be done here: above the jump button, under the same thumb */
+@media (min-width: 600px) and (pointer: coarse) {
+  #sit { bottom: calc(var(--low) + 94px); } #hud:has(#sit:not([hidden])) #chat:not(.open) #log { width: auto; }
+  .swapped #sit { right: auto; left: calc(max(12px, env(safe-area-inset-left)) + 84px); }
+}

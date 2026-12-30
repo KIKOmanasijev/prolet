@@ -34,7 +34,7 @@ export type AnimName = 'idle' | 'walk' | 'run' | 'sit' | 'sip' | 'talk' | 'type'
 export type Heading = number;
 export const HEADING: Record<Dir, Heading> = { 0: 0, 1: 6, 2: 2, 3: 4 };
 /** the waiter and the bartender wear an apron and have their own moves. */
-export interface Outfit { look: Look; apron?: string; /** clothes from the bag, see bag.ts */ wear?: number }
+export interface Outfit { look: Look; /** a big belly, only in 3D */ fat?: boolean; apron?: string; /** clothes from the bag, see bag.ts */ wear?: number }
 
 const ramps = new Map<string, Rgb[]>();
 const R = (hex: string) => { let r = ramps.get(hex); if (!r) ramps.set(hex, (r = ramp(hex))); return r; };
@@ -139,6 +139,14 @@ export const noteIcon = (on: boolean) => memo(`note${on}`, () => outlined(sprite
   const c = on ? '#ffe57a' : '#c9ccd8';
   r(4, 0, 8, 3, c); r(4, 0, 2, 9, c); r(10, 0, 2, 7, c); r(1, 8, 5, 3, c); r(7, 6, 5, 3, c);
   if (!on) for (let i = 0; i < 12; i++) r(i, i, 2, 1, '#ff5f52');
+})));
+
+/** Jump: up, off the ground; at the wheel the same button is the handbrake. */
+export const jumpIcon = () => memo('jump', () => outlined(sprite(12, 12, (r) => {
+  r(5, 0, 2, 9, '#ffe57a'); r(4, 1, 4, 1, '#ffe57a'); r(3, 2, 6, 1, '#ffe57a'); r(2, 3, 8, 1, '#ffe57a'); r(1, 4, 10, 1, '#ffb84a'); r(5, 5, 2, 4, '#ffb84a'); r(1, 10, 10, 2, '#8fdc85');
+})));
+export const brakeIcon = () => memo('brake', () => outlined(sprite(12, 12, (r) => {
+  r(3, 0, 6, 1, '#ff5f52'); r(1, 1, 10, 10, '#ff5f52'); r(0, 3, 12, 6, '#ff5f52'); r(3, 11, 6, 1, '#c9372f'); r(4, 2, 5, 1, '#ffffff'); r(4, 2, 2, 8, '#ffffff'); r(8, 3, 1, 2, '#ffffff'); r(4, 5, 5, 1, '#ffffff');
 })));
 
 /** Shouting: a mouth and sound waves. */

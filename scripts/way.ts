@@ -16,8 +16,8 @@ export async function hold(page: Page, key: string, done: () => boolean, at?: At
   if (!done()) throw new Error(`stuck holding ${key}${at ? ` at ${at.x.toFixed(1)}, ${at.y.toFixed(1)}` : ''}`);
 }
 /** From the starting place through the front door. */
-export async function inside(page: Page, at: At) { await hold(page, 'KeyA', () => at.x < 12.3); await hold(page, 'KeyS', () => at.y > 0.9); }
-/** Beside the Window Table (number 0), where E sits down. */
-export async function toWindowTable(page: Page, at: At) { await inside(page, at); await hold(page, 'KeyD', () => at.x > 14); }
-/** At the counter, on the hall side. */
-export async function toBar(page: Page, at: At) { await inside(page, at); await hold(page, 'KeyS', () => at.y > 3.6); await hold(page, 'KeyA', () => at.x < 7.9); }
+export async function inside(page: Page, at: At) { await hold(page, 'KeyS', () => at.y > 0.9, at); }
+/** Beside the First Table (number 0), where E sits down. */
+export async function toWindowTable(page: Page, at: At) { await inside(page, at); await hold(page, 'KeyD', () => at.x > 16.8, at); }
+/** At the counter, on the side of the round tables. */
+export async function toBar(page: Page, at: At) { await inside(page, at); await hold(page, 'KeyA', () => at.x < 7.9, at); await hold(page, 'KeyS', () => at.y > 3.6, at); }
