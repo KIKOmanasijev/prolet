@@ -79,9 +79,9 @@ async function play(size: keyof typeof SIZES) {
     ['title', () => title(size)],
     s('walk', OX + 14.5, OY - 8, async (p) => {
       await p.tidy('walking');
-      await p.page.tap('#s-bag'); await p.page.waitForTimeout(300); await p.tidy('bag'); await p.page.tap('[data-item=jacket]'); await p.page.waitForTimeout(500); await p.tidy('bag used');
+      await p.page.tap('#s-phone'); await p.page.waitForTimeout(500); await p.page.tap('#phone .app:has-text("Bag")'); await p.page.waitForTimeout(300); await p.tidy('bag'); await p.page.tap('[data-item=jacket]'); await p.page.waitForTimeout(500); await p.tidy('bag used');
       await p.page.tap('#bag-close'); check(!(await p.page.isVisible('#bag')), `${p.who}: the bag closes`);
-      await p.page.tap('#s-radio'); await p.page.waitForTimeout(300); await p.tidy('radio on'); await p.page.tap('#s-radio');
+      await p.page.tap('#s-phone'); await p.page.waitForTimeout(500); await p.page.tap('#phone .app:has-text("Radio")'); await p.page.tap('#phone [role=switch]'); await p.page.tap('#phone [role=switch]'); await p.page.tap('#phone .home'); await p.page.tap('#phone .home'); await p.page.waitForTimeout(500);
       await p.page.tap('#talk'); await p.page.waitForTimeout(300); await p.tidy('voice'); await p.page.tap('#voice-close');
       await p.page.tap('#s-chat'); await p.page.waitForTimeout(300); await p.tidy('chat'); await p.page.fill('#chat-text', 'zdravo'); await p.page.tap('#chat-form .btn'); await p.page.waitForTimeout(400);
       await p.page.tap('#mini'); await p.page.waitForTimeout(900); await p.tidy('map'); await p.page.tap('#atlas-people'); await p.page.waitForTimeout(300); await p.tidy('people');

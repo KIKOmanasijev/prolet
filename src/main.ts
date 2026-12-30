@@ -23,7 +23,7 @@ import { girlName, lookFor } from '../shared/names.js';
 import { ID_LEN, MAX_TARGETS, pack, packAll } from '../shared/audio.js';
 import { resume, Updater } from './update.js';
 import { news as whatsNew, reading } from './news.js';
-import { apart, loudness, mates as together, mayLink, RANGE, townwide, WORTH } from '../shared/hearing.js';
+import { apart, bound, loudness, mates as together, mayLink, RANGE, townwide, WORTH } from '../shared/hearing.js';
 import { BANK, inReach, isOwner, OWNER } from '../shared/bank.js';
 import { DRINKS, NOTHING, TO_GO } from '../shared/drinks.js';
 import { cleanStation, STATIONS, type Tuned } from '../shared/radio.js';
@@ -42,9 +42,10 @@ import { secret, Work } from './work.js';
 import { sirenIcon, WAIL, wail } from './siren.js';
 import { LASTS, type Burst } from './bursts.js';
 import * as fx from './effects.js';
+import { glyph, Phone } from './phone.js';
 import { RISE_TIME } from './fireworks.js';
 import { boom, notes, pluck } from './guitar.js';
-import { bagIcon, handIcon, itemIcon } from './items.js';
+import { handIcon, itemIcon } from './items.js';
 import { LEAP, MAP, cleanText, MAX_CHAT, MAX_NAME, type Player, type ServerMsg } from '../shared/protocol.js';
 import { sprite, type Canvas, type Ctx } from './canvas.js';
 import { gaps, nextArt, pic, setArt, want, whenArt } from './art.js';
@@ -52,7 +53,7 @@ import { fromWeb } from './art-web.js';
 import { blinking, facing, hash, height, Motion, RUN, sipping, Track, WALK } from './motion.js';
 import type { View3D } from './three/view.js';
 import { nightAt, Renderer, TILE, type Actor } from './render.js';
-import { bankIcon, brakeIcon, cup, jumpIcon, micIcon, noteIcon, person, portrait, sign, tableIcon, thing, yellIcon, type Outfit } from './sprites.js';
+import { bankIcon, brakeIcon, cup, jumpIcon, micIcon, person, portrait, sign, tableIcon, thing, yellIcon, type Outfit } from './sprites.js';
 import { Net, type Status } from './net.js';
 import { READY, Waiter } from './waiter.js';
 import { Voice } from './voice.js';
@@ -101,7 +102,7 @@ async function loadSolid(anyway = false, tries = 0) {
     const { View3D } = await import('./three/view.js');
     const gl = $<HTMLCanvasElement>('#world');
     solid = await View3D.create(world, gl, { touch, night, anyway: anyway || navigator.webdriver }, building);
-    solid.dist = back; if (!navigator.webdriver) solid.onStruggle = () => flat('The 3D view is too much for this device, so here is the map. ' + (touch ? 'The eye button' : 'V') + ' tries it again.');
+    solid.dist = back; if (!navigator.webdriver) solid.onStruggle = () => flat('The 3D view is too much for this device, so here is the map. ' + (touch ? 'View on your phone' : 'V') + ' tries it again.');
     gl.hidden = !wantSolid;
     solid.onLost = () => toast('The graphics card took a break: here is the map until it is back');
     if (me.seat !== null) faceTable(); else if (playing && !navigator.webdriver) solid.behind([0, -Math.PI / 2, Math.PI / 2, Math.PI][me.dir]);
@@ -127,7 +128,7 @@ function faceTable() { if (solid && me.table !== null && !navigator.webdriver) s
 interface Body extends Player { track: Track; body: Motion; talking: boolean; bubble?: string; bubbleUntil: number; /** when the laptop was last opened or closed */ lidAt: number; yellUntil: number; /** when the last jump began, and whether the feet are off the ground */ leapt: number; up?: boolean }
 const others = new Map<string, Body>(); // everyone, including me once welcomed
 let myId = '';
-const me = { name: '', look: randomLook() as Look, x: SPAWN.x, y: SPAWN.y, dir: 0 as Dir, moving: false, vx: 0, vy: 0, table: null as number | null, seat: null as number | null, mic: false, near: true, whisper: false, wear: 0, hand: 0, drink: null as number | null, laptop: false, bank: false, car: null as number | null, carSeat: null as number | null };
+const me = { name: '', look: randomLook() as Look, x: SPAWN.x, y: SPAWN.y, dir: 0 as Dir, moving: false, vx: 0, vy: 0, table: null as number | null, seat: null as number | null, mic: false, near: true, whisper: false, wear: 0, hand: 0, drink: null as number | null, laptop: false, bank: false, car: null as number | null, carSeat: null as number | null, call: null as string | null };
 const waiter = new Waiter(world);
 /** What I did here, only for my own start page. */
 const tally = new Mine();
@@ -199,7 +200,7 @@ const updater = new Updater(
   () => {
     if (!playing) return !typing();
     const now = performance.now();
-    return !typing() && !busyPanel() && !friends.wheel.open && !me.moving && $('#blocker').hidden && ![...others.values()].some((p) => p.mic && (p.id === myId ? sound.talking('me', now) : loudness(me, p) > 0.1 && sound.talking(p.id, now)));
+    return !typing() && !busyPanel() && !friends.wheel.open && !mobile.open && !mobile.call && !me.moving && $('#blocker').hidden && ![...others.values()].some((p) => p.mic && (p.id === myId ? sound.talking('me', now) : loudness(me, p) > 0.1 && sound.talking(p.id, now)));
   },
   () => ({ name: me.name, look: me.look, carAt: carSpot(), map: MAP, x: me.x, y: me.y, dir: me.dir, table: me.table, seat: me.seat, drink: me.drink, laptop: me.laptop, bank: me.bank, wear: me.wear, hand: me.hand, whisper: me.whisper, wantMic, car: me.car, carSeat: me.carSeat }),
   (left) => {
@@ -239,6 +240,7 @@ function onMessage(m: ServerMsg) {
       if (missing.length) setTimeout(() => { for (const id of missing) if (!cameBack.has(id) && heard === cameBack) removePlayer(id); }, 5000);
       for (const p of m.players) { if (!others.has(p.id)) waiter.known(p); upsert(p, true); }
       if (m.cars) carSteps(m.cars, true);
+      mobile.settle(m.players.find((p) => p.id === m.id)?.call);
       break;
     }
     case 'radio': {
@@ -291,6 +293,7 @@ function onMessage(m: ServerMsg) {
     case 'faint': return fainted(m.x, m.y);
     case 'heat': dash.heat = m.n; return;
     case 'punch': return struck(m);
+    case 'phone': mobile.hear(m); return;
     case 'note': toast(m.text); info(m.text); return;
     case 'round': for (const id of m.ids) { const p = others.get(id); if (p && p.drink !== null) waiter.served.set(id, p.drink); } return;
     case 'bag': return bag.sync(m.items);
@@ -400,9 +403,9 @@ const mates = () => [...others.values()].filter((p) => p.id !== myId && together
 const MAX_NEAR = 16, LINGER = 20_000;
 const linger = new Map<string, number>();
 function syncVoice() {
-  const now = performance.now(), table = mates().map((p) => p.id), near: Body[] = [], heard = [...table];
+  const now = performance.now(), table = [...others.values()].filter((p) => p.id !== myId && bound(me, p)).map((p) => p.id), near: Body[] = [], heard = [...table];
   for (const p of others.values()) {
-    if (p.id === myId || together(me, p)) continue;
+    if (p.id === myId || bound(me, p)) continue;
     // Nothing of a whisper leaves the table, not even over an open line; the others still reach whoever whispers through the server
     if (p.whisper || !mayLink(me, p)) { linger.delete(p.id); if (!p.whisper && loudness(me, p) > 0) heard.push(p.id); continue; }
     const d = apart(me, p), had = (linger.get(p.id) ?? 0) > now;
@@ -488,7 +491,7 @@ function toggleMute(id: string) {
 function applyMic() { if (sound.track) sound.track.enabled = me.mic; voice.setMic(sound.track); }
 function dropMic() { voice.setMic(null); sound.closeMic(); }
 
-const audience = () => (me.whisper ? (me.table !== null ? 'Only your table' : 'Only this car') : me.near ? 'People around you' : 'Everyone in town');
+const audience = () => (me.call ? `${others.get(me.call)?.name ?? 'The one you call'} and whoever stands next to you` : me.whisper ? (me.table !== null ? 'Only your table' : 'Only this car') : me.near ? 'People around you' : 'Everyone in town');
 /** The microphone button: who I talk with, and the microphone itself. */
 const voiceMenu = $('#voice');
 const VOICE: [string, () => string, () => string, () => boolean, () => void][] = [
@@ -649,8 +652,8 @@ function bankNews(p: Player) {
 const ask = new Ask();
 const isOn = (id: ItemId) => { const i = ITEMS[id] as Item; return id === 'laptop' ? me.laptop : id === 'bank' ? me.bank : i.wear ? !!(me.wear & i.wear) : !!i.hand && me.hand === i.hand; };
 const bag = new Bag(saved().bag, () => save(), useItem, isOn, () => { const before = gaps(), im = person({ look: lookFor(me.name, me.look), wear: me.wear }, 'idle', 0, 0); if (gaps() !== before) nextArt(() => bag.draw()); return im; });
-const busyPanel = () => !stations.hidden || !voiceMenu.hidden || ask.open || bag.open || reading();
-function closePanels() { stations.hidden = voiceMenu.hidden = true; ask.close(); if (bag.open) { bag.show(false); drawHotbar(); } }
+const busyPanel = () => (touch && mobile.open) || !stations.hidden || !voiceMenu.hidden || ask.open || bag.open || reading();
+function closePanels() { mobile.aside(); stations.hidden = voiceMenu.hidden = true; ask.close(); if (bag.open) { bag.show(false); drawHotbar(); } }
 function toggleBag() {
   const on = !bag.open;
   closePanels();
@@ -1006,7 +1009,7 @@ volume.addEventListener('change', save);
 volume.addEventListener('pointerup', () => volume.blur()); // keys walk and choose stations again
 drawVolume();
 function drawStations() {
-  $('#stations-now').textContent = !music ? `Your radio is off. ${touch ? 'Tap the note at the top' : 'Press R'} to hear it.` : radio.state === 'silent' ? `${STATIONS[tuned.s].name} is not answering. Try another one?` : 'What shall we listen to?';
+  $('#stations-now').textContent = !music ? `Your radio is off. ${touch ? 'Your phone has a radio' : 'Press R'} to hear it.` : radio.state === 'silent' ? `${STATIONS[tuned.s].name} is not answering. Try another one?` : 'What shall we listen to?';
   stations.querySelectorAll('#stations-list .btn').forEach((b, i) => b.setAttribute('aria-pressed', String(i === tuned.s)));
 }
 function openStations() { stopWalking(); closePanels(); drawStations(); $('#stations-face').replaceChildren(face(BARTENDER)); stations.hidden = false; }
@@ -1111,19 +1114,68 @@ function doing(p: Body) {
   if (p.table !== null) return world.tables[p.table]?.name ?? 'At a table';
   const { x, y } = p.body, at = world.places.find((q) => x >= q.x0 && x < q.x1 && y >= q.y0 && y < q.y1)?.name, there = at ? ` · ${at}` : '';
   const what = p.job ? { waiter: 'Waiter', taxi: 'Taxi driver', police: 'On patrol', dog: 'Walks Serdzho' }[p.job.k] : p.car != null ? ((p.id === myId ? me.carSeat : p.carSeat) === 0 ? 'Driving' : 'Rides along') : p.leash ? 'Walks Serdzho' : 'On foot';
-  return what + there;
+  return (p.call ? 'On the phone · ' : '') + what + there;
 }
 const board = new Board(
-  () => [...others.values()].map((p) => { const mine = p.id === myId, level = mine ? work.level : p.level ?? 1, mic = mine ? me.mic : p.mic; return { id: p.id, name: p.name, me: mine, level, title: titleOf(level), doing: doing(p), far: Math.hypot(p.body.x - me.x, p.body.y - me.y), mic: !mic ? 'off' as const : (mine ? me.whisper : p.whisper) ? 'whisper' as const : 'on' as const, talking: p.talking, muted: muted.has(p.id) }; }),
+  () => [...others.values()].map((p) => { const mine = p.id === myId, level = mine ? work.level : p.level ?? 1, mic = mine ? me.mic : p.mic; return { id: p.id, name: p.name, me: mine, level, title: titleOf(level), doing: doing(p), far: Math.hypot(p.body.x - me.x, p.body.y - me.y), mic: !mic ? 'off' as const : (mine ? me.whisper : p.whisper) ? 'whisper' as const : 'on' as const, talking: p.talking, muted: muted.has(p.id), call: mobile.call?.id === p.id ? 'me' as const : p.call && !mine ? 'other' as const : null }; }),
   (id) => { const p = others.get(id)!; return face({ look: lookFor(p.name, p.look), wear: p.wear }); },
   toggleMute,
-  (id) => {
-    const p = others.get(id); if (!p) return;
-    const no = stuck(); if (no) return toast(no);
-    const to = ground(p.body.x, p.body.y); if (!to) return toast(`Nobody can walk to ${p.name} right now`);
-    setOut({ ...to, name: `${p.name}'s side` });
-  },
+  (id) => travelTo(id),
+  (id) => mobile.dial(id),
 );
+function travelTo(id: string) {
+  const p = others.get(id); if (!p) return;
+  const no = stuck(); if (no) return toast(no);
+  const to = ground(p.body.x, p.body.y); if (!to) return toast(`Nobody can walk to ${p.name} right now`);
+  setOut({ ...to, name: `${p.name}'s side` });
+}
+
+/* ---------- the phone, on P ---------- */
+
+/** How the microphone was before the call; it goes back to that. */
+let micWas = false, wantWas = false;
+const away = (run: () => void) => () => { mobile.close(); run(); };
+$('#s-phone').append(glyph('phone'));
+const mobile: Phone = new Phone({
+  parent: $('#hud'), button: $('#s-phone'), touch,
+  apps: [
+    { name: 'Phone', icon: 'phone', look: ['#4fdc72', '#1fa347'], run: () => mobile.show('calls') },
+    { name: 'People', icon: 'people', look: ['#5cb2ff', '#1f6fe0'], run: away(() => board.show()) },
+    { name: 'Map', icon: 'map', look: ['#ffb14a', '#e8622c'], run: away(() => { stopWalking(); openAtlas(); }) },
+    { name: 'Work', icon: 'work', look: ['#ffd45c', '#d99a12'], run: away(openWork) },
+    { name: 'Radio', icon: 'radio', look: ['#ff5f8f', '#c9307a'], run: () => mobile.show('radio'), on: () => music },
+    { name: 'Bag', icon: 'bag', look: ['#c98f62', '#8a5630'], run: away(toggleBag) },
+    { name: 'Voice', icon: 'mic', look: ['#b58cff', '#6b3fd1'], run: away(toggleVoice), on: () => me.mic },
+    { name: 'Taxi', icon: 'taxi', look: ['#ffe14d', '#e0a800'], run: away(() => { if (me.car !== null) return toast('You sit in a car already'); stopWalking(); closePanels(); callTaxi(); }) },
+    { name: 'Invite', icon: 'invite', look: ['#4fd8d0', '#16918f'], run: () => void invite() },
+    { name: 'View', icon: 'eye', look: ['#8fa3c8', '#4b5d86'], run: toggleView, on: () => wantSolid },
+    { name: 'Settings', icon: 'settings', look: ['#a5a9b5', '#5b5f6b'], run: () => mobile.show('settings') },
+    { name: touch ? 'Help' : 'Keys', icon: 'help', look: ['#7d86ff', '#3d43c4'], run: () => mobile.show('help') },
+  ],
+  help: touch ? [
+    ['Stick', 'Walk or drive. Far up keeps running'], ['Screen', 'Drag to look around, two fingers zoom'], ['Green', 'What you can do where you stand'], ['Person', 'Tap somebody to do something with them'], ['Map', 'Tap it, then hold a spot to travel there'], ['Mic', 'Who hears you, and swapping the thumbs'],
+  ] : [
+    ['W A S D', 'Walk or drive'], ['Mouse', 'Drag to look around, scroll to zoom'], ['Shift', 'Run, or drive faster'], ['Space', 'Jump, or the handbrake'], ['E', 'Use what is close, sit down, talk to people'], ['P', 'Phone, and answering a call'], ['Z', 'Decline a call or a question'], ['K', 'Microphone on or off'], ['N', 'Whisper, at a table or in a car'], ['Enter', 'Chat'], ['Tab', 'Everybody in town'], ['M', 'Map'], ['Q', 'Bag'], ['J', 'Money and work'], ['G', 'Do something with somebody'], ['H', 'High five'], ['X', 'Hit'], ['L', 'Laptop, at a table'], ['R', 'Radio on or off'], ['V', '3D or from above'], ['I', 'Copy the invite link'],
+  ],
+  sliders: [
+    { name: 'Radio volume', read: () => radio.volume, set: (v) => { radio.volume = v; drawVolume(); }, done: save },
+    { name: 'Sounds of the town', read: () => ambient.volume, set: (v) => { ambient.volume = v; drawAround(); }, done: save },
+  ],
+  contacts: () => [...others.values()].filter((p) => p.id !== myId).map((p) => ({ id: p.id, name: p.name, doing: doing(p), busy: !!p.call })).sort((a, b) => a.name.localeCompare(b.name) || (a.id < b.id ? -1 : 1)),
+  face: (id) => { const p = others.get(id); return p ? face({ look: lookFor(p.name, p.look), wear: p.wear }) : null; },
+  send: (what, to) => { sound.unlock(); net.send(what === 'call' ? { t: 'phone', do: what, to: to! } : { t: 'phone', do: what }); },
+  talks: (id) => {
+    me.call = id;
+    if (id) { if (muted.has(id)) toggleMute(id); micWas = me.mic; wantWas = wantMic; if (!me.mic) void toggleMic(); }
+    else if (!micWas && me.mic) { setMic(false); wantMic = wantWas; }
+    refresh();
+  },
+  mic: () => me.mic, toggleMic: () => void toggleMic(), quiet: (id) => muted.has(id) || friends.ignores(id), refuse: (id) => friends.ignores(id),
+  radio: { on: () => music, station: () => STATIONS[tuned.s].name, toggle: toggleMusic }, view: { solid: () => wantSolid, toggle: toggleView },
+  sound: (name, make, loud) => sound.effect(name, make, loud), info: (text) => info(text),
+  changed: () => { if (mobile?.open) { if (touch) stopWalking(); if (sheet) showSheet(false); } },
+});
+function togglePhone() { if (!mobile.open) { closePanels(); closeAtlas(); board.close(); if (!chatForm.hidden) closeChat(); } mobile.key(); }
 function pins(): Pin[] {
   const list: Pin[] = [{ name: waiter.name, x: waiter.x, y: waiter.y, kind: 'staff' }, { name: waiter.bartender.name, x: waiter.bartender.x, y: waiter.bartender.y, kind: 'staff' }, { name: 'Serdzho', x: dog.x, y: dog.y, kind: 'dog' }];
   for (const r of regulars.list) list.push({ name: r.name, x: r.body.x, y: r.body.y, kind: 'regular' });
@@ -1259,9 +1311,7 @@ function icon(slot: string, img: Canvas) {
   c.drawImage(img, (16 - w) >> 1, (16 - h) >> 1, w, h);
 }
 const chatIcon = sprite(16, 16, (r) => { r(1, 2, 14, 10, '#1c1420'); r(2, 3, 12, 8, '#fdf8ea'); r(3, 11, 4, 3, '#1c1420'); r(4, 10, 2, 3, '#fdf8ea'); for (const x of [4, 7, 10]) r(x, 6, 2, 2, '#34448c'); });
-const linkIcon = sprite(16, 16, (r) => { r(1, 3, 14, 10, '#1c1420'); r(2, 4, 12, 8, '#f3dfa6'); for (let i = 0; i < 6; i++) { r(2 + i, 4 + i, 1, 1, '#a8713f'); r(13 - i, 4 + i, 1, 1, '#a8713f'); } r(7, 8, 2, 3, '#c0392b'); });
 
-const eyeIcon = sprite(16, 16, (r) => { r(3, 4, 10, 8, '#1c1420'); r(1, 6, 14, 4, '#1c1420'); r(4, 5, 8, 6, '#fdf8ea'); r(2, 7, 12, 2, '#fdf8ea'); r(6, 5, 4, 6, '#4a90c0'); r(7, 6, 2, 3, '#1c1420'); });
 
 let braking: boolean | null = null;
 function drawHotbar() { whenArt(hotbar); }
@@ -1270,12 +1320,10 @@ function hotbar() {
   icon('#talk', micIcon(me.mic));
   $('#talk').classList.toggle('on', me.mic); for (const s of ['#talk', '#s-mic']) $(s).classList.toggle('whisper', me.whisper);
   icon('#s-table', me.table === null ? tableIcon() : cup());
-  $('#s-table').hidden = touch && me.table === null; // the big button does it there
+  $('#s-table').hidden = me.table === null && (touch || !use); // on a phone the big button does it
   icon('#s-chat', chatIcon);
   icon('#s-yell', yellIcon()); icon('#s-siren', sirenIcon());
-  icon('#s-bag', bagIcon());
   icon('#s-five', handIcon());
-  $('#s-bag').classList.toggle('on', bag.open);
   icon('#s-laptop', thing(me.laptop ? 'laptop3' : 'lapshut3'));
   $('#s-laptop').hidden = me.table === null;
   $('#s-laptop').classList.toggle('on', me.laptop);
@@ -1285,15 +1333,8 @@ function hotbar() {
   $('#s-bank').classList.toggle('on', me.bank);
   $('#s-bank').classList.toggle('idle', bankUse === 'busy');
   $('#s-bank').setAttribute('aria-pressed', String(me.bank));
-  icon('#s-link', linkIcon);
-  icon('#s-view', eyeIcon);
-  $('#s-view').classList.toggle('on', wantSolid);
-  icon('#s-radio', noteIcon(music));
-  $('#s-radio').classList.toggle('idle', !music);
-  $('#s-radio').setAttribute('aria-pressed', String(music));
   $('#s-mic').classList.toggle('on', me.mic);
   $('#s-table').classList.toggle('on', !!use);
-  $('#s-table').classList.toggle('idle', !use);
   $('#s-chat').classList.toggle('on', !chatForm.hidden);
 }
 
@@ -1359,13 +1400,13 @@ async function invite() {
 }
 const actions: [string, string, () => void][] = [
   ['#s-mic', 'Microphone', toggleVoice], ['#s-table', 'Use', () => { if (phone.matches && me.table !== null) showSheet(!sheet); else tableAction(); }],
-  ['#s-chat', 'Chat', () => (chatForm.hidden ? openChat() : closeChat())], ['#s-link', 'Copy invite link', () => void invite()],
-  ['#s-radio', 'Radio', toggleMusic], ['#s-view', 'Change the view', toggleView], ['#s-laptop', 'Laptop', toggleLaptop], ['#s-bank', 'Power bank', toggleBank], ['#s-yell', 'Yell at Serdzho', yell], ['#s-siren', 'Siren', toggleSiren], ['#s-bag', 'Your bag', toggleBag], ['#s-five', 'High five', () => highFive()],
+  ['#s-chat', 'Chat', () => (chatForm.hidden ? openChat() : closeChat())], ['#s-phone', 'Phone', togglePhone],
+  ['#s-laptop', 'Laptop', toggleLaptop], ['#s-bank', 'Power bank', toggleBank], ['#s-yell', 'Yell at Serdzho', yell], ['#s-siren', 'Siren', toggleSiren], ['#s-five', 'High five', () => highFive()],
 ];
 for (const [sel, name, run] of actions) {
   const b = $(sel);
   b.addEventListener('click', () => { b.blur(); run(); });
-  b.addEventListener('pointerenter', () => { $('#slot-name').textContent = sel === '#s-table' ? use?.label ?? 'Use' : sel === '#s-laptop' ? (me.laptop ? 'Put the laptop away' : 'Put your laptop on the table') : sel === '#s-bank' ? bankLabel() : sel === '#s-table' && bar ? 'Change the music' : sel === '#s-radio' ? `Radio: ${!music ? 'off' : radio.state === 'silent' ? `${STATIONS[tuned.s].name}, no signal` : STATIONS[tuned.s].name}` : name; });
+  b.addEventListener('pointerenter', () => { $('#slot-name').textContent = sel === '#s-table' ? use?.label ?? 'Use' : sel === '#s-laptop' ? (me.laptop ? 'Put the laptop away' : 'Put your laptop on the table') : sel === '#s-bank' ? bankLabel() : name; });
   b.addEventListener('pointerleave', () => { $('#slot-name').textContent = ''; });
 }
 $('#t-mic').addEventListener('click', () => { $('#t-mic').blur(); void toggleMic(); });
@@ -1447,6 +1488,9 @@ window.addEventListener('keydown', (e) => {
   if (friends.wheel.key(e)) return;
   if (e.code === 'Tab') { e.preventDefault(); if (!e.repeat) { closeAtlas(); board.press(performance.now()); } return; }
   if (board.open && e.code === 'Escape') return board.close();
+  if (e.code === 'KeyP') { if (!e.repeat) togglePhone(); return; }
+  if (e.code === 'KeyZ' && mobile.asks) return net.send({ t: 'phone', do: 'end' });
+  if (mobile.open && e.code === 'Escape') return mobile.back();
   if (!atlasBox.hidden) { if (e.code === 'Escape') return closeAtlas(); if (e.code === 'Enter' && document.activeElement instanceof HTMLButtonElement) return; if (/^(Equal|NumpadAdd)$/.test(e.code)) return atlas.zoom(1.3); if (/^(Minus|NumpadSubtract)$/.test(e.code)) return atlas.zoom(1 / 1.3); }
   if (!menu.hidden && /^Digit[1-9]$/.test(e.code)) return order(Number(e.code.slice(5)) - 1);
   if (kiosk && e.code === 'Escape') { kiosk = false; return; }
@@ -1736,7 +1780,7 @@ function frame(now: number) {
     const b = me.table === null && me.car === null && !mine?.busy && atBar(me.x, me.y), n = mine?.busy || b ? null : findNear();
     if (n !== near || b !== bar) { near = n; bar = b; if (!b) stations.hidden = true; drawHotbar(); }
     if (ask.open && Math.hypot(me.x - ask.spot.x, me.y - ask.spot.y) > 1.1) ask.close();
-    drawJob(now); rush.draw($('#hud'), now); nudge.place(now, busyPanel() || friends.wheel.open || !menu.hidden || !atlasBox.hidden || board.open);
+    drawJob(now); rush.draw($('#hud'), now); mobile.update(now); nudge.place(now, busyPanel() || mobile.open || friends.wheel.open || !menu.hidden || !atlasBox.hidden || board.open);
     if (touch) { restStick(); const on = me.table === null && (me.car === null || me.carSeat === 0) && chatForm.hidden && menu.hidden && !busyPanel(), el = $('#jump'); if (el.hidden === on) el.hidden = !on; const brake = me.car !== null; if (brake !== braking) { braking = brake; icon('#jump', brake ? brakeIcon() : jumpIcon()); el.setAttribute('aria-label', brake ? 'Handbrake' : 'Jump'); } }
     for (const p of others.values()) {
       if (p.id === myId) Object.assign(p, { x: me.x, y: me.y, dir: me.dir, moving: me.moving, mic: me.mic, table: me.table, car: me.car, carSeat: me.carSeat });
@@ -1804,7 +1848,7 @@ function frame(now: number) {
       if (wanted && sheet) showSheet(false);
       if (wanted) drawMenu();
     }
-    use = usable(); sirens(now); board.update(now);
+    { const was = !!use; use = usable(); if (was !== !!use) drawHotbar(); } sirens(now); board.update(now);
     // On touch screens a button says and does what E does with a keyboard
     const tap = touch && use && menu.hidden && !kiosk && !busyPanel() && !sheet && chatForm.hidden && atlasBox.hidden ? (use.tap === undefined ? use.label : use.tap) : null;
     if (sitButton.hidden !== !tap) sitButton.hidden = !tap;
@@ -1884,6 +1928,7 @@ setInterval(() => {
 setInterval(() => { if (playing && hiddenAt) nap(); }, 30_000); // frames stop in a hidden tab
 
 function leaveLocally() {
+  mobile.drop();
   board.close();
   radio.stop();
   stations.hidden = true;
@@ -1991,7 +2036,7 @@ function enter() {
   $('#join').hidden = true;
   $('#hud').hidden = false;
   drawHotbar();
-  info(touch ? `${swapped ? 'Right' : 'Left'} thumb walks, the other one looks around. Pull the stick far up to keep running, two fingers zoom. Tap on somebody to do something with them. A green button shows what you can do where you stand. Your money under the map opens the work. The microphone button also swaps the thumbs.` : 'Walk with WASD, drag the mouse to look around, hold Shift to run, Space jumps. E sits down, talks to people and uses things, Q: your bag, J: money and work, E or a click on somebody: do something with them, H: high five, X: hit, M: map, Tab: everybody in town. K: microphone on or off (its button chooses who hears you), N at a table: whisper, Enter: chat, L: laptop, V: map view, scroll: zoom.');
+  info(touch ? `${swapped ? 'Right' : 'Left'} thumb walks, the other one looks around. Pull the stick far up to keep running, two fingers zoom. Tap on somebody to do something with them. A green button shows what you can do where you stand. The phone button has the rest: calls, map, work, bag, radio and settings. The microphone button also swaps the thumbs.` : 'Walk with WASD, drag the mouse to look around, hold Shift to run, Space jumps. E sits down, talks to people and uses things. P takes out your phone: calls, map, work, bag, radio, settings, and all the keys. K: microphone, Enter: chat, Tab: everybody in town.');
   if (sorry) setTimeout(() => toast(sorry), 3500); // after what the microphone has to say
   if (!before) tally.add('visits', 1);
   net.start();
