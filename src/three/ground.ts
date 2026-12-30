@@ -1,5 +1,6 @@
 /** The ground, the deep river channel with its walls, and the hills around the town. */
 import * as THREE from 'three';
+import { Walls } from './contact.js';
 import { across, OX, OY, RIVER, ROADS, T, TOWN } from '../../shared/world.js';
 import { UNDER } from '../../shared/steps.js';
 import { STREETS } from '../../shared/town.js';
@@ -104,6 +105,7 @@ export async function makeGround(quick: boolean, laid: Promise<Laid>) {
   };
   const steel = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45, metalness: 0.35 }), capping = new THREE.MeshStandardMaterial({ ...wall, vertexColors: true, roughness: 0.95 });
   const walls = new Shape(), rail = new Shape(), caps = new Shape(), under = new Shape(); walls.color = [1.5, 1.36, 1.16]; caps.color = [1.15, 1.18, 1.42];
+  const barriers = new Walls();
   for (const l of lines) {
     if (l.length < 6) continue;
     const p = simple(l, 0.16).map(([x, y]) => [(x + 0.5) / 2, (y + 0.5) / 2]);
@@ -117,6 +119,8 @@ export async function makeGround(quick: boolean, laid: Promise<Laid>) {
       face.quad([ax, -DEPTH - 0.6, az], [bx, -DEPTH - 0.6, bz], [bx, 0.02, bz], [ax, 0.02, az], u);
       face.quad([bx, -DEPTH - 0.6, bz], [ax, -DEPTH - 0.6, az], [ax, 0.02, az], [bx, 0.02, bz], u);
       const nx = (bz - az) / len * 0.17, nz = -(bx - ax) / len * 0.17;
+      const width = bridge ? 0.5 : 0.46;
+      barriers.add(ax + nx, az + nz, bx + nx, bz + nz, width);
       if (bridge) { // a bridge: steel posts and bars like on the boulevard
         caps.beam(ax + nx, az + nz, bx + nx, bz + nz, 0.5, -0.78, 0.12, 3); for (const t of len > 9 ? [0.33, 0.67] : []) { const x = ax + (bx - ax) * t, z = az + (bz - az) * t, d = 0.45 / len; caps.beam(x - (bx - ax) * d + nx, z - (bz - az) * d + nz, x + (bx - ax) * d + nx, z + (bz - az) * d + nz, 0.4, -DEPTH - 0.3, -0.7, 3); } rail.tint('#6f7f96');
         const n = Math.max(1, Math.round(len / 2.4)), at = (t: number, y: number): V3 => [ax + (bx - ax) * t + nx, y, az + (bz - az) * t + nz];
@@ -125,7 +129,7 @@ export async function makeGround(quick: boolean, laid: Promise<Laid>) {
         for (let y = 0; y < 5; y++) rail.pipe(at(0, 0.3 + y * 0.19), at(1, 0.3 + y * 0.19), y === 4 ? 0.036 : 0.021);
       } else { // along the river: a low concrete wall to lean on
         walls.beam(ax + nx, az + nz, bx + nx, bz + nz, 0.3, -0.3, 0.74, 3);
-        caps.beam(ax + nx, az + nz, bx + nx, bz + nz, 0.46, 0.72, 0.86, 3);
+        caps.beam(ax + nx, az + nz, bx + nx, bz + nz, width, 0.72, 0.86, 3);
       }
     }
   }
@@ -205,5 +209,5 @@ export async function makeGround(quick: boolean, laid: Promise<Laid>) {
   /* ---- beyond the map: meadows, then the hills around Kočani ---- */
   group.add(makeLand(), makeAround(quick), makeRoads(id, S));
 
-  return { group, paint: paint_, bed: bed_, tick: (time: number) => { flow.value = (time / 9000) % 1000; } };
+  return { group, barriers, paint: paint_, bed: bed_, tick: (time: number) => { flow.value = (time / 9000) % 1000; } };
 }
