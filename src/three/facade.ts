@@ -144,11 +144,12 @@ export class Builder {
   }
 
   /** One floor of one side. */
-  floor(side: Side, look: Look, letters: string, y0: number, y1: number, ground: boolean) {
-    const exact = letters[0] === '=', L = exact ? letters.slice(1) : letters, l = side.l, bay = look.bay ?? 3.1, n = exact ? L.length : Math.max(1, Math.round(l / bay)), w = l / n, wall = (ground && look.base) || look.wall, frame = look.frame ?? '#f0ede6', trim = look.trim ?? '#ddd6c6', holes: Hole[] = [], pick = <V>(q: V[]) => q[Math.floor(this.rand() * q.length)], tight = w < 2;
+  floor(side: Side, look: Look, letters: string, y0: number, y1: number, ground: boolean, bays?: number[], paint?: Look['paint']) {
+    const exact = letters[0] === '=', L = exact ? letters.slice(1) : letters, l = side.l, bay = look.bay ?? 3.1, n = exact ? L.length : Math.max(1, Math.round(l / bay)), all = bays?.reduce((s, v) => s + v, 0) ?? 1, edge = Array.from({ length: n + 1 }, (_, k) => bays ? (bays.slice(0, k).reduce((s, v) => s + v, 0) / all) * l : (k * l) / n), wall = (ground && look.base) || look.wall, frame = look.frame ?? '#f0ede6', trim = look.trim ?? '#ddd6c6', holes: Hole[] = [], pick = <V>(q: V[]) => q[Math.floor(this.rand() * q.length)];
     for (let k = 0; k < n; k++) {
-      let c = L[(k + (exact ? 0 : Math.floor((L.length - (n % L.length)) / 2))) % L.length]; if (tight && !'.sDCSEAPg'.includes(c)) c = w < 1.2 ? '.' : 's';
-      const m = (k + 0.5) * w, a = k * w, b = a + w; this.walls.tint(wall);
+      const a = edge[k], b = edge[k + 1], w = b - a, m = (a + b) / 2, tight = w < 2; let c = L[(k + (exact ? 0 : Math.floor((L.length - (n % L.length)) / 2))) % L.length]; if (tight && !'.sDCSEAPg'.includes(c) && !bays) c = w < 1.2 ? '.' : 's';
+      this.walls.tint(wall);
+      if (ground && look.plinth && (look.sill ?? 0) > 0.2 && !'EDgP'.includes(c)) side.box(this.trim.tint(look.plinth), a, y0, b, y0 + look.sill! - 0.05, 0, 0.035, 'fts');
       const open = (s0: number, y: number, s1: number, t: number) => { const h = { s0, y0: y, s1, y1: t }; holes.push(h); return h; }, win = (wide: number, y: number, h: number, p: Pane) => this.window(side, open(m - wide / 2, y0 + y, m + wide / 2, y0 + y + h), p, frame, trim);
       if (c === 'w') win(Math.min(1.35, w - 0.6), 0.95, Math.min(1.42, y1 - y0 - 1.3), pick(['curtain', 'curtain', 'dark', 'half', 'half', 'shut']));
       if (c === 'W') win(Math.min(2.2, w - 0.5), 0.92, Math.min(1.45, y1 - y0 - 1.3), pick(['wide', 'wide', 'wideshut', 'widedark']));
@@ -173,7 +174,7 @@ export class Builder {
       if (c === 'P') { const t = y0 + 2.6, h = open(m - 0.8, y0 + 0.02, m + 0.8, t); this.walls.tint('#8f8a80'); for (const [x, q] of [[h.s0, 1], [h.s1, -1]] as const) this.walls.sheet(side.p(x, y0, q > 0 ? 0 : -2), side.p(x, y0, q > 0 ? -2 : 0), side.p(x, t, q > 0 ? -2 : 0), side.p(x, t, q > 0 ? 0 : -2), 3); this.walls.tint('#3a3733'); side.rect(this.walls, h.s0, y0, h.s1, t, -2); this.walls.sheet(side.p(h.s0, t, -2), side.p(h.s1, t, -2), side.p(h.s1, t, 0), side.p(h.s0, t, 0), 3); for (let q = 0; q < 6; q++) side.box(this.trim.tint('#b9b4a8'), h.s0, y0, h.s1, y0 + 0.17 * (q + 1), -2, -0.3 - q * 0.28, 'ft'); }
       if (c === 'L' || c === 'a') {
         const o = -1.25, s0 = a + 0.2, s1 = b - 0.2, t = c === 'a' ? y1 - 0.35 : y1 - 0.3; open(s0, y0 + 0.02, s1, t);
-        this.walls.tint(c === 'a' ? wall : '#cfc5ae'); this.walls.sheet(side.p(s0, y0, 0), side.p(s0, y0, o), side.p(s0, t, o), side.p(s0, t, 0), 3); this.walls.sheet(side.p(s1, y0, o), side.p(s1, y0, 0), side.p(s1, t, 0), side.p(s1, t, o), 3); this.walls.sheet(side.p(s0, t, o), side.p(s1, t, o), side.p(s1, t, 0), side.p(s0, t, 0), 3); this.trim.tint(trim).sheet(side.p(s0, y0 + 0.02, 0), side.p(s1, y0 + 0.02, 0), side.p(s1, y0 + 0.02, o), side.p(s0, y0 + 0.02, o), 3);
+        this.walls.tint(c === 'a' ? wall : look.inner ?? '#cfc5ae'); this.walls.sheet(side.p(s0, y0, 0), side.p(s0, y0, o), side.p(s0, t, o), side.p(s0, t, 0), 3); this.walls.sheet(side.p(s1, y0, o), side.p(s1, y0, 0), side.p(s1, t, 0), side.p(s1, t, o), 3); this.walls.sheet(side.p(s0, t, o), side.p(s1, t, o), side.p(s1, t, 0), side.p(s0, t, 0), 3); this.trim.tint(trim).sheet(side.p(s0, y0 + 0.02, 0), side.p(s1, y0 + 0.02, 0), side.p(s1, y0 + 0.02, o), side.p(s0, y0 + 0.02, o), 3);
         this.put(side, s0, y0 + 0.02, s1, t, o, pane('loggia'), frame, this.light());
         if (c === 'L') { this.railing(side, s0, s1, y0, 0.02, look, false); side.box(this.trim.tint('#8d9096'), s0 - 0.1, y0 - 0.16, s1 + 0.1, y0 + 0.02, 0, 0.1, 'ftb'); }
         else { // a round arch on two columns
@@ -182,19 +183,21 @@ export class Builder {
         }
       }
       if (c === 'S' || c === 'E' || c === 'A') {
-        const top = Math.min(y0 + 2.85, y1 - 0.75), s0 = a + (look.pillars ? 0.28 : 0.14), s1 = b - (look.pillars ? 0.28 : 0.14), kinds = look.shops ?? 'cx', kind = kinds[0] === '=' ? kinds[1 + (k % (kinds.length - 1))] : kinds[Math.floor((k / Math.max(1, n)) * kinds.length + side.l) % kinds.length], y = y0 + (c === 'E' ? 0.05 : 0.38), h = open(s0, y, s1, top), d = 0.22;
+        const top = Math.min(y0 + 2.85, y1 - 0.75), s0 = a + (look.pillars ? 0.28 : 0.14), s1 = b - (look.pillars ? 0.28 : 0.14), kinds = look.shops ?? 'cx', kind = kinds[0] === '=' ? kinds[1 + (k % (kinds.length - 1))] : kinds[Math.floor((k / Math.max(1, n)) * kinds.length + side.l) % kinds.length], y = y0 + (c === 'E' ? 0.05 : look.sill ?? 0.38), h = open(s0, y, s1, top), d = 0.22;
         this.walls.sheet(side.p(s0, y, 0), side.p(s0, y, -d), side.p(s0, top, -d), side.p(s0, top, 0), 3); this.walls.sheet(side.p(s1, y, -d), side.p(s1, y, 0), side.p(s1, top, 0), side.p(s1, top, -d), 3); this.walls.sheet(side.p(s0, top, -d), side.p(s1, top, -d), side.p(s1, top, 0), side.p(s0, top, 0), 3); this.trim.tint(trim).sheet(side.p(s0, y, 0), side.p(s1, y, 0), side.p(s1, y, -d), side.p(s0, y, -d), 3);
         this.shops.add(side, h, kind, pick(['#d9dadb', '#8b8f95', '#3a3d42', '#3a3d42']), c === 'E', this.rand);
         side.box(this.trim.tint('#b9b5ab'), s0 - 0.04, y - 0.05, s1 + 0.04, y, -0.1, 0.07, 'ftbs');
         if (c === 'A') { const r = (s1 - s0) / 2, f = Math.min(1, 1.1 / r), z = top - r * f, N = 10; this.walls.tint(wall); for (let q = 0; q < N; q++) { const P = (i: number): [number, number] => { const v = (i / N) * Math.PI; return [m - Math.cos(v) * r, z + Math.sin(v) * r * f]; }, [u0, v0] = P(q), [u1, v1] = P(q + 1); this.walls.sheet(side.p(u0, v0, 0.01), side.p(u1, v1, 0.01), side.p(u1, top + 0.02, 0.01), side.p(u0, top + 0.02, 0.01), 3); this.trim.tint(trim).sheet(side.p(u0, v0, 0.06), side.p(u1, v1, 0.06), side.p(u1 * 1.0, v1 + 0.16, 0.06), side.p(u0, v0 + 0.16, 0.06), 3); } }
-        if (look.awning && c !== 'A' && kind !== 'x' && this.rand() < 0.65) { const q = this.trim.tint(this.rand() < 0.7 ? look.awning : '#d9d2c0'), o = 1.15, f = top - 0.32, B = top + 0.12; q.sheet(side.p(a + 0.1, f, o), side.p(b - 0.1, f, o), side.p(b - 0.1, B, 0.03), side.p(a + 0.1, B, 0.03), 3); q.sheet(side.p(b - 0.1, f, o), side.p(a + 0.1, f, o), side.p(a + 0.1, B - 0.02, 0.03), side.p(b - 0.1, B - 0.02, 0.03), 3); q.sheet(side.p(a + 0.1, f - 0.2, o), side.p(b - 0.1, f - 0.2, o), side.p(b - 0.1, f, o), side.p(a + 0.1, f, o), 3); this.metal.tint('#d5d7d9'); this.metal.pipe(side.p(a + 0.1, f, o - 0.02), side.p(b - 0.1, f, o - 0.02), 0.025, 0.025, 6); for (const e of [a + 0.2, b - 0.2]) this.metal.pipe(side.p(e, f - 0.02, o - 0.04), side.p(e, top - 0.35, 0.02), 0.016, 0.016, 5); }
+        const own = Array.isArray(look.awning) ? look.awning : null, cloth = own ? own[k] : typeof look.awning === 'string' && c !== 'A' && kind !== 'x' && this.rand() < 0.65 ? (this.rand() < 0.7 ? look.awning : '#d9d2c0') : null;
+        if (cloth) { const q = this.trim.tint(cloth), o = 1.15, up = c === 'A' ? 0.45 : 0, f = top - 0.32 + up, B = top + 0.12 + up; q.sheet(side.p(a + 0.1, f, o), side.p(b - 0.1, f, o), side.p(b - 0.1, B, 0.03), side.p(a + 0.1, B, 0.03), 3); q.sheet(side.p(b - 0.1, f, o), side.p(a + 0.1, f, o), side.p(a + 0.1, B - 0.02, 0.03), side.p(b - 0.1, B - 0.02, 0.03), 3); q.sheet(side.p(a + 0.1, f - 0.2, o), side.p(b - 0.1, f - 0.2, o), side.p(b - 0.1, f, o), side.p(a + 0.1, f, o), 3); this.metal.tint('#d5d7d9'); this.metal.pipe(side.p(a + 0.1, f, o - 0.02), side.p(b - 0.1, f, o - 0.02), 0.025, 0.025, 6); for (const e of [a + 0.2, b - 0.2]) this.metal.pipe(side.p(e, f - 0.02, o - 0.04), side.p(e, top - 0.35, 0.02), 0.016, 0.016, 5); }
       }
       if (c === 'D') { this.window(side, open(m - 0.62, y0 + 0.12, m + 0.62, y0 + 2.35), 'door', pick(['#ffffff', '#c9d2cc', '#e8c9a8']), trim, { sill: false, depth: 0.24, bright: 0.6 }); side.box(this.trim.tint('#a8a294'), m - 0.85, y0, m + 0.85, y0 + 0.13, 0, 0.45, 'fts'); side.box(this.trim.tint(trim), m - 0.95, y0 + 2.55, m + 0.95, y0 + 2.65, 0, 0.75); }
       if (c === 'g') this.window(side, open(m - Math.min(1.25, w * 0.42), y0 + 0.03, m + Math.min(1.25, w * 0.42), y0 + 2.3), 'garage', pick(['#ffffff', '#b98a5c', '#9aa8a0', '#c9c4b8']), trim, { sill: false, bright: 0 });
       if ('wWdR'.includes(c) && this.rand() < (look.ac ?? 0.2)) this.cooler(side, Math.min(l - 0.9, b - 0.75), y0 + (c === 'R' ? 0.25 : 0.38));
       if (look.pillars) { const pw = ground ? 0.24 : 0.17; for (const e of k === n - 1 ? [a, b] : [a]) side.box(this.trim.tint(look.pillars), Math.max(0, e - pw), y0, Math.min(l, e + pw), y1, 0, 0.09, 'fs'); }
     }
-    this.wall(side, 0, l, y0, y1, holes, wall); if (ground && look.clad) this.cladding(side, y0 + 0.36, y1 - 0.24, holes, look.clad);
+    if (paint) paint.forEach((c, k) => this.wall(side, edge[k], edge[k + 1], y0, y1, holes.filter((h) => h.s0 >= edge[k] && h.s0 < edge[k + 1]), c ?? wall)); else this.wall(side, 0, l, y0, y1, holes, wall);
+    if (ground && look.clad) this.cladding(side, y0 + (look.sill === undefined ? 0.36 : 0.05), y1 - 0.24, holes, look.clad);
   }
   /** Slabs of stone on whatever is left of the wall, no two quite alike. */
   private cladding(side: Side, y0: number, y1: number, holes: Hole[], c: string) {
@@ -215,19 +218,30 @@ export class Builder {
       const f = facing(s);
       for (let k = 0; k < look.floors; k++) {
         const y0 = base + (k ? low + (k - 1) * tall : 0), y1 = k ? y0 + tall : base + low, up = Array.isArray(look.up) ? look.up[(k - 1 + look.up.length) % look.up.length] : look.up;
-        this.floor(s, look, f ? (k ? up : look.ground) : k ? (s.heading > -60 && s.heading < 60 ? look.yard : look.side) ?? 'w.w' : (look.side ?? 'w.w').replace(/[BLGd]/g, 'w'), y0, y1, !k);
+        this.floor(s, look, f ? (k ? up : look.ground) : k ? (s.heading > -60 && s.heading < 60 ? look.yard : look.side) ?? 'w.w' : (look.side ?? 'w.w').replace(/[BLGd]/g, 'w'), y0, y1, !k, f ? look.bays?.[k] : undefined, f && !k ? look.paint : undefined);
         if (k === 1) side_band(this, s, y0, trim, 0.22, 0.07); else if (k && look.floors > 3) side_band(this, s, y0, trim, 0.1, 0.04);
       }
-      if (!base && look.plinth) s.box(this.trim.tint(look.plinth), 0, 0, s.l, 0.36, 0, 0.035, 'ft');
+      if (!base && look.plinth && !(f && look.sill !== undefined)) s.box(this.trim.tint(look.plinth), 0, 0, s.l, 0.36, 0, 0.035, 'ft');
       if (!base && s.l > 5) { this.metal.tint(look.roof === 'flat' ? '#9a9a96' : '#7a5a4a'); this.metal.pipe(s.p(0.22, 0.1, 0.09), s.p(0.22, H - 0.05, 0.09), 0.045, 0.045, 5); }
     });
     if (look.top) {
       const t = look.top, q = inset(p, t.back); this.lid(p, H + 0.02, this.slab('#a39f95')); this.edge(p, H, 0.18, 0.75, look.railing ?? trim);
-      this.house(q, { ...look, floors: 1, low: 2.75, wall: t.wall, base: undefined, plinth: undefined, pillars: undefined, ground: t.up, side: 'w.w', roof: t.roof, tiles: t.tiles, rise: 2, top: undefined, chimneys: look.chimneys, ac: 0.3 }, H); return;
+      this.house(q, { ...look, floors: 1, low: 2.75, wall: t.wall, base: undefined, plinth: undefined, pillars: undefined, ground: t.up, side: 'w.w', roof: t.roof, tiles: t.tiles, rise: 2, top: undefined, bays: undefined, paint: undefined, sill: undefined, clad: undefined, awning: undefined, chimneys: look.chimneys, ac: 0.3 }, H); return;
     }
     const slope = look.roof !== 'flat' && p.length >= 4; if (!slope) { this.lid(inset(p, 0.18), H + 0.1, this.slab(look.tiles)); this.edge(p, H, 0.2, look.terrace ? 0.12 : 0.42, trim); if (look.terrace) for (const s of sides(p)) this.railing(s, 0.1, s.l - 0.1, H + 0.12, -0.1, { ...look, rail: 'bars', railing: look.terrace }, false); if (look.vault) this.vault(p, H + 0.12, look.vault, look.wall); }
     else this.pitched(p, H, look, trim);
     this.chimneys(p, H, look);
+    const street = look.behind && all.find((s) => facing(s)); if (look.behind && street) this.behind(street, Math.abs(area(p)) / street.l, H + 0.12, look, look.behind);
+  }
+  /** The floor behind a terrace, four metres back, and the tin roof on thin posts with a cloth against the sun. */
+  private behind(s: Side, deep: number, y: number, look: Look, o: NonNullable<Look['behind']>) {
+    const d = Math.min(4, deep / 2), top = y + 2.45, at = (a: number, b: number) => this.xy(s.p(a, 0, b)), plot = [at(0, -d), at(s.l, -d), at(s.l, -deep), at(0, -deep)];
+    this.house(plot, { floors: 1, low: 2.7, wall: o.wall, trim: look.trim, frame: look.frame, front: look.front, up: '.', ground: 'wdw', side: '.', roof: 'flat', tiles: look.tiles }, y - 0.05);
+    if (o.roof) {
+      this.slab(o.roof).sheet(s.p(0, top, 0.4), s.p(s.l, top, 0.4), s.p(s.l, top + 0.3, -d), s.p(0, top + 0.3, -d), 3); s.box(this.metal.tint('#6d7276'), 0, top - 0.1, s.l, top, 0.3, 0.4, 'ftb');
+      for (let k = 0, n = Math.max(1, Math.round(s.l / 2.8)); k <= n; k++) { const a = 0.12 + ((s.l - 0.24) * k) / n; this.metal.pipe(s.p(a, y - 0.1, -0.12), s.p(a, top, -0.12), 0.04, 0.04, 6); }
+    }
+    if (o.cloth) this.trim.tint(o.cloth).sheet(s.p(0.15, y + 0.95, -0.18), s.p(s.l * 0.62, y + 0.95, -0.18), s.p(s.l * 0.62, top, -0.18), s.p(0.15, top, -0.18), 3);
   }
   /** A round shell from the street to the yard, white walls under its two ends. p: four corners, the street between the first and the last or wherever the house is widest. */
   private vault(p: Pt[], y: number, c: string, wall: string) {
