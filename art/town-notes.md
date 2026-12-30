@@ -313,8 +313,11 @@ A round picture taken about 85 m over the river beside the culture centre. The s
 - **seen**: the pale floor above Prolet with its balcony, windows and air conditioners; La Cucina, a dark glass pavilion under a grey-brown upper floor, with a white bear, black café tables, red crates and white pebbles along the deck; the wooden pickets with green sheets and the sign LA CUCINA; the yard with parked cars behind it; the brick chimney, the brown wooden pole with wires; the playground on dark rubber with green gate frames, a red slide and a yellow one; yellow leaves on the grass.
 - **from OpenStreetMap**: the outlines of the houses, the places of benches and bins, the playground.
 - **estimated**: all heights and the widths of windows and fence panels, judged by eye.
-- **made up**: the inside of La Cucina, which cars stand in the yard, the word "кафе" in place of a coffee brand. Trees are still green although the photos show late autumn.
-- River, the coffee kiosk, was moved to the north end of the promenade, by the bridge, on a contributor's word.
+- **made up**: the inside of La Cucina, which cars stand in the yard. Trees are still green although the photos show late autumn.
+- River, the coffee kiosk, was moved to the north end of the promenade, by the bridge, on a contributor's word. It now stands against the wall of the river, with a second one south of it: **from a contributor**, no picture found. The second one has no name and its shutter is down.
+- La Cucina, second pass: garlands, the plush bear, crates, white chairs inside, grey deck with a brown edge are **seen**; its glass and awning are set in one line with Prolet's.
+- Yard and tax office, from Street View of June 2026: **seen** the open bays, the beds of the trees, the white fins with brick under the windows, the glass entrance with four steps, the ochre panel, the ramp, the bush, the iron fence on concrete posts. **estimated**: all sizes, and the exact line of that fence.
+- Benches: places from OpenStreetMap, moved to the edge of the path and turned to it; those around the monument face it. Three people can sit on each.
 - `src/three/park.ts`; the pieces of the map view are redrawn by `art/strip.ts`, not rendered.
 
 ## Serdzho, 30 December 2026 (four photos by a contributor, looked at only)

@@ -57,7 +57,7 @@ export const LOOKS: Record<string, Look> = {
   // The old villa with the arched loggia, its low annex with skylights, and a shed to the street
   'villa': { floors: 2, low: 3.6, tall: 3.6, bay: 2.7, wall: '#eee9dc', plinth: '#a39a8a', trim: '#d6cbb4', frame: '#7a5a3e', front: [180, 270], up: 'aaaw', ground: 'www', side: 'w.w', yard: 'w.w', roof: 'hip', tiles: '#b0502f', rise: 3.1, chimneys: 4, ac: 0.1 },
   // Offices of the tax administration: wide windows with curtains over brown panels, between white columns
-  'villa-pavilion': { floors: 1, low: 3.7, bay: 3.4, wall: '#efece4', base: '#8a5a48', plinth: '#c9c5ba', trim: '#f6f4ee', frame: '#f4f3ef', front: [90], up: '.', ground: 'WWWDWWW', side: 'W.', roof: 'flat', tiles: '#a19d94', pillars: '#f6f4ee', ac: 0.7 },
+  'villa-pavilion': { floors: 1, low: 3.7, bay: 3.4, wall: '#efece4', plinth: '#c9c5ba', trim: '#f6f4ee', frame: '#f4f3ef', front: [90], up: '.', ground: '=.WWWWWD', side: 'W.', roof: 'flat', tiles: '#a19d94', pillars: '#f6f4ee', ac: 0.7 },
   'villa-annex': { floors: 1, low: 3.2, wall: '#ddd5c4', plinth: '#8d867a', frame: '#e9e6de', front: [180, 90], up: '.', ground: 'WEW', side: 'W.', roof: 'flat', tiles: '#a19d94' },
   'villa-north': { floors: 2, low: 3.1, tall: 3, bay: 3, wall: '#e3d8d0', plinth: '#a39a8a', trim: '#8f4a3e', frame: '#f2f0ea', front: [0, 90], up: 'w.ww', ground: '.w.D', side: 'w.w', yard: 'w', roof: 'gable', tiles: '#9298ab', rise: 1.6, ac: 0.4 },
   'villa-shed': { floors: 1, low: 3, wall: '#d2c8b4', plinth: '#8d867a', frame: '#e9e6de', front: [0, 270], up: '.', ground: 'w.D', side: '.w', roof: 'gable', tiles: '#a05038', rise: 1.5 },

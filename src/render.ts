@@ -71,6 +71,7 @@ export class Renderer {
     this.shadow = sprite(4, 4, () => {});
     for (const p of world.props) if (p.kind !== 'barista') this.still.push(this.propItem(p));
     for (const t of world.tables) {
+      if (t.bench) continue;
       const x = t.x + t.w / 2, z = t.y + t.h - 1;
       this.still.push({ x, y: z + 0.49, draw: (c) => this.put(c, t.look === 'ledge' ? 'long2' : t.h > 1 ? `long${t.tall ? 1 : 0}` : t.tall ? 'tall0' : `table${t.w}`, x, z + 0.5) });
       if (t.smoke) this.still.push({ x, y: t.y + 0.495, draw: (c) => this.put(c, 'ashtray0', x + 0.12, t.y + 0.62 - 0.75 * RISE) });

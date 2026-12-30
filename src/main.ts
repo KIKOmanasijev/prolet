@@ -44,7 +44,7 @@ import { LEAP, MAP, cleanText, MAX_CHAT, MAX_NAME, type Player, type ServerMsg }
 import { sprite, type Canvas, type Ctx } from './canvas.js';
 import { gaps, nextArt, pic, setArt, want, whenArt } from './art.js';
 import { fromWeb } from './art-web.js';
-import { blinking, hash, height, Motion, RUN, sipping, Track, WALK } from './motion.js';
+import { blinking, facing, hash, height, Motion, RUN, sipping, Track, WALK } from './motion.js';
 import type { View3D } from './three/view.js';
 import { nightAt, Renderer, TILE, type Actor } from './render.js';
 import { bankIcon, brakeIcon, cup, jumpIcon, micIcon, noteIcon, person, portrait, sign, tableIcon, thing, yellIcon, type Outfit } from './sprites.js';
@@ -115,7 +115,7 @@ function toggleView() {
   if (wantSolid) void loadSolid(true); else ctx.clearRect(0, 0, canvas.width, canvas.height);
 }
 /** Sitting down: look over your own shoulder at the table. */
-function faceTable() { if (solid && me.table !== null && !navigator.webdriver) solid.behind([0, -Math.PI / 2, Math.PI / 2, Math.PI][world.tables[me.table].seats[me.seat ?? 0].dir]); }
+function faceTable() { if (solid && me.table !== null && !navigator.webdriver) solid.behind(facing(world.tables[me.table].seats[me.seat ?? 0])); }
 
 /* ---------- state ---------- */
 
@@ -129,6 +129,7 @@ const tally = new Mine();
 const regulars = new Regulars(world);
 /** The café a table outside belongs to; nothing inside Prolet. */
 const cafeOf = (table: number | null | undefined) => (table == null ? undefined : world.tables[table]?.cafe);
+const onBench = () => me.table !== null && !!world.tables[me.table]?.bench;
 let again = false; // asked for the menu once more on a terrace
 /** Every car in town. Other people's cars play back slightly late, like their walking. */
 type CarView = Car & { seen: { t: number; x: number; y: number; a: number }[] };
@@ -603,7 +604,7 @@ $('#t-order').addEventListener('click', () => { $('#t-order').blur(); if (cafeOf
 /* ---------- laptop ---------- */
 
 function toggleLaptop() {
-  if (me.table === null) return toast('Sit down first, then take out your laptop');
+  if (me.table === null || onBench()) return toast('Sit down at a table first, then take out your laptop');
   net.send({ t: 'laptop', on: !me.laptop });
 }
 $('#t-laptop').addEventListener('click', () => { $('#t-laptop').blur(); toggleLaptop(); });
@@ -1136,9 +1137,10 @@ function drawTable() {
   }
   $('#t-mic').textContent = me.mic ? 'Mic off' : 'Mic on';
   $('#t-mic').classList.toggle('live', me.mic);
-  $('#t-whisper').textContent = me.whisper ? 'Stop whispering' : 'Whisper to this table'; $('#t-whisper').setAttribute('aria-pressed', String(me.whisper));
+  $('#t-whisper').textContent = me.whisper ? 'Stop whispering' : onBench() ? 'Whisper on this bench' : 'Whisper to this table'; $('#t-leave').textContent = onBench() ? 'Get up' : 'Leave table'; $('#t-whisper').setAttribute('aria-pressed', String(me.whisper));
+  for (const b of ['#t-order', '#t-laptop']) $(b).hidden = onBench();
   $('#t-order').textContent = cafeOf(me.table) ? 'Order again' : `Call ${waiter.name}`;
-  $('#t-round').hidden = !mates().length;
+  $('#t-round').hidden = onBench() || !mates().length;
   $('#t-laptop').textContent = me.laptop ? 'Close laptop' : 'Laptop on table';
 }
 
@@ -1258,7 +1260,7 @@ function usable(): Use | null {
   if (jailed) return { label: `Behind bars: ${Math.max(0, Math.ceil((jailed - performance.now()) / 1000))} s`, x: me.x, y: me.y - 1.2, hint: true, run: () => toast('The door is locked. Wait until your time is over.') };
   const five = askedMe();
   if (five) return { label: `High five ${five.name}`, x: five.body.x, y: five.body.y - 0.5, hint: true, run: () => highFive(five) };
-  if (me.table !== null) return { label: 'Leave table', tap: null, x: me.x, y: me.y, hint: false, run: stand };
+  if (me.table !== null) return { label: onBench() ? 'Get up' : 'Leave table', tap: null, x: me.x, y: me.y, hint: false, run: stand };
   if (work.job?.act && Math.hypot(work.job.x - me.x, work.job.y - me.y) <= work.job.r) { const j = work.job; return { label: serving ? 'One moment…' : j.act!, tap: serving ? null : undefined, x: j.x, y: j.y - 0.6, hint: true, run: doJob }; }
   const holding = !!others.get(myId)?.leash, far = Math.hypot(dog.x - me.x, dog.y - me.y);
   const canLeash = !holding && !dog.sad && far < 2.2 && ![...others.values()].some((p) => p.leash);
@@ -1727,7 +1729,7 @@ function frame(now: number) {
     actors.push({ ...staff, ...CABBIE, anim: 'idle', frame: Math.floor(now / 400) % 4, blink: blinking('cabbie', clock), clock: now / 1000 });
     actors.push({ ...staff, id: 'bartender', name: j.name, outfit: BARTENDER, x: j.x, y: j.y, ...j.pose(now, now), heading: j.heading, blink: blinking('bartender', clock), bubble: j.bubble, holds: j.holding === null ? null : { drink: j.holding, tray: false } });
     if (kiosk && !atStation(me.x, me.y, 1)) kiosk = false;
-    const wanted = kiosk || (me.table !== null && (cafeOf(me.table) ? (me.drink === null || again) && !!mine && mine.down >= 1 : waiter.asking(myId)));
+    const wanted = kiosk || (me.table !== null && !onBench() && (cafeOf(me.table) ? (me.drink === null || again) && !!mine && mine.down >= 1 : waiter.asking(myId)));
     if (menu.hidden === wanted) {
       menu.hidden = !wanted;
       if (wanted && sheet) showSheet(false);
