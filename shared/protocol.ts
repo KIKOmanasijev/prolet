@@ -22,6 +22,7 @@ import type { FirmAsk, FirmsTold } from './firms.js';
 import type { StandingAsk, StandingTold } from './standing.js';
 import type { StreetAsk, StreetTold } from './streetrace.js';
 import type { HomeAsk, HomesTold } from './homes.js';
+import type { Craft, TradeAsk, TradeTold } from './trade.js';
 
 export interface Player {
   id: string; name: string; look: Look;
@@ -45,6 +46,7 @@ export interface Player {
   /** trains on this machine, since then: see gym.ts */ train?: [number, number];
   /** at Пониква: 1 pulls a sledge, 2 rides it, 3 is on the lift, 4 sits behind `on`; see ponikva.ts */ sled?: import('./ponikva.js').Sled; on?: string;
   /** cooks in Prolet, see kitchen.ts */ cook?: 1;
+  /** behind this counter now, see trade.ts */ trade?: Craft;
   /** a prisoner, in an orange vest */ vest?: true;
   /** has an account */ verified?: boolean; /** not here: asleep since then, where they left */ asleep?: number;
   /** when this connection began; the newest connection for an id wins */ since: number;
@@ -158,6 +160,7 @@ export type ClientMsg =
   | StandingAsk
   | StreetAsk
   | HomeAsk
+  | TradeAsk
   | { t: 'bye' };
 
 export type ServerMsg =
@@ -248,6 +251,7 @@ export type ServerMsg =
   | StandingTold
   | StreetTold
   | HomesTold
+  | TradeTold
   | { t: 'full'; what: 'table' | 'town' | 'car' }
   /** this page has another map than the server */
   | { t: 'reload' };
