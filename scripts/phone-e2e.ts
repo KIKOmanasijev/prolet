@@ -59,7 +59,7 @@ await Promise.all(([['wide', 844, 390], ['small', 667, 331], ['pad', 768, 1024]]
   await p.page.tap('#s-table'); await p.page.waitForTimeout(200); check(!(await open()), `${name}: and closes it`);
   const live = () => p.page.evaluate(() => document.querySelector('#talk')!.classList.contains('on')), was = await live();
   await p.page.tap('#talk'); await p.page.waitForTimeout(500); await p.shot('5b-voice'); await p.tidy('choosing who hears me'); await p.page.tap('#v-mic'); await p.page.waitForTimeout(700); check((await live()) !== was, `${name}: the talk button's menu switches the mic`);
-  const size = () => p.page.evaluate(() => { const v = (window as any).town?.view(); return v ? -v.dist : JSON.parse(localStorage.getItem('prolet') ?? '{}').closer ?? 0; }), before = await size();
+  const size = () => p.page.evaluate(() => -Number(document.querySelector<HTMLElement>('#world')!.dataset.dist ?? 3.6)), before = await size();
   await p.touch('touchStart', [w / 2 - 40, h / 2], [w / 2 + 40, h / 2]); for (let k = 1; k <= 6; k++) await p.touch('touchMove', [w / 2 - 40 - k * 12, h / 2], [w / 2 + 40 + k * 12, h / 2]); await p.touch('touchEnd'); await p.page.waitForTimeout(200);
   check((await size()) > before, `${name}: two fingers zoom in`);
   await p.page.tap('#mini'); await p.page.waitForTimeout(900); await p.shot('6a-map'); check(await p.page.isVisible('#atlas-map'), `${name}: tapping the map opens the big one`); await p.page.tap('#atlas-people'); await p.page.waitForTimeout(200); await p.shot('6-town'); check(await p.page.isVisible('#online .who'), `${name}: and People lists them`);

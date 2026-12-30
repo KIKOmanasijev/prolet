@@ -1118,7 +1118,7 @@ const MOVES: Record<string, [number, number]> = {
 };
 /** In the view from behind, these two look around. */
 const TURNS: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1 };
-let stick: { id: number; x: number; y: number; dx: number; dy: number; /** let go now, and the legs keep running */ lock?: boolean } | null = null;
+let stick: { id: number; at: number; x: number; y: number; dx: number; dy: number; /** let go now, and the legs keep running */ lock?: boolean } | null = null;
 
 /** A mouse or finger that looks around, until it turns out to be a click. */
 let gaze: { id: number; x: number; y: number; far: number; at: number } | null = null, lookedAt = -1e9;
@@ -1226,7 +1226,9 @@ canvas.addEventListener('pointerdown', (e) => {
   if (e.pointerType !== 'mouse') {
     fingers.set(e.pointerId, [e.clientX, e.clientY]);
     // In 3D two thumbs walk and look, so only two fingers that land together change the distance
-    if (fingers.size === 2 && deep() && gaze && gaze.far < 12 && performance.now() - gaze.at < 300) { gaze = null; pinch = { apart: Math.max(20, spread()), size: 0 }; }
+    // and close to each other: two thumbs at the sides are walking and looking
+    const first = stick ? performance.now() - stick.at < 300 && !stick.dx && !stick.dy : !!gaze && gaze.far < 12 && performance.now() - gaze.at < 300;
+    if (fingers.size === 2 && deep() && first && spread() < innerWidth * 0.4) { gaze = null; stopWalking(); pinch = { apart: Math.max(20, spread()), size: 0 }; }
     else if (fingers.size === 2 && !(deep() && (stick || gaze))) { stopWalking(); pinch = { apart: Math.max(20, spread()), size: renderer.fit(canvas.width, canvas.height) + renderer.zoom }; }
     if (fingers.size > 1 && (pinch || !deep())) return;
   }
@@ -1259,13 +1261,13 @@ function tap(x: number, y: number, lift = 0) {
 function startStick(e: PointerEvent) {
   runOn = false;
   const el = $('#stick'); el.hidden = false; el.classList.remove('rest', 'on', 'lock');
-  stick = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0 };
+  stick = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0, at: performance.now() };
   Object.assign(el.style, { left: `${e.clientX}px`, top: `${e.clientY}px` });
   $('#stick i').style.transform = '';
 }
 canvas.addEventListener('pointermove', (e) => {
   if (fingers.has(e.pointerId)) fingers.set(e.pointerId, [e.clientX, e.clientY]);
-  if (pinch && deep()) { const now = Math.max(20, spread()); deep()!.zoom(pinch.apart / now); pinch.apart = now; return; }
+  if (pinch && deep()) { const now = Math.max(20, spread()); const v = deep()!; v.zoom(pinch.apart / now); $('#world').dataset.dist = String(v.dist); pinch.apart = now; return; }
   if (pinch) return zoomBy(Math.round((pinch.size * spread()) / pinch.apart) - renderer.fit(canvas.width, canvas.height) - renderer.zoom);
   if (gaze?.id === e.pointerId && solid) {
     const dx = e.clientX - gaze.x, dy = e.clientY - gaze.y, k = e.pointerType === 'mouse' ? 0.0042 : 0.0068;
