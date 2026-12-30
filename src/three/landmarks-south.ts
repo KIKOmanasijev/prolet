@@ -1,7 +1,8 @@
 /** What stands along ул. Тодосија Паунов only once: the petrol stations, the round front of the gym, Autowelt, the gate of the school, the silos. */
 import * as THREE from 'three';
 import { heightAt } from '../../shared/heights.js';
-import { CANOPIES, FLAGS, PYLONS, SOUTH_BUILDINGS } from '../../shared/south.js';
+import { BUS_YARD, CANOPIES, FLAGS, PYLONS, SOUTH_BUILDINGS } from '../../shared/south.js';
+import { spot } from '../../shared/paunov.js';
 import type { Pt } from '../../shared/world.js';
 import { Side, sides } from './facade.js';
 import { levelled } from './land.js';
@@ -31,6 +32,22 @@ export function landmarks(k: Kit, mine: (p: Pt) => boolean): Set<string> {
       k.glow.tint('#ffffff'); for (const q of [...posts, ...pumps]) { const [x, z] = M(q); k.glow.box(x - 0.9, y - 0.05, z + 0.6, x + 0.9, y - 0.02, z + 1.1); }
     });
   }
+  /* ---- the bus station: the blue passage beside Жито, the long white roof, the buses, yellow bays for the taxis ---- */
+  if (mine(middle(BUS_YARD.passage))) { const p = BUS_YARD.passage.map(M); level(p, () => {
+    k.shine.tint('#1c5fa8'); for (const [x, z] of p) k.shine.box(x - 0.11, -0.3, z - 0.11, x + 0.11, 3.7, z + 0.11); k.hard.tint('#d8d6ce'); lid(k.hard, p, 3.7); lid(k.hard, p, 2.95, true);
+    for (const [a, b, s] of [[p[2], p[3], 1], [p[0], p[1], -1]] as const) { const at = ([x, z]: Pt, y: number): V3 => [x + 0.15 * s, y, z - 0.15 * s]; k.shine.beam(a[0], a[1], b[0], b[1], 0.2, 2.95, 3.7, 1); k.names.quad(at(a, 3.02), at(b, 3.02), at(b, 3.63), at(a, 3.63), picture('bus')); }
+  }); }
+  if (mine(middle(BUS_YARD.roof))) { const p = BUS_YARD.roof.map(M); level(p, () => { k.shine.tint('#f1f1ee'); lid(k.shine, p, 4.5); lid(k.shine, p, 4.2, true); band(k.shine, p, 4.2, 4.5); k.shine.tint('#9aa2a6'); for (const q of BUS_YARD.posts) { const [x, z] = M(q); k.shine.pipe([x, -1, z], [x, 4.2, z], 0.1, 0.1, 8); } }); }
+  BUS_YARD.buses.forEach(([bx, by, deg, l], i) => { if (!mine([bx, by])) return; const [x, z] = M([bx, by]), a = deg * Math.PI / 180, fx = Math.sin(a), fz = -Math.cos(a), h = l < 7 ? 0.72 : 1, at = (u: number, v: number, y: number): V3 => [x + fx * u - fz * v, y, z + fz * u + fx * v];
+    const long = (s: Kit['hard'], c: string, u0: number, u1: number, w: number, y0: number, y1: number) => { const p = at(u0, 0, 0), q = at(u1, 0, 0); s.tint(c).beam(p[0], p[2], q[0], q[2], w, y0 * h, y1 * h, 1); };
+    level([[x, z]], () => {
+      const e = l / 2, w = 2.45 * (h < 1 ? 0.82 : 1); long(k.shine, '#eeeeea', -e, e, w, 0.4, 1.4); long(k.shine, ['#2f5fae', '#c8322f', '#2f8f3a', '#e08a24'][i % 4], -e + 0.05, e - 0.05, w + 0.03, 0.85, 1.05); long(k.mirror, '#1d262c', -e + 0.08, e - 0.03, w - 0.08, 1.4, 2.5); long(k.shine, '#eeeeea', -e, e, w, 2.5, 2.95); long(k.hard, '#25272a', -e + 0.1, e - 0.1, w - 0.1, 0.28, 0.4);
+      for (let u = -e + 0.06; u < e - 0.5; u += 1.45) long(k.shine, '#dcdcd8', u, u + 0.12, w, 1.4, 2.5);
+      for (const u of [-e * 0.55, e * 0.62]) for (const v of [-1, 1]) { k.hard.tint('#1b1c1e').pipe(at(u, v * (w / 2 - 0.26), 0.48 * h), at(u, v * (w / 2 + 0.02), 0.48 * h), 0.48 * h, 0.48 * h, 14, true); k.shine.tint('#b4b8bb').pipe(at(u, v * (w / 2), 0.48 * h), at(u, v * (w / 2 + 0.035), 0.48 * h), 0.24 * h, 0.24 * h, 10, true); }
+      for (const v of [-0.38, 0.38]) for (const [u, c] of [[e, '#fff4d8'], [-e, '#c8322f']] as const) { const p = at(u - 0.02, v * w - 0.16, 0), q = at(u - 0.02, v * w + 0.16, 0); (u > 0 ? k.glow : k.shine).tint(c).beam(p[0], p[2], q[0], q[2], 0.08, 0.62 * h, 0.8 * h, 1); }
+    }); });
+  for (const s of [139, 145, 151, 157]) { const a = spot(s, -8.9), b = spot(s, -11.2), c = spot(s + 6, -8.9); if (!mine(a)) continue; const line = (p: Pt, q: Pt) => { const [x, z] = M(p), [u, w] = M(q); k.hard.tint('#d9b02a').beam(x, z, u, w, 0.12, 0, 0.018, 1); }; line(a, b); if (s < 157) line(a, c); }
+
   /* ---- the glazed café beside the shop of Лукоил ---- */
   { const p = house('lukoil-cafe'); if (p) level(p, () => { const w = wall(p, 7); for (let s = 0; s < w.l; s += 2) { const a = w.p(s, 0, 2.8), b = w.p(Math.min(w.l, s + 2), 0, 2.8); k.hard.tint('#5a4232').beam(a[0], a[2], b[0], b[2], 0.4, 0, 0.5, 1); k.leaf.tint(s % 4 ? '#46692c' : '#8a3a4a').beam(a[0], a[2], b[0], b[2], 0.34, 0.5, 0.82, 1); } k.shine.tint('#26272a'); for (const s of [0.1, w.l / 2, w.l - 0.1]) k.shine.pipe(w.p(s, 0, 2.7), w.p(s, 2.8, 2.7), 0.05, 0.05, 5); w.box(k.shine, 0, 2.8, w.l, 2.95, 0, 2.9); }); }
 
