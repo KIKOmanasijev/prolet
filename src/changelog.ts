@@ -4,7 +4,9 @@
  */
 export interface Release { v: string; date: string; title: string; news: string[] }
 export const CHANGELOG: Release[] = [
-  { v: '1.29.0', date: '2026-12-30', title: 'Police and a taxi', news: ['From level 3 you can work as a police officer: get into the patrol car and bring people in.', 'The patrol car has a siren with flashing lights: F, or the blue button on a phone.', 'Slow down when the police is around: who speeds and is caught sits in the cell for 30 seconds.', 'A bus station with a taxi full of stickers, and its driver in front of it.'] },
+  { v: '1.35.0', date: '2026-12-30', title: 'Police and a taxi', news: ['From level 3 you can work as a police officer: get into the patrol car and bring people in.', 'The patrol car has a siren with flashing lights: F, or the blue button on a phone.', 'Slow down when the police is around: who speeds and is caught sits in the cell for 30 seconds.', 'A bus station with a taxi full of stickers, and its driver in front of it.'] },
+  { v: '1.32.0', date: '2026-12-30', title: 'The sign over the door', news: ['White letters stand on the roof of Prolet, with a glass and a fork cut out of them.'] },
+  { v: '1.30.0', date: '2026-12-30', title: 'A new coat for Serdzho', news: ['Serdzho is white with a black head, tan cheeks, brown eyes and a black collar.'] },
   { v: '1.27.0', date: '2026-12-30', title: 'Next to Prolet', news: ['La Cucina has its terrace, and a yard with cars you can drive.', 'The playground has two towers with slides.', 'River stands at the end of the promenade, by the bridge.', 'A wooden pole no longer stands in the road.'] },
   { v: '1.25.0', date: '2026-12-30', title: 'The changelog', news: ['Tap the version number in the corner to read what changed.'] },
   { v: '1.22.1', date: '2026-12-30', title: 'Small changes', news: ['The cell in the police station is free: step in and shut the door.'] },

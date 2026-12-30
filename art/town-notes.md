@@ -244,7 +244,7 @@ y is the metre along the front, from Prolet; every pano is 10 m from the next, s
 
 - `shared/trees.ts` has every tree between ул. Маршал Тито, the culture centre, Тодосија Паунов and the boulevard. Positions by eye from the satellite view, set against the fountain (OSM): about two metres. Where the game has a wall or a road in that spot, the nearest free square metre is taken.
 - **seen** from the street (June 2026): old chestnuts and lindens on the car park, planes at the square, two ball trees at the path into the park, a birch by the centre; the row of round lindens and a willow on the quay; a grey willow at the bridge; lindens and one plum on the boulevard; spruces with birches between them in front of Prolet. **guessed**: the kinds deep inside the park and in back yards.
-- Prolet: no picture shows the whole front. Visitors' photos of 2025 on its Google page show the parts: anthracite steel posts and slanted rails, cream folding canvas, wooden boards, a dark corrugated roof, a grey bar with sage green panels, black planters with marigolds, the name in two lines in a frame (menus). How they are put together, the sign on the roof and the size are the game's own.
+- Prolet: no picture shows the whole front. Visitors' photos of 2025 on its Google page show the parts: anthracite steel posts and slanted rails, cream folding canvas, wooden boards, a dark corrugated roof, a grey bar with sage green panels, black planters with marigolds, the name in two lines in a frame (menus). How they are put together and the size are the game's own. The sign on the roof is **seen** on a night photo on kajak.mk: white letters in one line over the door, a glass cut out of the О, a fork out of the Л; its size is measured against the door.
 
 ## The centre, 30 December 2026 (Google Maps, looked at only; outlines, streets and benches from OpenStreetMap)
 
@@ -316,3 +316,7 @@ A round picture taken about 85 m over the river beside the culture centre. The s
 - **made up**: the inside of La Cucina, which cars stand in the yard, the word "кафе" in place of a coffee brand. Trees are still green although the photos show late autumn.
 - River, the coffee kiosk, was moved to the north end of the promenade, by the bridge, on a contributor's word.
 - `src/three/park.ts`; the pieces of the map view are redrawn by `art/strip.ts`, not rendered.
+
+## Serdzho, 30 December 2026 (four photos by a contributor, looked at only)
+
+**seen**: short white coat; black head with a white blaze from nape to muzzle, tan over the eyes and on the cheeks; large dark brown eyes; ears that fold over; a short tail carried upright; a black collar. In `src/three/dog.ts`, painted on his skin. The small pictures of the map view (`art/dog.py`, Blender) still show the old brown coat.
