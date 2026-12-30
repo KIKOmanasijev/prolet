@@ -2,6 +2,7 @@ import { drawBursts, type Burst } from './bursts.js';
 import { heldThing } from './items.js';
 import { BAR, fromBar, H, OX, OY, ROOF, onBench, T, W, idx, inMap, type Prop, type World } from '../shared/world.js';
 import { autoOf, HALF } from '../shared/cars.js';
+import { flash } from './siren.js';
 import { STICKERS, TAXI } from '../shared/cars.js';
 import { FENCES, FRONT, SHADES } from '../shared/walk.js';
 import { chunk, CHUNK, DOG, have, pic } from './art.js';
@@ -42,7 +43,7 @@ export interface Scene {
   /** a leash from a hand to Serdzho's collar */
   leash?: { x: number; y: number; dx: number; dy: number } | null;
   /** who sits inside is in `names`; `lights` while somebody is at the wheel */
-  cars?: { id: number; x: number; y: number; a: number; color: number; names: string; mine: boolean; talking: boolean; lights: boolean }[];
+  cars?: { id: number; x: number; y: number; a: number; color: number; names: string; mine: boolean; talking: boolean; lights: boolean; /** the patrol car's siren is on */ siren?: boolean }[];
 }
 
 type Item = { x: number; y: number; draw: (c: Ctx, s: Scene) => void };
@@ -195,7 +196,12 @@ export class Renderer {
       this.carShadow(c, car.x, car.y, car.a, s.night);
       // Sorted by the corner nearest the bottom of the screen
       const low = car.y + (Math.abs(Math.cos(car.a)) * HALF.l + Math.abs(Math.sin(car.a)) * HALF.w) * 0.55;
-      items.push({ x: car.x, y: low, draw: () => this.put(c, autoOf(car.color, car.a), car.x, car.y) });
+      items.push({ x: car.x, y: low, draw: () => {
+        this.put(c, autoOf(car.color, car.a), car.x, car.y); const on = car.siren ? flash(s.time) : null; if (!on) return;
+        // The half of the light bar that is lit, and its glow
+        const k = on === 'red' ? -1 : 1, X = (car.x + Math.cos(car.a) * 0.37 * k) * TILE, Y = (car.y + Math.sin(car.a) * 0.37 * k - 1.55 * RISE) * TILE, g = c.createRadialGradient(X, Y, 2, X, Y, 80), q = on === 'red' ? '255,40,30' : '50,90,255';
+        g.addColorStop(0, `rgba(${q},.95)`); g.addColorStop(0.12, `rgba(${q},.5)`); g.addColorStop(1, `rgba(${q},0)`); c.save(); c.globalCompositeOperation = 'lighter'; c.fillStyle = g; c.fillRect(X - 80, Y - 80, 160, 160); c.restore();
+      } });
     }
     if (s.ready) { const r = s.ready; items.push({ x: r.x, y: r.y + 0.6, draw: () => this.put(c, `drink${r.drink}`, r.x, r.y - 1.05 * RISE) }); }
     this.smoke(items, s, x0, x1, y0, y1);

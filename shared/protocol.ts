@@ -19,6 +19,7 @@ export interface Player {
   /** clothes from the bag and what is in the hand, see bag.ts */ wear?: number; hand?: number;
   /** walking Serdzho on his leash; only one person at a time */ leash?: boolean;
   /** the car they sit in, and where: seat 0 drives */ car?: number | null; carSeat?: number | null;
+  /** drives the patrol car with its siren on */ siren?: boolean;
   /** what they reached in town, see jobs.ts */ level?: number; /** at work */ job?: { k: JobKind; /** on the tray */ drink?: number };
   /** when this connection began; the newest connection for an id wins */ since: number;
 }
@@ -61,6 +62,8 @@ export type ClientMsg =
   /** begin serving in Prolet, or do what the job asks for right here */
   | { t: 'work'; k?: 'waiter' }
   | { t: 'quit' }
+  /** the siren of the patrol car, from its driver */
+  | { t: 'siren'; on: boolean }
   /** at a stall of the market */
   | { t: 'buy'; id: ItemId }
   /** a drink for everybody at my table */
@@ -103,6 +106,8 @@ export type ServerMsg =
   | { t: 'deed'; id: string; what: Deed; x: number; y: number; tx: number; ty: number }
   | ({ t: 'purse' } & Purse)
   | { t: 'job'; job: Job | null }
+  /** the police has locked me up here, for so many milliseconds; 0: free again */
+  | { t: 'jail'; left: number; x: number; y: number }
   /** everybody who waits for a waiter or a taxi */
   | { t: 'guests'; g: Customer[] }
   | { t: 'note'; text: string }
