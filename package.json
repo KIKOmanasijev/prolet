@@ -12,7 +12,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "snapshot": "tsx scripts/snapshot.ts",
-    "pack": "tsx art/pack.ts"
+    "pack": "tsx art/pack.ts",
+    "app": "npm run build && node scripts/app.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^9.2.1",

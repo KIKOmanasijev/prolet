@@ -1,0 +1,43 @@
+name: App for Android
+# Builds the app so that nobody needs Android Studio. With the four secrets it is signed for Google Play, without them only a test version comes out.
+on:
+  workflow_dispatch:
+  push:
+    branches: [app-stores]
+    paths: ['android/**', 'capacitor.config.ts', '.github/workflows/android.yml', 'src/native.ts', 'package-lock.json']
+permissions:
+  contents: read
+concurrency: { group: android-${{ github.ref }}, cancel-in-progress: true }
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21, cache: gradle }
+      - run: npm ci --no-audit --no-fund
+      - run: npm run app -- android
+      - run: ./gradlew assembleDebug --no-daemon
+        working-directory: android
+      - name: For the store
+        if: env.KEY != ''
+        env:
+          KEY: ${{ secrets.PROLET_KEYSTORE_BASE64 }}
+          PROLET_KEYSTORE_PASSWORD: ${{ secrets.PROLET_KEYSTORE_PASSWORD }}
+          PROLET_KEY_ALIAS: ${{ secrets.PROLET_KEY_ALIAS }}
+          PROLET_KEY_PASSWORD: ${{ secrets.PROLET_KEY_PASSWORD }}
+        working-directory: android
+        run: |
+          echo "$KEY" | base64 -d > "$RUNNER_TEMP/key.jks"
+          PROLET_KEYSTORE="$RUNNER_TEMP/key.jks" ./gradlew bundleRelease --no-daemon
+          rm "$RUNNER_TEMP/key.jks"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: prolet-android
+          path: |
+            android/app/build/outputs/apk/debug/*.apk
+            android/app/build/outputs/bundle/release/*.aab
+          retention-days: 14

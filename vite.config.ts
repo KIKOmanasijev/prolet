@@ -1,7 +1,7 @@
 import { execSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { join, relative, resolve } from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
 
 /** The page asks for /version.json now and then; a different number means a new version is online. */
@@ -29,7 +29,7 @@ function ahead(): Plugin {
 const SHELL = 1;
 /** The list of all files with their hashes: the app compares it with what it has and fetches the rest. */
 function bundle(): Plugin {
-  let out = 'dist'; return { name: 'bundle', apply: 'build', configResolved(c) { out = join(c.root, c.build.outDir); }, closeBundle() {
+  let out = 'dist'; return { name: 'bundle', apply: 'build', configResolved(c) { out = resolve(c.root, c.build.outDir); }, closeBundle() {
     const files = (readdirSync(out, { recursive: true, withFileTypes: true })).filter((f) => f.isFile() && !/^(version\.json|bundle\.json|\..*)$/.test(f.name)).map((f) => join(f.parentPath, f.name)).sort();
     mkdirSync(join(out, 'app'), { recursive: true }); writeFileSync(join(out, 'app/bundle.json'), JSON.stringify({ build, shell: SHELL, files: files.map((f) => [relative(out, f), createHash('sha256').update(readFileSync(f)).digest('hex')]) }));
   } };
