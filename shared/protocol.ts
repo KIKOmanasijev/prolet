@@ -30,6 +30,7 @@ export interface Player {
   /** drives the patrol car with its siren on */ siren?: boolean;
   /** what they reached in town, see jobs.ts */ level?: number; /** at work */ job?: { k: JobKind; /** on the tray */ drink?: number };
   /** dances in this circle, since then: see oro.ts */ oro?: [number, number];
+  /** has a board in front of them, see tabla.ts */ tabla?: 1;
   /** trains on this machine, since then: see gym.ts */ train?: [number, number];
   /** has an account */ verified?: boolean; /** not here: asleep since then, where they left */ asleep?: number;
   /** when this connection began; the newest connection for an id wins */ since: number;
@@ -84,6 +85,8 @@ export type ClientMsg =
   | { t: 'train'; n: number }
   /** lights a sparkler on the square, see newyear.ts */
   | { t: 'sparkler' }
+  /** at my table: open a board or join the one there, play against the house, a whole turn, give up; see tabla.ts */
+  | { t: 'tabla'; do: 'open' | 'house' | 'play' | 'quit'; stake?: number; n?: number; moves?: [number, number][] }
   /** into the circle right here, out of it, or a jump on the beat, see oro.ts */
   | { t: 'oro'; do: 'in' | 'off' | 'beat' }
   /** race against the clock, see race.ts */
@@ -171,6 +174,8 @@ export type ServerMsg =
   | { t: 'fish'; is: 'got'; what: number; kg: number; den: number; /** my heaviest so far */ best?: true }
   /** this one jumped in the circle; with a name: began to dance in circle `n`, for everybody to hear */
   | { t: 'oro'; id: string; name?: string; n?: number }
+  /** the board on my table, or that there is none */
+  | { t: 'tabla'; g: import('./tabla.js').Seen | null }
   /** how far I am with the three things of day `d`, see tasks.ts */
   | { t: 'tasks'; d: number; n: number[] }
   /** cars that somebody owns: number, colour, and whose; null when it is the town's again */

@@ -30,6 +30,8 @@ export class NewYear {
     window.addEventListener('keydown', (e) => { if (e.code !== 'KeyU' || e.repeat || e.ctrlKey || e.metaKey || e.altKey || this.box.hidden || document.activeElement instanceof HTMLInputElement || document.activeElement instanceof HTMLTextAreaElement) return; e.preventDefault(); this.light(); });
   }
   private get burning() { return this.f.others.get(this.f.id())?.hand === SPARKLER; }
+  /** Waits on the square for a show that is not far away. */
+  get waiting() { const { me } = this.f; if (!onSquare(me.x, me.y)) return false; const next = nextShow(Date.now()); return !!next && next.at - Date.now() < 35 * 60_000; }
   private light() { if (this.burning) return; const { me } = this.f; if (me.table !== null || me.car !== null) return this.f.toast(me.car !== null ? 'Прво излези од колата' : 'Прво стани'); this.f.here(); this.f.send({ t: 'sparkler' }); }
   reset() { this.box.hidden = this.big.hidden = true; this.done = 0; this.digit = -1; }
   /** Every picture. `flat`: on the map, where high up is out of the picture. */

@@ -1,0 +1,34 @@
+/** A game of табла in Chrome against somebody who is only a connection, and one against the house: npx tsx scripts/tabla-e2e.ts <url> [3d|map] [phone] */
+import { mkdirSync } from 'node:fs';
+import { chromium } from 'playwright-core';
+import WebSocket from 'ws';
+import { MAP } from '../shared/protocol.js';
+import { apply, BAR, copy, diceOf, steps, thinks, type Seen } from '../shared/tabla.js';
+import { buildWorld } from '../shared/world.js';
+const [url, view = '3d', size = ''] = process.argv.slice(2), phone = size !== '', world = buildWorld(), table = world.tables.findIndex((t) => !t.cafe && !t.bench && !t.tall && t.seats.length > 2), seats = world.tables[table].seats; mkdirSync('snapshots', { recursive: true });
+let bad = 0; const check = (ok: boolean, what: string) => { if (!ok) bad++; console.log(ok ? 'ok  ' : 'FAIL', what); };
+const browser = await chromium.launch({ channel: 'chrome', args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--mute-audio', '--use-angle=metal', '--enable-gpu'] });
+const page = await (await browser.newContext({ permissions: ['microphone'], viewport: phone ? { width: 780, height: 360 } : { width: 1100, height: 700 }, hasTouch: phone, isMobile: phone })).newPage(); page.setDefaultTimeout(20_000); page.on('pageerror', (e) => check(false, e.message));
+await page.addInitScript(`localStorage.setItem('prolet', JSON.stringify({ name: 'Ana', view: '${view}', music: false, picked: true })); if (!sessionStorage.getItem('once')) { sessionStorage.setItem('once', '1'); sessionStorage.setItem('prolet-resume', JSON.stringify({ at: Date.now(), me: { name: 'Ana', look: [1, 0, 0, 0, 1, 1, 0], map: ${MAP}, x: ${seats[0].x}, y: ${seats[0].y}, dir: ${seats[0].dir}, table: ${table}, seat: 0, drink: null, laptop: false, bank: false, wantMic: false, car: null, carSeat: null } })); }`);
+await page.goto(url); await page.waitForSelector('#hud:not([hidden])'); if (view === '3d') await page.waitForSelector('#world:not([hidden])', { timeout: 60_000 });
+const press = (sel: string) => (phone ? page.tap(sel) : page.click(sel)), text = () => page.textContent('#tabla .side'), shot = (n: string) => page.screenshot({ path: `snapshots/tabla-${view}${size && `-${size}`}-${n}.png` });
+await page.waitForSelector('#tabla-pill:not([hidden])'); if (phone) await page.tap('#tabla-pill'); else await page.keyboard.press('KeyU'); await page.waitForSelector('#tabla:not([hidden])'); await shot('1'); await press('#tabla .go'); await page.waitForFunction(() => /Отворена е/.test(document.querySelector('#tabla')!.textContent!)); check(true, 'opened');
+// The other one sits down, joins and plays quickly
+let g: Seen | null = null, mineId = ''; const ws = new WebSocket(url.replace('http', 'ws') + '/api/ws', { origin: url }), say = (m: object) => ws.send(JSON.stringify(m)); let joined = false;
+ws.on('open', () => say({ t: 'hello', map: MAP, v: 7, key: 'Bojan'.padEnd(20, 'x'), purse: 'purse-Bojan'.padEnd(24, 'x'), name: 'Bojan', look: [1, 1, 1, 0, 1, 1, 0], table, seat: 1, x: seats[1].x, y: seats[1].y }));
+ws.on('message', (d) => { const m = JSON.parse(d.toString()); if (m.t === 'welcome') mineId = m.id; if (m.t !== 'tabla') return; g = m.g; if (!g || g.over) return; if (g.ids[1] === null) { if (!joined) { joined = true; say({ t: 'tabla', do: 'open', stake: g.stake }); } return; } if (g.turn === 1) say({ t: 'tabla', do: 'play', n: g.n, moves: thinks(g.men, 1, g.dice) }); });
+await page.waitForSelector('#tabla > canvas:not([hidden])'); check(/Bojan/.test((await text())!) && !!mineId, 'somebody joined'); await page.waitForTimeout(900); await shot('2');
+const canvas = page.locator('#tabla > canvas'), box = (await canvas.boundingBox())!, tap = async (r: number) => { const c = r < 12 ? 11 - r : r - 12, x = r === BAR ? 6.9 : r < 0 ? 14.5 : 0.45 + c + (c > 5 ? 0.9 : 0) + 0.5, y = r === BAR ? 7 : r < 12 ? 9.8 : 1, at = [box.x + (x / 15.3) * box.width, box.y + (y / 10.8) * box.height] as const; if (phone) await page.touchscreen.tap(...at); else await page.mouse.click(...at); };
+const vp = page.viewportSize()!, all = (await page.locator('#tabla').boundingBox())!; check(all.x >= 0 && all.y >= 0 && all.x + all.width <= vp.width + 1 && all.y + all.height <= vp.height + 1, `the board fits: ${Math.round(box.width)} px wide`);
+const mine = async () => { await page.waitForFunction(() => /Ти си на ред|Немаш потез|Готово\?/.test(document.querySelector('#tabla .say.mine')?.textContent ?? '') || /Победи|Изгуби/.test(document.querySelector('#tabla')!.textContent!), null, { timeout: 25_000 }); return g as Seen | null; };
+for (let turn = 0; turn < 4; turn++) {
+  const s = (await mine())!; if (s.over) break; const men = copy(s.men), left = diceOf(s.dice), moves = thinks(men, 0, s.dice); let undone = turn > 0;
+  for (const [f, d] of moves) { const ways = steps(men, 0, left).filter(([q]) => q === f); await tap(f); if (ways.length > 1) { if (turn === 0) await shot('3'); await tap(f - d); } apply(men, 0, [f, d]); left.splice(left.indexOf(d), 1); await page.waitForTimeout(60);
+    if (!undone) { undone = true; await press('#tabla .row .btn >> nth=0'); await page.waitForTimeout(80); await tap(f); if (ways.length > 1) await tap(f - d); } }
+  await page.waitForSelector('#tabla .go:not(:disabled)'); if (phone) await press('#tabla .go'); else await page.keyboard.press('Space'); for (let k = 0; k < 60 && g!.n === s.n; k++) await page.waitForTimeout(50); check(g!.n > s.n && String(g!.log.find((t, i, l) => g!.n - l.length + i === s.n)?.moves) === String(moves), `turn ${turn + 1}: ${s.dice.join(' and ')}, ${moves.map(([f, d]) => `${f + 1}/${d}`).join(' ')}`);
+}
+await page.waitForTimeout(1800); await shot('4');
+if (!phone) { await page.keyboard.press('KeyE'); await page.waitForSelector('#tabla', { state: 'hidden' }); await page.waitForSelector('#tabla-pill:not([hidden])'); check(!!g && !(g as Seen).over, 'E puts the board away, and I still sit'); await page.waitForTimeout(500); await shot('5'); await page.keyboard.press('KeyE'); await page.waitForSelector('#tabla:not([hidden])'); }
+await press('#tabla .quit'); await press('#tabla .quit'); await page.waitForFunction(() => /Изгуби/.test(document.querySelector('#tabla')!.textContent!)); check(!!g!.over?.quit, 'giving up ends it'); await shot('6'); ws.close();
+if (phone) await page.tap('#tabla .x'); else await page.keyboard.press('Escape'); await page.waitForSelector('#tabla-pill:not([hidden])'); await press('#tabla-pill'); await page.waitForTimeout(200); await page.locator('#tabla .btn', { hasText: 'Томица' }).click(); await page.waitForFunction(() => /Томица/.test(document.querySelector('#tabla .who')?.textContent ?? '')); await page.waitForFunction(() => /Ти си на ред|Немаш потез/.test(document.querySelector('#tabla .say')?.textContent ?? '')); check(true, 'the house plays'); await shot('7');
+console.log(bad ? `PROBLEMS: ${bad}` : 'PASS'); await browser.close(); process.exit(bad ? 1 : 0);

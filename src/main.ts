@@ -2331,7 +2331,7 @@ function showPlace(name: string, sub: string) {
 function nap() {
   if (!$('#blocker').hidden) return;
   const idle = Date.now() - lastInput;
-  if (idle < (me.table === null ? 20 : 120) * 60_000) return;
+  if (idle < (me.table !== null ? 120 : friends.patient ? 50 : 20) * 60_000) return;
   leaveLocally();
   net.stop(true);
   block('Задрема', 'Подолго време ништо не се случи, па столчето го зеде друг.', 'Разбуди се');

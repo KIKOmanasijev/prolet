@@ -11,6 +11,7 @@ export function food(kind: number, left: number): THREE.Object3D {
 function make(kind: number, left: number) {
   const g = new THREE.Group(), add = (geo: THREE.BufferGeometry, m: THREE.Material, x: number, y: number, z: number, turn = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.rotation.y = turn; g.add(o); return o; };
   const plate = (r: number) => add(new THREE.LatheGeometry([[0, 0.002], [r * 0.62, 0.002], [r, 0.016], [r, 0.02], [r * 0.64, 0.008], [0, 0.008]].map(([x, y]) => new THREE.Vector2(x, y)), 32), china, 0, 0, 0);
+  if (kind === 90) return board(add);
   if (kind === 0) {
     // A long boat of dough on a board, minced meat and cheese inside, cut across
     add(new THREE.BoxGeometry(0.4, 0.014, 0.16), wood, 0, 0.007, 0);
@@ -42,4 +43,15 @@ function make(kind: number, left: number) {
     }
   }
   return g;
+}
+
+/** Not to eat: an open board of табла with men and dice, see ../../shared/tabla.ts. */
+function board(add: (geo: THREE.BufferGeometry, m: THREE.Material, x: number, y: number, z: number, turn?: number) => THREE.Mesh) {
+  const dark = skin('#4a2a17', 0.5), field = skin('#c99a5e', 0.55), red = skin('#7b2f22', 0.6), pale = skin('#f0dcae', 0.6), light = skin('#f4e9cf', 0.35), brown = skin('#5a2420', 0.35), W = 0.42, D = 0.3; let g!: THREE.Object3D;
+  g = add(new THREE.BoxGeometry(W, 0.012, D), dark, 0, 0.006, 0).parent!; for (const q of [-1, 1]) { add(new THREE.BoxGeometry(W / 2 - 0.02, 0.003, D - 0.024), field, q * W / 4, 0.0132, 0); add(new THREE.BoxGeometry(W, 0.016, 0.01), dark, 0, 0.016, q * (D / 2 - 0.005)); add(new THREE.BoxGeometry(0.01, 0.016, D), dark, q * (W / 2 - 0.005), 0.016, 0); }
+  const X = (i: number) => (i - 5.5) * 0.031 + (i > 5 ? 0.01 : -0.01);
+  for (let i = 0; i < 12; i++) for (const q of [-1, 1]) { const s = new THREE.Shape(); s.moveTo(-0.013, 0); s.lineTo(0.013, 0); s.lineTo(0, 0.115); s.closePath(); add(new THREE.ShapeGeometry(s).rotateX(q > 0 ? -Math.PI / 2 : Math.PI / 2).scale(1, 1, 1), i % 2 === (q > 0 ? 0 : 1) ? red : pale, X(i), 0.0152, q * (D / 2 - 0.013)); }
+  red.side = pale.side = THREE.DoubleSide;
+  for (const [i, q, n, m] of [[0, 1, 4, light], [4, 1, 3, brown], [6, 1, 5, brown], [11, 1, 2, light], [0, -1, 5, brown], [4, -1, 3, light], [6, -1, 4, light], [11, -1, 2, brown]] as const) for (let k = 0; k < n; k++) add(new THREE.CylinderGeometry(0.0125, 0.0125, 0.007, 18), m, X(i), 0.0185, q * (D / 2 - 0.026 - k * 0.0255));
+  add(new THREE.BoxGeometry(0.014, 0.014, 0.014), light, 0.08, 0.022, 0.004, 0.5); add(new THREE.BoxGeometry(0.014, 0.014, 0.014), light, 0.105, 0.022, -0.008, 1.2); return g as THREE.Group;
 }

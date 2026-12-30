@@ -51,7 +51,7 @@ export function createApp(opts: { databaseUrl?: string; channel?: string; limits
 
   const stats = new Stats(opts.stats);
   room.purses = new Purses(opts.purses);
-  room.chest = new Chest(opts.town);
+  room.chest = new Chest(opts.town); room.keeps();
   room.mails = new Mailbox(opts.voicemail);
   room.settle(new Accounts(opts.accounts, opts.mail ?? mailer()));
   room.counted = (what, n) => { stats.add(what, n); if (what === 'visits') stats.crowd(room.players().length); };
