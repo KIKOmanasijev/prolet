@@ -55,7 +55,7 @@ if (!part || part === 'dog') {
 if (!part || part === 'taxi') {
   const c = parkedCars()[TAXIS[0]], side = [2, -2].map((k) => ({ x: c.x + Math.cos(c.a) * k, y: c.y + Math.sin(c.a) * k })).find((q) => !blocked(world, q.x, q.y))!;
   const t = await put('Toni', side.x, side.y); await shot(t, '9-taxi'); check(/Level 5/.test(await text(t, '#purse')), await text(t, '#purse')); await t.keyboard.press('KeyE'); await t.waitForSelector('#job:not([hidden])'); await t.waitForTimeout(500);
-  check(/Pick up/.test(await text(t, '#job')), await text(t, '#job')); await shot(t, '10-shift'); await t.keyboard.press('Tab'); await t.waitForTimeout(500); await shot(t, '11-map'); await t.keyboard.press('Tab'); await t.close();
+  check(/Pick up/.test(await text(t, '#job')), await text(t, '#job')); await shot(t, '10-shift'); await t.keyboard.press('KeyM'); await t.waitForTimeout(500); await shot(t, '11-map'); await t.keyboard.press('KeyM'); await t.close();
 }
 if (!part || part === 'phone') {
   let p = await put('Fani', bar.x, bar.y, undefined, true); await p.tap('#purse'); await p.waitForTimeout(400); await shot(p, '12-phone-work'); await p.tap('#ask-close'); await p.tap('#sit'); await p.waitForSelector('#ask:not([hidden])'); await p.tap('#ask-list .btn:nth-child(3)'); await p.waitForSelector('#job:not([hidden])'); await p.waitForTimeout(500); await shot(p, '13-phone-job');
