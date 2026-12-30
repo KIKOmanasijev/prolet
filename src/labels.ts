@@ -2,6 +2,7 @@
 import type { Ctx } from './canvas.js';
 import type { Actor } from './render.js';
 import { handIcon } from './items.js';
+import { medal } from './medals.js';
 import { bankIcon, micIcon, mutedIcon } from './sprites.js';
 
 export const FONT = '"Rubik Variable", sans-serif';
@@ -26,12 +27,14 @@ function asleep(c: Ctx, a: Actor, x: number, y: number, size: number, k: number,
 export function nameTag(c: Ctx, a: Actor, x: number, y: number, size: number, k: number, mine: boolean, time: number) {
   if (a.asleep) return asleep(c, a, x, y, size, k, time);
   label(c, a.name, x, y, size, mine ? '#ffe57a' : a.npc ? '#9fe3ff' : '#ffffff');
-  let half = c.measureText(a.name).width / 2;
-  if (a.verified) { tickAt(c, x + half + 5.5 * k, y - size * 0.34, 3.4 * k); half += 8.5 * k; }
-  if (a.atTable) { const im = a.muted ? mutedIcon() : micIcon(a.mic); c.drawImage(im, Math.round(x + half + 2 * k), Math.round(y - 6.5 * k), im.width * k * 0.75, im.height * k * 0.75); }
-  if (a.bank) { const im = bankIcon(), h = 9 * k, w = (im.width / im.height) * h; c.drawImage(im, Math.round(x + half + (a.atTable ? 11 : 2) * k), Math.round(y - 7.5 * k), w, h); }
+  const half0 = c.measureText(a.name).width / 2; let end = half0;
+  if (a.verified) { tickAt(c, x + end + 5.5 * k, y - size * 0.34, 3.4 * k); end += 8.5 * k; }
+  if (a.atTable) { const im = a.muted ? mutedIcon() : micIcon(a.mic); c.drawImage(im, Math.round(x + end + 2 * k), Math.round(y - 6.5 * k), im.width * k * 0.75, im.height * k * 0.75); }
+  if (a.bank) { const im = bankIcon(), h = 9 * k, w = (im.width / im.height) * h; c.drawImage(im, Math.round(x + end + (a.atTable ? 11 : 2) * k), Math.round(y - 7.5 * k), w, h); }
   if (a.raise === 0) { const im = handIcon(), h = 15 * k, w = (im.width / im.height) * h; c.drawImage(im, Math.round(x - w / 2 + Math.sin(time / 130) * 1.5 * k), Math.round(y - (a.bubble ? 34 : 24) * k), w, h); }
   if (a.badge) { const w = 15 * k, h = (a.badge.height / a.badge.width) * w; c.drawImage(a.badge, Math.round(x - w / 2), Math.round(y - (a.bubble ? 44 : 24) * k + Math.sin(time / 130) * 1.5 * k), w, h); }
+  const m = a.level && !a.npc ? medal(a.level) : null, w = 13.5 * k; if (m) { c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; c.drawImage(m, x - half0 - w - 1.5 * k, y - size * 0.36 - w / 2, w, w); }
+  const half = half0 + (m ? w + 1 * k : 0);
   if (a.talking) for (let i = 0; i < 3; i++) {
     const bar = (2 + Math.abs(Math.sin(time / 90 + i * 1.7)) * 6) * k;
     c.fillStyle = '#16101c'; c.fillRect(x - half - (11 - i * 3) * k - k * 0.5, y - bar - k * 0.5, 3 * k, bar + k);

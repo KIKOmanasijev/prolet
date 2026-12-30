@@ -1,4 +1,5 @@
 /** Everybody in town on one board: Tab. Held, it shows as long as the key is down; a short press leaves it open. */
+import { chip, put as badge } from './medals.js';
 import './board.css';
 import { glyph } from './phone.js';
 import { tick } from './account.js';
@@ -39,13 +40,13 @@ export class Board {
     rows.forEach((r, i) => { let l = this.lines.get(r.id); if (!l) this.lines.set(r.id, l = this.line(r)); l.set(r, i + 1); if (this.list.children[i] !== l.li) this.list.insertBefore(l.li, this.list.children[i] ?? null); });
   }
   private line(r: Row): Line {
-    const li = make('li', r.me ? 'me' : ''), n = make('i'), who = make('div', 'who-is'), name = make('b'), doing = make('small'), level = make('div', 'level'), lv = make('b'), title = make('small'), far = make('span', 'far'), mic = make('span', 'mic'), does = make('div', 'does');
-    who.append(name, doing); level.append(lv, title); li.append(n, this.face(r.id), who, level, far, mic, does);
+    const li = make('li', r.me ? 'me' : ''), n = make('i'), who = make('div', 'who-is'), name = make('b'), doing = make('small'), level = make('div', 'level'), lv = make('b'), title = make('small'), sign = chip(), far = make('span', 'far'), mic = make('span', 'mic'), does = make('div', 'does');
+    who.append(name, doing); level.append(sign, lv, title); li.append(n, this.face(r.id), who, level, far, mic, does);
     const button = (text: string, run: () => void) => { const b = make('button', 'btn small', text); b.type = 'button'; b.addEventListener('click', () => { b.blur(); run(); this.draw(); }); does.append(b); return b; };
     const ring = r.me ? null : button('', () => this.call(r.id)); if (ring) { ring.classList.add('call'); ring.append(glyph('phone')); }
     const mute = r.me ? null : button('Исклучи звук', () => this.mute(r.id)), go = r.me ? null : button('Оди таму', () => this.go(r.id));
     return { li, set: (q, k) => {
-      put(n, String(k)); const called = q.me ? `${q.name} (ти)` : q.name; if (name.dataset.is !== `${called}${q.verified}`) { name.dataset.is = `${called}${q.verified}`; name.textContent = called; if (q.verified) name.append(tick()); } li.classList.toggle('asleep', !!q.asleep); if (ring) ring.hidden = !!q.asleep; if (mute) mute.hidden = !!q.asleep; put(doing, q.doing); put(lv, `Ниво ${q.level}`); put(title, q.title); put(far, q.me ? '' : distance(q.far));
+      put(n, String(k)); const called = q.me ? `${q.name} (ти)` : q.name; if (name.dataset.is !== `${called}${q.verified}`) { name.dataset.is = `${called}${q.verified}`; name.textContent = called; if (q.verified) name.append(tick()); } li.classList.toggle('asleep', !!q.asleep); if (ring) ring.hidden = !!q.asleep; if (mute) mute.hidden = !!q.asleep; put(doing, q.doing); put(lv, `Ниво ${q.level}`); badge(sign, q.level); level.title = q.title; put(title, q.title); put(far, q.me ? '' : distance(q.far));
       put(mic, q.asleep ? '' : q.muted ? 'без звук' : q.mic === 'whisper' ? 'шепоти' : q.mic === 'off' ? 'без микрофон' : q.talking ? 'зборува' : 'со микрофон');
       li.classList.toggle('talking', q.talking && !q.muted); li.classList.toggle('muted', q.muted); li.classList.toggle('quiet', q.mic === 'off');
       if (ring) { const s = q.call ?? ''; if (ring.dataset.call !== s) { ring.dataset.call = s; ring.title = q.call === 'me' ? 'Прекини' : q.call ? 'На телефон' : 'Јави се'; } ring.setAttribute('aria-label', q.call === 'me' ? `Прекини со ${q.name}` : `Јави се: ${q.name}`); }

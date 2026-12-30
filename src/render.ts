@@ -41,7 +41,7 @@ export interface Actor {
   /** drink on the table in front of them */ cup?: number | null; /** a plate, with so many thirds left */ plate?: { food: number; left: number } | null;
   /** on the table in front of them */ laptop?: 'open' | 'half' | null;
   /** has Emil's power bank */ bank?: boolean;
-  /** drink in a hand, on a tray for the waiter */ holds?: { drink: number; tray: boolean } | null; npc?: boolean;
+  /** drink in a hand, on a tray for the waiter */ holds?: { drink: number; tray: boolean } | null; npc?: boolean; /** what they reached in town */ level?: number;
   /** from the bag, see bag.ts */ hand?: number; /** the camera is up at the eye */ aims?: boolean;
   /** a hand up for a high five: 0 waiting, up to 1 while clapping; or, for the joints in 3D, all of `act` */ raise?: number | Act;
   /** stands there with a cigarette; clock: seconds, for the smoke and the hand */ smoking?: boolean; clock?: number;

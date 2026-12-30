@@ -52,7 +52,8 @@ import { Bag } from './bag.js';
 import { Friends } from './friends.js';
 import { Nudge } from './nudge.js';
 import { Rush } from './rush.js';
-import { titleOf, DRIVER, LAW, OFFICER, PARCEL, POCKET, POOR, PRICES, priceOf, STOPS, TIDY, WALK as DOGWALK } from '../shared/jobs.js';
+import { medal, shade, turning } from './medals.js';
+import { LEVELS, titleOf, DRIVER, LAW, OFFICER, PARCEL, POCKET, POOR, PRICES, priceOf, STOPS, TIDY, WALK as DOGWALK } from '../shared/jobs.js';
 import { secret, Work } from './work.js';
 import { sirenIcon, WAIL, wail } from './siren.js';
 import { LASTS, type Burst } from './bursts.js';
@@ -311,8 +312,8 @@ function onMessage(m: ServerMsg) {
     case 'deed': return did(m);
     case 'sig': void voice.receive(m.from, m.data); return;
     case 'purse': {
-      const { t: _, ...p } = m; work.pay(p); bag.coins = p.coins; save(); bag.draw(); if (!menu.hidden) drawMenu();
-      if (p.got && p.got.den > 0) { sound.unlock(); sound.effect('coins', fx.coins, 0.4); }
+      const { t: _, ...p } = m, up = work.pay(p); bag.coins = p.coins; save(); bag.draw(); if (!menu.hidden) drawMenu();
+      if (up) { sound.unlock(); sound.effect('jingle', fx.jingle, 0.6); } else if (p.got && p.got.den > 0) { sound.unlock(); sound.effect('coins', fx.coins, 0.4); }
       return;
     }
     case 'jail': return locked(m.left, m.x, m.y);
@@ -934,11 +935,17 @@ function doJob() {
 }
 /** Where a free thing of this kind is, shown on the map. */
 function guide(name: string, x: number, y: number) { closePanels(); stopWalking(); openAtlas(); atlas.show(x, y); askTravel(x, y, name); }
+/** All badges there are; those still ahead only as a shadow. */
+function openMedals() {
+  const xp = work.purse?.xp ?? 0, look = (l: number) => { $('#ask-face').replaceChildren(turning(l)); ask.say(l <= work.level ? `Ниво ${l}: ${titleOf(l)}. ${l === work.level ? `Сега си тука, ${work.next}.` : 'Оваа значка е твоја.'}` : `Ниво ${l}: ${titleOf(l)}. Ти требаат уште ${LEVELS[l - 1] - xp} поени.`); };
+  ask.show('Значки', '', null, LEVELS.map((need, i) => ({ text: titleOf(i + 1), note: `Ниво ${i + 1} · ${need} поени`, icon: (i < work.level ? medal(i + 1) : shade(i + 1)) ?? undefined, run: () => look(i + 1), stay: true })), me); look(work.level);
+}
 function openWork() {
   if (ask.open) return ask.close();
   stopWalking(); closePanels(); const p = work.purse; if (!p) return;
   const taxi = [...cars.values()].filter((c) => c.color === TAXI && !riders(c.id).length).sort((a, b) => Math.hypot(a.x - me.x, a.y - me.y) - Math.hypot(b.x - me.x, b.y - me.y))[0], far = work.level < DRIVER, spot = { x: OX + 7.5, y: OY + 2.5 };
-  ask.show(`${p.coins} ден · Ниво ${work.level}`, `Имаш ${p.xp} поени: ${work.next}. Се брои и седењето со други. Под ${POOR} ден добиваш по ${POCKET} секоја минута.`, null, [
+  ask.show(`${p.coins} ден · Ниво ${work.level}`, `Имаш ${p.xp} поени: ${work.next}. Се брои и седењето со други. Под ${POOR} ден добиваш по ${POCKET} секоја минута.`, turning(work.level), [
+    { text: 'Значки', note: `Десет нивоа, десет значки. Твојата: ${titleOf(work.level)}`, icon: medal(work.level) ?? undefined, run: openMedals, stay: true },
     ...(work.job ? [{ text: 'Доста за денес', note: 'Престани со работа', run: () => net.send({ t: 'quit' }) }] : [
       { text: 'Келнер', note: 'Служи гости во Пролет: 40 ден и бакшиш. Прашај го шанкерот', run: () => guide('шанкот', spot.x, spot.y) },
       { text: 'Достава', note: 'Носи храна низ градот, пеш или со кола. Прашај го шанкерот', run: () => guide('шанкот', spot.x, spot.y) },
@@ -2122,7 +2129,7 @@ function frame(now: number) {
       if (p.id === myId && (reaction || leap || p.asleep || b.seated)) impact.cancel();
       actors.push({
         stumble: p.id === myId ? impact.stumble(now) : undefined, recoil: p.id === myId ? impact.recoil(now) : 0,
-        reaction, id: p.id, name: p.name, outfit: { look: lookFor(p.name, p.look), wear: p.wear, ...(p.job?.k === 'waiter' && { apron: '#33323c' }) }, x: b.x + (five?.dx ?? 0), y: b.y + (five?.dy ?? 0), anim, frame, heading: five?.angle === undefined ? b.heading : (Math.round(five.angle / (Math.PI / 4)) + 8) % 8, angle: five?.angle ?? b.angle, hand: p.hand || (isPress(lookFor(p.name, p.look)) && !seated && p.table === null && !p.leash && togo === null && !p.job?.drink ? CAMERA : p.hand), aims: now < (p.aimUntil ?? 0) || (p.id === myId && finder.open), raise: five?.raise, leap: leap?.leap, air: leap?.air, phase: b.cycle, speed: b.speed, down: b.down, blink: !!p.asleep || blinking(p.id, clock), verified: p.verified, asleep: !!p.asleep,
+        reaction, id: p.id, name: p.name, level: p.id === myId ? work.level : p.level ?? 1, outfit: { look: lookFor(p.name, p.look), wear: p.wear, ...(p.job?.k === 'waiter' && { apron: '#33323c' }) }, x: b.x + (five?.dx ?? 0), y: b.y + (five?.dy ?? 0), anim, frame, heading: five?.angle === undefined ? b.heading : (Math.round(five.angle / (Math.PI / 4)) + 8) % 8, angle: five?.angle ?? b.angle, hand: p.hand || (isPress(lookFor(p.name, p.look)) && !seated && p.table === null && !p.leash && togo === null && !p.job?.drink ? CAMERA : p.hand), aims: now < (p.aimUntil ?? 0) || (p.id === myId && finder.open), raise: five?.raise, leap: leap?.leap, air: leap?.air, phase: b.cycle, speed: b.speed, down: b.down, blink: !!p.asleep || blinking(p.id, clock), verified: p.verified, asleep: !!p.asleep,
         seat: b.seated && p.table !== null ? { table: p.table, dir: world.tables[p.table].seats[p.seat ?? 0].dir } : null,
         atTable: p.asleep ? p.table !== null && !world.tables[p.table].bench : p.table !== null || p.mic, mic: p.mic, bank: p.bank, muted: muted.has(p.id), talking: p.talking, bubble: p.bubble,
         plate, laptop: seated ? lid : null, cup: sip === null ? served : null, holds: sip !== null ? { drink: served!, tray: false } : p.job?.drink !== undefined ? { drink: p.job.drink, tray: true } : togo !== null ? { drink: togo, tray: false } : null,

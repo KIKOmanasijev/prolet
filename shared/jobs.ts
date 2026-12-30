@@ -11,8 +11,8 @@ export const POOR = 100, POCKET = 10;
 /** By the index in DRINKS. */
 export const PRICES = [40, 30, 30, 50, 30, 60, 30, 70];
 /** What each level needs. */
-export const LEVELS = [0, 50, 130, 250, 400, 700, 1100, 1700];
-export const TITLES = ['Гостин', 'Гостин', 'Редовен', 'Редовен', 'Кочанец', 'Кочанец', 'Домаќин', 'Легенда'];
+export const LEVELS = [0, 50, 130, 250, 400, 700, 1100, 1700, 2600, 4000];
+export const TITLES = ['Гостин', 'Познато лице', 'Редовен', 'Дел од друштвото', 'Кочанец', 'Срце на маалото', 'Домаќин', 'Легенда', 'Ѕвезда на Кочани', 'Душа на градот'];
 /** From here on the bar knows your usual drink (half price), and you may work as a taxi driver. */
 export const USUAL = 3, DRIVER = 5;
 /** From here on the police takes you. */
