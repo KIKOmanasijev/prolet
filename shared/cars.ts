@@ -10,7 +10,7 @@ import { blocked, H, idx, inMap, OX, OY, T, W, type PropKind, type World } from 
 export const SEATS = 5;
 /** Half the length and half the width of a car. */
 export const HALF = { l: 2.1, w: 0.95 };
-export const TOP = 14; // metres per second forward, about 50 km/h
+export const TOP = 25; // metres per second forward, about 90 km/h
 export const BACK = 4.5; // in reverse
 /** How far from a car's middle somebody can still get in. */
 export const REACH = 3.4;
@@ -41,7 +41,7 @@ const PARKED: [number, number, number, number][] = [
     const x = y < 13 ? -7.5 : y < 32 ? -7.5 - ((y - 13) / 19) * 2.5 : y < 51 ? -10 - ((y - 32) / 19) * 3 : -13 - ((y - 51) / 11) * 2;
     return [x - 2.2, y, y % 2 ? Math.PI : 0, c] as [number, number, number, number];
   }),
-  ...[1, 3].map((i, c): [number, number, number, number] => [bay(i)[0] - 0.5, bay(i)[1] + 1, SLANT.a, c]), [-43, -30, 0, 2], [48, -44, 0, 3], [43, -66, 0, 4], [58, 0, 0, 5],
+  ...[1, 3].map((i, c): [number, number, number, number] => [bay(i)[0] - 0.5, bay(i)[1] + 1, SLANT.a, c]), [-43, -30, 0, 2], [48.5, -44, 6.1, 3], [43.6, -66, 0, 4], [58.7, 0, 5.99, 5],
   [-46, 106, 0, 0], [-42, 106, 0, 1], [-36, 106, 0, 3], [-32, 106, 0, 2], [-44, 117, 0, 4], [-40, 117, 0, 5], [-54, 126, 0, 0], [-78, 96, 0, 1], [-86, 91, 0, 2], [-92, 91, 0, 3], [-104, 90, 0, 1],
   [-70, -132, 0, 5], [-62.5, -100, 0, 1], [98, -70, 0, 2], [95, -100, 0, 0],
 ];
@@ -139,17 +139,17 @@ export function drive(c: Car, dt: number, gas: number, steer: number, brake: boo
   c.a += (c.v / 2.6) * Math.tan(steer * lock) * dt;
   c.a = ((c.a % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
 }
-/** Helps the driver: a little steering around what is right ahead, and soft brakes when there is no way past. Returns the wheel to use. */
-export function assist(world: World, cars: Iterable<Car>, c: Car, dt: number, steer: number): number {
+/** Helps the driver: a little steering around what is right ahead, and soft brakes when there is no way past, unless they keep their foot on the gas. Returns the wheel to use. */
+export function assist(world: World, cars: Iterable<Car>, c: Car, dt: number, steer: number, brakes = true): number {
   if (c.v < 2) return steer; // slow, or in reverse: exactly as told
-  const list = [...cars], far = 1 + c.v * 0.6;
+  const list = [...cars], far = 1 + c.v * 0.6 + Math.max(0, c.v - 10) ** 2 / 14;
   const room = (a: number) => { for (let d = Math.min(1, far); d <= far; d += 0.8) if (crashes(world, list, c.id, c.x + Math.sin(a) * d, c.y - Math.cos(a) * d, a)) return d - 0.8; return far; };
   const free = room(c.a + steer * 0.15);
   if (free >= far) return steer;
   const left = room(c.a - 0.3), right = room(c.a + 0.3), side = Math.abs(left - right) < 0.4 ? 0 : right > left ? 1 : -1;
   // As fast as it can still stop before that spot
   const most = Math.sqrt(2 * 9 * Math.max(0.1, Math.max(free, side ? Math.max(left, right) * 0.8 : 0)));
-  if (c.v > most) c.v = Math.max(most, c.v - 14 * dt);
+  if (brakes && c.v > most) c.v = Math.max(most, c.v - 14 * dt);
   return side && side !== -Math.sign(Math.round(steer)) ? Math.max(-1, Math.min(1, steer + side * 0.7)) : steer;
 }
 /** Rolls the car on. It slides along whatever it touches at an angle, and only stops when the way ahead is shut. Returns how hard it hit, in m/s. */

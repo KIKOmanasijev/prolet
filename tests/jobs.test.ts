@@ -4,7 +4,9 @@ import { join } from 'node:path';
 import { expect, test } from 'vitest';
 import { Purses } from '../server/purse.js';
 import { Room } from '../server/room.js';
-import { parkedCars, TAXIS } from '../shared/cars.js';
+import { parkedCars, TAXI, TAXIS } from '../shared/cars.js';
+import { damage, PARKING, zoneAt } from '../shared/streets.js';
+import { FIRST } from '../shared/traffic.js';
 import { FARE, levelOf, LEVELS, PRICES, STOPS, WALK, type Job } from '../shared/jobs.js';
 import { atBar, blocked, buildWorld, OX, OY, stallAt, T, idx } from '../shared/world.js';
 import { MAP, type ServerMsg } from '../shared/protocol.js';
@@ -127,4 +129,20 @@ test('money survives a restart, old money counts once and up to a limit, and a b
   p.coins = 77; p.xp = 260; a.touch(); a.save(); expect(readFileSync(f, 'utf8')).not.toContain('secret-of-ana');
   expect(new Purses(f).open('secret-of-ana-1234', 5000)).toMatchObject({ coins: 77, xp: 260 }); expect(levelOf(260)).toBe(4);
   writeFileSync(f, '{"half'); expect(new Purses(f).open('secret-of-ana-1234').coins).toBe(300); expect(readdirSync(dir).some((n) => n.includes('broken'))).toBe(true);
+});
+
+test('the town chest gets paid for crashes, parking and gifts; bills wait, and too many of them stop you from driving', () => {
+  const { room, enter } = town(), a = enter('Ana'), cars = parkedCars(), c = cars.find((q) => zoneAt(q.x, q.y) && q.color !== TAXI)!, chest = () => a.c.last('town')!.town;
+  const drive = () => { a.say({ t: 'board', c: c.id }); for (let i = 1; i <= 3; i++) a.say({ t: 'drive', c: c.id, x: c.x + 5 * (i % 2), y: c.y, a: 0, v: 3 }); a.say({ t: 'drive', c: c.id, x: c.x, y: c.y, a: 0, v: 0 }); };
+  a.go(c.x + 1.5, c.y); drive(); expect(a.c.last('player')!.p.car).toBe(c.id);
+  a.say({ t: 'crash', v: 5 }); expect(a.purse().coins).toBe(300); a.say({ t: 'crash', v: 20 }); expect(a.purse().coins).toBe(300 - damage(20)); expect(chest()).toMatchObject({ coins: damage(20), from: { repairs: damage(20) } });
+  a.say({ t: 'crash', v: 20 }); expect(a.purse().coins).toBe(300 - damage(20)); // one repair, not one for every blow
+  a.say({ t: 'alight' }); expect(a.c.last('parked')).toBeTruthy(); a.say({ t: 'pay', what: 'parking' }); a.say({ t: 'pay', what: 'parking' }); const left = 300 - damage(20) - PARKING.price; expect(a.purse().coins).toBe(left);
+  clock += 500_000; room.tick(); expect(a.purse().bills).toBeUndefined(); clock += 200_000; room.tick(); expect(a.purse().bills).toHaveLength(1);
+  for (let i = 0; i < 2; i++) { a.go(c.x + 1.5, c.y); drive(); a.say({ t: 'alight' }); clock += 200_000; room.tick(); } expect(a.purse().bills).toHaveLength(3);
+  a.say({ t: 'board', c: c.id }); expect(a.c.last('player')!.p.car).toBeNull(); expect(a.c.last('note')!.text).toMatch(/3 bills/);
+  a.say({ t: 'pay', what: 'bills' }); expect(a.purse().bills).toBeUndefined(); expect(a.purse().coins).toBe(left - 180); expect(chest().from.tickets).toBe(180);
+  a.say({ t: 'give', to: 'town', den: 10 }); expect(chest().from.gifts).toBe(10); a.say({ t: 'give', to: 'town', den: -50 }); a.say({ t: 'give', to: 0, den: 10 }); expect(a.purse().coins).toBe(left - 190);
+  a.say({ t: 'board', c: FIRST }); expect(a.c.last('player')!.p.car ?? null).toBeNull();
+  for (let i = 0; i < 40; i++) { clock += 125; room.drive(); } expect(a.c.got.filter((m) => m.t === 'cars').flatMap((m) => (m as Extract<ServerMsg, { t: 'cars' }>).c).some((s) => s[0] >= FIRST)).toBe(true);
 });
