@@ -15,16 +15,22 @@ const FROM = { value: new THREE.Matrix4() }, ON = { value: 0 }; FROM.value.clone
 const chunk = THREE.ShaderChunk as Record<string, string>;
 chunk.shadowmap_pars_fragment += `
 #if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0 && defined( SHADOWMAP_TYPE_PCF )
+#ifdef WIDE_SUN
 uniform highp sampler2DShadow wideMap; uniform mat4 wideFrom; uniform vec2 wideOn;
+#endif
 float sunShadow( sampler2DShadow shadowMap, vec2 size, float much, float bias, float soft, vec4 at, float facing ) {
   vec2 e = abs( at.xy * 2. - 1. ); float edge = max( e.x, e.y );
   float close = edge < 1. ? getShadow( shadowMap, size, much, bias, soft, at ) : 1.;
+  #ifndef WIDE_SUN
+  return close;
+  #else
   if ( edge < .9 || wideOn.x < .5 ) return close;
   vec3 w = ( wideFrom * at ).xyz; vec2 q = abs( w.xy * 2. - 1. ); float rim = max( q.x, q.y ); if ( rim >= 1. ) return close;
   w.z -= wideOn.y * ( .16 + .2 * min( 4., sqrt( 1. - facing * facing ) / max( facing, .1 ) ) );
   float a = interleavedGradientNoise( gl_FragCoord.xy ) * 6.2831853; vec2 d = vec2( cos( a ), sin( a ) ) * .8 / ${SIZE}.;
   float s = ( texture( wideMap, vec3( w.xy + d, w.z ) ) + texture( wideMap, vec3( w.xy - d, w.z ) ) ) * .5;
   return mix( close, mix( s, 1., smoothstep( .88, 1., rim ) ), smoothstep( .9, 1., edge ) );
+  #endif
 }
 #endif
 `;
@@ -34,7 +40,9 @@ for (const n of ['standard', 'physical', 'phong', 'lambert', 'toon'] as const) i
 export class FarSun {
   private light = new THREE.DirectionalLight(); private at = new THREE.Vector3(1e9, 0, 0);
   private sun: THREE.DirectionalLight | null = null; private to = new THREE.Vector3(0, 1, 0);
+  /** Before the first program is made. Without it no shader asks for the wide map: a map that was never drawn stops the whole picture. */
   constructor(renderer: THREE.WebGLRenderer) {
+    if (!chunk.shadowmap_pars_fragment.startsWith('#define WIDE_SUN')) chunk.shadowmap_pars_fragment = '#define WIDE_SUN\n' + chunk.shadowmap_pars_fragment;
     const s = this.light.shadow, c = s.camera; s.map = map; s.mapSize.setScalar(SIZE); c.left = c.bottom = -REACH; c.right = c.top = REACH; c.near = 1; c.far = 520; c.layers.set(WIDE); c.updateProjectionMatrix(); on.y = 1 / (c.far - c.near); this.light.castShadow = true;
     // three.js can draw shadows only in the middle of a picture, so this goes in front of the near ones
     const all = renderer.shadowMap, near = all.render; all.render = (lights: THREE.Light[], scene: THREE.Scene, camera: THREE.Camera) => {
