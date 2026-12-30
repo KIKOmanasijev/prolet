@@ -34,7 +34,7 @@ export function fit(w: Wear | undefined, top: number) {
 export const burns = (metres: number, v: number) => (metres / 7000) * (0.8 + (Math.abs(v) / 18) ** 2);
 
 /** Where one gets petrol and a mechanic. In metres on the map. */
-export const STATIONS = [['Лукоил', CANOPIES.lukoil.pumps], ['Макпетрол', CANOPIES.makpetrol.pumps]].flatMap(([name, pumps]) => (pumps as [number, number][]).map(([x, y]) => ({ name: name as string, x: x + OX, y: y + OY })));
+export const STATIONS = [['Лукоил', CANOPIES.lukoil.pumps], ['Макпетрол', CANOPIES.makpetrol.pumps], ['Макпетрол', CANOPIES['mak-karev'].pumps]].flatMap(([name, pumps]) => (pumps as [number, number][]).map(([x, y]) => ({ name: name as string, x: x + OX, y: y + OY })));
 export const AT = 7;
 export const stationAt = (x: number, y: number) => STATIONS.find((s) => Math.hypot(s.x - x, s.y - y) < AT);
 /** Denars: a full tank, and a car that is all broken. */

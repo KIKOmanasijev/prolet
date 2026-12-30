@@ -24,8 +24,7 @@ const MEANT: [number, number, number, number, string][] = [
   [890, 108, 1003, 182, 'the fuel station and the car park of the gym'],
   [1258, 148, 1278, 160, 'the pumps of Макпетрол'],
   [1422, 165, 1482, 182, 'flags and wall of the car dealer'],
-  [-45.5, 151, -18.5, 152.5, 'the barrier where ул. Никола Карев is closed for now'],
-  [-167, 235, -153, 236.6, 'the barrier where ул. Лазар Андонов is closed for now'],
+  [-10, 499, 6, 500, 'the barrier where ул. Никола Карев ends'],
   [-99.5, -226.5, -95.5, -222.5, 'the booth in the car park of the shopping centre'],
 ];
 

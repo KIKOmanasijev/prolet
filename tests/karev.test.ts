@@ -1,5 +1,7 @@
 import { expect, it } from 'vitest';
 import { FOOTBRIDGE, GOCO, KIRIL_PITCH, LOWER } from '../shared/karev.js';
+import { DOWN2, LAZAR, MAK_CANOPY, UP2 } from '../shared/karev-south.js';
+import { stationAt } from '../shared/wreck.js';
 import { across, blocked, buildWorld, idx, OX, OY, RIVER, RIVER_END, T } from '../shared/world.js';
 
 const world = buildWorld(), tile = (x: number, y: number) => world.tiles[idx(Math.floor(x + OX), Math.floor(y + OY))];
@@ -26,4 +28,13 @@ it('the river goes on below the boulevard, open to the sky, and nobody walks in 
 });
 it('no lamp, tree or fence stands on the street of the schools', () => {
   for (let i = 1; i < GOCO.length; i++) { const [a, b] = [GOCO[i - 1], GOCO[i]]; for (let t = 0; t < 1; t += 0.1) for (const o of [-1.6, 0, 1.6]) { const l = Math.hypot(b[0] - a[0], b[1] - a[1]), x = a[0] + (b[0] - a[0]) * t - ((b[1] - a[1]) / l) * o, y = a[1] + (b[1] - a[1]) * t + ((b[0] - a[0]) / l) * o; expect(world.solid[idx(Math.floor(x + OX), Math.floor(y + OY))], `${x.toFixed(1)}, ${y.toFixed(1)}`).toBe(0); } }
+});
+
+/** Is this whole line free, as wide as a car? */
+const free = (p: readonly (readonly [number, number])[], half: number, off = 0) => { const bad: string[] = []; for (let i = 1; i < p.length; i++) { const [a, b] = [p[i - 1], p[i]], l = Math.hypot(b[0] - a[0], b[1] - a[1]); for (let s = 0; s < l; s += 0.5) for (const o of [off - half, off, off + half]) { const x = a[0] + ((b[0] - a[0]) * s - (b[1] - a[1]) * o) / l, y = a[1] + ((b[1] - a[1]) * s + (b[0] - a[0]) * o) / l; if (blocked(world, x + OX, y + OY)) bad.push(`${x.toFixed(1)}, ${y.toFixed(1)}`); } } return bad; };
+it('ул. Никола Карев and ул. Лазар Андонов are free from end to end, over the rails too', () => { expect(free(DOWN2, 1.2, 0.7)).toEqual([]); expect(free(UP2, 1.2, 0.7)).toEqual([]); expect(free(LAZAR.slice(1, -1), 1.2)).toEqual([]); });
+it('one gets to the pumps of Макпетрол, the court, the school and its courts, and into the yard of Монопол', () => {
+  expect(way([-41, 178], [-48, 172], [-70, 140, -30, 200])).toBe(true); expect(stationAt(MAK_CANOPY.pumps[0][0] + OX + 2, MAK_CANOPY.pumps[0][1] + OY)?.name).toBe('Макпетрол');
+  expect(way([-43, 230], [-60, 229], [-110, 180, -30, 262])).toBe(true); expect(way([-15, 146.5], [17, 175], [-40, 128, 60, 215])).toBe(true);
+  expect(way([17, 175], [62, 175], [0, 128, 110, 236])).toBe(true); expect(way([-6, 400], [2, 402], [-20, 380, 10, 420])).toBe(true);
 });

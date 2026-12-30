@@ -4,10 +4,11 @@
  * (© OpenStreetMap contributors, ODbL), metres from Prolet. What was seen in the pictures of June 2026 and what is a
  * guess is in art/town-notes.md. south.ts takes everything from here into its own lists.
  */
+import { LAZAR, OPEN_EAST } from './karev-south.js';
 import type { Look } from './looks.js';
 import type { PropKind, Pt } from './world.js';
 
-const GRASS = 0, CONCRETE = 3, ROAD = 4, WATER = 5, BANK = 6, PITCH = 14;
+const GRASS = 0, CONCRETE = 3, ROAD = 4, WATER = 5, BANK = 6, PITCH = 14, COURT = 16;
 type Tree = [PropKind, number, number, number];
 
 /** The football pitch of the schools, green turf, level. Its goals, lines and cage: three/football.ts. */
@@ -17,8 +18,8 @@ export const KIRIL_PITCH: Pt[] = [[-150, 122], [-107, 122], [-107, 143], [-150, 
 
 /** Its two walls from the end of the park on: west along the pavement, east behind the offices, Макпетрол and the court. North to south. */
 export const LOWER = {
-  west: [[-45, 83], [-67, 130], [-73, 138.7], [-85.8, 157.4], [-109.5, 183.5], [-133, 206.5], [-147, 229], [-158, 252]] as Pt[],
-  east: [[-25, 86], [-42, 123], [-46.5, 137], [-53, 143.8], [-61.2, 156.2], [-75.9, 173], [-83, 181.5], [-114.5, 214.8], [-129, 231], [-139, 252]] as Pt[],
+  west: [[-45, 83], [-67, 130], [-73, 138.7], [-85.8, 157.4], [-109.5, 183.5], [-133, 206.5], [-147, 229], [-158, 252], [-164, 266.2], [-192, 313.2], [-216, 350.1], [-248, 390], [-269.5, 420], [-271.5, 424], [-271.6, 440]] as Pt[],
+  east: [[-25, 86], [-42, 123], [-46.5, 137], [-53, 143.8], [-61.2, 156.2], [-75.9, 173], [-83, 181.5], [-114.5, 214.8], [-129, 231], [-139, 252], [-145.5, 266.2], [-173.6, 313.2], [-197.6, 350.1], [-229.6, 390], [-251, 420], [-265, 440]] as Pt[],
 };
 /** The water runs along the east wall there: how far its middle is from it, to the west. */
 export const STREAM = 5.4;
@@ -28,7 +29,7 @@ export const FOOTBRIDGE: Pt[] = [[-76.5, 136], [-47, 144.2]];
 /* ---------- streets ---------- */
 
 export const GOCO: Pt[] = [[-60.6, 90], [-60.4, 97], [-63.4, 104.3], [-70.6, 118.1], [-92.2, 151.9], [-95.1, 155], [-116.3, 177.7], [-129.6, 189.7], [-136.7, 195.6], [-147.2, 200.2], [-157, 203.8], [-169.6, 208], [-185.6, 211.1], [-202.5, 212], [-247.2, 212.6]];
-const WEST: Pt[] = [[-246.2, 75], [-247, 139.2], [-247.2, 212.6]], LAZAR: Pt[] = [[-136.7, 195.6], [-140, 209], [-151.5, 223.6], [-162, 240]];
+const WEST: Pt[] = [[-246.2, 75], [-247, 139.2], [-247.2, 212.6]];
 /** The two carriageways of ул. Никола Карев, as far as they are open. */
 const DOWN: Pt[] = [[-15.9, 88.2], [-19.8, 104.3], [-23.9, 117.7], [-30.3, 135.9], [-34.6, 155]], UP: Pt[] = [[-28.5, 155], [-23.4, 136.4], [-11.4, 99], [-8.6, 88.5]];
 const PATHS: [number, Pt[]][] = [
@@ -55,9 +56,9 @@ export function layKarev(pen: Pen, beside: Beside) {
 /** Grass one can walk on behind the edge of the old town: the yard of the schools. */
 export const KAREV_LAWNS: Pt[][] = [[[-245, 128], [-76, 128], [-92, 152], [-116, 178], [-137, 196], [-170, 208], [-203, 212], [-247, 212.6]]];
 /** The part between the old edge and the southern region, y 130 to 160. */
-const OPEN: Pt[][] = [[[-252.5, 128], [-65.5, 128], [-73, 138.7], [-90, 162], [-252.5, 162]], [[-78, 134], [-46, 142], [-46, 128], [-12, 128], [-19, 151.4], [-44, 151.4], [-47, 146.5], [-77, 138.6]]];
+const OPEN: Pt[][] = [[[-252.5, 128], [-65.5, 128], [-73, 138.7], [-90, 162], [-252.5, 162]], [[-78, 134], [-46, 142], [-46, 128], [-12, 128], [-19, 151.4], [-44, 151.4], [-47, 146.5], [-77, 138.6]], OPEN_EAST];
 const within = (x: number, y: number, p: Pt[]) => { let r = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) { const [xi, yi] = p[i], [xj, yj] = p[j]; if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) r = !r; } return r; };
-export const openKarev = (x: number, y: number, tile: number) => y >= 129 && y < 161 && x < 0 && (tile === ROAD || tile === CONCRETE || tile === PITCH || tile === GRASS) && OPEN.some((p) => within(x, y, p));
+export const openKarev = (x: number, y: number, tile: number) => y >= 129 && y < 162 && x < 118 && (tile === ROAD || tile === CONCRETE || tile === PITCH || tile === COURT || tile === GRASS) && OPEN.some((p) => within(x, y, p));
 
 /* ---------- fences, houses, trees ---------- */
 
@@ -71,7 +72,6 @@ function gated(p: Pt[], gates: [number, number, number][]): Pt[][] {
 export const karevFences = (beside: Beside): [Fence, Pt[]][] => [
   ...gated([...beside(GOCO.slice(3), 7.1).slice(0, -1), [-240.6, 206.2], [-240.6, 113]], [[-79.2, 118, 3], [-104.8, 155.4, 2.6], [-171, 202, 2.2], [-240.6, 141, 3]]).map((p): [Fence, Pt[]] => ['iron', p]),
   ...gated(beside(GOCO.slice(6, 14), 3.75), [[-171, 204.6, 3]]).map((p): [Fence, Pt[]] => ['pipe', p]),
-  ['white', [[-153.5, 235.8], [-166.5, 235.8]]], ['white', [[-45, 151.8], [-19, 151.8]]], // as far as one can go for now
 ];
 /** Not on the map: the offices behind the river, the long shed between the pitch and the school. */
 export const KAREV_HOUSES: [string, Pt[]][] = [

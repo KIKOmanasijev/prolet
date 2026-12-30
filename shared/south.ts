@@ -7,6 +7,7 @@
  */
 import { AROUND } from './around-data.js';
 import { gymTables, OUTLINE } from './gym.js';
+import { DOWN2, KAREV_SOUTH_CABINS, KAREV_SOUTH_CROSSINGS, KAREV_SOUTH_HOUSES, KAREV_SOUTH_LAWNS, KAREV_SOUTH_PINS, KAREV_SOUTH_PLACES, karevSouthFences, karevSouthLamps, karevSouthTrees, layKarevSouth, MAK_CANOPY, RAILS_WEST, UP2 } from './karev-south.js';
 import { KAREV_CABINS, KAREV_CROSSINGS, KAREV_HOUSES, KAREV_LAWNS, KAREV_PINS, KAREV_PLACES, karevFences, karevLamps, karevTrees, layKarev, openKarev } from './karev.js';
 import { spot } from './paunov.js';
 import { pitSpot, STEP } from './pit.js';
@@ -103,7 +104,7 @@ const LOTS: [number, Pt[]][] = [
 export const COURTS: [number, Pt[]][] = [[CONCRETE, [spot(142.6, -44.6), spot(148.7, -44.6), spot(148.7, -47.8), spot(142.6, -47.8)]], [COURT, [[1983, 147], [1984, 161], [2009, 161], [2009, 147]]], [COURT, [[1989, 75], [1987, 132], [2011, 133], [2013, 75]]], [COURT, [[777, 98.5], [788, 116], [797, 110], [799, 108.5], [787, 91]]],
   [PAVER, [[1256, 146.4], [1276, 149.1], [1275.8, 150.6], [1255.8, 147.9]]]]; // the strip with the sign of Макпетрол, between the road and the pumps
 /** Lawns one can walk on. */
-export const LAWNS: Pt[][] = [...KAREV_LAWNS, [[1979, 72], [2226, 66], [2236, 108], [2152, 160], [2098, 186], [2000, 211], [1978, 212]], [...beside(E2, -15), ...beside(E2, 15).reverse()], [[1905, 212], [2000, 214], [2040, 208], [2130, 178], [2136, 188], [2070, 230], [2000, 240], [1905, 230]], [...beside(F, -13), ...beside(F, 13).reverse()], [[700, 88], [752, 170], [778, 157], [828, 120], [850, 108], [800, 75]],
+export const LAWNS: Pt[][] = [...KAREV_LAWNS, ...KAREV_SOUTH_LAWNS, [[1979, 72], [2226, 66], [2236, 108], [2152, 160], [2098, 186], [2000, 211], [1978, 212]], [...beside(E2, -15), ...beside(E2, 15).reverse()], [[1905, 212], [2000, 214], [2040, 208], [2130, 178], [2136, 188], [2070, 230], [2000, 240], [1905, 230]], [...beside(F, -13), ...beside(F, 13).reverse()], [[700, 88], [752, 170], [778, 157], [828, 120], [850, 108], [800, 75]],
   // The grass on both sides of every street: nobody bumps into the end of a pavement
   ...[A, B, C, D, E1, E2, F, SOUTHWARD, NORTHWARD].flatMap((p) => strips(p, 42)), ...SIDE_STREETS.flatMap(([, p]) => strips(p, 26)), ...RINGS.map(([x, y]): Pt[] => [[x - 45, y - 45], [x + 45, y - 45], [x + 45, y + 45], [x - 45, y + 45]])].map((p) => p.map(([x, y]): Pt => [Math.min(x, W - OX - 4), Math.min(y, H - OY - 4)])); // and nobody reaches the edge of the map
 function strips(p: Pt[], r: number) {
@@ -133,7 +134,7 @@ export function laySouth(pen: Pen) {
   pen.line(E2, 13.4, ROAD); pen.line(SOUTHWARD, 7, ROAD); pen.line(NORTHWARD, 7, ROAD); pen.line(F, 7.4, ROAD);
   for (const [x, y, r, R] of RINGS) { pen.disc(x, y, R, ROAD); pen.disc(x, y, r, GRASS); }
   for (const [p, a, b] of BEDS) pen.line(part(p, a, b), 1.2, GRASS);
-  layKarev(pen, beside);
+  layKarevSouth(pen, beside); layKarev(pen, beside);
 }
 /** Beds with a low hedge between the carriageways: line, from, to. */
 export const BEDS: [Pt[], number, number][] = [[A, 70, 110], [B, 9, long(B) - 9], [C, 9, long(C) - 11], [D, 8, long(D) - 7]];
@@ -142,7 +143,7 @@ export const BEDS: [Pt[], number, number][] = [[A, 70, 110], [B, 9, long(B) - 9]
 
 export type FenceKind = 'parapet' | 'mesh' | 'pipe' | 'iron' | 'white' | 'mural' | 'glass' | 'wood' | 'wall' | 'rail' | 'frames' | 'posters' | 'low';
 export const SOUTH_FENCES: [FenceKind, Pt[]][] = [
-  ...karevFences(beside),
+  ...karevFences(beside), ...karevSouthFences(beside),
   ['parapet', beside(part(B, 26, 283), 12)], ['mesh', beside(part(C, 44, 344), 12.2)],
   ['pipe', beside(part(C, 252, 344), -8.6)], ['white', beside(part(C, 236, 342), -12.6)],
   ['iron', beside(part(B, 106, 126), -13.2)], 
@@ -181,11 +182,12 @@ const SEEN: [string, Pt[]][] = [
 ];
 /** Нова Трговија is one long roof, but the supermarket at its end has a front of its own, behind the passage to the buses. */
 const ROW_ID = 'w849618793', ROW: [string, Pt[]][] = [[ROW_ID, [[169.9, 204.8], [188.85, 224.02], [196.37, 216.62], [178.7, 196.9]]], ['zhito', [[191.1, 226.3], [189.3, 243.9], [202.4, 245.9], [204.4, 225.6], [198.5, 219]]]];
-export const SOUTH_BUILDINGS: [string, Pt[]][] = [...SURVEYED.filter(([id]) => id !== ROW_ID), ...ROW, ...SEEN, ...KAREV_HOUSES];
+export const SOUTH_BUILDINGS: [string, Pt[]][] = [...SURVEYED.filter(([id]) => id !== ROW_ID), ...ROW, ...SEEN, ...KAREV_HOUSES, ...KAREV_SOUTH_HOUSES];
 /** Roofs on posts: one walks and drives below them. Outline, then where the posts stand. */
-export const CANOPIES: Record<'lukoil' | 'makpetrol', { roof: Pt[]; posts: Pt[]; pumps: Pt[] }> = {
+export const CANOPIES: Record<'lukoil' | 'makpetrol' | 'mak-karev', { roof: Pt[]; posts: Pt[]; pumps: Pt[] }> = {
   lukoil: { roof: [[910.9, 123.5], [922.1, 123.1], [921.7, 143.7], [910.4, 144.2]], posts: [126.6, 133.6, 140.6].flatMap((y): Pt[] => [[913.4, y], [919.2, y - 0.2]]), pumps: [126.5, 133.5, 140.5].map((y): Pt => [916.3, y]) },
   makpetrol: { roof: [[1260.6, 149], [1277, 151.2], [1276, 158.6], [1259.6, 156.4]], posts: [[1263, 153], [1273.6, 154.4]], pumps: [[1266, 153.4], [1270.6, 154]] },
+  'mak-karev': MAK_CANOPY,
 };
 
 /* ---------- things that stand around ---------- */
@@ -215,7 +217,7 @@ export const SOUTH_CARS: [number, number, number][] = [
 const row = (kind: PropKind, v: number, p: Pt[], s0: number, s1: number, step: number, o: number): [PropKind, number, number, number][] => { const out: [PropKind, number, number, number][] = []; for (let s = s0, i = 0; s < s1; s += step, i++) { const [x, y] = at(p, s + Math.sin(i * 2.4 + s0) * step * 0.12, o); out.push([kind, x, y, v]); } return out; };
 /* Trees by the numbers of trees.ts: 0 linden, 2 plane, 3 young, 4 chestnut; 11 spruce, 13 black pine, 10 cedar */
 export const SOUTH_TREES: [PropKind, number, number, number][] = [
-  ...karevTrees(row),
+  ...karevTrees(row), ...karevSouthTrees(row),
   ['tree', 182.6, 192.2, 0], ['pine', 214.6, 242.6, 1], ['pine', 210.4, 240.6, 1], ['pine', 207.4, 242.4, 1], ['tree', 231.5, 257, 0], ['tree', 206, 270, 0], ['tree', 213, 277, 2], ['tree', 261, 285, 0], ['tree', 270, 291, 0], ['tree', 209, 296, 2],
   ...row('tree', 2, B, 36, 90, 13, -11), ...row('tree', 3, B, 140, 176, 12, -9.6), ...row('tree', 2, B, 186, 285, 14, -9.6), ...row('tree', 0, B, 40, 270, 24, 17), ...row('bush', 1, B, 28, 280, 9, 14.6),
   ...row('tree', 3, C, 54, 142, 11, -9.6), ...row('tree', 2, C, 50, 340, 9.5, 16.5), ...row('bush', 2, C, 48, 340, 7, 14.2), ...row('pine', 1, C, 238, 340, 8.4, -18), ...row('pine', 3, C, 242, 336, 13, -24), ...row('pine', 0, C, 246, 330, 21, -30), ...row('bush', 0, C, 236, 342, 6, -14.8),
@@ -235,12 +237,12 @@ export const SOUTH_LAMPS: [number, number, number, number][] = [
   ...Array.from({ length: 15 }, (_, i): [number, number, number, number] => { const q = along(E2, 14 + i * 35, -8.2); return [q.x, q.y, Math.atan2(q.ux, -q.uy), 1]; }), ...Array.from({ length: 6 }, (_, i): [number, number, number, number] => { const q = along(F, 14 + i * 32, 5); return [q.x, q.y, Math.atan2(-q.ux, q.uy), 1]; }),
   [249.5, 254, 0.4, 6], [1396, 158.4, 0.4, 6],
   [911, 114.2, -1.4, 1], [949.3, 109.4, -1.4, 1], [895.6, 131, 0.3, 1], [974, 112.6, -1.5, 1], [972.6, 139, 3.1, 1], // around Лукоил and the gym
-  ...karevLamps(along),
+  ...karevLamps(along), ...karevSouthLamps(along),
 ].map(([x, y, a, n]) => (Math.hypot(x - 1336.1, y - 149.3) < 1 ? [1338.2, 149.6, a, n] : Math.hypot(x - 1836, y - 203) < 1 ? [1832.2, 202.6, a, n] : [x, y, a, n])); // two of them would stand in the mouth of a side street
 /** White bars across the street: x0, y0, x1, y1. */
 export const southStripes = (() => {
   const out: [number, number, number, number][] = [], over = (p: Pt[], s: number, o0: number, o1: number) => { for (let o = o0; o <= o1; o += 0.95) { const a = at(p, s - 1.5, o), b = at(p, s + 1.5, o); out.push([...a, ...b]); } };
-  for (const [p, s] of KAREV_CROSSINGS) over(p, s, -2.8, 2.8);
+  for (const [p, s] of [...KAREV_CROSSINGS, ...KAREV_SOUTH_CROSSINGS]) over(p, s, -2.8, 2.8);
   for (const s of [55, 113]) { over(A, s, -7.4, -1.1); over(A, s, 1.2, 7.6); } // 9ти Мај, the first roundabout
   for (const [p, s] of [[B, 6.4], [C, 11], [C, 382], [E1, 13]] as [Pt[], number][]) { over(p, s, -6.8, -1.2); over(p, s, 1.4, 6.9); }
   over([[995, 94], [1000, 75]], 7, -2.4, 2.4); for (let i = 0; i < 9; i++) { const x = 894.4 + i * 1.45, y = 117.4 - i * 0.32; out.push([x, y - 1.5, x + 0.5, y + 1.5]); } for (let i = 0; i < 9; i++) out.push([950 + i * 1.12, 108.6, 950 + i * 1.12, 111.6]); over([[410, 304], [411, 295]], 6, -2.4, 2.4); over([[606, 288], [587, 263]], 4, -2, 2);
@@ -251,7 +253,7 @@ export const southLines = (() => {
   const out: [number, number, number, number, number][] = [], dash = (p: Pt[], o: number, a = 14, b = long(p) - 14, on = 2, off = 5, w = 0.12) => { for (let s = a; s < b; s += off) out.push([...at(p, s, o), ...at(p, Math.min(b, s + on), o), w]); };
   for (const p of [B, C, D, E1]) for (const o of [-MID, MID]) dash(p, o);
   dash(E2, -3.4, 8, long(E2) - 4); dash(E2, 3.4, 8, long(E2) - 4); for (const o of [-0.14, 0.14]) dash(E2, o, 6, long(E2) - 4, 5, 5);
-  dash(SOUTHWARD, 0); dash(NORTHWARD, 0); dash(F, 0, 10, long(F) - 2);
+  dash(DOWN2, 0.7, 30, long(DOWN2) - 4); dash(UP2, 0.7, 4, long(UP2) - 30); dash(SOUTHWARD, 0); dash(NORTHWARD, 0); dash(F, 0, 10, long(F) - 2);
   dash(SOUTH0, 0, 62, 108); dash(NORTH0, 0, 62, 108);
   // Bays of the car parks
   const bays = (a: Pt, b: Pt, n: number, deep: number) => { for (let i = 0; i <= n; i++) { const x = a[0] + ((b[0] - a[0]) * i) / n, y = a[1] + ((b[1] - a[1]) * i) / n, l = Math.hypot(b[0] - a[0], b[1] - a[1]), nx = -(b[1] - a[1]) / l, ny = (b[0] - a[0]) / l; out.push([x, y, x + nx * deep, y + ny * deep, 0.1]); } };
@@ -264,14 +266,14 @@ export const southLines = (() => {
   return out;
 })();
 /** The rails behind the station, down to the factory. */
-export const RAILS: Pt[][] = [[[80, 291], [266, 323], [618, 387], [655, 394], [708, 404], [731, 406.5], [762, 409], [820, 403], [870, 380], [912, 339], [930, 288]], [[80, 286.6], [267, 318], [602, 379], [655, 394]]];
+export const RAILS: Pt[][] = [[...RAILS_WEST, [39.1, 281.5], [80, 291], [266, 323], [618, 387], [655, 394], [708, 404], [731, 406.5], [762, 409], [820, 403], [870, 380], [912, 339], [930, 288]], [[-5.7, 272.8], [34.4, 276.5], [80, 286.6], [267, 318], [602, 379], [655, 394]]];
 export const FLAGS: { x: number; y: number; c: string; /** a tall banner with this on it */ pic?: string }[] = [
   ...['#d8232a', '#d8232a', '#d8232a', '#2f7fc4', '#dc4a50', '#5a2f7a'].map((c, i) => ({ x: 912.4 + i * 2.94, y: 113.2 - i * 0.64, c, pic: ['flag-luk', 'flag-luk', 'flag-luk', 'flag-95', 'flag-98', 'flag-diesel'][i] })), ...Array.from({ length: 6 }, (_, i) => { const p = along(E2, 26 + i * 10, 10.6); return { x: p.x, y: p.y, c: '#f4f4f2' }; }),
   { x: 2126, y: 104, c: '#d8232a' }, { x: 668, y: 429, c: '#d8232a' }, { x: 673, y: 429.4, c: '#2f7d3a' }, { x: 1098, y: 141, c: '#d8232a' }, { x: 1100.4, y: 141.3, c: '#2456a8' },
 ];
 /** Signs on posts of their own; what is on them is drawn in src/three/south.ts. */
 export const PYLONS: { id: 'lukoil' | 'stokomak' | 'mak' | 'autowelt' | 'gate' | 'tigar' | 'keramika' | 'shelter' | 'orev'; x: number; y: number; turn: number; half: number }[] = [
-  { id: 'lukoil', x: 909.4, y: 115.6, turn: 1.2, half: 0.8 }, { id: 'stokomak', x: 961.8, y: 111.4, turn: 1.2, half: 0.3 }, { id: 'mak', x: 1259.3, y: 147.6, turn: 1.6, half: 0.4 }, { id: 'autowelt', x: 1350, y: 163.6, turn: 1.45, half: 0.8 },
+  { id: 'lukoil', x: 909.4, y: 115.6, turn: 1.2, half: 0.8 }, { id: 'stokomak', x: 961.8, y: 111.4, turn: 1.2, half: 0.3 }, { id: 'mak', x: -45.2, y: 160.6, turn: 1.35, half: 0.4 }, { id: 'mak', x: 1259.3, y: 147.6, turn: 1.6, half: 0.4 }, { id: 'autowelt', x: 1350, y: 163.6, turn: 1.45, half: 0.8 },
   { id: 'gate', x: 2135.2, y: 169.8, turn: 0.32, half: 0 }, { id: 'tigar', x: 1618.6, y: 174.4, turn: 0.12, half: 0.2 }, { id: 'keramika', x: 1658, y: 177, turn: 0.12, half: 0.3 }, { id: 'shelter', x: 2121.6, y: 198.7, turn: 0.45, half: 1.9 }, { id: 'orev', x: 650.4, y: 419.75, turn: 3.2, half: 1 },
 ];
 
@@ -290,7 +292,7 @@ export function openSouth(x: number, y: number, tile: number) {
 export const COFFEE_AT: Pt = [931.6, 123.4];
 /** Small things beside the pumps: two white cabins on the lawn, a long shed, the red and the white cabinet for air and water. Outline, height, colour, roof. */
 export const CABINS: [Pt[], number, string, string][] = [
-  ...KAREV_CABINS,
+  ...KAREV_CABINS, ...KAREV_SOUTH_CABINS,
   [[[952.6, 149], [955.1, 149], [955.1, 152.3], [952.6, 152.3]], 2.5, '#efece2', '#d9d3c4'], [[[954.1, 155.1], [956.3, 155.1], [956.3, 157.6], [954.1, 157.6]], 2.3, '#efece2', '#d9d3c4'], [[[928.2, 149.9], [939.9, 152.6], [939.2, 155], [927.6, 152.4]], 2.6, '#e4dfd2', '#cfc6b2'],
   [[[898, 131.8], [898.7, 131.6], [898.9, 132.5], [898.2, 132.7]], 1.5, '#d8232a', '#d8232a'], [[[898.8, 134.6], [899.5, 134.4], [899.7, 135.3], [899, 135.5]], 1.5, '#ecece8', '#ecece8'],
 ];
@@ -318,7 +320,7 @@ export function southSolid(): Pt[] {
 
 /** Names for where one is, the first that fits. */
 export const SOUTH_PLACES: [string, string, number, number, number, number][] = [
-  ...KAREV_PLACES,
+  ...KAREV_PLACES, ...KAREV_SOUTH_PLACES,
   ['Автобуска станица', 'Автобуска станица', 138, 204, 189, 264], ['Жито Маркети', 'Супермаркет', 189, 214, 240, 248], ['Копачка', 'Продавница', 174, 240, 236, 270], ['Железничка станица', 'Железничка станица', 205, 270, 300, 326],
   ['Лукоил', 'Бензинска пумпа', 890, 108, 954, 157], ['Премиум Џим', 'Теретана', 954, 112, 1009, 168], ['Макпетрол', 'Бензинска пумпа', 1208, 132, 1294, 176], ['Аутовелт', 'Коли на продажба', 1406, 160, 1492, 232], ['Аутовелт', 'Коли на продажба', 1406, 112, 1508, 160],
   ['ТехноМаркет и Жито', 'Продавници', 712, 160, 770, 212], ['ОУ „Малина Попиванова“', 'Основно училиште', 690, 40, 850, 172], ['РУЕН', 'Фабрика', 1016, 118, 1216, 220], ['Кузе Моторс', 'Технички преглед', 1612, 140, 1676, 184],
@@ -327,7 +329,7 @@ export const SOUTH_PLACES: [string, string, number, number, number, number][] = 
 ];
 /** The same on the big map. */
 export const SOUTH_PINS: [string, string, number, number][] = [
-  ...KAREV_PINS,
+  ...KAREV_PINS, ...KAREV_SOUTH_PINS,
   ['Автобуска станица', 'Автобуси', 165, 232], ['Жито Маркети', 'Супермаркет', 213, 237], ['Кит-Го', 'Супермаркет', 256, 236], ['Железничка станица', 'Возови', 236, 280], ['Железара Веди Метал', 'Алати', 520, 322], ['Жито Ориз', 'Фабрика за ориз', 664, 419], ['Урбан Бејкери', 'Пекара', 662, 252], ['ТехноМаркет', 'Бела техника и уште едно Жито', 742, 192],
   ['Бурекџилница Боби', 'Бурек', 862, 111], ['Лукоил', 'Бензинска пумпа', 926, 134], ['Премиум Џим', 'Теретана', 991, 139], ['РУЕН', 'Фабрика', 1120, 155], ['Макпетрол', 'Бензинска пумпа', 1266, 146], ['Аутовелт', 'Коли на продажба', 1438, 188], ['Кузе Моторс', 'Технички преглед', 1638, 170], ['СОУ „Гошо Викентиев“', 'Средно училиште', 2130, 128],
 ];

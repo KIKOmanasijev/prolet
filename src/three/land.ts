@@ -72,7 +72,7 @@ export function makeLand() {
     const a = spot(i, j), b = spot(i + 1, j), c = spot(i + 1, j + 1), d = spot(i, j + 1); near.index.push(a, d, b, b, d, c);
   }
   const meadow = new THREE.MeshStandardMaterial({ map: texture('t/leafy_grass.webp'), color: new THREE.Color(0.6, 0.85, 0.42), roughness: 1 });
-  const LOW = [Math.floor(OX - 170), H - 4, 130, 100], wet = riverMask(LOW[0], LOW[1], LOW[2], LOW[3]);
+  const LOW = [0, H - 4, 200, 290], wet = riverMask(LOW[0], LOW[1], LOW[2], LOW[3]);
   meadow.onBeforeCompile = (s) => { // not under the map, where it would fill the river, nor in the river further south
     s.uniforms.wet = { value: wet };
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vAt;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvAt = position.xz;');

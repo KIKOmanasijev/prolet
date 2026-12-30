@@ -22,9 +22,11 @@ export function landmarks(k: Kit, mine: (p: Pt) => boolean): Set<string> {
 
   /* ---- petrol stations: a roof on posts, pumps below it ---- */
   for (const [id, { roof, posts, pumps }] of Object.entries(CANOPIES)) if (mine(middle(roof))) {
-    const p = roof.map(M), luk = id === 'lukoil', y = luk ? 5 : 4.6, tall = luk ? 1.05 : 0.9;
+    const p = roof.map(M), luk = id === 'lukoil', white = id === 'mak-karev', y = luk ? 5 : 4.6, tall = luk ? 1.05 : 0.9;
     level(p, () => {
-      k.shine.tint(luk ? '#f4f4f2' : '#7f95aa'); lid(k.shine, p, y + tall); lid(k.shine, p, y, true);
+      k.shine.tint(luk || white ? '#f4f4f2' : '#7f95aa'); lid(k.shine, p, y + tall); lid(k.shine, p, y, true);
+      // Макпетрол on ул. Никола Карев: white with a blue edge
+      if (white) { band(k.shine, p, y, y + tall); band(k.shine.tint('#2456a8'), grown(p, 0.04), y + tall - 0.32, y + tall + 0.02); } else
       for (const w of sides(p)) { const n = luk ? 1 : Math.max(1, Math.round(w.l / 9)); for (let i = 0; i < n; i++) w.rect(k.names, (w.l * i) / n, y, (w.l * (i + 1)) / n, y + tall, 0.02, picture(luk ? (w.l > 15 ? 'canopy' : 'canopy3') : 'canopy2')); }
       // Лукоил: white posts with a red edge and a number, its pumps stand along the yard
       posts.forEach((q, i) => { const [x, z] = M(q); if (!luk) { k.shine.tint('#2f5fae').box(x - 0.22, 0, z - 0.22, x + 0.22, y, z + 0.22); k.shine.tint('#f08a24').box(x - 0.24, 0, z - 0.24, x + 0.24, 1.1, z + 0.24); return; } k.shine.tint('#f4f4f2').box(x - 0.2, 0, z - 0.35, x + 0.2, y, z + 0.35); k.shine.tint('#d8232a'); for (const e of [-0.37, 0.33]) k.shine.box(x - 0.21, 0, z + e, x + 0.21, y, z + e + 0.04); for (const e of [-1, 1]) new Side([x - 0.17 * e, z + 0.38 * e], [x + 0.17 * e, z + 0.38 * e]).rect(k.names, 0, 3.3, 0.34, 3.9, 0.01, picture(`no${i + 1}`)); });
