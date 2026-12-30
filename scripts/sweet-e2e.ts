@@ -20,11 +20,11 @@ check(!(await on()) && !sent.some((m) => m.t === 'mic' && m.on), 'the microphone
 const gap = await page.evaluate((b) => { const a = document.querySelector('#nudge i')!.getBoundingClientRect(), r = document.querySelector(b)!.getBoundingClientRect(); return Math.abs(a.left + a.width / 2 - r.left - r.width / 2); }, phone ? '#talk' : '#s-mic'); check(gap < 8, `it points at the button: ${gap.toFixed(1)} px beside its middle`);
 await page.locator('#nudge button').first()[phone ? 'tap' : 'click'](); await page.waitForTimeout(900); check(await on(), 'a click on it turns the microphone on'); check(!(await page.isVisible('#nudge')), 'and the arrow is gone');
 if (!phone) {
-  const fast = async () => { const n = sent.length, t = Date.now(), from = { ...at }; await page.keyboard.down('ShiftLeft'); await page.keyboard.down('KeyS'); await page.waitForTimeout(1500); await page.keyboard.up('KeyS'); await page.keyboard.up('ShiftLeft'); await page.waitForTimeout(300); const m = sent.slice(n).filter((q) => q.t === 'move'); let most = 0; for (let i = 5; i < m.length; i++) most = Math.max(most, Math.hypot(m[i].x - m[i - 5].x, m[i].y - m[i - 5].y)); return { most, ms: Date.now() - t, from, moves: m.length }; };
-  const usual = await fast(); await page.keyboard.press('KeyQ'); await page.waitForTimeout(300); await shot('2-bag');
+  const fast = async (key: string) => { const n = sent.length, t = Date.now(), from = { ...at }; await page.keyboard.down('ShiftLeft'); await page.keyboard.down(key); await page.waitForTimeout(450); await page.keyboard.up(key); await page.keyboard.up('ShiftLeft'); await page.waitForTimeout(300); const m = sent.slice(n).filter((q) => q.t === 'move'); const most = Math.hypot(m.at(-1).x - m[0].x, m.at(-1).y - m[0].y); return { most, ms: Date.now() - t, from, moves: m.length }; };
+  const usual = await fast('KeyA'); await page.keyboard.press('KeyQ'); await page.waitForTimeout(300); await shot('2-bag');
   const donut = page.locator('#bag button', { hasText: 'Doughnut' }).first(), slot = (await donut.count()) ? donut : page.locator('#bag [aria-label*="Doughnut"]').first(); await slot.click(); await page.waitForTimeout(400); await slot.click(); await page.waitForTimeout(500);
-  check(await page.isVisible('#rush'), 'super speed after a doughnut'); await page.keyboard.press('KeyQ'); await page.waitForTimeout(200); const quick = await fast(); await shot('3-fast');
-  check(quick.most > usual.most * 1.6, `faster: ${usual.most.toFixed(2)} m, now ${quick.most.toFixed(2)} m in five steps`);
+  check(await page.isVisible('#rush'), 'super speed after a doughnut'); await page.keyboard.press('KeyQ'); await page.waitForTimeout(200); const quick = await fast('KeyD'); await shot('3-fast');
+  check(quick.most > usual.most * 1.6, `faster: ${usual.most.toFixed(2)} m, now ${quick.most.toFixed(2)} m in the same time`);
   await page.waitForTimeout(28_500); check(!(await page.isVisible('#rush')), 'and it ends');
 }
 console.log(bad ? `PROBLEMS: ${bad}` : 'PASS'); await browser.close(); process.exit(bad ? 1 : 0);

@@ -19,6 +19,6 @@ export class Nudge {
     const at = covered ? undefined : this.buttons.map((b) => document.querySelector(b)!.getBoundingClientRect()).find((r) => r.width > 0);
     if (this.box.hidden === !!at) this.box.hidden = !at; if (!at) return;
     const w = this.box.offsetWidth, h = this.box.offsetHeight, mid = at.left + at.width / 2, x = Math.max(12, Math.min(innerWidth - w - 12, mid - w / 2)), under = at.top < innerHeight / 2;
-    this.box.className = under ? 'under' : 'over'; this.box.style.left = `${x}px`; this.box.style.top = `${under ? at.bottom + 18 : at.top - h - 22}px`; this.box.style.setProperty('--at', `${mid - x - 3}px`);
+    this.box.className = under ? 'under' : 'over'; this.box.style.left = `${x}px`; this.box.style.top = `${under ? at.bottom + 38 : at.top - h - 40}px`; this.box.style.setProperty('--at', `${mid - x - 3}px`);
   }
 }

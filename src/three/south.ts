@@ -15,6 +15,7 @@ import { laySheet, RIM, SHEET, type Sheet } from './lay.js';
 import { bend, floorOf, levelled } from './land.js';
 import { paintPics, PICS } from '../south-pics.js';
 import { landmarks } from './landmarks-south.js';
+import { cutGround, pitWall } from './pit.js';
 import { Shape, type V3 } from './shape.js';
 import { HOUSES, type Lit } from './town.js';
 import { still } from './tune.js';
@@ -129,7 +130,7 @@ export class South {
     if (c.x >= TOWN.w || c.y >= TOWN.h) {
       const S = this.quick ? 4 : 8, n = SHEET + 2 * RIM, { id, kerbs } = await this.sheet(c.x, c.y), tiles = new THREE.DataTexture(id, n * S, n * S, THREE.RedFormat), none = new THREE.DataTexture(new Uint8Array([0]), 1, 1, THREE.RedFormat); tiles.unpackAlignment = none.unpackAlignment = 1; tiles.needsUpdate = none.needsUpdate = true;
       const mat = this.paint(tiles, [c.x - RIM, c.y - RIM, n, n], none); c.trash.push(tiles, none, mat);
-      const top = new THREE.Mesh(new THREE.PlaneGeometry(SHEET, SHEET, SHEET / 4, SHEET / 4).rotateX(-Math.PI / 2).translate(c.x + SHEET / 2, 0, c.y + SHEET / 2), mat); top.receiveShadow = true; g.add(top);
+      const top = new THREE.Mesh(cutGround(new THREE.PlaneGeometry(SHEET, SHEET, SHEET / 4, SHEET / 4).rotateX(-Math.PI / 2).translate(c.x + SHEET / 2, 0, c.y + SHEET / 2)), mat); top.receiveShadow = true; g.add(top);
       const kerb = new Shape(), paint = new Shape(), ring = (x: number, y: number) => RINGS.some(([a, b, r]) => Math.abs(Math.hypot(x - a - OX, y - b - OY) - r) < 1); let k = 0;
       const zebra = southStripes.map(([a, b, x, y]) => M([(a + x) / 2, (b + y) / 2])).filter(([x, y]) => x > c.x - 5 && x < c.x + SHEET + 5 && y > c.y - 5 && y < c.y + SHEET + 5);
       for (const l of kerbs) steps(simple(l, 0.14), 3, (a, b) => { const x = (a[0] + b[0]) / 2, y = (a[1] + b[1]) / 2; k++; if (!here(x, y) || zebra.some(([u, v]) => Math.hypot(u - x, v - y) < 1.9)) return; const r = ring(x, y); kerb.tint(r ? ['#c9a13a', '#3b3a38'][k % 2] : STONE[k % 4]).beam(a[0], a[1], b[0], b[1], r ? 0.2 : 0.15, -0.02, r ? 0.16 : 0.09, 1); });
@@ -148,7 +149,7 @@ export class South {
     for (const line of RAILS) steps(line, 6, (a, b) => { if (!mine(a)) return; const p = at(a), q = at(b), l = Math.hypot(q[0] - p[0], q[2] - p[2]), nx = -(q[2] - p[2]) / l, nz = (q[0] - p[0]) / l; if (p[0] < TOWN.w && p[2] < TOWN.h) return; const cross = Math.hypot(a[0] - 731, a[1] - 406) < 7; if (!cross) { kit.hard.tint('#7d766a').beam(p[0], p[2], q[0], q[2], 3.1, -0.3, 0.13, 2); kit.hard.tint('#5a4a3c'); for (let t = 0.05; t < 1; t += 0.62 / l) { const x = p[0] + (q[0] - p[0]) * t, z = p[2] + (q[2] - p[2]) * t; kit.hard.beam(x - nx * 1.2, z - nz * 1.2, x + nx * 1.2, z + nz * 1.2, 0.24, 0.13, 0.2, 1); } } kit.shine.tint('#8a6f5e'); for (const s of [-0.72, 0.72]) kit.shine.beam(p[0] + nx * s, p[2] + nz * s, q[0] + nx * s, q[2] + nz * s, 0.07, 0, cross ? 0.03 : 0.32, 1); });
     for (const s of [kit.hard, kit.shine, kit.names]) bend(s, 4);
     await breath();
-    const more = landmarks(kit, mine); await breath();
+    const more = landmarks(kit, mine), wall_ = pitWall(mine); if (wall_) g.add(wall_); await breath();
 
     /* ---- the houses, with their names ---- */
     const b = new Builder(), parts = [b.walls, b.trim, b.roof, b.flat, b.metal, b.glass, b.shops.rooms, b.shops.panes, b.shops.frames, b.shops.decals]; let n = 0;
