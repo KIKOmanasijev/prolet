@@ -1,0 +1,43 @@
+/** How high the fences and low walls of the town are, so that one can get over them. Metres; the lines are the ones the 3D view builds. */
+import { LAWN } from './centre.js';
+import { LEDGES, PICKETS } from './grove.js';
+import { BED, spot } from './paunov.js';
+import { OX, OY } from './size.js';
+import { BEDS, part, SOUTH_FENCES, type FenceKind } from './south.js';
+import { FENCES, FRONT } from './walk.js';
+import type { Pt } from './world.js';
+
+export interface Rail { ax: number; ay: number; bx: number; by: number; /** top above the ground */ top: number; /** half as thick as it is */ half: number }
+/** Nobody gets over anything higher. */
+export const REACH = 2.5;
+const SOUTH: Record<FenceKind, number> = { parapet: 0.98, mesh: 1.68, pipe: 0.97, rail: 0.97, iron: 1.75, white: 1.28, wall: 1.05, glass: 1.5, wood: 1.75, mural: 2.4 };
+const TOWN: Record<(typeof FENCES)[number][0], number> = { gate: 2, wall: 1.7, slabs: 0.5, bars: 1.05, pickets: 1.02, stones: 0.6, iron: 1.7 };
+
+export const rails: Rail[] = [], near = new Map<number, Rail[]>();
+const cell = (x: number, y: number) => Math.floor(x / 4) + 65536 * Math.floor(y / 4);
+{
+  const add = (a: Pt, b: Pt, top: number, half = 0.06) => {
+    if (top > REACH) return; const r = { ax: a[0] + OX, ay: a[1] + OY, bx: b[0] + OX, by: b[1] + OY, top, half }; rails.push(r);
+    for (let i = Math.floor((Math.min(r.ax, r.bx) - 2) / 4); i <= Math.floor((Math.max(r.ax, r.bx) + 2) / 4); i++) for (let j = Math.floor((Math.min(r.ay, r.by) - 2) / 4); j <= Math.floor((Math.max(r.ay, r.by) + 2) / 4); j++) { const k = i + 65536 * j, l = near.get(k); if (l) l.push(r); else near.set(k, [r]); }
+  }, run = (p: Pt[], top: number | ((s: number) => number), half?: number) => { let s = 0; for (let i = 1; i < p.length; i++) { add(p[i - 1], p[i], typeof top === 'number' ? top : top(s), half); s += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); } };
+  for (const [kind, a, b] of FENCES) add(a, b, TOWN[kind], kind === 'wall' || kind === 'stones' ? 0.17 : 0.06);
+  for (const [a, b] of PICKETS) add(a, b, 1);
+  for (const [a, b] of LEDGES) add(a, b, 0.5, 0.21);
+  LAWN.forEach((a, i) => add(a, LAWN[(i + 1) % LAWN.length], 0.66));
+  for (const [a, b, planter] of FRONT.panels) add([a, FRONT.z], [b, FRONT.z], 1.05, planter ? 0.3 : 0.06);
+  add([FRONT.x1, FRONT.side[0]], [FRONT.x1, FRONT.side[1]], 1.05);
+  add(spot(BED.from, BED.mid), spot(BED.to, BED.mid), 0.7, BED.half);
+  // The painted wall gets higher and higher to the east: only its beginning is low enough
+  for (const [kind, p] of SOUTH_FENCES) run(p, kind === 'mural' ? (s) => SOUTH.mural + Math.min(1.5, (s / 4) * 0.06) : SOUTH[kind], kind === 'parapet' || kind === 'wall' || kind === 'mural' ? 0.16 : 0.08);
+  for (const [p, a, b] of BEDS) run(part(p, a, b), 0.7, 0.36);
+}
+/** The fence or wall this square of the map is closed for, if that is all there is: the nearest one within reach of it. */
+export function railAt(x: number, y: number): Rail | null {
+  let best: Rail | null = null, d = 1.25;
+  for (const r of near.get(cell(x, y)) ?? []) { const e = apart(r, x, y) - r.half; if (e < d) { d = e; best = r; } }
+  return best;
+}
+/** From a spot to the middle of a rail. */
+export function apart(r: Rail, x: number, y: number) {
+  const dx = r.bx - r.ax, dy = r.by - r.ay, t = Math.max(0, Math.min(1, ((x - r.ax) * dx + (y - r.ay) * dy) / (dx * dx + dy * dy || 1))); return Math.hypot(r.ax + dx * t - x, r.ay + dy * t - y);
+}

@@ -7,9 +7,9 @@ const count = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) && v 
 
 export class Chest {
   private coins = 0; private from: Partial<Record<Income, number>> = {}; private until = 0;
-  private dirty = false; private savedAt = 0;
+  private laps: ({ ms: number; name: string } | null)[] = []; private dirty = false; private savedAt = 0;
   constructor(private file?: string, private now: () => number = Date.now) {
-    if (file) try { const s = JSON.parse(readFileSync(file, 'utf8')) ?? {}; this.coins = count(s.coins); this.until = count(s.until); for (const k of Object.keys(INCOME) as Income[]) if (count(s.from?.[k])) this.from[k] = count(s.from[k]); } catch { /* the first start */ }
+    if (file) try { const s = JSON.parse(readFileSync(file, 'utf8')) ?? {}; this.coins = count(s.coins); this.until = count(s.until); if (Array.isArray(s.laps)) this.laps = s.laps.slice(0, 20).map((l: { ms?: unknown; name?: unknown } | null) => (count(l?.ms) && typeof l?.name === 'string' ? { ms: count(l.ms), name: l.name.slice(0, 24) } : null)); for (const k of Object.keys(INCOME) as Income[]) if (count(s.from?.[k])) this.from[k] = count(s.from[k]); } catch { /* the first start */ }
   }
   /** True when that filled it. */
   add(den: number, what: Income) {
@@ -19,12 +19,14 @@ export class Chest {
     this.coins -= GOAL; this.until = this.now() + TREAT;
     return true;
   }
+  /** Somebody finished a race; true for a new best time of the town. */
+  lap(race: number, ms: number, name: string) { const was = this.laps[race]; if (was && was.ms <= ms) return false; for (let i = 0; i < race; i++) this.laps[i] ??= null; this.laps[race] = { ms, name }; this.dirty = true; return true; }
   get treating() { return this.until > this.now(); }
-  read(): Town { return { coins: this.coins, goal: GOAL, from: this.from, ...(this.treating && { treat: this.until - this.now() }) }; }
+  read(): Town { return { coins: this.coins, goal: GOAL, from: this.from, ...(this.laps.length && { laps: this.laps }), ...(this.treating && { treat: this.until - this.now() }) }; }
   tick() { if (this.dirty && this.now() - this.savedAt >= SAVE) this.save(); }
   save() {
     if (!this.file || !this.dirty) return;
     this.savedAt = this.now();
-    try { writeFileSync(`${this.file}.new`, JSON.stringify({ coins: this.coins, from: this.from, until: this.until })); renameSync(`${this.file}.new`, this.file); this.dirty = false; } catch (e) { console.warn('town', (e as Error).message); }
+    try { writeFileSync(`${this.file}.new`, JSON.stringify({ coins: this.coins, from: this.from, until: this.until, laps: this.laps })); renameSync(`${this.file}.new`, this.file); this.dirty = false; } catch (e) { console.warn('town', (e as Error).message); }
   }
 }

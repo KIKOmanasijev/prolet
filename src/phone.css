@@ -38,7 +38,7 @@
 /* On its side it has to be a wide one */
 @media (max-height: 480px) {
   #phone { width: min(600px, calc(100vw - 24px)); height: calc(100dvh - 16px); right: 50%; margin-right: calc(min(600px, 100vw - 24px) / -2); bottom: 8px; border-radius: 34px; } #phone .glass { border-radius: 26px; } #phone header { padding: 7px 24px 3px; } #phone .home { height: 20px; } #phone .home::after { top: 8px; }
-  #phone .clock { padding: 0; } #phone .clock b { font-size: 34px; } #phone .apps { grid-template-columns: repeat(6, 1fr); gap: 12px 6px; } #phone .disc { display: none; }
+  #phone .clock { padding: 0; } #phone .clock b { font-size: 34px; } #phone .apps { grid-template-columns: repeat(7, 1fr); gap: 12px 4px; } #phone .disc { display: none; }
   #phone [data-is=call] { padding-top: 4px; gap: 6px; } #phone .who { width: 78px; height: 78px; } #phone .who canvas { width: 70px; height: 70px; } #phone .row { padding-bottom: 4px; } #phone .row .round { width: 58px; height: 58px; padding: 15px; }
 }
 @media (prefers-reduced-motion: reduce) { #phone, #phone.up.shakes, #phone .who, #phone .take { animation: none !important; transition: none; } }

@@ -67,11 +67,11 @@ export class Radio {
   private set(s: RadioState) { if (s !== this.state) { this.state = s; this.onChange(); } }
 
   /** distance: metres from the bar. Call often; it glides to the right loudness. */
-  mix(distance: number, talking: boolean) {
+  mix(distance: number, talking: boolean, loud = 1) {
     const ctx = this.context();
     if (!ctx || !this.gain) return;
     // Inside in full; through the walls much less, and gone some way down the street
     const far = distance <= 0 ? 1 : 0.4 * Math.max(0, 1 - distance / 18) ** 2;
-    this.gain.gain.setTargetAtTime(this.state === 'playing' ? (talking ? UNDER_TALK : LOUD) * this.volume * far * STATIONS[this.station].trim : 0, ctx.currentTime, talking ? 0.12 : 0.6);
+    this.gain.gain.setTargetAtTime(this.state === 'playing' ? (talking ? UNDER_TALK : LOUD) * this.volume * loud * far * STATIONS[this.station].trim : 0, ctx.currentTime, talking ? 0.12 : 0.6);
   }
 }

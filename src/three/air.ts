@@ -1,6 +1,10 @@
 /** What light and weather do to every surface. It is part of three.js's own shaders, so everything in the town shares it. Import before the first material. */
 import * as THREE from 'three';
+import { ROOF } from '../../shared/world.js';
 import { LANDED, LAND } from './land.js';
+
+/** 1 under the roof of the bar and its terrace, where it stays dry. */
+const roofed = (v: string) => { const f = (n: number) => n.toFixed(2); return `(step(${f(ROOF.x)}, ${v}.x) * step(${v}.x, ${f(ROOF.x + ROOF.w)}) * step(${f(ROOF.y)}, ${v}.y) * step(${v}.y, ${f(ROOF.y + ROOF.h)}))`; };
 
 /** x: how wet the streets are, y: how hard it rains, z: time in seconds. One for all materials. */
 export const AIR = { value: new THREE.Vector4() };
@@ -17,13 +21,13 @@ ${chunk.lights_physical_pars_fragment}`;
 chunk.lights_physical_fragment = `
 #ifdef WETS
 if (air.x > 0.) { float airUp = dot(nonPerturbedNormal, viewMatrix[1].xyz);
-  if (airUp > .55) { float soaked = air.x * smoothstep(.55, .9, airUp); vec2 airAt = (cameraPosition - (vec4(vViewPosition, 0.) * viewMatrix).xyz).xz;
+  if (airUp > .55) { float soaked = air.x * smoothstep(.55, .9, airUp); vec2 airAt = (cameraPosition - (vec4(vViewPosition, 0.) * viewMatrix).xyz).xz; soaked *= 1. - ${roofed('airAt')};
     #ifdef USE_INSTANCING
     float pool = 0.;
     #else
     float pool = airUp > .985 ? smoothstep(.0, .09, airNoise(airAt * .42) * .62 + airNoise(airAt * 1.5 + 9.) * .38 - mix(.86, .57, air.x)) : 0.;
     #endif
-    float lush = smoothstep(1.35, 1.8, diffuseColor.g / (diffuseColor.b + .001)); pool *= 1. - lush; // grass drinks it
+    float lush = smoothstep(1.35, 1.8, diffuseColor.g / (diffuseColor.b + .001)); pool *= (1. - lush) * step(.001, soaked); // grass drinks it
     diffuseColor.rgb *= 1. - soaked * mix(.36, .62, pool); roughnessFactor = mix(roughnessFactor, mix(min(roughnessFactor, mix(.42, .85, lush)), .03, pool), soaked);
     vec3 still_ = nonPerturbedNormal;
     if (air.y > 0. && pool > 0.) { vec2 g = airAt * 3.2, c = floor(g), f = fract(g) - .5; float w = airHash(c), t = fract(air.z * 1.4 + w), d = length(f + (vec2(airHash(c + 7.), airHash(c + 3.)) - .5) * .5), ring = sin((d - t * .5) * 42.) * smoothstep(.09, .0, abs(d - t * .5)) * (1. - t); still_ = normalize(still_ + (viewMatrix * vec4(f.x, 0., f.y, 0.)).xyz * ring * air.y * .9); }
@@ -47,7 +51,7 @@ export class Rain {
     const at = new Float32Array(n * 6), end = new Float32Array(n * 2); for (let i = 0; i < n; i++) { const p = [Math.random(), Math.random(), Math.random()]; at.set([...p, ...p], i * 6); end.set([0, 1], i * 2); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(at, 3)); g.setAttribute('end', new THREE.BufferAttribute(end, 1));
     this.mesh = new THREE.LineSegments(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: this.u, vertexShader: `${LANDED}attribute float end; uniform vec3 eye; uniform float time, much; varying float a;
-      void main(){ vec3 box = vec3(22., 11., 22.), p = position * box; p.y -= time * (9. + 3. * fract(position.x * 91.7)); p.x += time * .9; p = mod(p - eye, box) - box * .5; float far = length(p.xz); p += eye; a = (1. - end * .8) * .34 * smoothstep(11., 6., far) * smoothstep(.4, 1.6, far) * step(fract(position.z * 57.3), much); p.y += end * .32; p.x -= end * .03; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); }`,
+      void main(){ vec3 box = vec3(22., 11., 22.), p = position * box; p.y -= time * (9. + 3. * fract(position.x * 91.7)); p.x += time * .9; p = mod(p - eye, box) - box * .5; float far = length(p.xz); p += eye; a = (1. - end * .8) * .34 * smoothstep(11., 6., far) * smoothstep(.4, 1.6, far) * step(fract(position.z * 57.3), much) * (1. - ${roofed('p.xz')}); p.y += end * .32; p.x -= end * .03; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); }`,
       fragmentShader: 'uniform float light; varying float a; void main(){ gl_FragColor = vec4(vec3(.74, .8, .86) * light, a); }' }));
     this.mesh.frustumCulled = false; this.mesh.visible = false;
   }

@@ -1,5 +1,7 @@
+import type { Needs } from './needs.js';
 import type { Dir } from './world.js';
 import type { Look } from './look.js';
+import type { WearStep } from './wreck.js';
 import type { Mad, Tuned } from './radio.js';
 import type { Deed } from './bag.js';
 import type { Say } from './greet.js';
@@ -40,13 +42,15 @@ export type Signal =
   | { k: 'retry' };
 
 export type ClientMsg =
-  | { t: 'hello'; /** the MAP this page was built with; positions only mean something on the same one */ map: number; /** 2: understands `moves`, 3: keeps the microphone on when getting up */ v?: number; key: string; /** the secret of their purse, the same in every tab, and the money from before the server kept it */ purse?: string; had?: number; /** of an account, see account.ts */ session?: string; /** this page has no place of its own yet: go on where the account was */ wake?: boolean; /** the bag from before the server kept it */ bag?: Partial<Record<ItemId, number>>; name: string; look: Look; x: number; y: number; dir: Dir; table: number | null; seat: number | null; mic: boolean; near?: boolean; whisper?: boolean; /** not a new visit, only a new connection */ again?: boolean; drink: number | null; laptop?: boolean; bank?: boolean; wear?: number; hand?: number; /** what was playing before we reconnected */ radio?: Tuned; car?: number | null; carSeat?: number | null; /** the driver knows where it stood when this town has just started again */ carAt?: [number, number, number] }
+  | { t: 'hello'; /** the car I drive is my own */ own?: boolean; /** the MAP this page was built with; positions only mean something on the same one */ map: number; /** 2: understands `moves`, 3: keeps the microphone on when getting up */ v?: number; key: string; /** the secret of their purse, the same in every tab, and the money from before the server kept it */ purse?: string; had?: number; /** of an account, see account.ts */ session?: string; /** this page has no place of its own yet: go on where the account was */ wake?: boolean; /** the bag from before the server kept it */ bag?: Partial<Record<ItemId, number>>; name: string; look: Look; x: number; y: number; dir: Dir; table: number | null; seat: number | null; mic: boolean; near?: boolean; whisper?: boolean; /** not a new visit, only a new connection */ again?: boolean; drink: number | null; laptop?: boolean; bank?: boolean; wear?: number; hand?: number; /** what was playing before we reconnected */ radio?: Tuned; car?: number | null; carSeat?: number | null; /** the driver knows where it stood when this town has just started again */ carAt?: [number, number, number] }
   | { t: 'move'; x: number; y: number; d: Dir; m: boolean }
   | { t: 'sit'; table: number; mic: boolean }
   | { t: 'stand' }
   | { t: 'order'; drink: number }
   /** something to eat, at a table in Prolet, see food.ts */
   | { t: 'meal'; food: number }
+  /** on the toilet right here, see needs.ts */
+  | { t: 'wc' }
   | { t: 'mic'; on: boolean }
   | { t: 'reach'; near: boolean }
   /** at a table or in a car: only the people there hear me from now on */
@@ -68,7 +72,14 @@ export type ClientMsg =
   | { t: 'hand'; hand: number }
   | { t: 'deed'; what: Deed; /** a rocket: how far away it bursts; the photographer's camera: where it points */ dx?: number; dy?: number }
   /** begin serving in Prolet, or do what the job asks for right here */
-  | { t: 'work'; k?: 'waiter' | 'clean' }
+  | { t: 'work'; k?: 'waiter' | 'clean' | 'deliver' }
+  /** throw the line in, or pull it out, see fish.ts */
+  | { t: 'fish'; do: 'cast' | 'pull' }
+  /** race against the clock, see race.ts */
+  | { t: 'race'; n: number }
+  /** buy the car with this place in SHOWN, or have my own brought here, see garage.ts */
+  | { t: 'car'; do: 'buy'; n: number }
+  | { t: 'car'; do: 'call' }
   | { t: 'quit' }
   /** the siren of the patrol car, from its driver */
   | { t: 'siren'; on: boolean }
@@ -84,6 +95,9 @@ export type ClientMsg =
   | { t: 'pay'; what: 'parking' | 'bills' }
   /** strike whoever stands closest in front of me */
   | { t: 'punch' }
+  | { /** at a petrol station, at the wheel */ t: 'service'; what: 'fuel' | 'fix' }
+  | { /** the radio of the car I sit in; null: off */ t: 'carRadio'; s: number | null }
+  | { /** I ran into somebody; v: how hard, m/s */ t: 'bump'; to: string; v: number }
   /** call a taxi: where to, as an index in STOPS */
   | { t: 'taxi'; to: number }
   /** hold up a hand for somebody, or clap theirs when they hold one up */
@@ -93,7 +107,8 @@ export type ClientMsg =
   | { t: 'say'; what: Say }
   /** at Serdzho */
   | { t: 'yell' }
-  | { t: 'jump'; vault?: boolean }
+  /** h: over something this high, in metres */
+  | { t: 'jump'; vault?: boolean; h?: number }
   | { t: 'radio'; s: number }
   | { t: 'chat'; scope: Scope; text: string }
   | { t: 'sig'; to: string; data: Signal }
@@ -116,7 +131,7 @@ export type ServerMsg =
   /** somebody shouted at Serdzho; `line` picks the words from yell.ts */
   | { t: 'yell'; id: string; line: number }
   /** somebody close by jumps */
-  | { t: 'jump'; id: string; vault?: boolean }
+  | { t: 'jump'; id: string; vault?: boolean; h?: number }
   /** one asks another for a high five; `hit` when the other one had asked already */
   | { t: 'five'; from: string; to: string; hit: boolean }
   /** somebody talks to the bartender; `line` picks her answer from greet.ts */
@@ -137,8 +152,19 @@ export type ServerMsg =
   | { t: 'crash'; id: string; x: number; y: number; v: number; o?: number; vx: number; vy: number }
   /** how I am, see health.ts; `why`: what just hurt */
   | { t: 'health'; hp: number; full: number; why?: string }
+  | { t: 'fish'; is: 'cast' | 'bite' | 'early' | 'late' | 'off' }
+  | { t: 'fish'; is: 'got'; what: number; kg: number; den: number; /** my heaviest so far */ best?: true }
+  /** how far I am with the three things of day `d`, see tasks.ts */
+  | { t: 'tasks'; d: number; n: number[] }
+  /** cars that somebody owns: number, colour, and whose; null when it is the town's again */
+  | { t: 'paint'; c: [number, number, string | null][] }
+  /** what my body asks for, see needs.ts */
+  | { t: 'needs'; n: Needs }
   /** `id` strikes `to`, who is pushed this way; n: how much it hurt, 0: missed */
   | { t: 'carHit'; id: string; vx: number; vy: number }
+  | { /** dents and petrol of these cars, see wreck.ts */ t: 'wear'; w: WearStep[] }
+  | { /** what plays in these cars */ t: 'carRadio'; c: [number, number | null][] }
+  | { t: 'bump'; id: string; to: string; vx: number; vy: number }
   | { t: 'punch'; id: string; to: string; n: number; strong: boolean; dx: number; dy: number }
   /** how close the police is to coming for me, 0 to 100 */
   | { t: 'heat'; n: number }

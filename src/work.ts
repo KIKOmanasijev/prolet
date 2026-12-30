@@ -1,6 +1,7 @@
 /** What I earn and what I am doing for it: the purse under the map, the box with the arrow, and the guests who wait for somebody. */
 import { levelOf, titleOf, toNext, LEVELS, type Customer, type Job, type Purse } from '../shared/jobs.js';
 import type { World } from '../shared/world.js';
+import { chip, gained, put } from './medals.js';
 import { Motion } from './motion.js';
 
 const $ = <E extends HTMLElement>(s: string) => document.querySelector(s) as E;
@@ -21,11 +22,14 @@ export class Work {
   private ends = 0; private drawn = ''; private dir = NaN;
   constructor(private world: World, quit: () => void) { $('#job-quit').addEventListener('click', () => { $('#job-quit').blur(); quit(); }); }
 
+  private sign = chip();
+  /** True when this brought me to a new level. */
   pay(p: Purse) {
-    this.purse = p; const level = levelOf(p.xp), b = $('#purse'); b.hidden = false;
+    const was = this.purse && this.level; this.purse = p; const level = levelOf(p.xp), b = $('#purse'); b.hidden = false; if (!this.sign.isConnected) b.prepend(this.sign); put(this.sign, level);
     b.querySelector('b')!.textContent = `${p.coins} ден`; b.querySelector('span')!.textContent = p.bills?.length ? `Неплатени сметки: ${p.bills.length}` : `Ниво ${level} · ${titleOf(level)}`; b.classList.toggle('owes', !!p.bills?.length);
     b.querySelector<HTMLElement>('i')!.style.setProperty('--full', `${Math.round(toNext(p.xp) * 100)}%`);
     if (p.got && (p.got.den || p.got.xp >= 3)) this.fly(p.got);
+    const up = was !== null && level > was; if (up && p.got) gained(level); return up && !!p.got;
   }
   get level() { return this.purse ? levelOf(this.purse.xp) : 1; }
   /** How far it is to the next level, in words. */

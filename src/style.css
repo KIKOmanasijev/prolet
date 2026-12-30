@@ -58,7 +58,7 @@ h2, p { margin: 0; }
 .look .btn { padding: 0; min-height: 0; height: 30px; font-size: 18px; }
 
 #hud { pointer-events: none; position: fixed; inset: 0; z-index: 2; }
-#hud button, #hud form { pointer-events: auto; }
+#hud :is(button, form, .choices) { pointer-events: auto; } /* sliders and the space between the buttons too */
 #hotbar { position: absolute; left: max(12px, env(safe-area-inset-left)); top: calc(26px + env(safe-area-inset-top)); display: flex; gap: 4px; }
 .slot { width: 54px; height: 54px; background: rgba(30, 36, 68, .9); position: relative; padding: 0; display: grid; place-items: center; }
 .slot canvas { width: 32px; height: 32px; }
@@ -250,8 +250,8 @@ body:has(#job:not([hidden])) #place { display: none; } body:has(#job:not([hidden
 #news-list { text-align: left; overflow-y: auto; overscroll-behavior: contain; display: grid; gap: 16px; padding-right: 8px; outline: 0; } #news h3 { margin: 0 0 4px; font-size: 18px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; } #news small { font-size: 14px; font-weight: 400; opacity: .8; } #news ul { margin: 0; padding-left: 20px; font-size: 16px; line-height: 1.35; }
 
 /* ---------- the speedometer ---------- */
-#dash { position: absolute; right: max(16px, env(safe-area-inset-right)); bottom: 40px; width: clamp(150px, 21vh, 210px); aspect-ratio: 1; pointer-events: none; filter: drop-shadow(0 5px 10px rgba(0, 0, 0, .5)); } #dash[hidden] { display: none; } #dash svg { display: block; width: 100%; height: 100%; }
-#dash path { fill: none; } #dash .ok { stroke: #7fd6a0; stroke-width: 3; opacity: .7; } #dash .over { stroke: #ff5148; stroke-width: 4; } #dash .marks path { stroke: #eef0f5; } #dash .marks path.fast { stroke: #ff8a80; }
+#dash { position: absolute; right: max(16px, env(safe-area-inset-right)); bottom: 40px; width: clamp(150px, 21vh, 210px); aspect-ratio: 200 / 234; pointer-events: none; filter: drop-shadow(0 5px 10px rgba(0, 0, 0, .5)); } #dash[hidden] { display: none; } #dash svg { display: block; width: 100%; height: 100%; }
+#dash .plate { fill: #14121fdd; stroke: #6c6f7c; stroke-width: 1.5; } #dash .pump { stroke: #eef0f5; stroke-width: 2; } #dash .empty { fill: #3a3848; } #dash .fuel { fill: #7fd6a0; } #dash .fuel.low { fill: #ff5148; animation: low-fuel 1s steps(2) infinite; } @keyframes low-fuel { 50% { opacity: .3; } } #dash path { fill: none; } #dash .ok { stroke: #7fd6a0; stroke-width: 3; opacity: .7; } #dash .over { stroke: #ff5148; stroke-width: 4; } #dash .marks path { stroke: #eef0f5; } #dash .marks path.fast { stroke: #ff8a80; }
 #dash text { fill: #eef0f5; font: 600 14px system-ui, sans-serif; text-anchor: middle; dominant-baseline: central; } #dash .num { font-size: 13px; } #dash .num.fast, #dash .kmh.fast { fill: #ff7168; } #dash .kmh { font-size: 32px; font-weight: 700; font-variant-numeric: tabular-nums; } #dash .unit { font-size: 10px; opacity: .7; } #dash .g { font-size: 11px; opacity: .8; font-variant-numeric: tabular-nums; } #dash .gear { font-size: 17px; fill: #ffe57a; } #dash .kind { font-size: 11px; letter-spacing: .5px; } #dash .slow-car { fill: #8fc7ff; } #dash .medium-car { fill: #ffe57a; } #dash .fast-car { fill: #ff8a80; }
 #dash .groove { stroke: #3a3848; stroke-width: 6; } #dash .force { stroke: #6fe08d; stroke-width: 6; } #dash .force.brake { stroke: #ffa14a; } #dash .zero { stroke: #eef0f5; stroke-width: 2; } #dash .needle { fill: #ff4a3d; } #dash .hub { fill: #2b2937; stroke: #8b8e9a; stroke-width: 2; }
 #dash .sign { opacity: .35; } #dash .sign.on { opacity: 1; } #dash .sign circle { fill: #fff; stroke: #d5202a; stroke-width: 4; } #dash .sign text { fill: #15131c; font-size: 13px; font-weight: 700; } #dash .park { opacity: 0; } #dash .park.on { opacity: 1; } #dash .park rect { fill: #1f5fbf; stroke: #fff; stroke-width: 2; } #dash .park text { fill: #fff; font-size: 19px; font-weight: 700; }

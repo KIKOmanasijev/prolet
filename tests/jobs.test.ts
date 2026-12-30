@@ -13,7 +13,7 @@ import { MAP, type ServerMsg } from '../shared/protocol.js';
 
 const world = buildWorld();
 class Fake { got: ServerMsg[] = []; send(t: string) { this.got.push(JSON.parse(t)); } sound() {} close() {} last<K extends ServerMsg['t']>(t: K) { return this.got.filter((m) => m.t === t).at(-1) as Extract<ServerMsg, { t: K }> | undefined; } }
-let clock = 5_000_000;
+let clock = 7 * 86_400_000 + 5_000_000; // a day whose three tasks have nothing to do with what is counted here, see tasks.ts
 function town(xp = 0) {
   const room = new Room('a', () => {}, () => [], () => clock), secret = (n: string) => `purse-${n}`.padEnd(24, 'x');
   const enter = (name: string, extra = {}) => {

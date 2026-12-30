@@ -227,8 +227,8 @@ export class Person {
     this.angle += this.fresh ? d : d * (1 - Math.exp(-dt * 13));
     this.root.rotation.y = this.angle; this.root.position.set(a.x, 0, a.y);
     // Poses melt into each other. After a fifth of a second a step is exactly the step, or feet would slide
-    const steps = a.anim === 'walk' || a.anim === 'run' || a.anim === 'traywalk'; if (a.anim !== this.doing) { this.doing = a.anim; this.left = steps ? 0.2 : 0; }
-    const q = this.fresh ? 1 : steps ? (this.left > dt ? dt / this.left : 1) : 1 - Math.exp(-dt * 9); this.left = Math.max(0, this.left - dt);
+    const steps = !a.over && (a.anim === 'walk' || a.anim === 'run' || a.anim === 'traywalk'); if (a.anim !== this.doing) { this.doing = a.anim; this.left = steps ? 0.2 : 0; }
+    const q = this.fresh ? 1 : steps ? (this.left > dt ? dt / this.left : 1) : 1 - Math.exp(-dt * (a.over ? 22 : 9)); this.left = Math.max(0, this.left - dt);
     this.now = this.now ? blend(this.now, k, q) : k; this.fresh = false;
     if (lift) this.root.position.y = lift;
     const recoil = a.recoil ?? 0;
@@ -238,7 +238,7 @@ export class Person {
     this.top.position.copy(this.rig.head); this.top.quaternion.copy(this.rig.facing);
     void this.mouth;
   }
-  private pose(a: Actor, t: number): P.Pose { if (a.asleep) return P.sleep(t, a.seat ? (a.atTable ? 'table' : 'bench') : 'ground'); if (a.smoking) return P.smoke(a.clock ?? t); if (a.aims && a.hand === CAMERA) return P.aim(this.move(a, t)); const p = this.move(a, t); if (a.leap !== undefined && !a.seat) return P.leap(p, a.leap, a.speed ?? 0); if (a.raise !== undefined) return P.raise(p, a.raise, t); if (a.hand && !/^(run|lower|sip)$/.test(a.anim)) return P.hold(p, a.hand, a.hand === 2 ? Date.now() / 1000 : t); return a.holds && !a.holds.tray && !a.npc && !a.seat && /^(idle|walk)$/.test(a.anim) ? P.carry(p) : p; }
+  private pose(a: Actor, t: number): P.Pose { if (a.asleep) return P.sleep(t, a.seat ? (a.atTable ? 'table' : 'bench') : 'ground'); if (a.smoking) return P.smoke(a.clock ?? t); if (a.aims && a.hand === CAMERA) return P.aim(this.move(a, t)); const p = this.move(a, t); if (a.leap !== undefined && !a.seat) return a.over ? P.climb(p, a.leap, a.over) : P.leap(p, a.leap, a.speed ?? 0); if (a.raise !== undefined) return P.raise(p, a.raise, t); if (a.hand && !/^(run|lower|sip)$/.test(a.anim)) return P.hold(p, a.hand, a.hand === 2 ? Date.now() / 1000 : t); return a.holds && !a.holds.tray && !a.npc && !a.seat && /^(idle|walk)$/.test(a.anim) ? P.carry(p) : p; }
   private stride(a: Actor, phase: number) { return P.stride(phase, a.speed ?? (a.anim === 'run' ? 7 : 2.2), a.anim === 'run', this.rig.legs, this.rig.tall); }
   private move(a: Actor, t: number): P.Pose {
     const f = a.frame / 8, phase = a.phase ?? f;

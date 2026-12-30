@@ -5,8 +5,11 @@ import { PATROL, TAXIS, TOP, type Car } from '../shared/cars.js';
 import { randomLook } from '../shared/look.js';
 import { atBar, BAR, blocked, idx, OX, OY, PARK_PATHS, parkBins, T, type World } from '../shared/world.js';
 import { inJail, jailSpot } from '../shared/station.js';
-import { callPay, CRIMES, DRIVER, drinkName, FARE, fareOf, JAILED, LAW, levelOf, LITTER, TIDY, NAMES, OFFICER, STOPS, TIP, WAGE, WAITER_XP, WALK, WARM, type Customer, type Job, type Litter } from '../shared/jobs.js';
+import { callPay, CRIMES, DRIVER, drinkName, FARE, fareOf, JAILED, LAW, levelOf, LITTER, TIDY, NAMES, OFFICER, PARCEL, STOPS, TIP, WAGE, WAITER_XP, WALK, WARM, type Customer, type Job, type Litter } from '../shared/jobs.js';
 import { DRINKS } from '../shared/drinks.js';
+import { FOODS } from '../shared/food.js';
+import { clockOf, GATE, MEDALS, medalOf, NO_MEDAL, RACES } from '../shared/race.js';
+import type { Did } from '../shared/tasks.js';
 import type { Player, ServerMsg } from '../shared/protocol.js';
 import type { Kept } from './purse.js';
 
@@ -19,8 +22,10 @@ export interface Host {
   /** out of wherever they are, into this car or onto this spot; false: no seat left */ take(id: string, to: { car: number } | { x: number; y: number }): boolean;
   /** the siren of the patrol car this person drives */ siren(id: string, on: boolean): void;
   /** the town's own patrol car is after them */ chased(id: string): boolean;
+  /** one more of these for the things of the day */ did(id: string, what: Did): void;
+  /** a race is over: true when it is their own best time */ lap(id: string, race: number, ms: number): boolean;
 }
-interface Doing extends Job { stage: string; since: number; /** not possible any sooner */ soon: number; until?: number; who?: Customer; spots?: { x: number; y: number }[]; at?: number; metres?: number; bumps?: number; fast?: number; to?: number; /** a real person who called */ caller?: string; car?: number; /** how long the bar takes, if not as long as a warm drink */ span?: number; /** a real person who drives too fast */ suspect?: string; name?: string; hold?: number; seen?: number; told?: number }
+interface Doing extends Job { /** which race, and since when the clock runs */ race?: number; began?: number; stage: string; since: number; /** not possible any sooner */ soon: number; until?: number; who?: Customer; spots?: { x: number; y: number }[]; at?: number; metres?: number; bumps?: number; fast?: number; to?: number; /** a real person who called */ caller?: string; car?: number; /** how long the bar takes, if not as long as a warm drink */ span?: number; /** a real person who drives too fast */ suspect?: string; name?: string; hold?: number; seen?: number; told?: number }
 const RUN = 7; // metres per second
 interface Call { id: string; to: number; at: number }
 
@@ -62,6 +67,7 @@ export class Jobs {
   stop(id: string, why = '') {
     const d = this.doing.get(id); if (!d) return;
     this.doing.delete(id);
+    if (d.k === 'race') this.leave(id, 5000);
     if (d.k === 'police') { this.h.siren(id, false); for (const [who, x] of this.held) if (x.by === id && x.in === 'car') { this.held.delete(who); this.note(who, 'Полицаецот те пушти.'); } }
     if (d.who && !d.caller && this.guests.get(d.who.id)?.until === undefined && this.guests.delete(d.who.id)) this.show();
     if (d.caller) { this.calls.unshift({ id: d.caller, to: d.to!, at: this.h.now() }); this.note(d.caller, 'Возачот заврши со работа. Следното слободно такси доаѓа кај тебе.'); }
@@ -91,7 +97,7 @@ export class Jobs {
   }
   /** E at the place where something has to be done. */
   work(p: Player) {
-    if (this.doing.get(p.id)?.k === 'clean') return this.cleans(p);
+    const k = this.doing.get(p.id)?.k; if (k === 'clean') return this.cleans(p); if (k === 'deliver') return this.delivers(p);
     const d = this.doing.get(p.id), t = this.h.now(); if (!d || d.k !== 'waiter' || !d.who || p.table !== null || p.car != null) return;
     if (d.stage === 'bar' ? !atBar(p.x, p.y, 1) : Math.hypot(p.x - d.x, p.y - d.y) > d.r + 0.5) return;
     if (t < d.soon) return;
@@ -104,7 +110,7 @@ export class Jobs {
     if (d.stage === 'bar') { g.say = undefined; this.show(); return this.set(p.id, { ...d, stage: 'bring', text: `Однеси до ${g.name} додека е свежо`, x: g.x, y: g.y, r: 2.4, act: `Послужи: ${g.name}`, since: t, soon: t + 600, until: t + WARM }); }
     const left = Math.max(0, d.until! - t), pay = left ? WAGE + Math.round((TIP * left) / WARM / 5) * 5 : WAGE / 2;
     g.drink = d.drink!; g.say = left ? 'Благодарам!' : 'Ладно е веќе…'; g.until = t + 40_000; this.show();
-    this.h.pay(p.id, pay, left ? WAITER_XP : WAITER_XP / 2, left ? 'Послужено, со бакшиш' : 'Послужено ладно');
+    this.h.pay(p.id, pay, left ? WAITER_XP : WAITER_XP / 2, left ? 'Послужено, со бакшиш' : 'Послужено ладно'); this.h.did(p.id, 'serve');
     this.nextGuest(p);
   }
 
@@ -132,10 +138,51 @@ export class Jobs {
     const d = this.doing.get(p.id)!, t = this.h.now(), far = (q: { x: number; y: number }) => Math.hypot(q.x - p.x, q.y - p.y); if (p.table !== null || p.car != null || t < d.soon) return;
     if (d.stage === 'bin') {
       if (!this.bins.some((b) => far(b) < d.r + 0.5)) return;
-      this.cleaned.set(p.id, t + TIDY.rest); this.stop(p.id); return this.h.pay(p.id, TIDY.pay, TIDY.xp, 'Паркот е чист');
+      this.cleaned.set(p.id, t + TIDY.rest); this.stop(p.id); this.h.pay(p.id, TIDY.pay, TIDY.xp, 'Паркот е чист'); return this.h.did(p.id, 'clean');
     }
     const one = [...d.litter!].sort((a, b) => far(a) - far(b))[0]; if (far(one) > d.r + 0.5) return;
     this.sweep(p, { ...d, litter: d.litter!.filter((o) => o !== one), n: [d.n![0] + 1, d.n![1]] });
+  }
+
+  /* ---------- food to somebody's door ---------- */
+  startDeliver(p: Player) {
+    if (this.doing.has(p.id) || p.table !== null || p.car != null || p.leash || !atBar(p.x, p.y, 1)) return;
+    this.nextParcel(p);
+  }
+  private nextParcel(p: Player) {
+    const t = this.h.now(), ok = STOPS.filter(([, [x, y]]) => Math.hypot(x, y) > 45 && Math.hypot(x, y) < 270), [place, at] = this.pick(ok), who = this.person({ ...this.curb(at[0] + OX, at[1] + OY), dir: 0, table: null, seat: null });
+    who.say = 'Гладен сум!'; this.guests.set(who.id, who); this.show();
+    const metres = Math.hypot(who.x - p.x, who.y - p.y), span = PARCEL.first + (metres / PARCEL.slow) * 1000;
+    this.set(p.id, { k: 'deliver', stage: 'bring', text: `Однеси ${this.pick([...FOODS]).toLowerCase()} до ${who.name}: ${place}`, x: who.x, y: who.y, r: PARCEL.near, act: 'Предај ја храната', since: t, soon: t + (metres / 30) * 1000, until: t + span, span, who, metres });
+  }
+  private delivers(p: Player) {
+    const d = this.doing.get(p.id)!; if (p.table !== null || p.car != null) return;
+    if (d.stage === 'back') { if (atBar(p.x, p.y, 1)) this.nextParcel(p); return; }
+    if (Math.hypot(p.x - d.x, p.y - d.y) <= d.r + 0.5) this.handOver(p, d);
+  }
+  private handOver(p: Player, d: Doing) {
+    const t = this.h.now(); if (t < d.soon) return;
+    const left = Math.max(0, d.until! - t) / d.span!, full = PARCEL.base + PARCEL.metre * d.metres!, pay = Math.round((left ? full + PARCEL.tip * left : full / 2) / 5) * 5, g = d.who && this.guests.get(d.who.id);
+    if (g) { g.say = left ? 'Благодарам! Уште е топло.' : 'Ладно е веќе…'; g.until = t + 40_000; this.show(); }
+    const b = this.bar[Math.floor(this.bar.length / 2)]; this.set(p.id, { k: 'deliver', stage: 'back', text: 'Врати се во Пролет по следната нарачка', x: b.x, y: b.y, r: 1.8, act: 'Земи ја следната нарачка', since: t, soon: t });
+    this.h.pay(p.id, pay, left ? PARCEL.xp : PARCEL.xp / 2, left ? 'Доставено топло, со бакшиш' : 'Доставено ладно'); this.h.did(p.id, 'deliver');
+  }
+
+  /* ---------- races ---------- */
+  startRace(p: Player, n: number) {
+    const race = RACES[n]; if (!race) return;
+    if (p.car == null || p.carSeat !== 0) return this.note(p.id, 'Прво седни зад волан.'); if (this.doing.has(p.id)) return this.note(p.id, 'Прво заврши ја работата, или откажи ја.');
+    this.set(p.id, { k: 'race', stage: 'line', race: n, at: 0, text: `${race.name}: оди на стартот. Времето тргнува кога ќе поминеш`, x: race.gates[0][0], y: race.gates[0][1], r: GATE, since: this.h.now(), soon: 0, car: p.car });
+  }
+  private raced(p: Player, d: Doing, c: Car) {
+    const t = this.h.now(), race = RACES[d.race!], n = race.gates.length - 1; if (d.car !== c.id || t < d.soon || Math.hypot(c.x - d.x, c.y - d.y) > d.r) return;
+    const next = (at: number, more: Partial<Doing>) => { const [x, y] = race.gates[at], [a, b] = race.gates[at - 1]; this.set(p.id, { ...d, at, x, y, n: [at - 1, n], text: at === n ? 'До целта!' : race.name, soon: t + (Math.max(0, Math.hypot(x - a, y - b) - 2 * GATE) / 45) * 1000, ...more }); };
+    // The streets are closed for it: the police looks away
+    if (d.stage === 'line') { this.leave(p.id, race.limits[2] * 2); return next(1, { stage: 'go', began: t, until: t + race.limits[2], span: race.limits[2] }); }
+    if (d.at! < n) return next(d.at! + 1, {});
+    const ms = t - d.began!, medal = medalOf(race, ms), won = MEDALS[medal] ?? NO_MEDAL; this.stop(p.id); this.leave(p.id, 15_000);
+    const best = this.h.lap(p.id, d.race!, ms); this.h.pay(p.id, won.den, won.xp, `${race.name}: ${clockOf(ms)}${MEDALS[medal] ? `, ${MEDALS[medal].name}` : ''}`);
+    this.note(p.id, `${clockOf(ms)}${MEDALS[medal] ? `. Освои ${MEDALS[medal].name}!` : `. За бронза треба ${clockOf(race.limits[2])}`}${best ? ' Твој најдобар резултат!' : ''}`); this.h.did(p.id, 'race');
   }
 
   /* ---------- Serdzho ---------- */
@@ -154,7 +201,7 @@ export class Jobs {
   moved(p: Player) {
     const d = this.doing.get(p.id); if (!d || d.k !== 'dog' || !p.leash || Math.hypot(p.x - d.x, p.y - d.y) > d.r || this.h.now() < d.soon) return;
     if (d.at! + 1 < d.spots!.length) return this.toSpot(p, { ...d, at: d.at! + 1 });
-    this.rested.set(p.id, this.h.now() + WALK.rest); this.stop(p.id); this.h.pay(p.id, WALK.pay, WALK.xp, 'Серџо е среќен');
+    this.rested.set(p.id, this.h.now() + WALK.rest); this.stop(p.id); this.h.pay(p.id, WALK.pay, WALK.xp, 'Серџо е среќен'); this.h.did(p.id, 'dog');
   }
 
   /* ---------- taxi ---------- */
@@ -170,7 +217,7 @@ export class Jobs {
   }
   alighted(p: Player) {
     this.onFoot(p); const k = this.doing.get(p.id)?.k; if (k === 'police') return this.stop(p.id, 'Смената ти заврши.');
-    if (k === 'taxi') this.stop(p.id, 'Смената ти заврши.');
+    if (k === 'taxi') this.stop(p.id, 'Смената ти заврши.'); if (k === 'race') this.stop(p.id, 'Излезе од колата. Трката заврши.');
   }
   private curb(x: number, y: number) {
     const w = this.h.world; let best = { x, y }, near = 12;
@@ -200,7 +247,8 @@ export class Jobs {
   /** `v`: how fast it was a moment ago, and how long ago that was. */
   drove(p: Player, c: Car, v: number, ms: number) {
     this.speeding(p, c);
-    const d = this.doing.get(p.id); if (d?.k === 'police') return this.patrol(p, d, c);
+    const d = this.doing.get(p.id); if (d?.k === 'police') return this.patrol(p, d, c); if (d?.k === 'race') return this.raced(p, d, c);
+    if (d?.k === 'deliver' && d.stage === 'bring' && Math.abs(c.v) < 1 && Math.hypot(c.x - d.x, c.y - d.y) <= FARE.near) return this.handOver(p, d);
     if (!d || d.k !== 'taxi' || d.car !== c.id) return;
     if (d.stage === 'drive' && Math.abs(v) > 6 && c.v * Math.sign(v) < 1.5 && ms < 260) { d.bumps!++; this.note(p.id, 'Леле! Тоа ти одзеде дел од наплатата.'); }
     if (d.stage === 'free' || Math.abs(c.v) > 1 || Math.hypot(c.x - d.x, c.y - d.y) > d.r || this.h.now() < d.soon) return;
@@ -317,11 +365,12 @@ export class Jobs {
   }
 
   /* ---------- now and then ---------- */
-  fived(a: string, b: string) { const k = `five ${[a, b].sort().join()}`, t = this.h.now(); if (t - (this.together.get(k) ?? -Infinity) < 600_000) return; this.together.set(k, t); this.h.pay(a, 0, 3, 'Дај пет'); this.h.pay(b, 0, 3, 'Дај пет'); }
+  fived(a: string, b: string) { const k = `five ${[a, b].sort().join()}`, t = this.h.now(); if (t - (this.together.get(k) ?? -Infinity) < 600_000) return; this.together.set(k, t); this.h.pay(a, 0, 3, 'Дај пет'); this.h.pay(b, 0, 3, 'Дај пет'); this.h.did(a, 'five'); this.h.did(b, 'five'); }
   tick() {
     const t = this.h.now(); let gone = false;
     for (const [id, g] of this.guests) if (g.until && t > g.until) { this.guests.delete(id); gone = true; } else if (g.say && g.until && t > g.until - 36_000) { g.say = undefined; gone = true; }
     if (gone) this.show();
+    for (const [id, d] of this.doing) if (d.k === 'race' && d.began && t > d.began + d.span! * 2) this.stop(id, 'Трката траеше предолго и заврши.');
     this.watch(); for (const [id, x] of this.held) if (x.in === 'cell' && t > x.until) this.free(id, 'Пак си на слобода. Вози полека!');
     this.calls = this.calls.filter((c) => t - c.at < 300_000);
     if (t - this.beat < 60_000) return;

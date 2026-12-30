@@ -5,9 +5,10 @@
  * What was seen in the street pictures of June 2026, and what is a guess, is in art/town-notes.md.
  * Everything here is lines and shapes: the walls of the game, the 3D view and the view from above are all made from them.
  */
+import { AROUND } from './around-data.js';
 import { spot } from './paunov.js';
 import { pitSpot, STEP } from './pit.js';
-import { OX, OY, TOWN } from './size.js';
+import { H, OX, OY, TOWN, W } from './size.js';
 import { SURVEYED } from './south-houses.js';
 import type { PropKind, Pt } from './world.js';
 
@@ -99,7 +100,12 @@ const LOTS: [number, Pt[]][] = [
 ];
 export const COURTS: [number, Pt[]][] = [[CONCRETE, [spot(142.6, -44.6), spot(148.7, -44.6), spot(148.7, -47.8), spot(142.6, -47.8)]], [COURT, [[1983, 147], [1984, 161], [2009, 161], [2009, 147]]], [COURT, [[1989, 75], [1987, 132], [2011, 133], [2013, 75]]], [COURT, [[777, 98.5], [788, 116], [797, 110], [799, 108.5], [787, 91]]]];
 /** Lawns one can walk on. */
-export const LAWNS: Pt[][] = [[[1979, 72], [2226, 66], [2236, 108], [2152, 160], [2098, 186], [2000, 211], [1978, 212]], [...beside(E2, -15), ...beside(E2, 15).reverse()], [[1905, 212], [2000, 214], [2040, 208], [2130, 178], [2136, 188], [2070, 230], [2000, 240], [1905, 230]], [...beside(F, -13), ...beside(F, 13).reverse()], [[700, 88], [752, 170], [778, 157], [828, 120], [850, 108], [800, 75]]];
+export const LAWNS: Pt[][] = [[[1979, 72], [2226, 66], [2236, 108], [2152, 160], [2098, 186], [2000, 211], [1978, 212]], [...beside(E2, -15), ...beside(E2, 15).reverse()], [[1905, 212], [2000, 214], [2040, 208], [2130, 178], [2136, 188], [2070, 230], [2000, 240], [1905, 230]], [...beside(F, -13), ...beside(F, 13).reverse()], [[700, 88], [752, 170], [778, 157], [828, 120], [850, 108], [800, 75]],
+  // The grass on both sides of every street: nobody bumps into the end of a pavement
+  ...[A, B, C, D, E1, E2, F, SOUTHWARD, NORTHWARD].flatMap((p) => strips(p, 42)), ...SIDE_STREETS.flatMap(([, p]) => strips(p, 26)), ...RINGS.map(([x, y]): Pt[] => [[x - 45, y - 45], [x + 45, y - 45], [x + 45, y + 45], [x - 45, y + 45]])].map((p) => p.map(([x, y]): Pt => [Math.min(x, W - OX - 4), Math.min(y, H - OY - 4)])); // and nobody reaches the edge of the map
+function strips(p: Pt[], r: number) {
+  return p.slice(1).map((b, i): Pt[] => { const a = p[i], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, u = ((b[0] - a[0]) / l) * r, v = ((b[1] - a[1]) / l) * r; return [[a[0] - u * 0.5 - v, a[1] - v * 0.5 + u], [a[0] - u * 0.5 + v, a[1] - v * 0.5 - u], [b[0] + u * 0.5 + v, b[1] + v * 0.5 - u], [b[0] + u * 0.5 - v, b[1] + v * 0.5 + u]]; });
+}
 
 /* ---------- the ground ---------- */
 
@@ -189,7 +195,7 @@ export const ADMIRAL_CARS: [number, number, number][] = [0, 1].map(nosed);
 /** Leaning posts along the kerb there, from the last car to the far side of the roundabout, with a gap for the zebra crossing. */
 export const BOLLARDS: Pt[] = (() => {
   const end = long(A), out: Pt[] = []; for (let s = ADMIRAL_ROW + 17; s < end - 1; s += 1.9) if (Math.abs(s - 113) > 2.4) out.push(at(A, s, 8.65));
-  const [x, y, , r] = RINGS[0]; for (let i = 0; i < 9; i++) { const t = Math.PI + 0.24 - i * 0.118; out.push([x + Math.cos(t) * (r + 0.6), y - Math.sin(t) * (r + 0.6)]); } out.push(at(A, ADMIRAL_ROW + 16.6, 10.4), at(A, ADMIRAL_ROW + 16.6, 12.6)); return out;
+  const [x, y, , r] = RINGS[0]; for (let i = 0; i < 8; i++) { const t = Math.PI + 0.594 - i * 0.118; /* no further: there the street comes in */ out.push([x + Math.cos(t) * (r + 0.6), y - Math.sin(t) * (r + 0.6)]); } out.push(at(A, ADMIRAL_ROW + 16.6, 10.4), at(A, ADMIRAL_ROW + 16.6, 12.6)); return out;
 })();
 /** Cars that one can drive, on ordinary bays: x, y, heading in radians. */
 export const SOUTH_CARS: [number, number, number][] = [
@@ -255,7 +261,7 @@ const within = (x: number, y: number, p: Pt[]) => { let r = false; for (let i = 
 const boxed = LAWNS.map((p) => ({ p, x0: Math.min(...p.map((q) => q[0])), x1: Math.max(...p.map((q) => q[0])), y0: Math.min(...p.map((q) => q[1])), y1: Math.max(...p.map((q) => q[1])) }));
 /** Can one walk here? Metres from Prolet and what lies there. */
 export function openSouth(x: number, y: number, tile: number) {
-  if (x < TOWN.w - OX && y < TOWN.h - OY) { const s = (x - 106) * 0.685 + (y - 96) * 0.7285, o = (x - 106) * 0.7285 - (y - 96) * 0.685; return s > 80 && o > -19 && o < 11.4 && (tile === ROAD || tile === CONCRETE); }
+  if (x < TOWN.w - OX && y < TOWN.h - OY) { const s = (x - 106) * 0.685 + (y - 96) * 0.7285, o = (x - 106) * 0.7285 - (y - 96) * 0.685; return s > 80 && o > -19 && o < 11.4 && (tile === ROAD || tile === CONCRETE || tile === GRASS); }
   if (tile === GRASS) return boxed.some((b) => x > b.x0 && x < b.x1 && y > b.y0 && y < b.y1 && within(x, y, b.p));
   return tile === ROAD || tile === CONCRETE || tile === GRAVEL || tile === PAVER || tile === PLAZA || tile === COURT || tile === SAND || tile === BUILDING;
 }
@@ -271,6 +277,8 @@ export function southSolid(): Pt[] {
   for (const f of FLAGS) out.push([f.x, f.y]); out.push(...BOLLARDS);
   for (const p of PYLONS) { if (p.id === 'gate') { for (const s of [-4.4, 4.4]) out.push([p.x + Math.cos(p.turn) * s, p.y - Math.sin(p.turn) * s]); continue; } for (let s = -p.half; s <= p.half; s += 0.45) out.push([p.x + Math.cos(p.turn) * s, p.y - Math.sin(p.turn) * s]); }
   for (const [x, y, a] of FOR_SALE) { const s = Math.sin(a * DEG), c = Math.cos(a * DEG); for (let u = -2; u <= 2; u += 0.5) for (let v = -0.75; v <= 0.75; v += 0.5) out.push([x + s * u + c * v, y - c * u + s * v]); }
+  // The simple houses around it, see three/around.ts
+  for (const [x, y, l, w, a] of [...AROUND.split(',').map((r) => r.split(' ').map(Number)).filter(([x, y]) => x > 100 && !bySouth(x, y, 5)), ...southFill().filter(([x]) => x > 445)]) { const s = Math.sin(a * DEG), c = Math.cos(a * DEG); for (let u = -l / 2; u <= l / 2; u += 0.6) for (let v = -w / 2; v <= w / 2; v += Math.abs(u) > l / 2 - 1.2 ? 0.6 : w) out.push([x + c * u - s * v, y + s * u + c * v]); }
   return out;
 }
 

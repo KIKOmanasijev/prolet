@@ -82,9 +82,11 @@ export class Sound {
   }
 
   private made = new Map<string, AudioBuffer>();
-  /** A short sound; `make` runs once per name. */
-  effect(name: string, make: (rate: number) => Float32Array<ArrayBuffer>, loudness: number, side = 0, after = 0) {
-    const ctx = this.ctx;
+  /** How loud this player wants the town, 0 to 1; its short sounds follow that as well. */
+  town = () => 1;
+  /** A short sound; `make` runs once per name. The phone is not one of the town. */
+  effect(name: string, make: (rate: number) => Float32Array<ArrayBuffer>, loudness: number, side = 0, after = 0, town = true) {
+    const ctx = this.ctx; if (town) loudness *= Math.min(1, this.town() * 2);
     if (!ctx || loudness < 0.004 || ctx.state !== 'running') return;
     let b = this.made.get(name);
     if (!b) { const d = make(24_000); b = ctx.createBuffer(1, d.length, 24_000); b.copyToChannel(d, 0); this.made.set(name, b); }
