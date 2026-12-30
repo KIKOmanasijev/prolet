@@ -1,4 +1,5 @@
 /** Everybody in town: real bodies with clothes, hair and a face, dressed from eight numbers. */
+import { bracePose } from '../car-hit.js';
 import * as THREE from 'three';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { CAMERA, JACKET, SANTA, SHADES } from '../../shared/bag.js';
@@ -222,7 +223,7 @@ export class Person {
     const q = this.fresh ? 1 : steps ? (this.left > dt ? dt / this.left : 1) : 1 - Math.exp(-dt * 9); this.left = Math.max(0, this.left - dt);
     this.now = this.now ? blend(this.now, k, q) : k; this.fresh = false;
     if (lift) this.root.position.y = lift;
-    const pose = this.now;
+    const pose = a.reaction && !a.seat ? bracePose(this.now, a.reaction, this.angle, !!a.air) : this.now;
     this.rig.apply(recoil && !a.seat ? { ...pose, lean: (pose.lean ?? 0) - 0.17 * recoil, nod: (pose.nod ?? 0) + 0.12 * recoil, hip: pose.hip - 0.045 * recoil } : pose);
     this.top.position.copy(this.rig.head); this.top.quaternion.copy(this.rig.facing);
     void this.mouth;

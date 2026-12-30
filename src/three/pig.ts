@@ -52,7 +52,8 @@ export class Pig3D {
   detail(close: boolean, shade: boolean) { const k = (close ? 1 : 0) + (shade ? 2 : 0); if (k === this.state) return; this.state = k; for (const b of this.bits) b.visible = close; for (const c of this.casts) c.castShadow = shade; }
   every(d: number) { return d > 45 ? 3 : d > 22 ? 2 : 1; }
   update(a: Actor, dt: number, time: number, lift: number, every = 1) {
-    this.root.position.set(a.x, lift, a.y);
+    const hit = a.reaction;
+    this.root.position.set(a.x + (hit ? hit.x * hit.step * 0.16 : 0), lift + (hit?.lift ?? 0) * 0.06, a.y + (hit ? hit.y * hit.step * 0.16 : 0));
     if (every > 1 && this.now && ++this.turn % every) { this.owed += dt; return; }
     dt += this.owed; this.owed = 0;
     const aim = a.angle ?? (a.heading * Math.PI) / 4; let d = (aim - this.angle) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2;
