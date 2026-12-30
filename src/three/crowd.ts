@@ -1,6 +1,6 @@
 /** People further back in a crowd: simple figures in the right colours, all drawn in one go. */
 import * as THREE from 'three';
-import { HAIR_COLOR, PANTS, SHIRT, SKIN } from '../../shared/look.js';
+import { HAIR_COLOR, isPig, PANTS, PIG_SKIN, SHIRT, SKIN } from '../../shared/look.js';
 import type { Actor } from '../render.js';
 import { Shape } from './shape.js';
 
@@ -22,7 +22,7 @@ export class Crowd {
     for (let i = 0; i < n; i++) {
       const a = list[i], [skin, , hair, shirt, pants] = a.outfit.look, step = a.anim === 'walk' || a.anim === 'run' ? Math.abs(Math.sin((a.phase ?? 0) * Math.PI * 2)) * 0.03 : 0;
       M.compose(P.set(a.x, (a.seat ? -0.36 + lift(a) : 0) + step, a.y), Q.setFromAxisAngle(up, a.angle ?? (a.heading * Math.PI) / 4), one);
-      [a.outfit.apron ? '#1b1c20' : SHIRT[shirt], PANTS[pants], SKIN[skin], HAIR_COLOR[hair]].forEach((c, k) => { this.parts[k].setMatrixAt(i, M); this.parts[k].setColorAt(i, C.set(c)); });
+      [a.outfit.apron ? '#1b1c20' : SHIRT[shirt], PANTS[pants], ...(isPig(a.outfit.look) ? [PIG_SKIN, PIG_SKIN] : [SKIN[skin], HAIR_COLOR[hair]])].forEach((c, k) => { this.parts[k].setMatrixAt(i, M); this.parts[k].setColorAt(i, C.set(c)); });
     }
     for (const o of this.parts) { o.count = n; if (n) { o.instanceMatrix.needsUpdate = true; o.instanceColor!.needsUpdate = true; } }
   }

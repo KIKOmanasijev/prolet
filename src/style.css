@@ -147,6 +147,8 @@ dialog::backdrop { background: rgba(10, 8, 24, .45); }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 #voice-list #v-mic { grid-column: 1 / -1; }
+/* Eight rows on a phone on its side */
+@media (max-height: 400px) { .look { font-size: 16px; } .look .btn { height: 25px; } }
 #sit { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(var(--low, 90px) + 84px); min-width: 132px; min-height: 48px; font-size: 20px; z-index: 2; touch-action: manipulation; }
 #sit[hidden] { display: none; }
 #mini { pointer-events: auto; cursor: pointer; }

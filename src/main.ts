@@ -6,7 +6,8 @@ import { Atlas, type Pin } from './atlas.js';
 import { Ambient, around } from './ambient.js';
 import { atBar, atStation, blocked, buildWorld, COUNTER, fromBar, H, OX, OY, SPAWN, stallAt, STATION, W, type Dir } from '../shared/world.js';
 import { assist, drive, inCar, parkedCars, REACH, roll, type Car, type CarStep } from '../shared/cars.js';
-import { cleanLook, HAIR_STYLES, LOOK_SIZES, randomLook, type Look } from '../shared/look.js';
+import { BODIES, cleanLook, HAIR_STYLES, isGirl, isPig, LOOK_SIZES, PIG, randomGirl, randomLook, type Look } from '../shared/look.js';
+import { girlName, pigName } from '../shared/names.js';
 import { ID_LEN, MAX_TARGETS, pack, packAll } from '../shared/audio.js';
 import { resume, Updater, VERSION } from './update.js';
 import { apart, loudness, mates as together, RANGE, townwide, WORTH } from '../shared/hearing.js';
@@ -117,16 +118,19 @@ let tuned: Tuned = { s: 0, at: 0 }, music = true;
 const fromDog = (): [number, number] => [Math.max(0, 1 - Math.hypot(dog.x - me.x, dog.y - me.y) / 11) ** 1.5, (dog.x - me.x) / 9];
 const dog = new Dog(world, Date.now(), () => sound.bark(...fromDog()), () => sound.whine(...fromDog()));
 let dogNear = false;
-const STATION_MAN: Outfit = { look: [2, 3, 1, 4, 2, 0, 0], apron: '#7a4a2a' }, WAITER: Outfit = { look: [1, 0, 0, 6, 1, 0, 0], apron: '#33323c' }, BARTENDER: Outfit = { look: [0, 1, 1, 8, 0, 0, 0], apron: '#2f5a48' };
+const STATION_MAN: Outfit = { look: [2, 3, 1, 4, 2, 0, 0, 0], apron: '#7a4a2a' }, WAITER: Outfit = { look: [1, 0, 0, 6, 1, 0, 0, 0], apron: '#33323c' }, BARTENDER: Outfit = { look: [0, 1, 1, 8, 0, 0, 0, 1], apron: '#2f5a48' };
 let playing = false, night = 0, lastInput = Date.now(), hiddenAt = 0;
 let near: number | null = null, bar = false;
 
 let back = 3.6; // metres behind your shoulder
+/** False while the name still decides between a boy and a girl. */
+let bodyPicked = false;
 function saved() { try { return JSON.parse(localStorage.getItem('prolet') ?? '{}'); } catch { return {}; } }
 {
   const s = saved();
   if (typeof s.name === 'string') me.name = cleanText(s.name, MAX_NAME);
-  if (Array.isArray(s.look)) me.look = cleanLook(s.look);
+  if (Array.isArray(s.look)) { me.look = cleanLook(s.look); bodyPicked = s.look.length > 7 ? s.picked !== false : isGirl(me.look); }
+  else me.look[7] = 0; // until there is a name
   music = s.music !== false;
   if (typeof s.volume === 'number' && s.volume >= 0 && s.volume <= 1) radio.volume = s.volume;
   me.near = s.near === true;
@@ -137,7 +141,7 @@ function saved() { try { return JSON.parse(localStorage.getItem('prolet') ?? '{}
   if (Number.isInteger(s.closer) && Math.abs(s.closer) < 10) renderer.zoom = s.closer;
 }
 function save() {
-  try { localStorage.setItem('prolet', JSON.stringify({ near: me.near, bag: bag.keep(), wear: me.wear, name: me.name, look: me.look, music, volume: radio.volume, around: ambient.volume, closer: renderer.zoom, view: wantSolid || gaveUp ? '3d' : 'map', back: solid?.dist ?? back })); } catch { /* storage blocked */ }
+  try { localStorage.setItem('prolet', JSON.stringify({ near: me.near, bag: bag.keep(), wear: me.wear, name: me.name, look: me.look, picked: bodyPicked, music, volume: radio.volume, around: ambient.volume, closer: renderer.zoom, view: wantSolid || gaveUp ? '3d' : 'map', back: solid?.dist ?? back })); } catch { /* storage blocked */ }
 }
 /** One secret per tab: it lets a reconnect continue as the same person. */
 const key = (() => {
@@ -1482,20 +1486,21 @@ nameInput.value = nameInput.value || me.name;
 $<HTMLButtonElement>('#enter').disabled = false;
 $('#enter').textContent = 'Enter Kočani';
 
-const LABELS = ['Skin', 'Hair', 'Hair color', 'Shirt', 'Pants', 'Beard', 'Glasses'];
-const rows = LABELS.map((label, i) => {
+const LABELS = ['Skin', 'Hair', 'Hair color', 'Shirt', 'Pants', 'Beard', 'Glasses', 'Body'];
+const rows = [7, 0, 1, 2, 3, 4, 5, 6].map((i) => {
+  const label = LABELS[i];
   const row = document.createElement('div');
   row.className = 'look';
   const text = document.createElement('span');
   const button = (sym: string, step: number, name: string) => {
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'btn'; b.textContent = sym; b.setAttribute('aria-label', `${name} ${label.toLowerCase()}`);
-    b.addEventListener('click', () => { me.look[i] = (me.look[i] + step + LOOK_SIZES[i]) % LOOK_SIZES[i]; drawPreview(); });
+    b.addEventListener('click', () => { me.look[i] = (me.look[i] + step + LOOK_SIZES[i]) % LOOK_SIZES[i]; me.look = cleanLook(me.look); if (i === 7) bodyPicked = true; drawPreview(); });
     return b;
   };
   row.append(button('<', -1, 'Previous'), text, button('>', 1, 'Next'));
   $('#looks').append(row);
-  return () => { text.textContent = i === 1 ? HAIR_STYLES[me.look[1]] : i > 4 ? `${label}: ${me.look[i] ? 'yes' : 'no'}` : label; };
+  return () => { row.hidden = isPig(me.look) ? [0, 1, 2, 5, 6].includes(i) : i === 5 && isGirl(me.look); text.textContent = i === 7 ? BODIES[me.look[7]] : i === 1 ? HAIR_STYLES[me.look[1]] : i > 4 ? `${label}: ${me.look[i] ? 'yes' : 'no'}` : label; };
 });
 let turn = 0;
 function drawPreview() {
@@ -1507,7 +1512,23 @@ function drawPreview() {
 }
 drawPreview();
 setInterval(() => { if (!playing && !document.hidden) { turn++; drawPreview(); } }, 95);
-$('#random').addEventListener('click', () => { me.look = randomLook(); drawPreview(); });
+$('#random').addEventListener('click', () => { me.look = randomLook(); byName = null; bodyFromName(); drawPreview(); });
+
+/** The look from before the name changed the body, to go back to when it is typed on (Bojana, then Bojanko). */
+let byName: Look | null = null;
+function bodyFromName(typed = false) {
+  if (bodyPicked) return;
+  const want = pigName(nameInput.value) ? PIG : girlName(nameInput.value) ? 1 : 0, now = isGirl(me.look) ? 1 : me.look[7];
+  if (want === now || (!want && !typed)) return;
+  const [, hair, , , , beard] = (byName ??= [...me.look]);
+  me.look[1] = hair; me.look[5] = beard; me.look[7] = want;
+  if (want === 1) { me.look[7] = randomGirl(); if ([0, 2, 3].includes(hair)) me.look[1] = Math.random() < 0.6 ? 1 : 5; } // short, spiky, bald
+  if (!want) byName = null;
+  me.look = cleanLook(me.look);
+  drawPreview();
+}
+nameInput.addEventListener('input', () => bodyFromName(true));
+bodyFromName();
 
 $('#join-form').addEventListener('submit', (e) => {
   e.preventDefault();

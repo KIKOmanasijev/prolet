@@ -32,3 +32,9 @@ export function shade(hex: string, amount: number) {
   const f = (v: number) => Math.round(v + (to - v) * k);
   return `#${((f(n >> 16) << 16) | (f((n >> 8) & 255) << 8) | f(n & 255)).toString(16).padStart(6, '0')}`;
 }
+
+/** From one #rrggbb colour towards another. */
+export function mix(a: string, b: string, k: number) {
+  const p = parseInt(a.slice(1), 16), q = parseInt(b.slice(1), 16), f = (s: number) => Math.round(((p >> s) & 255) * (1 - k) + ((q >> s) & 255) * k);
+  return `#${((f(16) << 16) | (f(8) << 8) | f(0)).toString(16).padStart(6, '0')}`;
+}

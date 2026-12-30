@@ -20,7 +20,7 @@ await loadGround();
 const world = buildWorld();
 const r = new Renderer(world);
 
-const looks: Look[] = [[0, 0, 1, 1, 0, 1, 0], [1, 1, 0, 8, 1, 0, 1], [2, 2, 3, 2, 2, 0, 0], [0, 4, 2, 5, 0, 1, 1], [3, 6, 0, 3, 3, 0, 0], [1, 7, 4, 7, 4, 0, 0], [0, 5, 6, 4, 5, 0, 0], [4, 3, 0, 6, 0, 1, 0]];
+const looks: Look[] = [[0, 0, 1, 1, 0, 1, 0, 0], [1, 1, 0, 8, 1, 0, 1, 1], [2, 2, 3, 2, 2, 0, 0, 0], [0, 4, 2, 5, 0, 1, 1, 0], [3, 6, 0, 3, 3, 0, 0, 0], [1, 7, 4, 7, 4, 0, 0, 2], [0, 5, 6, 4, 5, 0, 0, 3], [4, 3, 0, 6, 0, 1, 0, 0]];
 const names = ['Kiko', 'Ана', 'Bojan', 'Ѓорѓи', 'Stefan', 'Марија', 'Elena', 'Дејан'];
 const sit = (i: number, table: number, seat: number, extra: Partial<Actor> = {}): Actor => {
   const s = world.tables[table].seats[seat];
@@ -35,8 +35,8 @@ function shot(name: string, scene: Partial<Scene>, w = 1600, h = 1000) {
     for (let i = 0; i < 30; i++) r.draw(c, w, h, s);
   }));
 }
-const waiter: Actor = { ...walk(3, OX + 12, OY + 8.6, 2, 2, 'traywalk'), id: 'waiter', name: 'Andrej', outfit: { look: [1, 0, 0, 6, 1, 0, 0], apron: '#33323c' }, npc: true };
-const bartender: Actor = { ...walk(3, OX + 5.5, OY + 3.4, 4, 1, 'work'), id: 'bartender', name: 'Bartender', outfit: { look: [0, 1, 1, 8, 0, 0, 0], apron: '#2f5a48' }, npc: true };
+const waiter: Actor = { ...walk(3, OX + 12, OY + 8.6, 2, 2, 'traywalk'), id: 'waiter', name: 'Andrej', outfit: { look: [1, 0, 0, 6, 1, 0, 0, 0], apron: '#33323c' }, npc: true };
+const bartender: Actor = { ...walk(3, OX + 5.5, OY + 3.4, 4, 1, 'work'), id: 'bartender', name: 'Bartender', outfit: { look: [0, 1, 1, 8, 0, 0, 0, 1], apron: '#2f5a48' }, npc: true };
 shot('spawn', { actors: [walk(0, SPAWN.x, SPAWN.y, 0), walk(1, SPAWN.x + 3, SPAWN.y - 2, 7, 4), walk(2, SPAWN.x - 3, SPAWN.y - 1, 2, 3, 'run')], camX: SPAWN.x, camY: SPAWN.y, dog: { x: SPAWN.x + 2, y: SPAWN.y + 1.5, anim: 'sit', heading: 0, frame: 1 } });
 const full: Actor[] = [sit(0, 5, 0, { talking: true, anim: 'talk', frame: 1, bubble: 'Добро утро! Едно макијато?' }), sit(1, 5, 1, { anim: 'sip', frame: 3, cup: null, holds: { drink: 0, tray: false } }), sit(2, 5, 3, { mic: false }), sit(3, 5, 6, { muted: true }), sit(4, 9, 0), sit(5, 9, 1), sit(6, 9, 2, { laptop: 'open', anim: 'type' }), sit(7, 9, 3),
   { ...sit(0, 13, 2), id: 'a', name: 'Горан' }, { ...sit(1, 13, 0), id: 'b', name: 'Ива' }, { ...sit(2, 0, 2), id: 'c', name: 'Сашо' }, { ...sit(5, 0, 1), id: 'd', name: 'Лина' }, { ...sit(6, 7, 0), id: 'e', name: 'Филип' }, { ...sit(7, 7, 3), id: 'f', name: 'Теа' },
