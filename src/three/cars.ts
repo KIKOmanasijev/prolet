@@ -11,6 +11,7 @@ import { bruises, dented, NONE } from './dents.js';
 import { Exhaust } from './exhaust.js';
 import { Shape, type V3 } from './shape.js';
 import { NOISE } from './ground.js';
+import { Skids } from './skids.js';
 import { Smoke } from './smoke.js';
 import { goes, hubs, LOCK, turning } from './wheels.js';
 
@@ -88,11 +89,11 @@ interface Ride { a: number; x: number; z: number; v: number; pitch: number; roll
 export function coloured(o: THREE.InstancedMesh) { o.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(o.instanceMatrix.count * 3).fill(1), 3); return o; }
 /** One model per kind, each part drawn once for all cars. */
 export class Cars3D {
-  readonly root = new THREE.Group(); private exhaust = new Exhaust(); private smoke = new Smoke();
+  readonly root = new THREE.Group(); private exhaust = new Exhaust(); private smoke = new Smoke(); private skids = new Skids(this.smoke);
   private kinds: THREE.InstancedMesh[][] = []; private beams: THREE.InstancedMesh; private glare: THREE.InstancedMesh; private rides = new Map<number, Ride>(); private signs: THREE.InstancedMesh;
   private static MAX = 120; private own: (THREE.InstancedMesh[] | null)[] = OWNED.map(() => null); private wait = 0; private made = new Map<ModelId, Made>(); /** a model is on its way: one after the other */ private busy = false; /** a small graphics card */ quick = false;
   constructor() {
-    this.root.add(this.exhaust.cloud, this.smoke.cloud);
+    this.root.add(this.exhaust.cloud, this.smoke.cloud, this.skids.mesh);
     const chrome = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.25, metalness: 0.9 }), dark = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7 }), pane = new THREE.MeshStandardMaterial({ color: '#0d1114', roughness: 0.06, metalness: 0.2 }), white = new THREE.MeshStandardMaterial({ color: '#dfe6ea', roughness: 0.1, metalness: 0.3 }), red = new THREE.MeshStandardMaterial({ color: '#7a0c0c', roughness: 0.2 }), paint = new THREE.MeshPhysicalMaterial({ roughness: 0.42, metalness: 0.55, clearcoat: 1, clearcoatRoughness: 0.06 });
     const all = (g: THREE.BufferGeometry, m: THREE.Material, solid = true) => { const o = new THREE.InstancedMesh(g, m, Cars3D.MAX); o.count = 0; o.frustumCulled = false; o.castShadow = o.receiveShadow = solid; o.instanceMatrix.setUsage(THREE.DynamicDrawUsage); this.root.add(o); return o; };
     for (let k = 0; k < 3; k++) { const s = car(k); this.kinds.push([coloured(all(soften(s.body.geometry(), 0.75), paint)), all(s.glass.geometry(), pane), all(s.black.geometry(), dark), all(s.chrome.geometry(), chrome), all(s.front.geometry(), white), all(s.back.geometry(), red)]); }
@@ -140,7 +141,7 @@ export class Cars3D {
 
   /** Seen from x, z: what stands far off in the haze is left out. */
   update(cars: Car[], dt: number, night: number, x: number, z: number) {
-    this.exhaust.update(cars, dt, night, x, z); this.smoke.update(cars, dt, night, x, z);
+    this.exhaust.update(cars, dt, night, x, z); this.skids.update(cars, dt, x, z); this.smoke.update(cars, dt, night, x, z);
     const n = [0, 0, 0], M = new THREE.Matrix4(), P = new THREE.Vector3(), Q = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, 'YXZ'), one = new THREE.Vector3(1, 1, 1), C = new THREE.Color(); let on = 0, taxis = 0; const own = OWNED.map(() => 0);
     if (++this.wait > 30 && this.wait % 15 === 0 && !this.busy) { const k = this.own.findIndex((o) => !o); if (k >= 0) this.build(k); }
     let next: ModelId | null = null, close = MIDDLE; for (const m of this.made.values()) m.n = [0, 0];
