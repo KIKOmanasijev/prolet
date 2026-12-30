@@ -16,8 +16,8 @@ export const BITES: Record<number, Needs> = { 3: [0, 25, -14, 0], 4: [10, 30, -1
 export const STARVES = { n: 1, every: 12_000, floor: 0.4 };
 /** With the toilet at 0 somebody has this long; then it is too late, and the laundry costs so many denars at most. */
 export const TOO_LATE = 60_000, LAUNDRY = 20;
-/** How long it takes in there, in ms. */
-export const SITS = 3500;
+/** How long it takes in there, in ms. At once: standing still for seconds looks as if the game were stuck. */
+export const SITS = 0;
 /** How fast somebody still is who is worn out, or hungry or thirsty beyond reason. */
 export const pace = (n: Needs | null) => (!n ? 1 : (n[REST] <= 0 ? 0.75 : 1) * (n[EAT] <= 0 || n[SIP] <= 0 ? 0.85 : 1));
 
