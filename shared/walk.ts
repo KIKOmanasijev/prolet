@@ -44,6 +44,7 @@ const inCentre = [
   ...Array.from({ length: 8 }, (_, i): Still => [-204.4 + i * 2.7, -162.3, i % 3 ? 0 : Math.PI, PAINT[(i * 4 + 1) % PAINT.length]]),
 ].filter(([x, y], i) => i % 5 !== 3 && !CENTRE_TREES.some(([a, b]) => Math.abs(a - x) < 2.6 && Math.abs(b - y) < 1.5));
 export const STILL: Still[] = [
+  [37.4, -4.1, 1.66, 0], [42.6, -4.6, 1.48, 4], [36.4, 2, 0, 4], [39.2, 2.1, 0.05, 4], [42, 2, Math.PI, 2], [46.6, -4.9, 1.6, 3], // the yard beside La Cucina
   ...inBays, ...inCentre,
   ...[0, 2, 4].map((i): Still => [...bay(i), SLANT.a, [3, 1, 2][i / 2]]),
   // Along the river side of ул. Маршал Тито, and square to the boulevard under the lindens
@@ -54,9 +55,13 @@ export const STILL: Still[] = [
 export const under = ([x, y, a]: Still): Pt[] => { const p: Pt[] = []; for (let l = -1.8; l <= 1.8; l += 0.45) for (let w = -0.7; w <= 0.7; w += 0.35) p.push([x + Math.sin(a) * l + Math.cos(a) * w, y - Math.cos(a) * l + Math.sin(a) * w]); return p; };
 
 /** gate: iron, two wings. wall: plastered, with an iron gate in the middle. slabs: a chain on small white slabs. */
-export const FENCES: ['gate' | 'wall' | 'slabs', Pt, Pt][] = [
+/** bars: around the playground, with a gate between two pieces. pickets: concrete, with green wire above. stones: a low wall. rail: a wooden rail on green crates, in front of Prolet. */
+export const FENCES: ['gate' | 'wall' | 'slabs' | 'bars' | 'pickets' | 'stones' | 'rail', Pt, Pt][] = [
   ['gate', [43.2, -86.1], [44, -81.4]], ['gate', [46.6, -69.4], [47.2, -66.6]], // between the houses across from the park
   ['wall', [27.7, -133.7], [24.8, -138.7]], ['gate', [-70.2, -123.4], [-71.6, -127]], // Кеј на Револуцијата; Pace Garden
+  ['bars', [-2.4, -14.4], [-5.4, -28.6]], ['bars', [-6.7, -34.8], [-6.9, -35.6]], ['bars', [-7.8, -39.8], [-10, -50.6]], ['bars', [-10, -50.6], [-13.4, -50.6]], ['bars', [-2.4, -14.4], [-5.8, -14]],
+  ['pickets', [34.4, -6.3], [48, -7.5]], ['stones', [38.5, -36.8], [43.4, -14.6]],
+  ['rail', [-3, -5.9], [6.4, -5.9]], ['rail', [8.4, -5.9], [12.4, -5.9]], ['rail', [17.6, -5.9], [22, -5.9]],
   ['slabs', [-55.6, -43], [-54.1, -30]], ['slabs', [-53.2, -22], [-51.7, -10]], // the lawn of the post office
 ];
 /** Cream sunshades of the cafés on the quay, with a table and chairs under each. */
