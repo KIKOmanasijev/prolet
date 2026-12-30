@@ -42,10 +42,3 @@ export const PERGOLA: Pt[] = [[-69.5, -92], [-64.5, -92], [-65.5, -85.5], [-69.5
 export const BILLBOARD: Pt = [21.5, -116.5];
 /** Posts at the kerb, most of them leaning. */
 export const BOLLARDS: Pt[] = [...Array.from({ length: 16 }, (_, i): Pt => [5 + i * 2.9, 82.6]), ...Array.from({ length: 24 }, (_, i): Pt => [-139 + i * 2.8, 66.2]), ...Array.from({ length: 13 }, (_, i): Pt => [26 - i * 1.53, -116.5 - i * 2.6])];
-/** Street trees that were missing: x, y, kind as in Prop.v. */
-export const ROW_TREES: [number, number, number][] = [
-  [38, -89, 3], [40, -79, 3], [42, -71, 3], [52, -27, 3], [55, -14, 3], [64, 19, 3], [69, 33, 3], [71, 45, 3],
-  [-13, 112, 3], [-11, 105, 3], [-72, 63, 3], [-86, 63, 3], [-94, 63, 0], [-106, 63, 3], [-116, 63, 0], [-127, 63, 1], [-134, 63, 1],
-];
-/** The dark red plums among them. */
-export const PLUMS: Pt[] = [[-13, 112], [-72, 63], [-86, 63], [-106, 63]];

@@ -5,7 +5,8 @@
  */
 import { ALLEY, FOUNTAINS, inside, STEPS } from './looks.js';
 import { BED, spot } from './paunov.js';
-import { BAYS, BILLBOARD, FENCES, PERGOLA, ROW_TREES, SHADES, STILL, under } from './walk.js';
+import { BAYS, BILLBOARD, FENCES, PERGOLA, SHADES, STILL, under } from './walk.js';
+import { CEDAR, surveyed, TREES } from './trees.js';
 import { OUTER, PARKINGS, PITCHES, PROMENADES, SIGNS, STREETS, WALKS } from './town.js';
 
 export const OX = 144;
@@ -127,12 +128,8 @@ export const BUILDINGS: [BuildingStyle, number, Pt[], string?][] = [
 
 /** Squares of grass with a tree, on the square. */
 const PLANTERS: Pt[] = [[-10, -88], [-5, -87], [11, -89], [21, -94], [20, -68], [-13, -96]];
-/** The row of lindens between Маршал Тито and the river. */
-const LINDENS: Pt[] = [[-57, -118], [-55, -108], [-53, -98], [-51, -88], [-49, -78], [-46, -53], [-43, -43], [-41, -33], [-39, -17], [-37, -8], [-37, 14], [-38, 24], [-41, 40], [-43, 50]];
 /** Hedges in the middle of the boulevard. */
 const HEDGES: Pt[] = Array.from({ length: 26 }, (_, i) => [2 + i * 1.5, 72] as Pt);
-/** East bank between park and bridge, and the pavement along the boulevard. */
-const STREET_TREES: Pt[] = [[-13, 6], [-13, 12], [-14, 18], [-15, 24], [-15, 30], [-16, 36], [-17, 42], [-18, 48], [-19, 54], ...[4, 10, 16, 26, 32, 38, 50, 56].map((x) => [x, 61] as Pt), ...[5, 12, 19, 26, 33, 40].map((x) => [x, 74] as Pt)];
 
 const BENCHES: Pt[] = [
   [2, -61], [-4, -61], [25, -65], [19, -64], [24, -51], [3, -48], [13, -33], [21, -33], [31, -33], [28, -20],
@@ -366,10 +363,19 @@ export function buildWorld(): World {
   for (const [x, y] of LAMPS) if (!solid[idx(x + OX, y + OY)]) add('lamp', x, y, 0, 1);
   for (const [x, y] of BINS) add('bin', x, y, 0, 1);
 
-  // Birches hang over the square; the streets have lindens and maples
-  [...PLANTERS, ...STREET_TREES].forEach(([x, y], i) => add('tree', x, y, i < PLANTERS.length ? i % 4 : [0, 2, 0, 3][i % 4], 1));
-  LINDENS.forEach(([x, y]) => { const i = idx(x + OX, y + OY); if (!solid[i] && tiles[i] !== T.Road) add('tree', x, y, 0, 1); });
-  for (const [x, y, v] of ROW_TREES) if (!solid[idx(x + OX, y + OY)]) add('tree', x, y, v, 1);
+  // Every tree where it was seen. Where the game has a wall, a road or a path instead, the nearest free spot does
+  for (const [x, y, v] of TREES) {
+    let best: Pt | null = null, near = 4.6;
+    for (let j = -4; j <= 4; j++) for (let i = -4; i <= 4; i++) {
+      const X = Math.floor(x) + i, Y = Math.floor(y) + j, k = idx(X + OX, Y + OY), t = tiles[k], d = Math.hypot(i, j);
+      if (!inMap(X + OX, Y + OY) || solid[k] || !(t === T.Grass || t === T.Concrete || t === T.Sand || (t === T.Plaza && (Y < -61 || X < -9)))) continue;
+      if ([-1, 0, 1].some((a) => [-1, 0, 1].some((b) => [T.Bank, T.Water].includes(tiles[idx(X + OX + a, Y + OY + b)])))) continue; // not in the wall of the river
+      // One can still walk past on every side
+      if (props.some((p) => Math.hypot(p.x - X - OX - 0.5, p.y - Y - OY - 0.95) < 1.5) || Math.hypot(X + OX - SPAWN.x, Y + OY - SPAWN.y) < 4) continue;
+      const cost = d + (t === T.Plaza ? 1.5 : 0); if (cost < near) { near = cost; best = [X, Y]; }
+    }
+    if (best) add(v >= CEDAR ? 'pine' : 'tree', best[0], best[1], v >= CEDAR ? v - CEDAR : v, 1);
+  }
   for (const [x, y] of HEDGES) add('bush', Math.round(x), y, Math.round(x) % 4);
 
   // Trees and bushes on open grass, away from paths and the way into the bar
@@ -385,7 +391,7 @@ export function buildWorld(): World {
     const x = Math.floor(rand() * W), y = Math.floor(rand() * H), kind = rand(), v = Math.floor(rand() * 4);
     if (Math.hypot(x - SPAWN.x, y - SPAWN.y) < 5) continue;
     const big = kind < 0.6;
-    if (!open(x, y, big ? 1 : 0)) continue;
+    if (!open(x, y, big ? 1 : 0) || (big && surveyed(x - OX, y - OY))) continue;
     const gap = big ? 4.2 : 2.6;
     if (taken.some(([a, b]) => Math.hypot(a - x - 0.5, b - y - 0.95) < gap)) continue;
     taken.push([x + 0.5, y + 0.95]);
@@ -405,7 +411,7 @@ export function buildWorld(): World {
     place('Новогодишен базар', 'Christmas market', -15, -90, 25, -71),
     place('Пред Пролет', 'In front of Prolet', -6, -12, 31, -4),
     place('Никола Карев', 'Monument to Nikola Karev', 9, -42, 25, -26),
-    place('Кафе станица', 'Coffee Station', -20, -47, -10, -36),
+    place('River', 'Coffee to go', -20, -47, -10, -36),
     place('Детско игралиште', 'Playground', -16, -36, -2, -13),
     place('Македонска Пошта', 'Post office', -90, -56, -46, 1),
     place('Центар на културата „Бели мугри“', 'Culture centre', -34, -160, 13, -93),
@@ -461,7 +467,7 @@ export function stallAt(x: number, y: number) {
   for (const [a, b, v] of MARKET) { const e = Math.hypot(OX + a + 0.5 - x, OY + b + 1 - y); if (e < d) { d = e; best = { x: OX + a, y: OY + b, v }; } }
   return best;
 }
-/** The window of Кафе станица, the coffee kiosk in the park. */
+/** The window of River, the coffee kiosk in the park. */
 export const STATION = { x: OX - 17, y: OY - 39 };
 /** Standing at that window, close enough to get a coffee to go. */
 export const atStation = (x: number, y: number, slack = 0) => Math.abs(x - STATION.x) < 2.4 + slack && y > STATION.y - 0.2 && y < STATION.y + 2.2 + slack;

@@ -531,7 +531,7 @@ const menu = $('#menu');
 let kiosk = false;
 function openKiosk() { stopWalking(); kiosk = true; }
 function drawMenu() {
-  $('#menu-title').textContent = kiosk ? 'Кафе станица' : waiter.name;
+  $('#menu-title').textContent = kiosk ? 'River' : waiter.name;
   menu.querySelector('p')!.textContent = kiosk ? `Hi ${me.name}! Something hot to go?` : `Hi ${me.name}! What will you drink?`;
   $('#menu-face').replaceChildren(face(kiosk ? STATION_MAN : WAITER));
   menu.querySelectorAll<HTMLElement>('#menu-list .btn').forEach((b, i) => { b.hidden = kiosk && i >= TO_GO && i < DRINKS.length; });
@@ -542,7 +542,7 @@ function order(i: number) {
     kiosk = false; menu.hidden = true;
     if (i >= TO_GO) return;
     net.send({ t: 'takeaway', drink: i }); tally.add('drinks', 1);
-    return info(`Кафе станица: one ${DRINKS[i].toLowerCase()} to go`);
+    return info(`River: one ${DRINKS[i].toLowerCase()} to go`);
   }
   // Ordering the same again still sends him to the bar
   waiter.served.delete(myId);

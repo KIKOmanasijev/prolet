@@ -1,0 +1,44 @@
+/**
+ * Every tree around the park, one by one: x, y in metres from Prolet, and its kind. Positions were estimated by eye from the
+ * air (to about two metres) and the kinds from the streets around, on 30 December 2026 (pictures of June 2026, looked at only;
+ * see art/town-notes.md). In the middle of the park, where nobody can look, the kinds are partly guessed.
+ */
+export const LINDEN = 0, BIRCH = 1, PLANE = 2, YOUNG = 3, CHESTNUT = 4, WILLOW = 5, BALL = 6, PLUM = 7;
+/** Conifers have their own numbers, as in Prop.v of a 'pine'. */
+export const CEDAR = 10, SPRUCE = 11;
+
+export const TREES: [number, number, number][] = [
+  // The square: two dark ones by the steps, one behind the fountain, the birch at the car park, two ball trees at the path into the park
+  [-22, -89, PLANE], [-15.5, -87.5, LINDEN], [5, -90, LINDEN], [20, -96.5, BIRCH], [27, -74.5, BALL], [21, -71.5, BALL],
+  // East of the centre for culture: firs and broad crowns
+  [18, -108, YOUNG], [14, -114.5, LINDEN], [14, -128, SPRUCE], [10.5, -134, YOUNG], [8.3, -140.5, SPRUCE], [4, -147, LINDEN],
+  // The park, north-west: chestnuts and lindens behind the kiosks, a tall fir among them
+  [-13, -60.5, LINDEN], [-6.5, -57.5, CHESTNUT], [1.5, -57, CHESTNUT], [-12, -48, PLANE], [-5, -48.5, SPRUCE], [2, -47.5, PLANE], [-2, -42, CHESTNUT],
+  // North-east: planes and lindens over the parked cars
+  [19.5, -61, PLANE], [28, -60, PLANE], [32.5, -61, LINDEN], [29.5, -49, PLANE], [35, -44, LINDEN], [26, -44, PLANE], [22, -38.5, LINDEN],
+  // The middle and the south, in front of Prolet: spruces with birches between them, slim maples to the west
+  [6, -34, BIRCH], [-7, -28, LINDEN], [22, -30.5, SPRUCE], [33, -33, SPRUCE], [37.5, -29.5, LINDEN], [40.5, -27, LINDEN],
+  [-1.5, -17, PLANE], [4, -19.5, PLANE], [10.5, -20.5, SPRUCE], [19, -18, SPRUCE], [24.5, -21.5, SPRUCE], [15, -14, BIRCH], [7, -14, LINDEN], [23, -14, SPRUCE], [28, -16, BIRCH], [34, -20, CHESTNUT],
+  // Old chestnuts and lindens at the street, on the car park and in front of the villa
+  [43, -41, LINDEN], [38.5, -36, LINDEN], [40, -21.5, CHESTNUT], [42, -13, CHESTNUT], [46, -9.5, CHESTNUT], [50.5, -12, CHESTNUT], [51.5, -1, CHESTNUT], [55, 5, LINDEN],
+  // The quay: round lindens between the sunshades, two young ones, and the willow south of Prolet
+  [-17, -41, YOUNG], [-15.5, -30, YOUNG], [-14.5, -23.5, LINDEN], [-13, -18, YOUNG], [-12.5, -12, LINDEN], [-11.5, -5.5, LINDEN],
+  [-12, 1.5, LINDEN], [-13, 8, WILLOW], [-13.5, 14, LINDEN], [-14.5, 19.5, LINDEN], [-15.5, 26, YOUNG], [-16.5, 32, LINDEN], [-17.5, 38.5, LINDEN], [-18.5, 45, LINDEN], [-19, 52, LINDEN],
+  // The yards behind Prolet
+  [15.5, 22, LINDEN], [16.5, 28, YOUNG], [12, 33, LINDEN], [28, 36.5, CEDAR], [35, 35.5, LINDEN], [54, 24.5, LINDEN],
+  // The boulevard: lindens over the parked cars with one plum, and the shorter row on the south side
+  [-9, 61, LINDEN], [-2.5, 61, LINDEN], [4, 61, LINDEN], [10, 61, LINDEN], [15.5, 61, LINDEN], [20.5, 61, PLUM], [26, 61, LINDEN], [32, 61, LINDEN], [39, 61, LINDEN], [48, 61, LINDEN],
+  [4.5, 82, LINDEN], [10, 82, LINDEN], [15.5, 82, LINDEN], [21, 82, LINDEN], [27, 82, LINDEN], [33.5, 82, LINDEN],
+  [70, 74, SPRUCE],
+  // Along the river on ул. Маршал Тито, white trunks; the last before the bridge is a grey willow
+  [-65.5, -138, LINDEN], [-62.7, -128, LINDEN], [-61, -121, LINDEN], [-58.5, -114.5, LINDEN], [-56, -103, LINDEN], [-54, -91, LINDEN], [-51, -76.5, WILLOW],
+  // In front of the post office, and of the yellow block
+  [-61, -51, LINDEN], [-57, -43, LINDEN], [-60, -46, SPRUCE], [-57.5, -36, PLANE], [-57, -27.5, YOUNG], [-59, -20, LINDEN], [-57, -13, LINDEN], [-56, -7, LINDEN],
+  [-51.5, 3, LINDEN], [-51, 8, LINDEN], [-50.5, 13.5, LINDEN], [-52, 27, YOUNG],
+  // Between the houses across from the park, and further down that street
+  [37, -87, PLANE], [38.5, -77, PLANE], [42, -71, YOUNG], [52, -27, YOUNG], [55, -14, YOUNG], [64, 19, YOUNG], [69, 33, YOUNG], [71, 45, YOUNG],
+  // South and west along the boulevard: dark red plums, a mulberry and a birch
+  [-13, 112, PLUM], [-11, 105, YOUNG], [-72, 63, PLUM], [-86, 63, PLUM], [-94, 63, LINDEN], [-106, 63, PLUM], [-116, 63, LINDEN], [-127, 63, BIRCH], [-134, 63, BIRCH],
+];
+/** No other trees grow here: this part was looked at. */
+export const surveyed = (x: number, y: number) => x > -66 && x < 60 && y > -142 && y < 84;

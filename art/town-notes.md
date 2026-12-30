@@ -35,7 +35,7 @@ Where sources disagree the newest one counts.
 - Missing: way 1046623659, a one-storey building at (-20,-57), and a gazebo at (-148,105). Not added, because people walk there.
 - Outside the map 756 more houses stand as plain blocks with roofs. Each is the smallest rectangle around its OSM outline. Only a few have a number of floors in OSM; the others are 1 to 3, and 9 for the tall blocks in the north-west, which is a guess.
 - Different on purpose: Prolet's own size and La Cucina's kiosk, the Christmas market, the stalls, the cars. On the listings La Cucina has the same address as Prolet, Никола Карев 1, and its pin is in the same building.
-- The coffee station's place is now listed as River Espresso Studio. The name in the game was kept.
+- The coffee station's place is now listed as River Espresso Studio. Since 30 December 2026 the game calls it River too, with red letters on black as on the kiosk.
 
 ## Ground, river and street furniture
 
@@ -53,7 +53,7 @@ Where sources disagree the newest one counts.
 | Quay walls | rubble stone with a concrete cap | seen |
 | Bridges | concrete on piers, blue-grey posts, five pale turquoise bars | seen |
 | River | grass on both sides, a wide shallow stream over brown stones | seen |
-| Trees | weeping birches and deodar cedars in the park, lindens with white trunks along Маршал Тито | kinds seen, single positions not surveyed |
+| Trees | weeping birches and deodar cedars in the park, lindens with white trunks along Маршал Тито | see the last section |
 | Zebra crossings | 13 | OSM |
 | Give-way and roundabout signs, red and white posts | at the two roundabouts | seen at the western one, the rest guess |
 
@@ -239,3 +239,9 @@ y is the metre along the front, from Prolet; every pano is 10 m from the next, s
 ### Not seen
 - ул. 4-ти Јули: only the stretch y -40..-120 was looked at: one and two floors, yards with iron fences and vines, some raw brick. Phyrmata Bazata, Буре and Ловен Дом were not seen
 - colours of single cars, trees and bays are not a survey; the depth of every house on the pavement is an estimate
+
+## Trees and Prolet's front, 30 December 2026 (Google Maps, looked at only)
+
+- `shared/trees.ts` has every tree between ул. Маршал Тито, the culture centre, Тодосија Паунов and the boulevard. Positions by eye from the satellite view, set against the fountain (OSM): about two metres. Where the game has a wall or a road in that spot, the nearest free square metre is taken.
+- **seen** from the street (June 2026): old chestnuts and lindens on the car park, planes at the square, two ball trees at the path into the park, a birch by the centre; the row of round lindens and a willow on the quay; a grey willow at the bridge; lindens and one plum on the boulevard; spruces with birches between them in front of Prolet. **guessed**: the kinds deep inside the park and in back yards.
+- Prolet: no picture shows the whole front. Visitors' photos of 2025 on its Google page show the parts: anthracite steel posts and slanted rails, cream folding canvas, wooden boards, a dark corrugated roof, a grey bar with sage green panels, black planters with marigolds, the name in two lines in a frame (menus). How they are put together, the sign on the roof and the size are the game's own.

@@ -13,7 +13,7 @@ export interface Player {
   /** only their own table or car hears them, see hearing.ts */ whisper?: boolean;
   /** a laptop is open on the table in front of them */ laptop?: boolean;
   /** has Emil's power bank, see bank.ts */ bank?: boolean;
-  /** see drinks.ts; while not at a table, a coffee to go from Кафе станица */ drink: number | null;
+  /** see drinks.ts; while not at a table, a coffee to go from River */ drink: number | null;
   /** clothes from the bag and what is in the hand, see bag.ts */ wear?: number; hand?: number;
   /** walking Serdzho on his leash; only one person at a time */ leash?: boolean;
   /** the car they sit in, and where: seat 0 drives */ car?: number | null; carSeat?: number | null;
@@ -45,7 +45,7 @@ export type ClientMsg =
   | { t: 'alight' }
   /** only from the driver: where the car is now */
   | { t: 'drive'; c: number; x: number; y: number; a: number; v: number }
-  /** a coffee to go, at Кафе станица or the bar */
+  /** a coffee to go, at River or the bar */
   | { t: 'takeaway'; drink: number }
   /** take Serdzho on the leash, or let him go */
   | { t: 'leash'; on: boolean }
@@ -91,7 +91,7 @@ export type ServerMsg =
   | { t: 'reload' };
 
 /** Raise this whenever the map or the tables change. */
-export const MAP = 9;
+export const MAP = 10;
 
 /** Close code: the same player connected somewhere else. */
 export const REPLACED = 4001;

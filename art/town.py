@@ -189,28 +189,28 @@ def bar():
         l = bpy.data.lights.new('l', 'POINT'); l.energy = 24; l.color = (1, 0.72, 0.42); l.shadow_soft_size = 0.25; o = bpy.data.objects.new('l', l); o.location = (bx(x), by(y), 2.2); sc.collection.objects.link(o)
 
 def roof():
-    M = Mesh(); x0, x1 = bx(-4.45), bx(23.45); yN, yS, ym = by(-4.4), by(14.35), by(4.95); e, rz = 2.15, 4.6
+    M = Mesh(); x0, x1 = bx(-4.45), bx(23.45); yN, yS, ym = by(-4.4), by(14.35), by(4.95); e, rz = 2.4, 3.5
     logs(M, bx(-3.8), by(13.9), bx(22.8), by(13.5), 2.05, 'x')
     for i in range(8):
         x = bx(-2.6 + i * 3.15)
         M.box((x - 0.1, by(14.00), 0.8), (x + 1.5, by(13.85), 1.95), P['pale']); M.box((x, by(14.03), 0.9), (x + 1.4, by(13.90), 1.85), P['screen']); M.box((x + 0.67, by(14.05), 0.9), (x + 0.73, by(13.90), 1.85), P['pale']); M.box((x - 0.15, by(14.25), 0.62), (x + 1.55, by(13.90), 0.82), P['clay']); leaves(M, rs, (x + 0.7, by(14.10), 0.95), (0.8, 0.14, 0.16), 160, P['leaf0'], 0.06, 0.9)
         for k in range(9): M.ellipsoid((x - 0.05 + k * 0.18, by(14.22), 1.0 + rs.uniform(-.05, .08)), (0.05, 0.05, 0.05), P[f'bloom{k % 2}'], tiny=True)
-    for ya, yb, n in ((yS, ym, 36), (yN, ym, 36)):       # rows of clay tiles
+    for ya, yb, n in ((yS, ym, 36), (yN, ym, 36)):       # dark corrugated sheets
         d = V(0, yb - ya, rz - e); 
         for j in range(n):
             a = V(0, ya, e) + d * (j / n); b = V(0, ya, e) + d * ((j + 1.35) / n); up = V(0, 0, 0.055)
             xs = np.arange(x0, x1, 0.32)
             for i, x in enumerate(xs):
-                s = P[['tile0', 'tile1', 'tile2'][int(rs.randint(3))]]; q = [(x, 0.0), (x + 0.08, 0.05), (x + 0.24, 0.05), (x + 0.32, 0.0)]
+                s = P['dark']; q = [(x, 0.0), (x + 0.08, 0.05), (x + 0.24, 0.05), (x + 0.32, 0.0)]
                 v = [V(u, *(a + up)[1:]) + UP * z for u, z in q] + [V(u, *b[1:]) + UP * z for u, z in q]; M.add(v, [(0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 2, 1, 0)], s, False)
-    M.limb((x0, ym, rz + 0.06), (x1, ym, rz + 0.06), 0.14, 0.14, P['tile1'])
-    for x in (x0 + 0.05, x1 - 0.05): M.beam((x, yS, e), (x, ym, rz), 0.14, 0.2, P['pale']); M.beam((x, yN, e), (x, ym, rz), 0.14, 0.2, P['pale'])
-    M.beam((x0, yS - 0.03, e), (x1, yS - 0.03, e), 0.08, 0.14, P['pale'])
+    M.limb((x0, ym, rz + 0.06), (x1, ym, rz + 0.06), 0.14, 0.14, P['dark'])
+    for x in (x0 + 0.05, x1 - 0.05): M.beam((x, yS, e), (x, ym, rz), 0.14, 0.2, P['dark']); M.beam((x, yN, e), (x, ym, rz), 0.14, 0.2, P['dark'])
+    M.beam((x0, yS - 0.03, e), (x1, yS - 0.03, e), 0.08, 0.14, P['dark'])
     cx, cy = bx(18.5), by(8.5); M.box((cx, cy, 2.6), (cx + 1.0, cy + 0.9, 4.7), P['stone'], 0, 0.03); M.box((cx - 0.1, cy - 0.1, 4.7), (cx + 1.1, cy + 1.0, 4.85), P['stone2'])
     for k in (0.28, 0.72): M.cyl((cx + k, cy + 0.45, 4.85), 0.14, 0.3, P['clay'], 0.12)
     # awning over the front door
-    for i in range(12):
-        x = bx(9.6) + i * 0.4; M.add([(x, by(-4.0), 2.25), (x + 0.4, by(-4.0), 2.25), (x + 0.4, by(-5.0), 1.95), (x, by(-5.0), 1.95)], [(0, 1, 2, 3)], P['red' if i % 2 else 'white'], False)
+    for i in range(64):
+        x = bx(-3.6) + i * 0.4; M.add([(x, by(-4.0), 2.25), (x + 0.4, by(-4.0), 2.25), (x + 0.4, by(-5.0), 1.95), (x, by(-5.0), 1.95)], [(0, 1, 2, 3)], P['white'], False)
     # sign on the ridge
     sx, w = bx(9.5), 4.0; M.box((sx - w, ym - 0.42, rz + 0.05), (sx + w, ym - 0.24, rz + 1.85), P['dark'], 0, 0.05); M.box((sx - w + 0.14, ym - 0.46, rz + 0.19), (sx + w - 0.14, ym - 0.38, rz + 1.71), P['woodx'], 0, 0.02)
     for s in (-1, 1): M.beam((sx + s * 3, ym - 0.2, rz + 1.2), (sx + s * 3, ym + 1.0, rz - 0.4), 0.1, 0.1, P['iron'])
@@ -281,7 +281,7 @@ def ghost(k, v, x, y, w=3):
     else: o = bpy.data.objects.new(k, cast[k, v, w].data); sc.collection.objects.link(o)
     o.location = (x, -y, 0); o.visible_camera = False; o.visible_diffuse = o.visible_glossy = False
 for p in T['props']:
-    if p['kind'] != 'barista': ghost(p['kind'], p['v'] % 2 if p['kind'] == 'pine' else p['v'], p['x'], p['y'])
+    if p['kind'] != 'barista': ghost(p['kind'], p['v'] % 2 if p['kind'] == 'pine' else [0, 1, 2, 3, 2, 1, 3, 3][p['v']] if p['kind'] == 'tree' else p['v'], p['x'], p['y'])
 for t in T['tables']:
     ghost('tall' if t['tall'] else 'table', 0, t['x'] + t['w'] / 2, t['y'] + 0.5, t['w'])
     for s in t['seats']:
