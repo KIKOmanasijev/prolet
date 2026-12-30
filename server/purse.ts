@@ -15,7 +15,7 @@ import { cleanBills } from '../shared/law.js';
 import { cleanLaw, type LawKept } from './law.js';
 import type { Bill } from '../shared/streets.js';
 
-export interface Kept { coins: number; xp: number; drinks: number[]; /** the day they were last here */ seen: number; /** what they still owe the town */ bills?: Bill[]; /** the record and a sentence, see law.ts */ law?: LawKept; /** health, missing when full */ hp?: number; /** hunger and so on, see needs.ts */ needs?: Needs; /** their own car, by its colour */ car?: number; /** best times, ms */ laps?: number[]; /** the heaviest fish, kg */ fish?: number; /** what they did today, see tasks.ts */ day?: Today; /** what is in the bag and runs out, see bag.ts; when the free things came last */ bag?: Counts; filled?: number; /** money given to others, in all */ gave?: number; /** how often the police caught them */ caught?: number;
+export interface Kept { coins: number; xp: number; drinks: number[]; /** the day they were last here */ seen: number; /** what they still owe the town */ bills?: Bill[]; /** the record and a sentence, see law.ts */ law?: LawKept; /** health, missing when full */ hp?: number; /** hunger and so on, see needs.ts */ needs?: Needs; /** their own car, by its colour */ car?: number; /** best times, ms */ laps?: number[]; /** the heaviest fish, kg */ fish?: number; /** what they did today, see tasks.ts */ day?: Today; /** what is in the bag and runs out, see bag.ts; when the free things came last */ bag?: Counts; filled?: number; /** money given to others, in all; and [on this day, so much], see gifts.ts */ gave?: number; gifts?: [number, number]; /** how often the police caught them */ caught?: number;
   /** careers, see career.ts; what counts today */ work?: WorkKept; now?: NowKept; /** the day of the first visit; missing for whoever was here before careers */ since?: number;
   /** one of the first; was here before careers; may still begin a career at this rank; the name they put on the wall */ founder?: 1; old?: 1; pick?: number; wall?: string }
 const SAVE = 20_000, DAY = 86_400_000, MOST = 20_000, RICH = 1_000_000_000;
@@ -26,19 +26,25 @@ const KNOWN = new Set(['coins', 'xp', 'drinks', 'seen', 'bills', 'law', 'hp', 'n
 const strange = (v: object) => Object.fromEntries(Object.entries(v).filter(([k]) => !KNOWN.has(k)));
 const careers = (v: Partial<Kept>) => { const work = cleanWork(v.work), now = cleanNow(v.now), wall = cleanText(v.wall, MAX_NAME); return { ...(work && { work }), ...(now && { now }), ...(Number.isInteger(v.since) && { since: v.since }), ...(v.founder && { founder: 1 as const }), ...(v.old && { old: 1 as const }), ...(count(v.pick, 3) && { pick: count(v.pick, 3) }), ...(wall && { wall }) }; };
 
+/** What else has to be written in the same moment as the money, or not at all: the places people own, see firms.ts. */
+export interface Extra { dirty: boolean; /** its key in the file */ name: string; save(): unknown; /** a purse nobody may tidy away */ owns(key: string): boolean; /** a guest became an account */ moved(from: string, to: string): void }
+/** Entries that are not purses begin like this. */
+const ASIDE = 'town:';
+
 const keyOf = (secret: string) => createHash('sha256').update(secret).digest('base64url').slice(0, 22), OWNED = 'account:';
 
 export class Purses {
   private all = new Map<string, Kept>();
   private dirty = false;
   private savedAt = 0;
+  extra?: Extra; /** what else is in the file, as it was read */ readonly aside: Record<string, unknown> = {}; private keys = new WeakMap<Kept, string>();
   /** What is on the disk could not be read. Then `shut`: it is not written over either. */ broken = false; private shut = false;
   constructor(private file?: string, private now: () => number = Date.now) {
     if (!file) return;
     let text = '';
     try { text = readFileSync(file, 'utf8'); } catch (e) { if ((e as NodeJS.ErrnoException).code !== 'ENOENT') { this.broken = this.shut = true; console.warn('purses', (e as Error).message); } return; } // the first start
     try {
-      for (const [k, v] of Object.entries(JSON.parse(text) as Record<string, Partial<Kept>>)) this.all.set(k, { ...strange(v), ...careers(v), coins: count(v.coins), xp: count(v.xp), drinks: DRINKS.map((_, i) => count(v.drinks?.[i])), seen: count(v.seen), ...(v.caught && { caught: count(v.caught) }), ...(isCarColor(v.car) && { car: v.car }), ...(Array.isArray(v.laps) && { laps: v.laps.slice(0, 20).map((x) => count(x)) }), ...(typeof v.fish === 'number' && v.fish > 0 && v.fish < 100 && { fish: v.fish }), ...(cleanDay(v.day) && { day: cleanDay(v.day) }), ...(Array.isArray(v.needs) && { needs: cleanNeeds(v.needs) }), ...(typeof v.hp === 'number' && { hp: Math.max(1, count(v.hp, 300)) }), ...(Array.isArray(v.bills) && v.bills.length && { bills: cleanBills(v.bills) }), ...(v.law && { law: cleanLaw(v.law, this.now()) }), ...(v.bag && { bag: cleanBag(v.bag), filled: count(v.filled, Number.MAX_SAFE_INTEGER) }), ...(v.gave && { gave: count(v.gave) }) });
+      for (const [k, v] of Object.entries(JSON.parse(text) as Record<string, Partial<Kept>>)) if (k.startsWith(ASIDE) || typeof v !== 'object' || !v) this.aside[k] = v; else this.all.set(k, { ...strange(v), ...careers(v), coins: count(v.coins), xp: count(v.xp), drinks: DRINKS.map((_, i) => count(v.drinks?.[i])), seen: count(v.seen), ...(v.caught && { caught: count(v.caught) }), ...(isCarColor(v.car) && { car: v.car }), ...(Array.isArray(v.laps) && { laps: v.laps.slice(0, 20).map((x) => count(x)) }), ...(typeof v.fish === 'number' && v.fish > 0 && v.fish < 100 && { fish: v.fish }), ...(cleanDay(v.day) && { day: cleanDay(v.day) }), ...(Array.isArray(v.needs) && { needs: cleanNeeds(v.needs) }), ...(typeof v.hp === 'number' && { hp: Math.max(1, count(v.hp, 300)) }), ...(Array.isArray(v.bills) && v.bills.length && { bills: cleanBills(v.bills) }), ...(v.law && { law: cleanLaw(v.law, this.now()) }), ...(v.bag && { bag: cleanBag(v.bag), filled: count(v.filled, Number.MAX_SAFE_INTEGER) }), ...(v.gave && { gave: count(v.gave) }) });
     } catch (e) {
       // Never write over what may still be saved by hand
       console.warn('purses', (e as Error).message); this.all.clear(); this.broken = true;
@@ -50,6 +56,10 @@ export class Purses {
   /** What belongs to an account. `quiet`: nobody came, this is not a visit. */
   ofAccount(id: string, quiet = false) { const k = `${OWNED}${id}`; return (quiet && this.all.get(k)) || this.at(k); }
   each() { return this.all.values(); }
+  entries() { return this.all.entries(); }
+  get(key: string) { return this.all.get(key); }
+  /** Under which key it lies. Never leaves the server. */
+  keyOf(u: Kept) { let k = this.keys.get(u); if (k !== undefined && this.all.get(k) === u) return k; for (const [key, p] of this.all) if (p === u) { this.keys.set(u, (k = key)); return k; } return undefined; }
   private mid = { at: -Infinity, level: 1 };
   /** The middle level of everybody who played in the last two weeks; looked up every ten minutes. */
   middle() {
@@ -61,7 +71,7 @@ export class Purses {
   /** A new account takes over what this browser earned; whoever comes back there as a guest begins again. */
   claim(secret: unknown, id: string) {
     if (typeof secret !== 'string' || !/^[\w-]{16,64}$/.test(secret)) return;
-    const k = keyOf(secret), p = this.all.get(k); if (p) { this.all.delete(k); this.all.set(`${OWNED}${id}`, p); this.dirty = true; this.save(); }
+    const k = keyOf(secret), p = this.all.get(k); if (p) { this.all.delete(k); this.all.set(`${OWNED}${id}`, p); this.extra?.moved(k, `${OWNED}${id}`); this.dirty = true; this.save(); }
   }
   private at(k: string, had?: unknown): Kept {
     const today = Math.floor(this.now() / DAY);
@@ -73,13 +83,13 @@ export class Purses {
   touch() { this.dirty = true; }
   private tidy(today: number) {
     if (this.all.size < MOST) return;
-    for (const [k, p] of [...this.all].sort((a, b) => a[1].xp - b[1].xp || a[1].seen - b[1].seen).slice(0, MOST / 10)) if (p.seen < today && !k.startsWith(OWNED)) this.all.delete(k);
+    for (const [k, p] of [...this.all].sort((a, b) => a[1].xp - b[1].xp || a[1].seen - b[1].seen).slice(0, MOST / 10)) if (p.seen < today && !k.startsWith(OWNED) && !this.extra?.owns(k)) this.all.delete(k);
   }
-  tick() { if (this.dirty && this.now() - this.savedAt >= SAVE) this.save(); }
+  tick() { if ((this.dirty || this.extra?.dirty) && this.now() - this.savedAt >= SAVE) this.save(); }
   /** True when everything is on the disk, or there is none. */
   save() {
-    if (!this.file || !this.dirty) return true; if (this.shut) return false;
+    const { extra } = this; if (!this.file || !(this.dirty || extra?.dirty)) return true; if (this.shut) return false;
     this.savedAt = this.now();
-    try { writeFileSync(`${this.file}.new`, JSON.stringify(Object.fromEntries(this.all)), { mode: 0o600 }); renameSync(`${this.file}.new`, this.file); this.dirty = false; return true; } catch (e) { console.warn('purses', (e as Error).message); return false; }
+    try { writeFileSync(`${this.file}.new`, JSON.stringify({ ...this.aside, ...Object.fromEntries(this.all), ...(extra && { [extra.name]: extra.save() }) }), { mode: 0o600 }); renameSync(`${this.file}.new`, this.file); this.dirty = false; if (extra) extra.dirty = false; return true; } catch (e) { console.warn('purses', (e as Error).message); return false; }
   }
 }

@@ -1,10 +1,11 @@
 /** What people do with each other: greetings, gifts, questions and their answers. Money and things change hands in one step, here, or not at all. */
 import { ITEMS, type ItemId } from '../shared/bag.js';
 import { DRINKS } from '../shared/drinks.js';
-import { levelOf, PRICES } from '../shared/jobs.js';
+import { PRICES } from '../shared/jobs.js';
 import type { Player, ServerMsg } from '../shared/protocol.js';
-import { cannot, GROWN, isAct, isGivable, MOST_GIFT, NEWCOMER, SOLO, STRAY, THINK, WAITS, type Act, type Asked } from '../shared/together.js';
+import { cannot, isAct, isGivable, MOST_GIFT, SOLO, STRAY, THINK, WAITS, type Act, type Asked } from '../shared/together.js';
 import { count, put, room, take } from './bag.js';
+import { gave, tooMuch } from './gifts.js';
 import type { Kept } from './purse.js';
 
 /** Somebody in town. `here`: their browser is connected right now. */
@@ -67,8 +68,8 @@ export class Together {
     if (this.blocked(to, from)) return this.note(from, `${b.p.name} моментално не прима ништо`);
     if (a.purse.coins < den) return this.note(from, `Имаш ${a.purse.coins} ден`);
     if (b.purse.coins + den > RICH) return this.note(from, `${b.p.name} има повеќе од доволно`);
-    const gave = a.purse.gave ?? 0; if (levelOf(a.purse.xp) < GROWN && gave + den > NEWCOMER) return this.note(from, `До ниво ${GROWN} можеш да подариш вкупно ${NEWCOMER} ден${gave < NEWCOMER ? `: остануваат ${NEWCOMER - gave} ден` : ''}`);
-    this.gave.set(from, t); a.purse.gave = Math.min(RICH, gave + den);
+    const why = tooMuch(a.purse, den, t); if (why) return this.note(from, why);
+    this.gave.set(from, t); gave(a.purse, den, t);
     h.pay(from, -den, 0, `За ${b.p.name}`); h.pay(to, den, 0, `Од ${a.p.name}`);
     this.note(to, `${a.p.name} ти даде ${den} ден`); h.near(a.p, { t: 'act', what: 'give', a: from, b: to });
   }

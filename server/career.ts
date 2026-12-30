@@ -211,7 +211,7 @@ export function founds(u: Kept) { if (u.founder) return false; u.founder = 1; u.
 export function foundsNew(purses: Purses, a: { id: string; made: number }) { if (a.made < FOUNDER_UNTIL && founds(purses.ofAccount(a.id))) { purses.touch(); purses.save(); } }
 
 /** A copy that is whole or not there at all. */
-function copy(from: string, to: string) {
+export function copy(from: string, to: string) {
   if (existsSync(to)) return;
   const part = `${to}.part`; copyFileSync(from, part); const f = openSync(part, 'r+'); try { fsyncSync(f); } finally { closeSync(f); }
   if (statSync(part).size !== statSync(from).size || !readFileSync(part).equals(readFileSync(from))) throw new Error('the copy differs');

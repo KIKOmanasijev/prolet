@@ -21,6 +21,7 @@ import { EDGE, H, OX, OY, TOWN, W } from './size.js';
 import { FLOORS, gymBlocks } from './gym.js';
 import { LOWER } from './karev.js';
 import { CORNERS, hubBlocks, hubTables } from './greenhub.js';
+import { firmBlocks, firmPosts } from './firms.js';
 import { LAWNS, laySouth, openSouth, SOUTH_BUILDINGS, SOUTH_PLACES, SOUTH_TREES, southSolid } from './south.js';
 import { FORECOURT, OUTER, PARKINGS, PITCHES, PROMENADES, SIGNS, STREETS, WALKS } from './town.js';
 
@@ -620,10 +621,11 @@ export function buildWorld(): World {
     ...SOUTH_PLACES.map(([name, sub, x0, y0, x1, y1]) => place(name, sub, x0, y0, x1, y1)),
     place('Кочани', 'Центар', -OX, -OY, W - OX, H - OY),
   ];
+  for (const [x, y] of firmPosts()) post(x, y);
   // Cars and map generation keep the original binary grid.
   const walking = solid.slice();
   for (let i = 0; i < solid.length; i++) if (solid[i] === reserved) { walking[i] = 0; solid[i] = 1; }
-  const footprints = new Footprints([...props, ...GREEN], tables, RICE_LAMPS, LEDGES, [...gymBlocks(), ...hubBlocks()]);
+  const footprints = new Footprints([...props, ...GREEN], tables, RICE_LAMPS, LEDGES, [...gymBlocks(), ...hubBlocks(), ...firmBlocks()]);
   tables.push(...hubTables(tables.length)); tables.push(prisonTable(tables.length));
   return { tiles, solid, walking, footprints, buildings, props, tables, places };
 }

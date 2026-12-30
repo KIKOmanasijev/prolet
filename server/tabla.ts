@@ -1,6 +1,5 @@
 /** The games of табла in town: one at a table. Dice are thrown and every turn is checked here. */
-import { GROWN, NEWCOMER } from '../shared/together.js';
-import { levelOf } from '../shared/jobs.js';
+import { gave, tooMuch } from './gifts.js';
 import type { Player, ServerMsg } from '../shared/protocol.js';
 import { apply, copy, diceOf, HOUSE, offOf, played, SLEEPY, STAKES, start, steps, thinks, THINKS, worth, type Men, type Seen, type Side, type Turn } from '../shared/tabla.js';
 import { dayOf } from '../shared/tasks.js';
@@ -60,7 +59,7 @@ export class Tabla {
   private poor(id: string, stake: number): boolean {
     if (!stake) return false; const u = this.h.purse(id), no = (text: string) => { this.h.tell(id, { t: 'note', text }); return true; };
     if (!u || u.coins < stake) return no(`Влогот е ${stake} ден, а имаш ${u?.coins ?? 0}`);
-    return levelOf(u.xp) < GROWN && (u.gave ?? 0) + stake > NEWCOMER ? no(`До ниво ${GROWN} играј без влог`) : false;
+    return tooMuch(u, stake, this.h.now()) ? no('Денес веќе немаш за влог. Играј без влог, и така е убаво') : false; // losing on purpose is a gift, too
   }
   /** The board lies in front of whoever opened it, for everybody to see. */
   private mark(id: string, on: boolean) { const p = this.h.mine(id); if (!p || !!p.tabla === on) return; if (on) p.tabla = 1; else delete p.tabla; this.h.changed(id); }
@@ -83,7 +82,7 @@ export class Tabla {
   private end(g: Game, win: Side, quit = false) {
     const { h } = this, lose = (1 - win) as Side, w = g.ids[win], l = g.ids[lose], mars = !quit && worth(g.men, win) === 2, long = g.n >= LONG; let den = 0; this.dirty = true;
     if (w && l) {
-      const from = h.purse(l) ?? g.purses[lose], to = h.purse(w); if (g.stake && from && to && from !== to) { den = Math.min(g.stake, from.coins); from.gave = (from.gave ?? 0) + den; if (den) { if (h.purse(l)) h.pay(l, -den, 0, 'Влог за табла'); else h.owes(from, den); h.pay(w, den, 0, 'Добиена табла'); } }
+      const from = h.purse(l) ?? g.purses[lose], to = h.purse(w); if (g.stake && from && to && from !== to) { den = Math.min(g.stake, from.coins); gave(from, den, h.now()); if (den) { if (h.purse(l)) h.pay(l, -den, 0, 'Влог за табла'); else h.owes(from, den); h.pay(w, den, 0, 'Добиена табла'); } }
       if (long && this.may(w, FRIENDS_PAY)) h.pay(w, g.stake ? 0 : (den = 10), mars ? 16 : 10, 'Победа на табла'); if (long && !quit && this.may(l, FRIENDS_PAY)) h.pay(l, 0, 4, 'Добра игра');
     } else if (w && long && !quit && this.may(w, HOUSE_PAYS)) h.pay(w, (den = mars ? 25 : 15), mars ? 12 : 8, `Победа над ${HOUSE}`);
     g.ver = ++this.vers; const seen = { ...this.view(g), over: { win, mars, ...(quit && { quit }), den } }; this.games.delete(g.table); this.mark(g.ids[0], false);

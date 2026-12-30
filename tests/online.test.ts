@@ -45,9 +45,9 @@ test('forty and more tasks of each kind, all complete and different', () => {
   for (const e of letters) { expect(e.says, e.who).toHaveLength(3); expect(new Set(e.says).size).toBe(3); expect(e.mood).toBeTruthy(); }
   for (const [, o] of wishes) expect([...o].sort()).toEqual([0, 1, 2, 3]);
 });
-test('the shop, the counter and InnoVerse can be reached, and every trade has five tools', () => {
+test('the shop, the counter and InnoVerse can be reached, and every trade but running a place has five tools', () => {
   for (const s of [SHOP, COUNTER_AT, INNO]) expect(stuck(world, s.x, s.y)).toBe(false); expect(inHub(COUNTER_AT.x, COUNTER_AT.y)).toBe(true); expect(isAt(SHOP, SHOP)).toBe(true);
-  for (const t of TRADES) for (const s of TOOLS) expect(s.names[CAREERS[t.c]], t.name).toBeTruthy(); expect(TOOLS.map((t) => [t.level, t.price])).toEqual([[3, 3000], [6, 4000], [14, 8000], [26, 15_000], [40, 30_000]]);
+  for (const t of TRADES) if (CAREERS[t.c] !== 'shop') for (const s of TOOLS) expect(s.names[CAREERS[t.c]], t.name).toBeTruthy(); expect(TOOLS.map((t) => [t.level, t.price])).toEqual([[3, 3000], [6, 4000], [14, 8000], [26, 15_000], [40, 30_000]]);
 });
 test('without a laptop there is no work in a café; with one there is, 10 % less', () => {
   const t = town(), a = t.enter('Ana', { table: CAFE_TABLE }); a.say({ t: 'it', do: 'begin' }); expect(a.it().on).toBe(false); expect(a.it().can).toBeNull(); expect(a.notes()).toContain('Сетек');

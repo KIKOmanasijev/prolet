@@ -24,7 +24,7 @@ function town(...folk: [string, Kept | undefined][]) {
 }
 
 test('money goes from one to the other, once, and only what is there', () => {
-  const w = town(['ana', purse(300)], ['bojan', purse(50)]), give = (den: unknown, to: unknown = 'bojan') => { w.late(2000); w.t.act('ana', { what: 'money', to, den }); };
+  const w = town(['ana', purse(300, {}, 4000)], ['bojan', purse(50)]), give = (den: unknown, to: unknown = 'bojan') => { w.late(2000); w.t.act('ana', { what: 'money', to, den }); };
   give(100); expect(w.coins()).toEqual([200, 150]); expect(w.of('bojan', 'note').at(-1)!.text).toMatch(/100/); expect(w.of('bojan', 'act').at(-1)).toMatchObject({ what: 'give', a: 'ana', b: 'bojan' });
   for (const bad of [0, -50, 1.5, NaN, Infinity, '50', null, undefined, 201, 5001, 1e9, [50], {}]) give(bad); expect(w.coins()).toEqual([200, 150]);
   for (const to of ['ana', 'nobody', 7, null, '__proto__']) give(10, to); expect(w.coins()).toEqual([200, 150]);
@@ -39,7 +39,13 @@ test('nothing to somebody far away, gone, without a purse, or to myself in anoth
   w.all.get('ana')!.here = false; w.all.get('bojan')!.here = true; give('bojan'); expect(w.coins()[1]).toBe(0);
 });
 test('newcomers cannot hand on all their first money', () => {
-  const w = town(['ana', purse(1000, {}, 0)], ['bojan', purse(0)]); for (let i = 0; i < 5; i++) { w.late(2000); w.t.act('ana', { what: 'money', to: 'bojan', den: 90 }); } expect(w.coins()).toEqual([820, 180]);
+  const w = town(['ana', purse(1000, {}, 0)], ['bojan', purse(0)]), give = (den: number) => { w.late(2000); w.t.act('ana', { what: 'money', to: 'bojan', den }); }, last = () => w.of('ana', 'note').at(-1)!.text;
+  for (let i = 0; i < 5; i++) give(45); expect(w.coins()).toEqual([910, 90]); w.late(86_400_000); for (let i = 0; i < 5; i++) give(45); expect(w.coins()).toEqual([820, 180]); expect(last()).toMatch(/остануваат 10 ден|денес уште 10/); w.late(86_400_000); give(45); expect(w.coins()).toEqual([820, 180]); expect(last()).toMatch(/вкупно 200/);
+});
+test('below level 10 a hundred a day goes out, also in many small gifts; from level 10 on there is no limit', () => {
+  const w = town(['ana', purse(9000, {}, 3999)], ['bojan', purse(0)]), give = (den: number) => { w.late(2000); w.t.act('ana', { what: 'money', to: 'bojan', den }); }, last = () => w.of('ana', 'note').at(-1)!.text;
+  give(101); expect(w.coins()[1]).toBe(0); for (let i = 0; i < 9; i++) give(30); expect(w.coins()[1]).toBe(90); expect(last()).toMatch(/денес уште 10/); give(10); give(1); expect(w.coins()[1]).toBe(100); expect(last()).toMatch(/Утре пак/);
+  w.late(86_400_000); give(100); expect(w.coins()[1]).toBe(200); w.all.get('ana')!.purse!.xp = 4000; give(5000); expect(w.coins()[1]).toBe(5200);
 });
 
 test('a thing has one owner at any time', () => {

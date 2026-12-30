@@ -16,6 +16,7 @@ import type { CareerAsk, CareerTold } from './careers.js';
 import type { OnlineAsk, OnlineTold } from './online.js';
 import type { KitchenAsk, KitchenTold } from './kitchen.js';
 import type { LawAsk, LawTold } from './law.js';
+import type { FirmAsk, FirmsTold } from './firms.js';
 
 export interface Player {
   id: string; name: string; look: Look;
@@ -143,6 +144,7 @@ export type ClientMsg =
   | OnlineAsk
   | KitchenAsk
   | LawAsk
+  | FirmAsk
   | { t: 'bye' };
 
 export type ServerMsg =
@@ -226,6 +228,7 @@ export type ServerMsg =
   | OnlineTold
   | KitchenTold
   | LawTold
+  | FirmsTold
   | { t: 'full'; what: 'table' | 'town' | 'car' }
   /** this page has another map than the server */
   | { t: 'reload' };

@@ -23,7 +23,7 @@ export class Health {
   get pace() { return this.part <= BAD ? 0.85 : 1; }
   /** Gives how much it went down. */
   set(hp: number, full: number) {
-    const less = this.hp - hp, part = hp / full; this.hp = hp; this.full = full; this.box.setAttribute('aria-valuemax', `${this.full}`);
+    const less = Math.min(this.hp, full) - hp /* a shorter bar does not hurt */, part = hp / full; this.hp = hp; this.full = full; this.box.setAttribute('aria-valuemax', `${this.full}`);
     for (const e of [this.was, this.now]) e.style.transform = `scaleX(${part})`;
     this.text.textContent = `♥ ${hp} / ${full}`; this.box.setAttribute('aria-valuenow', `${hp}`); this.box.classList.toggle('half', part <= WEAK && part > BAD); this.box.classList.toggle('low', part <= BAD);
     if (less > 0) this.hurt.animate([{ opacity: Math.min(1, 0.35 + less / 45) }, { opacity: 0 }], { duration: 700, easing: 'ease-out' });

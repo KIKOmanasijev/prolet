@@ -16,7 +16,7 @@ test('health and blows stop growing at the tenth, badges and titles go on', () =
 test('every level opens something, and only what is there is shown', () => {
   expect(OPENS).toHaveLength(120); OPENS.forEach((o, i) => { expect(o.level).toBe(i + 1); expect(o.text).toMatch(/^[\u0400-\u04ff\d ,.„“]+$/); });
   for (let l = 1; l < 120; l++) for (const o of nextOpens(l, 3)) { expect(o.level).toBeGreaterThan(l); const row = OPENS[o.level - 1]; if (o.text === row.text) expect(LIVE.has(row.release)).toBe(true); else expect(o.text).toMatch(/^Ново поглавје/); }
-  expect(nextOpens(4, 3).map((o) => o.level)).toEqual([5, 6, 11]); expect(nextOpens(120, 3)).toEqual([]);
+  expect(nextOpens(4, 3).map((o) => o.level)).toEqual([5, 6, 10]); expect(nextOpens(120, 3)).toEqual([]);
 });
 test('the day in town: as before in winter, and at midnight in summer, too', () => {
   for (let i = 0; i < 100; i++) { const t = Date.UTC(2026, 10, 2) + i * 86_400_000 * 1.13; expect(dayOf(t)).toBe(Math.floor((t + 3_600_000) / 86_400_000)); }

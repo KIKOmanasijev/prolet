@@ -20,6 +20,8 @@ export const TOUCH = 3, CALL = 9, GREET = 14, SEEN = 60, STRAY = 30;
 export const WAITS = 15_000, THINK = 9_000;
 /** The most one can give at once, and all somebody new may give away before level 2: money for newcomers is not for handing on. */
 export const MOST_GIFT = 5000, NEWCOMER = 200, GROWN = 2;
+/** Below this level so much a day, so that nobody plays with a second account only to feed the first. */
+export const OPEN_HANDED = 10, PER_DAY = 100;
 export const AMOUNTS = [10, 50, 100, 500];
 /** Of one thing in a bag. */
 export const FULL = 99;
