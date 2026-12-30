@@ -4,6 +4,8 @@ import { HEADING, type AnimName, type Heading } from './sprites.js';
 
 /** Metres per second. Nobody walks faster than 2.2; above that people start to run. */
 export const WALK = 2.2, RUN = 7;
+/** How fast a player goes who does not press anything else: a light jog. */
+export const GO = 3.4;
 /** Ground covered by one full cycle (two steps) of the drawn walk and run in art/people.py, for the map view; feet slide if these are wrong. */
 export const STRIDE = { walk: 1.2, run: 1.94 };
 

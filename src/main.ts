@@ -69,8 +69,8 @@ import { sprite, type Canvas, type Ctx } from './canvas.js';
 import { gaps, nextArt, pic, setArt, want, whenArt } from './art.js';
 import { fromWeb } from './art-web.js';
 import { against, BUMP, hop, HOP, push } from './move.js';
-import { jumpHeight, planVault, vaultPoint, type Vault } from './vault.js';
-import { blinking, facing, hash, LANDS, Motion, RUN, sipping, Track, WALK } from './motion.js';
+import { beats as beatsOf, HAND_OVER, jumpHeight, lasts, planVault, vaultPoint, type Vault } from './vault.js';
+import { blinking, facing, GO, hash, LANDS, Motion, RUN, sipping, Track } from './motion.js';
 import type { View3D } from './three/view.js';
 import { nightAt, Renderer, TILE, type Actor } from './render.js';
 import { bankIcon, brakeIcon, cup, jumpIcon, micIcon, person, portrait, sign, tableIcon, thing, yellIcon, type Outfit } from './sprites.js';
@@ -145,7 +145,7 @@ function faceTable() { if (solid && me.table !== null && !navigator.webdriver) s
 
 /* ---------- state ---------- */
 
-interface Body extends Player { carHit?: CarHit; track: Track; body: Motion; talking: boolean; bubble?: string; bubbleUntil: number; /** the photographer has the camera at the eye */ aimUntil?: number; /** when the laptop was last opened or closed */ lidAt: number; yellUntil: number; /** when the last jump began, and whether the feet are off the ground */ leapt: number; vault?: boolean; up?: boolean }
+interface Body extends Player { carHit?: CarHit; track: Track; body: Motion; talking: boolean; bubble?: string; bubbleUntil: number; /** the photographer has the camera at the eye */ aimUntil?: number; /** when the laptop was last opened or closed */ lidAt: number; yellUntil: number; /** when the last jump began, and whether the feet are off the ground */ leapt: number; /** over something this high */ over?: number; up?: boolean }
 const others = new Map<string, Body>(); // everyone, including me once welcomed
 let myId = '';
 const me = { name: '', look: randomLook() as Look, x: SPAWN.x, y: SPAWN.y, dir: 0 as Dir, moving: false, vx: 0, vy: 0, table: null as number | null, seat: null as number | null, mic: false, near: true, whisper: false, wear: 0, hand: 0, drink: null as number | null, food: null as number | null, laptop: false, bank: false, car: null as number | null, carSeat: null as number | null, call: null as string | null };
@@ -306,7 +306,7 @@ function onMessage(m: ServerMsg) {
       info(`${m.id === myId ? 'Ти му викна' : `${b.name} му викна`} на Серџо`);
       return;
     }
-    case 'jump': { const b = others.get(m.id); if (b && m.id !== myId) { b.leapt = performance.now() + 150; b.vault = m.vault; } return; } // their steps are shown that late, too
+    case 'jump': { const b = others.get(m.id); if (b && m.id !== myId) { b.leapt = performance.now() + 150; b.over = m.h ?? (m.vault ? 0.88 : undefined); } return; } // their steps are shown that late, too
     case 'five': return fived(m.from, m.to, m.hit);
     case 'say': return said(m.id, m.what, m.line);
     case 'deed': return did(m);
@@ -418,7 +418,7 @@ function upsert(p: Player, quiet = false) {
     else if (old && old.table !== null) body.stand();
     else body.place(p.x, p.y);
   }
-  others.set(p.id, { ...p, carHit: quiet || p.car != null || p.table !== null || p.asleep ? undefined : old?.carHit, track, body, talking: false, bubble: old?.bubble, bubbleUntil: old?.bubbleUntil ?? 0, aimUntil: old?.aimUntil, lidAt: old && !quiet && !!old.laptop !== !!p.laptop ? now : old?.lidAt ?? -1e9, yellUntil: old?.yellUntil ?? 0, leapt: old?.leapt ?? -1e9, vault: old?.vault });
+  others.set(p.id, { ...p, carHit: quiet || p.car != null || p.table !== null || p.asleep ? undefined : old?.carHit, track, body, talking: false, bubble: old?.bubble, bubbleUntil: old?.bubbleUntil ?? 0, aimUntil: old?.aimUntil, lidAt: old && !quiet && !!old.laptop !== !!p.laptop ? now : old?.lidAt ?? -1e9, yellUntil: old?.yellUntil ?? 0, leapt: old?.leapt ?? -1e9, over: old?.over });
 }
 
 function removePlayer(id: string) {
@@ -1139,7 +1139,7 @@ function struck(m: { id: string; to: string; n: number; strong: boolean; dx: num
 /* ---------- yelling at Serdzho ---------- */
 
 /** Space, or the button on a phone. Drawn at once; the server tells the others. */
-let crossing: { path: Vault; at: number; x: number; y: number; v: number } | undefined;
+let crossing: { path: Vault; at: number; ms: number; x: number; y: number; v: number } | undefined;
 /** When both feet came down, whether to go up again at once, and how many times faster than usual I can run right now. */
 let landedAt = -Infinity, hopAsked = false, legsNow = 1, bumpedAt = 0;
 
@@ -1149,11 +1149,10 @@ function walkInput(v: ReturnType<typeof deep>) {
   return v ? v.steer(dx, dy) : [dx, dy];
 }
 
+/** The wall of the river: nobody jumps down there. */
+function atRiver(x: number, y: number) { if (!solid) return false; const q = solid.barriers.slide(x, y, x, y); return q.x !== x || q.y !== y; }
 function unsafeVault(x: number, y: number) {
-  if (solid) {
-    const q = solid.barriers.slide(x, y, x, y);
-    if (q.x !== x || q.y !== y) return true;
-  }
+  if (atRiver(x, y)) return true;
   for (const c of cars.values()) if (Math.abs(c.x - x) < 4 && Math.abs(c.y - y) < 4 && inCar(c, x, y, 0.32)) return true;
   return false;
 }
@@ -1166,19 +1165,27 @@ function occupiedBench(id: number) {
 function jump() {
   const p = others.get(myId), now = performance.now();
   if (!playing || !p || me.table !== null || me.car !== null || p.body.busy) return;
-  const up = p.leapt + LEAP * LANDS - now; if (up > 0) { if (up < HOP.early) hopAsked = true; return; } // a little early: it counts when the feet are down
+  if (crossing) { if (crossing.at + crossing.ms - now < HOP.early) hopAsked = true; return; }
+  const up = p.leapt + (p.over ? lasts(p.over) : LEAP * LANDS) - now; if (up > 0) { if (up < HOP.early) hopAsked = true; return; } // a little early: it counts when the feet are down
   hopAsked = false; hop(me, RUN * legsNow, now - landedAt);
-  const [dx, dy] = walkInput(deep());
-  const path = !jailed && planVault(world, me, dx, dy, occupiedBench, unsafeVault);
-  crossing = path ? { path, at: now, x: me.x, y: me.y, v: Math.min(RUN, Math.hypot(me.vx, me.vy)) } : undefined;
-  p.leapt = now; p.vault = !!path;
-  net.send({ t: 'jump', ...(path && { vault: true }) });
+  const v = deep(); let [dx, dy] = walkInput(v); if (Math.hypot(dx, dy) < 0.05) [dx, dy] = v ? v.steer(0, -1) : [[0, 1], [-1, 0], [1, 0], [0, -1]][me.dir]; // standing still: over what one looks at
+  if (getOver(p, dx, dy, now, 1.1 + Math.hypot(me.vx, me.vy) * 0.11)) return;
+  crossing = undefined; p.leapt = now; p.over = undefined;
+  net.send({ t: 'jump' });
+}
+/** Over the fence, bench or car in this direction, if there is one close enough and room behind it. */
+function getOver(p: Body, dx: number, dy: number, now: number, reach: number) {
+  const near = [...cars.values()].filter((c) => Math.abs(c.x - me.x) < 7 && Math.abs(c.y - me.y) < 7), path = !jailed && !p.leash && planVault(world, me, dx, dy, occupiedBench, atRiver, near, reach); if (!path) return false;
+  net.send({ t: 'move', x: me.x, y: me.y, d: me.dir, m: true }); // so that the others see it from here
+  crossing = { path, at: now, ms: lasts(path.top), x: me.x, y: me.y, v: Math.min(path.top > HAND_OVER ? 2.4 : RUN, Math.hypot(me.vx, me.vy)) }; p.leapt = now; p.over = path.top;
+  p.body.angle = Math.atan2(path.dx, path.dy); net.send({ t: 'jump', vault: true, h: path.top });
+  setTimeout(() => { if (crossing?.path === path) sound.effect('grab', fx.thump, 0.16, 0); }, crossing.ms * beatsOf(path.top)[0]); return true;
 }
 /** Where somebody is in a jump. Both feet come down together, and can be heard. */
 function leapOf(p: Body, now: number) {
-  const k = (now - p.leapt) / LEAP, air = k > 0 ? jumpHeight(k, !!p.vault) : 0;
+  const k = (now - p.leapt) / (p.over ? lasts(p.over) : LEAP), air = k > 0 ? jumpHeight(k, p.over) : 0;
   if (air > 0) p.up = true; else if (p.up) { p.up = false; footstep(p.id === myId, p.body, 1.7); }
-  return k < 0 || k >= 1 ? null : { leap: k, air };
+  return k < 0 || k >= 1 ? null : { leap: k, air, over: p.over };
 }
 
 function yell() { if (dogNear) net.send({ t: 'yell' }); }
@@ -2015,26 +2022,26 @@ function walk(dt: number, now: number, body?: Motion) {
   const led = friends.steer(dx, dy, now); if (led) [dx, dy] = led;
   const len = Math.hypot(dx, dy), free = me.table === null && !body?.busy;
   // Pushing the stick all the way runs, like Shift
-  const speed = !free || len < 0.05 ? 0 : held.has('Shift') || runOn || led?.[2] || (stick && len > 0.92) ? RUN : WALK * (stick ? Math.min(1, len * 1.3) : 1), climb = speed ? legs(slope(me.x, me.y, dx, dy)) : 1; // uphill takes longer
+  const speed = !free || len < 0.05 ? 0 : held.has('Shift') || runOn || led?.[2] || (stick && len > 0.92) ? RUN : GO * (stick ? Math.min(1, len * 1.3) : 1), climb = speed ? legs(slope(me.x, me.y, dx, dy)) : 1; // uphill takes longer
   legsNow = climb * rush.times(now) * pace(asks_of.now) * health.pace;
-  const leapt = others.get(myId)?.leapt ?? -Infinity, flying = now - leapt < LEAP * LANDS;
-  if (!flying && landedAt < leapt) { landedAt = Math.max(now - 40, leapt + LEAP * LANDS); if (v && !calm.matches) v.feel.sink = 0.05 + Math.min(0.07, Math.hypot(me.vx, me.vy) * 0.008); if (hopAsked) { jump(); return walk(0, now, body); } }
+  const leapt = others.get(myId)?.leapt ?? -Infinity, flying = !crossing && now - leapt < LEAP * LANDS && !others.get(myId)?.over;
+  if (!flying && !crossing && landedAt < leapt) { landedAt = now - 20; if (v && !calm.matches) v.feel.sink = 0.03 + Math.min(0.05, Math.hypot(me.vx, me.vy) * 0.006); if (hopAsked) { jump(); return walk(0, now, body); } }
   if (free) push(me, dt, dx, dy, speed * legsNow, RUN * legsNow, flying, now - landedAt); else me.vx = me.vy = 0;
   if (free && !crossing && !led) bodies(dt, now, body);
   if (v) v.feel.fast += ((calm.matches ? 0 : Math.max(0, Math.min(1, (Math.hypot(me.vx, me.vy) - 4) / 7))) - v.feel.fast) * (1 - Math.exp(-dt * 5));
   me.moving = free && (speed > 0 || Math.hypot(me.vx, me.vy) > 0.25);
   if (crossing) {
-    const { path, at } = crossing, phase = (now - at) / LEAP;
-    const { end, obstacle } = path;
+    const { path, at, ms } = crossing, phase = (now - at) / ms, [, over, , down] = beatsOf(path.top);
+    const { end } = path;
     // Keep a committed arc when the stick is released. If the landing fills
     // before takeoff, stay on the original side instead of entering a car.
-    const busy = (obstacle.table !== undefined && occupiedBench(obstacle.table)) || unsafeVault(end.x, end.y);
+    const gone = path.car !== undefined && Math.abs(cars.get(path.car)?.v ?? 0) > 0.4, busy = phase < over && ((path.table !== undefined && occupiedBench(path.table)) || gone || unsafeVault(end.x, end.y));
     const point = busy ? path.start : vaultPoint(path, phase);
     tally.add('walked', Math.hypot(point.x - me.x, point.y - me.y));
     me.x = crossing.x = point.x; me.y = crossing.y = point.y;
     me.dir = Math.abs(path.dx) > Math.abs(path.dy) ? (path.dx > 0 ? 2 : 1) : path.dy > 0 ? 0 : 3;
     me.vx = me.vy = 0;
-    me.moving = !busy && phase < LANDS;
+    me.moving = !busy && phase < down;
     if (!me.moving) { if (!busy) { me.vx = path.dx * crossing.v; me.vy = path.dy * crossing.v; } crossing = undefined; } // and on they run
   } else if (me.moving) {
     const nx = me.x + me.vx * dt, ny = me.y + me.vy * dt, ox = me.x, oy = me.y;
@@ -2048,6 +2055,8 @@ function walk(dt: number, now: number, body?: Motion) {
       if (!solidFor(next.x, next.y)) { me.x = next.x; me.y = next.y; }
     } else { me.x = x; me.y = y; }
     if (dt > 0 && (me.x !== nx || me.y !== ny)) {
+      // In a jump the hands get hold of what the body runs into
+      const p = flying && len > 0.05 && now - leapt > 120 ? others.get(myId) : undefined; if (p && getOver(p, dx, dy, now, 0.6)) return;
       if (!calm.matches) impact.contact(now, me.vx, me.vy, (nx - me.x) / dt, (ny - me.y) / dt, speed === RUN, body?.angle);
       // A correction out of an overlapping spawn must not launch the player.
       const scale = Math.min(1 / dt, Math.hypot(me.vx, me.vy) / Math.max(1e-6, Math.hypot(me.x - ox, me.y - oy)));

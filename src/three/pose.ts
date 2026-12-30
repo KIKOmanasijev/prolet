@@ -4,6 +4,7 @@ import { together } from './together.js';
 import * as THREE from 'three';
 import { LEGS, walker, type Legs } from '../gait.js';
 import { LANDS, UPWARD } from '../motion.js';
+import { beats, HAND_OVER, HOP_OVER, vaultHeight } from '../vault.js';
 
 type Foot = [side: number, forward: number, height: number, pitch: number, ...toes: number[]];
 /** swing: hanging from the shoulder; how far shoulder, elbow and wrist bend. to: the hand goes to a spot. turn: 1 = palm down. */
@@ -72,6 +73,22 @@ export function leap(p: Pose, k: number, speed: number): Pose {
   return { ...p, hip: 0.815 - 0.11 * low, lean: 0.03 + 0.16 * low + 0.1 * run * air, nod: -0.05 * air, twist: 0, feet: [foot(0, 0.06 + split), foot(1, -0.02 - split)], arms: [{ swing: [mix(-0.25, 0.75, air), 0.7] }, { swing: [mix(-0.25, 0.55, air), 0.8] }] };
 }
 /** A hand held up for a high five; k runs from 0, waiting, to 1, after the clap. Or whatever else two people do together. */
+/** Over something this high: k from 0 to 1, in step with vaultHeight. */
+export function climb(p: Pose, k: number, top: number): Pose {
+  const [up, on, off, down] = beats(top), hand = top - vaultHeight(k, top) + 0.03, over = cap((k - on) / (off - on)), away = ease(cap((k - off) / (down - off))), low = k < up ? ease(k / up) : k > down ? 1 - ease((k - down) / (1 - down)) : Math.max(0, 1 - (k - up) * 9), swing = (a: number, b: number): Arm => ({ swing: [a, b] });
+  const mid = Math.sin(Math.PI * cap((k - up) / (down - up))), land = (side: number, z: number, y: number, pitch: number, end: number): Foot => [mix(side, 0.11, away), mix(z, end, away), mix(y, 0, away), mix(pitch, 0, away)];
+  if (top <= HOP_OVER) // like a hurdle: one leg goes first, the other follows bent
+    return { ...p, hip: 0.815 - 0.1 * low, lean: 0.05 + 0.12 * low + 0.16 * mid, twist: 0.14 * mid, nod: -0.05 * mid, feet: [[0.11, mix(0.02, mix(0.5, 0.12, over), mid), 0.36 * mid * (1 - over * 0.6), 0.25 * mid], [mix(0.11, 0.2, mid), mix(-0.04, mix(-0.4, 0.1, over), mid), 0.42 * mid, 0.6 * mid * (1 - over)]], arms: [swing(mix(0, -0.7, mid), 0.9), swing(mix(0, 1, mid), 0.8)] };
+  if (top <= HAND_OVER) { // the left hand on top, both legs through to the right of it
+    const q = ease(cap((k - up) / (on - up))), s = q * (1 - away), grip = k > up * 0.6 && k < off + 0.08;
+    return { ...p, hip: 0.815 - 0.12 * low, lean: 0.05 + 0.14 * low + 0.3 * s, sway: 0.14 * s, twist: -0.35 * s, list: 0.22 * s, nod: -0.12 * s, feet: [land(mix(0.11, 0.36, q), mix(0, mix(0.12, 0.34, over), q), 0.52 * q, 0.35 * q, 0.1), land(mix(0.11, -0.12, q), mix(0, mix(-0.16, 0.24, over), q), 0.44 * q, 0.55 * q, -0.06)], arms: [swing(mix(0, -0.55, s), 0.7), grip ? { to: [0.2, mix(0.42, -0.22, cap((k - up) / (off - up))), hand], palm: 1 } : swing(-0.5 * (1 - away), 0.5)], grip: 0.4 };
+  }
+  // Both hands on the edge, the feet walk up, a moment on top with bent knees, and down
+  const pull = cap((k - up) / (on - up)), e = ease(pull), front = mix(0.4, 0.12, ease(cap((pull - 0.55) / 0.45))), leg = (o: number): Foot => { const t = pull * 2.5 + o, lift = Math.max(0, Math.sin(Math.PI * t)); return [0.13, mix(0.1, 0.27, Math.min(1, pull * 5)) - 0.12 * e, 0.12 * Math.min(1, pull * 4) + 0.3 * lift, 0.35 * (1 - e)]; };
+  if (k < on) return { ...p, hip: mix(0.815 - 0.1 * low, 0.6, ease(cap((pull - 0.6) / 0.4))), lean: mix(0.08, 0.5, ease(cap((pull - 0.35) / 0.65))), nod: mix(-0.3, 0, e), twist: 0.1 * Math.sin(pull * 7), feet: [leg(0), leg(1)], arms: [0, 1].map((i) => ({ to: [0.2, front, Math.min(hand, 1.98 - 0.02 * i)], palm: 0.8 })) as Pose['arms'], grip: 0.75 };
+  const crouch = 1 - away, wave = Math.sin(Math.PI * over);
+  return { ...p, hip: mix(0.8 - 0.12 * low, 0.5, crouch), lean: mix(0.08, 0.5 - 0.1 * over, crouch), nod: 0.05, twist: 0, feet: [land(0.14, mix(0.02, 0.32, over), 0.02 + 0.14 * wave, 0.1, 0.08), land(0.14, mix(-0.06, 0.16, over), 0.02 + 0.2 * Math.sin(Math.PI * cap(over * 1.4 - 0.4)), 0.3, -0.06)], arms: [0, 1].map((i): Arm => (over < 0.75 ? { to: [0.24, mix(0.12, -0.2, over), hand + 0.02], palm: 1 } : swing(mix(-0.7, 0.1, away), 0.6 + 0.1 * i))) as Pose['arms'], grip: 0.4 };
+}
 export function raise(p: Pose, k: number | Act, time: number): Pose {
   if (typeof k === 'object') return together(p, k);
   const low = p.seated ? 0.3 : 0, hit = Math.sin(Math.PI * Math.min(1, k * 1.25)), w = k ? 0 : Math.sin(time * 5) * 0.025;

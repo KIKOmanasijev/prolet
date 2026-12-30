@@ -57,7 +57,7 @@ export type BusMsg = { from: string } & (
   | { k: 'sig'; from_: string; to: string; data: Signal }
   | ({ k: 'radio'; by?: string; mad?: Mad | null } & Tuned)
   | { k: 'yell'; id: string; line: number }
-  | { k: 'jump'; id: string; vault?: boolean }
+  | { k: 'jump'; id: string; vault?: boolean; h?: number }
   | { k: 'cars'; c: CarStep[] }
   | { k: 'paint'; c: number; color: number; whose: string | null }
   | { k: 'five'; a: string; b: string }
@@ -67,7 +67,7 @@ export type BusMsg = { from: string } & (
 );
 type Unsent = BusMsg extends infer M ? (M extends unknown ? Omit<M, 'from'> : never) : never;
 
-interface Local { /** when they had their car brought */ calledAt?: number; /** when they last ran into somebody */ bumpedAt?: number; /** what they were told last of what their body asks for; since when it cannot wait; when hunger last hurt; when they were last in there */ needs?: string; urgent?: number; starvedAt?: number; wcAt?: number; /** whose account this is */ acc?: Account; /** when they ordered their meal */ fedAt?: number; /** what they were told last: the most health, and how close the police is */ full?: number; heat?: number; /** their last blow, how many in a row, when they last fainted, and whom they beat when */ struckAt?: number; row?: number; faintAt?: number; beat?: Record<string, number>; /** when something last hurt them, a car last hit them, and it last got better; and when they last ate */ hurtAt?: number; hitAt?: number; betterAt?: number; ateAt?: number; /** got out of a car they drove for work */ duty?: boolean; /** how far they drove since they took the wheel */ drove?: number; /** when the last crash was, and the last one that cost something */ crashAt?: number; costAt?: number; /** when they last helped whom */ helped?: Record<number, number>; /** money and experience; pages from before that have none */ purse?: Kept; /** the last drink that was paid, to change one's mind */ paid?: { den: number; at: number; drink: number }; roundAt?: number; /** when they last jumped */ leapt?: number; /** the next drive may put the car anywhere: it was just taken */ fresh?: boolean; v: number; p: Player; conn: Conn | null; goneAt: number; tokens: number; chatTokens: number; at: number; soundTokens: number; soundAt: number; /** when they last ordered something */ drankAt?: number }
+interface Local { /** when they last took hold of a fence */ climbed?: number; /** when they had their car brought */ calledAt?: number; /** when they last ran into somebody */ bumpedAt?: number; /** what they were told last of what their body asks for; since when it cannot wait; when hunger last hurt; when they were last in there */ needs?: string; urgent?: number; starvedAt?: number; wcAt?: number; /** whose account this is */ acc?: Account; /** when they ordered their meal */ fedAt?: number; /** what they were told last: the most health, and how close the police is */ full?: number; heat?: number; /** their last blow, how many in a row, when they last fainted, and whom they beat when */ struckAt?: number; row?: number; faintAt?: number; beat?: Record<string, number>; /** when something last hurt them, a car last hit them, and it last got better; and when they last ate */ hurtAt?: number; hitAt?: number; betterAt?: number; ateAt?: number; /** got out of a car they drove for work */ duty?: boolean; /** how far they drove since they took the wheel */ drove?: number; /** when the last crash was, and the last one that cost something */ crashAt?: number; costAt?: number; /** when they last helped whom */ helped?: Record<number, number>; /** money and experience; pages from before that have none */ purse?: Kept; /** the last drink that was paid, to change one's mind */ paid?: { den: number; at: number; drink: number }; roundAt?: number; /** when they last jumped */ leapt?: number; /** the next drive may put the car anywhere: it was just taken */ fresh?: boolean; v: number; p: Player; conn: Conn | null; goneAt: number; tokens: number; chatTokens: number; at: number; soundTokens: number; soundAt: number; /** when they last ordered something */ drankAt?: number }
 
 const GRACE = 6_000; // a dropped connection may come back without anyone noticing
 const BEAT = 15_000;
@@ -818,11 +818,12 @@ export class Room {
         return this.toNear(p, { t: 'bump', id, to: o.p.id, vx: round((o.p.x - p.x) * k), vy: round((o.p.y - p.y) * k) });
       }
       case 'jump': {
-        if (p.table !== null || p.car != null || t - (l.leapt ?? -Infinity) < LEAP - 200) return;
-        l.leapt = t;
-        const vault = m.vault === true;
-        this.leaps(id, vault);
-        return this.emit({ k: 'jump', id, ...(vault && { vault }) });
+        if (p.table !== null || p.car != null || t - (l.climbed ?? -Infinity) < 400) return;
+        const h = typeof m.h === 'number' && m.h > 0.2 && m.h <= 2.6 ? Math.round(m.h * 100) / 100 : undefined, vault = m.vault === true;
+        if (h === undefined && t - (l.leapt ?? -Infinity) < LEAP - 200) return; // out of a jump one may still get hold of something
+        l.leapt = t; if (h !== undefined) l.climbed = t;
+        this.leaps(id, vault, h);
+        return this.emit({ k: 'jump', id, ...(vault && { vault }), ...(h !== undefined && { h }) });
       }
       case 'radio': {
         const s = cleanStation(m.s);
@@ -1094,7 +1095,7 @@ export class Room {
         return;
       case 'radio': if (m.at > this.radio.at) this.tune({ s: m.s, at: m.at, by: m.by, mad: m.mad }); return;
       case 'yell': return this.yelled(m.id, m.line);
-      case 'jump': return this.leaps(m.id, m.vault);
+      case 'jump': return this.leaps(m.id, m.vault, m.h);
       case 'five': return this.five(m.a, m.b);
       case 'say': return this.toAll({ t: 'say', id: m.id, what: m.what, line: m.line });
       case 'deed': return this.toAll({ t: 'deed', id: m.id, what: m.what, x: m.x, y: m.y, tx: m.tx, ty: m.ty, ...(m.who && { who: m.who }) });
@@ -1275,8 +1276,8 @@ export class Room {
   }
 
   /** Only people who can see it hear of it. */
-  private leaps(id: string, vault = false) {
-    const p = this.find(id), text = JSON.stringify({ t: 'jump', id, ...(vault && { vault }) } satisfies ServerMsg);
+  private leaps(id: string, vault = false, h?: number) {
+    const p = this.find(id), text = JSON.stringify({ t: 'jump', id, ...(vault && { vault }), ...(h !== undefined && { h }) } satisfies ServerMsg);
     if (p) for (const l of this.locals.values()) if (l.conn && l.p !== p && Math.hypot(l.p.x - p.x, l.p.y - p.y) < LEAP_SEEN) all(l.conn, text);
   }
   private yelled(id: string, line: number) { this.yelledAt = this.now(); this.toAll({ t: 'yell', id, line }); }
