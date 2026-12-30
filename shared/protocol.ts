@@ -43,7 +43,7 @@ export type Signal =
   | { k: 'retry' };
 
 export type ClientMsg =
-  | { t: 'hello'; /** the car I drive is my own */ own?: boolean; /** the MAP this page was built with; positions only mean something on the same one */ map: number; /** 2: understands `moves`, 3: keeps the microphone on when getting up */ v?: number; key: string; /** the secret of their purse, the same in every tab, and the money from before the server kept it */ purse?: string; had?: number; /** of an account, see account.ts */ session?: string; /** this page has no place of its own yet: go on where the account was */ wake?: boolean; /** the bag from before the server kept it */ bag?: Partial<Record<ItemId, number>>; name: string; look: Look; x: number; y: number; dir: Dir; table: number | null; seat: number | null; mic: boolean; near?: boolean; whisper?: boolean; /** not a new visit, only a new connection */ again?: boolean; drink: number | null; laptop?: boolean; bank?: boolean; wear?: number; hand?: number; /** what was playing before we reconnected */ radio?: Tuned; car?: number | null; carSeat?: number | null; /** the driver knows where it stood when this town has just started again */ carAt?: [number, number, number] }
+  | { t: 'hello'; /** the car I drive is my own */ own?: boolean; /** the MAP this page was built with; positions only mean something on the same one */ map: number; /** 8: understands wire.ts, 2: understands `moves`, 3: keeps the microphone on when getting up */ v?: number; key: string; /** the secret of their purse, the same in every tab, and the money from before the server kept it */ purse?: string; had?: number; /** of an account, see account.ts */ session?: string; /** this page has no place of its own yet: go on where the account was */ wake?: boolean; /** the bag from before the server kept it */ bag?: Partial<Record<ItemId, number>>; name: string; look: Look; x: number; y: number; dir: Dir; table: number | null; seat: number | null; mic: boolean; near?: boolean; whisper?: boolean; /** not a new visit, only a new connection */ again?: boolean; drink: number | null; laptop?: boolean; bank?: boolean; wear?: number; hand?: number; /** what was playing before we reconnected */ radio?: Tuned; car?: number | null; carSeat?: number | null; /** the driver knows where it stood when this town has just started again */ carAt?: [number, number, number] }
   | { t: 'move'; x: number; y: number; d: Dir; m: boolean }
   | { t: 'sit'; table: number; mic: boolean }
   | { t: 'stand' }
@@ -128,6 +128,8 @@ export type ServerMsg =
   | { t: 'move'; id: string; x: number; y: number; d: Dir; m: boolean }
   /** everyone who walked since the last one, in one message */
   | { t: 'moves'; m: Step[] }
+  /** the short numbers people have in wire.ts */
+  | { t: 'who'; n: [number, string][] }
   | { t: 'chat'; id: string; name: string; scope: Scope; text: string }
   /** cars that moved */
   | { t: 'cars'; c: CarStep[] }

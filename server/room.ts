@@ -5,6 +5,7 @@ import { Together } from './together.js';
 import { Calls } from './calls.js';
 import { Mailbox } from './voicemail.js';
 import { SEEN } from '../shared/together.js';
+import { NEAR, NEAR_CAR, packSteps, REST, type NumStep } from '../shared/wire.js';
 import { Purses, type Kept } from './purse.js';
 import { levelOf, POCKET, POOR, PRICES, priceOf, titleOf, usualOf } from '../shared/jobs.js';
 import { STALLS, ITEMS, IDS } from '../shared/bag.js';
@@ -46,7 +47,7 @@ import { ChairKeeper } from './chairs.js';
 import { packOver, readOver } from '../shared/tops.js';
 import { cleanText, LEAP, LEAP_SEEN, MAP, MAX_CHAT, MAX_NAME, MAX_PLAYERS, REPLACED, type Player, type ServerMsg, type Signal, type Step } from '../shared/protocol.js';
 
-export interface Conn { send(text: string): void; /** the same text for many people */ toMany?(text: string): void; sound(data: Uint8Array): void; close(code: number, reason: string): void }
+export interface Conn { send(text: string): void; /** the same text for many people */ toMany?(text: string): void; sound(data: Uint8Array): void; /** steps, see wire.ts */ bytes?(data: Uint8Array): void; close(code: number, reason: string): void }
 
 /** What server instances tell each other. */
 export type BusMsg = { from: string } & (
@@ -71,7 +72,7 @@ export type BusMsg = { from: string } & (
 );
 type Unsent = BusMsg extends infer M ? (M extends unknown ? Omit<M, 'from'> : never) : never;
 
-interface Local { /** when they last took hold of a fence */ climbed?: number; /** when they had their car brought */ calledAt?: number; /** when they last ran into somebody */ bumpedAt?: number; /** what they were told last of what their body asks for; since when it cannot wait; when hunger last hurt; when they were last in there */ needs?: string; urgent?: number; starvedAt?: number; wcAt?: number; /** whose account this is */ acc?: Account; /** when they ordered their meal */ fedAt?: number; /** what they were told last: the most health, and how close the police is */ full?: number; heat?: number; /** their last blow, how many in a row, when they last fainted, and whom they beat when */ struckAt?: number; row?: number; faintAt?: number; beat?: Record<string, number>; /** when something last hurt them, a car last hit them, and it last got better; and when they last ate */ hurtAt?: number; hitAt?: number; betterAt?: number; ateAt?: number; /** got out of a car they drove for work */ duty?: boolean; /** how far they drove since they took the wheel */ drove?: number; /** when the last crash was, and the last one that cost something */ crashAt?: number; costAt?: number; /** when they last helped whom */ helped?: Record<number, number>; /** money and experience; pages from before that have none */ purse?: Kept; /** the last drink that was paid, to change one's mind */ paid?: { den: number; at: number; drink: number }; roundAt?: number; /** when they last jumped */ leapt?: number; /** the next drive may put the car anywhere: it was just taken */ fresh?: boolean; v: number; p: Player; conn: Conn | null; goneAt: number; tokens: number; chatTokens: number; at: number; soundTokens: number; soundAt: number; /** when they last ordered something */ drankAt?: number }
+interface Local { /** steps far away they have not heard of yet, and when they heard of such the last time */ owed?: Map<string, Step>; owedCars?: Map<number, CarStep>; owedAt?: number; /** when they last took hold of a fence */ climbed?: number; /** when they had their car brought */ calledAt?: number; /** when they last ran into somebody */ bumpedAt?: number; /** what they were told last of what their body asks for; since when it cannot wait; when hunger last hurt; when they were last in there */ needs?: string; urgent?: number; starvedAt?: number; wcAt?: number; /** whose account this is */ acc?: Account; /** when they ordered their meal */ fedAt?: number; /** what they were told last: the most health, and how close the police is */ full?: number; heat?: number; /** their last blow, how many in a row, when they last fainted, and whom they beat when */ struckAt?: number; row?: number; faintAt?: number; beat?: Record<string, number>; /** when something last hurt them, a car last hit them, and it last got better; and when they last ate */ hurtAt?: number; hitAt?: number; betterAt?: number; ateAt?: number; /** got out of a car they drove for work */ duty?: boolean; /** how far they drove since they took the wheel */ drove?: number; /** when the last crash was, and the last one that cost something */ crashAt?: number; costAt?: number; /** when they last helped whom */ helped?: Record<number, number>; /** money and experience; pages from before that have none */ purse?: Kept; /** the last drink that was paid, to change one's mind */ paid?: { den: number; at: number; drink: number }; roundAt?: number; /** when they last jumped */ leapt?: number; /** the next drive may put the car anywhere: it was just taken */ fresh?: boolean; v: number; p: Player; conn: Conn | null; goneAt: number; tokens: number; chatTokens: number; at: number; soundTokens: number; soundAt: number; /** when they last ordered something */ drankAt?: number }
 
 const GRACE = 6_000; // a dropped connection may come back without anyone noticing
 const BEAT = 15_000;
@@ -1001,6 +1002,7 @@ export class Room {
     const on = m.radio, s = isObj(on) ? cleanStation(on.s) : null;
     if (isObj(on) && s !== null && Number.isFinite(on.at) && on.at > this.radio.at && on.at <= this.now() + 5000) { this.tune({ s, at: on.at }, id); this.emit({ k: 'radio', ...this.radio }); }
     this.tell(conn, { t: 'welcome', id, ...(was && { woke: true }), ...(m.session !== undefined && !acc && { out: true }), players: [...this.players(), ...this.sleepers.values()], ice: this.ice(), radio: this.radio, cars: this.cars.map(step), chairs: this.chairs.steps() });
+    if (conn.bytes && this.nums.size) this.tell(conn, { t: 'who', n: [...this.nums].map(([a, b]) => [b, a]) });
     this.tell(conn, { t: 'town', town: this.chest.read() });
     { const w = this.wrecks.list(); if (w.length) this.tell(conn, { t: 'wear', w }); if (this.carRadios.size) this.tell(conn, { t: 'carRadio', c: [...this.carRadios] }); }
     if (name !== asked) this.tell(conn, { t: 'note', text: `Името „${asked}“ е зафатено. Сега се викаш „${name}“.` });
@@ -1136,6 +1138,8 @@ export class Room {
     if (t - this.placedAt > 20_000) { this.placedAt = t; this.rest(); }
     for (const p of [...this.sleepers.values()]) if (t - p.asleep! > SLEEPS) this.goHome(p.id);
     if (t - this.mendAt > 5000) { this.mendAt = t; const used = new Set(this.players().flatMap((p) => (p.car == null ? [] : [p.car]))); this.wrecks.mend((id) => used.has(id)); for (const id of this.carRadios.keys()) if (!used.has(id)) { this.carRadios.delete(id); this.toAll({ t: 'carRadio', c: [[id, null]] }); } }
+    for (const id of this.nums.keys()) if (!this.find(id)) this.nums.delete(id);
+    for (const l of this.locals.values()) if (l.conn?.bytes && (l.owed?.size || l.owedCars?.size)) this.tellNear(l, [], []);
     this.tellWear();
     this.accounts.tick(); this.jobs.tick(); this.chairs.tick(); this.together.tick(); this.calls.tick(); this.mails.tick(); this.purses.tick(); this.chest.tick(); this.wardens(); this.heals(); this.asks(); this.strays();
     for (const l of this.locals.values()) { const n = Math.round(this.jobs.heat.read(l.p.id) / 5) * 5; if (l.conn && n !== (l.heat ?? 0)) { l.heat = n; this.tell(l.conn, { t: 'heat', n }); } }
@@ -1238,15 +1242,32 @@ export class Room {
     this.pacing = true;
     this.later(() => { this.pacing = false; this.tellSteps(); }, wait);
   }
+  private nums = new Map<string, number>(); private lastNum = 0;
+  /** The short number of somebody; whoever listens learns it before its first use. */
+  private numOf(id: string) {
+    let n = this.nums.get(id); if (n !== undefined) return n; const taken = new Set(this.nums.values());
+    do n = this.lastNum = (this.lastNum + 1) % 65536; while (taken.has(n));
+    this.nums.set(id, n); const text = JSON.stringify({ t: 'who', n: [[n, id]] } satisfies ServerMsg); for (const l of this.locals.values()) if (l.conn?.bytes && l.v >= 8) l.conn.send(text);
+    return n;
+  }
+  /** What one page needs to know of these steps: all that are near, the others now and then. */
+  private tellNear(l: Local, steps: Step[], cars: CarStep[]) {
+    const { x, y } = l.p, t = this.now(), owed = (l.owed ??= new Map()), owedCars = (l.owedCars ??= new Map()), people: NumStep[] = [], rides: CarStep[] = [], num = ([id, ...s]: Step): NumStep => [this.numOf(id), ...s];
+    for (const s of steps) { if (s[0] === l.p.id) continue; if (Math.abs(s[1] - x) < NEAR && Math.abs(s[2] - y) < NEAR) { people.push(num(s)); owed.delete(s[0]); } else owed.set(s[0], s); }
+    for (const c of cars) if (Math.abs(c[1] - x) < NEAR_CAR && Math.abs(c[2] - y) < NEAR_CAR) { rides.push(c); owedCars.delete(c[0]); } else owedCars.set(c[0], c);
+    if ((owed.size || owedCars.size) && t - (l.owedAt ?? 0) >= REST) { l.owedAt = t; for (const s of owed.values()) people.push(num(s)); rides.push(...owedCars.values()); owed.clear(); owedCars.clear(); }
+    if (people.length || rides.length) l.conn!.bytes!(packSteps(people, rides));
+  }
   private tellSteps() {
     this.lastSteps = this.now();
     this.crowd = this.steps.size;
+    if (this.steps.size || this.carSteps.size) { const m = [...this.steps.values()], c = [...this.carSteps.values()]; for (const l of this.locals.values()) if (l.conn?.bytes && l.v >= 8) this.tellNear(l, m, c); }
     if (this.steps.size) {
       const m = [...this.steps.values()], text = JSON.stringify({ t: 'moves', m } satisfies ServerMsg);
       this.steps.clear();
       let single: ServerMsg[] | undefined;
       for (const l of this.locals.values()) {
-        if (!l.conn || (m.length === 1 && m[0][0] === l.p.id)) continue;
+        if (!l.conn || (l.conn.bytes && l.v >= 8) || (m.length === 1 && m[0][0] === l.p.id)) continue;
         if (l.v >= 2) { all(l.conn, text); continue; }
         // Pages opened before the last update only know one step per message
         single ??= m.map(([id, x, y, d, on]) => ({ t: 'move', id, x, y, d, m: on === 1 }));
@@ -1257,11 +1278,11 @@ export class Room {
     if (this.carSteps.size) {
       const text = JSON.stringify({ t: 'cars', c: [...this.carSteps.values()] } satisfies ServerMsg);
       this.carSteps.clear();
-      for (const l of this.locals.values()) if (l.conn && l.v >= 5) all(l.conn, text);
+      for (const l of this.locals.values()) if (l.conn && l.v >= 5 && !(l.conn.bytes && l.v >= 8)) all(l.conn, text);
     }
     if (this.myCars.size) { this.emit({ k: 'cars', c: [...this.myCars.values()] }); this.myCars.clear(); }
   }
-  private forget(id: string) { this.steps.delete(id); this.mine.delete(id); }
+  private forget(id: string) { this.steps.delete(id); this.mine.delete(id); for (const l of this.locals.values()) l.owed?.delete(id); }
 
   private remove(l: Local) {
     const c = l.p.carSeat === 0 && l.p.car != null ? this.cars[l.p.car] : undefined;
