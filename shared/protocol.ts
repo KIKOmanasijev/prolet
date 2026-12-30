@@ -13,6 +13,8 @@ import type { PhoneAsk, PhoneTold } from './calls.js';
 import type { Customer, Job, JobKind, Purse } from './jobs.js';
 import type { TogetherAsk, TogetherTold } from './together.js';
 import type { CareerAsk, CareerTold } from './careers.js';
+import type { OnlineAsk, OnlineTold } from './online.js';
+import type { KitchenAsk, KitchenTold } from './kitchen.js';
 
 export interface Player {
   id: string; name: string; look: Look;
@@ -34,6 +36,7 @@ export interface Player {
   /** has a board in front of them, see tabla.ts */ tabla?: 1;
   /** plays football for the red or the blue, see football.ts */ team?: 1 | 2;
   /** trains on this machine, since then: see gym.ts */ train?: [number, number];
+  /** cooks in Prolet, see kitchen.ts */ cook?: 1;
   /** has an account */ verified?: boolean; /** not here: asleep since then, where they left */ asleep?: number;
   /** when this connection began; the newest connection for an id wins */ since: number;
 }
@@ -135,6 +138,8 @@ export type ClientMsg =
   /** the wheel around somebody, see together.ts */
   | TogetherAsk
   | CareerAsk
+  | OnlineAsk
+  | KitchenAsk
   | { t: 'bye' };
 
 export type ServerMsg =
@@ -215,6 +220,8 @@ export type ServerMsg =
   | { t: 'round'; ids: string[] }
   | TogetherTold
   | CareerTold
+  | OnlineTold
+  | KitchenTold
   | { t: 'full'; what: 'table' | 'town' | 'car' }
   /** this page has another map than the server */
   | { t: 'reload' };

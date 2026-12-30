@@ -172,7 +172,7 @@ test('an early player chooses one career once; the wall holds the names of the f
   a.say({ t: 'career', do: 'sign' }); expect(a.c.last('wall')).toEqual({ t: 'wall', names: ['Ana'] }); a.say({ t: 'career', do: 'sign' }); expect(a.c.last('wall')!.names).toEqual([]);
 });
 test('nonsense from a browser does nothing', () => {
-  const { enter } = town(known(2)), a = enter('Ana'), had = JSON.stringify(a.u().work); for (const m of [{ do: 'pick', c: 0 }, { do: 'exam', c: 0 }, { do: 'exam', c: 'x' }, { do: 'start', c: 1 }, { do: 'start', c: -1 }, { do: 'yes', id: 'x' }, { do: 'mentor' }, { do: 'drink', c: 1 }, { do: 'sign' }, { do: '__proto__' }, {}]) a.say({ t: 'career', ...m }); expect(JSON.stringify(a.u().work)).toBe(had);
+  const { enter } = town(known(2)), a = enter('Ana'), had = JSON.stringify(a.u().work); for (const m of [{ do: 'pick', c: 0 }, { do: 'exam', c: 0 }, { do: 'exam', c: 'x' }, { do: 'start', c: 3 }, { do: 'start', c: -1 }, { do: 'yes', id: 'x' }, { do: 'mentor' }, { do: 'drink', c: 1 }, { do: 'sign' }, { do: '__proto__' }, {}]) a.say({ t: 'career', ...m }); expect(JSON.stringify(a.u().work)).toBe(had);
 });
 test('every trade has ten names, and the hash of a purse is as before', () => {
   for (const t of TRADES) { expect(t.ranks).toHaveLength(10); expect(CAREERS[t.c]).toBeDefined(); }

@@ -1,8 +1,8 @@
 /** Lights and paper in the air, drawn over either picture: rockets, a camera flash, a high five, a gift opening. */
 import type { Ctx } from './canvas.js';
 import { sparks, type Rocket } from './fireworks.js';
-export type Burst = ({ kind: 'rocket' } & Rocket) | { kind: 'flash' | 'clap' | 'paper' | 'heart' | 'tune' | 'coin'; x: number; y: number; h: number; at: number };
-export const LASTS = { rocket: 4200, flash: 260, clap: 520, paper: 1300, heart: 2400, tune: 1900, coin: 1100 };
+export type Burst = ({ kind: 'rocket' } & Rocket) | { kind: 'flash' | 'clap' | 'paper' | 'heart' | 'tune' | 'coin' | 'smoke'; x: number; y: number; h: number; at: number };
+export const LASTS = { rocket: 4200, flash: 260, clap: 520, paper: 1300, heart: 2400, tune: 1900, coin: 1100, smoke: 5000 };
 /** `at` gives the spot on the screen and how many pixels one metre is there, or null when it is out of sight. */
 export function drawBursts(c: Ctx, list: Burst[], now: number, at: (x: number, h: number, y: number) => [number, number, number] | null) {
   c.save(); c.globalCompositeOperation = 'lighter';
@@ -16,6 +16,7 @@ export function drawBursts(c: Ctx, list: Burst[], now: number, at: (x: number, h
     const [x, y, m] = q;
     if (b.kind === 'flash') { const r = m * 1.5, g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.25, 'rgba(230,240,255,.75)'); g.addColorStop(1, 'rgba(200,220,255,0)'); c.globalAlpha = 1 - t; c.fillStyle = g; c.fillRect(x - r, y - r, 2 * r, 2 * r); }
     else if (b.kind === 'clap') { c.globalAlpha = 1 - t; c.fillStyle = '#ffe57a'; for (let i = 0; i < 10; i++) { const a = (i / 10) * Math.PI * 2, d = m * (0.12 + 0.4 * Math.sqrt(t)), s = Math.max(2, m * (i % 2 ? 0.05 : 0.08)); c.fillRect(x + Math.cos(a) * d - s / 2, y + Math.sin(a) * d - s / 2, s, s); } }
+    else if (b.kind === 'smoke') { c.globalCompositeOperation = 'source-over'; for (let i = 0; i < 16; i++) { const k = (t * 3 + i / 16) % 1, r = m * (0.2 + 0.42 * k), v = 70 + (i % 4) * 26, px = x + Math.sin(i * 2.4 + k * 4) * m * (0.15 + 0.4 * k), py = y - k * m * 1.3, g = c.createRadialGradient(px, py, 0, px, py, r); g.addColorStop(0, `rgba(${v},${v},${v + 4},.8)`); g.addColorStop(1, `rgba(${v},${v},${v + 4},0)`); c.globalAlpha = Math.sin(k * Math.PI) * Math.min(1, t * 12, (1 - t) * 3); c.fillStyle = g; c.fillRect(px - r, py - r, 2 * r, 2 * r); } c.globalCompositeOperation = 'lighter'; }
     else if (b.kind !== 'paper') rising(c, b.kind, t, x, y, m);
     else { c.globalCompositeOperation = 'source-over'; c.globalAlpha = Math.min(1, (1 - t) * 3); for (let i = 0; i < 26; i++) { const a = i * 2.4, v = 0.5 + ((i * 37) % 10) / 14, s = Math.max(2, m * 0.06); c.fillStyle = ['#ff5f52', '#ffe57a', '#6ff08a', '#7fd1ff', '#f9a8d0'][i % 5]; c.fillRect(x + Math.cos(a) * v * m * Math.sqrt(t), y - Math.abs(Math.sin(a)) * v * m * Math.sqrt(t) * 1.4 + m * 1.6 * t * t, s, s * (0.5 + 0.5 * Math.abs(Math.sin(t * 20 + i)))); } c.globalCompositeOperation = 'lighter'; }
   }

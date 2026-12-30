@@ -52,6 +52,7 @@ import { CAMERA, FLIGHT, GIFT, JACKET, GUITAR, handsFull, cleanWear, indoors, IT
 import { DRIVER_AT, TAXI_AT } from '../shared/busstop.js';
 import { inStation, JAIL, shut, spotAt } from '../shared/station.js';
 import { DOOR, HALL, inHub } from '../shared/greenhub.js';
+import { SHOP } from '../shared/online.js';
 import { GREENHUB_SEAT } from '../shared/maalo.js';
 import { COFFEE_AT } from '../shared/south.js';
 import { FIVE_REACH, FIVE_WAIT, SAY, type Say } from '../shared/greet.js';
@@ -67,6 +68,9 @@ import { Glide, Timing } from './glide.js';
 import { titleOf, DRIVER, LAW, OFFICER, PRICES, priceOf, STOPS, TIDY, type Job } from '../shared/jobs.js';
 import { LEVELS, toNext } from '../shared/levels.js';
 import type { CareerId } from '../shared/careers.js';
+import { Online } from './online.js';
+import { Kitchen } from './kitchen.js';
+import { DISHES, STOVE } from '../shared/kitchen.js';
 import { secret, Work } from './work.js';
 import { sirenIcon, WAIL, wail } from './siren.js';
 import { LASTS, type Burst } from './bursts.js';
@@ -281,7 +285,7 @@ function onStatus(s: Status) {
 }
 
 function onMessage(m: ServerMsg) {
-  if (friends.hear(m) || career.take(m)) return;
+  if (friends.hear(m) || career.take(m) || online.take(m) || kitchen.take(m)) return;
   switch (m.t) {
     case 'welcome': {
       numbers.clear(); crossing = undefined; wear.clear(); carTunes.clear(); chairs.read(m.chairs ?? []);
@@ -964,6 +968,13 @@ const career: Career = new Career({
   touch, me, ask, purse: () => work.purse, job: () => work.job, people: () => awake().filter((p) => p.id !== myId).map((p) => ({ id: p.id, name: p.name, level: p.level ?? 1 })), send: (m) => net.send(m), toast,
   still: () => { stopWalking(); closePanels(); }, jobs: () => openWork(), hint: (h) => work.point(h), sound: (what) => { sound.unlock(); if (what === 'up') sound.effect('jingle', fx.jingle, 0.6); else if (what === 'coins') sound.effect('coins', fx.coins, 0.4); else sound.effect('thump', fx.thump, 0.25); },
 });
+const kitchen = new Kitchen($('#hud'), {
+  touch, me, free: () => !work.job && !others.get(myId)?.leash && chairs.held(myId) === undefined, send: (m) => net.send(m), here: () => asked(), still: () => { stopWalking(); closePanels(); }, info: (text) => info(text), sound: (name, make, loud, after = 0) => sound.effect(name, make, loud, 0, after), unlock: () => sound.unlock(), burst: (b) => { bursts.push(b); },
+});
+const online: Online = new Online({
+  hud: $('#hud'), touch, me, ask, purse: () => work.purse, send: (m) => net.send(m), toast, still: () => { stopWalking(); closePanels(); if (sheet) showSheet(false); }, guide,
+  sound: (what) => { sound.unlock(); if (what === 'bad') sound.effect('thump', fx.thump, 0.25); else sound.effect('coins', fx.coins, what === 'new' ? 0.2 : 0.08); },
+});
 const todo = new Todo(), JOBS: Record<Job['k'], string> = { waiter: 'Келнер', deliver: 'Достава', clean: 'Чист парк', dog: 'Прошетка со Серџо', taxi: 'Такси', police: 'Полиција', race: 'Трка' };
 const byWay = <P>(list: P[], at: (p: P) => { x: number; y: number }) => [...list].sort((a, b) => Math.hypot(at(a).x - me.x, at(a).y - me.y) - Math.hypot(at(b).x - me.x, at(b).y - me.y))[0];
 function openWork() {
@@ -979,11 +990,13 @@ function whatToDo(): Sheet | null {
     rows: {
       work: [
         { icon: 'cup', name: 'Келнер', about: 'Послужи ги гостите', tag: `${payOf('waiter')} ден`, mine: mine('prolet'), run: () => guide('шанкот', bar.x, bar.y) },
+        { icon: 'pan', name: 'Кујна', about: 'Тргни од оган навреме', tag: `од ${Math.round(DISHES[0].min * 100)} ден`, mine: mine('kitchen'), run: () => guide('кујната во Пролет', STOVE.x, STOVE.y) },
         { icon: 'box', name: 'Достава', about: 'Однеси топла храна', tag: 'од 50 ден', mine: mine('courier'), run: () => guide('шанкот', bar.x, bar.y) },
         { icon: 'leaf', name: 'Чист парк', about: 'Собери го отпадот', tag: `${payOf('clean')} ден`, mine: mine('town'), run: () => { const b = byWay(bins, (q) => q); guide('канта во паркот', b.x, b.y + 1); } },
         { icon: 'paw', name: 'Серџо', about: 'Прошетај го низ паркот', tag: `${payOf('dog')} ден`, mine: mine('town'), run: () => guide('Серџо', dog.x, dog.y) },
         { icon: 'shield', name: 'Полиција', about: 'Повици и брзи возачи', tag: `до ${LAW.most} ден`, from: OFFICER, mine: mine('police'), run: () => { const c = cars.get(PATROL.id)!; if (riders(PATROL.id).length) toast('Некој веќе е во патрола'); else guide('полициската кола', c.x, c.y); } },
         { icon: 'taxi', name: 'Такси', about: 'Вози без удари', tag: 'од 80 ден', from: DRIVER, mine: mine('taxi'), run: () => { const c = byWay([...cars.values()].filter((q) => q.color === TAXI && !riders(q.id).length), (q) => q); if (c) guide('таксито', c.x, c.y); else toast('Сите таксија моментално се зафатени'); } },
+        { icon: 'laptop', name: 'Онлајн', about: 'На маса, со свој лаптоп од Сетек', mine: mine('it'), run: () => guide('Сетек', SHOP.x, SHOP.y) },
       ],
       fun: [
         { icon: 'fish', name: 'Риболов', about: 'Фати риба и продај ја', run: () => { const f = byWay([...FISHING], (q) => ({ x: q.at[0] + OX, y: q.at[1] + OY })); guide('место за риболов', f.at[0] + OX, f.at[1] + OY); } },
@@ -1356,7 +1369,7 @@ function doing(p: Body) {
   if (p.asleep) return `Спие, не е тука · ${ago(Date.now() - p.asleep)}`;
   if (p.table !== null) return world.tables[p.table]?.name ?? 'На маса';
   const { x, y } = p.body, at = world.places.find((q) => x >= q.x0 && x < q.x1 && y >= q.y0 && y < q.y1)?.name, there = at ? ` · ${at}` : '';
-  const what = p.job ? { waiter: 'Келнер', taxi: 'Таксист', police: 'Во патрола', dog: 'Го шета Серџо', clean: 'Го чисти паркот', deliver: 'Носи храна', race: 'Се трка' }[p.job.k] : p.car != null ? ((p.id === myId ? me.carSeat : p.carSeat) === 0 ? 'Вози' : 'Патник') : p.leash ? 'Го шета Серџо' : 'Пеш';
+  const what = p.job ? { waiter: 'Келнер', taxi: 'Таксист', police: 'Во патрола', dog: 'Го шета Серџо', clean: 'Го чисти паркот', deliver: 'Носи храна', race: 'Се трка' }[p.job.k] : p.cook ? 'Готви' : p.car != null ? ((p.id === myId ? me.carSeat : p.carSeat) === 0 ? 'Вози' : 'Патник') : p.leash ? 'Го шета Серџо' : 'Пеш';
   return (p.call ? 'На телефон · ' : '') + what + there;
 }
 const board = new Board(
@@ -1620,12 +1633,13 @@ function usable(): Use | null {
   if (five) return { label: `Дај пет: ${five.name}`, x: five.body.x, y: five.body.y - 0.5, hint: true, run: () => highFive(five) };
   if (me.table !== null) return { label: onBench() ? 'Стани' : 'Стани од маса', tap: null, x: me.x, y: me.y, hint: false, run: stand };
   if (work.job?.act && Math.hypot(work.job.x - me.x, work.job.y - me.y) <= work.job.r) { const j = work.job; return { label: serving ? 'Само момент…' : j.act!, tap: serving ? null : undefined, x: j.x, y: j.y - 0.6, hint: true, run: doJob }; }
+  const stove = kitchen.use(); if (stove) return stove;
   const carried = chairs.held(myId); if (carried !== undefined) return putting(carried);
   const rite = friends.koleda.use(); if (rite) return rite;
   // Somebody right in front of me counts more than a thing, unless the thing is closer; without a thing, anybody close will do
   const thing = usableThing(), who = friends.before(!thing);
   if (who && (!thing || Math.hypot(who.x - me.x, who.y - me.y) < Math.hypot(thing.x - me.x, thing.y - me.y))) return { label: `Направи нешто со ${who.name}`, tap: who.name, x: who.x, y: who.y - 0.5, hint: !friends.wheel.open, run: () => friends.open(who.id) };
-  return thing ?? career.use();
+  return online.use() ?? thing ?? career.use();
 }
 /** A chair in the hands: to the closest table with room for it, or back where it was. */
 function putting(id: number): Use {
@@ -2215,7 +2229,7 @@ function frame(now: number) {
       if (p.id === myId && (reaction || leap || p.asleep || b.seated)) impact.cancel();
       actors.push({
         stumble: p.id === myId ? impact.stumble(now) : undefined, recoil: p.id === myId ? impact.recoil(now) : 0,
-        reaction, id: p.id, name: p.name, level: p.id === myId ? work.level : p.level ?? 1, founder: p.founder, outfit: { look: lookFor(p.name, p.look), wear: p.wear, ...(p.job?.k === 'waiter' && { apron: '#33323c' }) }, x: b.x + (five?.dx ?? 0), y: b.y + (five?.dy ?? 0), anim, frame, heading: five?.angle === undefined ? b.heading : (Math.round(five.angle / (Math.PI / 4)) + 8) % 8, angle: five?.angle ?? b.angle, hand: chairs.held(p.id) !== undefined ? CHAIR : p.hand || (isPress(lookFor(p.name, p.look)) && !seated && p.table === null && !p.leash && togo === null && !p.job?.drink ? CAMERA : p.hand), aims: now < (p.aimUntil ?? 0) || (p.id === myId && finder.open), raise: five?.raise, leap: leap?.leap, air: leap?.air, over: leap?.over, phase: b.cycle, speed: b.speed, down: b.down, blink: !!p.asleep || blinking(p.id, clock), verified: p.verified, asleep: !!p.asleep,
+        reaction, id: p.id, name: p.name, level: p.id === myId ? work.level : p.level ?? 1, founder: p.founder, outfit: { look: lookFor(p.name, p.look), wear: p.wear, ...(p.cook ? { apron: '#f1eee6' } : p.job?.k === 'waiter' && { apron: '#33323c' }) }, x: b.x + (five?.dx ?? 0), y: b.y + (five?.dy ?? 0), anim, frame, heading: five?.angle === undefined ? b.heading : (Math.round(five.angle / (Math.PI / 4)) + 8) % 8, angle: five?.angle ?? b.angle, hand: chairs.held(p.id) !== undefined ? CHAIR : p.hand || (isPress(lookFor(p.name, p.look)) && !seated && p.table === null && !p.leash && togo === null && !p.job?.drink ? CAMERA : p.hand), aims: now < (p.aimUntil ?? 0) || (p.id === myId && finder.open), raise: five?.raise, leap: leap?.leap, air: leap?.air, over: leap?.over, phase: b.cycle, speed: b.speed, down: b.down, blink: !!p.asleep || blinking(p.id, clock), verified: p.verified, asleep: !!p.asleep,
         seat: b.seated && p.table !== null ? { table: p.table, dir: seatOf(p).dir } : null,
         atTable: p.asleep ? p.table !== null && !world.tables[p.table].bench : p.table !== null || p.mic, mic: p.mic, bank: p.bank, muted: muted.has(p.id), talking: p.talking, bubble: p.bubble,
         plate, laptop: seated ? lid : null, cup: sip === null ? served : null, holds: sip !== null ? { drink: served!, tray: false } : p.job?.drink !== undefined ? { drink: p.job.drink, tray: true } : togo !== null ? { drink: togo, tray: false } : null,
@@ -2265,7 +2279,7 @@ function frame(now: number) {
       if (wanted && sheet) showSheet(false);
       if (wanted) drawMenu();
     }
-    { const was = !!use; use = usable(); if (was !== !!use) drawHotbar(); } sirens(now); board.update(now);
+    { const was = !!use; use = usable(); if (was !== !!use) drawHotbar(); } sirens(now); board.update(now); online.update(now);
     // On touch screens a button says and does what E does with a keyboard
     const tap = touch && use && menu.hidden && !kiosk && !busyPanel() && !sheet && chatForm.hidden && atlasBox.hidden ? (use.tap === undefined ? use.label : use.tap) : null;
     if (sitButton.hidden !== !tap) sitButton.hidden = !tap;

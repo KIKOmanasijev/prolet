@@ -5,6 +5,7 @@ import { OX as X, OY as Z, onBench, type Table, type World } from '../../shared/
 import { Chairs } from '../../shared/chairs.js';
 import { surface } from './assets.js';
 import { keepDrawn, meshOf } from './chairs.js';
+import { kitchen } from './kitchen.js';
 import * as print from './prints.js';
 import { many, Shape, type V3 } from './shape.js';
 
@@ -258,5 +259,5 @@ export function furnish(world: World, C: number) {
   add(floor, std({ map: print.slabs(), roughness: 0.55 }), false); add(old, std({ map: print.oldTiles(), roughness: 0.5 }), false); add(gold, std({ roughness: 0.22, metalness: 0.9 })); add(shine, std({ roughness: 0.14, metalness: 0.55 })); add(leaf, std({ roughness: 0.75 }), false); add(paper, std({ map: print.papers(), roughness: 0.8 }), false);
   add(glow, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }), false); if (!glass.empty) g.add(glass.mesh(glassy(), false, false));
   const lamps = [...CONES.map(([x, z, y]) => new THREE.Vector3(X + x, y - 0.06, Z + z)), ...SPOTS.filter((_, i) => ![10, 11, 4].includes(i)).map(([x, z]) => new THREE.Vector3(X + x, C - 0.35, Z + z)), new THREE.Vector3(X + 9, 2.4, Z + 5), new THREE.Vector3(X + 12, 2.4, Z + 5)];
-  return { group: g, lamps, tick };
+  g.add(kitchen()); return { group: g, lamps, tick };
 }

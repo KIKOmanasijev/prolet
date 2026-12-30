@@ -10,9 +10,9 @@ import type { Kept, Purses } from './purse.js';
 import type { Chest } from './town.js';
 
 /** By career, in the order of CAREERS: rank (0: never begun), shifts x 100, strikes x 100, shifts x 100 to win back at double speed; dismissals [career, day]; shut out until; tools; and the careers that grow now. */
-export interface WorkKept { r: number[]; s: number[]; k: number[]; b: number[]; f: [number, number][]; o: Record<number, number>; t: number[]; on: number[] }
+export interface WorkKept { r: number[]; s: number[]; k: number[]; b: number[]; f: [number, number][]; o: Record<number, number>; t: number[]; on: number[]; /** a desk in Green Hub is paid until then */ hub?: number }
 /** Today: the day, minutes worked x 100, minutes in town, pieces forgiven, rested minutes x 100, the week and its minutes x 100, minutes of company, races, minutes of help x 100. */
-export interface NowKept { d: number; w: number; a: number; n: number; r: number; wk: number; wm: number; c?: number; g?: number; m?: number }
+export interface NowKept { d: number; w: number; a: number; n: number; r: number; wk: number; wm: number; c?: number; g?: number; m?: number; /** the day they paid for a desk in Green Hub, and for a team */ p?: number; i?: number }
 
 const N = CAREERS.length, num = (v: unknown, max: number) => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? Math.min(max, fine(v)) : 0);
 const list = (v: unknown, max: number) => Array.from({ length: Math.max(N, Array.isArray(v) ? Math.min(40, v.length) : 0) }, (_, i) => num(Array.isArray(v) ? v[i] : 0, max));
@@ -22,16 +22,16 @@ export function cleanWork(v: unknown): WorkKept | undefined {
   if (!isObj(v)) return undefined;
   const o: Record<number, number> = {}; if (isObj(v.o)) for (const [c, until] of Object.entries(v.o)) if (/^\d{1,2}$/.test(c) && num(until, 1e15)) o[Number(c)] = num(until, 1e15);
   // What another version put there stays
-  const { r: _r, s: _s, k: _k, b: _b, f: _f, o: _o, t: _t, on: _on, ...more } = v;
+  const { r: _r, s: _s, k: _k, b: _b, f: _f, o: _o, t: _t, on: _on, hub, ...more } = v;
   return {
-    ...more, r: list(v.r, RANKS.length).map(Math.floor), s: list(v.s, 1e8), k: list(v.k, FIRED.at * 100), b: list(v.b, 1e6), t: list(v.t, 5).map(Math.floor), o,
+    ...more, ...(num(hub, 1e15) && { hub: num(hub, 1e15) }), r: list(v.r, RANKS.length).map(Math.floor), s: list(v.s, 1e8), k: list(v.k, FIRED.at * 100), b: list(v.b, 1e6), t: list(v.t, 5).map(Math.floor), o,
     f: Array.isArray(v.f) ? v.f.filter((x): x is [number, number] => Array.isArray(x) && x.length === 2 && x.every(whole)).slice(-100).map(([c, d]) => [c, d]) : [], on: Array.isArray(v.on) ? [...new Set(v.on.filter(whole))].slice(0, 5) : [],
   };
 }
 export function cleanNow(v: unknown): NowKept | undefined {
   if (!isObj(v) || !whole(v.d)) return undefined;
   const n = (k: string, max = 1e7) => num(v[k], max);
-  return { d: v.d, w: n('w'), a: n('a'), n: n('n'), r: n('r', RESTED.most * 100), wk: n('wk'), wm: n('wm'), ...(n('c') && { c: n('c') }), ...(n('g') && { g: n('g') }), ...(n('m') && { m: n('m') }) };
+  return { d: v.d, w: n('w'), a: n('a'), n: n('n'), r: n('r', RESTED.most * 100), wk: n('wk'), wm: n('wm'), ...(n('c') && { c: n('c') }), ...(n('g') && { g: n('g') }), ...(n('m') && { m: n('m') }), ...(n('p') && { p: n('p') }), ...(n('i') && { i: n('i') }) };
 }
 
 export interface CareerHost {
@@ -57,6 +57,7 @@ export class Careers {
     m.bank = saved(m.bank, t - m.at); m.at = Math.max(m.at, t); return m;
   }
   private work(u: Kept) { return (u.work ??= cleanWork({})!); }
+  /** What they have learned, begun when there is nothing yet. */ begun(u: Kept) { return this.work(u); }
   private note(id: string, text: string) { this.h.tell(id, { t: 'note', text }); }
   /** What counts today. The first call on a new day forgives, rests and begins again. */
   day(u: Kept): NowKept {
