@@ -82,6 +82,8 @@ export type ClientMsg =
   | { t: 'fish'; do: 'cast' | 'pull' }
   /** onto a machine in the gym, or off it: -1 */
   | { t: 'train'; n: number }
+  /** lights a sparkler on the square, see newyear.ts */
+  | { t: 'sparkler' }
   /** into the circle right here, out of it, or a jump on the beat, see oro.ts */
   | { t: 'oro'; do: 'in' | 'off' | 'beat' }
   /** race against the clock, see race.ts */

@@ -25,6 +25,8 @@ export function together(p: Pose, act: Act): Pose {
       if (t < 3 || !win) return { ...still, nod: 0.12, arms: [{ to: [0.06, 0.45, 1.16 - low2], palm: mine === 1 ? 1 : 0.3 }, other], grip: [1, 0, 0.45][mine] };
       return win > 0 ? { ...still, nod: -0.12, arms: [{ to: [0.26, 0.12, 1.86 - low + 0.05 * s(t * 14)], palm: 0 }, { to: [0.26, 0.12, 1.86 - low + 0.05 * s(t * 14)], palm: 0 }], grip: 1 } : { ...still, lean: (p.lean ?? 0) + 0.08, nod: 0.35, arms: [{ swing: [0.05, 0.3] }, { swing: [0.05, 0.3] }], grip: 0.3 };
     }
+    // A sparkler, drawing slow rings in the air
+    case 'spark': return { ...still, nod: -0.1, arms: [{ to: [0.34 + 0.1 * s(t * 5), 0.32, 1.6 + 0.09 * Math.cos(t * 5) - low], palm: 0 }, other], grip: 1 };
     case 'train': return train(p, act.v![0], t);
     case 'oro': {
       // t counts bars. The feet take turns, crossing in front on the way to the right; hands are held low, the first one waves

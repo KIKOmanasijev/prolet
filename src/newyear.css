@@ -1,0 +1,18 @@
+/* New Year on the square: what is left until the rockets, and the last ten seconds in the middle */
+#newyear { position: absolute; left: 50%; top: max(74px, env(safe-area-inset-top)); transform: translateX(-50%); display: grid; padding: 8px 16px; border: 2px solid var(--ink); border-radius: 10px; background: rgba(18, 16, 31, .82); color: #fff6df; font: inherit; line-height: 1.25; text-align: center; cursor: pointer; pointer-events: auto; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+#newyear[hidden], #zero[hidden] { display: none; }
+#newyear strong { font-size: 15px; white-space: nowrap; font-variant-numeric: tabular-nums; color: #ffe07a; } #newyear small { font-size: 12.5px; opacity: .85; white-space: nowrap; font-variant-numeric: tabular-nums; }
+#newyear.soon { border-color: #f7c65b; }
+#zero { position: absolute; inset: 0; display: grid; place-items: center; padding-bottom: 12vh; box-sizing: border-box; text-align: center; font-size: min(38vh, 220px); font-weight: 700; color: #ffe07a; text-shadow: 0 4px 0 #1c1420, 0 0 40px rgba(255, 190, 80, .6); pointer-events: none; animation: zero 1s ease-out both; }
+#zero.wish { font-size: clamp(34px, 8vw, 84px); animation: wish 5s ease-out both; }
+@keyframes zero { from { transform: scale(1.35); opacity: 0; } 18% { transform: none; opacity: 1; } to { transform: scale(.94); opacity: .35; } }
+@keyframes wish { from { transform: scale(.6); opacity: 0; } 10%, 75% { transform: none; opacity: 1; } to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { #zero, #zero.wish { animation: none; } }
+@media (max-height: 480px) { #newyear { top: 10px; padding: 4px 12px; } }
+@media (max-width: 720px) and (min-height: 481px) { #newyear { top: auto; bottom: 190px; } }
+body:has(#newyear:not([hidden])) #place { display: none; }
+@media (min-height: 481px) { body:has(#newyear:not([hidden])) #toast { top: 20px; } }
+/* Only one of the two boxes at a time: the circle, unless the rockets are about to go */
+body:has(#oro:not([hidden])) #newyear:not(.soon) { display: none; }
+body:has(#oro.in) #newyear { display: none; }
+body:has(#newyear.soon:not([hidden])) #oro:not(.in) { display: none; }
