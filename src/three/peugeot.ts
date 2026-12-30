@@ -1,5 +1,5 @@
 /**
- * The Peugeot 408 of 2024, front towards -z: a white one of the police, as they got them in December 2025, and a blue GT.
+ * The Peugeot 408 of 2024, front towards -z: a white one of the police, as they got them in December 2025, and a white GT with a black roof.
  * 4.69 m long, 1.85 wide, 1.48 high, 2.79 between the axles. One picture holds both sides, front, back, top and a wheel.
  * No page needed to build it: art/peugeot.ts makes the pictures of the map view from the same car.
  */
@@ -73,12 +73,12 @@ function plate(c: Ctx, x: number, y: number, w: number, police: boolean) {
   const h = w * 0.215, box = (a: number, b: number, d: number, e: number, f: string) => { c.fillStyle = f; c.fillRect(a, b, d, e); };
   box(x - w / 2 - 5, y - h / 2 - 5, w + 10, h + 10, '#111214'); box(x - w / 2, y - h / 2, w, h, '#f4f4f1'); c.textAlign = 'center'; c.textBaseline = 'middle';
   if (police) { box(x - w / 2, y - h / 2, w, h * 0.16, '#c8202a'); box(x - w / 2, y + h * 0.34, w, h * 0.16, '#c8202a'); c.fillStyle = '#c8202a'; c.font = `700 ${h * 0.66}px ${FONT}`; c.fillText('ПОЛИЦИЈА', x, y + h * 0.02, w * 0.9); }
-  else { box(x - w / 2, y - h / 2, w * 0.09, h, '#1c3f94'); c.fillStyle = '#17181a'; c.font = `700 ${h * 0.82}px ${FONT}`; c.fillText('KO 4080 GT', x + w * 0.045, y + h * 0.05, w * 0.84); }
+  else { box(x - w / 2, y - h / 2, w * 0.09, h, '#1c3f94'); c.fillStyle = '#17181a'; c.font = `700 ${h * 0.82}px ${FONT}`; c.fillText('KO 1580 AC', x + w * 0.045, y + h * 0.05, w * 0.84); }
 }
 
 /** The whole picture; c is SHEET large. */
 export function paint(c: Ctx, model: Model) {
-  const police = model === 'police', body = police ? '#eceef0' : '#0d4a68', gap = police ? '#8b9096' : '#04161f', glow = (a: number) => `rgba(255,255,255,${a})`, dark = '#0b0c0e';
+  const police = model === 'police', body = police ? '#eceef0' : '#f1f2f2', gap = '#8b9096', glow = (a: number) => `rgba(255,255,255,${a})`, dark = '#0b0c0e';
   c.fillStyle = body; c.fillRect(0, 0, SHEET.w, SHEET.h);
 
   /* ---- both sides, windows too ---- */
@@ -86,8 +86,8 @@ export function paint(c: Ctx, model: Model) {
     const m = map.side(s), at = (z: number, y: number): [number, number] => m([0, y, z]), [, y0] = at(0, 1.488);
     c.save(); c.beginPath(); c.rect(0, y0, 2048, 654); c.clip();
     // Light on the shoulder, shade under it
-    const g = c.createLinearGradient(0, at(0, 1.05)[1], 0, at(0, 0.3)[1]), d = police ? 0.1 : 0.3; g.addColorStop(0, glow(0.12)); g.addColorStop(0.16, glow(police ? 0.4 : 0.1)); g.addColorStop(0.24, `rgba(0,0,0,${d * 0.4})`); g.addColorStop(0.62, 'rgba(0,0,0,0)'); g.addColorStop(1, `rgba(0,0,0,${d})`); c.fillStyle = g; c.fillRect(0, at(0, 1.05)[1], 2048, at(0, 0.3)[1] - at(0, 1.05)[1]);
-    line(c, at, [[-0.7, 0.44], [0.1, 0.52], [0.86, 0.44]], 5, police ? 'rgba(90,96,104,.35)' : 'rgba(0,0,0,.4)');
+    const g = c.createLinearGradient(0, at(0, 1.05)[1], 0, at(0, 0.3)[1]), d = 0.1; g.addColorStop(0, glow(0.12)); g.addColorStop(0.16, glow(0.4)); g.addColorStop(0.24, `rgba(0,0,0,${d * 0.4})`); g.addColorStop(0.62, 'rgba(0,0,0,0)'); g.addColorStop(1, `rgba(0,0,0,${d})`); c.fillStyle = g; c.fillRect(0, at(0, 1.05)[1], 2048, at(0, 0.3)[1] - at(0, 1.05)[1]);
+    line(c, at, [[-0.7, 0.44], [0.1, 0.52], [0.86, 0.44]], 5, 'rgba(90,96,104,.35)');
     // Glass: darker at the back, frames in black
     const G: Curve = [[-1.0, 0.99], [-0.9, 1.02], [0, 1.036], [1, 1.062], [1.25, 1.08], [1.75, 1.2], [1.4, 1.36], [0.9, 1.46], [0.3, 1.48], [-0.2, 1.46], [-0.75, 1.2]];
     const v = c.createLinearGradient(0, at(0, 1.42)[1], 0, at(0, 1.03)[1]); v.addColorStop(0, '#11171b'); v.addColorStop(0.55, '#27323a'); v.addColorStop(1, '#0d1114');
@@ -122,7 +122,7 @@ export function paint(c: Ctx, model: Model) {
     line(c, at, [[-0.8, 0.868], [-0.4, 0.862], [0, 0.858], [0.4, 0.862], [0.8, 0.868]], 3, gap);
     // The grille: rows of short bars that thin out into the paint
     poly(c, at, [[-0.5, 0.815], [0.5, 0.815], [0.6, 0.7], [0.42, 0.545], [-0.42, 0.545], [-0.6, 0.7]], '#0d0e10');
-    c.fillStyle = police ? '#8d949a' : '#2c7898'; for (let j = 0; j < 9; j++) for (let i = -17; i <= 17; i++) { const y = 0.802 - j * 0.029, half = j < 4 ? 0.51 + j * 0.026 : 0.6 - (j - 4) * 0.036, x = (i + (j % 2) / 2) * 0.0345, e = Math.abs(x) / half; if (e > 0.97) continue; const [X, Y] = at(x, y), h = 9 + e * 5, w = 2 + e * e * 7; c.fillRect(X - w / 2, Y - h / 2, w, h); }
+    c.fillStyle = police ? '#8d949a' : '#d3d7da'; for (let j = 0; j < 9; j++) for (let i = -17; i <= 17; i++) { const y = 0.802 - j * 0.029, half = j < 4 ? 0.51 + j * 0.026 : 0.6 - (j - 4) * 0.036, x = (i + (j % 2) / 2) * 0.0345, e = Math.abs(x) / half; if (e > 0.97) continue; const [X, Y] = at(x, y), h = 9 + e * 5, w = 2 + e * e * 7; c.fillRect(X - w / 2, Y - h / 2, w, h); }
     lion(c, ...at(0, 0.69), 92, '#dfe4e8');
     // Lower opening, corners, lip
     both([[0.56, 0.6], [0.72, 0.62], [0.9, 0.56], [0.9, 0.34], [0.66, 0.36]], '#101113'); for (let q = 0; q < 6; q++) for (const s of [-1, 1]) line(c, at, [[0.62 * s, 0.56 - q * 0.033], [0.88 * s, 0.54 - q * 0.033]], 2, '#25272b');
@@ -142,9 +142,9 @@ export function paint(c: Ctx, model: Model) {
     poly(c, at, [[-0.9, 1.07], [0.9, 1.07], [0.9, 0.965], [0.4, 0.975], [0, 0.985], [-0.4, 0.975], [-0.9, 0.965]], '#0a0b0d'); line(c, at, [[-0.88, 1.066], [0.88, 1.066]], 2, '#3a3e44');
     for (const s of [-1, 1]) for (const q of [0, 1, 2]) { const x = (0.52 + q * 0.105) * s; poly(c, at, [[x, 1.055], [x + 0.045 * s, 1.055], [x + 0.095 * s, 0.98], [x + 0.055 * s, 0.98]], '#e01a20'); line(c, at, [[x + 0.025 * s, 1.045], [x + 0.072 * s, 0.988]], 4, '#ff7d72'); }
     lion(c, ...at(0, 1.02), 62, '#dfe4e8');
-    poly(c, at, [[-0.33, 0.83], [0.33, 0.83], [0.31, 0.665], [-0.31, 0.665]], police ? '#d3d6d9' : '#0a3a53'); plate(c, ...at(0, 0.745), 0.52 * F, police);
+    poly(c, at, [[-0.33, 0.83], [0.33, 0.83], [0.31, 0.665], [-0.31, 0.665]], '#d3d6d9'); plate(c, ...at(0, 0.745), 0.52 * F, police);
     c.textBaseline = 'middle'; c.textAlign = 'center'; if (police) { c.fillStyle = '#1d2a86'; c.font = `700 40px ${FONT}`; [...'ПОЛИЦИЈА'].forEach((l, i) => { const [x, y] = at((i - 3.5) * 0.085, 0.9); c.fillText(l, x, y); }); const b = at(-0.52, 0.86); badge(c, b[0], b[1], 74); }
-    c.fillStyle = police ? '#5e646a' : '#cfd6da'; c.font = `700 25px ${FONT}`; c.fillText('408', ...at(-0.5, 0.7)); if (!police) c.fillText('GT', ...at(0.52, 0.7));
+    c.fillStyle = '#5e646a'; c.font = `700 25px ${FONT}`; c.fillText('408', ...at(-0.5, 0.7)); if (!police) c.fillText('GT', ...at(0.52, 0.7));
     // The dark bumper climbs at the corners
     poly(c, at, [[-1, 0.7], [-0.74, 0.64], [-0.6, 0.6], [0.6, 0.6], [0.74, 0.64], [1, 0.7], [1, 0.1], [-1, 0.1]], '#1d1f22'); poly(c, at, [[-0.5, 0.52], [0.5, 0.52], [0.44, 0.4], [-0.44, 0.4]], '#121315'); poly(c, at, [[-0.62, 0.36], [0.62, 0.36], [0.54, 0.24], [-0.54, 0.24]], '#2c2f33');
     for (const s of [-1, 1]) poly(c, at, [[0.66 * s, 0.52], [0.78 * s, 0.5], [0.83 * s, 0.4], [0.75 * s, 0.4]], '#b3151a');

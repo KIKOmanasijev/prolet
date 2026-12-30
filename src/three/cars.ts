@@ -44,8 +44,8 @@ export function soften(g: THREE.BufferGeometry, angle = 0.6) {
   for (const l of at.values()) for (const i of l) { let x = 0, y = 0, z = 0; for (const j of l) if (n.getX(i) * n.getX(j) + n.getY(i) * n.getY(j) + n.getZ(i) * n.getZ(j) > angle) { x += n.getX(j); y += n.getY(j); z += n.getZ(j); } const d = Math.hypot(x, y, z) || 1; out.set([x / d, y / d, z / d], i * 3); }
   g.setAttribute('normal', new THREE.BufferAttribute(out, 3)); return g;
 }
-/** Colours 6 and 7 are a car of their own, see shared/cars.ts: the Peugeot 408 of the police and the blue GT. */
-const COLORS = ['#7d1f1d', '#23364f', '#a9adb1', '#1c1d20', '#e6e5e0', '#7b4a22', '#eceef0', '#0d4a68'], OWN: Model[] = ['police', 'gt'];
+/** Colours 6 and 7 are a car of their own, see shared/cars.ts: the Peugeot 408 of the police and the GT. */
+const COLORS = ['#7d1f1d', '#23364f', '#a9adb1', '#1c1d20', '#e6e5e0', '#7b4a22', '#eceef0', '#f1f2f2'], OWN: Model[] = ['police', 'gt'];
 
 type Car = NonNullable<Scene['cars']>[number];
 interface Ride { a: number; x: number; z: number; v: number; pitch: number; roll: number }
