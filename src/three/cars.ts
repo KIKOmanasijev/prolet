@@ -142,7 +142,7 @@ export class Cars3D {
           }
         }
       }
-      const kind = !l ? 0 : l.model === 'duster' ? 1 : l.model === 'a4' || l.model === 'bmw3' || l.model === 'cclass' ? 0 : 2, i = n[kind]; if (i >= Cars3D.MAX) continue; n[kind]++;
+      const kind = !l ? 0 : l.model === 'duster' ? 1 : ['a4', 'bmw3', 'cclass', 'e92', 'p407', 'giulia'].includes(l.model) ? 0 : 2, i = n[kind]; if (i >= Cars3D.MAX) continue; n[kind]++;
       M.compose(P.set(c.x, 0, c.y), Q.setFromEuler(E.set(r.pitch, -c.a, r.roll)), one);
       for (const o of this.kinds[kind]) o.setMatrixAt(i, M);
       this.kinds[kind][0].setColorAt(i, C.set(l?.paint ?? WHITE));

@@ -45,7 +45,7 @@ function shot(car: ReturnType<typeof load>, a: number, W: number, H: number, ax:
 }
 const smaller = (src: Uint8ClampedArray, W: number, H: number) => { const w = W / SS, h = H / SS, out = new Uint8ClampedArray(w * h * 4); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let r = 0, g = 0, b = 0, a = 0; for (let j = 0; j < SS; j++) for (let i = 0; i < SS; i++) { const o = ((y * SS + j) * W + x * SS + i) * 4; if (src[o + 3]) { r += src[o]; g += src[o + 1]; b += src[o + 2]; a++; } } if (a) out.set([r / a, g / a, b / a, (255 * a) / SS / SS], (y * w + x) * 4); } return out; };
 
-const wanted = process.argv.slice(3) as ModelId[], look = process.argv[2] === 'look', cars = wanted.length ? wanted.map((m, i) => loadModel(m, PAINTS[(i * 3 + 5) % PAINTS.length])) : [...(['police', 'gt'] as Model[]).map(load), ...(look ? [] : MODEL_IDS.map((m) => loadModel(m)))];
+const wanted = process.argv.slice(3) as ModelId[], look = process.argv[2] === 'look', cars = wanted.length ? wanted.map((m, i) => loadModel(m, PAINTS[{ e92: 1, p407: 0, f11: 2, giulia: 8 }[m as string] ?? (i * 3 + 5) % PAINTS.length])) : [...(['police', 'gt'] as Model[]).map(load), ...(look ? [] : MODEL_IDS.map((m) => loadModel(m)))];
 if (look && wanted.length) {
   // One row each: front corner, side, back corner
   const W = 640, H = 330, cv = createCanvas(W * 3, H * cars.length), c = cv.getContext('2d'); c.fillStyle = '#7d868c'; c.fillRect(0, 0, W * 3, H * cars.length);

@@ -4,6 +4,7 @@
  */
 export interface Release { v: string; date: string; title: string; news: string[] }
 export const CHANGELOG: Release[] = [
+  { v: '1.34.0', date: '2026-12-30', title: 'Real cars', news: ['Twenty models one meets in the streets here, from the Golf and the Passat to the good old Yugo.', 'In front of Prolet: a BMW E92, a BMW 520d, a Peugeot 407 and an Alfa Romeo Giulia.', 'Each has its own shape, lamps, wheels and badge.', 'Walk up to a car to see its name, get in and drive: every car in town can be driven.', 'Taxis are yellow Octavias now.'] },
   { v: '1.32.0', date: '2026-12-30', title: 'The sign over the door', news: ['White letters stand on the roof of Prolet, with a glass and a fork cut out of them.'] },
   { v: '1.30.0', date: '2026-12-30', title: 'A new coat for Serdzho', news: ['Serdzho is white with a black head, tan cheeks, brown eyes and a black collar.'] },
   { v: '1.27.0', date: '2026-12-30', title: 'Next to Prolet', news: ['La Cucina has its terrace, and a yard with cars you can drive.', 'The playground has two towers with slides.', 'River stands at the end of the promenade, by the bridge.', 'A wooden pole no longer stands in the road.'] },

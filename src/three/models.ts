@@ -20,7 +20,7 @@ interface Spec {
   wheel: 'five' | 'seven' | 'ten' | 'star' | 'cover' | 'steel'; clad?: boolean; strip?: string; low?: string; chrome?: boolean; two?: boolean; rails?: boolean;
   /** height and size of the badges in front and behind */ at: [number, number, number, number];
   /** lamps on the sides: distance from the front, and from the back */ lampSide: Poly; tailSide: Poly;
-  face: (h: Hand) => void; tail: (h: Hand) => void; plate?: number;
+  face: (h: Hand) => void; tail: (h: Hand) => void; plate?: number; /** in front, when it is not in the middle */ plateAt?: P2;
 }
 /** What paints a front or a back: x from the middle, both sides at once. */
 class Hand {
@@ -50,6 +50,8 @@ class Hand {
   /** The hollow for the plate and lines of the boot lid. */
   lid(w: number, y0: number, y1: number) { this.line([[0, y0], [w, y0], [w + 0.05, y0 + 0.06], [w + 0.07, y1]], GAP, 3); }
 }
+/** The two kidneys of a BMW: inner and outer edge, top and bottom. */
+const kidneys = (h: Hand, x0: number, x1: number, y0: number, y1: number) => { h.both([[x0, y1 - 0.012], [x0 + 0.03, y1], [x1 - 0.03, y1], [x1, y1 - 0.03], [x1 - 0.025, y0 + 0.012], [x1 - 0.06, y0], [x0 + 0.03, y0], [x0, y0 + 0.035]], DARK, '#dfe4e8', 9); for (let x = x0 + 0.04; x < x1 - 0.03; x += 0.036) h.line([[x, y1 - 0.02], [x, y0 + 0.02]], '#5b6268', 4); };
 const AMBER = '#e08a24', CLEAR = '#e8dcdc', PALE = '#e4443f';
 
 export const SPECS: Record<ModelId, Spec> = {
@@ -117,6 +119,22 @@ export const SPECS: Record<ModelId, Spec> = {
     lampSide: [[0.06, 0.81], [0.62, 0.92], [0.4, 0.71], [0.06, 0.64]], tailSide: [[0.06, 1.08], [0.28, 1.06], [0.28, 0.78], [0.06, 0.76]],
     face: (h) => { h.lamp([[0.36, 0.76], [0.56, 0.82], [0.86, 0.85], [0.86, 0.68], [0.62, 0.61], [0.4, 0.65]], [[0.54, 0.72, 0.056], [0.7, 0.735, 0.058]]); h.line([[0.05, 0.745], [0.4, 0.735]], '#c6ccd0', 8); h.line([[0.05, 0.715], [0.4, 0.695]], '#c6ccd0', 8); h.grille([[0.38, 0.5], [0.46, 0.28]], 'bars', 6, '#2b2f33'); h.both([[0.55, 0.43], [0.74, 0.45], [0.72, 0.33], [0.57, 0.31]], DARK); h.round(0.64, 0.38, 0.042); },
     tail: (h) => { h.lid(0.54, 0.6, 1.0); h.red([[0.6, 1.07], [0.86, 1.09], [0.86, 0.76], [0.62, 0.78]], [[[[0.65, 0.87], [0.78, 0.87], [0.78, 0.8], [0.65, 0.8]], CLEAR]]); h.round(0.745, 0.98, 0.046, PALE, '#7a0b0e'); h.text('C3', -0.36, 0.86, 0.065); } },
+  e92: { badge: 'bmw', text: '335i', len: 4.58, wid: 1.782, hei: 1.378, base: 2.76, front: 0.78, tyre: 0.332, body: 'sedan', two: true, nose: 0.75, cowl: [1.52, 0.955], wind: [2.42, 1.325], roof: [3.26, 1.305], rear: [4.02, 0.99], deck: 0.975, belt: [0.87, 0.945], doors: [1.46, 2.86, 2.86], glass: [3.84, 3.34], wheel: 'star', chrome: true, at: [0.785, 0.085, 0.885, 0.085],
+    lampSide: [[0.1, 0.745], [0.56, 0.775], [0.4, 0.665], [0.1, 0.625]], tailSide: [[0.1, 0.945], [0.5, 0.9], [0.4, 0.79], [0.1, 0.775]],
+    face: (h) => { h.lamp([[0.36, 0.7], [0.6, 0.745], [0.92, 0.765], [0.92, 0.65], [0.64, 0.605], [0.4, 0.61]], [[0.53, 0.675, 0.05], [0.7, 0.688, 0.055]], '#4d565d'); for (const x of [0.53, 0.7]) h.round(x, x < 0.6 ? 0.675 : 0.688, 0.028, '#ffffff', '#f6e9c0'); kidneys(h, 0.022, 0.29, 0.615, 0.725); h.grille([[0.4, 0.44], [0.46, 0.27]], 'mesh', 6, '#2c3034'); h.both([[0.54, 0.45], [0.84, 0.5], [0.84, 0.32], [0.6, 0.28]], DARK); h.round(0.7, 0.39, 0.042); },
+    tail: (h) => { h.lid(0.55, 0.62, 0.955); h.red([[0.42, 0.895], [0.92, 0.95], [0.92, 0.775], [0.66, 0.755], [0.6, 0.825], [0.43, 0.835]], [[[[0.46, 0.862], [0.58, 0.868], [0.58, 0.842], [0.46, 0.846]], CLEAR]]); for (const y of [0.91, 0.87]) h.line([[0.5, y - 0.025], [0.7, y], [0.88, y + 0.012], [0.88, y - 0.06]], '#ff5a4e', 6); h.text('335i', -0.36, 0.925, 0.055); h.one([[-0.55, 0.35], [0.55, 0.35], [0.5, 0.21], [-0.5, 0.21]], '#17191b'); h.round(0.44, 0.27, 0.042, '#0a0a0b', '#c8cdd1'); } },
+  p407: { badge: 'peugeot', text: '407', len: 4.676, wid: 1.811, hei: 1.445, base: 2.725, front: 1.02, tyre: 0.328, body: 'sedan', nose: 0.73, cowl: [1.3, 0.97], wind: [2.38, 1.385], roof: [3.42, 1.37], rear: [4.14, 1.05], deck: 1.025, belt: [0.89, 0.99], doors: [1.56, 2.68, 3.62], glass: [3.94, 3.5], wheel: 'five', chrome: true, at: [0.69, 0.13, 0.935, 0.105],
+    lampSide: [[0.05, 0.7], [0.98, 0.86], [0.62, 0.7], [0.05, 0.6]], tailSide: [[0.08, 1.0], [0.42, 0.98], [0.34, 0.8], [0.08, 0.78]],
+    face: (h) => { h.lamp([[0.43, 0.645], [0.62, 0.725], [0.92, 0.8], [0.92, 0.68], [0.7, 0.6], [0.47, 0.585]], [[0.6, 0.65, 0.04], [0.75, 0.695, 0.052]]); h.grille([[0.26, 0.6], [0.52, 0.52], [0.56, 0.42], [0.44, 0.26]], 'bars', 9, '#3a4046', '#cdd3d7', 6); h.both([[0.66, 0.43], [0.84, 0.47], [0.82, 0.35], [0.68, 0.32]], DARK); h.round(0.75, 0.395, 0.04); },
+    tail: (h) => { h.lid(0.56, 0.62, 1.005); h.red([[0.46, 0.97], [0.92, 1.01], [0.92, 0.79], [0.52, 0.8]], [[[[0.5, 0.88], [0.64, 0.885], [0.64, 0.83], [0.53, 0.83]], CLEAR], [[[0.68, 0.965], [0.88, 0.98], [0.88, 0.93], [0.68, 0.92]], AMBER]]); h.mid([[0.34, 0.85], [0.34, 0.83]], '#dfe4e8'); h.text('407', -0.38, 0.955, 0.06); h.text('HDi', 0.36, 0.955, 0.05); } },
+  f11: { badge: 'bmw', text: '520d', len: 4.907, wid: 1.86, hei: 1.462, base: 2.968, front: 0.83, tyre: 0.342, body: 'wagon', nose: 0.8, cowl: [1.58, 1.0], wind: [2.5, 1.39], roof: [4.36, 1.375], rear: [4.76, 1.04], deck: 1.02, belt: [0.92, 0.985], doors: [1.56, 2.72, 3.72], glass: [4.56, 4.22], wheel: 'star', chrome: true, rails: true, at: [0.825, 0.085, 0.93, 0.09],
+    lampSide: [[0.1, 0.79], [0.6, 0.83], [0.42, 0.7], [0.1, 0.645]], tailSide: [[0.1, 0.99], [0.62, 0.95], [0.5, 0.84], [0.1, 0.8]],
+    face: (h) => { h.lamp([[0.38, 0.745], [0.62, 0.79], [0.94, 0.81], [0.94, 0.68], [0.64, 0.63], [0.4, 0.64]], [[0.55, 0.71, 0.056], [0.73, 0.725, 0.058]], '#4d565d'); for (const x of [0.55, 0.73]) h.round(x, x < 0.6 ? 0.71 : 0.725, 0.03, '#ffffff', '#f6e9c0'); kidneys(h, 0.022, 0.33, 0.6, 0.765); h.grille([[0.42, 0.44], [0.46, 0.29]], 'bars', 5, '#2c3034'); h.both([[0.54, 0.45], [0.86, 0.49], [0.86, 0.33], [0.6, 0.29]], DARK); h.round(0.71, 0.395, 0.043); },
+    tail: (h) => { h.lid(0.6, 0.62, 1.01); h.red([[0.44, 0.955], [0.94, 1.0], [0.94, 0.8], [0.68, 0.785], [0.62, 0.86], [0.46, 0.875]], [[[[0.48, 0.905], [0.62, 0.912], [0.62, 0.882], [0.48, 0.885]], CLEAR]]); for (const y of [0.955, 0.91]) h.line([[0.52, y - 0.02], [0.72, y], [0.9, y + 0.012], [0.9, y - 0.07]], '#ff5a4e', 6); h.text('520d', -0.38, 0.985, 0.05); h.one([[-0.55, 0.36], [0.55, 0.36], [0.5, 0.22], [-0.5, 0.22]], '#17191b'); h.round(0.44, 0.275, 0.042, '#0a0a0b', '#c8cdd1'); } },
+  giulia: { badge: 'alfa', text: 'Giulia', len: 4.643, wid: 1.86, hei: 1.436, base: 2.82, front: 0.8, tyre: 0.335, body: 'sedan', nose: 0.77, cowl: [1.56, 0.985], wind: [2.44, 1.37], roof: [3.36, 1.355], rear: [4.16, 1.04], deck: 1.03, belt: [0.9, 0.99], doors: [1.5, 2.62, 3.56], glass: [3.92, 3.44], wheel: 'five', chrome: true, at: [0.725, 0.1, 0.925, 0.1], plateAt: [-0.5, 0.5],
+    lampSide: [[0.1, 0.765], [0.62, 0.8], [0.42, 0.7], [0.1, 0.655]], tailSide: [[0.08, 1.0], [0.46, 0.965], [0.36, 0.86], [0.08, 0.845]],
+    face: (h) => { h.lamp([[0.42, 0.7], [0.64, 0.75], [0.94, 0.785], [0.94, 0.69], [0.68, 0.64], [0.45, 0.645]], [[0.6, 0.69, 0.034], [0.72, 0.705, 0.036], [0.83, 0.722, 0.034]], '#343b41'); h.line([[0.46, 0.655], [0.68, 0.65], [0.92, 0.7]], '#ffffff', 7); h.grille([[0.17, 0.68], [0.215, 0.63], [0.17, 0.47], [0.045, 0.3], [0.02, 0.285]], 'mesh', 9, '#3d4449', '#dfe4e8', 5); h.both([[0.27, 0.41], [0.86, 0.45], [0.84, 0.29], [0.2, 0.27]], DARK); for (const y of [0.36, 0.32]) h.line([[0.27, y], [0.82, y + 0.01]], '#2c3135', 5); },
+    tail: (h) => { h.lid(0.56, 0.64, 1.01); h.red([[0.46, 0.955], [0.7, 0.985], [0.93, 1.0], [0.93, 0.855], [0.7, 0.845], [0.5, 0.87]], [[[[0.5, 0.905], [0.62, 0.91], [0.62, 0.88], [0.51, 0.885]], CLEAR]]); h.line([[0.52, 0.935], [0.72, 0.96], [0.88, 0.965], [0.88, 0.89], [0.68, 0.87]], '#ff6a5c', 7); h.text('Giulia', -0.32, 0.88, 0.06); h.one([[-0.68, 0.4], [0.68, 0.4], [0.6, 0.21], [-0.6, 0.21]], '#17191b'); h.round(0.5, 0.29, 0.045, '#0a0a0b', '#c8cdd1'); } },
 };
 
 /* ---------- lines of a body ---------- */
@@ -186,11 +204,11 @@ export function paint(c: Ctx, id: ModelId) {
     const T = s.tailSide.map(([d, y]): P2 => [s.len - d, y]); poly(at, T, '#a80f14'); line(at, [...T, T[0]], 5, '#3a0507');
     c.restore();
   }
-  const Z = (n: 'front' | 'back') => new Hand(c, (x, y) => g.map[n]([x, y, 0])), plate = (h: Hand, y: number) => { h.one([[-0.27, y + 0.063], [0.27, y + 0.063], [0.27, y - 0.063], [-0.27, y - 0.063]], '#101113'); h.one([[-0.26, y + 0.056], [0.26, y + 0.056], [0.26, y - 0.056], [-0.26, y - 0.056]], '#f4f4f1'); };
+  const Z = (n: 'front' | 'back') => new Hand(c, (x, y) => g.map[n]([x, y, 0])), plate = (h: Hand, y: number, x = 0) => { for (const [w, v, f] of [[0.27, 0.063, '#101113'], [0.26, 0.056, '#f4f4f1']] as const) h.one([[x - w, y + v], [x + w, y + v], [x + w, y - v], [x - w, y - v]], f); h.text(number, x, y, 0.088, '#17181a'); };
   const number = `KO ${String(100 + Object.keys(SPECS).indexOf(id) * 53).padStart(4, '0')} PR`;
   const shade = (x: number, n: 'front' | 'back') => { const y1 = g.map[n]([0, 0.62, 0])[1], y2 = g.map[n]([0, g.sill, 0])[1], q = c.createLinearGradient(0, y1, 0, y2); q.addColorStop(0, 'rgba(0,0,0,.12)'); q.addColorStop(0.12, 'rgba(255,255,255,.14)'); q.addColorStop(1, 'rgba(0,0,0,.25)'); c.fillStyle = q; c.fillRect(x, y1, 1024, y2 - y1 + 40); };
-  { const h = Z('front'); c.save(); c.beginPath(); c.rect(0, ROW.front, 1024, 584); c.clip(); shade(0, 'front'); h.line([[0, s.nose - 0.012], [0.95, s.nose - 0.012]], GAP, 3); h.mid([[1, g.sill + 0.06], [1, 0]], '#17191b'); s.face(h); const y = s.sill ? 0.6 : s.box ? 0.44 : s.nose < 0.72 || s.badge === 'audi' || s.badge === 'vw' ? 0.43 : 0.49; plate(h, s.badge === 'audi' ? 0.41 : y); h.text(number, 0, s.badge === 'audi' ? 0.41 : y, 0.088, '#17181a'); c.restore(); }
-  { const h = Z('back'); c.save(); c.beginPath(); c.rect(1024, ROW.back, 1024, 584); c.clip(); shade(1024, 'back'); h.mid([[1, g.sill + 0.07], [1, 0]], '#17191b'); h.line([[0, 0.585], [0.95, 0.585]], GAP, 3); s.tail(h); const y = s.plate ?? (s.box ? 0.7 : 0.735); plate(h, y); h.text(number, 0, y, 0.088, '#17181a'); c.restore(); }
+  { const h = Z('front'); c.save(); c.beginPath(); c.rect(0, ROW.front, 1024, 584); c.clip(); shade(0, 'front'); h.line([[0, s.nose - 0.012], [0.95, s.nose - 0.012]], GAP, 3); h.mid([[1, g.sill + 0.06], [1, 0]], '#17191b'); s.face(h); const y = s.sill ? 0.6 : s.box ? 0.44 : s.badge === 'audi' ? 0.41 : s.nose < 0.74 || s.badge === 'vw' ? 0.43 : 0.49; if (s.plateAt) plate(h, s.plateAt[1], s.plateAt[0]); else plate(h, y); c.restore(); }
+  { const h = Z('back'); c.save(); c.beginPath(); c.rect(1024, ROW.back, 1024, 584); c.clip(); shade(1024, 'back'); h.mid([[1, g.sill + 0.07], [1, 0]], '#17191b'); h.line([[0, 0.585], [0.95, 0.585]], GAP, 3); s.tail(h); const y = s.plate ?? (s.box ? 0.7 : 0.735); plate(h, y); c.restore(); }
   /* from above */
   {
     const at = (d: number, x: number) => g.map.top([x, 0, g.at(d)]), H = 520; c.save(); c.beginPath(); c.rect(0, ROW.top, 1410, 512); c.clip();
