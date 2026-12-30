@@ -7,6 +7,7 @@ import type { CarStep } from './cars.js';
 import type { ItemId } from './bag.js';
 import type { Town } from './streets.js';
 import type { Customer, Job, JobKind, Purse } from './jobs.js';
+import type { TogetherAsk, TogetherTold } from './together.js';
 
 export interface Player {
   id: string; name: string; look: Look;
@@ -35,7 +36,7 @@ export type Signal =
   | { k: 'retry' };
 
 export type ClientMsg =
-  | { t: 'hello'; /** the MAP this page was built with; positions only mean something on the same one */ map: number; /** 2: understands `moves`, 3: keeps the microphone on when getting up */ v?: number; key: string; /** the secret of their purse, the same in every tab, and the money from before the server kept it */ purse?: string; had?: number; name: string; look: Look; x: number; y: number; dir: Dir; table: number | null; seat: number | null; mic: boolean; near?: boolean; whisper?: boolean; /** not a new visit, only a new connection */ again?: boolean; drink: number | null; laptop?: boolean; bank?: boolean; wear?: number; hand?: number; /** what was playing before we reconnected */ radio?: Tuned; car?: number | null; carSeat?: number | null; /** the driver knows where it stood when this town has just started again */ carAt?: [number, number, number] }
+  | { t: 'hello'; /** the MAP this page was built with; positions only mean something on the same one */ map: number; /** 2: understands `moves`, 3: keeps the microphone on when getting up */ v?: number; key: string; /** the secret of their purse, the same in every tab, and the money from before the server kept it */ purse?: string; had?: number; /** the bag from before the server kept it */ bag?: Partial<Record<ItemId, number>>; name: string; look: Look; x: number; y: number; dir: Dir; table: number | null; seat: number | null; mic: boolean; near?: boolean; whisper?: boolean; /** not a new visit, only a new connection */ again?: boolean; drink: number | null; laptop?: boolean; bank?: boolean; wear?: number; hand?: number; /** what was playing before we reconnected */ radio?: Tuned; car?: number | null; carSeat?: number | null; /** the driver knows where it stood when this town has just started again */ carAt?: [number, number, number] }
   | { t: 'move'; x: number; y: number; d: Dir; m: boolean }
   | { t: 'sit'; table: number; mic: boolean }
   | { t: 'stand' }
@@ -87,6 +88,8 @@ export type ClientMsg =
   | { t: 'radio'; s: number }
   | { t: 'chat'; scope: Scope; text: string }
   | { t: 'sig'; to: string; data: Signal }
+  /** the wheel around somebody, see together.ts */
+  | TogetherAsk
   | { t: 'bye' };
 
 export type ServerMsg =
@@ -129,6 +132,7 @@ export type ServerMsg =
   | { t: 'bought'; id: ItemId }
   /** somebody bought these people a drink, which is on the table at once */
   | { t: 'round'; ids: string[] }
+  | TogetherTold
   | { t: 'full'; what: 'table' | 'town' | 'car' }
   /** this page has another map than the server */
   | { t: 'reload' };

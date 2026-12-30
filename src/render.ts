@@ -3,6 +3,7 @@ import { heldThing } from './items.js';
 import { BAR, fromBar, H, OX, OY, ROOF, onBench, T, W, idx, inMap, type Prop, type World } from '../shared/world.js';
 import { autoOf, HALF, lookOf, STICKERS, TAXI } from '../shared/cars.js';
 import { flash } from './siren.js';
+import type { Shown } from '../shared/together.js';
 import { FENCES, FRONT, SHADES } from '../shared/walk.js';
 import { chunk, CHUNK, DOG, have, pic } from './art.js';
 import { sprite, type Canvas, type Ctx } from './canvas.js';
@@ -29,6 +30,7 @@ export interface Actor {
   /** from the bag, see bag.ts */ hand?: number;
   /** a hand up for a high five: 0 waiting, up to 1 while clapping */ raise?: number;
   /** stands there with a cigarette; clock: seconds, for the smoke and the hand */ smoking?: boolean; clock?: number;
+  /** doing something with somebody: what, for how many seconds, whether they asked or were asked, and the two hands in a game; see friends.ts */ act?: { k: Shown; t: number; side: 0 | 1; v?: [number, number] }; /** a small picture over the head */ badge?: Canvas;
   /** in a jump: how far through it (0 to 1), and how high the feet are */ leap?: number; air?: number;
 }
 export interface Scene {
