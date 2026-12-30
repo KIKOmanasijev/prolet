@@ -292,7 +292,13 @@ for o in R: o.hide_render = True
 if crop:
     camera(crop[0], -crop[1], crop[2], crop[3], PPM); render(f'{TMP}/crop.png', 48)
     if len(crop) > 4: sys.exit()
-else: camera(0, 0, W, H, PPM); render(f'{TMP}/town.png', 128)
+else:   # in pieces with a rim of a metre: the whole map at once does not fit on a graphics card
+    whole = np.zeros((H * PPM, W * PPM, 3), np.uint8); pw, ph, e = 96, 120, 1
+    for j in range(0, H, ph):
+        for i in range(0, W, pw):
+            camera(i - e, -(j - e), pw + 2 * e, ph + 2 * e, PPM); render(f'{TMP}/piece.png', 96); q = pixels(f'{TMP}/piece.png')[e * PPM:-e * PPM, e * PPM:-e * PPM, :3]
+            whole[j * PPM:(j + ph) * PPM, i * PPM:(i + pw) * PPM] = q; print('piece', i, j, flush=True)
+    write_png(f'{TMP}/town.png', whole); del whole
 for o in sc.collection.objects: o.hide_render = o.type == 'MESH' and o not in R or (o.type == 'LIGHT' and o.data.type == 'POINT')
 rx, ry, rw, rh = (T['roof'][k] for k in 'xywh')
 camera(rx, -ry, rw, rh, PPM * 2); render(f'{TMP}/roof.png', 48); a = pixels(f'{TMP}/roof.png').astype(float); h, w = a.shape[0] // 2, a.shape[1] // 2; b = a.reshape(h, 2, w, 2, 4); al = b[..., 3:] / 255; s = al.sum((1, 3)); rgb = (b[..., :3] * al).sum((1, 3)) / np.maximum(s, 1e-6)

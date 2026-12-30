@@ -172,7 +172,7 @@ export class Waiter {
     this.path = this.route((x, y) => { const d = Math.hypot(x - g.x, y - g.y); return d < 0.8 || this.onChair(x, y) ? d + 5 : d; });
   }
   private say(now: number, text: string, ms = 3500) { this.speech = text; this.bubbleUntil = now + ms; }
-  private onChair(x: number, y: number) { return this.world.tables.some((t) => t.seats.some((s) => Math.hypot(s.x - x, s.y - y) < 0.65)); }
+  private onChair(x: number, y: number) { return this.world.tables.some((t) => t.seats.some((s) => Math.hypot(s.x - x, s.y - y) < 0.649)); }
   private face(g: Guest, dt: number) { this.body.turn(HEADING_TO(g.x - this.x, g.y - this.y), dt, 0.06); }
 
   /** Walks along the path; true once there. */

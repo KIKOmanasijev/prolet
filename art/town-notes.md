@@ -245,3 +245,12 @@ y is the metre along the front, from Prolet; every pano is 10 m from the next, s
 - `shared/trees.ts` has every tree between ул. Маршал Тито, the culture centre, Тодосија Паунов and the boulevard. Positions by eye from the satellite view, set against the fountain (OSM): about two metres. Where the game has a wall or a road in that spot, the nearest free square metre is taken.
 - **seen** from the street (June 2026): old chestnuts and lindens on the car park, planes at the square, two ball trees at the path into the park, a birch by the centre; the row of round lindens and a willow on the quay; a grey willow at the bridge; lindens and one plum on the boulevard; spruces with birches between them in front of Prolet. **guessed**: the kinds deep inside the park and in back yards.
 - Prolet: no picture shows the whole front. Visitors' photos of 2025 on its Google page show the parts: anthracite steel posts and slanted rails, cream folding canvas, wooden boards, a dark corrugated roof, a grey bar with sage green panels, black planters with marigolds, the name in two lines in a frame (menus). How they are put together, the sign on the roof and the size are the game's own.
+
+## The centre, 30 December 2026 (Google Maps, looked at only; outlines, streets and benches from OpenStreetMap)
+
+The map now reaches the square with the rice fountain, the bridge at Стоковната, the park across the river and ул. Димитар Влахов: `shared/centre.ts` (outlines), `shared/centre-looks.ts` (how they look, names, terraces, trees), `src/three/centre.ts` (fountain, lamps, terraces, stairs).
+- **seen** (street pictures June 2026, the square in a photo of May 2017): the three brick towers, the shopping centre, Стоковната, the fountain, its lamps, the parasols of the cafés, the ochre apartments across, the bridge, most fronts on the quay, the pavilions on Димитар Влахов.
+- **estimated**: heights and floors of the towers, the twelve houses on the east side of the quay (missing in OpenStreetMap, about three metres), how the terrace row is split between the cafés, the number of tables, which bays of the car park are taken.
+- **guessed**: walls of the houses on the slope in the west, the school, trees deep inside the second park. Some looks on Димитар Влахов may have changed places with a neighbour.
+- **not in the game**: the square lies 1.2 m lower than the street, with seat steps in the north; here it is level. The podium has two shop levels at the car park; here one.
+- The street that OpenStreetMap draws through the towers runs under their deck.

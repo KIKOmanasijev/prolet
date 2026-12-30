@@ -3,6 +3,7 @@
  * Where each of these comes from (a photo, a listing, or a guess) is in art/town-notes.md.
  * src/three/facade.ts turns a description into walls; art/town.py takes heights, colours and roofs from here.
  */
+import { CENTRE_LOOKS, CENTRE_NAMES } from './centre-looks.js';
 import type { BuildingStyle, Pt } from './world.js';
 
 /**
@@ -44,6 +45,10 @@ const THREE = (wall: string, base: string, up: string, roof: Look['roof'] = 'gab
 const HOUSE = (wall: string, floors: number, up: string | string[], ground: string, more: Partial<Look> = {}): Look => ({ floors, low: 3.1, tall: 2.9, wall, plinth: '#8a8378', trim: '#e4dcca', frame: '#f0ede6', front: [270], up, ground, side: 'w.w', yard: 'w.w', rail: 'bars', railing: '#4e4f52', roof: 'hip', tiles: BRICK, chimneys: 1, shops: 'cxmo', ac: 0.25, ...more });
 
 export const LOOKS: Record<string, Look> = {
+  ...CENTRE_LOOKS,
+  // The arcade under the shopping centre and the storeys over the cafés: seen, not in OpenStreetMap
+  'gtc-podium': { floors: 1, low: 4, bay: 3.3, wall: '#eceae4', plinth: '#8f8a80', trim: '#f4f2ee', frame: '#5b5e62', front: [90, 0, 180, 270], up: '.', ground: 'SSES', side: 'SES', yard: 'SES', roof: 'flat', tiles: '#b5afa2', terrace: '#f2f0ea', shops: 'cexoc', ac: 0.3 },
+  'towers-annex': { floors: 2, low: 3.1, tall: 2.9, bay: 3.2, wall: '#f2f0ea', base: '#4a3a30', plinth: '#8f8a80', trim: '#8a3a34', frame: '#f2f0ea', front: [90], up: 'WWWW', ground: 'SSESSS', side: 'WW', yard: '.', roof: 'flat', tiles: '#7a3a34', shops: 'kkkkkk', ac: 0.2 },
   /* ---- around Prolet ---- */
   'w849619316': HOUSE('#ddd6c8', 2, 'wBw', 'wDw', { front: [270, 0], tiles: RUST }),
   // The old villa with the arched loggia, its low annex with skylights, and a shed to the street
@@ -242,10 +247,15 @@ export const NAMES: Name[] = [
   { text: 'ЖИКИ ТЕКСТИЛ KIDS', x: -0.6, y: -181, w: 4.4, z: 2.6, h: 0.65, bg: '#2f8a3f', fg: '#ffffff' },
   { text: 'PHYRMATA BAZATA', x: 87.5, y: -91.5, w: 4.4, z: 2.5, h: 0.6, bg: '#6d5038', fg: '#f3e6cb' }, // listed
   { text: 'БУРЕ', x: -131.5, y: -136, w: 4.2, z: 2.4, bg: '#4c2f1c', fg: '#ffc14d' }, // listed
+  ...CENTRE_NAMES,
+  // On the quay across the river; seen
+  { text: 'САРИТА 2', x: -64.7, y: -298, w: 3, z: 3.2, h: 0.7, bg: '#1f2023', fg: '#f4f2ee' }, { text: 'fashion·iva', x: -62.9, y: -292, w: 3.6, z: 3.2, h: 0.7, bg: '#9a9c9f', fg: '#f4f2ee' },
+  { text: 'EMMA LUXE', x: -51.3, y: -266, w: 3.6, z: 3, h: 0.7, bg: '#2a2624', fg: '#d8b15a' }, { text: 'МЕТФИЛ', x: -48.6, y: -261, w: 3, z: 3, h: 0.7, bg: '#1f2023', fg: '#f4f2ee' },
+  { text: 'MARKO TEKSTIL', x: -23, y: -215, w: 4.4, z: 3, h: 0.7, bg: '#6b1f2c', fg: '#f4f2ee' }, { text: 'BRUNO', x: -20, y: -209, w: 3, z: 3, h: 0.7, bg: '#5a3f2c', fg: '#e8d9b8' },
 ];
 
 /** Zebra crossings, from OpenStreetMap: the middle of each. */
-export const CROSSINGS: Pt[] = [[52, -10], [43, -42], [37, -76], [28, -106], [-50, -58], [-52, 59], [-60, 94], [-45, 73], [-3, 71], [-3, 78], [-13, 87], [33, -117], [-72, -162], [66, 51], [99, 87], [94, 95]];
+export const CROSSINGS: Pt[] = [[-113, -283], [-109, -294], [-131, -296], [-129, -307], [-83, -296], [-69, -283], [52, -10], [43, -42], [37, -76], [28, -106], [-50, -58], [-52, 59], [-60, 94], [-45, 73], [-3, 71], [-3, 78], [-13, 87], [33, -117], [-72, -162], [66, 51], [99, 87], [94, 95]];
 /** The fountain on the square and the one on the island of the boulevard: water comes straight out of the paving. */
 export const FOUNTAINS: Pt[][] = [[[-5, -82.6], [-3.5, -73.6], [5.9, -75.2], [4.4, -84.1]], [[-27.8, 72.2], [-27.9, 74.4], [-40.7, 74.4], [-40.6, 72.2]]];
 /** The travertine stairs in front of the culture centre; nobody walks through them. */

@@ -104,6 +104,7 @@ export async function makeBar(world: World, lit: Lit[]) {
   /* ---- tables and chairs ---- */
   const seats: { x: number; z: number; turn: number; size: number }[] = [], stools: typeof seats = [];
   for (const t of world.tables) {
+    if (t.cafe) continue; // see centre.ts
     const cx = t.x + t.w / 2, cz = t.y + 0.5;
     if (t.tall) { top.tint('#6d4629'); top.pipe([cx, 1.03, cz], [cx, 1.07, cz], 0.36, 0.36, 28, true); steel.tint('#1f2124').pipe([cx, 0.03, cz], [cx, 1.03, cz], 0.035, 0.035, 12); steel.lathe(cx, 0, cz, [[0, 0], [0.26, 0], [0.26, 0.015], [0.05, 0.05]], 24); } else {
       top.tint('#7b5231'); top.box(t.x + 0.02, 0.715, t.y + 0.04, t.x + t.w - 0.02, 0.755, t.y + 0.96, 1.5); steel.tint('#222428');

@@ -1,0 +1,60 @@
+/** The pedestrian zone in the centre: the fountain with the ears of rice, its lamps, the terraces of the cafés, the stairs to the shopping centre, kiosks. Where they are: shared/centre.ts and centre-looks.ts. */
+import * as THREE from 'three';
+import { CONTAINERS, HUTS, LAWN, RICE_LAMPS, STAIRS } from '../../shared/centre.js';
+import { TERRACES } from '../../shared/centre-looks.js';
+import { OX, OY, type World } from '../../shared/world.js';
+import { bend } from './land.js';
+import { many, Shape, type V3 } from './shape.js';
+import type { Lit } from './town.js';
+
+export function centre(world: World, lit: Lit[]) {
+  const g = new THREE.Group(), steel = new Shape(), solid = new Shape(), cloth = new Shape(), gold = new Shape(), lights: THREE.Vector3[] = [];
+  const amber = new THREE.MeshStandardMaterial({ color: '#f0b45a', emissive: '#ffb040', emissiveIntensity: 0, roughness: 0.4 }); lit.push({ material: amber, day: 0.15, night: 5 });
+
+  /* ---- the fountain: a dark, still pool in a rim of slots, steel ears bowing over it from north to south, a golden grain between them ---- */
+  const cx = OX - 164, cz = OY - 246, E = (t: number, k: number): [number, number] => [cx + Math.cos(t) * 3.5 * k, cz + Math.sin(t) * 7.5 * k], N = 56;
+  const pool = new Shape(); for (let q = 0; q < 6; q++) for (let i = 0; i < N; i++) { const a = (i / N) * Math.PI * 2, b = ((i + 1) / N) * Math.PI * 2, P = (t: number, k: number): V3 => { const [x, z] = E(t, (k / 6) * 0.91); return [x, 0.05, z]; }; pool.quad(P(b, q), P(a, q), P(a, q + 1), P(b, q + 1)); }
+  g.add(pool.mesh(new THREE.MeshStandardMaterial({ color: '#10161a', roughness: 0.06, metalness: 0.5, envMapIntensity: 1.5, side: THREE.DoubleSide }), false));
+  for (let i = 0; i < N; i++) { const a = (i / N) * Math.PI * 2, b = ((i + 1) / N) * Math.PI * 2, [x0, z0] = E(a, 0.9), [x1, z1] = E(b, 0.9), [x2, z2] = E(b, 1.02), [x3, z3] = E(a, 1.02); solid.tint(i % 2 ? '#3b3b40' : '#a9a29a').quad([x0, 0.07, z0], [x1, 0.07, z1], [x2, 0.07, z2], [x3, 0.07, z3]); solid.quad([x3, 0.07, z3], [x2, 0.07, z2], [x1, 0.07, z1], [x0, 0.07, z0]); }
+  for (let i = 0; i < 8; i++) {
+    const z = cz - 5.4 + i * 1.54, h = 3.6 - Math.abs(i - 3.5) * 0.36, r = 2.5 - Math.abs(i - 3.5) * 0.28, lean = (i - 3.5) * 0.12, P = (t: number): V3 => [cx - Math.cos(t) * r, Math.sin(t) * h, z + lean * Math.sin(t)];
+    steel.tint('#d3d6d9'); for (let k = 0; k < 18; k++) steel.pipe(P((k / 18) * Math.PI), P(((k + 1) / 18) * Math.PI), 0.15, 0.15, 10);
+  }
+  gold.tint('#e0a93a').lathe(cx, 0.35, cz, [[0, 0], [0.16, 0.12], [0.3, 0.45], [0.32, 0.7], [0.2, 1.1], [0, 1.35]], 16); steel.pipe([cx, 0, cz], [cx, 0.4, cz], 0.04);
+
+  /* ---- lamps like grains of rice: two tubes that lean together, with a disc of amber glass ---- */
+  const lamp = new Shape().tint('#9da2a7'), disc = new Shape(); for (const s of [-1, 1]) { const Q: V3[] = [[s * 0.22, 0, 0], [s * 0.34, 1.2, 0], [s * 0.36, 2.2, 0], [s * 0.24, 2.9, 0], [0, 3.25, 0]]; for (let i = 1; i < Q.length; i++) lamp.pipe(Q[i - 1], Q[i], 0.03, 0.03, 7); } disc.pipe([0, 2.45, -0.04], [0, 2.45, 0.04], 0.28, 0.28, 18, true);
+  const at = RICE_LAMPS.map(([x, y], i) => ({ x: x + OX, z: y + OY, turn: i % 2 ? 0 : Math.PI / 2 })); for (const p of at) lights.push(new THREE.Vector3(p.x, 2.6, p.z));
+
+  /* ---- terraces: wooden tables, wicker chairs, large square shades over every second table ---- */
+  const looks = new Map(TERRACES.map((t) => [t.cafe, t])), chairs = new Map<string, { x: number; z: number; turn: number }[]>(), shades = new Map<string, { x: number; z: number; turn: number }[]>(), top = new Shape(); let n = 0;
+  for (const t of world.tables) {
+    if (!t.cafe) continue;
+    const look = looks.get(t.cafe)!, x = t.x + t.w / 2, z = t.y + 0.5; top.tint('#7a5a3e').box(t.x + 0.1, 0.72, t.y + 0.06, t.x + t.w - 0.1, 0.756, t.y + 0.94, 1.5); top.tint('#2a2c30'); for (const s of [-0.55, 0.55]) { top.box(x + s - 0.03, 0.02, z - 0.03, x + s + 0.03, 0.72, z + 0.03); top.box(x + s - 0.04, 0, z - 0.32, x + s + 0.04, 0.03, z + 0.32); }
+    top.tint('#e9e6df').lathe(x, 0.756, z, [[0, 0], [0.05, 0], [0.055, 0.03], [0.04, 0.03], [0, 0.01]], 10);
+    const list = chairs.get(look.chair) ?? []; for (const s of t.seats) list.push({ x: s.x, z: s.y, turn: [0, -Math.PI / 2, Math.PI / 2, Math.PI][s.dir] }); chairs.set(look.chair, list);
+    if (look.shade === 'parasol' || look.shade === 'awning') { const l = shades.get(look.cloth) ?? []; l.push({ x: x + 1.55, z: z + 0.02, turn: 0 }); shades.set(look.cloth, l); } n++;
+  }
+  const soft = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, side: THREE.DoubleSide }), hard = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7 });
+  // Somebody who sits here looks towards +z, so the back of the chair is at -z
+  for (const [c, list] of chairs) { const q = new Shape().tint(c); q.box(-0.27, 0.36, -0.25, 0.27, 0.44, 0.25); for (const [i, j] of [[-0.24, -0.22], [0.24, -0.22], [-0.24, 0.22], [0.24, 0.22]]) q.box(i - 0.025, 0, j - 0.025, i + 0.025, 0.36, j + 0.025, 1, 'nsew'); q.box(-0.28, 0.44, -0.3, 0.28, 0.86, -0.24); for (const s of [-1, 1]) q.box(s * 0.29 - 0.03, 0.44, -0.28, s * 0.29 + 0.03, 0.62, 0.2); q.tint('#d9d2c2').box(-0.23, 0.44, -0.22, 0.23, 0.475, 0.22); g.add(many(q.mesh(hard), list)); }
+  for (const [c, list] of shades) {
+    const q = new Shape(), R = 1.95, P = (k: number, y: number, r: number): V3 => { const t = ((k + 0.5) / 4) * Math.PI * 2; return [Math.cos(t) * r * 1.414, y, Math.sin(t) * r * 1.414]; };
+    q.tint('#5a5d62').box(-0.4, 0, -0.4, 0.4, 0.08, 0.4); q.pipe([0, 0, 0], [0, 2.95, 0], 0.04, 0.04, 7); q.tint(c); for (let k = 0; k < 4; k++) { q.tri(P(k + 1, 2.45, R), P(k, 2.45, R), [0, 3, 0]); q.quad(P(k + 1, 2.25, R), P(k, 2.25, R), P(k, 2.45, R), P(k + 1, 2.45, R)); }
+    g.add(many(q.mesh(soft), list));
+  }
+
+  /* ---- the painted stairs up to the terrace of the shopping centre ---- */
+  { const [[x0, y0], [x1, y1]] = STAIRS, a = x1 + OX, b = x0 + OX, z0 = y0 + OY, z1 = y1 + OY, K = 20, w = (a - b) / K; for (let k = 0; k < K; k++) solid.tint(k % 2 ? '#8a6a55' : '#94735c').box(a - (k + 1) * w, 0, z0, a - k * w, ((k + 1) / K) * 4, z1, 1, 'uens');
+    const PAINT = ['#f2f0ea', '#e88a2c', '#f0c232', '#2f7fc0', '#f2f0ea', '#e8562c']; for (const z of [z0 - 0.12, z1 + 0.12]) for (let k = 0; k < K; k++) solid.tint(PAINT[(k * 7 + (z > z0 ? 2 : 0)) % PAINT.length]).box(a - (k + 1) * w, 0, z - 0.12, a - k * w, ((k + 1) / K) * 4 + 0.95, z + 0.12, 1); }
+
+  /* ---- kiosks with a pitched roof, waste containers, the low fence of the small lawn ---- */
+  for (const [x, y, w, d, wall, roof] of HUTS) { const X = x + OX, Z = y + OY; solid.tint(wall).box(X - w / 2, 0, Z - d / 2, X + w / 2, 2.5, Z + d / 2, 1.5); solid.tint('#23262a').box(X - w / 2 + 0.3, 1, Z + d / 2, X + w / 2 - 0.3, 2.05, Z + d / 2 + 0.03); const L = (sx: number, sz: number): V3 => [X + sx * (w / 2 + 0.35), 2.48, Z + sz * (d / 2 + 0.45)], t: V3 = [X, 3.4, Z]; cloth.tint(roof).tri(L(-1, 1), L(1, 1), t); cloth.tri(L(1, 1), L(1, -1), t); cloth.tri(L(1, -1), L(-1, -1), t); cloth.tri(L(-1, -1), L(-1, 1), t); }
+  CONTAINERS.forEach(([x, y, c]) => { const X = x + OX, Z = y + OY; solid.tint(c).box(X - 0.62, 0.15, Z - 0.5, X + 0.62, 1.15, Z + 0.5); solid.tint('#2a2c30').box(X - 0.66, 1.15, Z - 0.54, X + 0.66, 1.25, Z + 0.54); for (const s of [-0.5, 0.5]) solid.box(X + s - 0.06, 0, Z - 0.4, X + s + 0.06, 0.16, Z + 0.4); });
+  LAWN.forEach(([x, y], i) => { const [u, v] = LAWN[(i + 1) % LAWN.length], l = Math.hypot(u - x, v - y); steel.tint('#1f2124'); for (const h of [0.25, 0.6]) steel.beam(x + OX, y + OY, u + OX, v + OY, 0.03, h - 0.02, h + 0.02); for (let s = 0; s < l; s += 0.5) { const X = x + ((u - x) * s) / l + OX, Z = y + ((v - y) * s) / l + OY; steel.box(X - 0.015, 0, Z - 0.015, X + 0.015, 0.66, Z + 0.015); } });
+
+  for (const q of [solid, steel]) bend(q);
+  const shiny = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.22, metalness: 0.9 });
+  g.add(many(lamp.mesh(shiny), at), many(disc.mesh(amber, false), at, false), steel.mesh(shiny), solid.mesh(hard), cloth.mesh(soft), gold.mesh(shiny)); if (n) g.add(top.mesh(hard));
+  return { group: g, lights };
+}

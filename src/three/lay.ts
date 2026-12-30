@@ -12,6 +12,9 @@ function along(p: Pt[], x: number, y: number) {
 }
 /** Is there a dark slab here? The square is a grid, in line with the culture centre; the alley has borders and cross bands. */
 export function slate(x: number, y: number) {
+  if (x < -145 && x > -178 && y < -170 && y > -262) { // the square with the rice fountain: dark slabs, bands of light stone, a light ring around the pool
+    if (Math.hypot((x + 164) / 7, (y + 246) / 11) < 1) return false; const m = (q: number) => ((q % 8) + 8) % 8; return m(x + 164.4) >= 0.8 && m(y + 246.4) >= 0.8;
+  }
   if (y < -62 && y > -104 && x > -26 && x < 33) {
     const dx = x - 0.5, dy = y + 78.9, u = dx * C + dy * S, v = -dx * S + dy * C, a = Math.abs(u), b = Math.abs(v);
     if (a < 6.6 && b < 6.5) return a > 5.5 || b > 5.4; // a frame around the fountain
@@ -49,7 +52,7 @@ export function lay(S: number): Laid {
   const { tiles } = layGround(S), F = S / 2, w = W * S, h = H * S;
   // Where the river is, slightly blurred so its edge is a smooth line
   const fw = W * 2, fh = H * 2, raw = new Float32Array(fw * fh), field = new Float32Array(fw * fh), id = new Uint8Array(w * h);
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = y * w + x, t = tiles[i], wet = t === T.Bank || t === T.Water; id[i] = wet ? T.Paver : t === T.Plaza && slate((x + 0.5) / S - OX, (y + 0.5) / S - OY) ? SLATE : t; if (wet) raw[Math.floor(y / F) * fw + Math.floor(x / F)] += 1 / (F * F); }
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = y * w + x, t = tiles[i], wet = t === T.Bank || t === T.Water; id[i] = wet ? T.Paver : t === T.Basin && x < (OX - 100) * S ? T.Plaza : t === T.Plaza && slate((x + 0.5) / S - OX, (y + 0.5) / S - OY) ? SLATE : t; if (wet) raw[Math.floor(y / F) * fw + Math.floor(x / F)] += 1 / (F * F); }
   for (let y = 0; y < fh; y++) for (let x = 0; x < fw; x++) {
     let s = 0;
     for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) s += raw[Math.max(0, Math.min(fh - 1, y + j)) * fw + Math.max(0, Math.min(fw - 1, x + i))];

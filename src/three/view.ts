@@ -18,7 +18,7 @@ import { Dog3D } from './dog.js';
 import { Pig3D, pigReady } from './pig.js';
 import { laying, makeGround } from './ground.js';
 import { heightAt } from '../../shared/heights.js';
-import { LAND, LANDED } from './land.js';
+import { flat, LAND, LANDED } from './land.js';
 import { makeNature, wind } from './nature.js';
 import { dressed, lightBodies, Person } from './people.js';
 import { drops, makeStreet } from './street.js';
@@ -161,7 +161,7 @@ export class View3D {
   }
 
   private surround(n: number) {
-    this.envNight = n; this.sky.uniforms.night.value = n; this.sky.uniforms.boost.value = 1; const old = this.envMap; this.envMap = this.env.fromScene(this.envScene, 0.02); this.scene.environment = this.envMap.texture; old?.dispose();
+    this.envNight = n; this.sky.uniforms.night.value = n; this.sky.uniforms.boost.value = 1; const old = this.envMap; this.envMap = flat(() => this.env.fromScene(this.envScene, 0.02)); this.scene.environment = this.envMap.texture; old?.dispose();
     for (const l of this.lit) l.material.emissiveIntensity = l.day + (l.night - l.day) * n;
   }
   private lampsAt = new THREE.Vector3(1e9, 0, 0); private _c = new THREE.Color();

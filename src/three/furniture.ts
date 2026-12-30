@@ -1,5 +1,6 @@
 /** What stands on the pavements of Kočani: the bent lamps of the park, benches, bins, road signs, the fountains, wires over the river. */
 import * as THREE from 'three';
+import { CENTRE_PATHS, CENTRE_QUAYS, CENTRE_WALKS } from '../../shared/centre.js';
 import { ALLEY, FOUNTAINS } from '../../shared/looks.js';
 import { idx, inMap, OX, OY, PARK_PATHS, PAVED_PATHS, T, type Pt, type World } from '../../shared/world.js';
 import { busts, karev } from './landmarks.js';
@@ -13,7 +14,7 @@ export function lampKind(x: number, y: number) { const a = x - OX, b = y - OY; r
 /** Where a thing at x, y looks when it faces the nearest path, and how that path runs. */
 function towards(x: number, y: number) {
   let best = { d: 1e9, a: 0 };
-  for (const p of [...PARK_PATHS, ...PAVED_PATHS, ALLEY]) for (let i = 1; i < p.length; i++) { const ax = p[i - 1][0] + OX, ay = p[i - 1][1] + OY, bx = p[i][0] + OX, by = p[i][1] + OY, l = Math.hypot(bx - ax, by - ay), t = Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / (l * l))), d = Math.hypot(ax + (bx - ax) * t - x, ay + (by - ay) * t - y); if (d < best.d) { const s = (bx - ax) * (y - ay) - (by - ay) * (x - ax) > 0 ? 1 : -1; best = { d, a: Math.atan2((by - ay) * s, -(bx - ax) * s) }; } }
+  for (const p of [...PARK_PATHS, ...PAVED_PATHS, ALLEY, ...CENTRE_WALKS, ...CENTRE_QUAYS, ...CENTRE_PATHS, [[-160, -262], [-159, -163]] as Pt[]]) for (let i = 1; i < p.length; i++) { const ax = p[i - 1][0] + OX, ay = p[i - 1][1] + OY, bx = p[i][0] + OX, by = p[i][1] + OY, l = Math.hypot(bx - ax, by - ay), t = Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / (l * l))), d = Math.hypot(ax + (bx - ax) * t - x, ay + (by - ay) * t - y); if (d < best.d) { const s = (bx - ax) * (y - ay) - (by - ay) * (x - ax) > 0 ? 1 : -1; best = { d, a: Math.atan2((by - ay) * s, -(bx - ax) * s) }; } }
   return best;
 }
 

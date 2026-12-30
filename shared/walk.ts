@@ -3,6 +3,7 @@
  * cars that are always parked there, gates, low fences, sunshades. Metres from Prolet. None of these outlines are measured;
  * they are set out in the order and the rough sizes that were seen.
  */
+import { CENTRE_TREES } from './centre-looks.js';
 import type { Pt } from './world.js';
 
 /** Bays beside the road, square to it. The zebra crossings and the paths of the park lie in the gaps between them. */
@@ -19,8 +20,14 @@ const inBays = BAYS.flatMap(([a, b, c], k) => {
   for (let s = 1.5, i = 0; s < l - 1; s += 2.65, i++) if (i % 5 !== 3) out.push([a[0] + ux * s - uy * w, a[1] + uy * s + ux * w, Math.atan2(uy, ux) + ((i + k) % 4 === 1 ? 0 : Math.PI), PAINT[(i * 3 + k * 5) % PAINT.length]]);
   return out;
 });
+/** The car park of the shopping centre, a row on either side of the lane with room around the young trees, and the lot behind the towers. Which bays are taken is made up. */
+const inCentre = [
+  ...Array.from({ length: 24 }, (_, i): Still => { const y = -236 + i * 2.7; return [-109 + ((y + 240) / 70) * 3 + 2.7, y, i % 3 ? Math.PI / 2 : -Math.PI / 2, PAINT[(i * 3 + 2) % PAINT.length]]; }),
+  ...Array.from({ length: 15 }, (_, i): Still => { const y = -211 + i * 2.7; return [-93 + ((y + 216) / 46) * 3 - 3.4, y, i % 4 ? -Math.PI / 2 : Math.PI / 2, PAINT[(i * 5) % PAINT.length]]; }),
+  ...Array.from({ length: 8 }, (_, i): Still => [-204.4 + i * 2.7, -162.3, i % 3 ? 0 : Math.PI, PAINT[(i * 4 + 1) % PAINT.length]]),
+].filter(([x, y], i) => i % 5 !== 3 && !CENTRE_TREES.some(([a, b]) => Math.abs(a - x) < 2.6 && Math.abs(b - y) < 1.5));
 export const STILL: Still[] = [
-  ...inBays,
+  ...inBays, ...inCentre,
   // Along the river side of ул. Маршал Тито, and square to the boulevard under the lindens
   ...([[-52, -46, 0.24], [-41, -43, 0.16], [-19, -39.9, 0.08], [-13.5, -39.6, 0.08], [-8, -39.6, 0], [3, -39.6, 0], [8.5, -39.6, 0], [46, -42.7, 0.17]] as const).map(([y, x, a], i): Still => [x, y, -a, PAINT[(i * 4) % PAINT.length]]),
   ...[8, 10.7, 13.4, 24, 26.7, 32.1, 37, 39.7, 42.4].map((x, i): Still => [x, 64.4, i % 3 ? 0 : Math.PI, PAINT[(i * 5 + 1) % PAINT.length]]),

@@ -3,7 +3,7 @@ import { joiner, split } from '../server/bus.js';
 import { Room, type BusMsg } from '../server/room.js';
 import { decode, encode, FRAME, pack } from '../shared/audio.js';
 import { parkedCars } from '../shared/cars.js';
-import { atBar, OX, OY, STATION } from '../shared/world.js';
+import { atBar, OX, OY, STATION, W } from '../shared/world.js';
 import { MAP, REPLACED, type ServerMsg } from '../shared/protocol.js';
 
 class Fake {
@@ -115,7 +115,7 @@ test('a full table says so, and bad input is ignored', () => {
   const x = people[0];
   for (const bad of ['nope', '[]', 'null', '{"t":"sit","table":99}', '{"t":"move","x":"a","y":null}', '{"t":"sig","to":{},"data":null}', '{"t":"chat","scope":"all","text":{}}']) r.message(x.c, bad);
   const y = enter(r, 'mover'); y.say({ t: 'move', x: 1e9, y: -5, d: 9, m: 1 });
-  expect(r.players().find((p) => p.id === y.id)).toMatchObject({ x: 256, y: 0, dir: 0, moving: false });
+  expect(r.players().find((p) => p.id === y.id)).toMatchObject({ x: W, y: 0, dir: 0, moving: false });
   for (let i = 0; i < 30; i++) y.say({ t: 'chat', scope: 'all', text: `${i}` });
   expect(x.c.got.filter((m) => m.t === 'chat').length).toBeLessThanOrEqual(5);
   expect(JSON.stringify(x.c.got)).not.toContain(key('mover'));
