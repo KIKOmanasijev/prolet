@@ -15,8 +15,13 @@ import type { TogetherAsk, TogetherTold } from './together.js';
 import type { CareerAsk, CareerTold } from './careers.js';
 import type { OnlineAsk, OnlineTold } from './online.js';
 import type { KitchenAsk, KitchenTold } from './kitchen.js';
+import type { EventAsk, EventTold } from './calendar.js';
+import type { ShootAsk, ShootTold } from './shoot.js';
 import type { LawAsk, LawTold } from './law.js';
 import type { FirmAsk, FirmsTold } from './firms.js';
+import type { StandingAsk, StandingTold } from './standing.js';
+import type { StreetAsk, StreetTold } from './streetrace.js';
+import type { HomeAsk, HomesTold } from './homes.js';
 
 export interface Player {
   id: string; name: string; look: Look;
@@ -146,8 +151,13 @@ export type ClientMsg =
   | CareerAsk
   | OnlineAsk
   | KitchenAsk
+  | EventAsk
+  | ShootAsk
   | LawAsk
   | FirmAsk
+  | StandingAsk
+  | StreetAsk
+  | HomeAsk
   | { t: 'bye' };
 
 export type ServerMsg =
@@ -231,14 +241,19 @@ export type ServerMsg =
   | CareerTold
   | OnlineTold
   | KitchenTold
+  | EventTold
+  | ShootTold
   | LawTold
   | FirmsTold
+  | StandingTold
+  | StreetTold
+  | HomesTold
   | { t: 'full'; what: 'table' | 'town' | 'car' }
   /** this page has another map than the server */
   | { t: 'reload' };
 
 /** Raise this whenever the map or the tables change. */
-export const MAP = 28;
+export const MAP = 29;
 
 /** A jump: how long it takes in ms, and how far away it is still told. */
 export const LEAP = 800, LEAP_SEEN = 70;

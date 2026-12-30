@@ -1,7 +1,9 @@
 /** Working online: what clients want, what the place and the tools add, and where one buys them. The right answers never leave this file. */
+import { wagePerk } from '../shared/standing.js';
 import { bonusOf, CAREERS, TOOL, tradeOf, wageOf, type Grade } from '../shared/careers.js';
 import { dayOf } from '../shared/clock.js';
 import { inHub } from '../shared/greenhub.js';
+import { inHome } from '../shared/homes.js';
 import { levelOf } from '../shared/levels.js';
 import { COUNTER_AT, CREW, HUB, INNO, isAt, LOAN, MONTH, placeBonus, SEEN_WORKING, SHOP, TEAM, TIME, TOOLS, TRIES, WORTH_IT, type OnlineTold, type Task, type Window } from '../shared/online.js';
 import type { Player, ServerMsg } from '../shared/protocol.js';
@@ -38,7 +40,7 @@ export class Online {
   working(id: string) { return !!this.desks.get(id)?.job; }
 
   /* ---------- where they are and what that adds ---------- */
-  private where(p: Player) { return p.table === null || tables[p.table]?.bench ? null : inHub(p.x, p.y) ? 'hub' as const : 'cafe' as const; }
+  private where(p: Player) { return p.table === null || tables[p.table]?.bench ? null : inHome(p.x, p.y) ? 'home' as const : inHub(p.x, p.y) ? 'hub' as const : 'cafe' as const; }
   private can(p: Player, u: Kept) { return (u.work?.t[IT] ?? 0) >= 1 ? 'own' as const : u.old ? 'old' as const : p.table === LOAN_DESK ? 'loan' as const : null; }
   /** Their desk in the hub: ms left of the month, 1 for the day, 0 without. */
   private paid(u: Kept) { const t = this.h.now(), d = dayOf(t); return Math.max(0, (u.work?.hub ?? 0) - t, u.now?.p === d ? 1 : 0); }
@@ -54,7 +56,7 @@ export class Online {
   private bonus(id: string, p: Player, u: Kept) {
     const loan = this.can(p, u) === 'loan', where = this.where(p), c = this.crewOf(id), tools = u.work?.t[IT] ?? 0;
     const place = !where || (loan && !this.paid(u)) ? 0 : placeBonus(where, where === 'hub' ? this.others(u) : 0), team = c && c.hot > this.h.now() && this.mates(c, id, p).length ? TEAM : 0, more = place + team + (loan ? LOAN : 0);
-    return { more, told: { tools: Math.round(TOOL * 100 * tools), place: Math.round(place * 100), team: Math.round(team * 100), loan: loan ? Math.round(LOAN * 100) : 0, all: Math.round(bonusOf(tools, more) * 100) } };
+    return { more, told: { tools: Math.round(TOOL * 100 * tools), place: Math.round(place * 100), team: Math.round(team * 100), loan: loan ? Math.round(LOAN * 100) : 0, ...(wagePerk(u.perk) && { perk: Math.round(wagePerk(u.perk) * 100) }), all: Math.round(bonusOf(tools, more + wagePerk(u.perk)) * 100) } };
   }
 
   /* ---------- telling ---------- */

@@ -20,6 +20,7 @@ import { Dash } from './dash.js';
 import { Health } from './health.js';
 import { Body as Asks } from './needs.js';
 import { clockOf, MEDALS, medalOf, RACES } from '../shared/race.js';
+import { CLASSES } from '../shared/streetrace.js';
 import { alive, FISH, FISH_REACH, FISHING } from '../shared/fish.js';
 import { ALL, dayOf, todays, type Today } from '../shared/tasks.js';
 import { costOf, forSaleAt, tradeIn } from '../shared/garage.js';
@@ -73,9 +74,14 @@ import { Kitchen } from './kitchen.js';
 import { Ponikva } from './ponikva.js';
 import { AREA, map2d } from './ponikva2d.js';
 import { inHut, up } from '../shared/ponikva.js';
+import { Evening, type Stage } from './events.js';
+import { Shoot } from './shoot.js';
 import { DISHES, STOVE } from '../shared/kitchen.js';
 import { LawBox } from './law.js';
 import { Firms } from './firms.js';
+import { StreetBox } from './streetrace.js';
+import { Homes } from './homes.js';
+import { doorSpot, homeAt, inHome, ROOM } from '../shared/homes.js';
 import { secret, Work } from './work.js';
 import { sirenIcon, WAIL, wail } from './siren.js';
 import { LASTS, type Burst } from './bursts.js';
@@ -148,7 +154,7 @@ async function loadSolid(anyway = false, tries = 0) {
   try {
     const { View3D } = await import('./three/view.js');
     const gl = $<HTMLCanvasElement>('#world');
-    chairs3 = await import('./three/chairs.js'); (pitch3 = await import('./three/football.js')).stand(chairs3.looseChairs); (koleda3 = await import('./three/koleda.js')).stand(chairs3.looseChairs); (signs3 = await import('./three/firmsigns.js')).stand(chairs3.looseChairs); signs3.signs(firms.list); (await import('./three/ponikvasign.js')).stand(chairs3.looseChairs);
+    chairs3 = await import('./three/chairs.js'); (pitch3 = await import('./three/football.js')).stand(chairs3.looseChairs); (koleda3 = await import('./three/koleda.js')).stand(chairs3.looseChairs); (street3 = await import('./three/streetrace.js')).stand(chairs3.looseChairs); (signs3 = await import('./three/firmsigns.js')).stand(chairs3.looseChairs); signs3.signs(firms.list); (await import('./three/ponikvasign.js')).stand(chairs3.looseChairs); (homes3 = await import('./three/homes.js')).stand(chairs3.looseChairs); homes3.room(homes.room);
     solid = await View3D.create(world, gl, { touch, night, anyway: anyway || navigator.webdriver }, watch);
     solid.see(first, back); if (!navigator.webdriver) solid.onStruggle = () => flat('3D-приказот е претежок за овој уред, затоа еве ја мапата. ' + (touch ? '„Поглед“ во телефонот' : 'V') + ' пробува повторно.');
     gl.hidden = !wantSolid;
@@ -172,7 +178,7 @@ function toggleView() {
 /** Sitting down: look over your own shoulder at the table. */
 function faceTable() { if (solid && me.table !== null && !navigator.webdriver) solid.behind(facing(seatOf(me))); }
 /** Chairs that somebody carried to another table, or carries now. */
-const chairs = new Chairs(world); let chairs3: typeof import('./three/chairs.js') | null = null, pitch3: typeof import('./three/football.js') | null = null, koleda3: typeof import('./three/koleda.js') | null = null, signs3: typeof import('./three/firmsigns.js') | null = null;
+const chairs = new Chairs(world); let chairs3: typeof import('./three/chairs.js') | null = null, pitch3: typeof import('./three/football.js') | null = null, koleda3: typeof import('./three/koleda.js') | null = null, street3: typeof import('./three/streetrace.js') | null = null, signs3: typeof import('./three/firmsigns.js') | null = null, homes3: typeof import('./three/homes.js') | null = null;
 const seatOf = (p: { x: number; y: number; dir: Dir; table: number | null; seat: number | null }): Seat => (p.table === null ? undefined : chairs.seat(p.table, p.seat ?? 0) ?? world.tables[p.table].seats[p.seat ?? 0]) ?? { x: p.x, y: p.y, dir: p.dir };
 
 /* ---------- state ---------- */
@@ -291,7 +297,7 @@ function onStatus(s: Status) {
 }
 
 function onMessage(m: ServerMsg) {
-  if (friends.hear(m) || career.take(m) || online.take(m) || kitchen.take(m) || mountain.hear(m) || law.take(m) || firms.take(m)) return;
+  if (friends.hear(m) || career.take(m) || online.take(m) || kitchen.take(m) || mountain.hear(m) || evening.take(m) || shoot.take(m) || law.take(m) || firms.take(m) || street.take(m) || homes.take(m)) return;
   switch (m.t) {
     case 'welcome': {
       numbers.clear(); crossing = undefined; wear.clear(); carTunes.clear(); chairs.read(m.chairs ?? []);
@@ -775,7 +781,7 @@ function bankNews(p: Player) {
 const ask = new Ask();
 const isOn = (id: ItemId) => { const i = ITEMS[id] as Item; return id === 'laptop' ? me.laptop : id === 'bank' ? me.bank : i.wear ? !!(me.wear & i.wear) : !!i.hand && me.hand === i.hand; };
 const bag = new Bag(saved().bag, () => save(), useItem, isOn, () => { const before = gaps(), im = person({ look: lookFor(me.name, me.look), wear: me.wear }, 'idle', 0, 0); if (gaps() !== before) nextArt(() => bag.draw()); return im; });
-const busyPanel = () => (touch && mobile.open) || !stations.hidden || !voiceMenu.hidden || ask.open || bag.open || reading();
+const busyPanel = () => (touch && mobile.open) || homes.busy || !stations.hidden || !voiceMenu.hidden || ask.open || bag.open || reading();
 function closePanels() { mobile.aside(); stations.hidden = voiceMenu.hidden = true; ask.close(); if (bag.open) { bag.show(false); drawHotbar(); } }
 function toggleBag() {
   const on = !bag.open;
@@ -806,7 +812,7 @@ function useItem(id: ItemId) {
     return net.send({ t: 'hand', hand: it.hand });
   }
   if (it.deed === 'treat') { if (Math.hypot(dog.x - me.x, dog.y - me.y) > 4) return toast('Серџо е предалеку за да го намириса'); spending.set('treat', id); return net.send({ t: 'deed', what: 'treat' }); }
-  if (it.deed === 'photo' && press()) { closePanels(); return finder.toggle(); }
+  if (it.deed === 'photo' && (press() || shoot.lens)) { closePanels(); return finder.toggle(); }
   if (it.deed === 'photo') { closePanels(); return net.send({ t: 'deed', what: 'photo' }); }
   if (it.deed === 'firework') {
     if (me.table !== null) return toast('Прво стани');
@@ -848,12 +854,12 @@ const press = () => isPress(lookFor(me.name, me.look));
 const ahead = (): [number, number] => { const v = deep(); if (v) return [-Math.sin(v.yaw), -Math.cos(v.yaw)]; const a = others.get(myId)?.body.angle ?? 0; return [Math.sin(a), Math.cos(a)]; };
 const finder = new Finder({
   ready: () => { if (me.car !== null || jailed) { toast(jailed ? 'Не тука внатре' : 'Прво излези од колата'); return false; } closePanels(); if (!atlasBox.hidden) closeAtlas(); if (mobile.open) mobile.back(); return true; },
-  shoot: (timer) => { const [dx, dy] = ahead(); me.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 2 : 1) : dy > 0 ? 0 : 3; if (me.table === null) net.send({ t: 'move', x: me.x, y: me.y, d: me.dir, m: me.moving }); net.send({ t: 'deed', what: timer ? 'timer' : 'photo', dx, dy }); },
+  shoot: (timer) => { const [dx, dy] = ahead(); me.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 2 : 1) : dy > 0 ? 0 : 3; if (me.table === null) net.send({ t: 'move', x: me.x, y: me.y, d: me.dir, m: me.moving }); net.send({ t: 'deed', what: timer ? 'timer' : 'photo', dx, dy }); if (!timer) shoot.press(dx, dy, !deep()); },
   zoom: (step) => { const v = deep(); if (v) v.zoom(step > 0 ? 0.8 : 1.25); else zoomBy(step); },
 }, touch);
 function peering() {
-  finder.offer(playing && press() && me.car === null && !jailed); const v = deep(); if (v && !!v.lens !== finder.open) v.peer(finder.open);
-  if (finder.open) { const [dx, dy] = ahead(); finder.tell(v?.lens ?? 1, inPicture({ id: myId, x: me.x, y: me.y }, dx, dy, [...others.values()].filter((o) => o.car == null).map((o) => ({ id: o.id, x: o.body.x, y: o.body.y }))).length); }
+  finder.offer(playing && (press() || shoot.lens) && me.car === null && !jailed); const v = deep(); if (v && !!v.lens !== finder.open) v.peer(finder.open);
+  if (finder.open) { const [dx, dy] = ahead(); shoot.aim(dx, dy, !v); finder.tell(v?.lens ?? 1, inPicture({ id: myId, x: me.x, y: me.y }, dx, dy, [...others.values()].filter((o) => o.car == null).map((o) => ({ id: o.id, x: o.body.x, y: o.body.y }))).length); }
 }
 let snapping = false;
 /** Everything on the screen, as one picture to keep. */
@@ -989,11 +995,19 @@ const mountain = new Ponikva($('#hud'), {
 const kitchen = new Kitchen($('#hud'), {
   touch, me, free: () => !work.job && !others.get(myId)?.leash && chairs.held(myId) === undefined, send: (m) => net.send(m), here: () => asked(), still: () => { stopWalking(); closePanels(); }, info: (text) => info(text), sound: (name, make, loud, after = 0) => sound.effect(name, make, loud, 0, after), unlock: () => sound.unlock(), burst: (b) => { bursts.push(b); },
 });
+const stage: Stage = {
+  hud: $('#hud'), touch, me, id: () => myId, others, level: () => work.level, working: () => !!work.job || kitchen.open, send: (m) => net.send(m), here: () => asked(), still: () => { stopWalking(); closePanels(); if (sheet) showSheet(false); }, toast, info: (text) => info(text), guide, taxi: () => whatToDo()?.rows.work.find((r) => r.icon === 'taxi')?.run(),
+  put: (x, y) => { leaving = null; crossing = undefined; stopWalking(); Object.assign(me, { x, y, vx: 0, vy: 0, moving: false }); others.get(myId)?.body.place(x, y); }, sound: (name, make, x, y, loud, after = 0) => { const [l, s] = from(x, y, 18); sound.effect(name, make, l * loud, s, after); }, burst: (b) => { bursts.push(b); },
+};
+const evening = new Evening(stage), shoot: Shoot = new Shoot({
+  ...stage, ask, rank: () => career.rank('photo'), press: () => press(), grows: () => career.grows('photo'), clock: () => evening.clock, camera: () => finder.toggle(), open: () => finder.open, ignores: (id) => friends.ignores(id), spot: (x, h, y) => { const v = deep(), k = (TILE * renderer.scale) / dpr; return v ? v.spot(x, h, y) : [(x - view[0]) * k, (y - h * 0.9 - view[1]) * k]; },
+  people: () => awake().filter((p) => p.id !== myId && p.car == null).map((p) => ({ id: p.id, name: p.name, x: p.body.x, y: p.body.y })),
+});
 const online: Online = new Online({
   hud: $('#hud'), touch, me, ask, purse: () => work.purse, send: (m) => net.send(m), toast, still: () => { stopWalking(); closePanels(); if (sheet) showSheet(false); }, guide,
   sound: (what) => { sound.unlock(); if (what === 'bad') sound.effect('thump', fx.thump, 0.25); else sound.effect('coins', fx.coins, what === 'new' ? 0.2 : 0.08); },
 });
-const todo = new Todo(), JOBS: Record<Job['k'], string> = { waiter: 'Келнер', deliver: 'Достава', clean: 'Чист парк', dog: 'Прошетка со Серџо', taxi: 'Такси', police: 'Полиција', race: 'Трка' };
+const todo = new Todo(), JOBS: Record<Job['k'], string> = { waiter: 'Келнер', deliver: 'Достава', clean: 'Чист парк', dog: 'Прошетка со Серџо', taxi: 'Такси', police: 'Полиција', race: 'Трка', event: 'Помош на плоштадот', photo: 'Фотограф' };
 const byWay = <P>(list: P[], at: (p: P) => { x: number; y: number }) => [...list].sort((a, b) => Math.hypot(at(a).x - me.x, at(a).y - me.y) - Math.hypot(at(b).x - me.x, at(b).y - me.y))[0];
 const law: LawBox = new LawBox({
   send: (m) => net.send(m), toast, still: () => { stopWalking(); closePanels(); }, purse: () => work.purse, people: () => awake().filter((p) => p.id !== myId).map((p) => ({ id: p.id, name: p.name })), playing: () => playing,
@@ -1001,6 +1015,19 @@ const law: LawBox = new LawBox({
   sound: (what) => { sound.unlock(); if (what === 'coins') sound.effect('coins', fx.coins, 0.4); else if (what === 'gate') sound.effect('gate', fx.jingle, 0.3); else sound.effect('thump', fx.thump, 0.25); },
 });
 const firms: Firms = new Firms({ touch, me, purse: () => work.purse, send: (m) => net.send(m), toast, still: () => { stopWalking(); closePanels(); }, guide, signs: (l) => signs3?.signs(l), sound: (what) => { sound.unlock(); if (what === 'coins') sound.effect('coins', fx.coins, 0.4); else sound.effect('thump', fx.thump, 0.25); } });
+const street: StreetBox = new StreetBox($('#hud'), {
+  touch, timing, me, send: (m) => net.send(m), toast, still: () => { stopWalking(); closePanels(); }, purse: () => work.purse, wheel: () => (me.car !== null && me.carSeat === 0 ? cars.get(me.car) ?? null : null), way: (x, y) => wayTo(x, y),
+  grid: (car, x, y, a) => { const c = cars.get(car); if (!c) return; Object.assign(c, { x, y, a, v: 0 }); slide = rolling(); shove.x = shove.y = 0; me.x = x; me.y = y; lookedAt = -Infinity; }, go: (x, y, name) => (me.car === null ? guide(name, x, y) : work.point({ text: `Старт: ${name}`, x, y })),
+  fast: () => { const c = byWay([...cars.values()].filter((q) => !isTraffic(q.id) && engineOf(q.color).class === 'fast' && !riders(q.id).length && !ownedBy.has(q.id)), (q) => q); if (c) guide('брзата кола', c.x, c.y); else toast('Сите брзи коли се зафатени'); },
+  sound: (what) => { sound.unlock(); if (what === 'tick' || what === 'bad' || what === 'lose') sound.effect('thump', fx.thump, what === 'tick' ? 0.5 : 0.35); else if (what === 'gate') sound.effect('coins', fx.coins, 0.12); else sound.effect('jingle', fx.jingle, 0.5); },
+});
+const homes: Homes = new Homes({
+  touch, hud: $('#hud'), world, ask, me, purse: () => work.purse, people: () => awake().filter((p) => p.id !== myId).map((p) => ({ id: p.id, name: p.name })), send: (m) => net.send(m), toast, still: () => { stopWalking(); closePanels(); if (sheet) showSheet(false); }, guide, sit,
+  put: (x, y) => { leaving = null; crossing = undefined; stopWalking(); Object.assign(me, { x, y, vx: 0, vy: 0, moving: false, table: null, seat: null, dir: 3 }); others.get(myId)?.body.place(x, y); if (inHome(x, y)) solid?.behind(Math.PI); fade(); },
+  room: (r) => homes3?.room(r), free: (table, seat) => ![...others.values()].some((p) => p.table === table && p.seat === seat),
+  sound: (what) => { sound.unlock(); if (what === 'coins') sound.effect('coins', fx.coins, 0.4); else if (what === 'ring') sound.effect('jingle', fx.jingle, 0.4); else sound.effect('thump', fx.thump, what === 'door' ? 0.35 : 0.15); },
+});
+renderer.under = (c, tile) => homes.under(c, tile);
 function openWork() {
   if (todo.open) return todo.close();
   stopWalking(); closePanels(); if (work.purse) todo.show(whatToDo);
@@ -1013,6 +1040,7 @@ function whatToDo(): Sheet | null {
     job: work.job ? { name: JOBS[work.job.k], stop: () => net.send({ t: 'quit' }) } : null,
     rows: {
       work: [
+        ...[evening.row()].filter((r) => r !== null),
         { icon: 'cup', name: 'Келнер', about: 'Послужи ги гостите', tag: `${payOf('waiter')} ден`, mine: mine('prolet'), run: () => guide('шанкот', bar.x, bar.y) },
         { icon: 'pan', name: 'Кујна', about: 'Тргни од оган навреме', tag: `од ${Math.round(DISHES[0].min * 100)} ден`, mine: mine('kitchen'), run: () => guide('кујната во Пролет', STOVE.x, STOVE.y) },
         { icon: 'box', name: 'Достава', about: 'Однеси топла храна', tag: 'од 50 ден', mine: mine('courier'), run: () => guide('шанкот', bar.x, bar.y) },
@@ -1021,15 +1049,18 @@ function whatToDo(): Sheet | null {
         { icon: 'shield', name: 'Полиција', about: 'Повици и брзи возачи', tag: `до ${LAW.most} ден`, from: OFFICER, mine: mine('police'), run: () => { const c = cars.get(PATROL.id)!; if (riders(PATROL.id).length) toast('Некој веќе е во патрола'); else guide('полициската кола', c.x, c.y); } },
         { icon: 'taxi', name: 'Такси', about: 'Вози без удари', tag: 'од 80 ден', from: DRIVER, mine: mine('taxi'), run: () => { const c = byWay([...cars.values()].filter((q) => q.color === TAXI && !riders(q.id).length), (q) => q); if (c) guide('таксито', c.x, c.y); else toast('Сите таксија моментално се зафатени'); } },
         { icon: 'laptop', name: 'Онлајн', about: 'На маса, со свој лаптоп од Сетек', mine: mine('it'), run: () => guide('Сетек', SHOP.x, SHOP.y) },
+        shoot.row(),
       ],
       fun: [
         { icon: 'fish', name: 'Риболов', about: 'Фати риба и продај ја', run: () => { const f = byWay([...FISHING], (q) => ({ x: q.at[0] + OX, y: q.at[1] + OY })); guide('место за риболов', f.at[0] + OX, f.at[1] + OY); } },
         { icon: 'flag', name: 'Трки', about: 'Со кола, против часовникот', tag: `до ${MEDALS[0].den} ден`, run: openRaces },
+        { icon: 'moon', name: 'Ноќни трки', about: street.meets ? 'Влог, полиција, голема награда' : 'Од 20 до 4 часот', tag: street.meets ? 'вечерва' : undefined, from: CLASSES[0][0], run: () => street.open() },
       ],
       town: [
         { icon: 'tasks', name: 'Задачи за денес', about: `За сите три уште ${ALL.den} ден`, tag: `${done} од 3`, run: openTasks },
         ...(me.car === null ? [{ icon: 'taxi', name: 'Викни такси', about: 'Доаѓа вистински возач', run: callTaxi } as Row] : []),
         { icon: 'shop', name: 'Мои места', about: 'Тезга, киоск или дуќан', from: 12, run: () => firms.open() },
+        { icon: 'home', name: 'Дома', about: 'Соба, стан и гости', from: ROOM.level, tag: homes.tag, run: () => homes.open() },
         { icon: 'car', name: 'Гаража', about: p.car === undefined ? 'Купи своја кола' : nameOf(p.car), run: openGarage },
         ...(town ? [{ icon: 'coins', name: 'Каса на градот', about: 'Полна каса, бесплатни пијалаци', tag: `${town.coins} од ${town.goal}`, run: openTown } as Row] : []),
       ],
@@ -1102,6 +1133,8 @@ function openTown() {
 function callTaxi() { ask.show('Такси', 'Каде? На возачот му плаќаш кога ќе стигнеш.', null, [...mountain.taxi(), ...STOPS.map(([name], to) => ({ text: name, run: () => { net.send({ t: 'move', x: me.x, y: me.y, d: me.dir, m: false }); net.send({ t: 'taxi', to }); } }))], me); }
 $('#purse').addEventListener('click', () => { $('#purse').blur(); openWork(); });
 $('#t-round').addEventListener('click', () => { $('#t-round').blur(); net.send({ t: 'round' }); });
+/** Which way a place is, seen from how I look now: 0 is straight on. */
+function wayTo(x: number, y: number) { const dx = x - me.x, dy = y - me.y, v = deep(), [rx, ry] = v?.steer(1, 0) ?? [1, 0], [ax, ay] = v?.steer(0, -1) ?? [0, -1]; return Math.atan2(dx * rx + dy * ry, dx * ax + dy * ay); }
 /** The arrow in the box points where the goal is, the way I look now. */
 function drawJob(now: number) {
   const j = work.job ?? work.hint; if (!j) return; work.aims(me.x, me.y, now);
@@ -1328,7 +1361,7 @@ const atlasBox = $('#atlas'), atlas = new Atlas($<HTMLCanvasElement>('#atlas-map
 function openAtlas() {
   if (!playing || !atlasBox.hidden) return;
   $('#corner').classList.remove('open'); if (sheet) showSheet(false); board.close();
-  atlasBox.hidden = false; atlas.show(me.x, me.y);
+  atlasBox.hidden = false; atlas.show(...meOnMap());
 }
 function closeAtlas() { atlasBox.hidden = true; atlas.flag = null; $('#atlas-go').hidden = true; }
 
@@ -1373,6 +1406,7 @@ function setOut(to: { x: number; y: number; name: string }) {
   leaving = { ...to, until: performance.now() + 3000 }; going = null; closeAtlas(); stopWalking(); closePanels(); board.close();
   if (me.table !== null) stand(); else if (me.car !== null) net.send({ t: 'alight' }); else if (mountain.rides) net.send({ t: 'sled', do: 'pull' });
 }
+function fade() { const veil = $('#veil'); veil.classList.remove('go'); void veil.offsetWidth; veil.classList.add('go'); }
 function travel(now: number) {
   if (!leaving) return;
   if (now > leaving.until) { leaving = null; return; }
@@ -1380,12 +1414,12 @@ function travel(now: number) {
   const { x, y, name } = leaving; leaving = null;
   Object.assign(me, { x, y, vx: 0, vy: 0, moving: false }); others.get(myId)?.body.place(x, y);
   net.send({ t: 'move', x, y, d: me.dir, m: false });
-  const veil = $('#veil'); veil.classList.remove('go'); void veil.offsetWidth; veil.classList.add('go');
+  fade();
   info(name ? `Стигна: ${name}` : 'Стигна');
 }
 $('#mini').addEventListener('click', () => { stopWalking(); openAtlas(); });
 $('#atlas-close').addEventListener('click', closeAtlas);
-$('#atlas-me').addEventListener('click', () => atlas.show(me.x, me.y));
+$('#atlas-me').addEventListener('click', () => atlas.show(...meOnMap()));
 $('#atlas-in').addEventListener('click', () => atlas.zoom(1.5)); $('#atlas-out').addEventListener('click', () => atlas.zoom(1 / 1.5));
 $('#atlas-people').addEventListener('click', () => { closeAtlas(); board.show(); });
 
@@ -1394,9 +1428,10 @@ $('#atlas-people').addEventListener('click', () => { closeAtlas(); board.show();
 const ago = (ms: number) => { const m = Math.max(1, Math.round(ms / 60_000)), h = Math.round(m / 60), d = Math.round(h / 24); return m < 60 ? `пред ${m} мин` : h < 24 ? `пред ${h} ч` : `пред ${d} ${d === 1 ? 'ден' : 'дена'}`; };
 function doing(p: Body) {
   if (p.asleep) return `Спие, не е тука · ${ago(Date.now() - p.asleep)}`;
+  if (inHome(p.x, p.y)) return p.id === myId ? 'Дома' : 'Во некој стан';
   if (p.table !== null) return world.tables[p.table]?.name ?? 'На маса';
   const { x, y } = p.body, at = world.places.find((q) => x >= q.x0 && x < q.x1 && y >= q.y0 && y < q.y1)?.name, there = at ? ` · ${at}` : '';
-  const what = p.job ? { waiter: 'Келнер', taxi: 'Таксист', police: 'Во патрола', dog: 'Го шета Серџо', clean: 'Го чисти паркот', deliver: 'Носи храна', race: 'Се трка' }[p.job.k] : p.cook ? 'Готви' : p.car != null ? ((p.id === myId ? me.carSeat : p.carSeat) === 0 ? 'Вози' : 'Патник') : p.leash ? 'Го шета Серџо' : 'Пеш';
+  const what = p.job ? { waiter: 'Келнер', taxi: 'Таксист', police: 'Во патрола', dog: 'Го шета Серџо', clean: 'Го чисти паркот', deliver: 'Носи храна', race: 'Се трка', event: 'Помага на плоштадот', photo: 'Слика' }[p.job.k] : p.cook ? 'Готви' : p.car != null ? ((p.id === myId ? me.carSeat : p.carSeat) === 0 ? 'Вози' : 'Патник') : p.leash ? 'Го шета Серџо' : 'Пеш';
   return (p.call ? 'На телефон · ' : '') + what + there;
 }
 const board = new Board(
@@ -1435,6 +1470,7 @@ const mobile: Phone = new Phone({
     { name: 'Кариера', icon: 'work', look: ['#ffd45c', '#d99a12'], run: away(() => career.open()) },
     { name: 'Сметки', icon: 'bill', look: ['#7fd6a0', '#2f8f5b'], run: away(() => law.bills()) },
     { name: 'Мои места', icon: 'shop', look: ['#ff8a6a', '#c2402f'], run: away(() => firms.open()) },
+    { name: 'Дома', icon: 'home', look: ['#ffc46b', '#b5634a'], run: away(() => homes.open()) },
     { name: 'Радио', icon: 'radio', look: ['#ff5f8f', '#c9307a'], run: () => mobile.show('radio'), on: () => music },
     { name: 'Торба', icon: 'bag', look: ['#c98f62', '#8a5630'], run: away(toggleBag) },
     { name: 'Глас', icon: 'mic', look: ['#b58cff', '#6b3fd1'], run: away(toggleVoice), on: () => me.mic },
@@ -1484,11 +1520,12 @@ function togglePhone() { if (!mobile.open) { closePanels(); closeAtlas(); board.
 function pins(): Pin[] {
   const list: Pin[] = [{ name: waiter.name, x: waiter.x, y: waiter.y, kind: 'staff' }, { name: waiter.bartender.name, x: waiter.bartender.x, y: waiter.bartender.y, kind: 'staff' }, { name: 'Серџо', x: dog.x, y: dog.y, kind: 'dog' }];
   for (const r of regulars.list) list.push({ name: r.name, x: r.body.x, y: r.body.y, kind: 'regular' });
-  for (const p of awake()) if (p.id !== myId) list.push({ name: p.name, x: p.body.x, y: p.body.y, kind: 'player', talking: p.talking });
+  for (const p of awake()) if (p.id !== myId) { const at = onMap(p.body); if (!at) continue; const [x, y] = at; list.push({ name: p.name, x, y, kind: 'player', talking: p.talking }); }
   for (const g of work.guests.values()) if (g.table === null) list.push({ name: g.name, x: g.x, y: g.y, kind: 'regular' });
+  if (street.meets) list.push({ ...street.meets, kind: 'dog' });
   // The first ones get the best places for their names
   if (work.job && work.job.r) list.push({ name: 'Твојата работа', x: work.job.x, y: work.job.y, kind: 'dog' });
-  return [{ name: `${me.name} (ти)`, x: me.x, y: me.y, kind: 'me' as const, talking: others.get(myId)?.talking }, ...list.reverse()];
+  return [{ name: `${me.name} (ти)`, x: meOnMap()[0], y: meOnMap()[1], kind: 'me' as const, talking: others.get(myId)?.talking }, ...list.reverse()];
 }
 // Whatever is open at the bottom pushes the microphone and the chat up
 const sheets = ['#table-panel', '#menu', '#stations', '#voice', '#ask', '#bag'].map((s) => $(s));
@@ -1546,7 +1583,7 @@ function drawTable() {
   $('#t-mic').textContent = me.mic ? 'Исклучи микрофон' : 'Вклучи микрофон';
   $('#t-mic').classList.toggle('live', me.mic);
   $('#t-whisper').textContent = me.whisper ? 'Престани да шепотиш' : onBench() ? 'Шепоти на клупата' : 'Шепоти на масата'; $('#t-leave').textContent = onBench() ? 'Стани' : 'Стани од маса'; $('#t-whisper').setAttribute('aria-pressed', String(me.whisper));
-  for (const b of ['#t-order', '#t-laptop']) $(b).hidden = onBench();
+  for (const b of ['#t-order', '#t-laptop']) $(b).hidden = onBench(); if (homes.inside) $('#t-order').hidden = true;
   $('#t-order').textContent = cafeOf(me.table) ? 'Нарачај пак' : `Викни ${waiter.name}`;
   $('#t-round').hidden = onBench() || !mates().length;
   $('#t-laptop').textContent = me.laptop ? 'Затвори лаптоп' : 'Извади лаптоп';
@@ -1653,9 +1690,10 @@ function usable(): Use | null {
   if (mountain.away) return null; if (mountain.rides) return mountain.use();
   const wants = friends.question(); if (wants) return { ...wants, tap: null, hint: false };
   if (me.car !== null) {
+    const race = me.carSeat === 0 ? street.use() : null; if (race) return race;
     const c = cars.get(me.car);
     const fast = Math.abs(c?.v ?? 0) > STEP_OUT;
-    return { label: fast ? 'Скокни надвор' : 'Излези', x: me.x, y: me.y - 1.6, hint: !!c && !fast, run: () => net.send({ t: 'alight' }) };
+    return { label: fast ? 'Скокни надвор' : 'Излези', x: me.x, y: me.y - 1.6, hint: !!c && !fast && !street.racing, ...(street.racing && { tap: null }), run: () => net.send({ t: 'alight' }) };
   }
   if (jailed) return { label: `Зад решетки: ${Math.max(0, Math.ceil((jailed - performance.now()) / 1000))} с`, x: me.x, y: me.y - 1.2, hint: true, run: () => toast('Вратата е заклучена. Почекај да ти истече времето.') };
   if (friends.football.on) return null;
@@ -1664,14 +1702,15 @@ function usable(): Use | null {
   if (five) return { label: `Дај пет: ${five.name}`, x: five.body.x, y: five.body.y - 0.5, hint: true, run: () => highFive(five) };
   if (me.table !== null) return { label: onBench() ? 'Стани' : 'Стани од маса', tap: null, x: me.x, y: me.y, hint: false, run: stand };
   if (work.job?.act && Math.hypot(work.job.x - me.x, work.job.y - me.y) <= work.job.r) { const j = work.job; return { label: serving ? 'Само момент…' : j.act!, tap: serving ? null : undefined, x: j.x, y: j.y - 0.6, hint: true, run: doJob }; }
-  const stove = kitchen.use(); if (stove) return stove;
+  const stove = kitchen.use(); if (stove) return stove; const lens = shoot.use(); if (lens) return lens;
   const carried = chairs.held(myId); if (carried !== undefined) return putting(carried);
   const rite = friends.koleda.use() ?? mountain.use(); if (rite) return rite;
   // Somebody right in front of me counts more than a thing, unless the thing is closer; without a thing, anybody close will do
-  const thing = usableThing(), who = friends.before(!thing);
+  const home = homes.use(); if (home?.door) return home; // also with a crowd at the door
+  const thing = home ?? usableThing(), who = friends.before(!thing);
   if (who && (!thing || Math.hypot(who.x - me.x, who.y - me.y) < Math.hypot(thing.x - me.x, thing.y - me.y))) return { label: `Направи нешто со ${who.name}`, tap: who.name, x: who.x, y: who.y - 0.5, hint: !friends.wheel.open, run: () => friends.open(who.id) };
   const firm = firms.use(); if (firm && (!thing || Math.hypot(firm.x - me.x, firm.y - me.y) < Math.hypot(thing.x - me.x, thing.y - me.y))) return firm;
-  return online.use() ?? thing ?? career.use() ?? law.use(me);
+  return online.use() ?? thing ?? career.use() ?? law.use(me) ?? street.use();
 }
 /** A chair in the hands: to the closest table with room for it, or back where it was. */
 function putting(id: number): Use {
@@ -1781,10 +1820,13 @@ function face(o: Outfit) {
 const MINI = 2;
 const mini = $<HTMLCanvasElement>('#mini'), mc = mini.getContext('2d')!;
 const lawn = sprite(8, 8, (r) => r(0, 0, 8, 8, '#5f8c3e')), small = () => pic('map') ?? lawn;
+/** The rooms of homes are on no map: whoever is in mine is shown at its front door, others at home not at all. */
+function onMap(p: { x: number; y: number }): [number, number] | null { const i = homeAt(p.x, p.y, 1); if (i < 0) return [p.x, p.y]; if (i !== homes.room?.slot) return null; const s = doorSpot(homes.room.place); return [s.x, s.y]; }
+const meOnMap = (): [number, number] => onMap(me) ?? [me.x, me.y];
 function drawMini() {
-  const w = mini.width, h = mini.height;
+  const w = mini.width, h = mini.height, [mx, my] = meOnMap();
   if (up(me.x)) {
-    const x = Math.max(AREA.x, Math.min(AREA.x + AREA.w - w / MINI, me.x - w / MINI / 2)), y = Math.max(AREA.y, Math.min(AREA.y + AREA.h - h / MINI, me.y - h / MINI / 2)), m = map2d(), k = m.width / AREA.w; mc.imageSmoothingEnabled = true; mc.drawImage(m, (x - AREA.x) * k, (y - AREA.y) * k, (w / MINI) * k, (h / MINI) * k, 0, 0, w, h);
+    const x = Math.max(AREA.x, Math.min(AREA.x + AREA.w - w / MINI, mx - w / MINI / 2)), y = Math.max(AREA.y, Math.min(AREA.y + AREA.h - h / MINI, my - h / MINI / 2)), m = map2d(), k = m.width / AREA.w; mc.imageSmoothingEnabled = true; mc.drawImage(m, (x - AREA.x) * k, (y - AREA.y) * k, (w / MINI) * k, (h / MINI) * k, 0, 0, w, h);
     const dot = (px: number, py: number, color: string) => { const a = Math.round((px - x) * MINI), b = Math.round((py - y) * MINI); mc.fillStyle = '#12101f'; mc.fillRect(a - 3, b - 3, 6, 6); mc.fillStyle = color; mc.fillRect(a - 2, b - 2, 4, 4); };
     for (const p of awake()) if (p.id !== myId && up(p.x)) dot(p.x, p.y, '#6fc3ff'); return dot(me.x, me.y, '#ffe57a');
   }
@@ -1794,10 +1836,10 @@ function drawMini() {
   if (x < TOWN.w * MINI && y < TOWN.h * MINI) mc.drawImage(small(), -x, -y, TOWN.w * MINI, TOWN.h * MINI);
   mc.drawImage(cup(), Math.round((OX + 9) * MINI - x - 6), Math.round((OY + 5) * MINI - y - 6));
   const dot = (px: number, py: number, color: string) => { const a = Math.round(px * MINI - x), b = Math.round(py * MINI - y); mc.fillStyle = '#12101f'; mc.fillRect(a - 3, b - 3, 6, 6); mc.fillStyle = color; mc.fillRect(a - 2, b - 2, 4, 4); };
-  for (const p of awake()) if (p.id !== myId) dot(p.x, p.y, '#ffffff');
+  for (const p of awake()) if (p.id !== myId && onMap(p)) dot(...onMap(p)!, '#ffffff');
   for (const r of regulars.list) dot(r.body.x, r.body.y, '#9fe3ff');
   if (work.job?.r) { const e = 5, a = Math.max(e, Math.min(w - e, work.job.x * MINI - x)), b = Math.max(e, Math.min(h - e, work.job.y * MINI - y)); mc.fillStyle = '#12101f'; mc.fillRect(a - 5, b - 5, 10, 10); mc.fillStyle = Math.floor(performance.now() / 400) % 2 ? '#ff9d3c' : '#ffe57a'; mc.fillRect(a - 3, b - 3, 6, 6); }
-  dot(me.x, me.y, '#ffe57a');
+  dot(mx, my, '#ffe57a');
 }
 
 /* ---------- input ---------- */
@@ -2065,13 +2107,13 @@ function ride(dt: number, now: number) {
   let gas = -(stick?.dy ?? 0), steer = stick?.dx ?? 0;
   for (const k of held) if (MOVES[k]) { steer += MOVES[k][0]; gas -= MOVES[k][1]; }
   gas = Math.max(-1, Math.min(1, gas)); steer = Math.max(-1, Math.min(1, steer));
-  if (now < dazed) gas = 0;
+  if (now < dazed || street.holds) gas = 0;
   const a = c.a;
   wheelAt += (steer - wheelAt) * (1 - Math.exp(-dt * 8)); // hands need a moment to turn the wheel
   if (Math.abs(wheelAt) < 0.01) wheelAt = 0;
   if (slideOf !== c.id) { slideOf = c.id; slide = rolling(); }
   const loose = Math.abs(slide.side) > SQUEALS; // whoever slides steers alone
-  steerOn(c, slide, dt, gas, loose || held.has('Space') ? wheelAt : assist(world, cars.values(), c, dt, wheelAt, Math.abs(gas) < 0.6), held.has('Space'), slope(c.x, c.y, Math.sin(c.a), -Math.cos(c.a)), held.has('Shift') || !!stick?.lock, c.id === PATROL.id ? undefined : fit(wearOf(c.id), engineOf(c.color).top), weather(Date.now()).wet);
+  steerOn(c, slide, dt, gas, loose || held.has('Space') ? wheelAt : assist(world, cars.values(), c, dt, wheelAt, Math.abs(gas) < 0.6), held.has('Space'), slope(c.x, c.y, Math.sin(c.a), -Math.cos(c.a)), held.has('Shift') || !!stick?.lock || (!!stick && street.racing && gas > 0.7), c.id === PATROL.id ? undefined : street.tune(fit(wearOf(c.id), engineOf(c.color).top), c), weather(Date.now()).wet);
   const flank = slip(world, cars.values(), c, slide, dt); if (flank > 3) { net.send({ t: 'crash', v: flank }); jolt(flank); }
   mountain.sign(c.x, c.y, c.v); dash.wear(c.id === PATROL.id ? { ...wearOf(c.id), fuel: 1 } : wearOf(c.id)); pumps(c);
   const v = c.v, hit = roll(world, cars.values(), c, dt, a);
@@ -2247,7 +2289,7 @@ function frame(now: number) {
     const b = me.table === null && me.car === null && !mine?.busy && atBar(me.x, me.y), n = mine?.busy || b ? null : findNear();
     if (n !== near || b !== bar) { near = n; bar = b; if (!b) stations.hidden = true; drawHotbar(); }
     if (ask.open && Math.hypot(me.x - ask.spot.x, me.y - ask.spot.y) > 1.1) ask.close();
-    drawJob(now); rush.draw($('#hud'), now); mobile.update(now); nudge.place(now, busyPanel() || mobile.open || friends.wheel.open || !menu.hidden || !atlasBox.hidden || board.open);
+    drawJob(now); street.update(now); rush.draw($('#hud'), now); mobile.update(now); nudge.place(now, street.racing || busyPanel() || mobile.open || friends.wheel.open || !menu.hidden || !atlasBox.hidden || board.open);
     if (touch) { restStick(); const on = me.table === null && !mountain.rides && !mountain.away && (me.car === null || me.carSeat === 0) && chatForm.hidden && menu.hidden && !busyPanel(), el = $('#jump'); if (el.hidden === on) el.hidden = !on; const brake = me.car !== null; if (brake !== braking) { braking = brake; icon('#jump', brake ? brakeIcon() : jumpIcon()); el.setAttribute('aria-label', brake ? 'Рачна кочница' : 'Скок'); } }
     for (const p of others.values()) {
       if (p.id === myId) Object.assign(p, { x: me.x, y: me.y, dir: me.dir, moving: me.moving, mic: me.mic, table: me.table, car: me.car, carSeat: me.carSeat });
@@ -2274,7 +2316,7 @@ function frame(now: number) {
       if (p.id === myId && (reaction || leap || p.asleep || b.seated)) impact.cancel();
       actors.push({
         stumble: p.id === myId ? impact.stumble(now) : undefined, recoil: p.id === myId ? impact.recoil(now) : 0,
-        reaction, id: p.id, name: p.name, level: p.id === myId ? work.level : p.level ?? 1, founder: p.founder, outfit: { look: lookFor(p.name, p.look), wear: up(b.x) && !inHut(b.x, b.y) ? (p.wear ?? 0) | JACKET : p.wear, ...(p.cook ? { apron: '#f1eee6' } : p.job?.k === 'waiter' && { apron: '#33323c' }), ...(p.vest && { apron: '#f07818' }) }, x: b.x + (five?.dx ?? 0), y: b.y + (five?.dy ?? 0), anim, frame, heading: five?.angle === undefined ? b.heading : (Math.round(five.angle / (Math.PI / 4)) + 8) % 8, angle: five?.angle ?? b.angle, hand: chairs.held(p.id) !== undefined ? CHAIR : p.hand || (isPress(lookFor(p.name, p.look)) && !seated && p.table === null && !p.leash && togo === null && !p.job?.drink ? CAMERA : p.hand), aims: now < (p.aimUntil ?? 0) || (p.id === myId && finder.open), raise: five?.raise, leap: leap?.leap, air: leap?.air, over: leap?.over, phase: b.cycle, speed: b.speed, down: b.down, blink: !!p.asleep || blinking(p.id, clock), verified: p.verified, asleep: !!p.asleep,
+        reaction, id: p.id, name: p.name, level: p.id === myId ? work.level : p.level ?? 1, founder: p.founder, outfit: { look: lookFor(p.name, p.look), wear: up(b.x) && !inHut(b.x, b.y) ? (p.wear ?? 0) | JACKET : p.wear, ...(p.cook ? { apron: '#f1eee6' } : p.job?.k === 'waiter' && { apron: '#33323c' }), ...(p.vest && { apron: '#f07818' }) }, x: b.x + (five?.dx ?? 0), y: b.y + (five?.dy ?? 0), anim, frame, heading: five?.angle === undefined ? b.heading : (Math.round(five.angle / (Math.PI / 4)) + 8) % 8, angle: five?.angle ?? b.angle, hand: chairs.held(p.id) !== undefined ? CHAIR : p.hand || (isPress(lookFor(p.name, p.look)) && !seated && p.table === null && !p.leash && togo === null && !p.job?.drink || p.job?.k === 'photo' && p.table === null ? CAMERA : p.hand), aims: now < (p.aimUntil ?? 0) || (p.id === myId && finder.open), raise: five?.raise, leap: leap?.leap, air: leap?.air, over: leap?.over, phase: b.cycle, speed: b.speed, down: b.down, blink: !!p.asleep || blinking(p.id, clock), verified: p.verified, asleep: !!p.asleep,
         seat: b.seated && p.table !== null ? { table: p.table, dir: seatOf(p).dir } : null,
         atTable: p.asleep ? p.table !== null && !world.tables[p.table].bench : p.table !== null || p.mic, mic: p.mic, bank: p.bank, muted: muted.has(p.id), talking: p.talking, bubble: p.bubble,
         plate, laptop: seated ? lid : null, cup: sip === null ? served : null, holds: sip !== null ? { drink: served!, tray: false } : p.job?.drink !== undefined ? { drink: p.job.drink, tray: true } : togo !== null ? { drink: togo, tray: false } : null,
@@ -2318,13 +2360,13 @@ function frame(now: number) {
     actors.push({ ...staff, ...GOKA, anim: 'sit', frame: Math.floor(now / 400) % 4, blink: blinking('goka', clock) });
     actors.push({ ...staff, id: 'bartender', name: j.name, outfit: BARTENDER, x: j.x, y: j.y, ...j.pose(now, now), heading: j.heading, blink: blinking('bartender', clock), bubble: j.bubble, holds: j.holding === null ? null : { drink: j.holding, tray: false } });
     if (kiosk && !atStation(me.x, me.y, 1)) kiosk = false;
-    const wanted = kiosk || (me.table !== null && !onBench() && (cafeOf(me.table) ? (me.drink === null || again) && !!mine && mine.down >= 1 : waiter.asking(myId)));
+    const wanted = kiosk || (me.table !== null && !onBench() && (cafeOf(me.table) ? !homes.inside && (me.drink === null || again) && !!mine && mine.down >= 1 : waiter.asking(myId)));
     if (menu.hidden === wanted) {
       menu.hidden = !wanted;
       if (wanted && sheet) showSheet(false);
       if (wanted) drawMenu();
     }
-    { const was = !!use; use = usable(); if (was !== !!use) drawHotbar(); } sirens(now); board.update(now); online.update(now);
+    { const was = !!use; use = usable(); if (was !== !!use) drawHotbar(); } sirens(now); board.update(now); online.update(now); evening.update(now); shoot.update();
     // On touch screens a button says and does what E does with a keyboard
     const tap = touch && use && menu.hidden && !kiosk && !busyPanel() && !sheet && chatForm.hidden && atlasBox.hidden ? (use.tap === undefined ? use.label : use.tap) : null;
     if (sitButton.hidden !== !tap) sitButton.hidden = !tap;
@@ -2359,8 +2401,9 @@ function frame(now: number) {
   const w = canvas.width, h = canvas.height, taken = new Set([...others.values()].map((p) => (p.id === myId ? me.car : p.car)));
   const picture = deep() ?? renderer; renderer.rough = wantSolid && !solid && patience > 0;
   if (picture === renderer) camY += (lift * h * 0.17) / renderer.scale / TILE;
-  if (playing) { friends.dress(actors, now, picture === renderer); mountain.dress(actors, now, dt, picture === renderer); }
-  const stray = strayChairs(); if (picture === solid) chairs3?.placeChairs(stray, chairsAt ? Math.min(0.1, (now - chairsAt) / 1000) : 0); if (picture === solid) { pitch3?.roll(friends.football.shown, night); koleda3?.burn(friends.koleda.shown, me.x, me.y, now, night); signs3?.light(night); if (solid) { if (solid.tv && !friends.football.tv) solid.behind([0, -Math.PI / 2, Math.PI / 2, Math.PI][me.dir]); solid.tv = friends.football.tv; } } chairsAt = now;
+  if (playing) { { evening.dress(actors, now, shoot.row_); shoot.dress(actors, now); }
+  if (playing) friends.dress(actors, now, picture === renderer); mountain.dress(actors, now, dt, picture === renderer); }
+  const stray = strayChairs(); if (picture === solid) chairs3?.placeChairs(stray, chairsAt ? Math.min(0.1, (now - chairsAt) / 1000) : 0); if (picture === solid) { pitch3?.roll(friends.football.shown, night); koleda3?.burn(friends.koleda.shown, me.x, me.y, now, night); signs3?.light(night); homes3?.light(night); street3?.lights(street.lights, now, night); if (solid) { if (solid.tv && !friends.football.tv) solid.behind([0, -Math.PI / 2, Math.PI / 2, Math.PI][me.dir]); solid.tv = friends.football.tv; } } chairsAt = now;
   picture.draw(ctx, w, h, {
     dog: playing ? { x: dog.x, y: dog.y, heading: dog.heading, bubble: dog.bubble, hint: dogNear && !touch && !dog.leashed ? '[Y] Yell' : undefined, ...dog.pose(now), phase: dog.phase } : null,
     leash: playing && dog.leashed ? (() => { const w = [...others.values()].find((p) => p.leash); return w ? { x: w.body.x, y: w.body.y, dx: dog.x, dy: dog.y } : null; })() : null,
@@ -2368,13 +2411,13 @@ function frame(now: number) {
     actors, sleds: playing ? mountain.sleds : [], me: playing ? myId : null, camX, camY, time: now, night,
     ready: playing && waiter.bartender.ready !== null ? { drink: waiter.bartender.ready, ...READY } : null,
     small: touch ? dpr : undefined, hint: touch || finder.open || !playing || !use || !use.hint || !menu.hidden || busyPanel() ? null : { x: use.x, y: use.y, label: `[E] ${use.label}` },
-    chairs: stray, litter: playing ? work.job?.litter : undefined, goal: playing && work.job?.r ? { x: work.job.x, y: work.job.y } : null,
+    chairs: stray, litter: playing ? work.job?.litter : undefined, goal: playing ? street.goal ?? (work.job?.r ? { x: work.job.x, y: work.job.y } : null) : null,
     cars: [HIS_TAXI, ...[...cars.values()].map((c) => {
       const at = carAt(c, now), in_ = playing && taken.has(c.id) ? riders(c.id) : [];
       return { id: c.id, x: at.x, y: at.y, a: at.a, color: c.color, names: c.id === CHASER ? (playing && onDuty(at) ? OFFICER_NAME : '') : in_.map((p) => p.name).join(', '), mine: c.id === me.car, steer: c.id === me.car && me.carSeat === 0 ? wheelAt : undefined, talking: in_.some((p) => p.talking), ...(wear.has(c.id) && { dents: wear.get(c.id)!.d, broken: broken(wear.get(c.id)!) }), lights: isTraffic(c.id) || in_.some((p) => (p.id === myId ? me.carSeat : p.carSeat) === 0), siren: in_.some((p) => p.siren) || (c.id === CHASER && Math.abs(c.v) > 0.5) };
-    })],
+    }), ...(playing ? street.cars(now) : [])],
   });
-  view = renderer.view; if (playing && picture === renderer) { friends.koleda.paint(ctx, dpr, now); friends.football.paint(ctx, dpr); firms.paint(ctx, (x, h, y) => { const k = (TILE * renderer.scale) / dpr; return [(x - view[0]) * k, (y - h * 0.9 - view[1]) * k]; }, dpr); }
+  view = renderer.view; if (playing && picture === renderer) { friends.koleda.paint(ctx, dpr, now); street.paint(ctx, dpr, now, (x, _, y) => { const k = (TILE * renderer.scale) / dpr; return [(x - view[0]) * k, (y - view[1]) * k]; }); friends.football.paint(ctx, dpr); firms.paint(ctx, (x, h, y) => { const k = (TILE * renderer.scale) / dpr; return [(x - view[0]) * k, (y - h * 0.9 - view[1]) * k]; }, dpr); }
   if (snapping) { snapping = false; develop(picture === renderer); }
 }
 
@@ -2422,9 +2465,9 @@ function leaveLocally() {
   stations.hidden = true;
   dropMic();
   Object.assign(me, { table: null, seat: null, mic: false, drink: null, food: null, laptop: false, bank: false, car: null, carSeat: null });
-  kiosk = false; friends.reset(); mountain.reset(); finder.offer(false);
+  kiosk = false; friends.reset(); mountain.reset(); finder.offer(false); evening.reset(); shoot.reset();
   bankUse = null; $('#s-bank').hidden = true;
-  dogNear = false; $('#s-yell').hidden = $('#s-siren').hidden = true; jailed = 0; shut.delete(JAIL); law.reset();
+  dogNear = false; $('#s-yell').hidden = $('#s-siren').hidden = true; jailed = 0; shut.delete(JAIL); law.reset(); street.reset(); homes.reset();
   menu.hidden = true;
   if (jammed(world, me.x, me.y)) Object.assign(me, SPAWN);
   others.clear();

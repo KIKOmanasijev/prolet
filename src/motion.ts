@@ -1,4 +1,6 @@
+import { inHut } from '../shared/ponikva.js';
 import { inHub } from '../shared/greenhub.js';
+import { inHome } from '../shared/homes.js';
 import { blocked, type Dir, type Seat, type World } from '../shared/world.js';
 import { housed } from '../shared/solid.js';
 import { strideOf } from './gait.js';
@@ -20,7 +22,7 @@ export const height = (k: number) => { const u = (k - UPWARD) / (LANDS - UPWARD)
 type P = { x: number; y: number };
 
 /** Shortest way for feet between two spots; null when there is none nearby. */
-const gridOf = (p: P) => (inHub(p.x, p.y) ? 4 : 2);
+const gridOf = (p: P) => (inHub(p.x, p.y) || inHome(p.x, p.y) || inHut(p.x, p.y) ? 4 : 2);
 export function findPath(world: World, from: P, to: P, reach = 14, avoid: (x: number, y: number) => boolean = () => false): P[] | null {
   // Narrow gaps between the desks of Green Hub need a finer grid
   const S = gridOf(from), x0 = Math.floor(from.x) - reach, y0 = Math.floor(from.y) - reach, n = reach * 2 * S + 1;

@@ -23,6 +23,7 @@ import { FLOORS, gymBlocks } from './gym.js';
 import { LOWER } from './karev.js';
 import { CORNERS, hubBlocks, hubTables } from './greenhub.js';
 import { firmBlocks, firmPosts } from './firms.js';
+import { homeTables, homeTiles, HOME, SLOTS } from './homes.js';
 import { LAWNS, laySouth, openSouth, SOUTH_BUILDINGS, SOUTH_PLACES, SOUTH_TREES, southSolid } from './south.js';
 import { FORECOURT, OUTER, PARKINGS, PITCHES, PROMENADES, SIGNS, STREETS, WALKS } from './town.js';
 
@@ -568,6 +569,7 @@ export function buildWorld(): World {
   const place = (name: string, sub: string, x0: number, y0: number, x1: number, y1: number): Place =>
     ({ name, sub, x0: x0 + OX, y0: y0 + OY, x1: x1 + OX, y1: y1 + OY });
   const places = [
+    ...SLOTS.map((q) => place(HOME, 'Зад затворена врата', q.x - OX - 1, q.y - OY - 1, q.x - OX + 13, q.y - OY + 10)),
     place('Пролет', 'Дел за пушачи', -4, -4, 3, 14),
     place('Пролет', 'Пролет бар', 3, -4, 23, 14),
     place('WC', 'Prolet', 16, 7, 19, 11),
@@ -625,11 +627,12 @@ export function buildWorld(): World {
       .map(([name, sub, a, b, c, d]) => ({ name, sub, x0: a + PX, y0: b + PY, x1: c + PX, y1: d + PY })),
   ];
   for (const [x, y] of firmPosts()) post(x, y);
+  for (const [x, y, wall] of homeTiles()) { tiles[idx(x, y)] = wall ? T.Wall : T.Floor; solid[idx(x, y)] = Number(wall); }
   // Cars and map generation keep the original binary grid.
   const walking = solid.slice();
   for (let i = 0; i < solid.length; i++) if (solid[i] === reserved) { walking[i] = 0; solid[i] = 1; }
   const footprints = new Footprints([...props, ...GREEN], tables, RICE_LAMPS, LEDGES, [...gymBlocks(), ...hubBlocks(), ...firmBlocks()]);
-  tables.push(...hubTables(tables.length)); tables.push(prisonTable(tables.length)); tables.push(...mountainTables(tables.length));
+  tables.push(...hubTables(tables.length)); tables.push(prisonTable(tables.length)); tables.push(...mountainTables(tables.length)); tables.push(...homeTables(tables.length));
   return { tiles, solid, walking, footprints, buildings, props, tables, places };
 }
 

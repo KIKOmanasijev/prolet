@@ -65,10 +65,10 @@ export class Online {
   }
   /** One line that adds up. */
   private sum(m: Mine) {
-    const { tools, place, team, loan, all } = m.bonus, parts = [...(loan ? [`Позајмен лаптоп ${signed(loan)}`] : [`Алатки ${signed(tools)}`]), `Место ${signed(place)}`, ...(team ? [`Тим ${signed(team)}`] : [])], more = tools + place + team + loan > all;
+    const { tools, place, team, loan, perk = 0, all } = m.bonus, parts = [...(loan ? [`Позајмен лаптоп ${signed(loan)}`] : [`Алатки ${signed(tools)}`]), `Место ${signed(place)}`, ...(team ? [`Тим ${signed(team)}`] : []), ...(perk ? [`Вешти раце ${signed(perk)}`] : [])], more = tools + place + team + loan + perk > all;
     return make('p', 'sum', make('span', '', `${parts.join(' · ')} · `), make('b', '', `Вкупно ${signed(all)} %`), ...(more ? [make('small', '', 'Повеќе од +60 % не може.')] : []));
   }
-  private placeText(m: Mine) { return m.where !== 'hub' ? 'Во кафуле е бучно: −10 %' : m.bonus.loan && !m.paid ? 'Без карта: местото не носи ништо' : m.others ? `Green Hub: со тебе ${m.others === 1 ? 'работи уште еден човек' : `работат уште ${m.others}`}` : `Green Hub: +10 %, и по +3 % за секого што работи со тебе`; }
+  private placeText(m: Mine) { return m.where === 'home' ? 'Дома: мирно и без казна за врева' : m.where !== 'hub' ? 'Во кафуле е бучно: −10 %' : m.bonus.loan && !m.paid ? 'Без карта: местото не носи ништо' : m.others ? `Green Hub: со тебе ${m.others === 1 ? 'работи уште еден човек' : `работат уште ${m.others}`}` : `Green Hub: +10 %, и по +3 % за секого што работи со тебе`; }
   private draw(m: Mine, late: boolean, secs: number) {
     const close = button('×', () => this.show(false), 'btn x'); close.setAttribute('aria-label', 'Затвори'); const works = m.can && this.level >= FROM;
     this.top.replaceChildren(works ? this.sum(m) : make('p', 'sum', make('b', '', 'Лаптоп')), ...(works ? [make('small', 'pay', `${m.pay} ден на минута`)] : []), close);

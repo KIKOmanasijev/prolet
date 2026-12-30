@@ -8,6 +8,7 @@ import { DEEP, FLOOR, FRONT, into, rise as indoors } from './station.js';
 import { hillAt, up } from './ponikva.js';
 import { hubFloor } from './greenhub.js';
 import { gymFloor } from './gym.js';
+import { homeFloor } from './homes.js';
 import { tread } from './steps.js';
 import { OX, OY } from './world.js';
 
@@ -76,7 +77,7 @@ export function heightAt(x: number, y: number) {
   return dug(x, y, (ground[k] * (1 - a) + ground[k + 1] * a) * (1 - b) + (ground[k + SIDE] * (1 - a) + ground[k + SIDE + 1] * a) * b);
 }
 /** How far above that ground one stands: in the police station, or on the stairs beside the exchange office. */
-export function rise(x: number, y: number) { if (up(x)) return 0; const t = tread(x - OX, y - OY) ?? gymFloor(x, y) ?? hubFloor(x, y); return t === null ? indoors(x, y) : t - heightAt(x, y); }
+export function rise(x: number, y: number) { if (up(x)) return 0; const t = tread(x - OX, y - OY) ?? gymFloor(x, y) ?? hubFloor(x, y) ?? homeFloor(x, y); return t === null ? indoors(x, y) : t - heightAt(x, y); }
 /** How steep it is that way: 0.1 climbs one metre in ten. dx, dy: any length. */
 export function slope(x: number, y: number, dx: number, dy: number) {
   const l = Math.hypot(dx, dy); if (!l) return 0;

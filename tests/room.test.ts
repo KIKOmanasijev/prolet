@@ -116,7 +116,7 @@ test('a full table says so, and bad input is ignored', () => {
   expect(people.filter((p) => p.c.last('full'))).toHaveLength(1);
   const x = people[0];
   for (const bad of ['nope', '[]', 'null', '{"t":"sit","table":99}', '{"t":"move","x":"a","y":null}', '{"t":"sig","to":{},"data":null}', '{"t":"chat","scope":"all","text":{}}']) r.message(x.c, bad);
-  const y = enter(r, 'mover'); y.say({ t: 'move', x: 1e9, y: -5, d: 9, m: 1 });
+  const y = enter(r, 'mover'); y.say({ t: 'move', x: 3000, y: -5, d: 9, m: 1 }); y.say({ t: 'move', x: 1e9, y: 5, d: 9, m: 1 }); // nobody walks up the mountain
   expect(r.players().find((p) => p.id === y.id)).toMatchObject({ x: W, y: 0, dir: 0, moving: false });
   for (let i = 0; i < 30; i++) y.say({ t: 'chat', scope: 'all', text: `${i}` });
   expect(x.c.got.filter((m) => m.t === 'chat').length).toBeLessThanOrEqual(5);

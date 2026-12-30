@@ -98,7 +98,7 @@ export class Kitchen {
   private done(id: string, c: Cook, i: number, p: Pot, g: Grade, why: string) {
     const { careers } = this.h; c.pots[i] = null;
     if (p.guest && g < 2) { const cook = this.h.mine(id)?.name; if (this.h.mine(p.guest.id)) { if (!g) this.h.tasty(p.guest.id, p.guest.food); if (cook) this.note(p.guest.id, g ? `Твоето јадење е од раката на ${cook}. Пријатно!` : `Твоето јадење е од раката на ${cook}. Одлично е и повеќе заситува!`); } }
-    const on = careers.done(id, 'kitchen', DISHES[p.dish].min * c.share, g, why, { neutral: g > 1 && careers.fair.excused(id) });
+    const on = careers.done(id, 'kitchen', DISHES[p.dish].min * c.share, g, why, { ...(p.guest && { who: { id: p.guest.id } }), neutral: g > 1 && careers.fair.excused(id) });
     if (!on) { for (let k = 0; k < c.pots.length; k++) c.pots[k] = null; return this.leave(id); }
     if (c.pots.every((q) => !q)) this.pause(id); else this.tell(id);
   }
