@@ -5,6 +5,7 @@ import './style.css';
 import { Atlas, type Pin } from './atlas.js';
 import { legs, slope } from '../shared/heights.js';
 import { Ambient, around, footOn } from './ambient.js';
+import { Pacer } from './pacer.js';
 import { Mine, showStats } from './stats.js';
 import { atBar, atStation, blocked, buildWorld, COUNTER, fromBar, H, OX, OY, SPAWN, stallAt, STATION, W, type Dir } from '../shared/world.js';
 import { assist, drive, inCar, parkedCars, REACH, roll, type Car, type CarStep } from '../shared/cars.js';
@@ -1327,13 +1328,12 @@ function footstep(mine: boolean, b: Motion) {
   if (d < 9) ambient.step(footOn(world, b.x, b.y), (mine ? 0.5 : (1 - d / 9) ** 1.6) * Math.min(1.5, 0.55 + b.speed * 0.13), mine ? 0 : sideOf(b.x, b.y));
 }
 let lift = 0; // an open menu covers the bottom of the screen, so the picture moves up a little
-let beats = 0, due = 0;
+let beats = 0; const pacer = new Pacer();
 function frame(now: number) {
   requestAnimationFrame(frame);
   // Never more than 60 pictures a second, whatever the screen can do; half of that while another window is in front or nothing moves
   const gap = (document.hasFocus() || navigator.webdriver) && !(playing && !held.size && !stick && !gaze && deep()?.calm) ? 1000 / 60 : 1000 / 30;
-  if (now < due - 2 && !(due - now > 17 && (held.size || stick || gaze))) return;
-  due = Math.max(due + gap, now + gap / 2);
+  if (!pacer.go(now, gap, !!(held.size || stick || gaze))) return;
   const dt = Math.min(0.05, (now - last) / 1000);
   last = now;
   const actors: Actor[] = [];
@@ -1352,7 +1352,7 @@ function frame(now: number) {
       if (p.id === myId) Object.assign(p, { x: me.x, y: me.y, dir: me.dir, moving: me.moving, mic: me.mic, table: me.table, car: me.car, carSeat: me.carSeat });
       else if (p.car != null) { const c = cars.get(p.car); if (c) { const at = carAt(c, now); p.x = at.x; p.y = at.y; p.track.reset(at.x, at.y, now); } /* heard from where the car is */ }
       const b = p.body;
-      { const was = b.cycle; b.update(dt, p.id === myId ? me : p.track.at(now)); if (b.speed > 0.6 && Math.floor(was * 2) !== Math.floor(b.cycle * 2)) footstep(p.id === myId, b); }
+      { const was = b.cycle; b.update(dt, p.id === myId ? me : p.track.at(now)); if (p.car == null && b.speed > 0.6 && Math.floor(was * 2) !== Math.floor(b.cycle * 2)) footstep(p.id === myId, b); }
       if (p.bubble && now > p.bubbleUntil) p.bubble = undefined;
       p.talking = p.id === myId ? me.mic && sound.talking('me', now) : p.mic && loudness(me, p) > 0 && sound.talking(p.id, now);
       const seated = b.down >= 1 && p.table !== null, served = seated ? waiter.served.get(p.id) ?? null : null;
