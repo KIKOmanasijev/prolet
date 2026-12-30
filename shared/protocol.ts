@@ -4,6 +4,8 @@ import type { Mad, Tuned } from './radio.js';
 import type { Deed } from './bag.js';
 import type { Say } from './greet.js';
 import type { CarStep } from './cars.js';
+import type { ItemId } from './bag.js';
+import type { Customer, Job, JobKind, Purse } from './jobs.js';
 
 export interface Player {
   id: string; name: string; look: Look;
@@ -17,6 +19,7 @@ export interface Player {
   /** clothes from the bag and what is in the hand, see bag.ts */ wear?: number; hand?: number;
   /** walking Serdzho on his leash; only one person at a time */ leash?: boolean;
   /** the car they sit in, and where: seat 0 drives */ car?: number | null; carSeat?: number | null;
+  /** what they reached in town, see jobs.ts */ level?: number; /** at work */ job?: { k: JobKind; /** on the tray */ drink?: number };
   /** when this connection began; the newest connection for an id wins */ since: number;
 }
 /** id, x, y, direction, 1 while walking */
@@ -30,7 +33,7 @@ export type Signal =
   | { k: 'retry' };
 
 export type ClientMsg =
-  | { t: 'hello'; /** the MAP this page was built with; positions only mean something on the same one */ map: number; /** 2: understands `moves`, 3: keeps the microphone on when getting up */ v?: number; key: string; name: string; look: Look; x: number; y: number; dir: Dir; table: number | null; seat: number | null; mic: boolean; near?: boolean; whisper?: boolean; /** not a new visit, only a new connection */ again?: boolean; drink: number | null; laptop?: boolean; bank?: boolean; wear?: number; hand?: number; /** what was playing before we reconnected */ radio?: Tuned; car?: number | null; carSeat?: number | null; /** the driver knows where it stood when this town has just started again */ carAt?: [number, number, number] }
+  | { t: 'hello'; /** the MAP this page was built with; positions only mean something on the same one */ map: number; /** 2: understands `moves`, 3: keeps the microphone on when getting up */ v?: number; key: string; /** the secret of their purse, the same in every tab, and the money from before the server kept it */ purse?: string; had?: number; name: string; look: Look; x: number; y: number; dir: Dir; table: number | null; seat: number | null; mic: boolean; near?: boolean; whisper?: boolean; /** not a new visit, only a new connection */ again?: boolean; drink: number | null; laptop?: boolean; bank?: boolean; wear?: number; hand?: number; /** what was playing before we reconnected */ radio?: Tuned; car?: number | null; carSeat?: number | null; /** the driver knows where it stood when this town has just started again */ carAt?: [number, number, number] }
   | { t: 'move'; x: number; y: number; d: Dir; m: boolean }
   | { t: 'sit'; table: number; mic: boolean }
   | { t: 'stand' }
@@ -55,6 +58,15 @@ export type ClientMsg =
   | { t: 'wear'; wear: number }
   | { t: 'hand'; hand: number }
   | { t: 'deed'; what: Deed; /** a rocket: how far away it bursts */ dx?: number; dy?: number }
+  /** begin serving in Prolet, or do what the job asks for right here */
+  | { t: 'work'; k?: 'waiter' }
+  | { t: 'quit' }
+  /** at a stall of the market */
+  | { t: 'buy'; id: ItemId }
+  /** a drink for everybody at my table */
+  | { t: 'round' }
+  /** call a taxi: where to, as an index in STOPS */
+  | { t: 'taxi'; to: number }
   /** hold up a hand for somebody, or clap theirs when they hold one up */
   | { t: 'five'; to: string }
   /** to the bartender, standing at the bar */
@@ -89,6 +101,14 @@ export type ServerMsg =
   | { t: 'say'; id: string; what: Say; line: number }
   /** somebody did something from the bag at x, y; a rocket bursts over tx, ty */
   | { t: 'deed'; id: string; what: Deed; x: number; y: number; tx: number; ty: number }
+  | ({ t: 'purse' } & Purse)
+  | { t: 'job'; job: Job | null }
+  /** everybody who waits for a waiter or a taxi */
+  | { t: 'guests'; g: Customer[] }
+  | { t: 'note'; text: string }
+  | { t: 'bought'; id: ItemId }
+  /** somebody bought these people a drink, which is on the table at once */
+  | { t: 'round'; ids: string[] }
   | { t: 'full'; what: 'table' | 'town' | 'car' }
   /** this page has another map than the server */
   | { t: 'reload' };

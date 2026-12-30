@@ -1,0 +1,46 @@
+/** Everybody's money and experience. Kept in one small file, by the hash of a secret that only their browser knows. */
+import { createHash } from 'node:crypto';
+import { readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { DRINKS } from '../shared/drinks.js';
+import { CARRIED, START } from '../shared/jobs.js';
+
+export interface Kept { coins: number; xp: number; drinks: number[]; /** the day they were last here */ seen: number }
+const SAVE = 20_000, DAY = 86_400_000, MOST = 20_000, RICH = 1_000_000;
+const count = (v: unknown, max = RICH) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.min(max, Math.round(v)) : 0);
+
+export class Purses {
+  private all = new Map<string, Kept>();
+  private dirty = false;
+  private savedAt = 0;
+  constructor(private file?: string, private now: () => number = Date.now) {
+    if (!file) return;
+    let text = '';
+    try { text = readFileSync(file, 'utf8'); } catch { return; } // the first start
+    try {
+      for (const [k, v] of Object.entries(JSON.parse(text) as Record<string, Partial<Kept>>)) this.all.set(k, { coins: count(v.coins), xp: count(v.xp), drinks: DRINKS.map((_, i) => count(v.drinks?.[i])), seen: count(v.seen) });
+    } catch (e) {
+      // Never write over what may still be saved by hand
+      console.warn('purses', (e as Error).message); this.all.clear();
+      try { renameSync(file, `${file}.broken-${this.now()}`); } catch { /* nothing more to do */ }
+    }
+  }
+  /** `had`: money from before the server kept it, believed up to a limit and only once. */
+  open(secret: string, had?: unknown): Kept {
+    const k = createHash('sha256').update(secret).digest('base64url').slice(0, 22), today = Math.floor(this.now() / DAY);
+    let p = this.all.get(k);
+    if (!p) { this.tidy(today); this.all.set(k, (p = { coins: Math.max(START, count(had, CARRIED)), xp: 0, drinks: DRINKS.map(() => 0), seen: today })); this.dirty = true; }
+    if (p.seen !== today) { p.seen = today; this.dirty = true; }
+    return p;
+  }
+  touch() { this.dirty = true; }
+  private tidy(today: number) {
+    if (this.all.size < MOST) return;
+    for (const [k, p] of [...this.all].sort((a, b) => a[1].xp - b[1].xp || a[1].seen - b[1].seen).slice(0, MOST / 10)) if (p.seen < today) this.all.delete(k);
+  }
+  tick() { if (this.dirty && this.now() - this.savedAt >= SAVE) this.save(); }
+  save() {
+    if (!this.file || !this.dirty) return;
+    this.savedAt = this.now();
+    try { writeFileSync(`${this.file}.new`, JSON.stringify(Object.fromEntries(this.all)), { mode: 0o600 }); renameSync(`${this.file}.new`, this.file); this.dirty = false; } catch (e) { console.warn('purses', (e as Error).message); }
+  }
+}

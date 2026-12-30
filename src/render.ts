@@ -2,6 +2,7 @@ import { drawBursts, type Burst } from './bursts.js';
 import { heldThing } from './items.js';
 import { BAR, fromBar, H, OX, OY, ROOF, onBench, T, W, idx, inMap, type Prop, type World } from '../shared/world.js';
 import { facing, HALF } from '../shared/cars.js';
+import { TAXI } from '../shared/cars.js';
 import { FENCES, FRONT, SHADES } from '../shared/walk.js';
 import { chunk, CHUNK, DOG, have, pic } from './art.js';
 import { sprite, type Canvas, type Ctx } from './canvas.js';
@@ -33,6 +34,7 @@ export interface Scene {
   actors: Actor[]; me: string | null; camX: number; camY: number; time: number; night: number;
   /** on a phone: its pixels per dot, so that names stay readable */ small?: number;
   /** what E does here, and the spot it floats above */ hint: { x: number; y: number; label: string } | null;
+  /** where my job wants me to go */ goal?: { x: number; y: number } | null;
   dog?: { x: number; y: number; anim: DogAnim; heading: Heading; frame: number; phase?: number; bubble?: string; hint?: string } | null;
   /** rockets, flashes and the like */ bursts?: Burst[];
   /** drink waiting on the bar */ ready?: { drink: number; x: number; y: number } | null;
@@ -192,7 +194,7 @@ export class Renderer {
       this.carShadow(c, car.x, car.y, car.a, s.night);
       // Sorted by the corner nearest the bottom of the screen
       const low = car.y + (Math.abs(Math.cos(car.a)) * HALF.l + Math.abs(Math.sin(car.a)) * HALF.w) * 0.55;
-      items.push({ x: car.x, y: low, draw: () => this.put(c, `auto${car.color * 16 + facing(car.a)}`, car.x, car.y) });
+      items.push({ x: car.x, y: low, draw: () => this.put(c, `auto${(car.color === TAXI ? 4 : car.color) * 16 + facing(car.a)}`, car.x, car.y) });
     }
     if (s.ready) { const r = s.ready; items.push({ x: r.x, y: r.y + 0.6, draw: () => this.put(c, `drink${r.drink}`, r.x, r.y - 1.05 * RISE) }); }
     this.smoke(items, s, x0, x1, y0, y1);
@@ -371,6 +373,8 @@ export class Renderer {
         }
       }
     }
+    for (const car of s.cars ?? []) if (car.color === TAXI) { const [x, y] = at(car.x, car.y); text('TAXI', x, y - 26 * z, size, '#ffcf3a'); }
+    if (s.goal) { const [x, y] = at(s.goal.x, s.goal.y), up = (44 + Math.round(Math.sin(s.time / 220) * 4)) * z; c.fillStyle = '#ffcf3a'; c.strokeStyle = '#12101f'; c.lineWidth = 2 * z; c.beginPath(); c.moveTo(x, y - up + 12 * z); c.lineTo(x - 8 * z, y - up); c.lineTo(x + 8 * z, y - up); c.closePath(); c.stroke(); c.fill(); }
     if (s.hint) {
       const [x, y] = at(s.hint.x, s.hint.y);
       text(s.hint.label, x, y - (30 + Math.round(Math.sin(s.time / 220) * 2)) * z, Math.round(size * 1.15), '#ffe57a');

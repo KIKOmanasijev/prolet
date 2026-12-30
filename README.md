@@ -43,6 +43,9 @@ In a big crowd everyone hears the nearest voices only, and the 3D view draws the
 3D view: walk with WASD, drag to look around, scroll to zoom, Space jumps (in a car it is the handbrake). A phone is held on its side:
 one thumb walks, the other looks around and has the jump button; pull the stick far up to keep running. The microphone menu swaps the thumbs.
 Phones have no keys: what E does shows there as a button (`usable()` in `src/main.ts`), and no text may name a key when `touch` is true. `scripts/mobile-e2e.ts` plays every place on four phone sizes and checks it.
+Money, levels and work: prices, wages and rules are in `shared/jobs.ts`, the jobs in `server/jobs.ts`, what everybody owns in `server/purse.ts`
+(`purses.json` next to the statistics, by the hash of a secret in the browser's storage). The server decides everything; browsers only show it (`src/work.ts`).
+`scripts/jobs-e2e.ts` plays all jobs in Chrome.
 Things that move or can be used get a model in `src/three/` and a place in `View3D.draw()`. A new `PropKind` needs one in both views.
 A name like Bojana starts with a girl (`shared/names.ts`; there Martin Dimitrov is always a pig, on four legs, which he finds out in town), until the player picks a body.
 Hair for every body, skirts and dresses are fitted in `src/three/wear.ts`; the map view paints them in `girlCell()` of `src/tint.ts`.

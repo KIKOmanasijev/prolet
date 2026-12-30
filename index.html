@@ -60,7 +60,8 @@
       <button class="slot" id="s-yell" aria-label="Yell at Serdzho" hidden><kbd>Y</kbd><canvas width="16" height="16"></canvas></button>
       <div id="slot-name" aria-live="polite"></div>
     </nav>
-    <aside id="corner"><canvas id="mini" width="176" height="132" aria-label="Minimap"></canvas><div id="online"></div></aside>
+    <aside id="corner"><canvas id="mini" width="176" height="132" aria-label="Minimap"></canvas><button type="button" id="purse" class="btn small" aria-label="Money, level and work" hidden><b></b><span></span><i></i></button><div id="gains" aria-live="polite"></div><div id="online"></div></aside>
+    <section id="job" class="panel" aria-label="Your job" hidden><i id="job-arrow" aria-hidden="true"></i><div><b id="job-text" aria-live="polite"></b><span id="job-far"></span><i id="job-left" hidden></i></div><button type="button" class="btn small" id="job-quit">Stop</button></section>
     <div id="place"><b></b><span></span></div>
     <section id="chat">
       <div id="log" role="log" aria-live="polite"></div>
@@ -71,7 +72,7 @@
     </section>
     <section id="table-panel" class="panel" hidden><h2></h2><button type="button" class="btn small" id="t-close" aria-label="Close the table panel">X</button><ul></ul><div class="row"><button class="btn small" id="t-mic"></button><button class="btn small" id="t-leave">Leave table</button></div>
       <div class="row"><button class="btn small" id="t-laptop"></button><button class="btn small" id="t-order">Call Andrej</button></div>
-      <div class="row"><button class="btn small" id="t-whisper" aria-pressed="false"></button></div></section>
+      <div class="row"><button class="btn small" id="t-whisper" aria-pressed="false"></button><button class="btn small" id="t-round" hidden>Buy a round</button></div></section>
     <section id="menu" class="panel choices" aria-labelledby="menu-title" hidden>
       <div class="menu-head"><span id="menu-face"></span><div><h2 id="menu-title">Andrej</h2><p></p></div></div>
       <div id="menu-list"></div>
