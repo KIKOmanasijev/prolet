@@ -35,7 +35,7 @@ test('every chair in Prolet can be served from somewhere', () => {
 });
 
 test('a waiter takes an order, fetches it, serves it and is paid; the next guest comes', () => {
-  const { enter } = town(), a = enter('Ana'), b = enter('Bo');
+  const { room, enter } = town(), a = enter('Ana'), b = enter('Bo');
   expect(a.purse()).toMatchObject({ coins: 300, xp: 0 });
   a.say({ t: 'work', k: 'waiter' }); expect(a.job()).toBeNull(); // not at the bar
   a.go(bar.x, bar.y); a.say({ t: 'work', k: 'waiter' });
@@ -45,15 +45,15 @@ test('a waiter takes an order, fetches it, serves it and is paid; the next guest
   const s = beside(first.x, first.y); a.go(s.x, s.y); a.say({ t: 'work' }); expect(a.job().act).toMatch(/^Земи/);
   a.go(a.job().x, a.job().y); a.say({ t: 'work' }); expect(a.job()).toMatchObject({ of: 45_000 }); expect(b.c.last('player')!.p.job).toMatchObject({ k: 'waiter', drink: a.job().drink });
   a.go(s.x, s.y); a.say({ t: 'work' });
-  expect(a.purse().coins).toBeGreaterThanOrEqual(360); expect(a.purse()).toMatchObject({ xp: 12, got: { xp: 12 } });
-  expect(a.job().act).toBe('Земи нарачка'); expect(b.c.last('guests')!.g).toHaveLength(2);
+  expect(a.purse()).toMatchObject({ coins: 356, xp: 14 }); expect(a.c.last('graded')).toMatchObject({ g: 0, den: 56, xp: 14 }); // rested, so twice the points
+  expect(a.job().wait).toBe(true); for (let i = 0; i < 30; i++) { clock += 1000; room.tick(); } expect(a.job().act).toBe('Земи нарачка'); expect(b.c.last('guests')!.g).toHaveLength(2);
   a.say({ t: 'quit' }); expect(a.job()).toBeNull(); expect(b.c.last('guests')!.g).toHaveLength(1);
 });
 
-test('a cold drink pays half', () => {
+test('a cold drink is poor work', () => {
   const { enter } = town(), a = enter('Ana'); a.go(bar.x, bar.y); a.say({ t: 'work', k: 'waiter' });
   const s = beside(a.job().x, a.job().y); a.go(s.x, s.y); a.say({ t: 'work' }); a.go(a.job().x, a.job().y); a.say({ t: 'work' }); clock += 60_000; a.go(s.x, s.y); a.say({ t: 'work' });
-  expect(a.purse()).toMatchObject({ coins: 320, xp: 6 });
+  expect(a.purse()).toMatchObject({ coins: 316 }); expect(a.c.last('graded')).toMatchObject({ g: 2, den: 16 });
 });
 
 test('drinks cost money, changing your mind does not, and nobody stays thirsty', () => {
@@ -88,7 +88,7 @@ test('a walk with Serdzho pays once, not for jumping around, and then he rests',
   const { enter } = town(), a = enter('Ana'); a.say({ t: 'leash', on: true });
   const first = a.job(); expect(first).toMatchObject({ k: 'dog', n: [0, WALK.stops] }); a.go(first.x, first.y); expect(a.job().n![0]).toBe(0); // far too fast
   for (let i = 0; i < WALK.stops; i++) { const j = a.job(); expect(blocked(world, j.x, j.y)).toBe(false); clock += 60_000; a.go(j.x, j.y); }
-  expect(a.job()).toBeNull(); expect(a.purse()).toMatchObject({ coins: 300 + WALK.pay, xp: WALK.xp });
+  expect(a.job()).toBeNull(); expect(a.purse()).toMatchObject({ coins: 328 }); expect(a.c.last('graded')).toMatchObject({ g: 2, den: 28 }); // five minutes is slow
   a.say({ t: 'leash', on: false }); a.say({ t: 'leash', on: true }); expect(a.job()).toBeNull(); expect(a.c.last('note')!.text).toMatch(/платена прошетка/);
 });
 
@@ -100,8 +100,8 @@ test('a taxi driver needs level 5, is paid by the ride and loses money with ever
   a.say({ t: 'board', c: taxi.id }); expect(a.job()).toMatchObject({ k: 'taxi' }); expect(a.job().text).toMatch(/^Земи/); expect(a.c.last('guests')!.g).toHaveLength(1);
   to(a.job().x, a.job().y); expect(a.job().text).toMatch(/^Вози/); expect(a.c.last('guests')!.g).toHaveLength(0);
   drive(px, py, 10); clock -= 900; drive(px, py, 0); expect(a.c.last('note')!.text).toMatch(/Леле/);
-  const goal = a.job(); clock += 60_000; to(goal.x, goal.y); const got = a.purse().got!;
-  expect(got.den).toBeGreaterThanOrEqual(FARE.least - FARE.bump); expect(got.den).toBeLessThanOrEqual(FARE.most - FARE.bump); expect(got.what).toMatch(/удари: 1/);
+  const goal = a.job(); clock += 180_000; to(goal.x, goal.y); const got = a.c.last('graded')!;
+  expect(got.g).toBe(1); expect(got.den).toBeGreaterThanOrEqual(FARE.least); expect(got.den).toBeLessThanOrEqual(FARE.most); expect(got.why).toMatch(/Удари: 1/);
   a.say({ t: 'alight' }); expect(a.job()).toBeNull();
 });
 
@@ -111,7 +111,7 @@ test('a real person calls a taxi, rides along and pays', () => {
   a.say({ t: 'board', c: taxi.id }); b.say({ t: 'taxi', to: 1 }); expect(a.job().text).toMatch(/^Bo чека/);
   b.say({ t: 'board', c: taxi.id }); expect(a.job().text).toMatch(/Стоковна/);
   let x = taxi.x, y = taxi.y; const g = a.job(); for (let i = 0; i < 200 && Math.hypot(g.x - x, g.y - y) > 5; i++) { const l = Math.hypot(g.x - x, g.y - y); x += ((g.x - x) / l) * 5; y += ((g.y - y) / l) * 5; a.say({ t: 'drive', c: taxi.id, x, y, a: 0, v: 5 }); } a.say({ t: 'drive', c: taxi.id, x, y, a: 0, v: 0 });
-  const paid = 300 - b.purse().coins; expect(paid).toBeGreaterThanOrEqual(FARE.least); expect(a.purse().coins).toBe(300 + paid);
+  const paid = 300 - b.purse().coins; expect(paid).toBeGreaterThanOrEqual(FARE.least); expect(a.c.last('graded')!.g).toBe(0); expect(a.purse().coins).toBe(300 + a.c.last('graded')!.den);
 });
 
 test('taxi stops lie on roads, and there are three taxis', () => {
@@ -155,7 +155,7 @@ test('cleaning the park: all the litter, then the bin, then pay, and it stays cl
   to(bins[0].x, bins[0].y); a.say({ t: 'work', k: 'clean' }); expect(a.job()).toMatchObject({ k: 'clean', n: [0, TIDY.things] }); expect(a.job().litter).toHaveLength(TIDY.things);
   a.say({ t: 'work' }); expect(a.job().litter).toHaveLength(TIDY.things); // too far away
   for (let i = TIDY.things; i > 0; i--) { expect(a.job().litter).toHaveLength(i); for (const q of a.job().litter!) near(q.x, q.y); to(a.job().x, a.job().y); a.say({ t: 'work' }); }
-  expect(a.job().act).toMatch(/кантата/); expect(a.purse().xp).toBe(0); to(a.job().x, a.job().y); a.say({ t: 'work' }); expect(a.job()).toBeNull(); expect(a.purse()).toMatchObject({ coins: 300 + TIDY.pay, xp: TIDY.xp });
+  expect(a.job().act).toMatch(/кантата/); expect(a.purse().xp).toBe(0); to(a.job().x, a.job().y); a.say({ t: 'work' }); expect(a.job()).toBeNull(); expect(a.purse()).toMatchObject({ coins: 300 + a.c.last('graded')!.den }); expect(a.c.last('graded')).toMatchObject({ g: 0 });
   a.say({ t: 'work', k: 'clean' }); expect(a.job()).toBeNull(); expect(a.c.last('note')!.text).toContain('уште чист'); clock += TIDY.rest; a.say({ t: 'work', k: 'clean' }); expect(a.job().k).toBe('clean');
 });
 

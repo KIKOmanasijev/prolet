@@ -8,6 +8,7 @@ import { MAX_PLAYERS } from '../shared/protocol.js';
 import type { AccountTold } from '../shared/account.js';
 import { Stats } from './stats.js';
 import { Purses } from './purse.js';
+import { foundsNew, welcomeOld } from './career.js';
 import { Chest } from './town.js';
 import { Accounts } from './accounts.js';
 import { mailer } from './mail.js';
@@ -53,7 +54,7 @@ export function createApp(opts: { databaseUrl?: string; channel?: string; limits
   room.purses = new Purses(opts.purses);
   room.chest = new Chest(opts.town); room.keeps();
   room.mails = new Mailbox(opts.voicemail);
-  room.settle(new Accounts(opts.accounts, opts.mail ?? mailer()));
+  room.settle(new Accounts(opts.accounts, opts.mail ?? mailer())); welcomeOld(room.purses, room.accounts, room.chest, opts.purses);
   room.counted = (what, n) => { stats.add(what, n); if (what === 'visits') stats.crowd(room.players().length); };
   room.drank = (i) => stats.drink(i);
 
@@ -65,7 +66,7 @@ export function createApp(opts: { databaseUrl?: string; channel?: string; limits
     try { let text = ''; for await (const part of req) { text += part; if (text.length > 4096) { res.setHeader('connection', 'close'); return end(413, { ok: false, why: 'mail' }); } } m = JSON.parse(text); if (typeof m !== 'object' || !m) throw 0; } catch { return end(400, { ok: false, why: 'mail' }); }
     // Only Caddy talks to this server, and the last address in the list is the one it saw
     const from = String(req.headers['x-forwarded-for'] ?? '').split(',').pop()!.trim() || req.socket.remoteAddress || '', ip = from.includes(':') && !from.includes('.') ? from.split(':').slice(0, 4).join(':') : from;
-    const told = m.do === 'code' ? await room.accounts.code(m.mail, ip) : m.do === 'login' ? room.accounts.login(m, ip, (a) => room.purses.claim(m.purse, a.id)) : m.do === 'out' ? room.accounts.out(m.session) : { ok: false as const, why: 'off' as const };
+    const told = m.do === 'code' ? await room.accounts.code(m.mail, ip) : m.do === 'login' ? room.accounts.login(m, ip, (a) => { room.purses.claim(m.purse, a.id); foundsNew(room.purses, a); }) : m.do === 'out' ? room.accounts.out(m.session) : { ok: false as const, why: 'off' as const };
     end(200, told);
   }
   const server = http.createServer((req, res) => {

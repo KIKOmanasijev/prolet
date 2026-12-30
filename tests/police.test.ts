@@ -41,12 +41,12 @@ test('the cell is a place to stand in, and its door shuts', () => {
 
 test('an officer fetches somebody, brings them in and is paid; beginners are not taken', () => {
   const low = town(0), kid = low.enter('Kid', by(PATROL)); kid.say({ t: 'board', c: PATROL.id }); expect(kid.job()).toBeNull(); expect(kid.notes()).toContain(`ниво ${OFFICER}`);
-  const { enter } = town(), cop = enter('Cop', by(PATROL)); cop.say({ t: 'board', c: PATROL.id });
+  const { room, enter } = town(), cop = enter('Cop', by(PATROL)); cop.say({ t: 'board', c: PATROL.id });
   const call = cop.job()!; expect(call).toMatchObject({ k: 'police', r: LAW.near }); expect(cop.c.last('guests')!.g).toHaveLength(1);
   cop.drive(PATROL.id, call.x, call.y); expect(cop.job()!.text).toMatch(/ во полициска станица$/); expect(cop.c.last('guests')!.g).toHaveLength(0);
   const had = cop.purse(); cop.drive(PATROL.id, PATROL.x, PATROL.y);
-  expect(cop.purse().coins - had.coins).toBeGreaterThanOrEqual(LAW.least); expect(cop.purse().coins - had.coins).toBeLessThanOrEqual(LAW.most); expect(cop.purse().xp - had.xp).toBe(LAW.callXp);
-  const g = cop.c.last('guests')!.g; expect(g.some((q) => inJail(q.x, q.y))).toBe(true); expect(cop.job()!.r).toBe(LAW.near); // the next one
+  const paid = cop.c.last('graded')!; expect(paid.g).toBe(0); expect(paid.den).toBeGreaterThan(20); expect(paid.den).toBeLessThanOrEqual(LAW.most * 1.4); expect(cop.purse().coins - had.coins).toBe(paid.den);
+  const g = cop.c.last('guests')!.g; expect(g.some((q) => inJail(q.x, q.y))).toBe(true); for (let i = 0; i < 20; i++) { clock += 1000; low.room.tick(); room.tick(); } expect(cop.job()!.r).toBe(LAW.near); // the next one
   cop.say({ t: 'alight' }); expect(cop.job()).toBeNull();
 });
 
@@ -60,7 +60,7 @@ test('who speeds is chased, caught, driven to the station and locked up for half
   hold(q); expect(fast.me()).toMatchObject({ car: PATROL.id, carSeat: 1 }); expect(fast.purse().coins).toBe(300 - LAW.fine);
   fast.say({ t: 'alight' }); expect(fast.me().car).toBe(PATROL.id); expect(fast.notes()).toContain('заклучени');
   const had = cop.purse().coins; clock += 5000; cop.say({ t: 'drive', c: PATROL.id, x: PATROL.x, y: PATROL.y, a: 0, v: 0 });
-  expect(cop.purse().coins - had).toBe(LAW.pay); expect(cop.me().siren).toBeFalsy();
+  expect(cop.purse().coins - had).toBe(cop.c.last('graded')!.den); expect(cop.c.last('graded')!.g).toBe(0); expect(cop.me().siren).toBeFalsy();
   const jail = fast.c.last('jail')!; expect(jail.left).toBe(LAW.jail); expect(fast.me().car).toBeNull(); expect(inJail(fast.me().x, fast.me().y)).toBe(true);
   fast.say({ t: 'move', x: PATROL.x, y: PATROL.y, d: 0, m: false }); fast.say({ t: 'board', c: PATROL.id }); fast.say({ t: 'sit', table: 0, mic: false }); expect(inJail(fast.me().x, fast.me().y)).toBe(true); expect(fast.me()).toMatchObject({ car: null, table: null });
   // A new page does not open the door

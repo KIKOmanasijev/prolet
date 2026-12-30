@@ -1,7 +1,7 @@
 /** Health. The server decides; browsers only show it. Speeds in m/s. */
-/** What a newcomer has. More comes with every level, and a little with what one owns. */
-export const FULL = 100;
-export const fullOf = (level: number, coins: number) => FULL + (level - 1) * 12 + Math.min(40, Math.floor(coins / 500) * 5);
+/** What a newcomer has. More comes with every level up to the tenth, and a little with what one owns. */
+export const FULL = 100, GROWS = 10;
+export const fullOf = (level: number, coins: number) => FULL + (Math.min(level, GROWS) - 1) * 12 + Math.min(40, Math.floor(coins / 500) * 5);
 /** Slower than this one simply steps out of a car, about 10 km/h. */
 export const STEP_OUT = 2.9;
 /** Jumping out of a car this fast, being in one that hits something, and being hit by one. Never deadly from full health. */
@@ -19,4 +19,4 @@ export const AWAKE = 0.6, DOCTOR = 50;
  * Whoever jumps at the right moment is missed. Every third blow in a row is a strong one.
  */
 export const FIST = { reach: 1.9, pause: 550, row: 1500, dodge: 750, mercy: 15_000, xp: 10, again: 600_000 };
-export const blow = (level: number, dice: number, strong: boolean) => Math.round((5 + level + dice * 4) * (strong ? 1.8 : 1));
+export const blow = (level: number, dice: number, strong: boolean) => Math.round((5 + Math.min(level, GROWS) + dice * 4) * (strong ? 1.8 : 1));

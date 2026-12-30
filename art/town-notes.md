@@ -452,3 +452,9 @@ From street pictures of June 2026 (east of the gym also October 2025) and the sa
 - Outside the old town the ground sheets and the meadow get their hole for the river from `src/three/rivermask.ts`.
 - `KIRIL_PITCH` is level (`WAYS` in `shared/heights.ts`) and must stay free of props.
 - Signs of offices carry only the profession, never the names of people.
+
+## ул. Никола Карев to the end of the map (1.112.0)
+- Data in `shared/karev-south.ts`: streets, rails, houses and Монопол from OpenStreetMap; looks from what was seen in June 2026.
+- Seen: Макпетрол with a white roof and a blue edge, the court with a white fence and conifers, the school grey-white with red, the car park behind a red low railing, the crossing with asphalt between the rails, the brick-red block with white bands.
+- Guessed: where the pumps, the tank and the containers stand exactly, the houses of the lanes west of the river and south of the rails, the fronts of the halls, every tree away from the main road.
+- The rails cross the river on an iron bridge (`RAIL_BRIDGE`); the river runs on as far as the west edge of the map (`RIVER_END`).

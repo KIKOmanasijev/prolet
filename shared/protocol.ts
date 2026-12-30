@@ -12,6 +12,7 @@ import type { Town } from './streets.js';
 import type { PhoneAsk, PhoneTold } from './calls.js';
 import type { Customer, Job, JobKind, Purse } from './jobs.js';
 import type { TogetherAsk, TogetherTold } from './together.js';
+import type { CareerAsk, CareerTold } from './careers.js';
 
 export interface Player {
   id: string; name: string; look: Look;
@@ -28,7 +29,7 @@ export interface Player {
   /** walking Serdzho on his leash; only one person at a time */ leash?: boolean;
   /** the car they sit in, and where: seat 0 drives */ car?: number | null; carSeat?: number | null;
   /** drives the patrol car with its siren on */ siren?: boolean;
-  /** what they reached in town, see jobs.ts */ level?: number; /** at work */ job?: { k: JobKind; /** on the tray */ drink?: number };
+  /** what they reached in town, see jobs.ts */ level?: number; /** one of the first ones */ founder?: true; /** at work */ job?: { k: JobKind; /** on the tray */ drink?: number };
   /** dances in this circle, since then: see oro.ts */ oro?: [number, number];
   /** has a board in front of them, see tabla.ts */ tabla?: 1;
   /** plays football for the red or the blue, see football.ts */ team?: 1 | 2;
@@ -131,6 +132,7 @@ export type ClientMsg =
   | { t: 'sig'; to: string; data: Signal }
   /** the wheel around somebody, see together.ts */
   | TogetherAsk
+  | CareerAsk
   | { t: 'bye' };
 
 export type ServerMsg =
@@ -208,12 +210,13 @@ export type ServerMsg =
   /** somebody bought these people a drink, which is on the table at once */
   | { t: 'round'; ids: string[] }
   | TogetherTold
+  | CareerTold
   | { t: 'full'; what: 'table' | 'town' | 'car' }
   /** this page has another map than the server */
   | { t: 'reload' };
 
 /** Raise this whenever the map or the tables change. */
-export const MAP = 26;
+export const MAP = 27;
 
 /** A jump: how long it takes in ms, and how far away it is still told. */
 export const LEAP = 800, LEAP_SEEN = 70;

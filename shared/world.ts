@@ -80,7 +80,7 @@ export function across(p: Pt[], y: number) {
 
 const PARK: Pt[] = [[26, -115], [32, -80], [34, -74], [43, -44], [51, -7], [-11, -3], [-21, -54], [-36, -140], [-48, -191], [-59, -233], [-76, -280], [-53, -248], [-29, -209], [5, -149]];
 /** Where the river ends in the south, for now below the bridge of the railway. */
-export const RIVER_END = 251.9;
+export const RIVER_END = 439.5;
 export const RIVER: Pt[] = [
   [-36, -140], [-21, -54], [-11, -3], [-20, 63], ...LOWER.east, ...[...LOWER.west].reverse(),
   [-43, 79], [-40, 62], [-34, 18], [-35, -4], [-37, -25], [-42, -58], [-58, -141], ...NORTH.west, ...[...NORTH.east].reverse(),

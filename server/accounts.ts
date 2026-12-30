@@ -22,7 +22,7 @@ export class Accounts {
   /** what the last hour brought: from one address of the internet, and in all */
   private asks = new Map<string, number[]>(); private guesses = new Map<string, number[]>();
   private pepper = randomBytes(32).toString('base64url');
-  private dirty = false; private savedAt = 0; private broken = false;
+  private dirty = false; private savedAt = 0; broken = false;
 
   /** `send` brings the code to the address; without it there are no accounts here. */
   constructor(private file?: string, private send?: (mail: string, code: string) => Promise<void>, private now: () => number = Date.now) {
