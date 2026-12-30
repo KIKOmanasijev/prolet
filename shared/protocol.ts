@@ -1,3 +1,4 @@
+import type { Needs } from './needs.js';
 import type { Dir } from './world.js';
 import type { Look } from './look.js';
 import type { Mad, Tuned } from './radio.js';
@@ -47,6 +48,8 @@ export type ClientMsg =
   | { t: 'order'; drink: number }
   /** something to eat, at a table in Prolet, see food.ts */
   | { t: 'meal'; food: number }
+  /** on the toilet right here, see needs.ts */
+  | { t: 'wc' }
   | { t: 'mic'; on: boolean }
   | { t: 'reach'; near: boolean }
   /** at a table or in a car: only the people there hear me from now on */
@@ -137,6 +140,8 @@ export type ServerMsg =
   | { t: 'crash'; id: string; x: number; y: number; v: number; o?: number; vx: number; vy: number }
   /** how I am, see health.ts; `why`: what just hurt */
   | { t: 'health'; hp: number; full: number; why?: string }
+  /** what my body asks for, see needs.ts */
+  | { t: 'needs'; n: Needs }
   /** `id` strikes `to`, who is pushed this way; n: how much it hurt, 0: missed */
   | { t: 'carHit'; id: string; vx: number; vy: number }
   | { t: 'punch'; id: string; to: string; n: number; strong: boolean; dx: number; dy: number }

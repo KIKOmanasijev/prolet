@@ -15,6 +15,8 @@ import { ASK_REACH, ASKERS, GIFTS, INCOME, PARKING, type Income, type Town } fro
 import { Board } from './board.js';
 import { Dash } from './dash.js';
 import { Health } from './health.js';
+import { Body as Asks } from './needs.js';
+import { pace, SITS, TOILETS, toiletAt, WC } from '../shared/needs.js';
 import { wheelIcon } from './wheel-icons.js';
 import { Impact } from './three/contact.js';
 import { stagger, type CarHit } from './car-hit.js';
@@ -316,6 +318,7 @@ function onMessage(m: ServerMsg) {
       }
       return;
     }
+    case 'needs': { const tip = asks_of.set(m.n); if (tip) toast(tip); return; }
     case 'health': { const less = health.set(m.hp, m.full); if (m.why && less > 0) { toast(m.why); if (me.car === null) jolt(Math.min(12, less * 0.4)); } return; }
     case 'faint': return fainted(m.x, m.y);
     case 'heat': dash.heat = m.n; return;
@@ -1509,6 +1512,8 @@ function usableThing(): Use | null {
   // The bins of the park stand beside benches: there too the closer one counts
   const bin = work.job || !work.purse || holding ? undefined : bins.find((b) => Math.hypot(b.x - me.x, b.y - me.y) < TIDY.reach), seat = near === null ? null : world.tables[near];
   if (bin && (!seat || Math.hypot(bin.x - me.x, bin.y - me.y) < Math.hypot(seat.x + seat.w / 2 - me.x, seat.y + seat.h / 2 - me.y))) return { label: `Исчисти го паркот: ${TIDY.pay} ден`, tap: 'Исчисти го паркот', x: bin.x, y: bin.y - 1.2, hint: true, run: () => { asked(); net.send({ t: 'work', k: 'clean' }); } };
+  const wc = toiletAt(me.x - OX, me.y - OY);
+  if (wc && !holding) return { label: relief ? 'Само момент…' : 'Оди во тоалет', tap: relief ? null : 'Тоалет', x: wc[1][0] + OX, y: wc[1][1] + OY - 0.6, hint: true, run: relieve };
   if (near !== null) { const t = world.tables[near]; return { label: 'Седни', x: t.x + t.w / 2, y: t.y, hint: true, run: () => sit(t.id) }; }
   if (bar) return { label: 'Разговарај со шанкерот', x: waiter.bartender.x, y: waiter.bartender.y - 0.4, hint: true, run: talkToBartender };
   const asks_ = ASKERS.findIndex((a) => Math.hypot(a.x - me.x, a.y - me.y) < ASK_REACH);
@@ -1803,6 +1808,20 @@ let carSentAt = 0, carSentV = 0, wheelAt = 0, dazed = 0;
 /** Another car pushes mine. */
 const shove = { x: 0, y: 0 };
 const health = new Health();
+/** What my body asks for. A touch on one says what helps; the closest toilet is shown on the map. */
+const asks_of = new Asks((i, helps) => {
+  if (i !== WC) return toast(helps);
+  if (!playing || jailed) return;
+  const [name, [x, y]] = [...TOILETS].sort((a, b) => Math.hypot(a[1][0] + OX - me.x, a[1][1] + OY - me.y) - Math.hypot(b[1][0] + OX - me.x, b[1][1] + OY - me.y))[0]; guide(`тоалет: ${name}`, x + OX, y + OY);
+});
+let relief = 0;
+function relieve() {
+  if (relief) return; if (asks_of.now && asks_of.now[WC] > 96) return toast('Не ти се оди сега.');
+  stopWalking(); const at = [me.x, me.y], mine = (relief = window.setTimeout(() => {
+    if (relief !== mine) return; relief = 0; if (!playing || Math.hypot(me.x - at[0], me.y - at[1]) > 1.2) return toast('Уште не заврши!');
+    net.send({ t: 'move', x: me.x, y: me.y, d: me.dir, m: false }); net.send({ t: 'wc' }); sound.effect('flush', fx.flush, 0.3); toast('Ах, олеснување. Измиј раце!');
+  }, SITS));
+}
 function fainted(x: number, y: number) {
   crossing = undefined; impact.cancel(); health.faint(); leaving = null; closePanels(); stopWalking(); held.clear(); Object.assign(me, { x, y, vx: 0, vy: 0, moving: false }); others.get(myId)?.body.place(x, y);
   setTimeout(() => toast('Се онесвести. Докторот те донесе во Пролет: одмори малку.'), 1500);
@@ -1875,7 +1894,7 @@ function walk(dt: number, now: number, body?: Motion) {
   const speed = !free || len < 0.05 ? 0 : held.has('Shift') || runOn || led?.[2] || (stick && len > 0.92) ? RUN : WALK * (stick ? Math.min(1, len * 1.3) : 1), climb = speed ? legs(slope(me.x, me.y, dx, dy)) : 1; // uphill takes longer
   // Bodies need a moment to get going, and stop a bit faster than they start
   const k = free ? 1 - Math.exp(-dt * (speed ? 11 : 18)) : 1;
-  const quick = speed * climb * rush.times(now);
+  const quick = speed * climb * rush.times(now) * pace(asks_of.now);
   me.vx += ((speed ? (dx / len) * quick : 0) - me.vx) * k;
   me.vy += ((speed ? (dy / len) * quick : 0) - me.vy) * k;
   me.moving = free && (speed > 0 || Math.hypot(me.vx, me.vy) > 0.25);
