@@ -8,6 +8,7 @@ import type { ClientMsg, ServerMsg } from '../shared/protocol.js';
 import { OX, OY } from '../shared/world.js';
 import type { Ask } from './ask.js';
 import { medal, shade, turning } from './medals.js';
+import { PAGES, Standing, type Pages } from './standing.js';
 
 /** What this needs from the page. */
 export interface Page {
@@ -15,7 +16,7 @@ export interface Page {
   send(m: ClientMsg): void; toast(text: string): void; /** stop walking, and close what is open */ still(): void; /** everything there is to do */ jobs(): void; /** an arrow to a place, until there is work */ hint(h: { text: string; x: number; y: number } | null): void; sound(what: 'coins' | 'up' | 'bad'): void;
 }
 type Mine = Extract<CareerTold, { t: 'career' }>; type Graded = Extract<CareerTold, { t: 'graded' }>;
-type Show = 'me' | 'work' | 'medals' | 'grown';
+type Show = 'me' | 'work' | 'medals' | 'grown' | Pages;
 
 /** What a good piece of this work pays at the beginning. */
 export const payOf = (what: 'waiter' | 'clean' | 'dog') => Math.round(WORTH[what] * WAGE_MIN[0]);
@@ -43,21 +44,25 @@ const bar = (part: number, cls = 'fill') => { const i = make('i', cls); i.style.
 export class Career {
   private box = make('dialog', 'panel'); private body = make('div', 'body'); private tabs = make('nav'); private shown: Show = 'me'; private open_ = 0;
   private mine: Mine | null = null; private back: Record<number, number> = {}; private done = 0; private timer = 0;
+  private standing: Standing;
   constructor(private f: Page) {
+    this.standing = new Standing({ touch: f.touch, send: (m) => f.send(m), redraw: () => { if (this.box.open) this.draw(); }, go: (page) => { this.shown = page; this.draw(); this.body.scrollTop = 0; }, jobs: () => { this.box.close(); f.jobs(); }, level: () => this.level });
     const { box } = this; box.id = 'career'; box.setAttribute('aria-label', 'Кариера');
     box.append(make('header', '', make('h2', '', 'Кариера'), this.tabs), this.body, button('Затвори', () => box.close(), 'btn')); document.body.append(box);
     box.addEventListener('click', (e) => { if (e.target === box) box.close(); }); // beside it
   }
   /** Is this what I am getting better at? */
   grows(c: CareerId) { return !!this.mine?.on.includes(CAREERS.indexOf(c)); }
+  rank(c: CareerId) { return this.mine?.r[CAREERS.indexOf(c)] ?? 0; }
   get founder() { return !!this.mine?.founder; }
 
-  open(show: Show = 'me') { this.f.still(); this.shown = show; if (show === 'medals') this.open_ = chapterOf(this.level); this.draw(); if (!this.box.open) this.box.showModal(); this.body.scrollTop = 0; this.f.send({ t: 'career', do: 'see' }); }
+  open(show: Show = 'me') { this.f.still(); this.shown = show; if (show === 'medals') this.open_ = chapterOf(this.level); this.draw(); if (!this.box.open) this.box.showModal(); this.body.scrollTop = 0; this.f.send({ t: 'career', do: 'see' }); this.standing.see(); }
   private get level() { let l = 1; const xp = this.f.purse()?.xp ?? 0; while (l < LEVELS.length && xp >= LEVELS[l]) l++; return l; }
 
   /** True when it was for this. */
   take(m: ServerMsg): boolean {
     switch (m.t) {
+      case 'standing': this.standing.take(m); return true;
       case 'career': {
         this.mine = m; this.back = Object.fromEntries(Object.entries(m.out).map(([c, ms]) => [c, performance.now() + ms])); if (this.box.open) this.draw(); const p = this.f.purse();
         if (m.old && !known('grown')) { learn('grown'); learn('founder'); this.open('grown'); }
@@ -103,15 +108,17 @@ export class Career {
 
   /* ---------- the pages ---------- */
   private draw() {
-    const at = this.body.scrollTop, pages: [Show, string][] = [['me', 'Јас'], ['work', 'Работа'], ['medals', 'Значки']];
+    const at = this.body.scrollTop, pages: [Show, string][] = [['me', 'Јас'], ['work', 'Работа'], ...PAGES, ['medals', 'Значки']];
     this.tabs.replaceChildren(...(this.shown === 'grown' ? [] : pages.map(([id, name]) => { const b = button(name, () => { this.shown = id; if (id === 'medals') this.open_ = chapterOf(this.level); this.draw(); this.body.scrollTop = 0; }); b.setAttribute('aria-pressed', String(this.shown === id)); return b; })));
-    this.body.replaceChildren(...(this.shown === 'me' ? this.me() : this.shown === 'work' ? this.work() : this.shown === 'medals' ? this.medals() : this.grown())); this.body.scrollTop = at;
+    this.body.replaceChildren(...(this.shown === 'me' ? this.me() : this.shown === 'work' ? this.work() : this.shown === 'medals' ? this.medals() : this.shown === 'grown' ? this.grown() : this.standing.page(this.shown))); this.body.scrollTop = at;
   }
   private me() {
     const p = this.f.purse(), m = this.mine, l = this.level, xp = p?.xp ?? 0, top = l >= LEVELS_MAX, out: Node[] = [];
     out.push(make('section', 'head', turning(l, this.founder), make('div', '', make('b', '', `Ниво ${l}`), make('span', '', `${titleOf(l)}${m?.founder ? ' · Основач' : ''}`), bar(toNext(xp)), make('small', '', top ? `${den(xp)} поени · ѕвезди: ${starsOf(xp)}` : `${den(xp)} од ${den(LEVELS[l])} поени`))));
     if (m?.rested) out.push(make('p', 'tip', `Одмор: следните ${m.rested} мин. работа носат двојно поени.`));
+    out.push(...this.standing.tiles()); if (this.standing.free) out.push(...this.standing.skills()); // something to choose comes first
     const next = nextOpens(l, 3); if (next.length) out.push(make('h3', '', 'Следно'), make('ul', 'next', ...next.map((o) => make('li', '', make('b', '', `Ниво ${o.level}`), make('span', '', o.text)))));
+    if (!this.standing.free) out.push(...this.standing.skills());
     if (m?.founder) out.push(make('h3', '', 'Први жители'), make('p', '', m.signed ? 'Твоето име е на плочата кај фонтаната на плоштадот.' : 'Ти си меѓу првите. Сакаш ли името да ти стои на плочата кај фонтаната?'), button(m.signed ? 'Тргни го моето име' : 'Запиши ме', () => this.f.send({ t: 'career', do: 'sign' })));
     if (l >= MENTOR.from) { const l2 = this.f.people().filter((q) => q.level < MENTOR.below); out.push(make('h3', '', 'Помогни некому'), make('p', '', l2.length ? 'Работете блиску еден до друг: двајцата добивате 10 % повеќе поени.' : 'Сега нема нови лица во градот.'), make('div', 'row', ...l2.slice(0, 12).map((q) => button(`${q.name} · ниво ${q.level}`, () => { this.box.close(); this.f.send({ t: 'career', do: 'mentor', id: q.id }); })))); }
     return out;

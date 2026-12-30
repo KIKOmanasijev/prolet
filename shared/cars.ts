@@ -154,12 +154,12 @@ export function door(world: World, c: Car, cars: Iterable<Car>, seat: number, fr
   return { x: c.x + sx * 2.4 * side, y: c.y + sy * 2.4 * side };
 }
 /** One step of driving. gas: -1 to 1, steer: -1 left to 1 right, grade: how steep it climbs ahead, see heights.ts; boost: past the speed limit, too. */
-export function drive(c: Car, dt: number, gas: number, steer: number, brake: boolean, grade = 0, boost = true, fit = { pull: 1, top: Infinity, drift: 0 }) {
+export function drive(c: Car, dt: number, gas: number, steer: number, brake: boolean, grade = 0, boost = true, fit: { pull: number; top: number; drift: number; /** better than usual, by this factor */ brake?: number; grip?: number } = { pull: 1, top: Infinity, drift: 0 }) {
   const v = c.v, { top, pull: strong } = engineOf(c.color), pull = v > 5 ? strong * fit.pull : strong; // in first gear even a wreck climbs
   let acc = 0;
   if (brake) acc = -Math.sign(v) * Math.min(Math.abs(v) / dt, 16);
   else if (gas > 0) acc = v < -0.2 ? 12 : pull * (boost ? BOOST.more : 1) * gas * (1 - Math.max(0, v) / top);
-  else if (gas < 0) acc = v > 0.2 ? -12 : 4 * gas * (1 - Math.max(0, -v) / BACK);
+  else if (gas < 0) acc = v > 0.2 ? -12 * (fit.brake ?? 1) : 4 * gas * (1 - Math.max(0, -v) / BACK);
   else acc = -Math.sign(v) * Math.min(Math.abs(v) / dt, 2.2); // rolling to a stop
   // Uphill it is slower and downhill faster; standing, the handbrake holds it
   if (grade && !brake && (gas || Math.abs(v) > 0.4)) acc -= 9.81 * grade * 1.4;

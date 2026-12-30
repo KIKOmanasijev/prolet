@@ -23,6 +23,8 @@
       if (n >= 4) { var b = document.getElementById('enter'); if (b && b.disabled) b.textContent = 'Не се вчита. Освежи ја страницата'; }
       if (n < 4) setTimeout(function () { location.replace(location.pathname + '?v=' + Date.now()); }, 1500 * (n + 1));
     };
+    // Chrome says once, and early, that it can install the game: kept for the guide in homescreen.ts
+    addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); window.installer = e; dispatchEvent(new Event('installer')); });
     addEventListener('error', function (e) { var t = e.target; if (t && (t.tagName === 'SCRIPT' || (t.tagName === 'LINK' && t.rel === 'stylesheet'))) window.again(); }, true);
   </script>
 </head>

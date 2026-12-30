@@ -1,4 +1,5 @@
 /** Working online: what clients want, what the place and the tools add, and where one buys them. The right answers never leave this file. */
+import { wagePerk } from '../shared/standing.js';
 import { bonusOf, CAREERS, TOOL, tradeOf, wageOf, type Grade } from '../shared/careers.js';
 import { dayOf } from '../shared/clock.js';
 import { inHub } from '../shared/greenhub.js';
@@ -54,7 +55,7 @@ export class Online {
   private bonus(id: string, p: Player, u: Kept) {
     const loan = this.can(p, u) === 'loan', where = this.where(p), c = this.crewOf(id), tools = u.work?.t[IT] ?? 0;
     const place = !where || (loan && !this.paid(u)) ? 0 : placeBonus(where, where === 'hub' ? this.others(u) : 0), team = c && c.hot > this.h.now() && this.mates(c, id, p).length ? TEAM : 0, more = place + team + (loan ? LOAN : 0);
-    return { more, told: { tools: Math.round(TOOL * 100 * tools), place: Math.round(place * 100), team: Math.round(team * 100), loan: loan ? Math.round(LOAN * 100) : 0, all: Math.round(bonusOf(tools, more) * 100) } };
+    return { more, told: { tools: Math.round(TOOL * 100 * tools), place: Math.round(place * 100), team: Math.round(team * 100), loan: loan ? Math.round(LOAN * 100) : 0, ...(wagePerk(u.perk) && { perk: Math.round(wagePerk(u.perk) * 100) }), all: Math.round(bonusOf(tools, more + wagePerk(u.perk)) * 100) } };
   }
 
   /* ---------- telling ---------- */

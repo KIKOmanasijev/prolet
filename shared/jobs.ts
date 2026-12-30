@@ -20,7 +20,7 @@ export const OFFICER = 3;
 export const usualOf = (drinks: number[]) => { const most = Math.max(...drinks); return most >= 3 ? drinks.indexOf(most) : null; };
 export const priceOf = (drink: number, xp: number, usual: number | null) => (levelOf(xp) >= USUAL && usual === drink ? PRICES[drink] / 2 : PRICES[drink]);
 
-export const JOBS = ['waiter', 'dog', 'taxi', 'police', 'clean', 'deliver', 'race'] as const;
+export const JOBS = ['waiter', 'dog', 'taxi', 'police', 'clean', 'deliver', 'race', /** see calendar.ts and shoot.ts */ 'event', 'photo'] as const;
 export type JobKind = (typeof JOBS)[number];
 /** Something somebody dropped: 0 paper, 1 a can, 2 a bottle, 3 a banana skin. */
 export interface Litter { x: number; y: number; what: number }
@@ -41,7 +41,7 @@ export interface Job {
 export interface Hand { who: string; x: number; y: number; drink?: number; act?: string; left?: number; of?: number; cond?: number; cake?: true }
 /** Somebody who waits for a waiter or a taxi. */
 export interface Customer { id: string; name: string; look: Look; x: number; y: number; dir: 0 | 1 | 2 | 3; table: number | null; seat: number | null; drink: number | null; say?: string }
-export interface Purse { coins: number; xp: number; usual: number | null; /** what I owe the town */ bills?: Bill[]; /** the colour of my own car, see garage.ts */ car?: number; /** my best time in each race, 0 for none */ laps?: number[]; /** the heaviest fish so far, kg */ fish?: number; /** what just came or went, and why */ got?: { den: number; xp: number; what: string } }
+export interface Purse { coins: number; xp: number; usual: number | null; /** what I owe the town */ bills?: Bill[]; /** the colour of my own car, see garage.ts */ car?: number; /** my best time in each race, 0 for none */ laps?: number[]; /** the heaviest fish so far, kg */ fish?: number; /** steps of my car for night races */ gear?: number; /** what just came or went, and why */ got?: { den: number; xp: number; what: string } }
 
 // What work pays is in careers.ts: worth in minutes, times the wage of the rank, times how good it was
 /** How long a drink stays warm. */

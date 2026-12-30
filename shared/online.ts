@@ -43,7 +43,7 @@ export type OnlineAsk = { t: 'it'; /** see mine; work, or stop; my answer; a des
 export interface Window { k: number; who: string; /** what they want, or write */ ask: string; mood?: string; show: string[]; /** for a page: 0 heading, 1 picture, 2 text, 3 button */ look?: number[]; /** tried and wrong */ off: number[]; /** in their place already */ kept: number[]; wrong: number; done?: true }
 export interface Task { n: number; k: number; left: number; w: Window[]; /** something from the next rank */ taste?: true }
 /** In percent. */
-export interface Bonus { tools: number; place: number; team: number; loan: number; all: number }
+export interface Bonus { tools: number; place: number; team: number; loan: number; /** from the skills, see standing.ts */ perk?: number; all: number }
 export type OnlineTold =
   | { t: 'it'; /** whose laptop that is */ can: 'own' | 'old' | 'loan' | null; where: 'cafe' | 'hub' | null; others: number; /** Green Hub is paid: ms left of the month, 1 until midnight */ paid?: number; bonus: Bonus; /** den for a minute of good work */ pay: number; /** steps and ranks by career */ tools: number[]; ranks: number[]; on: boolean; task?: Task; /** ms until the next one */ next?: number; /** how the last one went */ last?: { g: number; who: string; why: string }; crew?: { names: string[]; firm: string; n: number; rhythm: boolean } }
   | { t: 'crews'; paid: boolean; mine: number; list: { id: number; names: string[] }[] };

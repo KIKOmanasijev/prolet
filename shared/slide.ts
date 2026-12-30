@@ -30,7 +30,7 @@ export function steerOn(c: Car, s: Slide, dt: number, gas: number, steer: number
   // The way it was going, seen from the new heading
   const d = Math.atan2(Math.sin(c.a - from), Math.cos(c.a - from)), v = c.v, k = Math.cos(d), q = Math.sin(d);
   c.v = v * k + s.side * q; s.side = s.side * k - v * q;
-  const holds = (swing ? HAND : boost && gas > 0.5 ? PUSHED : DRY) * (1 - 0.35 * wet) * (Math.abs(s.side) > SQUEALS ? 0.8 : 1), left = Math.max(0, Math.abs(s.side) - holds * dt);
+  const holds = (swing ? HAND : boost && gas > 0.5 ? PUSHED : DRY) * (1 - 0.35 * wet) * (Math.abs(s.side) > SQUEALS ? 0.8 : 1) * (fit?.grip ?? 1), left = Math.max(0, Math.abs(s.side) - holds * dt);
   // Sliding rubs off speed
   c.v = Math.max(0, c.v - Math.min(3, Math.abs(s.side) * 0.35) * dt); s.side = Math.sign(s.side) * left;
 }

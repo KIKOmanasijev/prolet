@@ -10,14 +10,15 @@ import { freeSpot, inPrison, PRISON, prisonSpot } from '../shared/station.js';
 import type { Bill } from '../shared/streets.js';
 import { buildWorld } from '../shared/world.js';
 import type { Kept } from './purse.js';
+import { cleanStreet, type StreetKept } from './streetrace.js';
 
 /** All times in ms. `step`, `cool`: the record, the last step and until when the next one is higher. While inside: `s` the step, `most` the highest one for this reason, from, full and earlier end, why; jobs done, [day, jobs that counted]; lawyer, ms the guard took off, guard asked; outside until, last time outside; `here`: last time in town; `wd`: the last day they worked a fine off, `promise`: how often they only said so. */
-export interface LawKept { step?: number; cool?: number; s?: number; most?: number; from?: number; full?: number; until?: number; why?: string; jobs?: number; jd?: [number, number]; fought?: 1; lawyer?: 1; guard?: number; asked?: 1; out?: number; leave?: number; here?: number; wd?: number; promise?: number }
-const TERM = ['s', 'most', 'from', 'full', 'until', 'why', 'jobs', 'jd', 'fought', 'lawyer', 'guard', 'asked', 'out', 'leave'] as const, KEPT = new Set<string>([...TERM, 'step', 'cool', 'here', 'wd', 'promise', '__proto__']);
+export interface LawKept { step?: number; cool?: number; s?: number; most?: number; from?: number; full?: number; until?: number; why?: string; jobs?: number; jd?: [number, number]; fought?: 1; lawyer?: 1; guard?: number; asked?: 1; out?: number; leave?: number; here?: number; wd?: number; promise?: number; /** began while they were away, and nobody told them yet */ unread?: 1; /** night races, see streetrace.ts */ street?: StreetKept }
+const TERM = ['s', 'most', 'from', 'full', 'until', 'why', 'jobs', 'jd', 'fought', 'lawyer', 'guard', 'asked', 'out', 'leave'] as const, KEPT = new Set<string>([...TERM, 'step', 'cool', 'here', 'wd', 'promise', 'unread', 'street', '__proto__']);
 export function cleanLaw(v: unknown, now: number): LawKept | undefined {
   if (typeof v !== 'object' || v === null || Array.isArray(v)) return undefined; const o = v as Record<string, unknown>, out: Record<string, unknown> = Object.fromEntries(Object.entries(o).filter(([k]) => !KEPT.has(k))); // what another version put there stays
   const n = (k: string, max = Number.MAX_SAFE_INTEGER) => { const x = o[k]; if (typeof x === 'number' && Number.isFinite(x) && x > 0) out[k] = Math.min(max, Math.round(x)); };
-  n('step', SENTENCE.hours.length); n('cool', now + 60 * DAY); n('here'); n('wd'); n('promise', 99); if (!out.step) delete out.cool;
+  n('step', SENTENCE.hours.length); n('cool', now + 60 * DAY); n('here'); n('wd'); n('promise', 99); if (o.unread) out.unread = 1; { const street = cleanStreet(o.street, now); if (street) out.street = street; } if (!out.step) delete out.cool;
   const { s, from, full, until } = o as Record<string, number>; if (![s, from, full, until].every((x) => Number.isFinite(x) && x > 0) || !SENTENCE.hours[s - 1] || full <= from) return out as LawKept;
   // Longer than any sentence there is: a mistake in the file
   const end = Math.min(full, now + 8 * DAY); Object.assign(out, { s, from: Math.min(from, end - 1), full: end, until: Math.min(until, end) }); n('most', SENTENCE.hours.length); n('jobs', 1000); n('guard', 8 * DAY); n('out', now + LEAVE.minutes * 60_000); n('leave');
@@ -85,7 +86,7 @@ export class Law {
   stops(id: string, m: Record<string, unknown>): boolean {
     const how = this.holds(id); if (!how) return false; const u = this.h.purse(id)!, t = m.t as string;
     const no = (text: string) => { const k = this.memory(u), now = this.h.now(); if (now - k.noted > 2500) { k.noted = now; this.note(id, text); } return true; };
-    if (how === 'leave') return t === 'drive' || t === 'work' || t === 'race' || (t === 'leash' && m.on === true) || (t === 'fish' && m.do === 'cast') || (t === 'board' && this.h.wheel(id, m.c)) ? no('Надвор си со пријател: без работа и без волан. Сѐ друго може.') : false;
+    if (how === 'leave') return t === 'drive' || t === 'work' || t === 'race' || (t === 'race2' && /^(in|try|go)$/.test(String(m.do))) || (t === 'leash' && m.on === true) || (t === 'fish' && m.do === 'cast') || (t === 'board' && this.h.wheel(id, m.c)) ? no('Надвор си со пријател: без работа и без волан. Сѐ друго може.') : false;
     if (t === 'move') return !inPrison(Number(m.x), Number(m.y));
     if (t === 'tabla' && m.do === 'open' && m.stake) return no('Во затвор се игра без влог.');
     if (INSIDE.has(t) && !(t === 'sit' && world.tables[m.table as number]?.cafe !== PRISON) && !(t === 'deed' && m.what !== 'eat') && !(t === 'act' && (m.what === 'money' || m.what === 'thing'))) return false;
@@ -101,6 +102,13 @@ export class Law {
     const all = u.bills ?? [], rest = fine - cash + all.reduce((s, b) => s + (b.k === 1 ? 0 : b.den), 0); u.bills = [...all.filter((b) => b.k === 1), ...(rest > 0 ? [{ den: rest, what: REST, k: 2 as const, first: rest, step: 0, at: t }] : [])]; h.told(id);
     if (l.until && l.until > t) { if (!l.why?.includes(why)) l.why = `${l.why}, ${why.toLowerCase()}`.slice(0, 80); h.touch(); return this.send(u); }
     this.begins(u, why, most); h.count('sentence'); h.close(id, 'police', t + NO_POLICE * DAY);
+  }
+  /** Hours of the next sentence, and until when the record makes it longer. */
+  ahead(id: string) { const l = this.h.purse(id)?.law ?? {}, t = this.h.now(); return { hours: SENTENCE.hours[nextStep(l, t) - 1], ...((l.cool ?? 0) > t && { cool: l.cool }) }; }
+  /** The same for somebody who left the town in the middle of it. They find the page when they come back. */
+  sentenceAway(u: Kept, why: string, fine: number) {
+    const t = this.h.now(), l = (u.law ??= {}), cash = Math.min(u.coins, fine), all = u.bills ?? [], rest = fine - cash + all.reduce((s, b) => s + (b.k === 1 ? 0 : b.den), 0); if (l.until && l.until > t) return;
+    u.coins -= cash; this.h.earn(cash, 'fines'); u.bills = [...all.filter((b) => b.k === 1), ...(rest > 0 ? [{ den: rest, what: REST, k: 2 as const, first: rest, step: 0, at: t }] : [])]; this.begins(u, why, SENTENCE.hours.length); l.unread = 1; this.h.touch(); this.h.count('sentence');
   }
   private begins(u: Kept, why: string, most: number) {
     const l = u.law!, t = this.h.now(), m = this.memory(u); for (const k of TERM) delete l[k];
@@ -122,7 +130,7 @@ export class Law {
     const { h } = this, u = h.purse(p.id), t = h.now(); if (!u) return; const l = (u.law ??= {}), gap = l.here ? Math.max(0, t - l.here) : 0, m = this.memory(u), long_ = gap > DAY, others = this.ids(u).some((id) => id !== p.id);
     if (gap > 5 * MINUTE) m.from = t; if (u.bills?.length && !others) u.bills = u.bills.map((b) => away(b, t, gap)); l.here = t; h.touch();
     const over = !!l.until && l.until <= t; if (over) this.ends(u); const news = (long_ && !!u.bills?.length) || over;
-    if (this.holds(p.id) === 'prison') this.lead(p.id, long_ ? { back: true } : {});
+    const unread = !!l.unread; delete l.unread; if (this.holds(p.id) === 'prison') this.lead(p.id, unread ? { began: true } : long_ ? { back: true } : {});
     else { const out = over && inPrison(p.x, p.y) ? freeSpot() : undefined; if (out) h.put(p.id, out.x, out.y); this.dress(p); this.tell(p.id, { ...(out && { at: out }), ...(news && { back: true as const }), ...(over && { over: true as const }) }); }
   }
   left(id: string) { this.duty.delete(id); this.vouches.delete(id); for (const [k, v] of this.vouches) if (v.from === id) this.vouches.delete(k); }
