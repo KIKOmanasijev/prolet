@@ -126,7 +126,8 @@ export const LOOKS: Record<string, Look> = {
   'w863355116': { ...SLAB, wall: '#d3cec4', base: '#c9ab88', up: '=HKwHKH', ground: '=KEDHKK', shops: 'o' },
   'w849618317': { ...SLAB, wall: '#d3cec4', base: '#c9ab88', up: '=KHwKHK', ground: '=KKDKHK' },
   'w849618318': { floors: 5, low: 3.8, tall: 2.9, bay: 3.4, wall: '#d8bda4', base: '#8f7a68', plinth: '#5a4c44', trim: '#eadfce', frame: '#efeae0', front: [270, 180], up: ['WBBW', 'WBBW', 'wBBw', 'wBBw'], ground: 'SSES', side: 'w.w', yard: 'w.w', rail: 'bars', railing: '#4a4b4e', roof: 'hip', tiles: '#5f3c2c', rise: 3.4, chimneys: 2, shops: 'kkb', awning: '#a5302b', ac: 0.4 },
-  'w852095556': HOUSE('#efede7', 3, 'BWB', '=ESS', { front: [225], shops: '=occ', roof: 'gable', rail: 'curly', railing: '#2f3033', awning: '#efece4' }),
+  'row-12': { floors: 1, low: 3.1, wall: '#efede7', plinth: '#8a8378', trim: '#d9d1bf', frame: '#efece5', front: [225], up: '.', ground: '=SE', side: '.', roof: 'flat', tiles: '#b9b2a4', rail: 'curly', terrace: '#2f3033', shops: 'o' },
+  'w852095556': HOUSE('#efede7', 3, 'BWB', '=ES', { front: [225], shops: '=cc', roof: 'gable', rail: 'curly', railing: '#2f3033', awning: '#efece4' }),
   'w853817514': HOUSE('#efede8', 2, '=BB', '=SE', { front: [225], shops: '=cc' }),
   'w853817513': HOUSE('#bdbab2', 3, 'BBB', '=SES', { front: [225], shops: '=ccc' }),
   'w853817512': HOUSE('#e4e3de', 2, 'BwB', '=ESSS', { front: [225, 135], shops: '=pccx', tiles: RUST, awning: '#8f9396' }),
@@ -203,6 +204,7 @@ export const NAMES: Name[] = [
   { text: 'SIGAL', x: 59.8, y: 42.5, w: 4.2, z: 3.0, h: 0.85, bg: '#1f56b0', fg: '#ffffff' },
   { text: 'АДВОКАТ', x: 59.8, y: 42.5, w: 2.8, z: 4.2, h: 0.5, bg: '#f0ede6', fg: '#26282c' },
   { text: 'ФИЛИПОВ EXCHANGE', x: 86.6, y: 60.2, w: 3.8, z: 2.55, h: 0.7, bg: '#f0c62c', fg: '#1b1b1d' },
+  { text: 'МЕНУВАЧНИЦА', x: 85.5, y: 56.7, w: 2.3, z: 2.1, h: 0.6, bg: '#f0c62c', fg: '#1b1b1d' }, // on the wall along the stairs
   { text: 'МИК', x: 92, y: 65.6, w: 2.6, z: 2.55, h: 0.6, bg: '#8d9194', fg: '#ffffff' }, // a grey sign was seen, the name is listed
   { text: 'ПЗУ ДР ЛЕНЧЕ', x: 89, y: 62.6, w: 2.4, z: 3.5, h: 0.5, bg: '#f0ece0', fg: '#a83228' }, // listed
   { text: 'АПТЕКА ЗЕГИН', x: 107, y: 82.2, w: 4, z: 2.55, h: 0.7, bg: '#f2c51d', fg: '#1f3f96' },

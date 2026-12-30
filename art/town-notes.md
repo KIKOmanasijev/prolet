@@ -341,6 +341,8 @@ A round picture taken about 85 m over the river beside the culture centre. The s
 - **guessed**: how many steps (36 in flights of 10, 12 and 14, fitted to the slope: a car hid the lowest ones and the upper ones run together), the height of the wall, the edge on the right.
 - **seen** later the same day: no gap between them, the side wall of the shop stands right at the sloping strip, with a wide white pillar at the street corner. So the corner of the shop at the street is moved to the strip.
 - `shared/steps.ts` says where, `src/three/steps.ts` draws it. The ground is cut away under the steps. People walk up, cars do not.
+- **seen**, right side (a second view, from across the street): the exchange office is one storey with its white side wall right on the steps, no gap; on its roof a terrace with a curly black railing, level with the upper steps; a tall yellow sign МЕНУВАЧНИЦА (a wide one in the game, letters on a tall one cannot be read) and an air conditioner (left out) on that wall; the taller house stands behind the terrace.
+- **estimated**, right side: the office is 5.3 m wide and 9.3 m deep. **Guessed**: where the terrace ends at the back, the side windows of the house, what the inside looks like.
 
 ## ул. Тодосија Паунов as far as the high school, 30 December 2026 (street pictures of June 2026, a few of October 2025, and satellite pictures, looked at only)
 
