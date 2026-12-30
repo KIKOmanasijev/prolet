@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Ponikva, type Host } from '../server/ponikva.js';
-import { BAYS, FARE, FINISH, HUT, inHut, LIFT, LIFT_LONG, onLift, PX, PY, RACK, ROAD_DOWN, ROAD_UP, sledge, snowy, SPOTS, START, touching, TOWN_END, tripAt, up, COURSE, LEAVE, type PonikvaTold, type Slide } from '../shared/ponikva.js';
+import { BAYS, FARE, FINISH, hillAt, HUT, inHut, LIFT, LIFT_LONG, onLift, PX, PY, RACK, ROAD_DOWN, ROAD_UP, sledge, snowy, SPOTS, START, touching, TOWN_END, tripAt, up, COURSE, LEAVE, type PonikvaTold, type Slide } from '../shared/ponikva.js';
 import type { Player } from '../shared/protocol.js';
 import { stuck } from '../shared/solid.js';
 import { blocked, buildWorld, idx, SPAWN, T } from '../shared/world.js';
@@ -51,5 +51,5 @@ describe('sledging', () => {
     expect(came).toBeGreaterThan(12); expect(came).toBeLessThan(24); expect(top).toBeGreaterThan(12); expect(y - PY).toBeGreaterThan(188);
   });
   it('has a lift with nothing in the way', () => { for (let i = 0; i <= 100; i++) { const p = onLift(i / 100); expect(touching(p.x, p.y, 0.25)).toBeNull(); } expect(LIFT_LONG).toBeGreaterThan(200); expect(LIFT[1][1]).toBeGreaterThan(START.y); });
-  it('has a hut one can walk into', () => { expect(inHut(HUT.x + PX + 1.5, HUT.y + PY)).toBe(true); for (let r = 1.2; r < 8; r += 0.2) expect(blocked(world, HUT.x + PX + Math.cos(HUT.door) * r, HUT.y + PY + Math.sin(HUT.door) * r), `${r}`).toBe(false); });
+  it('has a hut one can walk into, on level ground', () => { for (let a = 0; a < 6.3; a += 0.3) for (let r = 0; r <= HUT.r; r += 0.5) expect(hillAt(HUT.x + PX + Math.cos(a) * r, HUT.y + PY + Math.sin(a) * r)).toBeCloseTo(hillAt(HUT.x + PX, HUT.y + PY), 2); expect(inHut(HUT.x + PX + 1.5, HUT.y + PY)).toBe(true); for (let r = 1.2; r < 8; r += 0.2) expect(blocked(world, HUT.x + PX + Math.cos(HUT.door) * r, HUT.y + PY + Math.sin(HUT.door) * r), `${r}`).toBe(false); });
 });

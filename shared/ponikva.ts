@@ -49,7 +49,7 @@ export const SPOTS: { name: string; sub: string; board: Pt; at: Pt; a: number }[
 /* ---------- the lie of the land ---------- */
 /** Level or straight, although the satellites saw trees and shadows there: a line, half as wide as it stays so, and over how many metres it goes back. A road keeps its own height along its middle. */
 const EVEN: [Pt[], number, number][] = [...ROADS.map(([w, p]): [Pt[], number, number] => [p, w / 2 + 0.6, 9]), [COURSE, 9, 16]];
-const FLAT: [number, number, number, number][] = [[-75, 106, 24, 14], [HUT.x, HUT.y, 6.2, 8], [LIFT[0][0], LIFT[0][1], 4, 8], [LIFT[1][0] + 6, LIFT[1][1] - 3, 9, 14]];
+const FLAT: [number, number, number, number][] = [[-75, 106, 24, 14], [LIFT[0][0], LIFT[0][1], 4, 8], [LIFT[1][0] + 6, LIFT[1][1] - 3, 9, 14], [HUT.x, HUT.y, 10.4, 9]]; // the hut last: nothing may lift the snow through its floor
 /** The table the game and the graphics card read: a spot every CELL metres. */
 export const TABLE = { cell: 4, side: (HILL.n - 5) * 2 + 1, rows: (HILL.m - 5) * 2 + 1, x: PX + HILL.x + HILL.step, y: PY + HILL.y + HILL.step };
 const raw = (() => { const b = Uint8Array.from(atob(HILL_DATA), (c) => c.charCodeAt(0)); return new Int16Array(b.buffer); })();

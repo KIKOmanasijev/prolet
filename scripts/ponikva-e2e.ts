@@ -1,8 +1,9 @@
-/** Up to Пониква by bus, car or taxi, the sledge, the lift, the clock and tea, in Chrome: npx tsx scripts/ponikva-e2e.ts <url> <trip|sled|car|two> [3d|map] [phone]. Needs a development build, for window.town. */
+/** Up to Пониква by bus, car or taxi, the sledge, the lift, the clock and tea, in Chrome: npx tsx scripts/ponikva-e2e.ts <url> <trip|sled|car|two|tea> [3d|map] [phone]. Needs a development build, for window.town. */
 import { mkdirSync } from 'node:fs';
 import { chromium, type Page } from 'playwright-core';
-import { COURSE, LIFT, PX, PY, RACK, ROAD_DOWN, SPOTS, snowy, START, TOWN_END } from '../shared/ponikva.js';
+import { COURSE, HUT, LIFT, PX, PY, RACK, ROAD_DOWN, SPOTS, snowy, START, TOWN_END } from '../shared/ponikva.js';
 import { MAP } from '../shared/protocol.js';
+import { buildWorld } from '../shared/world.js';
 const [url, what = 'trip', view = '3d', size = ''] = process.argv.slice(2), phone = size === 'phone'; mkdirSync('snapshots', { recursive: true });
 if (!snowy(Date.now())) { console.log('PASS: no snow now'); process.exit(0); }
 let bad = 0; const check = (ok: boolean, text: string) => { if (!ok) bad++; console.log(ok ? 'ok  ' : 'FAIL', text); };
@@ -16,6 +17,13 @@ async function enter(x: number, y: number, name: string) {
 const tag = `snapshots/pon-${what}-${view}${phone ? '-phone' : ''}`, shot = (p: Page, n: string) => p.screenshot({ path: `${tag}-${n}.png` }), act = (p: Page) => (phone ? p.tap('#sit') : p.keyboard.press('KeyE'));
 const at = (p: Page) => p.evaluate('[town.me.x, town.me.y]') as Promise<[number, number]>, sled = (p: Page) => p.evaluate('[...town.others.values()].find((q) => q.name === town.me.name)?.sled ?? 0'), hold = (p: Page, n: number) => p.waitForFunction(`([...town.others.values()].find((q) => q.name === town.me.name)?.sled ?? 0) === ${n}`, undefined, { timeout: 60_000 });
 const coins = async (p: Page) => Number((await p.textContent('#purse'))!.match(/(\d+)\s*ден/)?.[1] ?? NaN);
+if (what === 'tea') {
+  const p = await enter(HUT.x + PX + 1.4, HUT.y + PY + 1, 'Ana'); await shot(p, '1'); const t = buildWorld().tables.find((q) => q.name.startsWith('Планинска куќарка'))!, s = t.seats[2];
+  await p.evaluate(`town.me.x = ${s.x}; town.me.y = ${s.y};`); await p.waitForTimeout(700); await act(p); await p.waitForFunction('town.me.table !== null'); await p.waitForTimeout(3500); await shot(p, '2');
+  if (await p.isHidden('#menu')) { if (phone) await p.tap('#sit'); else await p.keyboard.press('KeyE'); await p.waitForTimeout(800); } await shot(p, '3'); check(await p.isVisible('#menu'), 'the menu: ' + (await p.textContent('#menu'))!.replace(/\s+/g, ' ').slice(0, 160));
+  await p.locator('#menu button', { hasText: 'Чај' }).first().click(); await p.waitForFunction('[...town.others.values()].find((q) => q.name === town.me.name)?.drink != null'); await p.waitForTimeout(1500); await shot(p, '4'); check(true, 'tea on the table');
+  await browser.close(); console.log(bad ? 'PROBLEMS' : 'PASS'); process.exit(bad ? 1 : 0);
+}
 /** Steers down the middle of the slope, like somebody who has done it before. */
 const STEER = `(() => { const C = ${JSON.stringify(COURSE)}, m = town.mountain, down = new Set(), key = (c, on) => { if (on === down.has(c)) return; on ? down.add(c) : down.delete(c); dispatchEvent(new KeyboardEvent(on ? 'keydown' : 'keyup', { code: c, bubbles: true })); }; const f = () => { const s = m.slide, x = town.me.x - ${PX}, y = town.me.y - ${PY}; if (!s || y < 196) { for (const c of [...down]) key(c, false); return; } const g = C.find((p) => p[1] < y - 9) ?? C.at(-1), a = Math.atan2(g[0] - x, g[1] - y), d = Math.atan2(Math.sin(a - s.a), Math.cos(a - s.a)); key('KeyD', d < -0.05); key('KeyA', d > 0.05); key('KeyW', s.v < 2.4); requestAnimationFrame(f); }; f(); })()`;
 if (what === 'trip') {
