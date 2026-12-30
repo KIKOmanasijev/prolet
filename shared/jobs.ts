@@ -1,6 +1,7 @@
 /** Money, levels, and what one can do for them. The server decides; browsers only show it. Denars. */
 import type { Look } from './look.js';
 import { DRINKS } from './drinks.js';
+import type { Bill } from './streets.js';
 import type { Pt } from './world.js';
 
 /** What everybody begins with, and how much of the money from before there were wages one may bring along. */
@@ -36,7 +37,7 @@ export interface Job {
 }
 /** Somebody who waits for a waiter or a taxi. */
 export interface Customer { id: string; name: string; look: Look; x: number; y: number; dir: 0 | 1 | 2 | 3; table: number | null; seat: number | null; drink: number | null; say?: string }
-export interface Purse { coins: number; xp: number; usual: number | null; /** what just came or went, and why */ got?: { den: number; xp: number; what: string } }
+export interface Purse { coins: number; xp: number; usual: number | null; /** what I owe the town */ bills?: Bill[]; /** what just came or went, and why */ got?: { den: number; xp: number; what: string } }
 
 /** Waiter: pay, the most that can come on top, how long a drink stays warm; a cold one pays half. */
 export const WAGE = 40, TIP = 30, WARM = 45_000, WAITER_XP = 12;
@@ -50,7 +51,7 @@ export const fareOf = (metres: number) => Math.max(FARE.least, Math.min(FARE.mos
  * `near` metres for `hold` ms in all has caught them; after `chase` ms they got away. The ride to the station takes `ride` ms at most, the cell `jail` ms, and
  * then nobody bothers them for `peace` ms. In between, an officer fetches people who did something silly: a call pays between `least` and `most`.
  */
-export const LAW = { limit: 11, over: 2500, sight: 160, near: 13, hold: 3000, chase: 60_000, ride: 90_000, jail: 30_000, peace: 180_000, fine: 50, pay: 120, xp: 30, base: 40, metre: 0.3, least: 60, most: 160, callXp: 18, door: 11 };
+export const LAW = { limit: 14, over: 2500, sight: 160, near: 13, hold: 3000, chase: 60_000, ride: 90_000, jail: 30_000, peace: 180_000, fine: 50, pay: 120, xp: 30, base: 40, metre: 0.3, least: 60, most: 160, callXp: 18, door: 11 };
 export const callPay = (metres: number) => Math.max(LAW.least, Math.min(LAW.most, Math.round((LAW.base + LAW.metre * metres) / 5) * 5));
 export const CRIMES = ['ate a whole tray of baklava and ran', 'sings turbo-folk at three in the morning', 'gave the Wi-Fi password of Prolet away', 'parked in the fountain', 'fed Serdzho ten sausages', 'sold rice from Strumica as Kočani rice', 'left without paying for a macchiato', 'sprayed a heart on the police station', 'whistled at an officer'];
 /** Where taxis stop: a spot on the road, metres from Prolet. */

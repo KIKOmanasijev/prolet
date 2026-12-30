@@ -37,7 +37,7 @@ if (phone) await cop.page.tap('#s-siren'); else await cop.page.keyboard.press('K
 check(await until(cop.page, () => !!cop.mine()?.siren), phone ? 'the button turns the siren on' : 'F turns the siren on');
 for (let i = 0; i < 3; i++) { await cop.page.waitForTimeout(110); await cop.page.screenshot({ path: `snapshots/police-${phone || view}-2-siren${i}.png` }); }
 hush.add('Speedy'); hush.add('Officer');
-for (let i = 0; i < 32 && !cop.last('job')?.job?.text.includes('speeding'); i++) { fast.send({ t: 'drive', c: near.id, x: near.x, y: near.y, a: near.a, v: 13 }); await fast.page.waitForTimeout(150); }
+for (let i = 0; i < 32 && !cop.last('job')?.job?.text.includes('speeding'); i++) { fast.send({ t: 'drive', c: near.id, x: near.x, y: near.y, a: near.a, v: 18 }); await fast.page.waitForTimeout(150); }
 check(/Speedy is speeding|Stay close to Speedy/.test(cop.last('job').job.text), `the patrol car is told: ${cop.last('job').job.text}`);
 check(await until(cop.page, () => cop.last('job')?.job?.text.startsWith('Take Speedy') || inJail(fast.mine()?.x, fast.mine()?.y)), 'staying close catches them'); check(await until(fast.page, () => fast.mine()?.car === PATROL.id), 'they sit in the patrol car'); await cop.page.screenshot({ path: `snapshots/police-${phone || view}-3-arrest.png` });
 await cop.page.waitForTimeout(3200); cop.send({ t: 'drive', c: PATROL.id, x: PATROL.x, y: PATROL.y, a: PATROL.a, v: 0 });

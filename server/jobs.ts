@@ -159,14 +159,14 @@ export class Jobs {
   private away(p: Player, d: Doing) {
     const [name, at] = STOPS[d.to!], x = at[0] + OX, y = at[1] + OY, metres = Math.hypot(x - p.x, y - p.y), t = this.h.now(), was = d.who;
     if (was && this.guests.delete(was.id)) this.show();
-    this.set(p.id, { ...d, stage: 'drive', text: `Drive ${was?.name ?? 'your passenger'} to ${name}, without a bump`, x, y, metres, who: undefined, bumps: 0, soon: t + (metres / TOP) * 900, since: t });
+    this.set(p.id, { ...d, stage: 'drive', text: `Drive ${was?.name ?? 'your passenger'} to ${name}, without a bump`, x, y, metres, who: undefined, bumps: 0, soon: t + (metres / 25) * 900, since: t });
   }
   /** `v`: how fast it was a moment ago, and how long ago that was. */
   drove(p: Player, c: Car, v: number, ms: number) {
     this.speeding(p, c);
     const d = this.doing.get(p.id); if (d?.k === 'police') return this.patrol(p, d, c);
     if (!d || d.k !== 'taxi' || d.car !== c.id) return;
-    if (d.stage === 'drive' && Math.abs(v) > 6 && Math.abs(c.v) < 1.5 && ms < 260) { d.bumps!++; this.note(p.id, 'Ouch! That costs you part of the fare.'); }
+    if (d.stage === 'drive' && Math.abs(v) > 6 && c.v * Math.sign(v) < 1.5 && ms < 260) { d.bumps!++; this.note(p.id, 'Ouch! That costs you part of the fare.'); }
     if (d.stage === 'free' || Math.abs(c.v) > 1 || Math.hypot(c.x - d.x, c.y - d.y) > d.r || this.h.now() < d.soon) return;
     if (d.stage === 'fetch') { if (!d.caller) this.away(p, d); return; } // a real one gets in by themselves
     const full = fareOf(d.metres!), fare = Math.max(full / 2, full - d.bumps! * FARE.bump);

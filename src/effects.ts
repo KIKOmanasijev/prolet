@@ -10,3 +10,7 @@ export const bite = (rate: number) => { let low = 0; return make(rate, 0.75, (t,
 export const shutter = (rate: number) => make(rate, 0.25, (t, rnd) => rnd() * 0.7 * (Math.exp(-t * 160) + (t > 0.09 ? Math.exp(-(t - 0.09) * 120) : 0)) + ring(t, 1500, 0, 90) * 0.3);
 export const whoosh = (rate: number) => { let a = 0, b = 0; return make(rate, 1.15, (t, rnd) => { const k = 0.06 + 0.25 * t; a += (rnd() - a) * k; b += (a - b) * k * 0.4; return (a - b) * 1.8 * Math.min(1, t * 12) * (1 - t / 1.2) + 0.12 * Math.sin(2 * Math.PI * (700 * t + 600 * t * t)) * (1 - t / 1.2); }); };
 export const jingle = (rate: number) => make(rate, 1.1, (t) => 0.22 * [1047, 1319, 1568, 2093].reduce((s, f, i) => s + ring(t, f, i * 0.09, 6) + 0.3 * ring(t, f * 2, i * 0.09, 10), 0));
+/** Metal on metal, and a little glass when it was a hard one. */
+const bang = (rate: number, hard: boolean) => { let low = 0; return make(rate, hard ? 0.9 : 0.4, (t, rnd) => { const n = rnd(); low += (n - low) * 0.18; return low * 3 * Math.exp(-t * (hard ? 11 : 24)) + ring(t, 74, 0, 14) * 0.7 + ring(t, 311, 0, 22) * 0.25 + ring(t, 523, 0.01, 26) * 0.18 + (hard && t > 0.07 ? (n * 0.14 + ring(t, 4180, 0.09, 13) * 0.1 + ring(t, 5230, 0.17, 15) * 0.09 + ring(t, 3620, 0.26, 12) * 0.08) * Math.exp(-(t - 0.07) * 6) : 0); }); };
+export const bump = (rate: number) => bang(rate, false);
+export const crash = (rate: number) => bang(rate, true);

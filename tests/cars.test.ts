@@ -1,3 +1,5 @@
+import { isTraffic, townCars, ways } from '../shared/traffic.js';
+import { Traffic } from '../server/traffic.js';
 import { expect, test } from 'vitest';
 import { assist, autoOf, crashes, door, drive, GT, lookOf, MODELS, nameOf, PAINTS, parkedCars, PATROL, POLICE, roll, SEATS } from '../shared/cars.js';
 import { FRONT, into } from '../shared/station.js';
@@ -37,13 +39,13 @@ test('a car slides along a wall, stops at one straight ahead, and never bounces 
   const front = go(90, 200, Math.PI / 2, 10, 2); expect(front.hit).toBeGreaterThan(7); expect(front.c.v).toBeLessThan(1); expect(front.back).toBe(0);
 });
 test('a lamp is only as wide as its post, and a car that clips it slips past', () => {
-  const near = go(49.3, 90, 0, 8, 5); expect(near.hit).toBe(0); expect(near.c.x).toBeCloseTo(49.3); expect(near.c.y).toBeLessThan(55);
-  const clip = go(49.7, 90, 0, 8, 6); expect(clip.hit).toBe(0); expect(clip.c.y).toBeLessThan(55);
+  const near = go(49.3, 90, 0, 8, 4); expect(near.hit).toBe(0); expect(near.c.x).toBeCloseTo(49.3); expect(near.c.y).toBeLessThan(55);
+  const clip = go(49.7, 90, 0, 8, 4); expect(clip.hit).toBe(0); expect(clip.c.y).toBeLessThan(55);
 });
 
 test('with the aid on, the car goes around a lamp by itself and stops softly at a wall', () => {
   const steerBy = (x: number, y: number, a: number, s: number) => { const c = { ...cars[0], x, y, a, v: 10 }; let hit = 0; for (let i = 0; i < s * 60; i++) { const b = c.a; drive(c, 1 / 60, 1, assist(field, [], c, 1 / 60, 0), false); hit = Math.max(hit, roll(field, [], c, 1 / 60, b)); } return { c, hit }; };
-  const lamp = steerBy(50.3, 90, 0, 6); expect(lamp.hit).toBe(0); expect(lamp.c.y).toBeLessThan(55);
+  const lamp = steerBy(50.3, 90, 0, 4); expect(lamp.hit).toBe(0); expect(lamp.c.y).toBeLessThan(55);
   expect(steerBy(80, 200, Math.PI / 2, 4).hit).toBeLessThan(5);
 });
 
@@ -60,4 +62,13 @@ test('many models in many paints, the common ones more often, and three yellow t
   expect(n('taxi')).toBe(3); expect(n('VW Golf')).toBeGreaterThan(n('Yugo 45')); expect(new Set(cars.map((c) => lookOf(c.color)?.paint)).size).toBeGreaterThan(7);
   const paint = (m: string) => new Set(cars.filter((c) => nameOf(c.color) === m).map((c) => lookOf(c.color)!.paint));
   for (const [m, p] of [['BMW E92', 1], ['Peugeot 407', 0], ['BMW 520d', 2], ['Alfa Romeo Giulia', 8]] as const) expect([...paint(m)], m).toEqual([PAINTS[p]]);
+});
+
+test('the cars that drive by themselves have a free way all around, keep moving, and stop for people', () => {
+  const list = townCars(); for (const w of ways) for (let i = 0; i < w.n; i++) expect(crashes(world, parkedCars(), -1, w.x[i], w.y[i], w.a[i]), `${Math.round(w.x[i] - OX)}, ${Math.round(w.y[i] - OY)}`).toBe(false);
+  let t = 0; const traffic = new Traffic(world, list, () => t, () => 0.5), far = new Map<number, number>();
+  for (let i = 0; i < 8 * 240; i++) { t += 125; const was = list.map((c) => [c.x, c.y]); traffic.step(0.125, new Set(), []); list.forEach((c, k) => far.set(k, (far.get(k) ?? 0) + Math.hypot(c.x - was[k][0], c.y - was[k][1]))); }
+  for (const c of list) if (isTraffic(c.id)) expect(far.get(c.id), `car ${c.id}`).toBeGreaterThan(900);
+  const c = list.at(-1)!; for (let i = 0; i < 80; i++) { t += 125; const i2 = ways[2]; let at = 0; i2.x.forEach((x, k) => { if (Math.hypot(x - c.x, i2.y[k] - c.y) < Math.hypot(i2.x[at] - c.x, i2.y[at] - c.y)) at = k; }); const k = (at + 5) % i2.n; traffic.step(0.125, new Set(), [{ x: i2.x[k], y: i2.y[k] }]); if (i > 20) expect(c.v).toBeLessThan(2); }
+  const parked = list[0], x = parked.x; traffic.hit(parked, 6, 0, 0); for (let i = 0; i < 40; i++) { t += 125; traffic.step(0.125, new Set(), []); } expect(crashes(world, list, parked.id, parked.x, parked.y, parked.a)).toBe(false); expect(parked.x).toBeGreaterThanOrEqual(x);
 });

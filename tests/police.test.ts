@@ -29,7 +29,7 @@ const by = (c: { x: number; y: number }) => ({ x: c.x + 1.6, y: c.y });
 function chase() {
   const t = town(), cop = t.enter('Cop', by(PATROL)), fast = t.enter('Fast', by(OTHER));
   cop.say({ t: 'board', c: PATROL.id }); fast.say({ t: 'board', c: OTHER.id });
-  for (let i = 0; i < 4; i++) fast.say({ t: 'drive', c: OTHER.id, x: OTHER.x, y: OTHER.y + i * 0.1, a: 0, v: 13 });
+  for (let i = 0; i < 4; i++) fast.say({ t: 'drive', c: OTHER.id, x: OTHER.x, y: OTHER.y + i * 0.1, a: 0, v: 18 });
   return { ...t, cop, fast };
 }
 const hold = (q: ReturnType<typeof chase>) => { for (let i = 0; i < 5 && q.cop.job()?.text.includes('close'); i++) q.cop.say({ t: 'drive', c: PATROL.id, x: PATROL.x, y: PATROL.y, a: 0, v: 0 }); };
@@ -67,13 +67,13 @@ test('who speeds is chased, caught, driven to the station and locked up for half
   const again = q.enter('Fast', { x: PATROL.x, y: PATROL.y }); expect(inJail(again.me().x, again.me().y)).toBe(true); expect(again.c.last('jail')!.left).toBeGreaterThan(0);
   clock += LAW.jail; room.tick(); expect(again.c.last('jail')!.left).toBe(0); again.say({ t: 'move', x: OTHER.x + 1.6, y: OTHER.y, d: 0, m: false }); expect(inJail(again.me().x, again.me().y)).toBe(false);
   // Then they have peace for a while
-  again.say({ t: 'board', c: OTHER.id }); for (let i = 0; i < 6; i++) again.say({ t: 'drive', c: OTHER.id, x: OTHER.x, y: OTHER.y, a: 0, v: 13 }); expect(cop.job()!.text).not.toContain('speeding');
+  again.say({ t: 'board', c: OTHER.id }); for (let i = 0; i < 6; i++) again.say({ t: 'drive', c: OTHER.id, x: OTHER.x, y: OTHER.y, a: 0, v: 18 }); expect(cop.job()!.text).not.toContain('speeding');
 });
 
 test('slow drivers are left alone, and one can get away', () => {
   const t = town(), cop = t.enter('Cop', by(PATROL)), slow = t.enter('Slow', by(OTHER)); cop.say({ t: 'board', c: PATROL.id }); slow.say({ t: 'board', c: OTHER.id });
   for (let i = 0; i < 8; i++) slow.say({ t: 'drive', c: OTHER.id, x: OTHER.x, y: OTHER.y, a: 0, v: LAW.limit }); expect(cop.job()!.text).not.toContain('speeding');
-  const q = chase(); q.fast.drive(OTHER.id, OTHER.x - 60, OTHER.y - 60, 13, false); clock += LAW.chase; q.room.tick(); expect(q.fast.notes()).toContain('got away'); expect(q.fast.me().car).toBe(OTHER.id); expect(q.cop.job()!.text).not.toContain('speeding');
+  const q = chase(); q.fast.drive(OTHER.id, OTHER.x - 60, OTHER.y - 60, 18, false); clock += LAW.chase; q.room.tick(); expect(q.fast.notes()).toContain('got away'); expect(q.fast.me().car).toBe(OTHER.id); expect(q.cop.job()!.text).not.toContain('speeding');
 });
 
 test('getting out next to the patrol car is giving up; an officer who quits lets everybody go', () => {

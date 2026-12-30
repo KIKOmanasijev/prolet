@@ -3,8 +3,9 @@ import { createHash } from 'node:crypto';
 import { readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { DRINKS } from '../shared/drinks.js';
 import { CARRIED, START } from '../shared/jobs.js';
+import type { Bill } from '../shared/streets.js';
 
-export interface Kept { coins: number; xp: number; drinks: number[]; /** the day they were last here */ seen: number }
+export interface Kept { coins: number; xp: number; drinks: number[]; /** the day they were last here */ seen: number; /** what they still owe the town */ bills?: Bill[] }
 const SAVE = 20_000, DAY = 86_400_000, MOST = 20_000, RICH = 1_000_000;
 const count = (v: unknown, max = RICH) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.min(max, Math.round(v)) : 0);
 
@@ -17,7 +18,7 @@ export class Purses {
     let text = '';
     try { text = readFileSync(file, 'utf8'); } catch { return; } // the first start
     try {
-      for (const [k, v] of Object.entries(JSON.parse(text) as Record<string, Partial<Kept>>)) this.all.set(k, { coins: count(v.coins), xp: count(v.xp), drinks: DRINKS.map((_, i) => count(v.drinks?.[i])), seen: count(v.seen) });
+      for (const [k, v] of Object.entries(JSON.parse(text) as Record<string, Partial<Kept>>)) this.all.set(k, { coins: count(v.coins), xp: count(v.xp), drinks: DRINKS.map((_, i) => count(v.drinks?.[i])), seen: count(v.seen), ...(Array.isArray(v.bills) && v.bills.length && { bills: v.bills.slice(0, 20).map((b) => ({ den: count(b?.den), what: String(b?.what).slice(0, 80) })) }) });
     } catch (e) {
       // Never write over what may still be saved by hand
       console.warn('purses', (e as Error).message); this.all.clear();

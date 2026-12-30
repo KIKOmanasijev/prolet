@@ -5,6 +5,7 @@ import type { Deed } from './bag.js';
 import type { Say } from './greet.js';
 import type { CarStep } from './cars.js';
 import type { ItemId } from './bag.js';
+import type { Town } from './streets.js';
 import type { Customer, Job, JobKind, Purse } from './jobs.js';
 
 export interface Player {
@@ -68,6 +69,12 @@ export type ClientMsg =
   | { t: 'buy'; id: ItemId }
   /** a drink for everybody at my table */
   | { t: 'round' }
+  /** the driver hit something at v metres a second; `o`: the car that was in the way */
+  | { t: 'crash'; v: number; o?: number }
+  /** a little money for somebody who asks, see ASKERS; or for the town chest */
+  | { t: 'give'; to: number | 'town'; den: number }
+  /** pay for the car I just parked, or everything I owe */
+  | { t: 'pay'; what: 'parking' | 'bills' }
   /** call a taxi: where to, as an index in STOPS */
   | { t: 'taxi'; to: number }
   /** hold up a hand for somebody, or clap theirs when they hold one up */
@@ -111,6 +118,14 @@ export type ServerMsg =
   /** everybody who waits for a waiter or a taxi */
   | { t: 'guests'; g: Customer[] }
   | { t: 'note'; text: string }
+  /** the town chest changed */
+  | { t: 'town'; town: Town }
+  /** a crash close by; `o`: the car that was hit, which goes this way when I drive it */
+  | { t: 'crash'; id: string; x: number; y: number; v: number; o?: number; vx: number; vy: number }
+  /** I left a car on a paid car park */
+  | { t: 'parked'; place: string }
+  /** somebody I gave to says thanks */
+  | { t: 'thanks'; to: number; line: number }
   | { t: 'bought'; id: ItemId }
   /** somebody bought these people a drink, which is on the table at once */
   | { t: 'round'; ids: string[] }
