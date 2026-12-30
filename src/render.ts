@@ -30,6 +30,7 @@ export interface Actor {
 }
 export interface Scene {
   actors: Actor[]; me: string | null; camX: number; camY: number; time: number; night: number;
+  /** on a phone: its pixels per dot, so that names stay readable */ small?: number;
   /** what E does here, and the spot it floats above */ hint: { x: number; y: number; label: string } | null;
   dog?: { x: number; y: number; anim: DogAnim; heading: Heading; frame: number; phase?: number; bubble?: string; hint?: string } | null;
   /** rockets, flashes and the like */ bursts?: Burst[];
@@ -316,7 +317,7 @@ export class Renderer {
   }
 
   private labels(c: Ctx, s: Scene, at: (x: number, y: number) => number[], width: number, height: number) {
-    const k = this.scale * 0.75 + 1; // text grows a little slower than the picture
+    const k = Math.max(this.scale * 0.75 + 1, (s.small ?? 0) * 1.75); // text grows a little slower than the picture
     const z = this.scale;
     c.textAlign = 'center';
     c.textBaseline = 'alphabetic';

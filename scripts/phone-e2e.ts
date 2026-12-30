@@ -2,7 +2,7 @@
 import { existsSync, readdirSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { chromium } from 'playwright-core';
-import { OX, OY } from '../shared/world.js';
+import { OX, OY, SPAWN } from '../shared/world.js';
 const root = `${homedir()}/Library/Caches/ms-playwright`;
 const find = (dir: string, depth = 6): string | undefined => {
   for (const f of readdirSync(dir, { withFileTypes: true })) {
@@ -16,7 +16,7 @@ const browser = await chromium.launch({ executablePath: exe, args: ['--use-fake-
 let bad = 0;
 const check = (ok: boolean, what: string) => { if (!ok) bad++; console.log(ok ? 'ok  ' : 'FAIL', what); };
 async function phone(name: string, width: number, height: number) {
-  const ctx = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 3, hasTouch: true, isMobile: true, permissions: ['microphone'] }), page = await ctx.newPage(), cdp = await ctx.newCDPSession(page), at = { x: 64, y: 72 };
+  const ctx = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 3, hasTouch: true, isMobile: true, permissions: ['microphone'] }), page = await ctx.newPage(), cdp = await ctx.newCDPSession(page), at = { x: SPAWN.x, y: SPAWN.y };
   page.on('pageerror', (e) => check(false, `${name}: ${e.message}`));
   page.on('websocket', (ws) => ws.on('framesent', (f) => { try { const m = JSON.parse(String(f.payload)); if (Number.isFinite(m.x)) Object.assign(at, { x: m.x, y: m.y }); } catch { /* sound */ } }));
   await page.addInitScript(() => { Math.random = () => 0.5; });

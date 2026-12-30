@@ -35,6 +35,7 @@ In a big crowd everyone hears the nearest voices only, and the 3D view draws the
 `npx tsx scripts/crowd.ts` fills a town with walking people to measure it.
 
 3D view: walk with WASD, drag to look around, scroll to zoom; on a phone the left thumb walks and the right thumb looks.
+Phones have no keys: what E does shows there as a button (`usable()` in `src/main.ts`), and no text may name a key when `touch` is true. `scripts/mobile-e2e.ts` plays every place on four phone sizes and checks it.
 Things that move or can be used get a model in `src/three/` and a place in `View3D.draw()`. A new `PropKind` needs one in both views.
 A name like Bojana starts with a girl (`shared/names.ts`; there Martin Dimitrov is always a pig, on four legs, which he finds out in town), until the player picks a body.
 Hair for every body, skirts and dresses are fitted in `src/three/wear.ts`; the map view paints them in `girlCell()` of `src/tint.ts`.
