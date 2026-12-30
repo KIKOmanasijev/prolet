@@ -3,6 +3,7 @@ import { closeSync, copyFileSync, existsSync, fsyncSync, openSync, readFileSync,
 import { bonusOf, CAREERS, COMPANY, dismissed, examOf, fine, FIRED, FOUNDER, FOUNDER_UNTIL, FOUNDER_XP, helpOf, MENTOR, NEUTRAL, pays, RACED, RANKS, RESTED, saved, BANK, SECOND, SHIFT, tradeOf, wageOf, WARN, weekly, XP, type CareerId, type CareerTold, type Exam, type Grade } from '../shared/careers.js';
 import { dayOf, momentOf, weekOf } from '../shared/clock.js';
 import { levelOf, xpFor } from '../shared/levels.js';
+import { careerPerk, strikePerk, wagePerk } from '../shared/standing.js';
 import { cleanText, MAX_NAME, type Player, type ServerMsg } from '../shared/protocol.js';
 import type { Accounts } from './accounts.js';
 import { Fair } from './fair.js';
@@ -42,6 +43,7 @@ export interface CareerHost {
   /** middle level of everybody who plays */ middle(): number;
   /** the names on the wall */ wall(): string[];
   /** in the middle of a piece of work? */ working?(id: string): boolean; /** what they keep of a pay */ earned?(id: string, den: number, c: CareerId): number;
+  /** whom they did it for, see standing.ts */ served?(id: string, who: { name?: string; id?: string }): void;
   /** only sums, never who */ count(what: string, n: number): void;
 }
 /** Only until the next start. */
@@ -88,12 +90,12 @@ export class Careers {
   }
 
   /** One piece is done. False when they may not go on. `pass`: good enough for the exam in other ways than its grade. */
-  done(id: string, c: CareerId, min: number, grade: Grade, why: string, opt: { neutral?: boolean; bonus?: number; pass?: boolean; mode?: Exam['mode']; /** they walked away: it counts, but pays nothing */ unpaid?: boolean } = {}): boolean {
+  done(id: string, c: CareerId, min: number, grade: Grade, why: string, opt: { neutral?: boolean; bonus?: number; pass?: boolean; mode?: Exam['mode']; /** they walked away: it counts, but pays nothing */ unpaid?: boolean; /** for whom: a guest by name, a player by id */ who?: { name?: string; id?: string } } = {}): boolean {
     const { h } = this, u = h.purse(id), k = CAREERS.indexOf(c); if (!u) return true;
     const w = this.work(u), n = this.day(u), m = this.memory(u), t = h.now(), grows = w.on.includes(k), rank = Math.max(1, w.r[k]), level = levelOf(u.xp);
     const credit = Math.min(min, m.bank), neutral = !!opt.neutral && grade > 1; m.bank -= credit; // nobody is faster than the clock
     const shutRank = Math.max(0, ...Object.keys(w.o).map(Number).filter((o) => o !== k && this.shut(u, o)).map((o) => w.r[o] ?? 0));
-    const p = pays({ credit, wage: wageOf(rank, shutRank), worked: n.w / 100, inTown: n.a, bonus: bonusOf(w.t[k], opt.bonus), grade, neutral, spent: n.n >= NEUTRAL, rested: n.r / 100, help: helpOf(level, h.middle()) });
+    const p = pays({ credit, wage: wageOf(rank, shutRank), worked: n.w / 100, inTown: n.a, bonus: bonusOf(w.t[k], (opt.bonus ?? 0) + wagePerk(u.perk)), grade, neutral, spent: n.n >= NEUTRAL, rested: n.r / 100, help: helpOf(level, h.middle()) });
     if (opt.unpaid) p.den = p.xp = p.rest = 0;
     n.r = fine(n.r - p.rest * 100); n.w = fine(n.w + credit * 100); if (neutral) n.n++;
     const xp = Math.round(p.xp * (1 + this.pair(id, u, credit)));
@@ -101,16 +103,17 @@ export class Careers {
 
     const told: Extract<CareerTold, { t: 'graded' }> = { t: 'graded', c: k, g: grade, den: p.den, xp, why, ...(neutral && { fair: true }) };
     if (grows) {
-      let gain = p.career * 100; const best = Math.max(...w.r);
+      let gain = p.career * 100 * (p.career > 0 ? careerPerk(u.perk) : 1); const best = Math.max(...w.r);
       if (gain > 0) { if (w.b[k] > 0) { const twice = Math.min(w.b[k], gain / SHIFT); w.b[k] = fine(w.b[k] - twice); gain += twice * SHIFT; } else if (rank < best / 2) gain *= 2; }
       w.s[k] = Math.max(RANKS[rank - 1] * 100, fine(w.s[k] + gain / SHIFT)); // what a rank needed once stays
     }
-    const strikes = w.r[k] ? Math.max(0, w.k[k] / 100 + p.strike) : 0, was = w.k[k] / 100; w.k[k] = fine((rank <= FIRED.safe ? Math.min(FIRED.at - 1, strikes) : Math.min(FIRED.at, strikes)) * 100);
+    const strikes = w.r[k] ? Math.max(0, w.k[k] / 100 + p.strike * (p.strike > 0 ? strikePerk(u.perk) : 1)) : 0, was = w.k[k] / 100; w.k[k] = fine((rank <= FIRED.safe ? Math.min(FIRED.at - 1, strikes) : Math.min(FIRED.at, strikes)) * 100);
     if (!neutral && m.exam?.c === k && (!m.exam.mode || m.exam.mode === opt.mode)) {
       const e = m.exam;
       if (grade > (e.most ?? 1) || opt.pass === false || opt.unpaid) { m.exam = undefined; w.s[k] = Math.max(0, w.s[k] - 100); told.exam = 'failed'; }
       else if (--e.left > 0) told.exam = e.left; else { m.exam = undefined; w.r[k] = rank + 1; told.up = rank + 1; }
     }
+    if (opt.who && grade < 3 && !opt.unpaid) h.served?.(id, opt.who);
     if (p.den && h.earned) told.den = p.den = Math.max(0, Math.round(h.earned(id, p.den, c)));
     h.touch(); h.pay(id, p.den, xp, ''); h.tell(id, told);
     h.count(`${c}:${neutral ? 'fair' : grade}`, 1); h.count('minutes', credit);

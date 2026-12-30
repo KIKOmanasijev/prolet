@@ -188,7 +188,7 @@ export class Jobs {
     const { h } = this, t = h.now(), left = o.until - t, right = o.got === o.drink, grade: Grade = right ? served(left, WARM) : 3, g = this.guests.get(o.who.id), hands = d.hands!.filter((q) => q !== o);
     if (g) { g.drink = right && grade < 3 ? o.got! : null; g.say = !right ? `Нарачав ${drinkName(o.drink!)}!` : ['Одлично, благодарам!', 'Благодарам!', 'Ладно е веќе…', 'Предоцна, веќе не сакам.'][grade]; g.until = t + 40_000; this.show(); }
     const why = !right ? `Нарачано беше: ${drinkName(o.drink!)}` : ['Уште се пуши!', 'Уште е топло', `${DRINKS[o.drink!]}: веќе ладно`, 'Гостот чекаше предолго'][grade];
-    const on = h.careers.done(p.id, 'prolet', WORTH.waiter, grade, why, { mode: d.mode, neutral: right && grade > 1 && h.careers.fair.excused(p.id) }); if (grade < 3) h.did(p.id, 'serve');
+    const on = h.careers.done(p.id, 'prolet', WORTH.waiter, grade, why, { who: { name: o.who.name }, mode: d.mode, neutral: right && grade > 1 && h.careers.fair.excused(p.id) }); if (grade < 3) h.did(p.id, 'serve');
     if (!on) { this.doing.set(p.id, { ...d, hands }); return this.stop(p.id); }
     if (hands.length) return this.goals(p, { ...d, hands, soon: t + 300 }); this.nextGuest(p);
   }
@@ -282,7 +282,7 @@ export class Jobs {
     // Whatever was worse gives the reason
     const broken = delivered(0, cond) >= delivered(used, 100) && cond < 85, why = grade === 0 ? 'Топло и цело' : broken ? (grade === 3 ? 'Пакетот е скршен' : `Пакетот е ${cond} % цел`) : ['', 'Уште е топло. Побрзо за одлично!', 'Храната е ладна', '„Веќе јадев“'][grade];
     if (g) { g.say = grade === 0 ? 'Благодарам! Уште е топло.' : broken ? 'Леле, што му се случило?' : ['', 'Благодарам!', 'Ладно е веќе…', 'Веќе јадев.'][grade]; g.until = t + 40_000; this.show(); }
-    const on = h.careers.done(p.id, 'courier', WORTH.parcel(o.metres), grade, why, { mode: d.mode, pass: d.mode !== 'cake' || cond >= CAKE, neutral: grade > 1 && !broken && h.careers.fair.excused(p.id) }); if (grade < 3) h.did(p.id, 'deliver');
+    const on = h.careers.done(p.id, 'courier', WORTH.parcel(o.metres), grade, why, { who: { name: o.who.name }, mode: d.mode, pass: d.mode !== 'cake' || cond >= CAKE, neutral: grade > 1 && !broken && h.careers.fair.excused(p.id) }); if (grade < 3) h.did(p.id, 'deliver');
     if (!on) { this.doing.set(p.id, { ...d, hands }); return this.stop(p.id); }
     if (hands.length) return this.goals(p, { ...d, hands, soon: t + 300 }); this.set(p.id, this.toBack());
   }
@@ -409,14 +409,15 @@ export class Jobs {
     const grade = driven(d.bumps!), full = fareOf(d.metres!), why = d.bumps ? `Удари: ${d.bumps}` : 'Возење без ниту еден удар';
     if (d.caller) {
       const u = this.h.purse(d.caller), q = this.h.players().find((o) => o.id === d.caller), there = q?.car === c.id; if (there && u && grade < 3) this.h.pay(d.caller, -Math.min(u.coins, Math.max(full / 2, full - d.bumps! * FARE.bump)), 0, 'Такси');
-      d.caller = undefined; if (!there) { this.note(p.id, 'Патникот веќе не е во колата.'); return this.nextFare(p.id); }
+      const id = d.caller; d.caller = undefined; if (!there) { this.note(p.id, 'Патникот веќе не е во колата.'); return this.nextFare(p.id); }
+      return this.ridden(p, grade, d, why, { id });
     }
-    this.ridden(p, grade, d, why);
+    this.ridden(p, grade, d, why, { name: d.name });
   }
   /** The ride is over, one way or the other. */
-  private ridden(p: Player, grade: Grade, d: Doing, why: string) {
+  private ridden(p: Player, grade: Grade, d: Doing, why: string, who?: { name?: string; id?: string }) {
     const { careers } = this.h, n = grade ? 0 : (this.smooth.get(p.id) ?? 0) + 1, extra = n > 0 && n % SMOOTH.rides === 0 && careers.rank(p.id, 'taxi') >= 3; this.smooth.set(p.id, n);
-    if (careers.done(p.id, 'taxi', fareOf(d.metres!) / 100, grade, extra ? 'Три возења без удар: бонус!' : why, { bonus: extra ? SMOOTH.bonus : 0, neutral: grade > 1 && careers.fair.excused(p.id) })) this.laterFare(p.id); else this.stop(p.id);
+    if (careers.done(p.id, 'taxi', fareOf(d.metres!) / 100, grade, extra ? 'Три возења без удар: бонус!' : why, { who, bonus: extra ? SMOOTH.bonus : 0, neutral: grade > 1 && careers.fair.excused(p.id) })) this.laterFare(p.id); else this.stop(p.id);
   }
   call(p: Player, to: number) {
     if (!STOPS[to] || p.car != null || this.calls.some((c) => c.id === p.id) || [...this.doing.values()].some((d) => d.caller === p.id)) return;
