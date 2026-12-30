@@ -4,6 +4,12 @@
  */
 export interface Release { v: string; date: string; title: string; news: string[] }
 export const CHANGELOG: Release[] = [
+  { v: '1.53.0', date: '2026-12-30', title: 'Fast and slow cars', news: [
+    'The gas alone now keeps to the speed limit. Hold Shift for a boost and go faster.',
+    'On a phone, pull the driving thumb far up for the boost.',
+    'BMWs and Alfas are fast, family cars are medium, small and old ones are slow.',
+    'Walk up to a car to see which it is; the speedometer shows it too.',
+  ] },
   { v: '1.50.1', date: '2026-12-30', title: 'The long block by the roundabout', news: ['The apartment block south of the roundabout has its real balconies and a dark roof edge.', 'The УНИ КОНЗУМ sign hangs where it really does.', 'In front of it: paving, trees and parked cars.'] },
   { v: '1.50.0', date: '2026-12-30', title: 'Who is in town', news: ['Tab shows everybody in town: their level, what they are doing and how far away they are.', 'From there you can mute somebody or travel straight to them. On a phone, tap the number of people in town.', 'M opens the map, and M again closes it.', 'The microphone is on K now.'] },
   { v: '1.48.5', date: '2026-12-30', title: 'Wheels that turn', news: ['The wheels of the cars roll while you drive, and the front ones turn left and right when you steer.'] },
