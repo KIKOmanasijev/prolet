@@ -189,7 +189,7 @@ body:has(#atlas:not([hidden])) #toast { display: none; }
   #hud:has(#sit:not([hidden])) #chat:not(.open) #log { width: calc(100vw - 400px); max-width: 100%; }
   .choices, #table-panel { width: min(560px, 100vw - 188px - 2 * max(env(safe-area-inset-left), env(safe-area-inset-right))); max-height: calc(100dvh - 114px); }
   #menu-list, :is(#stations-list, #voice-list, #ask-list) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  #place { top: 62px; } #toast { top: 46%; } #corner.open #online { max-height: calc(100dvh - 210px); }
+  #place { top: 62px; } #toast { top: 28%; } #corner.open #online { max-height: calc(100dvh - 210px); }
 }
 /* There is no height to spare there, so the way out is in the corner */
 @media (max-height: 480px) and (min-width: 560px) and (pointer: coarse) {
@@ -294,4 +294,5 @@ body:has(#job:not([hidden])) #place { display: none; } body:has(#job:not([hidden
 #toast { padding: 7px 16px; border-radius: 12px; background: rgba(18, 16, 31, .88); font-size: 18px; text-shadow: none; }
 #thumbs { position: static !important; }
 #table-panel li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 10px; } #table-panel li span { grid-area: 2 / 1; white-space: normal; font-size: 14px; line-height: 1.2; } #table-panel li .btn { grid-area: 1 / 2 / 3; }
-@media (hover: hover) and (min-width: 900px) and (min-height: 481px) { #toast { top: 20px; } #chat:not(.open) { width: min(430px, calc(50vw - 200px)); } }
+@media (hover: hover) and (min-width: 900px) and (min-height: 481px) { #toast { top: 20px; } #chat:not(.open) { width: min(430px, calc(50vw - 265px)); } }
+#voice-list { grid-template-columns: 1fr 1fr !important; }

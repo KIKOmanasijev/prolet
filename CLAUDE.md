@@ -33,7 +33,7 @@ node scripts/claim.mjs start "<topic in a few plain words>" <files or folders yo
 
 - Every text a player sees is in Macedonian, Cyrillic: `index.html`, buttons, messages, jobs, people in the town, and the changelog. Short, everyday words, "ти", and forms that fit any gender ("дојде во градот", not "дошол"). Names of brands, car models and radio stations stay as they are. Code, comments, commits and this file stay English.
 - New text goes in Macedonian right away; when you merge English texts from somebody else, translate them.
-- The font is Rubik (`--font`), for reading. Pixel drawings are for pictures, not for letters. Dates: `src/when.ts`.
+- The font is Rubik (`Rubik Variable`), for reading. Pixel drawings are for pictures, not for letters. Dates: `src/when.ts`.
 
 ## Changelog in the game
 

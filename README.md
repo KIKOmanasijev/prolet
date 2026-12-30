@@ -126,4 +126,4 @@ Surfaces, sky and furniture of the 3D view: Poly Haven (CC0). Bodies, clothes an
 Heights: Terrain Tiles by Mapzen on AWS, from SRTM (NASA, USGS) and other public sources.
 Sounds from Wikimedia Commons: "Forest lawn creek" (Dsw4), "Fountain in toulouse" (aldor), "Restaurant ambience" (stephan), all public domain, and
 "Réveil des oiseaux" (Joseph Sardin, CC0).
-Letters: Pixelify Sans, SIL Open Font License 1.1; `art/fix-font.py` makes the Cyrillic part, where К looked like Ќ.
+Letters: Rubik, SIL Open Font License 1.1.
