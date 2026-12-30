@@ -18,6 +18,8 @@ export const MAALO_CARS: [number, number, number][] = [
   ...[8.6, 14.4, 20.4].map((t, i): [number, number, number] => { const [x, y] = FIRST.at(t, -2.75); return [x, y, W1 + (i - 1) * 0.015]; }),
   ...[9.5, 15.2, 21.4, 27].map((t, i): [number, number, number] => { const [x, y] = NEXT.at(t, -2.75); return [x, y, i === 2 ? W2 - Math.PI : W2 + (i - 1) * 0.015]; }),
 ];
+/** A chair beside the entrance of Green Hub, between two of the cars; somebody always sits there. */
+export const GREENHUB_SEAT: Pt = [-104, -56.1];
 /** The end of the wooden kiosk that looks at ул. Маршал Тито. */
 export const KIOSK: Pt[] = [[-66, -65], [-66, -68]];
 /** Around the garden on the corner: white slabs on low posts, a chain from one to the next. */

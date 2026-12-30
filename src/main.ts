@@ -51,6 +51,7 @@ import { YELLS } from '../shared/yell.js';
 import { CAMERA, FLIGHT, GIFT, JACKET, GUITAR, handsFull, cleanWear, indoors, ITEMS, STALLS, type Item, type ItemId } from '../shared/bag.js';
 import { DRIVER_AT, TAXI_AT } from '../shared/busstop.js';
 import { inStation, JAIL, shut, spotAt } from '../shared/station.js';
+import { GREENHUB_SEAT } from '../shared/maalo.js';
 import { COFFEE_AT } from '../shared/south.js';
 import { FIVE_REACH, FIVE_WAIT, SAY, type Say } from '../shared/greet.js';
 import { Ask } from './ask.js';
@@ -908,6 +909,8 @@ let ticket = 41;
 const CABBIE = { id: 'cabbie', name: 'Мика', outfit: { look: [1, 3, 0, 5, 3, 0, 0, 0] as Look, camo: true }, x: DRIVER_AT.x, y: DRIVER_AT.y, heading: 1 as const, angle: DRIVER_AT.angle, smoking: true };
 /** Has a coffee in front of the café at the fuel station, sip by sip. */
 const BAZHO = { id: 'bazho', name: 'Бажо Мајсторо', outfit: { look: [1, 0, 0, 5, 0, 1, 0, 0] as Look }, x: COFFEE_AT[0] + OX, y: COFFEE_AT[1] + OY, heading: 4 as const, angle: Math.PI };
+/** Always sits on the chair in front of Green Hub. */
+const GOKA = { id: 'goka', name: 'Гока Шарк', outfit: { look: [1, 0, 0, 4, 1, 0, 0, 0] as Look, wear: JACKET }, x: GREENHUB_SEAT[0] + OX, y: GREENHUB_SEAT[1] + OY, heading: 0 as const, angle: 0 };
 /** Drives the town's own patrol car: the name is over it whenever it is out after somebody. */
 const OFFICER_NAME = 'Мартин Нацов', POST = townCars()[CHASER], onDuty = (c: { x: number; y: number }) => Math.hypot(c.x - POST.x, c.y - POST.y) > 2;
 const HIS_TAXI = { id: -1, ...TAXI_AT, color: STICKERS, names: '', mine: false, talking: false, lights: false };
@@ -2062,7 +2065,7 @@ function bodies(dt: number, now: number, mine?: Motion) {
   };
   for (const p of others.values()) if (p.id !== myId && p.car == null && p.table === null && !p.asleep) meet(p.body.x, p.body.y, p);
   for (const r of regulars.list) if (r.table === null) meet(r.body.x, r.body.y); for (const g of work.guests.values()) if (g.table === null) meet(g.body.x, g.body.y);
-  meet(waiter.x, waiter.y); for (const p of [CABBIE, BAZHO]) meet(p.x, p.y);
+  meet(waiter.x, waiter.y); for (const p of [CABBIE, BAZHO, GOKA]) meet(p.x, p.y);
 }
 /** Somebody ran into somebody. */
 function bumped(m: { id: string; to: string; vx: number; vy: number }) {
@@ -2239,6 +2242,7 @@ function frame(now: number) {
     actors.push({ ...staff, id: 'waiter', name: waiter.name, outfit: WAITER, x: waiter.x, y: waiter.y, ...waiter.pose(now), heading: waiter.body.heading, phase: waiter.body.cycle, speed: waiter.body.speed, blink: blinking('waiter', clock), bubble: waiter.bubble, holds: waiter.carry === null ? null : { drink: waiter.carry, tray: true } });
     actors.push({ ...staff, ...CABBIE, anim: 'idle', frame: Math.floor(now / 400) % 4, blink: blinking('cabbie', clock), clock: now / 1000 });
     { const sip = sipping('bazho', clock); actors.push({ ...staff, npc: undefined /* a paper cup */, ...BAZHO, anim: sip === null ? 'idle' : 'sip', frame: sip ?? Math.floor(now / 400) % 4, blink: blinking('bazho', clock), holds: { drink: 0, tray: false } }); }
+    actors.push({ ...staff, ...GOKA, anim: 'sit', frame: Math.floor(now / 400) % 4, blink: blinking('goka', clock) });
     actors.push({ ...staff, id: 'bartender', name: j.name, outfit: BARTENDER, x: j.x, y: j.y, ...j.pose(now, now), heading: j.heading, blink: blinking('bartender', clock), bubble: j.bubble, holds: j.holding === null ? null : { drink: j.holding, tray: false } });
     if (kiosk && !atStation(me.x, me.y, 1)) kiosk = false;
     const wanted = kiosk || (me.table !== null && !onBench() && (cafeOf(me.table) ? (me.drink === null || again) && !!mine && mine.down >= 1 : waiter.asking(myId)));

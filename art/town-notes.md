@@ -425,3 +425,9 @@ From street pictures and the pictures the gym shows publicly, looked at only. Pl
 - **Guessed, no picture shows it:** the way in from the street and the stairs up (here a black tower with a green door on the side to Lukoil), the rooms behind MAN and WOMAN (closed), the other floors (closed), the backs of the house.
 - No punching bag is in any of the pictures, so there is none. People in the pictures were not copied.
 - The ground behind the house was made level as far as the rear hall reaches; the bank down to the red hall is a little further south.
+
+## Green Hub, ул. 22ри Октомври 57 (w1046995284), 30 December 2026
+
+- **Seen** in street pictures of June 2026 from the bridge, along the street: grey render, bare gable to the east, round bay with tall windows on two floors, open corner with a solid parapet and a dark rail, round black and white sign on an arm at the height of the second floor, grey gutters, a small brick chimney.
+- **Seen from above**: brown roof with the ridge along the street, a pointed roof over the middle of the front.
+- **A guess**: the ground floor with its door, the western half of the front (mirrored), the back and the west side. Heights are measured in the picture: eaves about 9.2 m, ridge about 12.6 m.

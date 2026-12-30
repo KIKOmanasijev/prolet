@@ -14,13 +14,14 @@ import { floorOf, levelled } from './land.js';
 import { maalo } from './maalo.js';
 import { paunov } from './paunov.js';
 import { front } from './front.js';
+import { greenhub, greenSign } from './greenhub.js';
 import { innoverse } from './innoverse.js';
 import { steps } from './steps.js';
 import { walk } from './walk.js';
 import { Shape, type V3 } from './shape.js';
 
 export interface Lit { material: THREE.MeshStandardMaterial; day: number; night: number }
-const CULTURE = 'w37879846';
+const CULTURE = 'w37879846', GREENHUB = 'w1046995284';
 
 /** The materials of all houses in the order of Builder.finish, for those that are built later (south.ts). */
 export const HOUSES: THREE.Material[] = [];
@@ -40,7 +41,7 @@ export async function makeTown(lit: Lit[], quick: boolean) {
     if (id === STATION_ID) { // the wing along the street is in station.ts
       const rear = REAR.map(([x, y]): Pt => [x + OX, y + OY]); put(rear, () => b.house(rear, { ...lookOf(id, style, outline), ac: 0 })); continue;
     }
-    const p = outline.map(([x, y]): Pt => [x + OX, y + OY]); put(p, () => { if (id === CULTURE) culture(b, p); else b.house(p, lookOf(id, style, outline)); });
+    const p = outline.map(([x, y]): Pt => [x + OX, y + OY]); put(p, () => { if (id === CULTURE) culture(b, p); else if (id === GREENHUB) greenhub(b); else b.house(p, lookOf(id, style, outline)); });
   }
   for (const [id, outline] of BEYOND) { // level with the pavement in front of them, with or without a sign
     const p = outline.map(([x, y]): Pt => [x + OX, y + OY]), look = lookOf(id, 'house', outline), off = (s: Side) => Math.abs(((s.heading - (look.front?.[0] ?? 225) + 540) % 360) - 180), w = sides(p).filter((s) => off(s) < 50).sort((a, b) => b.l - a.l)[0], h = (s: number) => { const q = w.p(s, 0, 0.4); return heightAt(q[0], q[2]); };
@@ -76,6 +77,7 @@ export async function makeTown(lit: Lit[], quick: boolean) {
   const done = b.finish(quick, { tiles, slate, plaster }); HOUSES.push(...done.meshes.map((m) => m.material as THREE.Material)); lit.push({ material: done.face, day: 0.16, night: 0.62 }, { material: done.inner, day: 0.42, night: 0.72 }, { material: board, day: 0.04, night: 0.75 });
   group.add(...done.meshes, names.mesh(board, false), back.mesh(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, metalness: 0.3, side: THREE.DoubleSide })));
   group.add(paunov(), maalo()); await breath(); group.add(walk(), corners(), front(), steps());
-  group.add(innoverse(lit, ([x, z]) => { const w = walls.find((q) => { const p = q.p(0, 0); return Math.hypot(p[0] - x, p[2] - z) < 0.1; }); return w ? floors.get(w)! : heightAt(x, z); }));
+  const level = ([x, z]: Pt) => { const w = walls.find((q) => { const p = q.p(0, 0); return Math.hypot(p[0] - x, p[2] - z) < 0.1; }); return w ? floors.get(w)! : heightAt(x, z); };
+  group.add(innoverse(lit, level), greenSign(lit, level));
   return group;
 }

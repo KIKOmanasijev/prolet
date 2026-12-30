@@ -153,6 +153,8 @@ export const LOOKS: Record<string, Look> = {
   'w853817506': HOUSE('#9a8472', 2, 'wdw', 'SES', { front: [225], base: '#efede8', trim: '#8f8a80', frame: '#5a3a28', shops: 'qtt', roof: 'flat', tiles: '#8d857a', awning: '#8a9aac', ac: 0.5 }),
   'w853817505': HOUSE('#e6dfcf', 2, 'wWw', 'SES', { front: [225, 135], base: '#f2f1ec', shops: 'tt', tiles: '#b5684a', awning: '#5f7a6c' }),
   'idnina': { floors: 1, low: 2.9, wall: '#d9b936', plinth: '#8a8378', trim: '#8f9396', frame: '#d9c04a', front: [225, 135], up: '.', ground: 'SE', side: 'w.', roof: 'flat', tiles: '#9b9f9f', shops: 't' },
+  // Green Hub on ул. 22ри Октомври: the house itself is in src/three/greenhub.ts, this is for the map
+  'w1046995284': HOUSE('#b3aba7', 3, 'BWWB', 'wEw', { low: 3.4, front: [180], side: '.', roof: 'gable', tiles: '#74493f', rail: 'solid', railing: '#b3aba7', trim: '#c6bfb9', chimneys: 1, shops: 'o', ac: 0 }),
   'w849618792': HOUSE('#d8cfbd', 2, 'wBw', 'wDw', { front: [45] }),
   'w849618790': HOUSE('#a9593c', 3, 'wBw', '.gD', { front: [45], trim: '#a29d92', railing: '#a29d92', roof: 'flat', tiles: '#99958b', chimneys: 0, ac: 0 }),
   'w849618791': HOUSE('#d9d2bf', 4, 'BwtwB', '=wwDwES', { front: [45], rail: 'solid', railing: '#d2cdbf', roof: 'hip', tiles: '#5b4a42', shops: 'o', chimneys: 3, ac: 0.4 }),
@@ -200,6 +202,7 @@ export const NAMES: Name[] = [
   { text: 'ПОШТА', x: -59, y: -25, w: 3.4, z: 3.2, h: 0.8, bg: '#f2c51d', fg: '#1d2f5c' },
   { text: 'МАКЕДОНСКИ ТЕЛЕКОМ', x: -60.5, y: -40, w: 6.4, z: 3.0, h: 0.5, bg: '#e2007a', fg: '#ffffff' }, // listed
   { text: 'TAVIP', x: -70.5, y: -71.6, w: 2.8, z: 2.9, h: 0.6, bg: '#1d6fb4', fg: '#ffffff' }, // listed
+  { text: 'АДВОКАТ', x: -78, y: -62.9, w: 2.2, z: 2.3, h: 0.5, bg: '#e9e2cf', fg: '#1d1b18' }, // seen on the low offices behind the kiosk
   { text: 'Џинџер', x: -64.3, y: -95.4, w: 4.2, z: 2.85, h: 0.75, bg: '#efe9dc', fg: '#c62a26', script: true },
   { text: 'ANTARIAS  A1', x: -65.1, y: -100, w: 3.8, z: 2.85, bg: '#f4f3ef', fg: '#d6201c' },
   { text: 'INTERIERING', x: -66.4, y: -108.3, w: 4.8, z: 2.85, h: 0.65, bg: '#6b4a3a', fg: '#f3e6cb' },
