@@ -41,6 +41,9 @@ import { Wrecks } from './wreck.js';
 import { cleanStation, MAD_CHANCE, type Mad, type Tuned } from '../shared/radio.js';
 import { inJail } from '../shared/station.js';
 import { YELL_PAUSE, YELLS } from '../shared/yell.js';
+import { AWAY, type ChairStep } from '../shared/chairs.js';
+import { ChairKeeper } from './chairs.js';
+import { packOver, readOver } from '../shared/tops.js';
 import { cleanText, LEAP, LEAP_SEEN, MAP, MAX_CHAT, MAX_NAME, MAX_PLAYERS, REPLACED, type Player, type ServerMsg, type Signal, type Step } from '../shared/protocol.js';
 
 export interface Conn { send(text: string): void; /** the same text for many people */ toMany?(text: string): void; sound(data: Uint8Array): void; close(code: number, reason: string): void }
@@ -57,8 +60,9 @@ export type BusMsg = { from: string } & (
   | { k: 'sig'; from_: string; to: string; data: Signal }
   | ({ k: 'radio'; by?: string; mad?: Mad | null } & Tuned)
   | { k: 'yell'; id: string; line: number }
-  | { k: 'jump'; id: string; vault?: boolean; h?: number }
+  | { k: 'jump'; id: string; over?: number[] }
   | { k: 'cars'; c: CarStep[] }
+  | { k: 'chairs'; c: ChairStep[] }
   | { k: 'paint'; c: number; color: number; whose: string | null }
   | { k: 'five'; a: string; b: string }
   | { k: 'say'; id: string; what: Say; line: number }
@@ -121,8 +125,13 @@ export class Room {
     private limits: Limits = { players: MAX_PLAYERS },
   ) {}
 
+  /** Chairs that were carried to other tables. */
+  private chairs: ChairKeeper = new ChairKeeper({
+    world, now: () => this.now(), find: (id) => this.find(id), all: (m) => this.toAll(m), share: (c) => this.emit({ k: 'chairs', c }), note: (id, text) => { const c = this.locals.get(id)?.conn; if (c) this.tell(c, { t: 'note', text }); },
+    used: (table, seat) => this.jobs.taken(table).includes(seat) || [...this.players(), ...this.sleepers.values()].some((q) => q.table === table && q.seat === seat),
+  });
   private jobs: Jobs = new Jobs({
-    world, now: () => this.now(), dice: () => this.dice(), players: () => this.players(), slept: (table) => [...this.sleepers.values()].some((q) => q.table === table), car: (id) => this.cars[id],
+    world, gone: (table, seat) => !this.chairs.seat(table, seat), now: () => this.now(), dice: () => this.dice(), players: () => this.players(), slept: (table) => [...this.sleepers.values()].some((q) => q.table === table), car: (id) => this.cars[id],
     tell: (id, m) => { const c = this.locals.get(id)?.conn; if (c) this.tell(c, m); }, all: (m) => this.toAll(m), purse: (id) => this.locals.get(id)?.purse,
     pay: (id, den, xp, what) => { const l = this.locals.get(id); if (l) this.pay(l, den, xp, what); },
     changed: (id) => { const l = this.locals.get(id); if (l) { l.p.job = this.jobs.seen(id); this.changed(l); } },
@@ -488,7 +497,7 @@ export class Room {
     this.accounts = accounts;
     { const taken = new Set<string>(); for (const a of [...accounts.list()].sort((p, q) => p.made - q.made)) if (a.name) { const name = freeName(a.name, taken, MAX_NAME); if (name !== a.name) { a.name = name; accounts.touch(); } taken.add(nameKey(name)); } } // from before names had to be different
     for (const a of accounts.list()) if (a.place?.map === MAP && this.now() - a.place.at < SLEEPS) {
-      const { x, y, dir, table, seat, drink, wear, at } = a.place, chair = table === null ? undefined : world.tables[table]?.seats[seat ?? -1]; if (table !== null && !chair) continue;
+      const { x, y, dir, table, seat, drink, wear, at } = a.place, chair = table === null || seat === null || (seat >= AWAY && !this.chairs.back(table, seat, x, y)) ? undefined : this.chairs.seat(table, seat); if (table !== null && !chair) continue;
       if (table !== null && [...this.sleepers.values()].some((q) => q.table === table && q.seat === seat)) continue;
       const id = bodyOf(a), p: Player = { id, name: a.name || 'Гостин', look: lookFor(a.name, a.look), x, y, dir: dir as Dir, moving: false, table, seat, mic: false, drink, wear, level: levelOf(this.purses.ofAccount(a.id).xp), verified: true, asleep: at, since: at };
       this.sleepers.set(id, p);
@@ -542,7 +551,7 @@ export class Room {
     l.tokens--;
 
     const p = l.p, held = this.jobs.holds(id);
-    if (held === 'cell' && (m.t === 'sit' || m.t === 'board' || m.t === 'leash' || m.t === 'taxi')) return;
+    if (held === 'cell' && (m.t === 'sit' || m.t === 'chair' || m.t === 'board' || m.t === 'leash' || m.t === 'taxi')) return;
     switch (m.t) {
       case 'move': {
         if (p.table !== null || p.car != null || !Number.isFinite(m.x) || !Number.isFinite(m.y) || (held === 'cell' && !inJail(Number(m.x), Number(m.y)))) return;
@@ -564,6 +573,7 @@ export class Room {
         p.laptop = false;
         return this.changed(l);
       }
+      case 'chair': if (m.take !== undefined) { if (this.chairs.take(p, m.take)) this.changed(l); } else this.chairs.put(p, m.put); return;
       case 'stand':
         if (p.table === null) return;
         if (l.v < 3) p.mic = false; // those pages switch it off by themselves
@@ -819,11 +829,11 @@ export class Room {
       }
       case 'jump': {
         if (p.table !== null || p.car != null || t - (l.climbed ?? -Infinity) < 400) return;
-        const h = typeof m.h === 'number' && m.h > 0.2 && m.h <= 2.6 ? Math.round(m.h * 100) / 100 : undefined, vault = m.vault === true;
-        if (h === undefined && t - (l.leapt ?? -Infinity) < LEAP - 200) return; // out of a jump one may still get hold of something
-        l.leapt = t; if (h !== undefined) l.climbed = t;
-        this.leaps(id, vault, h);
-        return this.emit({ k: 'jump', id, ...(vault && { vault }), ...(h !== undefined && { h }) });
+        const way = readOver(m.over), over = way && packOver(way);
+        if (!over && t - (l.leapt ?? -Infinity) < LEAP - 200) return; // out of a jump one may still get hold of something
+        l.leapt = t; if (over) l.climbed = t;
+        this.leaps(id, over);
+        return this.emit({ k: 'jump', id, ...(over && { over }) });
       }
       case 'radio': {
         const s = cleanStation(m.s);
@@ -960,7 +970,7 @@ export class Room {
     if (Number.isFinite(m.x) && Number.isFinite(m.y)) this.place(p, m.x, m.y, m.dir);
     if (Number.isInteger(m.table) && world.tables[m.table]) {
       const taken = [...this.players(), ...this.sleepers.values()].some((q) => q.id !== id && q.table === m.table && q.seat === m.seat);
-      const seat = world.tables[m.table].seats[m.seat] && !taken ? m.seat : this.wakeSeat(m.table, p);
+      const seat = !taken && Number.isInteger(m.seat) && (m.seat >= AWAY ? this.chairs.back(m.table, m.seat, m.x, m.y) : this.chairs.seat(m.table, m.seat)) ? m.seat : this.wakeSeat(m.table, p);
       if (seat >= 0) { this.seat(p, m.table, seat); p.mic = m.mic === true; p.drink = cleanDrink(m.drink); if (!world.tables[m.table].cafe) p.food = cleanFood(m.food); p.laptop = m.laptop === true && p.food == null; }
     } else {
       p.mic = m.mic === true;
@@ -990,7 +1000,7 @@ export class Room {
     // Servers come and go every few minutes; the people in the bar remember what was on
     const on = m.radio, s = isObj(on) ? cleanStation(on.s) : null;
     if (isObj(on) && s !== null && Number.isFinite(on.at) && on.at > this.radio.at && on.at <= this.now() + 5000) { this.tune({ s, at: on.at }, id); this.emit({ k: 'radio', ...this.radio }); }
-    this.tell(conn, { t: 'welcome', id, ...(was && { woke: true }), ...(m.session !== undefined && !acc && { out: true }), players: [...this.players(), ...this.sleepers.values()], ice: this.ice(), radio: this.radio, cars: this.cars.map(step) });
+    this.tell(conn, { t: 'welcome', id, ...(was && { woke: true }), ...(m.session !== undefined && !acc && { out: true }), players: [...this.players(), ...this.sleepers.values()], ice: this.ice(), radio: this.radio, cars: this.cars.map(step), chairs: this.chairs.steps() });
     this.tell(conn, { t: 'town', town: this.chest.read() });
     { const w = this.wrecks.list(); if (w.length) this.tell(conn, { t: 'wear', w }); if (this.carRadios.size) this.tell(conn, { t: 'carRadio', c: [...this.carRadios] }); }
     if (name !== asked) this.tell(conn, { t: 'note', text: `Името „${asked}“ е зафатено. Сега се викаш „${name}“.` });
@@ -1084,6 +1094,7 @@ export class Room {
           this.stepped(r.p, false);
         }
         return;
+      case 'chairs': return this.chairs.heard(m.c);
       case 'paint': if (this.cars[m.c]) this.paint(m.c, m.color, m.whose, false); return;
       case 'cars':
         for (const [i, x, y, a, v, at] of m.c) {
@@ -1095,7 +1106,7 @@ export class Room {
         return;
       case 'radio': if (m.at > this.radio.at) this.tune({ s: m.s, at: m.at, by: m.by, mad: m.mad }); return;
       case 'yell': return this.yelled(m.id, m.line);
-      case 'jump': return this.leaps(m.id, m.vault, m.h);
+      case 'jump': return this.leaps(m.id, m.over);
       case 'five': return this.five(m.a, m.b);
       case 'say': return this.toAll({ t: 'say', id: m.id, what: m.what, line: m.line });
       case 'deed': return this.toAll({ t: 'deed', id: m.id, what: m.what, x: m.x, y: m.y, tx: m.tx, ty: m.ty, ...(m.who && { who: m.who }) });
@@ -1126,7 +1137,7 @@ export class Room {
     for (const p of [...this.sleepers.values()]) if (t - p.asleep! > SLEEPS) this.goHome(p.id);
     if (t - this.mendAt > 5000) { this.mendAt = t; const used = new Set(this.players().flatMap((p) => (p.car == null ? [] : [p.car]))); this.wrecks.mend((id) => used.has(id)); for (const id of this.carRadios.keys()) if (!used.has(id)) { this.carRadios.delete(id); this.toAll({ t: 'carRadio', c: [[id, null]] }); } }
     this.tellWear();
-    this.accounts.tick(); this.jobs.tick(); this.together.tick(); this.calls.tick(); this.mails.tick(); this.purses.tick(); this.chest.tick(); this.wardens(); this.heals(); this.asks(); this.strays();
+    this.accounts.tick(); this.jobs.tick(); this.chairs.tick(); this.together.tick(); this.calls.tick(); this.mails.tick(); this.purses.tick(); this.chest.tick(); this.wardens(); this.heals(); this.asks(); this.strays();
     for (const l of this.locals.values()) { const n = Math.round(this.jobs.heat.read(l.p.id) / 5) * 5; if (l.conn && n !== (l.heat ?? 0)) { l.heat = n; this.tell(l.conn, { t: 'heat', n }); } }
     if (t - this.paidAt >= 60_000) { this.paidAt = t; for (const u of new Set([...this.locals.values()].map((l) => l.purse))) if (u && u.coins < POOR) { u.coins = Math.min(POOR, u.coins + POCKET); this.purses.touch(); for (const l of this.locals.values()) if (l.purse === u) { this.tellPurse(l); break; } } }
     for (const l of [...this.locals.values()]) if (!l.conn && t - l.goneAt > GRACE) this.remove(l);
@@ -1146,7 +1157,7 @@ export class Room {
     const taken = new Set([...this.players(), ...this.sleepers.values()].filter((q) => q.id !== p.id && q.table === table).map((q) => q.seat));
     for (const s of this.jobs.taken(table)) taken.add(s);
     let best = -1, dist = Infinity;
-    world.tables[table].seats.forEach((s, i) => {
+    this.chairs.at(table).forEach(([i, s]) => {
       const d = Math.hypot(s.x - p.x, s.y - p.y);
       if (!taken.has(i) && d < dist) { best = i; dist = d; }
     });
@@ -1188,14 +1199,14 @@ export class Room {
   }
 
   private seat(p: Player, table: number, seat: number) {
-    const s = world.tables[table].seats[seat];
+    const s = this.chairs.seat(table, seat)!;
     Object.assign(p, { table, seat, x: s.x, y: s.y, dir: s.dir, moving: false, leash: false, hand: p.hand === UMBRELLA ? 0 : p.hand });
     this.jobs.stop(p.id);
   }
 
   private stand(p: Player) {
     if (p.table === null || p.seat === null) return;
-    Object.assign(p, standPoint(world, world.tables[p.table], p.seat), { table: null, seat: null, drink: null, food: null, laptop: false, whisper: false });
+    Object.assign(p, standPoint(world, { ...world.tables[p.table], seats: [this.chairs.seat(p.table, p.seat) ?? { x: p.x, y: p.y, dir: p.dir }] }, 0), { table: null, seat: null, drink: null, food: null, laptop: false, whisper: false });
     if (isOwner(p)) p.bank = false;
   }
 
@@ -1276,8 +1287,8 @@ export class Room {
   }
 
   /** Only people who can see it hear of it. */
-  private leaps(id: string, vault = false, h?: number) {
-    const p = this.find(id), text = JSON.stringify({ t: 'jump', id, ...(vault && { vault }), ...(h !== undefined && { h }) } satisfies ServerMsg);
+  private leaps(id: string, over?: number[]) {
+    const p = this.find(id), text = JSON.stringify({ t: 'jump', id, ...(over && { over }) } satisfies ServerMsg);
     if (p) for (const l of this.locals.values()) if (l.conn && l.p !== p && Math.hypot(l.p.x - p.x, l.p.y - p.y) < LEAP_SEEN) all(l.conn, text);
   }
   private yelled(id: string, line: number) { this.yelledAt = this.now(); this.toAll({ t: 'yell', id, line }); }

@@ -1,4 +1,6 @@
 /** The pedestrian zone in the centre: the fountain with the ears of rice, its lamps, the terraces of the cafés, the stairs to the shopping centre, kiosks. Where they are: shared/centre.ts and centre-looks.ts. */
+import { Chairs } from '../../shared/chairs.js';
+import { keepCopies, looseChairs } from './chairs.js';
 import * as THREE from 'three';
 import { CONTAINERS, HUTS, LAWN, RICE_LAMPS, RUBBER, STAIRS, SWINGS, TOWERS } from '../../shared/centre.js';
 import { TERRACES } from '../../shared/centre-looks.js';
@@ -27,17 +29,19 @@ export function centre(world: World, lit: Lit[]) {
   const at = RICE_LAMPS.map(([x, y], i) => ({ x: x + OX, z: y + OY, turn: i % 2 ? 0 : Math.PI / 2 })); for (const p of at) lights.push(new THREE.Vector3(p.x, 2.6, p.z));
 
   /* ---- terraces: wooden tables, wicker chairs, large square shades over every second table ---- */
-  const looks = new Map(TERRACES.map((t) => [t.cafe, t])), chairs = new Map<string, { x: number; z: number; turn: number }[]>(), shades = new Map<string, { x: number; z: number; turn: number }[]>(), top = new Shape(); let n = 0;
+  const ids = new Chairs(world);
+  const looks = new Map(TERRACES.map((t) => [t.cafe, t])), chairs = new Map<string, { x: number; z: number; turn: number; id?: number }[]>(), shades = new Map<string, { x: number; z: number; turn: number }[]>(), top = new Shape(); let n = 0;
   for (const t of world.tables) {
     if (!t.cafe || t.bench) continue;
     const look = looks.get(t.cafe)!, x = t.x + t.w / 2, z = t.y + 0.5; top.tint('#7a5a3e').box(t.x + 0.1, 0.72, t.y + 0.06, t.x + t.w - 0.1, 0.756, t.y + 0.94, 1.5); top.tint('#2a2c30'); for (const s of [-0.55, 0.55]) { top.box(x + s - 0.03, 0.02, z - 0.03, x + s + 0.03, 0.72, z + 0.03); top.box(x + s - 0.04, 0, z - 0.32, x + s + 0.04, 0.03, z + 0.32); }
     top.tint('#e9e6df').lathe(x, 0.756, z, [[0, 0], [0.05, 0], [0.055, 0.03], [0.04, 0.03], [0, 0.01]], 10);
-    const list = chairs.get(look.chair) ?? []; for (const s of t.seats) list.push({ x: s.x, z: s.y, turn: [0, -Math.PI / 2, Math.PI / 2, Math.PI][s.dir] }); chairs.set(look.chair, list);
+    const list = chairs.get(look.chair) ?? []; t.seats.forEach((s, i) => list.push({ x: s.x, z: s.y, turn: [0, -Math.PI / 2, Math.PI / 2, Math.PI][s.dir], id: ids.idOf(t.id, i) })); chairs.set(look.chair, list);
     if (look.shade === 'parasol' || look.shade === 'awning') { const l = shades.get(look.cloth) ?? []; l.push({ x: x + 1.55, z: z + 0.02, turn: 0 }); shades.set(look.cloth, l); } n++;
   }
   const soft = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, side: THREE.DoubleSide }), hard = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7 });
   // Somebody who sits here looks towards +z, so the back of the chair is at -z
-  for (const [c, list] of chairs) { const q = new Shape().tint(c); q.box(-0.27, 0.36, -0.25, 0.27, 0.44, 0.25); for (const [i, j] of [[-0.24, -0.22], [0.24, -0.22], [-0.24, 0.22], [0.24, 0.22]]) q.box(i - 0.025, 0, j - 0.025, i + 0.025, 0.36, j + 0.025, 1, 'nsew'); q.box(-0.28, 0.44, -0.3, 0.28, 0.86, -0.24); for (const s of [-1, 1]) q.box(s * 0.29 - 0.03, 0.44, -0.28, s * 0.29 + 0.03, 0.62, 0.2); q.tint('#d9d2c2').box(-0.23, 0.44, -0.22, 0.23, 0.475, 0.22); g.add(many(q.mesh(hard), list)); }
+  for (const [c, list] of chairs) { const q = new Shape().tint(c); q.box(-0.27, 0.36, -0.25, 0.27, 0.44, 0.25); for (const [i, j] of [[-0.24, -0.22], [0.24, -0.22], [-0.24, 0.22], [0.24, 0.22]]) q.box(i - 0.025, 0, j - 0.025, i + 0.025, 0.36, j + 0.025, 1, 'nsew'); q.box(-0.28, 0.44, -0.3, 0.28, 0.86, -0.24); for (const s of [-1, 1]) q.box(s * 0.29 - 0.03, 0.44, -0.28, s * 0.29 + 0.03, 0.62, 0.2); q.tint('#d9d2c2').box(-0.23, 0.44, -0.22, 0.23, 0.475, 0.22); const all = many(q.mesh(hard), list); keepCopies(list.map((s) => s.id), all); g.add(all); }
+  g.add(looseChairs);
   for (const [c, list] of shades) {
     const q = new Shape(), R = 1.95, P = (k: number, y: number, r: number): V3 => { const t = ((k + 0.5) / 4) * Math.PI * 2; return [Math.cos(t) * r * 1.414, y, Math.sin(t) * r * 1.414]; };
     q.tint('#5a5d62').box(-0.4, 0, -0.4, 0.4, 0.08, 0.4); q.pipe([0, 0, 0], [0, 2.95, 0], 0.04, 0.04, 7); q.tint(c); for (let k = 0; k < 4; k++) { q.tri(P(k + 1, 2.45, R), P(k, 2.45, R), [0, 3, 0]); q.quad(P(k + 1, 2.25, R), P(k, 2.25, R), P(k, 2.45, R), P(k + 1, 2.45, R)); }

@@ -10,6 +10,14 @@ import type { Pt } from './world.js';
 export interface Rail { ax: number; ay: number; bx: number; by: number; /** top above the ground */ top: number; /** half as thick as it is */ half: number }
 /** Nobody gets over anything higher. */
 export const REACH = 2.5;
+/** Getting over something, in metres: how high it is, and how far from the start the body reaches it, the hands take hold, take hold again, the body is past it, and the feet are down. */
+export interface Over { top: number; enter: number; hold: number; leave: number; exit: number; distance: number }
+export const packOver = (o: Over) => [o.top, o.enter, o.hold, o.leave, o.exit, o.distance].map((v) => Math.round(v * 100) / 100);
+/** Out of a message, or nothing if nobody could move like that. */
+export function readOver(m: unknown): Over | undefined {
+  if (!Array.isArray(m) || m.length !== 6 || !m.every((v) => typeof v === 'number' && v >= 0 && v <= 6)) return;
+  const [top, enter, hold, leave, exit, distance] = m as number[]; return top > 0.2 && top <= REACH + 0.1 && enter <= exit && hold <= leave && leave <= distance && exit <= distance ? { top, enter, hold, leave, exit, distance } : undefined;
+}
 const SOUTH: Record<FenceKind, number> = { parapet: 0.98, mesh: 1.68, pipe: 0.97, rail: 0.97, iron: 1.75, white: 1.28, wall: 1.05, glass: 1.5, wood: 1.75, mural: 2.4 };
 const TOWN: Record<(typeof FENCES)[number][0], number> = { gate: 2, wall: 1.7, slabs: 0.5, bars: 1.05, pickets: 1.02, stones: 0.6, iron: 1.7 };
 

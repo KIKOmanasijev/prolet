@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { blocked, buildWorld, OX, OY } from '../shared/world.js';
 import { LEDGES } from '../shared/grove.js';
-import { rails, REACH } from '../shared/tops.js';
+import { packOver, rails, REACH, readOver } from '../shared/tops.js';
 import { RINGS } from '../shared/south.js';
 import { height } from '../src/motion.js';
 import { beats, HAND_OVER, jumpHeight, lasts, planVault, vaultHeight, vaultPoint, type Vault } from '../src/vault.js';
@@ -12,9 +12,9 @@ function check(v: Vault) {
   let was = v.start;
   for (let i = 0; i <= 200; i++) {
     const k = i / 200, p = vaultPoint(v, k), d = (p.x - v.start.x) * v.dx + (p.y - v.start.y) * v.dy; expect(Math.hypot(p.x - was.x, p.y - was.y)).toBeLessThan(0.3); was = p;
-    if (d > v.enter + 0.05 && d < v.exit - 0.05) expect(vaultHeight(k, v.top)).toBeGreaterThan(v.top - 0.3); // with the legs pulled up nothing touches it
+    if (d > v.enter + 0.05 && d < v.exit - 0.05) expect(vaultHeight(k, v)).toBeGreaterThan(v.top - 0.3); // with the legs pulled up nothing touches it
   }
-  expect(vaultHeight(0, v.top)).toBe(0); expect(vaultHeight(1, v.top)).toBe(0);
+  expect(vaultHeight(0, v)).toBe(0); expect(vaultHeight(1, v)).toBe(0);
 }
 
 test('over every low wall in the park, in both directions', () => {
@@ -56,13 +56,13 @@ test('over a parked car, quicker over the bonnet, never over one that moves', ()
   const start = { x: OX - 5, y: OY + 3 }; expect(blocked(world, start.x, start.y)).toBe(false); let v: Vault | undefined, c = { id: 1, x: 0, y: 0, a: 0, v: 0 }, at = start;
   for (let y = -20; y < 60 && !v; y++) for (let x = -30; x < 30 && !v; x++) { at = { x: OX + x, y: OY + y }; c = { ...c, x: at.x + 1.8, y: at.y }; v = planVault(world, at, 1, 0, clear, clear, [c]); }
   expect(v).toMatchObject({ car: 1, top: 1.45 }); check(v!); expect(planVault(world, at, 1, 0, clear, clear, [{ ...c, v: 5 }])).toBeUndefined();
-  expect(planVault(world, at, 1, 0, clear, clear, [{ ...c, y: c.y + 1.3 }])?.top ?? 1).toBe(1); expect(lasts(1)).toBeLessThan(lasts(1.45));
+  expect(planVault(world, at, 1, 0, clear, clear, [{ ...c, y: c.y + 1.3 }])?.top ?? 1).toBe(1); expect(lasts({ ...v!, top: 1 })).toBeLessThan(lasts(v!)); expect(readOver(packOver(v!))).toBeTruthy();
 });
 
 test('trees, poles and houses stay solid, ordinary jumps keep their height', () => {
   for (const kind of ['lamp', 'tree']) { const p = world.props.find(p => p.kind === kind && !blocked(world, p.x - 0.9, p.y - 0.45))!; expect(planVault(world, { x: p.x - 0.9, y: p.y - 0.45 }, 1, 0, clear, clear)).toBeUndefined(); }
   for (const k of [0, 0.25, 0.5, 0.75, 1]) expect(jumpHeight(k)).toBe(height(k));
-  for (const top of [0.4, 1, 2.4]) { const b = beats(top); expect([...b].sort((x, y) => x - y)).toEqual(b); expect(b[3]).toBeLessThan(1); }
+  for (const top of [0.4, 1, 2.4]) { const b = beats({ top, enter: 0.6, hold: 1, leave: 1, exit: 1.3, distance: 1.7 }); expect([...b].sort((x, y) => x - y)).toEqual(b); expect(b[3]).toBeLessThan(1); }
 });
 
 test('the grass beside the streets out of town can be walked on, up to the pavement and further', () => {
