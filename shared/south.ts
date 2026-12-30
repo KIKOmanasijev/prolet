@@ -265,6 +265,8 @@ export function openSouth(x: number, y: number, tile: number) {
   if (tile === GRASS) return boxed.some((b) => x > b.x0 && x < b.x1 && y > b.y0 && y < b.y1 && within(x, y, b.p));
   return tile === ROAD || tile === CONCRETE || tile === GRAVEL || tile === PAVER || tile === PLAZA || tile === COURT || tile === SAND || tile === BUILDING;
 }
+/** In front of the café at the fuel station: somebody has a coffee there, looking at the pumps. */
+export const COFFEE_AT: Pt = [934.5, 137.2];
 /** Every spot that something thin or small stands on, close enough together that nobody slips through. */
 export function southSolid(): Pt[] {
   const out: Pt[] = [], run = (p: Pt[]) => { for (let i = 1; i < p.length; i++) { const l = Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]), n = Math.max(1, Math.ceil(l / 0.4)); for (let k = 0; k <= n; k++) out.push([p[i - 1][0] + ((p[i][0] - p[i - 1][0]) * k) / n, p[i - 1][1] + ((p[i][1] - p[i - 1][1]) * k) / n]); } };
