@@ -4,6 +4,8 @@
  */
 export interface Release { v: string; date: string; title: string; news: string[] }
 export const CHANGELOG: Release[] = [
+  { v: '1.48.2', date: '2026-12-30', title: 'Stairs at the wall', news: ['The stairs beside the exchange office now run right along the wall of the shop.'] },
+  { v: '1.48.1', date: '2026-12-30', title: 'Small improvements', news: ['The low walls in the park on the quay look like concrete.'] },
   { v: '1.48.0', date: '2026-12-30', title: 'Down the long street', news: ['ул. Тодосија Паунов now goes on for two kilometres past the police station, on foot or by car.', 'On the way: supermarkets, bakeries, the railway station, two petrol stations, a gym and a rice factory.', 'At Autowelt whole rows of cars stand for sale, on both sides of the street.', 'At the far end is the high school with its gate, yard and sports pitches.', 'All of it is on the map: hold a spot to travel there.'] },
   { v: '1.47.1', date: '2026-12-30', title: 'Stairs up the hill', news: ['The passage beside the exchange office by the park has stairs to climb.'] },
   { v: '1.47.0', date: '2026-12-30', title: 'Sit on the benches', news: ['Sit down on any bench in town, up to three together.', 'The benches around the monument face it.', 'La Cucina has garlands, a big bear at the door and a new terrace.', 'River stands at the wall by the river, with a second kiosk next to it.', 'The car yard and the tax office beside Prolet look like the real ones.'] },
