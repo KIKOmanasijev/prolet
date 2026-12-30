@@ -5,3 +5,4 @@ Written by `scripts/claim.mjs` on `main`; do not edit by hand. This file is publ
 | Id | Who | Works on | Areas | Version | Since | Last sign of life |
 | --- | --- | --- | --- | --- | --- | --- |
 | c8dba5 | Daniel Trajcov | town appears sooner: fewer and cheaper graphics programs | src/three/ready.ts, src/three/pool.ts, src/three/view.ts, src/three/shade.ts, src/three/smoke.ts, src/three/exhaust.ts, src/three/farsun.ts | 1.106.1 | 2026-12-30T20:29:10Z | 2026-12-30T20:29:10Z |
+| 4248d7 | Ivan Sandev | the town grows south: ул. Никола Карев with Макпетрол, the court and the schools | shared/karev.ts, shared/karev-looks.ts, shared/south.ts, shared/world.ts, shared/heights.ts, src/three/south.ts, art/town-notes.md, tests/karev.test.ts | 1.108.0 | 2026-12-30T21:04:33Z | 2026-12-30T21:04:33Z |
