@@ -198,7 +198,7 @@ export type ServerMsg =
   | { t: 'reload' };
 
 /** Raise this whenever the map or the tables change. */
-export const MAP = 23;
+export const MAP = 24;
 
 /** A jump: how long it takes in ms, and how far away it is still told. */
 export const LEAP = 800, LEAP_SEEN = 70;
