@@ -1,4 +1,5 @@
 import { dateOf } from './when.js';
+import { AccountBox, forget, mySession, tick } from './account.js';
 import '@fontsource-variable/rubik';
 import './style.css';
 import { Atlas, type Pin } from './atlas.js';
@@ -79,7 +80,7 @@ const touch = matchMedia('(pointer: coarse)').matches;
 const sound = new Sound((bytes) => {
   // Through the server only for those who would really hear it, my table first
   if (!me.mic) return;
-  const ears = [...others.values()].filter((p) => p.id !== myId && loudness(p, me) >= WORTH), to = ears.filter((p) => voice.state(p.id) !== 'connected');
+  const ears = [...others.values()].filter((p) => p.id !== myId && !p.asleep && loudness(p, me) >= WORTH), to = ears.filter((p) => voice.state(p.id) !== 'connected');
   if (to.length > MAX_TARGETS) net.sound(packAll(ears.filter((p) => !to.includes(p)).map((p) => p.id), bytes));
   else if (to.length) net.sound(pack(to.map((p) => p.id), bytes));
 }, touch);
@@ -188,8 +189,13 @@ const key = (() => {
 
 /* ---------- network and voice ---------- */
 
+/** This page does not know where I am: with an account the town tells me. */
+let lost = true;
+/** Everybody who is really here. */
+const awake = () => [...others.values()].filter((p) => !p.asleep);
+
 const net = new Net(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/api/ws`,
-  () => ({ t: 'hello', map: MAP, v: 6, key, purse: secret, had: bag.coins, bag: bag.keep().items, name: me.name, look: lookFor(me.name, me.look), x: me.x, y: me.y, dir: me.dir, table: me.table, seat: me.seat, mic: me.mic, near: me.near, whisper: me.whisper, again: !!myId || !!before, wear: me.wear, hand: me.hand, drink: me.drink, food: me.food, laptop: me.laptop, bank: me.bank, radio: tuned, car: me.car, carSeat: me.carSeat, carAt: carSpot() ?? undefined }), onMessage, onStatus, undefined, (data) => {
+  () => ({ t: 'hello', map: MAP, v: 6, key, purse: secret, ...(mySession() && { session: mySession()!, wake: lost }), had: bag.coins, bag: bag.keep().items, name: me.name, look: lookFor(me.name, me.look), x: me.x, y: me.y, dir: me.dir, table: me.table, seat: me.seat, mic: me.mic, near: me.near, whisper: me.whisper, again: !!myId || !!before, wear: me.wear, hand: me.hand, drink: me.drink, food: me.food, laptop: me.laptop, bank: me.bank, radio: tuned, car: me.car, carSeat: me.carSeat, carAt: carSpot() ?? undefined }), onMessage, onStatus, undefined, (data) => {
     const from = new TextDecoder().decode(data.subarray(0, ID_LEN));
     const p = others.get(from);
     if (p && loudness(me, p) >= WORTH / 2 && voice.state(from) !== 'connected') void sound.hear(from, data.subarray(ID_LEN));
@@ -234,7 +240,9 @@ function onMessage(m: ServerMsg) {
   if (friends.hear(m)) return;
   switch (m.t) {
     case 'welcome': {
-      myId = m.id;
+      myId = m.id; lost = false;
+      if (m.out && mySession()) { forget(); setTimeout(() => toast('Најави се повторно за да го вратиш профилот'), 3000); drawProfile(); }
+      if (m.woke) { const p = m.players.find((q) => q.id === myId); if (p) { Object.assign(me, { x: p.x, y: p.y, dir: p.dir, moving: false }); if (p.table === null && blocked(world, p.x, p.y)) Object.assign(me, backTo(p)); others.delete(myId); setTimeout(() => toast('Добро утро! Продолжуваш таму каде што заспа'), 600); } }
       voice.ice = m.ice;
       if (m.radio && m.radio.at > tuned.at) tune(m.radio);
       const ids = new Set(m.players.map((p) => p.id));
@@ -364,7 +372,8 @@ function upsert(p: Player, quiet = false) {
       if (p.table === null) { me.mic &&= p.mic; if (!me.mic) dropMic(); }
       else if (sat) { me.mic = p.mic; applyMic(); }
     }
-  } else if (!quiet && !old) gossip('дојде во градот', p.name);
+  } else if (!quiet && !!old?.asleep !== !!p.asleep && old) { if (p.asleep) { gossip('заспа', p.name); sound.drop(p.id); } else if (Date.now() - old.asleep! > 60_000) gossip('се разбуди', p.name); }
+  else if (!quiet && !old) { if (!p.asleep) gossip('дојде во градот', p.name); }
   else if (!quiet && old && p.table !== null && p.table === me.table && old.table !== p.table) info(`${p.name} седна на масата`);
   if (!quiet && old && !!old.bank !== !!p.bank) bankNews(p);
   if (!quiet && old && !!old.leash !== !!p.leash) info(p.leash ? `${p.id === myId ? 'Го водиш' : `${p.name} го води`} Серџо на прошетка` : `${p.id === myId ? 'Го пушти' : `${p.name} го пушти`} Серџо`);
@@ -384,7 +393,7 @@ function removePlayer(id: string) {
   if (!p || id === myId) return;
   others.delete(id);
   sound.drop(id);
-  gossip('си отиде дома', p.name);
+  if (!p.asleep) gossip('си отиде дома', p.name);
   refreshSoon();
 }
 
@@ -397,21 +406,21 @@ function gossip(what: string, name: string) {
   setTimeout(() => {
     const all = news.get(what)!;
     news.delete(what);
-    if (all.length > 1) what = what.replace('дојде', 'дојдоа').replace('отиде', 'отидоа');
+    if (all.length > 1) what = what.replace('дојде', 'дојдоа').replace('отиде', 'отидоа').replace('заспа', 'заспаа').replace('се разбуди', 'се разбудија');
     info(all.length > 3 ? `${all[0]}, ${all[1]} и уште ${all.length - 2} ${what}` : `${all.join(' и ')} ${what}`);
   }, 700);
 }
 
 /** Everybody at my table, or in my car. */
-const mates = () => [...others.values()].filter((p) => p.id !== myId && together(me, p));
+const mates = () => awake().filter((p) => p.id !== myId && together(me, p));
 
 /** Direct voice connections: my table always, and the nearest people I can hear as long as one of us has a microphone on. */
 const MAX_NEAR = 16, LINGER = 20_000;
 const linger = new Map<string, number>();
 function syncVoice() {
-  const now = performance.now(), table = [...others.values()].filter((p) => p.id !== myId && bound(me, p)).map((p) => p.id), near: Body[] = [], heard = [...table];
+  const now = performance.now(), table = awake().filter((p) => p.id !== myId && bound(me, p)).map((p) => p.id), near: Body[] = [], heard = [...table];
   for (const p of others.values()) {
-    if (p.id === myId || bound(me, p)) continue;
+    if (p.id === myId || p.asleep || bound(me, p)) continue;
     // Nothing of a whisper leaves the table, not even over an open line; the others still reach whoever whispers through the server
     if (p.whisper || !mayLink(me, p)) { linger.delete(p.id); if (!p.whisper && loudness(me, p) > 0) heard.push(p.id); continue; }
     const d = apart(me, p), had = (linger.get(p.id) ?? 0) > now;
@@ -440,7 +449,7 @@ function refresh() {
   drawTable();
   drawHotbar();
   drawVoice(); drawTalkNotes(); board.draw();
-  const rest = [...others.values()].filter((p) => p.id !== myId);
+  const rest = awake().filter((p) => p.id !== myId);
   const box = $('#online');
   box.textContent = '';
   const total = document.createElement('em');
@@ -456,6 +465,7 @@ function refresh() {
     d.setAttribute('aria-pressed', String(muted.has(p.id)));
     d.addEventListener('click', () => { d.blur(); toggleMute(p.id); refresh(); });
     d.textContent = p.table === null ? `${p.name}${(p.level ?? 1) > 1 ? ` · ниво ${p.level}` : ''}` : `${p.name} · ${world.tables[p.table]?.name ?? 'table'}`;
+    if (p.verified) d.append(tick());
     if (p.level) d.title += `, ниво ${p.level}`;
     box.append(d);
   }
@@ -675,7 +685,7 @@ let bankUse: BankUse = null, toldBank = false;
 function findBank(): BankUse {
   if (me.bank) return 'give';
   if (isOwner(me)) return me.laptop ? 'take' : null;
-  const rest = [...others.values()].filter((p) => p.id !== myId);
+  const rest = awake().filter((p) => p.id !== myId);
   if (!rest.some((p) => isOwner(p) && inReach(me, p))) return null;
   return rest.some((p) => p.bank) ? 'busy' : 'take';
 }
@@ -984,7 +994,7 @@ const friends = new Friends($('#hud'), {
 const asks = new Map<string, { to: string; at: number }>();
 let claps: { a: string; b: string; at: number }[] = [];
 const CLAP = 900;
-const inFive = (p: Body) => p.id !== myId && p.car == null && me.car === null && Math.hypot(p.body.x - me.x, p.body.y - me.y) <= FIVE_REACH;
+const inFive = (p: Body) => p.id !== myId && !p.asleep && p.car == null && me.car === null && Math.hypot(p.body.x - me.x, p.body.y - me.y) <= FIVE_REACH;
 /** Whoever holds a hand up for me and is close enough. */
 function askedMe() { const now = performance.now(); for (const [id, f] of asks) { const p = others.get(id); if (f.to === myId && now - f.at < FIVE_WAIT && p && inFive(p) && !friends.ignores(id)) return p; } return null; }
 function nearest() { let best: Body | null = null, d = Infinity; for (const p of others.values()) if (inFive(p)) { const e = Math.hypot(p.body.x - me.x, p.body.y - me.y); if (e < d) { best = p; d = e; } } return best; }
@@ -1179,14 +1189,16 @@ $('#atlas-people').addEventListener('click', () => { closeAtlas(); board.show();
 
 /* ---------- everybody in town, on Tab ---------- */
 
+const ago = (ms: number) => { const m = Math.max(1, Math.round(ms / 60_000)), h = Math.round(m / 60), d = Math.round(h / 24); return m < 60 ? `пред ${m} мин` : h < 24 ? `пред ${h} ч` : `пред ${d} ${d === 1 ? 'ден' : 'дена'}`; };
 function doing(p: Body) {
+  if (p.asleep) return `Спие, не е тука · ${ago(Date.now() - p.asleep)}`;
   if (p.table !== null) return world.tables[p.table]?.name ?? 'На маса';
   const { x, y } = p.body, at = world.places.find((q) => x >= q.x0 && x < q.x1 && y >= q.y0 && y < q.y1)?.name, there = at ? ` · ${at}` : '';
   const what = p.job ? { waiter: 'Келнер', taxi: 'Таксист', police: 'Во патрола', dog: 'Го шета Серџо', clean: 'Го чисти паркот' }[p.job.k] : p.car != null ? ((p.id === myId ? me.carSeat : p.carSeat) === 0 ? 'Вози' : 'Патник') : p.leash ? 'Го шета Серџо' : 'Пеш';
   return (p.call ? 'На телефон · ' : '') + what + there;
 }
 const board = new Board(
-  () => [...others.values()].map((p) => { const mine = p.id === myId, level = mine ? work.level : p.level ?? 1, mic = mine ? me.mic : p.mic; return { id: p.id, name: p.name, me: mine, level, title: titleOf(level), doing: doing(p), far: Math.hypot(p.body.x - me.x, p.body.y - me.y), mic: !mic ? 'off' as const : (mine ? me.whisper : p.whisper) ? 'whisper' as const : 'on' as const, talking: p.talking, muted: muted.has(p.id), call: mobile.call?.id === p.id ? 'me' as const : p.call && !mine ? 'other' as const : null }; }),
+  () => [...others.values()].map((p) => { const mine = p.id === myId, level = mine ? work.level : p.level ?? 1, mic = mine ? me.mic : p.mic; return { id: p.id, name: p.name, me: mine, verified: p.verified, asleep: p.asleep, level, title: titleOf(level), doing: doing(p), far: Math.hypot(p.body.x - me.x, p.body.y - me.y), mic: !mic ? 'off' as const : (mine ? me.whisper : p.whisper) ? 'whisper' as const : 'on' as const, talking: p.talking, muted: muted.has(p.id), call: mobile.call?.id === p.id ? 'me' as const : p.call && !mine ? 'other' as const : null }; }),
   (id) => { const p = others.get(id)!; return face({ look: lookFor(p.name, p.look), wear: p.wear }); },
   toggleMute,
   (id) => travelTo(id),
@@ -1237,7 +1249,8 @@ const mobile: Phone = new Phone({
     { name: 'Јачина на радиото', read: () => radio.volume, set: (v) => { radio.volume = v; drawVolume(); }, done: save },
     { name: 'Звуци од градот', read: () => ambient.volume, set: (v) => { ambient.volume = v; drawAround(); }, done: save },
   ],
-  contacts: () => [...others.values()].filter((p) => p.id !== myId).map((p) => ({ id: p.id, name: p.name, doing: doing(p), busy: !!p.call })).sort((a, b) => a.name.localeCompare(b.name) || (a.id < b.id ? -1 : 1)),
+  profile: () => (mySession() ? { name: me.name, verified: true } : account.ready ? { name: me.name, verified: false } : null), openProfile: () => { mobile.close(); account.show(); },
+  contacts: () => awake().filter((p) => p.id !== myId).map((p) => ({ id: p.id, name: p.name, verified: p.verified, doing: doing(p), busy: !!p.call })).sort((a, b) => a.name.localeCompare(b.name) || (a.id < b.id ? -1 : 1)),
   face: (id) => { const p = others.get(id); return p ? face({ look: lookFor(p.name, p.look), wear: p.wear }) : null; },
   send: (what, to) => { sound.unlock(); net.send(what === 'call' ? { t: 'phone', do: what, to: to! } : { t: 'phone', do: what }); },
   talks: (id) => {
@@ -1256,7 +1269,7 @@ function togglePhone() { if (!mobile.open) { closePanels(); closeAtlas(); board.
 function pins(): Pin[] {
   const list: Pin[] = [{ name: waiter.name, x: waiter.x, y: waiter.y, kind: 'staff' }, { name: waiter.bartender.name, x: waiter.bartender.x, y: waiter.bartender.y, kind: 'staff' }, { name: 'Серџо', x: dog.x, y: dog.y, kind: 'dog' }];
   for (const r of regulars.list) list.push({ name: r.name, x: r.body.x, y: r.body.y, kind: 'regular' });
-  for (const p of others.values()) if (p.id !== myId) list.push({ name: p.name, x: p.body.x, y: p.body.y, kind: 'player', talking: p.talking });
+  for (const p of awake()) if (p.id !== myId) list.push({ name: p.name, x: p.body.x, y: p.body.y, kind: 'player', talking: p.talking });
   for (const g of work.guests.values()) if (g.table === null) list.push({ name: g.name, x: g.x, y: g.y, kind: 'regular' });
   // The first ones get the best places for their names
   if (work.job && work.job.r) list.push({ name: 'Твојата работа', x: work.job.x, y: work.job.y, kind: 'dog' });
@@ -1514,7 +1527,7 @@ function drawMini() {
   if (x < TOWN.w * MINI && y < TOWN.h * MINI) mc.drawImage(small(), -x, -y, TOWN.w * MINI, TOWN.h * MINI);
   mc.drawImage(cup(), Math.round((OX + 9) * MINI - x - 6), Math.round((OY + 5) * MINI - y - 6));
   const dot = (px: number, py: number, color: string) => { const a = Math.round(px * MINI - x), b = Math.round(py * MINI - y); mc.fillStyle = '#12101f'; mc.fillRect(a - 3, b - 3, 6, 6); mc.fillStyle = color; mc.fillRect(a - 2, b - 2, 4, 4); };
-  for (const p of others.values()) if (p.id !== myId) dot(p.x, p.y, '#ffffff');
+  for (const p of awake()) if (p.id !== myId) dot(p.x, p.y, '#ffffff');
   for (const r of regulars.list) dot(r.body.x, r.body.y, '#9fe3ff');
   if (work.job?.r) { const e = 5, a = Math.max(e, Math.min(w - e, work.job.x * MINI - x)), b = Math.max(e, Math.min(h - e, work.job.y * MINI - y)); mc.fillStyle = '#12101f'; mc.fillRect(a - 5, b - 5, 10, 10); mc.fillStyle = Math.floor(performance.now() / 400) % 2 ? '#ff9d3c' : '#ffe57a'; mc.fillRect(a - 3, b - 3, 6, 6); }
   dot(me.x, me.y, '#ffe57a');
@@ -1877,7 +1890,7 @@ function frame(now: number) {
       { const was = b.cycle; b.update(dt, p.id === myId ? me : p.track.at(now)); if (p.car == null && !p.up && b.speed > 0.6 && Math.floor(was * 2) !== Math.floor(b.cycle * 2)) footstep(p.id === myId, b); }
       if (p.bubble && now > p.bubbleUntil) p.bubble = undefined;
       p.talking = p.id === myId ? me.mic && sound.talking('me', now) : p.mic && loudness(me, p) > 0 && sound.talking(p.id, now);
-      const seated = b.down >= 1 && p.table !== null, served = !seated ? null : cafeOf(p.table) ? (p.drink !== null && p.drink >= 0 ? p.drink : null) : waiter.served.get(p.id) ?? null;
+      const seated = b.down >= 1 && p.table !== null, served = !seated || p.asleep ? null : cafeOf(p.table) ? (p.drink !== null && p.drink >= 0 ? p.drink : null) : waiter.served.get(p.id) ?? null;
       let { anim, frame } = b.pose(now), sip = null as number | null;
       if (p.job?.drink !== undefined && p.table === null && p.car == null) { const on = b.speed > 0.3; anim = on ? 'traywalk' : 'trayidle'; if (!on) frame = 0; }
       const plate = seated ? waiter.plate(p.id, now) : null;
@@ -1890,9 +1903,9 @@ function frame(now: number) {
       const togo = p.table === null && p.drink !== null && p.drink >= 0 ? p.drink : null;
       const five = fiveOf(p, now), leap = p.table === null ? leapOf(p, now) : null;
       actors.push({
-        id: p.id, name: p.name, outfit: { look: lookFor(p.name, p.look), wear: p.wear, ...(p.job?.k === 'waiter' && { apron: '#33323c' }) }, x: b.x + (five?.dx ?? 0), y: b.y + (five?.dy ?? 0), anim, frame, heading: five?.angle === undefined ? b.heading : (Math.round(five.angle / (Math.PI / 4)) + 8) % 8, angle: five?.angle ?? b.angle, hand: p.hand || (isPress(lookFor(p.name, p.look)) && !seated && p.table === null && !p.leash && togo === null && !p.job?.drink ? CAMERA : p.hand), aims: now < (p.aimUntil ?? 0) || (p.id === myId && finder.open), raise: five?.raise, leap: leap?.leap, air: leap?.air, phase: b.cycle, speed: b.speed, down: b.down, blink: blinking(p.id, clock),
+        id: p.id, name: p.name, outfit: { look: lookFor(p.name, p.look), wear: p.wear, ...(p.job?.k === 'waiter' && { apron: '#33323c' }) }, x: b.x + (five?.dx ?? 0), y: b.y + (five?.dy ?? 0), anim, frame, heading: five?.angle === undefined ? b.heading : (Math.round(five.angle / (Math.PI / 4)) + 8) % 8, angle: five?.angle ?? b.angle, hand: p.hand || (isPress(lookFor(p.name, p.look)) && !seated && p.table === null && !p.leash && togo === null && !p.job?.drink ? CAMERA : p.hand), aims: now < (p.aimUntil ?? 0) || (p.id === myId && finder.open), raise: five?.raise, leap: leap?.leap, air: leap?.air, phase: b.cycle, speed: b.speed, down: b.down, blink: !!p.asleep || blinking(p.id, clock), verified: p.verified, asleep: !!p.asleep,
         seat: b.seated && p.table !== null ? { table: p.table, dir: world.tables[p.table].seats[p.seat ?? 0].dir } : null,
-        atTable: p.table !== null || p.mic, mic: p.mic, bank: p.bank, muted: muted.has(p.id), talking: p.talking, bubble: p.bubble,
+        atTable: p.asleep ? p.table !== null && !world.tables[p.table].bench : p.table !== null || p.mic, mic: p.mic, bank: p.bank, muted: muted.has(p.id), talking: p.talking, bubble: p.bubble,
         plate, laptop: seated ? lid : null, cup: sip === null ? served : null, holds: sip !== null ? { drink: served!, tray: false } : p.job?.drink !== undefined ? { drink: p.job.drink, tray: true } : togo !== null ? { drink: togo, tray: false } : null,
       });
     }
@@ -1914,7 +1927,7 @@ function frame(now: number) {
         atTable: false, mic: false, talking: false, bubble: r.bubble, cup: sip === null ? served : null, holds: sip === null ? null : { drink: served!, tray: false },
       });
     }
-    const seated = [...others.values()].filter((p) => p.table !== null && !cafeOf(p.table) && p.body.down >= 1);
+    const seated = awake().filter((p) => p.table !== null && !cafeOf(p.table) && p.body.down >= 1);
     const walker = [...others.values()].find((p) => p.leash && p.car == null);
     dog.leash(walker ? { x: walker.body.x, y: walker.body.y } : null);
     // He begs from the regulars only while no real guest is sitting
@@ -1926,7 +1939,7 @@ function frame(now: number) {
     }
     const close = !!mine && !dog.sad && Math.hypot(dog.x - mine.x, dog.y - mine.y) < 2.8;
     if (close !== dogNear) { dogNear = close; $('#s-yell').hidden = !close; }
-    waiter.update(dt, now, [...[...others.values()].filter((p) => !cafeOf(p.table) && (p.table === null || p.body.down >= 1)).map((p) => ({ id: p.id, name: p.name, table: p.table, x: p.x, y: p.y, drink: p.drink, food: p.food })), ...regulars.list.filter((r) => !cafeOf(r.table) && (r.table === null || r.body.down >= 1)).map((r) => ({ id: r.id, name: r.name, table: r.table, x: r.body.x, y: r.body.y, drink: r.table === null ? null : r.drink, regular: true }))], myId);
+    waiter.update(dt, now, [...awake().filter((p) => !cafeOf(p.table) && (p.table === null || p.body.down >= 1)).map((p) => ({ id: p.id, name: p.name, table: p.table, x: p.x, y: p.y, drink: p.drink, food: p.food })), ...regulars.list.filter((r) => !cafeOf(r.table) && (r.table === null || r.body.down >= 1)).map((r) => ({ id: r.id, name: r.name, table: r.table, x: r.body.x, y: r.body.y, drink: r.table === null ? null : r.drink, regular: true }))], myId);
     const staff = { seat: null, atTable: false, mic: false, talking: false, npc: true }, j = waiter.bartender;
     actors.push({ ...staff, id: 'waiter', name: waiter.name, outfit: WAITER, x: waiter.x, y: waiter.y, ...waiter.pose(now), heading: waiter.body.heading, phase: waiter.body.cycle, speed: waiter.body.speed, blink: blinking('waiter', clock), bubble: waiter.bubble, holds: waiter.carry === null ? null : { drink: waiter.carry, tray: true } });
     actors.push({ ...staff, ...CABBIE, anim: 'idle', frame: Math.floor(now / 400) % 4, blink: blinking('cabbie', clock), clock: now / 1000 });
@@ -1944,8 +1957,8 @@ function frame(now: number) {
     if (sitButton.hidden !== !tap) sitButton.hidden = !tap;
     if (tap && sitButton.textContent !== tap) sitButton.textContent = tap;
     const beside = !!others.get(myId) && !!nearest(); if (beside === $('#s-five').hidden) $('#s-five').hidden = !beside;
-    fight.near(me.table === null && me.car === null && !jailed && [...others.values()].some((p) => p.id !== myId && p.table === null && p.car == null && Math.hypot(p.body.x - me.x, p.body.y - me.y) < FIST.reach));
-    strum(); peering();
+    fight.near(me.table === null && me.car === null && !jailed && awake().some((p) => p.id !== myId && p.table === null && p.car == null && Math.hypot(p.body.x - me.x, p.body.y - me.y) < FIST.reach));
+    strum(); peering(); snores(now);
     if (togo && !atBar(me.x, me.y, 0.8)) { togo = false; waiter.bartender.forget(); }
   } else {
     // Title screen: drift around the bar
@@ -1989,6 +2002,14 @@ function frame(now: number) {
   if (snapping) { snapping = false; develop(picture === renderer); }
 }
 
+/** Whoever sleeps close by snores; two of them at most, or nobody hears the others. */
+const snored = new Map<string, number>();
+function snores(now: number) {
+  if (now < (snored.get('') ?? 0)) return; snored.set('', now + 400);
+  const near = [...others.values()].filter((p) => p.asleep && Math.hypot(p.body.x - me.x, p.body.y - me.y) < 7).sort((a, b) => Math.hypot(a.body.x - me.x, a.body.y - me.y) - Math.hypot(b.body.x - me.x, b.body.y - me.y)).slice(0, 2);
+  for (const p of near) { if (now < (snored.get(p.id) ?? 0)) continue; snored.set(p.id, now + 3600 + (hash(p.id) % 1200)); const [l, side] = from(p.body.x, p.body.y, 7); sound.effect('snore', fx.snore, l * 0.22 * (ambient.volume > 0 ? 1 : 0), side); }
+}
+
 let placeTimer = 0;
 function showPlace(name: string, sub: string) {
   placeName = name;
@@ -2018,6 +2039,7 @@ setInterval(() => {
 setInterval(() => { if (playing && hiddenAt) nap(); }, 30_000); // frames stop in a hidden tab
 
 function leaveLocally() {
+  lost = true;
   mobile.drop();
   board.close();
   radio.stop();
@@ -2054,7 +2076,21 @@ window.addEventListener('pageshow', (e) => { if (e.persisted && playing) { leave
 const nameInput = $<HTMLInputElement>('#name');
 nameInput.value = nameInput.value || me.name;
 $<HTMLButtonElement>('#enter').disabled = false;
-$('#enter').textContent = 'Влези како гостин';
+/** The start page: a guest first, an account for whoever wants to keep things. */
+const account: AccountBox = new AccountBox({
+  me: () => ({ name: cleanText(playing ? me.name : nameInput.value, MAX_NAME), look: me.look }), before: () => { stopWalking(); held.clear(); },
+  done: ({ fresh, name, look }) => {
+    if (playing) { if (fresh) { try { sessionStorage.setItem('prolet-said', 'Профилот е твој. Кога ќе излезеш, заспиваш тука.'); } catch { /* fine */ } if (updater.go(`account ${Date.now()}`)) return; } return location.reload(); }
+    if (look && !fresh) { me.look = cleanLook(look); bodyPicked = true; } if (name) nameInput.value = me.name = name; save(); drawPreview(); nameInput.focus();
+  },
+  left: () => location.reload(),
+}, () => drawProfile());
+function drawProfile() {
+  const mine = !!mySession(), enter = $('#enter'), link = $('#profile'); enter.textContent = mine ? 'Влези' : 'Влези како гостин'; if (mine) enter.append(tick());
+  link.hidden = !mine && !account.ready; link.textContent = mine ? 'Твојот профил' : 'Имаш профил или сакаш да го зачуваш напредокот?';
+}
+$('#profile').addEventListener('click', () => account.show());
+drawProfile();
 
 const LABELS = ['Тен', 'Коса', 'Боја на коса', 'Маица', 'Панталони', 'Брада', 'Очила', 'Тело'];
 const rows = [7, 0, 1, 2, 3, 4, 5, 6].map((i) => {
@@ -2152,12 +2188,12 @@ const before = resume();
 if (before?.name) { me.name = cleanText(before.name, MAX_NAME); if (before.look) me.look = cleanLook(before.look); }
 if (before && me.name) {
   const { map: _map, wantMic: want, name: _name, look: _look, carAt, ...was } = before;
-  Object.assign(me, was, backTo(was));
+  lost = false; Object.assign(me, was, backTo(was));
   const c = was.car != null ? cars.get(was.car) : undefined;
   if (c && carAt) Object.assign(c, { x: carAt[0], y: carAt[1], a: carAt[2] });
   wantMic = want;
   enter();
-  toast('Новата верзија е тука');
+  { let said = ''; try { said = sessionStorage.getItem('prolet-said') ?? ''; sessionStorage.removeItem('prolet-said'); } catch { /* fine */ } toast(said || 'Новата верзија е тука'); }
   // The browser may keep the sound off until the first tap or key
   const wake = () => { sound.unlock(); if (music) radio.play(tuned.s); };
   for (const ev of ['pointerdown', 'keydown'] as const) window.addEventListener(ev, wake, { once: true, capture: true });

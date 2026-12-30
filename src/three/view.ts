@@ -340,7 +340,7 @@ export class View3D {
     const fade = (id: string, on: boolean) => { const v = this.hidden.get(id) ?? 0, n = v + ((on ? 1 : 0) - v) * (1 - Math.exp(-dt * 10)); this.hidden.set(id, n); return n; };
     const list: { d: number; draw: () => void }[] = [];
     for (const a of s.actors) {
-      const y = a.seat ? 1.42 + this.lift(a) : (isPig(a.outfit.look) ? 1.2 : 1.92) + (a.air ?? 0), q = at(a.x, y, a.y); if (!q || q[2] > 32 || q[0] < -200 || q[0] > width + 200 || q[1] < -100 || q[1] > height + 200) continue;
+      const y = a.seat ? 1.42 + this.lift(a) : a.asleep ? 1.2 : (isPig(a.outfit.look) ? 1.2 : 1.92) + (a.air ?? 0), q = at(a.x, y, a.y); if (!q || q[2] > 32 || q[0] < -200 || q[0] > width + 200 || q[1] < -100 || q[1] > height + 200) continue;
       const mine = a.id === s.me, o = mine ? 1 : fade(a.id, !this.behindWall(a.id, a.x, y, a.y)); if (o < 0.03) continue;
       const k = base * (mine ? 1.35 : Math.max(0.95, Math.min(1.75, 5.5 / q[2]))), size = Math.round(7.4 * k);
       list.push({ d: q[2], draw: () => { c.globalAlpha = o * Math.min(1, (32 - q[2]) / 6); if (!mine || a.talking || a.bubble || a.atTable) nameTag(c, a, q[0], q[1], size, k, mine, s.time); if (a.bubble) bubble(c, a.bubble, q[0], q[1] - 10 * k, size, k); c.globalAlpha = 1; } });

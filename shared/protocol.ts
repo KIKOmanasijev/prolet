@@ -26,6 +26,7 @@ export interface Player {
   /** the car they sit in, and where: seat 0 drives */ car?: number | null; carSeat?: number | null;
   /** drives the patrol car with its siren on */ siren?: boolean;
   /** what they reached in town, see jobs.ts */ level?: number; /** at work */ job?: { k: JobKind; /** on the tray */ drink?: number };
+  /** has an account */ verified?: boolean; /** not here: asleep since then, where they left */ asleep?: number;
   /** when this connection began; the newest connection for an id wins */ since: number;
 }
 /** id, x, y, direction, 1 while walking */
@@ -39,7 +40,7 @@ export type Signal =
   | { k: 'retry' };
 
 export type ClientMsg =
-  | { t: 'hello'; /** the MAP this page was built with; positions only mean something on the same one */ map: number; /** 2: understands `moves`, 3: keeps the microphone on when getting up */ v?: number; key: string; /** the secret of their purse, the same in every tab, and the money from before the server kept it */ purse?: string; had?: number; /** the bag from before the server kept it */ bag?: Partial<Record<ItemId, number>>; name: string; look: Look; x: number; y: number; dir: Dir; table: number | null; seat: number | null; mic: boolean; near?: boolean; whisper?: boolean; /** not a new visit, only a new connection */ again?: boolean; drink: number | null; laptop?: boolean; bank?: boolean; wear?: number; hand?: number; /** what was playing before we reconnected */ radio?: Tuned; car?: number | null; carSeat?: number | null; /** the driver knows where it stood when this town has just started again */ carAt?: [number, number, number] }
+  | { t: 'hello'; /** the MAP this page was built with; positions only mean something on the same one */ map: number; /** 2: understands `moves`, 3: keeps the microphone on when getting up */ v?: number; key: string; /** the secret of their purse, the same in every tab, and the money from before the server kept it */ purse?: string; had?: number; /** of an account, see account.ts */ session?: string; /** this page has no place of its own yet: go on where the account was */ wake?: boolean; /** the bag from before the server kept it */ bag?: Partial<Record<ItemId, number>>; name: string; look: Look; x: number; y: number; dir: Dir; table: number | null; seat: number | null; mic: boolean; near?: boolean; whisper?: boolean; /** not a new visit, only a new connection */ again?: boolean; drink: number | null; laptop?: boolean; bank?: boolean; wear?: number; hand?: number; /** what was playing before we reconnected */ radio?: Tuned; car?: number | null; carSeat?: number | null; /** the driver knows where it stood when this town has just started again */ carAt?: [number, number, number] }
   | { t: 'move'; x: number; y: number; d: Dir; m: boolean }
   | { t: 'sit'; table: number; mic: boolean }
   | { t: 'stand' }
@@ -101,7 +102,7 @@ export type ClientMsg =
   | { t: 'bye' };
 
 export type ServerMsg =
-  | { t: 'welcome'; id: string; players: Player[]; ice: { urls: string | string[]; username?: string; credential?: string }[]; radio?: Tuned; cars?: CarStep[] }
+  | { t: 'welcome'; id: string; players: Player[]; ice: { urls: string | string[]; username?: string; credential?: string }[]; radio?: Tuned; cars?: CarStep[]; /** I go on where I fell asleep: see me in `players` */ woke?: boolean; /** the session is no longer good */ out?: boolean }
   | { t: 'player'; p: Player }
   | { t: 'left'; id: string }
   | { t: 'move'; id: string; x: number; y: number; d: Dir; m: boolean }

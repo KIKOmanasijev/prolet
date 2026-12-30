@@ -127,3 +127,7 @@ Heights: Terrain Tiles by Mapzen on AWS, from SRTM (NASA, USGS) and other public
 Sounds from Wikimedia Commons: "Forest lawn creek" (Dsw4), "Fountain in toulouse" (aldor), "Restaurant ambience" (stephan), all public domain, and
 "Réveil des oiseaux" (Joseph Sardin, CC0).
 Letters: Rubik, SIL Open Font License 1.1.
+
+## Accounts
+
+Optional: guests play as before. A code by email (six digits, ten minutes, five tries) makes an account and signs in; there are no passwords. `server/accounts.ts` keeps them in `/var/lib/prolet/accounts.json`: hashes of the address, of codes and of sessions, never the address itself. Codes go out through Resend (`server/mail.ts`) with `RESEND_API_KEY` and `MAIL_FROM` from `/etc/prolet.env` on the server; without them the town has guests only. `npx tsx server/dev.ts` prints the code instead. Whoever has an account and leaves stays asleep where they were for three days, and goes on from there.

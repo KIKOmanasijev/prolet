@@ -12,7 +12,7 @@ import type { Kept } from './purse.js';
 
 /** What the jobs need from the town. */
 export interface Host {
-  world: World; now(): number; dice(): number; players(): Player[]; car(id: number): Car | undefined;
+  world: World; now(): number; dice(): number; players(): Player[]; /** somebody sleeps at this table */ slept?(table: number): boolean; car(id: number): Car | undefined;
   tell(id: string, m: ServerMsg): void; all(m: ServerMsg): void; purse(id: string): Kept | undefined;
   /** money and experience come or go */ pay(id: string, den: number, xp: number, what: string): void;
   /** this person looks different now */ changed(id: string): void;
@@ -83,7 +83,7 @@ export class Jobs {
   }
   private nextGuest(p: Player) {
     const { h } = this, busy = h.players();
-    const free = h.world.tables.filter((t) => !t.cafe && !this.taken(t.id).length && !busy.some((q) => q.table === t.id)).flatMap((t) => t.seats.map((s, seat) => ({ t, s, seat })));
+    const free = h.world.tables.filter((t) => !t.cafe && !this.taken(t.id).length && !busy.some((q) => q.table === t.id) && !h.slept?.(t.id)).flatMap((t) => t.seats.map((s, seat) => ({ t, s, seat })));
     if (!free.length) return this.stop(p.id, 'Сите маси се полни со вистински гости. Браво!');
     const { t, s, seat } = this.pick(free), who = this.person({ x: s.x, y: s.y, dir: s.dir, table: t.id, seat });
     this.guests.set(who.id, who); this.show();

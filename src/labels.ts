@@ -9,10 +9,25 @@ export function label(c: Ctx, str: string, x: number, y: number, size: number, c
   c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.font = `600 ${size}px ${FONT}`; c.lineJoin = 'round'; c.lineWidth = Math.max(3, size / 4);
   c.strokeStyle = '#16101c'; c.strokeText(str, x, y); c.fillStyle = color; c.fillText(str, x, y);
 }
+/** The sign of a verified account. */
+function tickAt(c: Ctx, x: number, y: number, r: number) {
+  c.beginPath(); c.arc(x, y, r + Math.max(1, r * 0.25), 0, Math.PI * 2); c.fillStyle = '#16101c'; c.fill(); c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fillStyle = '#2f8fff'; c.fill();
+  c.beginPath(); c.moveTo(x - r * 0.45, y + r * 0.02); c.lineTo(x - r * 0.1, y + r * 0.38); c.lineTo(x + r * 0.48, y - r * 0.32); c.strokeStyle = '#fff'; c.lineWidth = Math.max(1, r * 0.3); c.lineCap = 'round'; c.lineJoin = 'round'; c.stroke();
+}
+/** Who sleeps is not here: a pale name, what that means, and z's that rise. */
+function asleep(c: Ctx, a: Actor, x: number, y: number, size: number, k: number, time: number) {
+  const top = y - size * 1.05, all = c.globalAlpha; label(c, a.name, x, top, size, '#c9d0ea'); const half = c.measureText(a.name).width / 2;
+  if (a.verified) tickAt(c, x + half + 5.5 * k, top - size * 0.34, 3.4 * k);
+  label(c, 'спие, не е тука', x, y, Math.round(size * 0.78), '#9fb4ff');
+  for (let i = 0; i < 3; i++) { const u = (time / 2700 + i / 3) % 1; c.globalAlpha = all * Math.sin(Math.PI * u); label(c, 'Z', x + (4 + 13 * u + Math.sin(u * 7) * 2) * k, top - size - u * 17 * k, Math.round(size * (0.7 + 0.8 * u)), '#bfe0ff'); }
+  c.globalAlpha = all;
+}
 /** A name with its microphone, battery and sound bars. */
 export function nameTag(c: Ctx, a: Actor, x: number, y: number, size: number, k: number, mine: boolean, time: number) {
+  if (a.asleep) return asleep(c, a, x, y, size, k, time);
   label(c, a.name, x, y, size, mine ? '#ffe57a' : a.npc ? '#9fe3ff' : '#ffffff');
-  const half = c.measureText(a.name).width / 2;
+  let half = c.measureText(a.name).width / 2;
+  if (a.verified) { tickAt(c, x + half + 5.5 * k, y - size * 0.34, 3.4 * k); half += 8.5 * k; }
   if (a.atTable) { const im = a.muted ? mutedIcon() : micIcon(a.mic); c.drawImage(im, Math.round(x + half + 2 * k), Math.round(y - 6.5 * k), im.width * k * 0.75, im.height * k * 0.75); }
   if (a.bank) { const im = bankIcon(), h = 9 * k, w = (im.width / im.height) * h; c.drawImage(im, Math.round(x + half + (a.atTable ? 11 : 2) * k), Math.round(y - 7.5 * k), w, h); }
   if (a.raise === 0) { const im = handIcon(), h = 15 * k, w = (im.width / im.height) * h; c.drawImage(im, Math.round(x - w / 2 + Math.sin(time / 130) * 1.5 * k), Math.round(y - (a.bubble ? 34 : 24) * k), w, h); }

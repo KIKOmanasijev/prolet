@@ -10,6 +10,8 @@ export interface Kept { coins: number; xp: number; drinks: number[]; /** the day
 const SAVE = 20_000, DAY = 86_400_000, MOST = 20_000, RICH = 1_000_000;
 const count = (v: unknown, max = RICH) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.min(max, Math.round(v)) : 0);
 
+const keyOf = (secret: string) => createHash('sha256').update(secret).digest('base64url').slice(0, 22), OWNED = 'account:';
+
 export class Purses {
   private all = new Map<string, Kept>();
   private dirty = false;
@@ -27,8 +29,16 @@ export class Purses {
     }
   }
   /** `had`: money from before the server kept it, believed up to a limit and only once. */
-  open(secret: string, had?: unknown): Kept {
-    const k = createHash('sha256').update(secret).digest('base64url').slice(0, 22), today = Math.floor(this.now() / DAY);
+  open(secret: string, had?: unknown): Kept { return this.at(keyOf(secret), had); }
+  /** What belongs to an account. */
+  ofAccount(id: string) { return this.at(`${OWNED}${id}`); }
+  /** A new account takes over what this browser earned; whoever comes back there as a guest begins again. */
+  claim(secret: unknown, id: string) {
+    if (typeof secret !== 'string' || !/^[\w-]{16,64}$/.test(secret)) return;
+    const k = keyOf(secret), p = this.all.get(k); if (p) { this.all.delete(k); this.all.set(`${OWNED}${id}`, p); this.dirty = true; this.save(); }
+  }
+  private at(k: string, had?: unknown): Kept {
+    const today = Math.floor(this.now() / DAY);
     let p = this.all.get(k);
     if (!p) { this.tidy(today); this.all.set(k, (p = { coins: Math.max(START, count(had, CARRIED)), xp: 0, drinks: DRINKS.map(() => 0), seen: today })); this.dirty = true; }
     if (p.seen !== today) { p.seen = today; this.dirty = true; }
@@ -37,7 +47,7 @@ export class Purses {
   touch() { this.dirty = true; }
   private tidy(today: number) {
     if (this.all.size < MOST) return;
-    for (const [k, p] of [...this.all].sort((a, b) => a[1].xp - b[1].xp || a[1].seen - b[1].seen).slice(0, MOST / 10)) if (p.seen < today) this.all.delete(k);
+    for (const [k, p] of [...this.all].sort((a, b) => a[1].xp - b[1].xp || a[1].seen - b[1].seen).slice(0, MOST / 10)) if (p.seen < today && !k.startsWith(OWNED)) this.all.delete(k);
   }
   tick() { if (this.dirty && this.now() - this.savedAt >= SAVE) this.save(); }
   save() {

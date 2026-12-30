@@ -62,14 +62,14 @@ export class Friends {
   at(px: number, py: number, finger = false): Actor | null {
     let best: Actor | null = null, least = Infinity;
     for (const a of this.actors) {
-      const d = this.far(a); if (a.id === this.p.id() || d > PICK) continue;
+      const d = this.far(a); if (a.id === this.p.id() || a.asleep || d > PICK) continue;
       const top = this.p.spot(a.x, a.seat ? 1.35 : 1.75, a.y), foot = this.p.spot(a.x, a.seat ? 0.55 : 0.1, a.y); if (!top || !foot) continue;
       const dx = foot[0] - top[0], dy = foot[1] - top[1], l = dx * dx + dy * dy, k = l ? Math.max(0, Math.min(1, ((px - top[0]) * dx + (py - top[1]) * dy) / l)) : 0, off = Math.hypot(px - top[0] - dx * k, py - top[1] - dy * k), wide = Math.max(finger ? 24 : 12, Math.sqrt(l) * 0.2);
       if (off < wide && off / wide + d * 0.1 < least) { best = a; least = off / wide + d * 0.1; }
     }
     return best;
   }
-  private nearest() { let best: Actor | null = null, least = NEAR; for (const a of this.actors) { const d = this.far(a) - (this.p.others.has(a.id) ? 1.5 : 0); if (a.id !== this.p.id() && d < least) { best = a; least = d; } } return best; }
+  private nearest() { let best: Actor | null = null, least = NEAR; for (const a of this.actors) { const d = this.far(a) - (this.p.others.has(a.id) ? 1.5 : 0); if (a.id !== this.p.id() && !a.asleep && d < least) { best = a; least = d; } } return best; }
   /** Who E is about: whoever stands in front of me within arm's reach. With nobody there and `alone`, anybody close, seated ones too. */
   before(alone: boolean): Actor | null {
     const mine = this.actor(this.p.id()), a = mine?.angle ?? (mine?.heading ?? 0) * Math.PI / 4, { me } = this.p; let best: Actor | null = null, least = alone ? 2.6 : REACH;

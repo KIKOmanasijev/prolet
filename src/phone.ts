@@ -1,15 +1,17 @@
 /** The phone in everybody's pocket: P. It calls people, and holds whatever does not have to be on the screen all the time. */
 import { weekday } from './when.js';
+import { tick } from './account.js';
 import './phone.css';
 import type { Over, PhoneTold } from '../shared/calls.js';
 import * as tones from './phone-sounds.js';
 
 export type Mode = 'ring' | 'vibrate' | 'silent';
-export interface Contact { id: string; name: string; doing: string; /** talks with somebody else right now */ busy: boolean }
+export interface Contact { id: string; name: string; doing: string; /** has an account */ verified?: boolean; /** talks with somebody else right now */ busy: boolean }
 export interface App { name: string; icon: Glyph; /** two colours, top and bottom */ look: [string, string]; run: () => void; /** what is on now, shown as a dot */ on?: () => boolean }
 export interface Slider { name: string; read(): number; set(v: number): void; done(): void }
 export interface Pocket {
   parent: HTMLElement; button: HTMLElement; touch: boolean; apps: App[]; help: [string, string][]; sliders: Slider[];
+  /** my account, or the way to one; null: not in this town */ profile(): { name: string; verified: boolean } | null; openProfile(): void;
   contacts(): Contact[]; face(id: string): HTMLElement | null;
   send(what: 'call' | 'answer' | 'end', to?: string): void;
   /** a talk begins (with whom) or is over (null) */ talks(id: string | null): void;
@@ -161,7 +163,7 @@ export class Phone {
   private draw(anyway = false) {
     if (!this.open) return;
     const c = this.call ?? this.ended, people = this.screen === 'calls' && !c ? this.at.contacts() : [];
-    const now = JSON.stringify([c && [c.id, 'is' in c ? c.is : c.why], this.screen, this.mode, this.missed, this.at.mic(), this.at.radio.on(), this.at.radio.station(), this.at.view.solid(), this.at.talk.hold(), people, this.past.length]);
+    const now = JSON.stringify([c && [c.id, 'is' in c ? c.is : c.why], this.screen, this.mode, this.missed, this.at.mic(), this.at.radio.on(), this.at.radio.station(), this.at.view.solid(), this.at.talk.hold(), this.at.profile(), people, this.past.length]);
     if (this.call?.is === 'on') { const t = this.page.querySelector('.lasts'); if (t) put(t, lasted(performance.now() - this.call.since)); }
     if (now === this.last && !anyway) return; this.last = now;
     const top = this.page.scrollTop, same = this.page.dataset.is === (c ? 'call' : this.screen); this.page.dataset.is = c ? 'call' : this.screen;
@@ -176,12 +178,13 @@ export class Phone {
       if (a.icon === 'phone' && this.missed) tile.append(make('i', 'badge', String(this.missed)));
       const b = this.tap(make('button', 'app', tile, make('span', '', a.name)), a.run); if (a.on?.()) b.classList.add('on'); apps.append(b);
     }
-    return [make('div', 'clock', make('b', '', clock(now)), make('span', '', weekday(now))), apps];
+    const mine = this.at.profile(), line = mine && this.tap(make('button', 'profile', mine.verified ? mine.name : 'Гостин · Зачувај го профилот'), () => this.at.openProfile()); if (line && mine.verified) line.append(tick());
+    return [make('div', 'clock', make('b', '', clock(now)), make('span', '', weekday(now))), ...(line ? [line] : []), apps];
   }
   private calls() {
     this.missed = 0; this.status(); const out: Node[] = [this.head('Телефон')], people = this.at.contacts();
     if (!people.length) out.push(make('p', 'none', 'Моментално нема никој друг во градот.'));
-    const list = make('ul'); for (const p of people) { const li = make('li', '', this.at.face(p.id) ?? '', make('div', '', make('b', '', p.name), make('small', '', p.busy ? 'На друг повик' : p.doing)), this.round('take', `Јави се: ${p.name}`, () => this.dial(p.id))); list.append(li); } out.push(list);
+    const list = make('ul'); for (const p of people) { const li = make('li', '', this.at.face(p.id) ?? '', make('div', '', make('b', '', p.name, ...(p.verified ? [tick()] : [])), make('small', '', p.busy ? 'На друг повик' : p.doing)), this.round('take', `Јави се: ${p.name}`, () => this.dial(p.id))); list.append(li); } out.push(list);
     if (this.past.length) { const l = make('ul', 'past'); for (const c of this.past) l.append(make('li', c.kind, make('div', '', make('b', '', c.name), make('small', '', c.kind === 'missed' ? 'Пропуштен повик' : c.kind === 'in' ? 'Те побара' : 'Ти побара')), make('time', '', clock(c.at)))); out.push(make('h3', '', 'Последни'), l); }
     return out;
   }

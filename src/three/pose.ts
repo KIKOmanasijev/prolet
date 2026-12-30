@@ -28,6 +28,13 @@ export function sit(time = 0, over: Partial<Pose> = {}): Pose {
   const b = Math.sin(time * 1.4) * 0.5 + 0.5;
   return { hip: 0.555, chest: b * 0.008, lean: 0.05, seated: true, turn: Math.sin(time * 0.27) * 0.22, nod: Math.sin(time * 0.47) * 0.04 + 0.03, feet: [[0.12, 0.42, 0, 0], [0.14, 0.36, 0, 0]], arms: [{ to: [0.15, 0.36, 0.80], palm: 1 }, { to: [0.12, 0.38, 0.80], palm: 1 }], grip: 0.5, ...over };
 }
+/** Asleep: on the arms at a table, with the chin on the chest on a bench, or sitting on the ground. */
+export function sleep(time: number, on: 'table' | 'bench' | 'ground'): Pose {
+  const b = Math.sin(time * 1.15), up = b * 0.5 + 0.5;
+  if (on === 'table') return sit(time, { chest: up * 0.014, lean: 0.62 + b * 0.012, nod: 0.75, turn: 0.35, arms: [{ to: [0.02, 0.5, 0.84], palm: 1 }, { to: [0.04, 0.44, 0.84], palm: 1 }], grip: 0.3 });
+  if (on === 'bench') return sit(time, { chest: up * 0.014, lean: 0.12 + b * 0.012, nod: 0.62, turn: 0.18, arms: [{ to: [0.08, 0.26, 0.66], palm: 1 }, { to: [0.06, 0.28, 0.66], palm: 1 }], grip: 0.3 });
+  return { hip: 0.13, chest: up * 0.014, lean: 0.3 + b * 0.012, seated: true, nod: 0.7, turn: 0.15, feet: [[0.13, 0.46, 0, 0], [0.15, 0.5, 0, 0]], arms: [{ to: [0.12, 0.4, 0.4], palm: 0.6 }, { to: [0.1, 0.42, 0.4], palm: 0.6 }], grip: 0.3 };
+}
 export function lower(t: number): Pose {
   const a = stand(), b = sit(), e = ease(cap(t));
   return { hip: mix(a.hip, b.hip, e), back: -0.26 * (1 - e), lean: 0.05 + 0.5 * Math.sin(Math.PI * cap(t)), seated: true, feet: [0, 1].map((i) => a.feet[i].map((v, k) => mix(v + (k === 1 ? 0.18 : 0), b.feet[i][k], e))) as Pose['feet'], arms: [{ to: [0.24, mix(0.12, 0.34, e), mix(0.76, 0.8, e)], palm: 1 }, { to: [0.24, mix(0.12, 0.34, e), mix(0.76, 0.8, e)], palm: 1 }], grip: 0.4 };

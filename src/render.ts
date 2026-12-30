@@ -33,6 +33,7 @@ export interface Actor {
   anim: AnimName; frame: number; heading: Heading; blink?: boolean;
   /** the same, but smooth, for the 3D view: radians, 0..1 of a stride, 0..1 into the chair */ angle?: number; phase?: number; down?: number; /** metres per second */ speed?: number;
   /** table and chair direction once really sitting */ seat: { table: number; dir: number } | null;
+  /** has an account */ verified?: boolean; /** not here, sleeps where they left */ asleep?: boolean;
   atTable: boolean; mic: boolean; muted?: boolean; talking: boolean; bubble?: string;
   /** drink on the table in front of them */ cup?: number | null; /** a plate, with so many thirds left */ plate?: { food: number; left: number } | null;
   /** on the table in front of them */ laptop?: 'open' | 'half' | null;
