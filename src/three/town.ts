@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { BUILDINGS, OX, OY, type Pt } from '../../shared/world.js';
 import { lookOf, NAMES, type Name } from '../../shared/looks.js';
 import { BEYOND } from '../../shared/paunov.js';
+import { REAR, STATION_ID } from '../../shared/station.js';
 import { SIGNS } from '../../shared/town.js';
 import { breath, drawn, surface } from './assets.js';
 import { Builder, Side, sides } from './facade.js';
@@ -29,6 +30,9 @@ export async function makeTown(lit: Lit[], quick: boolean) {
   let n = 0;
   for (const [style, , outline, id] of BUILDINGS) {
     if (n++ % 12 === 11) await breath();
+    if (id === STATION_ID) { // the wing along the street is in station.ts
+      const rear = REAR.map(([x, y]): Pt => [x + OX, y + OY]); put(rear, () => b.house(rear, { ...lookOf(id, style, outline), ac: 0 })); continue;
+    }
     const p = outline.map(([x, y]): Pt => [x + OX, y + OY]); put(p, () => { if (id === CULTURE) culture(b, p); else b.house(p, lookOf(id, style, outline)); });
   }
   for (const [id, outline] of BEYOND) { const p = outline.map(([x, y]): Pt => [x + OX, y + OY]); put(p, () => b.house(p, lookOf(id, 'house', outline))); }

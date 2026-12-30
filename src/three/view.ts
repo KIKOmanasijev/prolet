@@ -4,6 +4,7 @@ import { drawBursts } from '../bursts.js';
 import { HIGH } from '../fireworks.js';
 import { held } from './carry.js';
 import * as THREE from 'three';
+import { inStation, out as stationAt, rise, walled } from '../../shared/station.js';
 import { BAR, H, idx, inMap, OX, OY, T, W, type World } from '../../shared/world.js';
 import type { Ctx } from '../canvas.js';
 import { bubble, label, nameTag } from '../labels.js';
@@ -21,6 +22,7 @@ import { heightAt } from '../../shared/heights.js';
 import { flat, LAND, LANDED } from './land.js';
 import { makeNature, wind } from './nature.js';
 import { dressed, lightBodies, Person } from './people.js';
+import { makeStation } from './station.js';
 import { drops, makeStreet } from './street.js';
 import { makeTown, type Lit } from './town.js';
 import { drink, table as things } from './things.js';
@@ -47,7 +49,7 @@ export class View3D {
   /** the browser took the graphics card away */ lost = false; private losses = 0;
   /** Runs when that happens. */ onLost = () => {};
   /** Runs when it is too slow even with everything turned down. */ onStruggle = () => {};
-  private smoke!: THREE.Points; private beat = 0; private trees: (x: number, z: number, fx: number, fz: number, wide: number) => void = () => {}; private indoors: THREE.Object3D[] = []; private meter: Meter; private cable = new THREE.Vector3();
+  private station!: THREE.Object3D; private gates: (dt: number) => void = () => {}; private smoke!: THREE.Points; private beat = 0; private trees: (x: number, z: number, fx: number, fz: number, wide: number) => void = () => {}; private indoors: THREE.Object3D[] = []; private meter: Meter; private cable = new THREE.Vector3();
 
   private q: Quality;
   private constructor(private world: World, private canvas: HTMLCanvasElement, touch: boolean, anyway: boolean) {
@@ -71,9 +73,9 @@ export class View3D {
     setPrepare((x) => v.renderer.compileAsync(x, v.camera, s));
     const laid = laying(quick), sky = picture('sky.webp').catch(() => { const c = document.createElement('canvas'); c.width = c.height = 4; const g = c.getContext('2d')!; g.fillStyle = '#9db8d2'; g.fillRect(0, 0, 4, 4); return new THREE.CanvasTexture(c) as THREE.Texture; });
     await count(loadStamps());
-    const town = await count(makeTown(v.lit, quick)), bar = await count(makeBar(world, v.lit)), ground = await count(makeGround(quick, laid)), street = await count(makeStreet(world, v.lit, quick)), nature = await count(makeNature(world, quick, ground.bed)), picture_ = await count(sky);
-    v.flow = ground.tick; v.grow = nature.grow; v.trees = nature.look; cells(town); cells(street.group); still(ground.group); v.indoors = bar.group.children.filter((o) => (o as THREE.Group).isGroup); v.outdoor = street.lamps; v.indoor = bar.lamps;
-    s.add(ground.group, town, bar.group, street.group, nature.group, v.onTables, v.cars.root, v.crowd.root, v.rope); v.rope.frustumCulled = false; v.rope.castShadow = true; v.rope.visible = false;
+    const town = await count(makeTown(v.lit, quick)), bar = await count(makeBar(world, v.lit)), ground = await count(makeGround(quick, laid)), street = await count(makeStreet(world, v.lit, quick)), station = makeStation(v.lit), nature = await count(makeNature(world, quick, ground.bed)), picture_ = await count(sky);
+    v.flow = ground.tick; v.grow = nature.grow; v.trees = nature.look; cells(town); cells(street.group); still(ground.group); v.indoors = bar.group.children.filter((o) => (o as THREE.Group).isGroup); v.outdoor = street.lamps; v.indoor = [...bar.lamps, ...station.lamps]; v.station = station.group; v.gates = station.tick;
+    s.add(ground.group, town, bar.group, station.group, street.group, nature.group, v.onTables, v.cars.root, v.crowd.root, v.rope); v.rope.frustumCulled = false; v.rope.castShadow = true; v.rope.visible = false;
     // Sky: the photo by day, stars by night
     picture_.wrapS = THREE.RepeatWrapping;
     v.sky = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { map: { value: picture_ }, night: { value: 0 }, turn: { value: 0.24 }, boost: { value: 1 } },
@@ -108,11 +110,11 @@ export class View3D {
   private high(x: number, z: number) {
     const tx = Math.floor(x), tz = Math.floor(z); if (!inMap(tx, tz)) return 0;
     const t = this.world.tiles[idx(tx, tz)];
-    return t === T.Building ? 30 : t === T.Wall ? CEILING + 0.9 : this.partition.has(idx(tx, tz)) ? CEILING : 0;
+    return t === T.Building ? 30 : t === T.Wall ? CEILING + 0.9 : this.partition.has(idx(tx, tz)) ? CEILING : walled(x, z) ? 30 : 0;
   }
   private _part: Set<number> | null = null;
   private get partition() { return (this._part ??= new Set(this.world.props.filter((p) => p.kind === 'wall').map((p) => idx(Math.floor(p.x), Math.floor(p.y))))); }
-  private roofed(x: number, z: number) { return x > BAR.x0 && x < BAR.x1 + 1 && z > BAR.y0 && z < BAR.y1 + 1; }
+  private roofed(x: number, z: number) { return x > BAR.x0 && x < BAR.x1 + 1 && z > BAR.y0 && z < BAR.y1 + 1 || inStation(x, z); }
 
   /** Direction on the map for a push on the stick or keys: x to the right, y towards the viewer. */
   steer(dx: number, dy: number): [number, number] { const c = Math.cos(this.yaw), s = Math.sin(this.yaw); return [dx * c + dy * s, -dx * s + dy * c]; }
@@ -191,15 +193,15 @@ export class View3D {
     if (!me && !ride) { // the title screen drifts along the bar and over the river
       const t = time / 24000, x = OX + 6 + Math.sin(t) * 15, z = OY - 13.5 + Math.cos(t * 1.3) * 3.5; this.eye.set(x, heightAt(x, z) + 3.1 + Math.sin(t * 0.7) * 0.8, z); this.look.set(OX + 13 + Math.sin(t * 0.8) * 7, 1.7, OY + 0); cam.position.copy(this.eye); cam.lookAt(this.look); this.yaw = 0; this.inside += (0 - this.inside) * 0.05; return;
     }
-    const at = (ride ?? me)!, seated = !!me?.seat, h = ride ? 1.45 : me && seated ? 1.12 + this.lift(me) : me && isPig(me.outfit.look) ? 1.05 : 1.52, k = this.fresh ? 1 : 1 - Math.exp(-dt * 16);
-    this.look.lerp(new THREE.Vector3(at.x, h + heightAt(at.x, at.y), at.y), ride ? 1 : k);
+    const at = (ride ?? me)!, seated = !!me?.seat, h = ride ? 1.45 : me && seated ? 1.12 + this.lift(me) : me && isPig(me.outfit.look) ? 1.05  : 1.52, up = rise(at.x, at.y), k = this.fresh ? 1 : 1 - Math.exp(-dt * 16);
+    this.look.lerp(new THREE.Vector3(at.x, h + up + heightAt(at.x, at.y), at.y), ride ? 1 : k);
     // A little over the right shoulder
     const want = ride ? 3.6 + this.dist * 0.95 : seated ? Math.min(this.dist, 5) : this.dist, cp = Math.cos(this.pitch), dir = new THREE.Vector3(Math.sin(this.yaw) * cp, Math.sin(this.pitch), Math.cos(this.yaw) * cp), side = ride ? 0 : Math.min(0.38, want * 0.1), o = this.look.clone().add(new THREE.Vector3(Math.cos(this.yaw) * side, 0.12, -Math.sin(this.yaw) * side));
     if (this.high(o.x, o.z) > o.y - heightAt(o.x, o.z)) o.copy(this.look);
     const under = this.roofed(at.x, at.y); let free = want;
     for (let d = 0.1; d <= want + 0.25; d += 0.08) {
       const x = o.x + dir.x * d, z = o.z + dir.z * d, y = o.y + dir.y * d - heightAt(x, z), hit = [[0.16, 0], [-0.16, 0], [0, 0.16], [0, -0.16]].some(([a, b]) => { const q = this.high(x + a, z + b); return q > 0 && (under ? !this.door(x, y, z) : y < q); });
-      if (hit || y < 0.22 || (under && y > CEILING - 0.3)) { free = Math.max(0.35, d - 0.2); break; }
+      if (hit || y < 0.22 + (under ? up : 0) || (under && y > CEILING + up - 0.3)) { free = Math.max(0.35, d - 0.2); break; }
     }
     this.near += (free - this.near) * (this.fresh || free < this.near ? 1 - Math.exp(-dt * 40) : 1 - Math.exp(-dt * 5)); if (this.near > free) this.near = free; this.fresh = false;
     cam.position.copy(o).addScaledVector(dir, this.near); cam.lookAt(o.clone().addScaledVector(dir, -4));
@@ -207,7 +209,7 @@ export class View3D {
   }
   /** The camera may look through the open doors. */
   private door(x: number, y: number, z: number) { const a = x - OX, b = z - OY; return y < 2.35 && ((a > 11.1 && a < 12.9 && b < 0) || (a > 4.8 && a < 6.2 && b > -0.8 && b < 0.8)); }
-  private lift(a: Actor) { return a.seat && this.world.tables[a.seat.table].tall ? STOOL : 0; }
+  private lift(a: Actor) { return a.seat && this.world.tables[a.seat.table].tall ? STOOL : rise(a.x, a.y); }
 
   draw(c: Ctx, width: number, height: number, s: Scene) {
     try { this.paint(c, width, height, s); } catch (e) { console.error('3D', e); this.lost = true; this.losses = 9; this.onStruggle(); } // the map still works
@@ -249,6 +251,7 @@ export class View3D {
     // Far away: simpler trees, less fur, and no chairs behind windows you cannot make out
     { const f = Math.hypot(ahead.x, ahead.z) || 1; this.trees(eye.x, eye.z, ahead.x / f, ahead.z / f, Math.abs(ahead.y) > 0.55 ? 3 : Math.atan(Math.tan((this.camera.fov * Math.PI) / 360) * this.camera.aspect) + (Math.abs(ahead.y) > 0.3 ? 0.35 : 0.1)); } if (s.dog && this.dog) { const dx = s.dog.x - eye.x, dz = s.dog.y - eye.z, d = Math.hypot(dx, dz); this.dog.look(d); if (d > 90 || (d > 4 && dx * ahead.x + dz * ahead.z < -2)) this.dog.root.visible = false; }
     const away = Math.hypot(eye.x - (BAR.x0 + BAR.x1) / 2, eye.z - (BAR.y0 + BAR.y1) / 2) > 75; for (const o of this.indoors) o.visible = !away;
+    { const [a, b] = stationAt(15, 5); this.station.visible = Math.hypot(eye.x - a - OX, eye.z - b - OY) < 170; } this.gates(dt);
     const u = (this.smoke.material as THREE.ShaderMaterial).uniforms; u.time.value = time / 1000; (u.busy.value as Float32Array).fill(0); for (const a of s.actors) if (a.seat && a.seat.table < 32) (u.busy.value as Float32Array)[a.seat.table] = 1;
     // Shadows move every second picture, under a roof or by moonlight every third; nobody sees the difference
     if (this.count < 5 || this.beat++ % (this.inside > 0.9 || s.night > 0.9 ? 3 : 2) === 0) this.renderer.shadowMap.needsUpdate = true;
@@ -290,12 +293,12 @@ export class View3D {
   private walls = new Map<string, boolean>(); private turnOf = 0;
   /** The same, asked only now and then for each of them. */
   private behindWall(id: string, x: number, y: number, z: number) { let v = this.walls.get(id); if (v === undefined || (this.count + this.turnOf++) % 6 === 0) this.walls.set(id, (v = this.covered(x, y, z))); return v; }
-  private covered(x: number, y: number, z: number) { y += heightAt(x, z); const e = this.camera.position, d = Math.hypot(x - e.x, z - e.z), n = Math.ceil(d / 0.4); for (let i = 1; i < n; i++) { const t = i / n, px = e.x + (x - e.x) * t, py = e.y + (y - e.y) * t, pz = e.z + (z - e.z) * t; if (this.high(px, pz) > py - heightAt(px, pz) && !this.door(px, py, pz)) { if (this.window(px, py, pz)) continue; return true; } } return false; }
+  private covered(x: number, y: number, z: number) { y += heightAt(x, z) + rise(x, z); const e = this.camera.position, d = Math.hypot(x - e.x, z - e.z), n = Math.ceil(d / 0.4); for (let i = 1; i < n; i++) { const t = i / n, px = e.x + (x - e.x) * t, py = e.y + (y - e.y) * t, pz = e.z + (z - e.z) * t; if (this.high(px, pz) > py - heightAt(px, pz) && !this.door(px, py, pz)) { if (this.window(px, py, pz)) continue; return true; } } return false; }
   private window(x: number, y: number, z: number) { const a = x - OX, b = z - OY; return y > 0.7 && y < 2.6 && (b < -1.9 || a < -2.9 || a > 21.9 || (a > 4.8 && a < 6.2 && b > 2)); }
 
   private labels(c: Ctx, s: Scene, width: number, height: number, dt: number) {
     c.clearRect(0, 0, width, height); this.turnOf = 0;
-    const p = new THREE.Vector3(), base = Math.max(1, Math.min(height / 430, width / (width < height ? 330 : 640))), at = (x: number, y: number, z: number): [number, number, number] | null => { p.set(x, y + heightAt(x, z), z).applyMatrix4(this.camera.matrixWorldInverse); const d = -p.z; if (d < 0.2) return null; p.applyMatrix4(this.camera.projectionMatrix); return [((p.x + 1) / 2) * width, ((1 - p.y) / 2) * height, d]; };
+    const p = new THREE.Vector3(), base = Math.max(1, Math.min(height / 430, width / (width < height ? 330 : 640))), at = (x: number, y: number, z: number): [number, number, number] | null => { p.set(x, y + heightAt(x, z) + rise(x, z), z).applyMatrix4(this.camera.matrixWorldInverse); const d = -p.z; if (d < 0.2) return null; p.applyMatrix4(this.camera.projectionMatrix); return [((p.x + 1) / 2) * width, ((1 - p.y) / 2) * height, d]; };
     const fade = (id: string, on: boolean) => { const v = this.hidden.get(id) ?? 0, n = v + ((on ? 1 : 0) - v) * (1 - Math.exp(-dt * 10)); this.hidden.set(id, n); return n; };
     const list: { d: number; draw: () => void }[] = [];
     for (const a of s.actors) {

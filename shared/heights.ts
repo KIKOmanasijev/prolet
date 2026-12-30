@@ -3,6 +3,7 @@
  * Тошо Комерц climbs ten metres in sixty. Real terrain from art/heights.ts, made level around Prolet itself.
  */
 import { GRID, HEIGHTS } from './heights-data.js';
+import { DEEP, FLOOR, FRONT, into } from './station.js';
 import { OX, OY } from './world.js';
 
 /** The table the game reads: a spot every CELL metres, in map coordinates. The 3D view gives the same one to the graphics card. */
@@ -15,7 +16,9 @@ export const ground = (() => {
     const a = Math.floor(i / k), b = Math.floor(j / k), u = w[i % k], v = w[j % k]; let h = 0;
     for (let q = 0; q < 4; q++) for (let p = 0; p < 4; p++) h += u[p] * v[q] * cm[Math.min(n - 1, b + q) * n + Math.min(n - 1, a + p)];
     const x = FROM.x + i * CELL - OX, y = FROM.y + j * CELL - OY, d = Math.hypot(Math.max(-6 - x, 0, x - 33), Math.max(-11 - y, 0, y - 15)), s = Math.max(0, Math.min(1, (d - 6) / 22));
-    out[j * SIDE + i] = (h / 100) * s * s * (3 - 2 * s);
+    // The police station has one floor, so its plot is level too
+    const [c, e] = into(x, y), p = Math.max(0, Math.min(1, (Math.hypot(Math.max(-c, 0, c - FRONT), Math.max(-e, 0, e - DEEP)) - 5.7) / 9)), q = p * p * (3 - 2 * p);
+    out[j * SIDE + i] = FLOOR * (1 - q) + (h / 100) * s * s * (3 - 2 * s) * q;
   }
   return out;
 })();

@@ -2,7 +2,7 @@
  * Cars anyone can drive. The driver's browser moves the car and the server passes it on;
  * the others ride along. Metres in map tiles, `a` is the heading: 0 north, π/2 east.
  */
-import { blocked, H, idx, inMap, OX, OY, W, type PropKind, type World } from './world.js';
+import { blocked, H, idx, inMap, OX, OY, T, W, type PropKind, type World } from './world.js';
 
 /** Seat 0 is the driver's. */
 export const SEATS = 5;
@@ -49,6 +49,7 @@ function obstacles(world: World): Obstacles {
   let o = known.get(world);
   if (o) return o;
   o = { solid: world.solid.slice(), posts: new Map() };
+  world.tiles.forEach((t, i) => { if (t === T.Floor) o!.solid[i] = 1; }); // walls that stand at an angle are not in the grid
   for (const p of world.props) {
     const r = POSTS[p.kind], at = idx(Math.floor(p.x), Math.floor(p.y));
     if (!r || !world.solid[at]) continue;

@@ -4,12 +4,13 @@
  * relative to Prolet, x to the east and y to the south.
  */
 import { ALLEY, FOUNTAINS, inside, STEPS } from './looks.js';
-import { BED, spot } from './paunov.js';
+import { BED, BEYOND, GREEN, LANES, open as reached, POSTS, ROWS, SIDES, spot } from './paunov.js';
+import { bumps, WING } from './station.js';
 import { BAYS, BILLBOARD, FENCES, PERGOLA, SHADES, STILL, under } from './walk.js';
 import { CEDAR, surveyed, TREES } from './trees.js';
 import { CENTRE_BENCHES, CENTRE_BINS, CENTRE_LAMPS, CENTRE_PARKINGS, CENTRE_PATHS, CENTRE_QUAYS, CENTRE_STREETS, CENTRE_WALKS, CONTAINERS, HUTS, LAWN, NORTH, PAVED, PLAYGROUNDS, RICE, RICE_LAMPS, STAIRS, TOWER_LAWN, ZONE } from './centre.js';
 import { CENTRE_TREES, TERRACES } from './centre-looks.js';
-import { H, OX, OY, W } from './size.js';
+import { EDGE, H, OX, OY, W } from './size.js';
 import { OUTER, PARKINGS, PITCHES, PROMENADES, SIGNS, STREETS, WALKS } from './town.js';
 
 export { H, OX, OY, W };
@@ -248,6 +249,9 @@ export function layGround(S = 1) {
   for (const p of [...PAVED_PATHS.slice(0, 1), ...PROMENADES.slice(1)]) line(p, 3.4, T.Plaza);
   for (const [w, p] of [...STREETS, ...CENTRE_STREETS]) if (w > 4) line(p, w + 4, T.Concrete, T.Grass);
   for (const [w, p] of [...ROADS, ...STREETS, ...CENTRE_STREETS]) line(p, w, T.Road);
+  // Тодосија Паунов past the station, with room for the parked cars
+  for (const [o, wide] of SIDES) line([spot(12, o), spot(130, o)], wide, T.Concrete, T.Grass);
+  for (const [o, wide] of LANES) line([spot(13, o), spot(130, o)], wide, T.Road);
   for (const [cx, cy, r] of [[71, 75, 7.5], [-65.5, 80.5, 5]]) near([[cx, cy]], r + 5, (tx, ty, x, y) => {
     const d = Math.hypot(x - cx, y - cy);
     if (d < r + 5 && d > r) tiles[idx(tx, ty)] = T.Road; else if (d <= r) tiles[idx(tx, ty)] = T.Grass;
@@ -267,6 +271,9 @@ export function layGround(S = 1) {
     fill(p, (tx, ty) => { const i = idx(tx, ty); if (tiles[i] !== T.Building) { set.add(i); tiles[i] = T.Building; } });
     return { style, tone, tiles: set };
   });
+
+  for (const [, p] of BEYOND) poly(p, T.Building);
+  poly(WING, T.Floor);
 
   // Prolet: the pavement in front, both rooms, walls and doors
   rect(-6, -11, 30, -5, T.Paver);
@@ -300,6 +307,12 @@ export function buildWorld(): World {
 
   // The raised bed between the carriageways of Тодосија Паунов
   for (let s = BED.from; s < BED.to; s += 0.4) for (const o of [-0.3, 0.3]) { const [x, y] = spot(s, BED.mid + o); if (inMap(Math.floor(x + OX), Math.floor(y + OY))) block(Math.floor(x + OX), Math.floor(y + OY)); }
+
+  // What stands along it, and the land beyond the edge of the town
+  for (const [s, o] of ROWS) for (const a of [-1.8, -0.9, 0, 0.9, 1.8]) for (const b of [-0.6, 0.6]) { const [x, y] = spot(s + a, o + b); if (inMap(Math.floor(x + OX), Math.floor(y + OY))) block(Math.floor(x + OX), Math.floor(y + OY)); }
+  for (const s of POSTS) { const [x, y] = spot(s, 6.6); if (inMap(Math.floor(x + OX), Math.floor(y + OY))) block(Math.floor(x + OX), Math.floor(y + OY)); }
+  for (const p of GREEN) if (p.kind === 'tree') block(Math.floor(p.x), Math.floor(p.y - 0.3));
+  each((tx, ty) => { if (!reached(tx + 0.5 - OX, ty + 0.5 - OY)) solid[idx(tx, ty)] = 1; });
 
   // Cars that are always parked, gates and fences, sunshades and the covered terrace
   const at = (x: number, y: number) => block(Math.floor(x + OX), Math.floor(y + OY));
@@ -411,7 +424,7 @@ export function buildWorld(): World {
     return true;
   };
   for (let n = 0; n < 48_000; n++) {
-    const x = Math.floor(rand() * W), y = Math.floor(rand() * H), kind = rand(), v = Math.floor(rand() * 4);
+    const x = Math.floor(rand() * (OX + EDGE.x)), y = Math.floor(rand() * (OY + EDGE.y)), kind = rand(), v = Math.floor(rand() * 4);
     if (Math.hypot(x - SPAWN.x, y - SPAWN.y) < 5) continue;
     const big = kind < 0.6;
     if (!open(x, y, big ? 1 : 0) || (big && surveyed(x - OX, y - OY))) continue;
@@ -449,7 +462,7 @@ export function buildWorld(): World {
     place('Аптека Зегин', 'Pharmacy', 101, 74, 114, 90),
     place('Буре', 'Café bar', -141, -162, -122, -131),
     place('Војни Отсек', 'Apartments', 14, 84, 54, 106),
-    place('Полициска станица', 'Police station', 92, 116, 112, 130),
+    place('Полициска станица', 'Police station', 90, 115, 130, 160),
     place('Спортски терени', 'Sports pitches', -144, 92, -100, 130),
     place('Паркинг', 'Car park on Nikola Karev', -20, 11, -5, 66),
     place('ул. Никола Карев', 'Nikola Karev Street', -30, 72, -4, 130),
@@ -463,6 +476,7 @@ export function buildWorld(): World {
     place('бул. Стево Теодосиевски', 'Stevo Teodosievski Boulevard', -144, 62, 84, 88),
     place('ул. 4-ти Јули', '4th of July Street', 88, -170, 112, 12),
     place('ул. Тодосија Паунов', 'Todosija Paunov Street', 72, 60, 112, 116),
+    place('ул. Тодосија Паунов', 'Todosija Paunov Street', 100, 90, 176, 160),
     place('Крушарско Маало', 'Krušarsko Maalo', -144, -120, -58, 62),
     place('Фонтана на Оризот', 'Rice fountain', -172, -258, -155, -233),
     place('Стоковна куќа', 'Department store', -163, -293, -120, -256),
@@ -486,7 +500,7 @@ export function blocked(world: World, x: number, y: number) {
     const tx = Math.floor(x + dx), ty = Math.floor(y + dy);
     if (!inMap(tx, ty) || world.solid[idx(tx, ty)]) return true;
   }
-  return false;
+  return bumps(x, y - 0.15);
 }
 
 /** Standing at the bar on any side, close enough to reach over to the radio. */
