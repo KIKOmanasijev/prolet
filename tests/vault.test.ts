@@ -51,7 +51,7 @@ test('fences of every height can be climbed from both sides, and the body goes o
     }
   }
   for (const top of [0.5, 0.6, 0.7, 1, 1.05, 0.98, 1.28, 1.68, 1.75]) expect(seen.get(top) ?? 0, `${top}`).toBeGreaterThan(0); expect(tall).toBeGreaterThan(50);
-});
+}, 20_000); // every fence in town
 
 test('over a parked car, quicker over the bonnet, never over one that moves', () => {
   const start = { x: OX - 5, y: OY + 3 }; expect(blocked(world, start.x, start.y)).toBe(false); let v: Vault | undefined, c = { id: 1, x: 0, y: 0, a: 0, v: 0 }, at = start;
