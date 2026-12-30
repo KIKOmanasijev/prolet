@@ -71,6 +71,13 @@ export const MACHINES: Machine[] = [
 ];
 /** How high the feet or the seat of a machine lie above the floor. */
 export const DECK: Partial<Record<Kind, number>> = { run: 0.2, step: 0.3 };
+/** Up and down again, 0 to 1 to 0, after t seconds; it begins at 0, and every kind has its own pace. */
+const EVERY: Partial<Record<Kind, number>> = { squat: 3, bench: 2.8, chin: 2.6, row: 2.3, ski: 1.9, legs: 2.8 };
+export const repOf = (k: Kind, t: number) => 0.5 - 0.5 * Math.cos((Math.PI * 2 * t) / (EVERY[k] ?? 2.5));
+/** How high the feet are above the floor. */
+export const upAt = (n: number, t: number) => { const { k } = MACHINES[n]; return k === 'chin' ? 0.37 + 0.4 * repOf(k, t) : DECK[k] ?? 0; };
+/** What a minute of training does to the needs, see needs.ts: food, drink, toilet, rest. It heals like a chair. */
+export const SWEAT: [number, number, number, number] = [-2, -4, 0, -3];
 /** Where somebody on machine `n` is, in world metres, and where they look (0 is south, a quarter is east). */
 export function spotOf(n: number) { const { u, v, a } = MACHINES[n], [x, y] = out(u, v); return { x: x + OX, y: y + OY, angle: (a * Math.PI) / 180 - TILT }; }
 /** How close one has to be, measured from the edge of the machine. */

@@ -2,6 +2,7 @@
 import type { Act } from '../render.js';
 import { beats } from '../../shared/together.js';
 import { stepAt } from '../../shared/oro.js';
+import { train } from './gym-moves.js';
 import type { Pose } from './pose.js';
 
 const TAU = Math.PI * 2;
@@ -24,6 +25,7 @@ export function together(p: Pose, act: Act): Pose {
       if (t < 3 || !win) return { ...still, nod: 0.12, arms: [{ to: [0.06, 0.45, 1.16 - low2], palm: mine === 1 ? 1 : 0.3 }, other], grip: [1, 0, 0.45][mine] };
       return win > 0 ? { ...still, nod: -0.12, arms: [{ to: [0.26, 0.12, 1.86 - low + 0.05 * s(t * 14)], palm: 0 }, { to: [0.26, 0.12, 1.86 - low + 0.05 * s(t * 14)], palm: 0 }], grip: 1 } : { ...still, lean: (p.lean ?? 0) + 0.08, nod: 0.35, arms: [{ swing: [0.05, 0.3] }, { swing: [0.05, 0.3] }], grip: 0.3 };
     }
+    case 'train': return train(p, act.v![0], t);
     case 'oro': {
       // t counts bars. The feet take turns, crossing in front on the way to the right; hands are held low, the first one waves
       const { n, k } = stepAt(t), up = s(Math.PI * k) * 0.13, right = n % 2 === 0, going = n % 9 < 6, hop = act.hop === undefined ? 0 : s(Math.PI * act.hop), air = 0.2 * hop, bob = 0.025 * Math.abs(s(Math.PI * k)), cross = going ? 0.05 * s(Math.PI * k) : 0;

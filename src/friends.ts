@@ -10,6 +10,7 @@ import type { Canvas } from './canvas.js';
 import * as fx from './effects.js';
 import { handIcon, itemIcon } from './items.js';
 import { findPath } from './motion.js';
+import { Gym } from './gym.js';
 import { Oro } from './oro.js';
 import type { Actor } from './render.js';
 import { portrait, thing } from './sprites.js';
@@ -40,7 +41,7 @@ const smooth = (t: number) => { t = Math.max(0, Math.min(1, t)); return t * t * 
 const clink = (rate: number) => { const out = new Float32Array(Math.floor(rate * 0.7)); for (let i = 0; i < out.length; i++) { const t = i / rate; out[i] = 0.3 * (Math.sin(t * 2 * Math.PI * 2489) * Math.exp(-t * 9) + 0.6 * Math.sin(t * 2 * Math.PI * 3729) * Math.exp(-t * 13) + 0.3 * Math.sin(t * 2 * Math.PI * 5274) * Math.exp(-t * 20)); } return out; };
 
 export class Friends {
-  readonly wheel: Wheel; private oro: Oro;
+  readonly wheel: Wheel; private oro: Oro; private gym: Gym;
   private actors: Actor[] = []; private doing = new Map<string, Doing>(); private said = new Map<string, { text: string; until: number }>();
   private asked: Question[] = []; private card = document.createElement('section'); private button = document.createElement('button');
   /** I walk over to somebody, and then do this */ private errand: { id: string; near: number; until: number; run: () => void } | null = null;
@@ -48,7 +49,7 @@ export class Friends {
   private way: { x: number; y: number }[] = []; private wayAt = 0; private looked = 0;
   private blocked: Set<string>;
   constructor(hud: HTMLElement, private p: Page) {
-    this.wheel = new Wheel(hud, p.touch); this.oro = new Oro(hud, p);
+    this.wheel = new Wheel(hud, p.touch); this.oro = new Oro(hud, p); this.gym = new Gym(hud, p);
     this.card.id = 'offer'; this.card.className = 'panel'; this.card.hidden = true; this.card.setAttribute('role', 'alertdialog'); hud.append(this.card);
     const b = this.button; b.id = 's-people'; b.className = 'slot'; b.hidden = true; b.setAttribute('aria-label', 'Направи нешто со некого'); b.append(Object.assign(document.createElement('kbd'), { textContent: 'G' }), Object.assign(document.createElement('canvas'), { width: 16, height: 16 }));
     b.querySelector('canvas')!.getContext('2d')!.drawImage(wheelIcon('people'), 0, 0); b.addEventListener('click', () => { b.blur(); this.key(); }); document.querySelector('#s-five')?.after(b);
@@ -156,7 +157,7 @@ export class Friends {
     }
   }
   /** What E answers now, if somebody asked me something. */
-  question(): { label: string; x: number; y: number; run: () => void } | null { const q = this.asked[0], a = q && this.p.others.get(q.from); return q && a ? { label: 'Да', x: a.x, y: a.y - 0.5, run: () => this.answer(true) } : this.oro.use(!!this.before(false)); }
+  question(): { label: string; x: number; y: number; run: () => void } | null { const q = this.asked[0], a = q && this.p.others.get(q.from); return q && a ? { label: 'Да', x: a.x, y: a.y - 0.5, run: () => this.answer(true) } : this.gym.use(!!this.before(false)) ?? this.oro.use(!!this.before(false)); }
   answer(yes: boolean) { const q = this.asked.shift(); if (!q) return; this.p.here(); this.p.send({ t: 'reply', n: q.n, yes }); this.draw(); }
   private draw() {
     const q = this.asked[0]; this.card.hidden = !q; if (!q) return this.card.replaceChildren();
@@ -224,6 +225,7 @@ export class Friends {
       if (this.wheel.open && this.around) { const a = this.p.others.get(this.around) ?? this.actor(this.around); if (!a || this.far(a) > PICK + 3) this.wheel.close(); }
     }
     this.oro.dress(actors, now, flat, !!this.asked.length || this.wheel.open || !!this.before(false));
+    this.gym.dress(actors, now, flat, !!this.asked.length || this.wheel.open || !!this.before(false));
     if (!this.doing.size) return;
     const spots = new Map<string, Actor>(), was = new Map<string, { x: number; y: number }>(); for (const a of actors) if (this.doing.has(a.id)) { spots.set(a.id, a); } for (const d of this.doing.values()) { const o = d.with === undefined ? undefined : this.actor(d.with); if (o) spots.set(o.id, o); } for (const [id, a] of spots) was.set(id, { x: a.x, y: a.y });
     for (const [id, d] of this.doing) {
@@ -248,13 +250,14 @@ export class Friends {
   }
   /** The map has no picture for a hug or a dance: a small picture over the heads, steps and turning do it there. */
   private flat(a: Actor, t: number) {
-    if (!a.act) return; const { k, v, side } = a.act;
+    if (!a.act) return; const { k, v, side } = a.act; if (k === 'train') return;
     a.badge = k === 'wave' ? handIcon() : k === 'rps' ? wheelIcon(t > 2100 && v ? (['rock', 'paper', 'scissors'] as const)[v[side]] : 'rock') : wheelIcon(k === 'hug' ? 'heart' : k === 'nice' ? 'say' : k === 'give' ? 'coin' : k);
     if (!a.seat && k === 'dance') { a.anim = 'walk'; a.frame = Math.floor(t / 130) % 8; } else if (!a.seat && a.outfit.apron && k !== 'rps') { a.anim = 'reach'; a.frame = Math.min(2, Math.floor(t / 130)); }
   }
 
   /** Where my legs should go by themselves: along with somebody, or over to them. dx, dy: what my own hands say, which always wins. */
   steer(dx: number, dy: number, now: number): [number, number, boolean] | null {
+    if (this.gym.step(dx, dy, now)) { this.errand = null; return [0, 0, false]; }
     if (this.oro.step(dx, dy, now)) { this.errand = null; return [0, 0, false]; }
     const e = this.errand, id = e?.id ?? this.lead; if (!id) return null;
     const { me, world } = this.p;
@@ -272,5 +275,5 @@ export class Friends {
   }
   private free(x: number, y: number) { const { me, world, avoid } = this.p, d = Math.hypot(x - me.x, y - me.y), n = Math.ceil(d / 0.3); for (let i = 1; i < n; i++) { const a = me.x + ((x - me.x) * i) / n, b = me.y + ((y - me.y) * i) / n; if (blocked(world, a, b) || avoid(a, b)) return false; } return true; }
   /** Left town, or fell asleep. */
-  reset() { this.wheel.close(); this.oro.reset(); this.errand = null; this.lead = null; this.along.clear(); this.asked = []; this.doing.clear(); this.said.clear(); this.actors = []; this.button.hidden = true; this.draw(); }
+  reset() { this.wheel.close(); this.oro.reset(); this.gym.reset(); this.errand = null; this.lead = null; this.along.clear(); this.asked = []; this.doing.clear(); this.said.clear(); this.actors = []; this.button.hidden = true; this.draw(); }
 }

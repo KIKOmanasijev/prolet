@@ -14,6 +14,8 @@ import { simple } from './ground.js';
 import { laySheet, RIM, SHEET, type Sheet } from './lay.js';
 import { bend, floorOf, levelled } from './land.js';
 import { paintPics, PICS } from '../south-pics.js';
+import type { Gym } from './gym.js';
+import { into } from '../../shared/gym.js';
 import { landmarks } from './landmarks-south.js';
 import { cutGround, pitWall } from './pit.js';
 import { Shape, type V3 } from './shape.js';
@@ -79,7 +81,7 @@ interface Cell { x: number; y: number; far: THREE.Group; near: THREE.Group | nul
 const NEAR = 230, GONE = 330, FAR = 2600;
 
 export class South {
-  readonly group = new THREE.Group(); private cells: Cell[] = []; private busy = false; private next = 0; private worker: Worker | null = null; private mats: Record<string, THREE.Material> | null = null;
+  readonly group = new THREE.Group(); private cells: Cell[] = []; private busy = false; private next = 0; private worker: Worker | null = null; private mats: Record<string, THREE.Material> | null = null; private gym: Gym | null = null;
   constructor(private quick: boolean, private lit: Lit[], private paint: (tiles: THREE.Texture, area: [number, number, number, number], hole: THREE.Texture) => THREE.Material) {
     // Which squares have anything of the street in them
     const flat = new Map<string, Shape>(), key = (x: number, y: number) => `${Math.floor((x - TOWN.w) / SHEET)},${Math.floor((y - TOWN.h) / SHEET)}`, get = (k: string) => { let s = flat.get(k); if (!s) flat.set(k, (s = new Shape())); return s; };
@@ -98,6 +100,7 @@ export class South {
 
   /** Called for every picture: makes what comes near, one square after the other, and lets go of what is far. */
   update(x: number, z: number, now: number) {
+    if (this.gym) { const [u, v] = into(x - OX, z - OY), close = Math.hypot(u - 10, v - 12) < 55; this.gym.room.visible = close; if (close) this.gym.tick(); }
     if (now < this.next) return; this.next = now + 250;
     let best: Cell | null = null, close = this.quick ? NEAR * 0.75 : NEAR;
     for (const c of this.cells) {
@@ -106,7 +109,7 @@ export class South {
     }
     if (best && !this.busy) { const c = best; this.busy = true; c.state = 'coming'; this.make(c).then((g) => { c.near = g; c.state = 'near'; c.far.visible = false; this.group.add(g); }, (e) => { console.error('south', e); }).finally(() => { this.busy = false; this.next = 0; }); }
   }
-  private drop(c: Cell) { c.near?.removeFromParent(); c.near?.traverse((o) => (o as THREE.Mesh).geometry?.dispose()); for (const t of c.trash) t.dispose(); c.trash = []; c.near = null; c.state = 'far'; c.far.visible = true; }
+  private drop(c: Cell) { if (this.gym?.shell.parent === c.near) this.gym = null; c.near?.removeFromParent(); c.near?.traverse((o) => (o as THREE.Mesh).geometry?.dispose()); for (const t of c.trash) t.dispose(); c.trash = []; c.near = null; c.state = 'far'; c.far.visible = true; }
 
   private sheet(x: number, y: number) {
     const S = this.quick ? 4 : 8;
@@ -169,6 +172,7 @@ export class South {
       await breath();
     }
     for (const [k, s] of Object.entries({ hard: kit.hard, shine: kit.shine, mirror: kit.mirror, glow: kit.glow, names: kit.names, leaf: kit.leaf, clear: kit.clear })) if (!s.empty) { const o = s.mesh(m[k], k !== 'clear' && k !== 'names'); if (k === 'clear') o.renderOrder = 2; g.add(o); }
+    if (more.has('premium')) { const gym = (await import('./gym.js')).makeGym(m); g.add(gym.shell, gym.room); this.gym = gym; }
     await prepared(g); return still(g);
   }
 }

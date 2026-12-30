@@ -2,6 +2,8 @@ import { expect, test } from 'vitest';
 import { rise } from '../shared/heights.js';
 import { heightAt } from '../shared/heights.js';
 import { BASE, DEEP, FRONT, HIGH, inGym, into, LOW, machineAt, MACHINES, out, SIZE, spotOf } from '../shared/gym.js';
+import { Room } from '../server/room.js';
+import { MAP, type ServerMsg } from '../shared/protocol.js';
 import { blocked, buildWorld, OX, OY } from '../shared/world.js';
 
 const world = buildWorld(), at = (u: number, v: number): [number, number] => { const [x, y] = out(u, v); return [x + OX, y + OY]; };
@@ -23,4 +25,22 @@ test('the only way in is the door: no step higher than a stair, no way through a
 test('no machine stands in another one or in a wall', () => {
   const box = (n: number) => { const { k, u, v, a } = MACHINES[n], [w, z0, z1] = SIZE[k], q = (a * Math.PI) / 180, s = Math.sin(q), c = Math.cos(q), xs = [-w, w].flatMap((x) => [z0, z1].map((z) => [u + c * x + s * z, v - s * x + c * z])); return [Math.min(...xs.map((p) => p[0])), Math.min(...xs.map((p) => p[1])), Math.max(...xs.map((p) => p[0])), Math.max(...xs.map((p) => p[1]))]; };
   for (let i = 0; i < MACHINES.length; i++) { const [a, b, c, d] = box(i); expect(a > 0.3 && b > 0.3 && c < FRONT - 0.29 && d < DEEP - 0.29, `${i} ${MACHINES[i].k} ${box(i)}`).toBe(true); const q = spotOf(i); expect(inGym(q.x, q.y)).toBe(true); for (let j = 0; j < i; j++) { const [e, f, g, h] = box(j); expect(a < g && e < c && b < h && f < d, `${i} ${MACHINES[i].k} in ${j} ${MACHINES[j].k}`).toBe(false); } }
+});
+
+class Fake { got: ServerMsg[] = []; send(t: string) { this.got.push(JSON.parse(t)); } sound() {} close() {} }
+test('one on every machine, whoever came first; walking off or leaving town frees it', () => {
+  let clock = 9_000_000; const room = new Room('a', () => {}, () => [], () => clock, () => 0.5), n = 0, q = spotOf(n);
+  const enter = (name: string) => {
+    const c = new Fake(); room.message(c, JSON.stringify({ t: 'hello', map: MAP, v: 7, key: name.padEnd(20, 'x'), purse: `purse-${name}`.padEnd(24, 'x'), name, look: [] }));
+    const id = (c.got.find((m) => m.t === 'welcome') as Extract<ServerMsg, { t: 'welcome' }>).id, say = (m: object) => { clock += 300; room.message(c, JSON.stringify(m)); };
+    return { c, say, id, me: () => c.got.flatMap((m) => (m.t === 'player' && m.p.id === id ? [m.p] : [])).at(-1), go: () => { for (const d of [0.9, 1.1, 1.3]) { const x = q.x - Math.sin(q.angle) * d, y = q.y - Math.cos(q.angle) * d; if (!blocked(world, x, y) && machineAt(x, y, (i) => i === n) === n) return say({ t: 'move', x, y, d: 0, m: false }); } throw new Error('no room behind the machine'); } };
+  };
+  const a = enter('Ana'), b = enter('Bojan'); clock += 20_000;
+  a.say({ t: 'train', n }); expect(a.me()?.train).toBeUndefined(); // not from far away
+  a.go(); b.go(); for (const bad of [99, 0.5, 'x', null]) a.say({ t: 'train', n: bad }); expect(a.me()?.train).toBeUndefined();
+  a.say({ t: 'train', n }); expect(a.me()!.train![0]).toBe(n);
+  b.say({ t: 'train', n }); expect(b.me()?.train).toBeUndefined(); expect(b.c.got.some((m) => m.t === 'note' && m.text.includes('зафатена'))).toBe(true);
+  a.say({ t: 'train', n: -1 }); expect(a.me()!.train).toBeUndefined();
+  b.say({ t: 'train', n }); expect(b.me()!.train![0]).toBe(n); b.say({ t: 'move', x: OX, y: OY, d: 0, m: false }); room.drive(); expect(b.me()!.train).toBeUndefined();
+  a.say({ t: 'train', n }); expect(a.me()!.train![0]).toBe(n); room.closed(a.c); b.go(); b.say({ t: 'train', n }); expect(b.me()!.train![0]).toBe(n);
 });

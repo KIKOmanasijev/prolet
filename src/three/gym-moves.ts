@@ -1,20 +1,14 @@
 /** How one trains in Premium Gym: one movement for every kind of machine, and where the hands are, so that the bars and handles go along (gym.ts). */
-import { DECK, MACHINES, type Machine } from '../../shared/gym.js';
+import { MACHINES, repOf, upAt, type Machine } from '../../shared/gym.js';
 import { stride, type Foot, type Pose } from './pose.js';
 
 type Spot = [side: number, forward: number, height: number];
 const TAU = Math.PI * 2, s = Math.sin, c = Math.cos;
-/** Up and down again, 0 to 1 to 0, once in so many seconds; it begins at 0. */
-const rep = (t: number, every: number) => 0.5 - 0.5 * c((TAU * t) / every);
-/** How long one repetition takes. */
-const EVERY: Partial<Record<Machine['k'], number>> = { squat: 3, bench: 2.8, chin: 2.6, row: 2.3, ski: 1.9, legs: 2.8 };
-const how = (m: Machine, t: number) => rep(t, EVERY[m.k] ?? 2.5);
-
 /** Under a bar: the hips, how far they go back, and how far one leans. */
 const deep = (r: number) => ({ hip: 0.8 - 0.33 * r, back: 0.05 + 0.24 * r, lean: 0.06 + 0.5 * r });
 /** Where each hand is, seen from the feet; null where nothing is held that moves. */
 export function hands(m: Machine, t: number): Spot | null {
-  const r = how(m, t);
+  const r = repOf(m.k, t);
   switch (m.k) {
     case 'bench': return m.look ? [0.3, -0.44, 1.06 - 0.34 * r] : [0.34, -0.44, 1.08 - 0.32 * r];
     case 'squat': { const d = deep(r); return [0.36, 0.53 * s(d.lean) - d.back - 0.13, d.hip + 0.53 * c(d.lean) + 0.06]; }
@@ -27,14 +21,11 @@ export function hands(m: Machine, t: number): Spot | null {
     default: return null;
   }
 }
-/** How high the feet are above the floor. */
-export const upAt = (n: number, t: number) => { const m = MACHINES[n]; return m.k === 'chin' ? 0.37 + 0.4 * how(m, t) : DECK[m.k] ?? 0; };
-
 /** Who trains where at this moment, for the things that move with them. */
 export const busy = new Map<number, { t: number; at: number }>();
 export function train(p: Pose, n: number, t: number): Pose {
   const m = MACHINES[n]; if (!m) return p; busy.set(n, { t, at: performance.now() });
-  const r = how(m, t), h = hands(m, t), still: Pose = { ...p, turn: 0, twist: 0, sway: 0, nod: 0, lean: 0.02, seated: false, grip: 1 }, both = (q: Spot, palm = 1): Pose['arms'] => [{ to: q, palm }, { to: q, palm }], sat: Pose = { ...still, seated: true, hip: 0.56, feet: [[0.14, 0.42, 0, 0], [0.14, 0.4, 0, 0]] };
+  const r = repOf(m.k, t), h = hands(m, t), still: Pose = { ...p, turn: 0, twist: 0, sway: 0, nod: 0, lean: 0.02, seated: false, grip: 1 }, both = (q: Spot, palm = 1): Pose['arms'] => [{ to: q, palm }, { to: q, palm }], sat: Pose = { ...still, seated: true, hip: 0.56, feet: [[0.14, 0.42, 0, 0], [0.14, 0.4, 0, 0]] };
   const turn = (k: number, side: number, z: number, y: number, a: number): Foot => [side, z + a * c(k), y + a * s(k), 0.15 - 0.25 * c(k)];
   switch (m.k) {
     case 'run': return { ...stride(t * 1.32, 2.9, true), turn: 0 };

@@ -30,6 +30,7 @@ export interface Player {
   /** drives the patrol car with its siren on */ siren?: boolean;
   /** what they reached in town, see jobs.ts */ level?: number; /** at work */ job?: { k: JobKind; /** on the tray */ drink?: number };
   /** dances in this circle, since then: see oro.ts */ oro?: [number, number];
+  /** trains on this machine, since then: see gym.ts */ train?: [number, number];
   /** has an account */ verified?: boolean; /** not here: asleep since then, where they left */ asleep?: number;
   /** when this connection began; the newest connection for an id wins */ since: number;
 }
@@ -79,6 +80,8 @@ export type ClientMsg =
   | { t: 'work'; k?: 'waiter' | 'clean' | 'deliver' }
   /** throw the line in, or pull it out, see fish.ts */
   | { t: 'fish'; do: 'cast' | 'pull' }
+  /** onto a machine in the gym, or off it: -1 */
+  | { t: 'train'; n: number }
   /** into the circle right here, out of it, or a jump on the beat, see oro.ts */
   | { t: 'oro'; do: 'in' | 'off' | 'beat' }
   /** race against the clock, see race.ts */
@@ -195,7 +198,7 @@ export type ServerMsg =
   | { t: 'reload' };
 
 /** Raise this whenever the map or the tables change. */
-export const MAP = 20;
+export const MAP = 21;
 
 /** A jump: how long it takes in ms, and how far away it is still told. */
 export const LEAP = 800, LEAP_SEEN = 70;

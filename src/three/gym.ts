@@ -1,6 +1,6 @@
 /** Premium Gym, outside and inside. Everything is made in the gym's own metres (shared/gym.ts), y above the ground it stands on, and turned at the end. */
 import * as THREE from 'three';
-import { BASE, CEILING, COLUMNS, CORNERS, COUNTER, DEEP, FOOT, floorAt, FRONT, GATE, HEAD, HIGH, inGym, LOW, MACHINES, MID, out, RACK, SCREEN, spotOf, STEPS, TABLES, TILT, TOWER, type Machine } from '../../shared/gym.js';
+import { BASE, CEILING, COLUMNS, COUNTER, DEEP, FOOT, floorAt, FRONT, GATE, HEAD, HIGH, LOW, MACHINES, MID, out, RACK, SCREEN, spotOf, STEPS, TABLES, TILT, TOWER, type Machine } from '../../shared/gym.js';
 import { heightAt } from '../../shared/heights.js';
 import { OX, OY, type Pt } from '../../shared/world.js';
 import { Side } from './facade.js';
@@ -8,7 +8,7 @@ import { busy, hands } from './gym-moves.js';
 import { Shape, type V3 } from './shape.js';
 import { Kit, picture } from './south.js';
 
-const LIME = '#7ed321', LOGO = '#c1d82f', INK = '#17181a', STEEL = '#c3c7ca', SILVER = '#dfe3e6', DARK = '#3a3c3f', CONCRETE = '#a3a19b';
+const LIME = '#7ed321', INK = '#17181a', STEEL = '#c3c7ca', SILVER = '#dfe3e6', DARK = '#3a3c3f', CONCRETE = '#a3a19b';
 const C = Math.cos(TILT), S = Math.sin(TILT);
 /** What has only this house: panes one sees through from inside only, and lamps that are always on. */
 const own = { pane: new THREE.MeshStandardMaterial({ color: '#2f6a58', roughness: 0.07, metalness: 0.65, envMapIntensity: 1.5 }), lamp: new THREE.MeshBasicMaterial({ vertexColors: true }), mirror: new THREE.MeshStandardMaterial({ color: '#dfe6e8', roughness: 0.03, metalness: 1, envMapIntensity: 1.1 }) };
@@ -31,8 +31,8 @@ class Parts extends Kit {
 }
 /** The front from the eastern end round both corners to the staircase, k metres further out. */
 function chain(k: number, end = TOWER[1] as number): Pt[] {
-  const r = 3.2 + k, n = 8, q = (cx: number, from: number): Pt[] => Array.from({ length: n + 1 }, (_, i) => { const a = from + (i / n) * (Math.PI / 2); return [cx + r * Math.cos(a), 3.35 - r * Math.sin(a) - 0.15 * 0]; });
-  return [[FRONT + k - 0.0, MID], ...q(FRONT - 3.35 + 0.15, 0), ...q(3.35 - 0.15, Math.PI / 2), [-k, end]];
+  const r = 3.2 + k, n = 8, q = (cx: number, from: number): Pt[] => Array.from({ length: n + 1 }, (_, i) => { const a = from + (i / n) * (Math.PI / 2); return [cx + r * Math.cos(a), 3.2 - r * Math.sin(a)]; });
+  return [[FRONT + k, MID], ...q(FRONT - 3.2, 0), ...q(3.2, Math.PI / 2), [-k, end]];
 }
 const along = (p: Pt[], fn: (s: Side, i: number) => void) => { for (let i = 1; i < p.length; i++) fn(new Side(p[i - 1], p[i]), i); };
 const ring = (q: Shape, a: Pt[], b: Pt[], y: number) => { for (let i = 1; i < a.length; i++) q.quad([a[i - 1][0], y, a[i - 1][1]], [a[i][0], y, a[i][1]], [b[i][0], y, b[i][1]], [b[i - 1][0], y, b[i - 1][1]]); };
@@ -50,7 +50,7 @@ function outside(k: Parts) {
   along(chain(-0.35), (w) => { const n = Math.max(1, Math.round(w.l / 2.6)); w.rect(k.hard.tint('#8f9396'), 0, -0.6, w.l, 0.18, 0.02); for (let i = 0; i < n; i++) { const a = (w.l * i) / n, b = (w.l * (i + 1)) / n; w.rect(k.mirror.tint('#33424a'), a, 0.18, b, 2.75, 0); w.rect(k.hard.tint('#d9dcde'), a, 2.75, b, 3.5, 0.02); if (w.l > 2) { w.box(k.shine.tint('#e6e8ea'), a - 0.06, 0, a + 0.06, 2.8, -0.02, 0.08); w.box(k.shine, a, 2.7, b, 2.8, -0.02, 0.06); w.box(k.shine, a, 0.1, b, 0.2, -0.02, 0.06); if (i % 3 === 1) w.box(k.shine, (a + b) / 2 - 0.04, 0.1, (a + b) / 2 + 0.04, 2.75, -0.02, 0.07); } } });
   k.shine.tint('#d5d9dc'); for (const u of [3.6, 6.6, 9.55, 12.5, 15.5]) k.shine.pipe([u, -0.4, 0.05], [u, 3.45, 0.05], 0.2, 0.2, 14);
   const front = new Side([FRONT - 3.2, 0], [3.2, 0]), f = front.l;
-  front.box(k.hard.tint('#1b1b1d'), f / 2 - 2.4, 2.72, f / 2 + 2.4, 3.42, -0.3, 0.12); front.rect(k.names, f / 2 - 2.35, 2.75, f / 2 + 2.35, 3.39, 0.13, picture('grill')); front.box(k.shine.tint('#1c7a3f'), f - 3.3, 2.75, f - 0.1, 3.4, -0.3, 0.1); front.rect(k.names, f - 3.25, 2.78, f - 0.15, 3.37, 0.11, picture('pharmacy'));
+  front.box(k.hard.tint('#1b1b1d'), f / 2 - 2.4, 2.72, f / 2 + 2.4, 3.42, -0.3, 0.3); front.rect(k.names, f / 2 - 2.35, 2.75, f / 2 + 2.35, 3.39, 0.31, picture('grill')); front.box(k.shine.tint('#1c7a3f'), f - 3.3, 2.75, f - 0.1, 3.4, -0.3, 0.3); front.rect(k.names, f - 3.25, 2.78, f - 0.15, 3.37, 0.31, picture('pharmacy'));
   // Silver bands with ribs, and the green glass between them
   for (const y of [3.45, 6.65, 9.85]) {
     along(fat, (w) => { w.rect(k.shine.tint(SILVER), 0, y, w.l, y + 1.15); k.shine.tint('#b9bec2'); const n = Math.max(1, Math.round(w.l / 0.6)); for (let i = 0; i < n; i++) w.rect(k.shine, (w.l * i) / n, y + 0.05, (w.l * i) / n + 0.035, y + 1.1, 0.012); });
@@ -110,7 +110,7 @@ function inside(k: Parts) {
   for (const u of [2.6, 5.6, 9.1, 12.6, 16.1]) { box(hard, CONCRETE, u - 0.2, CEILING - 0.32, 0.5, u + 0.2, CEILING, DEEP - 0.3); for (const e of [-0.21, 0.2]) box(lamp, LIME, u + e, CEILING - 0.3, 0.6, u + e + 0.01, CEILING - 0.24, DEEP - 0.4); }
   box(hard, CONCRETE, 0.3, CEILING - 0.55, MID - 0.25, FRONT - 0.3, CEILING, MID + 0.25); box(lamp, LIME, 0.3, CEILING - 0.5, MID + 0.25, FRONT - 0.3, CEILING - 0.42, MID + 0.262); box(lamp, LIME, 0.3, CEILING - 0.5, MID - 0.262, FRONT - 0.3, CEILING - 0.42, MID - 0.25);
   hard.tint('#1b1c1e').pipe([0.4, CEILING - 0.36, MID + 0.62], [FRONT - 0.4, CEILING - 0.36, MID + 0.62], 0.27, 0.27, 16); for (let u = 1.4; u < FRONT; u += 1.5) { hard.tint('#2b2d2f').pipe([u - 0.04, CEILING - 0.36, MID + 0.62], [u + 0.04, CEILING - 0.36, MID + 0.62], 0.29, 0.29, 16); if (Math.round(u) % 3 === 0) box(shine, '#8f9396', u + 0.5, CEILING - 0.66, MID + 0.5, u + 0.9, CEILING - 0.61, MID + 0.74); }
-  for (const u of [4.1, 7.35, 10.85, 14.35, 17.4]) for (const v of [2.2, 5, 8, 11, 13.2, 17.4, 20, 22.8]) { const low = v > MID; if ((Math.round(u) + Math.round(v)) % 3 === 0) { box(lamp, '#ffffff', u - 0.75, CEILING - 0.07, v - 0.05, u + 0.75, CEILING - 0.03, v + 0.05); continue; } box(shine, '#f1f1ef', u - 0.33, CEILING - 0.06, v - 0.33, u + 0.33, CEILING, v + 0.33); box(lamp, '#fdfcf6', u - 0.29, CEILING - 0.066, v - 0.29, u + 0.29, CEILING - 0.06, v + 0.29); shine.tint('#c9ccce'); for (let i = -2; i <= 2; i++) shine.box(u - 0.29, CEILING - 0.08, v + i * 0.11 - 0.006, u + 0.29, CEILING - 0.064, v + i * 0.11 + 0.006); void low; }
+  for (const u of [4.1, 7.35, 10.85, 14.35, 17.4]) for (const v of [2.2, 5, 8, 11, 13.2, 17.4, 20, 22.8]) { if ((Math.round(u) + Math.round(v)) % 3 === 0) { box(lamp, '#ffffff', u - 0.75, CEILING - 0.07, v - 0.05, u + 0.75, CEILING - 0.03, v + 0.05); continue; } box(shine, '#f1f1ef', u - 0.33, CEILING - 0.06, v - 0.33, u + 0.33, CEILING, v + 0.33); box(lamp, '#fdfcf6', u - 0.29, CEILING - 0.066, v - 0.29, u + 0.29, CEILING - 0.06, v + 0.29); shine.tint('#c9ccce'); for (let i = -2; i <= 2; i++) shine.box(u - 0.29, CEILING - 0.08, v + i * 0.11 - 0.006, u + 0.29, CEILING - 0.064, v + i * 0.11 + 0.006); }
   for (const u of [4.2, 14.5]) { box(shine, '#0c0d0e', u - 0.55, CEILING - 1.25, MID - 0.42, u + 0.55, CEILING - 0.6, MID - 0.36); box(lamp, '#2c5f7a', u - 0.52, CEILING - 1.22, MID - 0.425, u + 0.52, CEILING - 0.63, MID - 0.42); shine.tint('#26282a').pipe([u, CEILING - 0.6, MID - 0.38], [u, CEILING - 0.3, MID - 0.38], 0.02, 0.02, 5); }
   for (const [u, v] of COLUMNS) { box(hard, '#6fbf2a', u - 0.24, HIGH, v - 0.24, u + 0.24, CEILING - 0.3, v + 0.24); k.hard.tint(LIME).lathe(u, CEILING - 0.42, v, [[0, 0], [1.05, 0], [1.05, 0.1], [0, 0.1]], 28); for (let i = 0; i < 6; i++) { const a = (i * Math.PI) / 3; lamp.tint('#fff6dc').lathe(u + Math.sin(a) * 0.72, CEILING - 0.43, v + Math.cos(a) * 0.72, [[0.07, 0], [0, 0.005]], 10); } }
 
@@ -203,20 +203,23 @@ function movers(mats: Record<string, THREE.Material>, g: THREE.Group): Mover[] {
   });
 }
 
+/** Where the lamps hang that light the rooms, above the ground there. */
+export const LAMPS = [[4, 4], [9.5, 4], [15, 4], [4, 10.5], [9.5, 10.5], [15, 10.5], [3.8, 18.5], [10, 18.5], [15.5, 18.5], [10.5, 23], [15.5, 23], [-1.2, 16]].map(([u, v]) => { const [x, y] = out(u, v); return new THREE.Vector3(x + OX, u < 0 ? 5.6 : CEILING - 0.7, y + OY); });
+
+/** Where handles on cables hang while nobody holds them. */
+const REST: Partial<Record<Machine['k'], V3>> = { fly: [1.2, 0.46, 1.86], ski: [0.15, 0.45, 1.88], row: [0.09, 0.66, 1.0] };
 const UP = new THREE.Vector3(0, 1, 0), A = new THREE.Vector3(), B = new THREE.Vector3();
 export interface Gym { /** the house */ shell: THREE.Group; /** the rooms, only worth drawing from close by */ room: THREE.Group; tick(): void }
 export function makeGym(mats: Record<string, THREE.Material>): Gym {
   const a = new Parts(), b = new Parts(); outside(a); inside(b); const shell = a.group(mats, true), room = b.group(mats, true), all = movers(mats, room), floors = MACHINES.map((m) => BASE + floorAt(m.u, m.v)), at = MACHINES.map((_, n) => spotOf(n));
   /** From whoever is on machine n to the world. */
-  const put = (v: THREE.Vector3, n: number, side: number, on: number, h: number) => { const q = at[n], s = Math.sin(q.angle), c = Math.cos(q.angle); return v.set(q.x + side * c + on * s, floors[n] + h, q.z! + 0, ).setZ(q.y - side * s + on * c); };
+  const put = (v: THREE.Vector3, n: number, side: number, on: number, h: number) => { const q = at[n], s = Math.sin(q.angle), c = Math.cos(q.angle); return v.set(q.x + side * c + on * s, floors[n] + h, q.y - side * s + on * c); };
   return { shell, room, tick() {
     const now = performance.now();
     for (const { n, parts, cords } of all) {
-      const m = MACHINES[n], on = busy.get(n), used = !!on && now - on.at < 400, p = hands(m, used ? on!.t : 0)!, away = !used && m.look === 'dumbbell'; // nobody there: the dumbbells lie beside the bench
-      for (const { o, side } of parts) { o.visible = used || m.k !== 'curl' || !!m.look; if (!o.visible) continue; const s = p[0] * side; put(o.position, n, away ? side * 0.42 : s, away ? 0.05 : p[1], away ? 0.07 : p[2]); o.position.y -= heightAt(o.position.x, o.position.z); o.rotation.y = at[n].angle; }
-      for (const { o, side, from } of cords) { put(A, n, from[0], from[1], from[2]); put(B, n, p[0] * side, p[1], p[2]); o.position.addVectors(A, B).multiplyScalar(0.5); o.position.y -= heightAt(o.position.x, o.position.z); o.scale.y = A.distanceTo(B); o.quaternion.setFromUnitVectors(UP, B.sub(A).normalize()); }
+      const m = MACHINES[n], on = busy.get(n), used = !!on && now - on.at < 400, p = (!used && REST[m.k]) || hands(m, used ? on!.t : 0)!, away = !used && m.look === 'dumbbell'; // nobody there: the dumbbells lie beside the bench
+      for (const { o, side } of parts) { o.visible = used || m.k !== 'curl' || !!m.look; if (!o.visible) continue; const s = p[0] * side; put(o.position, n, away ? side * 0.42 : s, away ? 0.05 : p[1], away ? 0.07 : p[2]); o.position.y -= heightAt(o.position.x, o.position.z); o.rotation.y = at[n].angle; o.updateMatrixWorld(true); }
+      for (const { o, side, from } of cords) { put(A, n, from[0], from[1], from[2]); put(B, n, p[0] * side, p[1], p[2]); o.position.addVectors(A, B).multiplyScalar(0.5); o.position.y -= heightAt(o.position.x, o.position.z); o.scale.y = A.distanceTo(B); o.quaternion.setFromUnitVectors(UP, B.sub(A).normalize()); o.updateMatrixWorld(true); }
     }
   } };
 }
-export { inGym };
-void CORNERS;

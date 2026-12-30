@@ -10,7 +10,6 @@ import type { V3 } from './shape.js';
 import { M, picture, wall, type Kit } from './south.js';
 
 /** The corners of a plot, rounded. */
-function round(p: Pt[], r: number, n = 6): Pt[] { return p.flatMap((b, i) => { const a = p[(i + p.length - 1) % p.length], c = p[(i + 1) % p.length], u = (q: Pt): Pt => { const l = Math.hypot(q[0] - b[0], q[1] - b[1]); return [b[0] + ((q[0] - b[0]) / l) * r, b[1] + ((q[1] - b[1]) / l) * r]; }, s = u(a), e = u(c); return Array.from({ length: n + 1 }, (_, k): Pt => { const t = k / n; return [s[0] * (1 - t) ** 2 + 2 * b[0] * t * (1 - t) + e[0] * t * t, s[1] * (1 - t) ** 2 + 2 * b[1] * t * (1 - t) + e[1] * t * t]; }); }); }
 const middle = (p: Pt[]): Pt => [p.reduce((s, q) => s + q[0], 0) / p.length, p.reduce((s, q) => s + q[1], 0) / p.length];
 const grown = (p: Pt[], k: number): Pt[] => { const [x, y] = middle(p); return p.map(([a, b]) => { const l = Math.hypot(a - x, b - y) || 1; return [a + ((a - x) / l) * k, b + ((b - y) / l) * k]; }); };
 
@@ -51,17 +50,8 @@ export function landmarks(k: Kit, mine: (p: Pt) => boolean): Set<string> {
   /* ---- the glazed café beside the shop of Лукоил ---- */
   { const p = house('lukoil-cafe'); if (p) level(p, () => { const w = wall(p, 7); for (let s = 0; s < w.l; s += 2) { const a = w.p(s, 0, 2.8), b = w.p(Math.min(w.l, s + 2), 0, 2.8); k.hard.tint('#5a4232').beam(a[0], a[2], b[0], b[2], 0.4, 0, 0.5, 1); k.leaf.tint(s % 4 ? '#46692c' : '#8a3a4a').beam(a[0], a[2], b[0], b[2], 0.34, 0.5, 0.82, 1); } k.shine.tint('#26272a'); for (const s of [0.1, w.l / 2, w.l - 0.1]) k.shine.pipe(w.p(s, 0, 2.7), w.p(s, 2.8, 2.7), 0.05, 0.05, 5); w.box(k.shine, 0, 2.8, w.l, 2.95, 0, 2.9); }); }
 
-  /* ---- Premium Gym: three floors with round corners, silver bands and green mirrors, a gable of glass on top ---- */
-  { const p = house('premium'); if (p) level(p, () => {
-    const q = round(grown(p, 0.5), 4.2), glass = round(grown(p, 0.15), 4);
-    for (const y of [3.45, 6.65, 9.85]) { k.shine.tint('#dfe3e6'); band(k.shine, q, y, y + 1.15); lid(k.shine, q, y + 1.15); lid(k.shine, q, y, true); }
-    for (const y of [4.55, 7.75]) { k.mirror.tint('#2f6a58'); band(k.mirror, glass, y, y + 2.15); k.shine.tint('#9aa2a6'); for (const w of sides(glass)) if (w.l > 1.5) for (let s = 0; s <= w.l; s += 1.55) k.shine.pipe(w.p(s, y, 0.03), w.p(s, y + 2.15, 0.03), 0.035, 0.035, 4); }
-    const f = wall(p, 7), a = f.l * 0.16, b = f.l * 0.84, top: [number, number][] = [[a, 11], [b, 11], [b, 12.2], [(a + b) / 2, 14.2], [a, 12.2]], front = top.map(([s, y]) => f.p(s, y, -1.2)), back = top.map(([s, y]) => f.p(s, y, -11));
-    k.mirror.tint('#3f8068').tri(front[0], front[1], front[2]); k.mirror.tri(front[0], front[2], front[3]); k.mirror.tri(front[0], front[3], front[4]); k.shine.tint('#c4c9cc'); for (const [i, j] of [[1, 2], [2, 3], [3, 4], [4, 0]]) k.shine.quad(front[i], back[i], back[j], front[j]); k.shine.tri(back[1], back[0], back[2]); k.shine.tri(back[0], back[3], back[2]); k.shine.tri(back[0], back[4], back[3]);
-    k.shine.tint('#e6e9eb'); for (const [i, j] of [[4, 3], [3, 2], [0, 4], [1, 2], [0, 1]]) k.shine.pipe(front[i], front[j], 0.11, 0.11, 5); for (const s of [0.33, 0.5, 0.67]) k.shine.pipe(f.p(f.l * s, 11, -1.15), f.p(f.l * s, 12.2 + (s === 0.5 ? 2 : 1), -1.15), 0.05, 0.05, 4);
-    f.rect(k.names, f.l / 2 - 1.6, 4.6, f.l / 2 + 1.6, 7.6, 0.6, picture('gym')); f.box(k.shine.tint('#121214'), f.l / 2 - 1.7, 4.5, f.l / 2 + 1.7, 7.7, 0.1, 0.58);
-    for (let i = 0; i < 4; i++) { const c = f.p(2.6 + i * (f.l - 5.2) / 3, 0, 5); k.shine.tint('#e9e9e6').pipe(c, [c[0], 2.5, c[2]], 0.03, 0.03, 5); k.hard.tint(['#2f5fae', '#c8322f'][i % 2]).lathe(c[0], 2.15, c[2], [[1.6, 0], [0, 0.6]], 8); } // sunshades
-  }); }
+  /* ---- Premium Gym is made in gym.ts ---- */
+  if (house('premium')) done.add('premium');
 
   /* ---- ТехноМаркет: balconies with a wavy edge on every floor ---- */
   { const p = house('w1044339039'); if (p) level(p, () => { for (const face of [144, 54]) { const w = wall(p, face); for (const y of [4.25, 7.65, 11.05]) { const n = 36, e = (i: number) => 1.15 + Math.sin((i / n) * w.l * 0.62 + y) * 0.62, at = (i: number, h: number, o: number) => w.p((w.l * i) / n, h, o); for (let i = 0; i < n; i++) { k.hard.tint('#f2f1ec').quad(at(i, y, e(i)), at(i + 1, y, e(i + 1)), at(i + 1, y + 0.55, e(i + 1)), at(i, y + 0.55, e(i))); k.hard.quad(at(i, y + 0.55, e(i)), at(i + 1, y + 0.55, e(i + 1)), at(i + 1, y + 0.55, 0), at(i, y + 0.55, 0)); k.hard.quad(at(i, y, 0), at(i + 1, y, 0), at(i + 1, y, e(i + 1)), at(i, y, e(i))); if (y < 11) { k.shine.tint('#b9bec2').pipe(at(i, y + 1.35, e(i) - 0.08), at(i + 1, y + 1.35, e(i + 1) - 0.08), 0.03, 0.03, 4); if (i % 3 === 0) k.shine.pipe(at(i, y + 0.5, e(i) - 0.08), at(i, y + 1.35, e(i) - 0.08), 0.022, 0.022, 4); } } } } }); }
