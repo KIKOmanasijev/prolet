@@ -148,8 +148,8 @@ export function door(world: World, c: Car, cars: Iterable<Car>, seat: number, fr
   return { x: c.x + sx * 2.4 * side, y: c.y + sy * 2.4 * side };
 }
 /** One step of driving. gas: -1 to 1, steer: -1 left to 1 right, grade: how steep it climbs ahead, see heights.ts; boost: past the speed limit, too. */
-export function drive(c: Car, dt: number, gas: number, steer: number, brake: boolean, grade = 0, boost = true) {
-  const v = c.v, { top, pull } = engineOf(c.color);
+export function drive(c: Car, dt: number, gas: number, steer: number, brake: boolean, grade = 0, boost = true, fit = { pull: 1, top: Infinity, drift: 0 }) {
+  const v = c.v, { top, pull: strong } = engineOf(c.color), pull = v > 5 ? strong * fit.pull : strong; // in first gear even a wreck climbs
   let acc = 0;
   if (brake) acc = -Math.sign(v) * Math.min(Math.abs(v) / dt, 16);
   else if (gas > 0) acc = v < -0.2 ? 12 : pull * (boost ? BOOST.more : 1) * gas * (1 - Math.max(0, v) / top);
@@ -159,7 +159,9 @@ export function drive(c: Car, dt: number, gas: number, steer: number, brake: boo
   if (grade && !brake && (gas || Math.abs(v) > 0.4)) acc -= 9.81 * grade * 1.4;
   c.v = Math.max(-BACK, Math.min(top, v + acc * dt));
   if (gas > 0 && !boost) c.v = Math.min(c.v, Math.max(CRUISE, v - BOOST.back * dt)); // after a boost it eases back to the limit
+  if (c.v > fit.top) c.v = Math.min(c.v, Math.max(fit.top, v - 3 * dt)); // an empty tank or a broken engine: it gets slower and slower
   if (Math.abs(c.v) < 0.03 && !gas) c.v = 0;
+  if (c.v > 1) steer += fit.drift;
   // Turning tighter when slow, like a real car with a wheelbase of 2.6 m
   const lock = Math.min(0.62, Math.atan((2.6 * 9) / Math.max(1, c.v * c.v))); // and never so sharp that it would tip over
   c.a += (c.v / 2.6) * Math.tan(steer * lock) * dt;

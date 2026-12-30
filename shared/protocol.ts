@@ -1,6 +1,7 @@
 import type { Needs } from './needs.js';
 import type { Dir } from './world.js';
 import type { Look } from './look.js';
+import type { WearStep } from './wreck.js';
 import type { Mad, Tuned } from './radio.js';
 import type { Deed } from './bag.js';
 import type { Say } from './greet.js';
@@ -94,6 +95,8 @@ export type ClientMsg =
   | { t: 'pay'; what: 'parking' | 'bills' }
   /** strike whoever stands closest in front of me */
   | { t: 'punch' }
+  | { /** at a petrol station, at the wheel */ t: 'service'; what: 'fuel' | 'fix' }
+  | { /** the radio of the car I sit in; null: off */ t: 'carRadio'; s: number | null }
   | { /** I ran into somebody; v: how hard, m/s */ t: 'bump'; to: string; v: number }
   /** call a taxi: where to, as an index in STOPS */
   | { t: 'taxi'; to: number }
@@ -158,6 +161,8 @@ export type ServerMsg =
   | { t: 'needs'; n: Needs }
   /** `id` strikes `to`, who is pushed this way; n: how much it hurt, 0: missed */
   | { t: 'carHit'; id: string; vx: number; vy: number }
+  | { /** dents and petrol of these cars, see wreck.ts */ t: 'wear'; w: WearStep[] }
+  | { /** what plays in these cars */ t: 'carRadio'; c: [number, number | null][] }
   | { t: 'bump'; id: string; to: string; vx: number; vy: number }
   | { t: 'punch'; id: string; to: string; n: number; strong: boolean; dx: number; dy: number }
   /** how close the police is to coming for me, 0 to 100 */

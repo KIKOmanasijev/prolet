@@ -40,6 +40,7 @@ import { BANK, inReach, isOwner, OWNER } from '../shared/bank.js';
 import { DRINKS, NOTHING, TO_GO } from '../shared/drinks.js';
 import { FOOD_PRICES, FOODS } from '../shared/food.js';
 import { dish } from './dish.js';
+import { broken, fit, fixCosts, fresh, fuelCosts, stationAt, unstep, type Wear } from '../shared/wreck.js';
 import { cleanStation, STATIONS, type Tuned } from '../shared/radio.js';
 import { YELLS } from '../shared/yell.js';
 import { CAMERA, FLIGHT, GIFT, JACKET, GUITAR, handsFull, cleanWear, indoors, ITEMS, STALLS, type Item, type ItemId } from '../shared/bag.js';
@@ -158,6 +159,9 @@ let again = false; // asked for the menu once more on a terrace
 /** Every car in town. Other people's cars play back slightly late, like their walking. */
 type CarView = Car & { seen: { t: number; x: number; y: number; a: number }[] };
 const cars = new Map<number, CarView>(townCars().map((c) => [c.id, { ...c, seen: [] }]));
+/** Dents and petrol of the cars that are not as they stood there first, and what plays in them. */
+const wear = new Map<number, Wear>(), carTunes = new Map<number, number>(), wearOf = (id: number) => wear.get(id) ?? fresh(id);
+const carRadio = new Radio(() => sound.context, () => {}); let quietAt = 0;
 const radio = new Radio(() => sound.context, () => { drawHotbar(); drawStations(); });
 const ambient = new Ambient(() => sound.context);
 let tuned: Tuned = { s: 0, at: 0 }, music = true;
@@ -252,7 +256,7 @@ function onMessage(m: ServerMsg) {
   if (friends.hear(m)) return;
   switch (m.t) {
     case 'welcome': {
-      crossing = undefined;
+      crossing = undefined; wear.clear(); carTunes.clear();
       myId = m.id; lost = false;
       if (m.out && mySession()) { forget(); setTimeout(() => toast('Најави се повторно за да го вратиш профилот'), 3000); drawProfile(); }
       if (m.woke) { const p = m.players.find((q) => q.id === myId); if (p) { Object.assign(me, { x: p.x, y: p.y, dir: p.dir, moving: false }); if (p.table === null && blocked(world, p.x, p.y)) Object.assign(me, backTo(p)); others.delete(myId); setTimeout(() => toast('Добро утро! Продолжуваш таму каде што заспа'), 600); } }
@@ -285,6 +289,8 @@ function onMessage(m: ServerMsg) {
     case 'move': stepped(m.id, m.x, m.y, m.d, m.m); return;
     case 'moves': for (const [id, x, y, d, on] of m.m) stepped(id, x, y, d, on === 1); return;
     case 'cars': carSteps(m.c); return;
+    case 'wear': for (const w of m.w) wear.set(w[0], unstep(w)); return;
+    case 'carRadio': for (const [c, s] of m.c) { if (s === null) carTunes.delete(c); else carTunes.set(c, s); if (c === me.car) toast(s === null ? 'Радиото во колата е исклучено' : `Во колата свири ${STATIONS[s].name}`); } return;
     case 'chat': {
       say(m.scope === 'table' ? `${m.name} (шепоти)` : m.name, m.text);
       const b = others.get(m.id);
@@ -1349,7 +1355,7 @@ const mobile: Phone = new Phone({
   help: touch ? [
     ['Палка', 'Одење и возење. Најгоре е трчање'], ['Екран', 'Влечи за да гледаш наоколу, со два прста зумираш'], ['Зелено', 'Што можеш да направиш тука'], ['Човек', 'Допри некого за да направите нешто заедно'], ['Мапа', 'Допри ја, па задржи на место за да отидеш таму'], ['Микрофон', 'Вклучи, исклучи. Кој те слуша избираш во „Глас“'],
   ] : [
-    ['W A S D', 'Одење или возење'], ['Глувче', 'Влечи за да гледаш наоколу, тркалцето зумира'], ['Shift', 'Трчање, или побрзо возење'], ['Space', 'Скок, или рачна кочница'], ['E', 'Користи што е блиску, седни, разговарај'], ['P', 'Телефон, и јавување на повик'], ['Z', 'Одбиј повик или прашање'], ['K', 'Зборувај: вклучи или исклучи микрофон'], ['N', 'Шепоти, на маса или во кола'], ['Enter', 'Пораки'], ['Tab', 'Сите во градот'], ['M', 'Мапа'], ['Q', 'Торба'], ['J', 'Пари и работа'], ['G', 'Направи нешто со некого'], ['H', 'Дај пет'], ['X', 'Удри'], ['L', 'Лаптоп, на маса'], ['R', 'Радио, вклучи или исклучи'], ['V', '3D или одозгора'], ['I', 'Копирај линк за покана'],
+    ['W A S D', 'Одење или возење'], ['Глувче', 'Влечи за да гледаш наоколу, тркалцето зумира'], ['Shift', 'Трчање, или побрзо возење'], ['Space', 'Скок, или рачна кочница'], ['E', 'Користи што е блиску, седни, разговарај'], ['P', 'Телефон, и јавување на повик'], ['Z', 'Одбиј повик или прашање'], ['K', 'Зборувај: вклучи или исклучи микрофон'], ['N', 'Шепоти, на маса или во кола'], ['Enter', 'Пораки'], ['Tab', 'Сите во градот'], ['M', 'Мапа'], ['Q', 'Торба'], ['J', 'Пари и работа'], ['G', 'Направи нешто со некого'], ['H', 'Дај пет'], ['X', 'Удри'], ['L', 'Лаптоп, на маса'], ['R', 'Радио; во кола: следна станица'], ['V', '3D или одозгора'], ['I', 'Копирај линк за покана'],
   ],
   sliders: [
     { name: 'Јачина на радиото', read: () => radio.volume, set: (v) => { radio.volume = v; drawVolume(); }, done: save },
@@ -1375,7 +1381,7 @@ const mobile: Phone = new Phone({
   },
   mic: () => me.mic, toggleMic: () => void toggleMic(), quiet: (id) => muted.has(id) || friends.ignores(id), refuse: (id) => friends.ignores(id),
   talk: { hold: () => holdTalk, toggle: () => setHold(!holdTalk) },
-  radio: { on: () => music, station: () => STATIONS[tuned.s].name, toggle: toggleMusic }, view: { solid: () => wantSolid, toggle: toggleView },
+  radio: { on: () => (me.car !== null ? carTunes.has(me.car) : music), station: () => STATIONS[me.car !== null ? carTunes.get(me.car) ?? 0 : tuned.s].name, toggle: () => { if (me.car !== null) carDial(); else toggleMusic(); } }, view: { solid: () => wantSolid, toggle: toggleView },
   sound: (name, make, loud) => sound.effect(name, make, loud), info: (text) => info(text),
   changed: () => { if (mobile?.open) { if (touch) stopWalking(); if (sheet) showSheet(false); } },
 });
@@ -1741,7 +1747,7 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'KeyK') void talkDown();
   if (e.code === 'KeyN') setWhisper(!me.whisper);
   if (e.code === 'KeyI') void invite();
-  if (e.code === 'KeyR') toggleMusic();
+  if (e.code === 'KeyR') { if (me.car !== null) carDial(); else toggleMusic(); }
   if (e.code === 'KeyL') toggleLaptop();
   if (e.code === 'KeyY') yell();
   if (e.code === 'KeyF') toggleSiren();
@@ -1923,7 +1929,8 @@ function ride(dt: number, now: number) {
   const a = c.a;
   wheelAt += (steer - wheelAt) * (1 - Math.exp(-dt * 8)); // hands need a moment to turn the wheel
   if (Math.abs(wheelAt) < 0.01) wheelAt = 0;
-  drive(c, dt, gas, assist(world, cars.values(), c, dt, wheelAt, Math.abs(gas) < 0.6), held.has('Space'), slope(c.x, c.y, Math.sin(c.a), -Math.cos(c.a)), held.has('Shift') || !!stick?.lock);
+  drive(c, dt, gas, assist(world, cars.values(), c, dt, wheelAt, Math.abs(gas) < 0.6), held.has('Space'), slope(c.x, c.y, Math.sin(c.a), -Math.cos(c.a)), held.has('Shift') || !!stick?.lock, c.id === PATROL.id ? undefined : fit(wearOf(c.id), engineOf(c.color).top));
+  dash.wear(c.id === PATROL.id ? { ...wearOf(c.id), fuel: 1 } : wearOf(c.id)); pumps(c);
   const v = c.v, hit = roll(world, cars.values(), c, dt, a);
   if (hit > 2.5) {
     // Thrown back a little, and it takes a moment to find the pedal again
@@ -1939,6 +1946,25 @@ function ride(dt: number, now: number) {
     carSentAt = now; carSentV = c.v;
     net.send({ t: 'drive', c: c.id, x: c.x, y: c.y, a: c.a, v: c.v });
   }
+}
+/** Whoever stops at the pumps is asked what they need, once. */
+let asksAtPump = true;
+function pumps(c: Car) {
+  const s = Math.abs(c.v) < 0.3 ? stationAt(c.x, c.y) : undefined; if (!s) { if (!stationAt(c.x, c.y)) asksAtPump = true; return; } if (!asksAtPump || busyPanel()) return;
+  const w = wearOf(c.id), fuel = c.id === PATROL.id ? 0 : fuelCosts(w), mend = fixCosts(w); if (fuel < 2 && !mend) return;
+  asksAtPump = false; const serve = (what: 'fuel' | 'fix') => { net.send({ t: 'service', what }); setTimeout(() => { asksAtPump = true; }, 600); };
+  ask.show(s.name, mend > 60 ? 'Леле, што се случи со колата? Ќе ја средиме.' : 'Добар ден! Што да биде?', null, [...(fuel >= 2 ? [{ text: 'Наполни резервоар', note: `${fuel} ден`, run: () => serve('fuel') }] : []), ...(mend ? [{ text: 'Поправи ја колата', note: `${mend} ден`, run: () => serve('fix') }] : []), { text: 'Ништо, фала', run: () => {} }], me);
+}
+/** The next station of the radio in this car; after the last one it is off. */
+function carDial() {
+  if (me.car === null) return; const s = carTunes.get(me.car); sound.unlock(); net.send({ t: 'carRadio', s: s === undefined ? 0 : s + 1 < STATIONS.length ? s + 1 : null });
+}
+/** Hears the radio of my car, or, dull and quiet, that of one close by. */
+function carMusic(talking: boolean, now: number) {
+  let id = me.car !== null && carTunes.has(me.car) ? me.car : null, far = 0;
+  if (id === null) { far = 17; for (const c of carTunes.keys()) { const q = cars.get(c); if (!q || c === me.car) continue; const at = carAt(q, now), d = Math.hypot(at.x - me.x, at.y - me.y); if (d < far) { far = d; id = c; } } }
+  if (id !== null) { quietAt = now; carRadio.play(carTunes.get(id)!); } else if (carRadio.state !== 'off' && now - quietAt > 4000) carRadio.stop();
+  carRadio.volume = radio.volume; carRadio.mix(id === null ? 99 : 0, talking, id === me.car ? 1.15 : 0.45 * (1 - far / 17) ** 1.6);
 }
 /** Walls, and parked cars unless I am standing inside one already. */
 function solidFor(x: number, y: number) {
@@ -2164,7 +2190,7 @@ function frame(now: number) {
     if (playing) {
       drawMini();
       const talking = [...others.values()].some((p) => p.talking && (p.id === myId || loudness(me, p) > 0.1));
-      radio.mix(fromBar(me.x, me.y), talking);
+      radio.mix(me.car !== null && carTunes.has(me.car) ? 99 : fromBar(me.x, me.y), talking); carMusic(talking, now);
       ambient.mix(around(me.x, me.y, night, me.car === null ? null : cars.get(me.car)?.v ?? 0, engineOf(cars.get(me.car ?? -1)?.color ?? 0).top), talking, (x, y) => sideOf(me.x + x, me.y + y, 1));
       if (++beats % 3 === 0) syncVoice(); else setLevels(sound.known());
       for (const li of document.querySelectorAll<HTMLElement>('#table-panel li')) li.classList.toggle('talking', !!others.get(li.dataset.id === 'me' ? myId : li.dataset.id!)?.talking);
@@ -2188,7 +2214,7 @@ function frame(now: number) {
     litter: playing ? work.job?.litter : undefined, goal: playing && work.job?.r ? { x: work.job.x, y: work.job.y } : null,
     cars: [HIS_TAXI, ...[...cars.values()].map((c) => {
       const at = carAt(c, now), in_ = playing && taken.has(c.id) ? riders(c.id) : [];
-      return { id: c.id, x: at.x, y: at.y, a: at.a, color: c.color, names: in_.map((p) => p.name).join(', '), mine: c.id === me.car, steer: c.id === me.car && me.carSeat === 0 ? wheelAt : undefined, talking: in_.some((p) => p.talking), lights: isTraffic(c.id) || in_.some((p) => (p.id === myId ? me.carSeat : p.carSeat) === 0), siren: in_.some((p) => p.siren) || (c.id === CHASER && Math.abs(c.v) > 0.5) };
+      return { id: c.id, x: at.x, y: at.y, a: at.a, color: c.color, names: in_.map((p) => p.name).join(', '), mine: c.id === me.car, steer: c.id === me.car && me.carSeat === 0 ? wheelAt : undefined, talking: in_.some((p) => p.talking), ...(wear.has(c.id) && { dents: wear.get(c.id)!.d, broken: broken(wear.get(c.id)!) }), lights: isTraffic(c.id) || in_.some((p) => (p.id === myId ? me.carSeat : p.carSeat) === 0), siren: in_.some((p) => p.siren) || (c.id === CHASER && Math.abs(c.v) > 0.5) };
     })],
   });
   view = renderer.view;
@@ -2235,7 +2261,7 @@ function leaveLocally() {
   lost = true;
   mobile.drop();
   board.close();
-  radio.stop();
+  radio.stop(); carRadio.stop();
   stations.hidden = true;
   dropMic();
   Object.assign(me, { table: null, seat: null, mic: false, drink: null, food: null, laptop: false, bank: false, car: null, carSeat: null });

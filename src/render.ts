@@ -62,7 +62,7 @@ export interface Scene {
   /** a leash from a hand to Serdzho's collar */
   leash?: { x: number; y: number; dx: number; dy: number } | null;
   /** who sits inside is in `names`; `lights` while somebody is at the wheel */
-  cars?: { id: number; x: number; y: number; a: number; color: number; names: string; mine: boolean; talking: boolean; lights: boolean; /** the patrol car's siren is on */ siren?: boolean; /** how far we turn the wheel, -1 to 1 */ steer?: number }[];
+  cars?: { id: number; x: number; y: number; a: number; color: number; names: string; mine: boolean; talking: boolean; lights: boolean; /** the patrol car's siren is on */ siren?: boolean; /** how far we turn the wheel, -1 to 1 */ steer?: number; /** where it was hit: front, back, left, right, 0 to 1; and how much of it is broken */ dents?: readonly [number, number, number, number]; broken?: number }[];
 }
 
 type Item = { x: number; y: number; draw: (c: Ctx, s: Scene) => void };

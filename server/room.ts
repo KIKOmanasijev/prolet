@@ -36,6 +36,8 @@ import type { Counted } from '../shared/stats.js';
 import { cleanLook, isPress } from '../shared/look.js';
 import { freeName, lookFor, nameKey } from '../shared/names.js';
 import { inPicture, SHOT } from '../shared/photo.js';
+import { stationAt } from '../shared/wreck.js';
+import { Wrecks } from './wreck.js';
 import { cleanStation, MAD_CHANCE, type Mad, type Tuned } from '../shared/radio.js';
 import { inJail } from '../shared/station.js';
 import { YELL_PAUSE, YELLS } from '../shared/yell.js';
@@ -98,6 +100,9 @@ export class Room {
   private crowd = 0;
   private pacing = false;
   private radio: Tuned = { s: 0, at: 0 };
+  private wrecks = new Wrecks(() => this.now()); private carRadios = new Map<number, number>(); private mendAt = 0;
+  /** Tells everybody about new dents and used petrol. */
+  private tellWear() { const w = this.wrecks.changes(); if (w.length) this.toAll({ t: 'wear', w }); }
   private yelledAt = -Infinity;
   /** raised hands: whose, for whom, since when */
   private fives = new Map<string, { to: string; at: number }>();
@@ -235,6 +240,7 @@ export class Room {
   /** A car of the town that is somebody's own for as long as they are here: it looks and drives like the one they bought. */
   private owned = new Map<number, string>();
   private paint(car: number, color: number, whose: string | null, local = true) {
+    if (this.cars[car].color !== color || this.owned.get(car) !== (whose ?? undefined)) this.wrecks.renew(car); // another car stands there now
     if (whose) this.owned.set(car, whose); else this.owned.delete(car);
     this.cars[car].color = color; this.toAll({ t: 'paint', c: [[car, color, whose]] }); if (local) this.emit({ k: 'paint', c: car, color, whose });
   }
@@ -349,8 +355,9 @@ export class Room {
       if (e.v > 1.5) {
         const vx = e.vx * 0.6, vy = e.vy * 0.6; if (e.o && e.o.id !== CHASER && !this.players().some((q) => q.car === e.o!.id)) this.traffic.hit(e.o, vx, vy, 0);
         if (e.o) this.shaken(e.o.id, e.v * 0.6);
+        { const f = { x: Math.sin(e.car.a), y: -Math.cos(e.car.a) }; this.wrecks.hit(e.car.id, e.v, -f.x, -f.y, e.car.a); if (e.o) this.wrecks.hit(e.o.id, e.v * 0.8, e.vx, e.vy, e.o.a); }
         this.toNear(e.car, { t: 'crash', id: e.by, x: e.car.x, y: e.car.y, v: round(e.v), ...(e.o && { o: e.o.id }), vx: round(vx), vy: round(vy) });
-        const den = Math.min(damage(e.v), l?.purse?.coins ?? 0); if (l && den > 0) { this.pay(l, -den, 0, 'Поправка по судирот'); this.earn(den, 'repairs'); }
+        const den = Math.min(damage(e.v), l?.purse?.coins ?? 0); if (l && den > 0) { this.pay(l, -den, 0, 'Штета од судирот'); this.earn(den, 'repairs'); }
       }
       if (l && l.p.car == null && !l.duty) this.parked(l, e.car.id);
     }
@@ -414,8 +421,9 @@ export class Room {
     }
     this.toNear(c, { t: 'crash', id: p.id, x: c.x, y: c.y, v: round(v), ...(near && { o: near.id }), vx: round(vx), vy: round(vy) }, l);
     const den = Math.min(damage(v), l.purse?.coins ?? 0);
-    if (den > 0 && t - (l.costAt ?? -Infinity) > 8000) { l.costAt = t; this.pay(l, -den, 0, 'Поправка по судирот'); this.earn(den, 'repairs'); }
+    if (den > 0 && t - (l.costAt ?? -Infinity) > 8000) { l.costAt = t; this.pay(l, -den, 0, 'Штета од судирот'); this.earn(den, 'repairs'); }
     this.shaken(c.id, v); if (near) this.shaken(near.id, v * 0.6);
+    { const dir = Math.sign(m.v); this.wrecks.hit(c.id, v, -Math.sin(c.a) * dir, Math.cos(c.a) * dir, c.a); if (near) this.wrecks.hit(near.id, v * 0.8, vx, vy, near.a); this.tellWear(); }
   }
   /** The driver got out: is it a place that costs something, or in everybody's way? */
   private parked(l: Local, car: number) {
@@ -653,7 +661,7 @@ export class Room {
         if (!c || p.car !== m.c || p.carSeat !== 0 || ![m.x, m.y, m.a, m.v].every(Number.isFinite)) return;
         if (m.x < 0 || m.y < 0 || m.x > W || m.y > H) return;
         if (!l.fresh && Math.hypot(m.x - c.x, m.y - c.y) > 10) return; // no jumping across town
-        if (!l.fresh) { const far = Math.hypot(m.x - c.x, m.y - c.y); this.counted('driven', far); this.did(l, 'drive', far); l.drove = (l.drove ?? 0) + far; }
+        if (!l.fresh) { const far = Math.hypot(m.x - c.x, m.y - c.y); this.counted('driven', far); this.did(l, 'drive', far); l.drove = (l.drove ?? 0) + far; if (c.id !== PATROL.id && this.wrecks.drove(c.id, far, c.v)) this.tell(conn, { t: 'note', text: 'Нема бензин! Колата едвај се движи. Полека до бензинска.' }); }
         l.fresh = false;
         const v = c.v, before = c.at, { top } = engineOf(c.color);
         Object.assign(c, { x: round(m.x), y: round(m.y), a: Math.round(m.a * 1000) / 1000, v: round(Math.max(-top, Math.min(top, m.v))), at: Math.max(this.now(), c.at + 1) });
@@ -794,6 +802,16 @@ export class Room {
         return this.emit({ k: 'yell', id, line });
       }
       case 'punch': return this.strikes(l);
+      case 'service': {
+        const c = p.car == null || p.carSeat !== 0 ? undefined : this.cars[p.car]; if (!c || !l.purse || Math.abs(c.v) > 1 || !stationAt(c.x, c.y) || (m.what !== 'fuel' && m.what !== 'fix')) return;
+        if (l.purse.coins <= 0) return this.tell(conn, { t: 'note', text: 'Немаш пари. Заработи нешто, па врати се.' });
+        const den = this.wrecks.serve(c.id, m.what, l.purse.coins); if (!den) return;
+        this.pay(l, -den, 0, m.what === 'fuel' ? 'Гориво' : 'Поправка'); this.earn(den, 'repairs'); return this.tellWear();
+      }
+      case 'carRadio': {
+        if (p.car == null || l.chatTokens < 1) return; const s = m.s === null ? null : cleanStation(m.s); if (m.s !== null && s === null) return; l.chatTokens--;
+        if (s === null) this.carRadios.delete(p.car); else this.carRadios.set(p.car, s); return this.toAll({ t: 'carRadio', c: [[p.car, s]] });
+      }
       case 'bump': { // only words between two bodies: whoever is run into gets a push
         const o = typeof m.to === 'string' ? this.locals.get(m.to) : undefined, v = Number(m.v); if (!o?.conn || o === l || !(v > 2) || t - (l.bumpedAt ?? -Infinity) < 600 || p.table !== null || p.car != null || o.p.table !== null || o.p.car != null || o.p.asleep) return;
         const d = Math.hypot(o.p.x - p.x, o.p.y - p.y); if (d > 2.6 || d < 0.01) return; l.bumpedAt = t; const k = Math.min(9, v) / d;
@@ -973,6 +991,7 @@ export class Room {
     if (isObj(on) && s !== null && Number.isFinite(on.at) && on.at > this.radio.at && on.at <= this.now() + 5000) { this.tune({ s, at: on.at }, id); this.emit({ k: 'radio', ...this.radio }); }
     this.tell(conn, { t: 'welcome', id, ...(was && { woke: true }), ...(m.session !== undefined && !acc && { out: true }), players: [...this.players(), ...this.sleepers.values()], ice: this.ice(), radio: this.radio, cars: this.cars.map(step) });
     this.tell(conn, { t: 'town', town: this.chest.read() });
+    { const w = this.wrecks.list(); if (w.length) this.tell(conn, { t: 'wear', w }); if (this.carRadios.size) this.tell(conn, { t: 'carRadio', c: [...this.carRadios] }); }
     if (name !== asked) this.tell(conn, { t: 'note', text: `Името „${asked}“ е зафатено. Сега се викаш „${name}“.` });
     this.tellHealth(l); this.tellNeeds(l, true); this.tellTasks(l);
     // After a restart the town has forgotten whose car this is
@@ -1104,6 +1123,8 @@ export class Room {
     for (const l of this.locals.values()) if (l.p.food != null && t - (l.fedAt ??= t) > PLATE) { l.p.food = null; l.fedAt = undefined; this.changed(l); }
     if (t - this.placedAt > 20_000) { this.placedAt = t; this.rest(); }
     for (const p of [...this.sleepers.values()]) if (t - p.asleep! > SLEEPS) this.goHome(p.id);
+    if (t - this.mendAt > 5000) { this.mendAt = t; const used = new Set(this.players().flatMap((p) => (p.car == null ? [] : [p.car]))); this.wrecks.mend((id) => used.has(id)); for (const id of this.carRadios.keys()) if (!used.has(id)) { this.carRadios.delete(id); this.toAll({ t: 'carRadio', c: [[id, null]] }); } }
+    this.tellWear();
     this.accounts.tick(); this.jobs.tick(); this.together.tick(); this.calls.tick(); this.mails.tick(); this.purses.tick(); this.chest.tick(); this.wardens(); this.heals(); this.asks(); this.strays();
     for (const l of this.locals.values()) { const n = Math.round(this.jobs.heat.read(l.p.id) / 5) * 5; if (l.conn && n !== (l.heat ?? 0)) { l.heat = n; this.tell(l.conn, { t: 'heat', n }); } }
     if (t - this.paidAt >= 60_000) { this.paidAt = t; for (const u of new Set([...this.locals.values()].map((l) => l.purse))) if (u && u.coins < POOR) { u.coins = Math.min(POOR, u.coins + POCKET); this.purses.touch(); for (const l of this.locals.values()) if (l.purse === u) { this.tellPurse(l); break; } } }
