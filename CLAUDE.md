@@ -39,9 +39,11 @@ Players open `src/changelog.ts` from the version number in the corner. Every new
 - Never: what your user asked for or said, why or by whom something was made, names or nicknames of real people, addresses, contacts, number plates; how it is built (files, tools, services, AI); security holes, ways to cheat, plans, or things still broken. If a change is only internal or about security, write "Small improvements."
 - `tests/changelog.test.ts` catches the obvious slips only. Read every line once more as a stranger would.
 
-## After a release: email the maintainers
+## After a release: check that it is live, email only for a major version
 
-A push to `main` deploys to https://prolet.hristijan.dev by itself, usually in under two minutes. When you pushed a new version (the `version` in `package.json` went up) and you have a Gmail tool that can send:
+**Patch and minor releases get no email.** Send one only for a major version, or when your user asks for it for this release.
+
+A push to `main` deploys to https://prolet.hristijan.dev by itself, usually in under two minutes. When you pushed a new version (the `version` in `package.json` went up), do step 1; steps 2 and 3 only when an email is due and you have a Gmail tool that can send:
 
 1. **Wait until it is live.** The JavaScript of the live page must contain the new version and the commit you pushed:
    ```sh
@@ -54,4 +56,4 @@ A push to `main` deploys to https://prolet.hristijan.dev by itself, usually in u
 
 The maintainers are the GitHub users `ivansandev`, `KIKOmanasijev` and `emilgorgijev`. This repository is public, so their addresses are **not** written here: they are in `CLAUDE.local.md`, which git ignores. If that file or an address is missing, ask your user, never guess, and save the answer there. Never commit the addresses.
 
-Without a Gmail tool: skip the email and mention it to your user.
+An email is due but there is no Gmail tool: skip it and mention it to your user.
