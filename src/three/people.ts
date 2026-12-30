@@ -12,6 +12,7 @@ import * as P from './pose.js';
 import { Carriage } from './carriage.js';
 import { santa, shades, type Fit } from './carry.js';
 import { borrowed, skirt, socks } from './wear.js';
+import { leanMoving } from './lean.js';
 
 type Body = 'man' | 'tee' | 'woman';
 const bodies = {} as Record<Body, THREE.Object3D>, tex: Record<string, THREE.Texture> = {};
@@ -168,9 +169,9 @@ export class Person {
   readonly rig: P.Rig;
   private key = ''; private angle = 0; private fresh = true; private now: P.Pose | null = null; private lids: THREE.Mesh[] = []; private mouth = 0; private doing = ''; private left = 0;
   used = 0; /** its programs are there, so it can be shown */ ready = false;
-  private bits: THREE.Object3D[] = []; private casts: THREE.Object3D[] = []; private state = -1;
+  private far = 0; private bits: THREE.Object3D[] = []; private casts: THREE.Object3D[] = []; private state = -1;
   /** close: with the face; shade: near enough to throw a shadow. */
-  detail(close: boolean, shade: boolean) { const k = (close ? 1 : 0) + (shade ? 2 : 0); if (k === this.state) return; this.state = k; for (const b of this.bits) b.visible = close; for (const c of this.casts) c.castShadow = shade; }
+  detail(close: boolean, shade: boolean, far = 0) { this.far = Math.max(0, far - 0.4); const k = (close ? 1 : 0) + (shade ? 2 : 0); if (k === this.state) return; this.state = k; for (const b of this.bits) b.visible = close; for (const c of this.casts) c.castShadow = shade; }
   constructor(public outfit: Outfit) {
     const body = bodyOf(outfit), model = clone(bodies[body]), has = outfit.wear ?? 0, wear = new Set(parts(outfit));
     this.rig = new P.Rig(model); this.key = JSON.stringify(outfit);
@@ -194,7 +195,7 @@ export class Person {
     for (const n of wear) if (n.startsWith('hair') && !model.getObjectByName(n)) add(borrowed(n, body, bodies[body], bodies[LONG.includes(n) ? 'woman' : 'tee'], model), n);
     if (skirted(outfit)) add(skirt(bodies.woman, model, outfit.look[7] === DRESS), 'skirt');
     if (outfit.camo) this.pockets(model);
-    this.root.add(model);
+    leanMoving(model, () => this.far, (m) => ((m as THREE.SkinnedMesh).isSkinnedMesh ? unpacked(m as THREE.SkinnedMesh).getMaxScaleOnAxis() : 1)); this.root.add(model);
     if (this.top.children.length) { this.top.traverse((o) => { o.castShadow = true; this.casts.push(o); }); this.root.add(this.top); }
   }
   /** Big pockets with a flap on the outside of both thighs, which move with them. */

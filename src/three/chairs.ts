@@ -3,6 +3,7 @@
  * one that is moved is taken out of there and drawn by itself until it is back.
  */
 import * as THREE from 'three';
+import { plain } from './lean.js';
 import type { Shape } from './shape.js';
 
 interface Spot { x: number; z: number; turn: number }
@@ -16,7 +17,7 @@ export function keepDrawn(id: number, all: Shape[], at: Spot, draw: () => void) 
   const from = all.map((s) => [s.pos.length / 3, s.index.length]); draw();
   const parts = all.map((s, i) => ({ s, v0: from[i][0], v1: s.pos.length / 3, i0: from[i][1], i1: s.index.length })).filter((p) => p.i1 > p.i0);
   kept.set(id, {
-    hide: (on) => { for (const p of parts) { const index = meshes.get(p.s)?.geometry.index; if (!index) continue; for (let i = p.i0; i < p.i1; i++) index.setX(i, on ? p.v0 : p.s.index[i]); index.needsUpdate = true; } },
+    hide: (on) => { for (const p of parts) { const g = meshes.get(p.s)?.geometry; if (!g?.index) continue; plain(g); const { index } = g; for (let i = p.i0; i < p.i1; i++) index.setX(i, on ? p.v0 : p.s.index[i]); index.needsUpdate = true; } },
     copy: () => {
       const g = new THREE.Group(), c = Math.cos(-at.turn), n = Math.sin(-at.turn);
       for (const p of parts) {

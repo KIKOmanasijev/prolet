@@ -140,7 +140,7 @@ export class Cars3D {
   }
 
   /** Seen from x, z: what stands far off in the haze is left out. */
-  update(cars: Car[], dt: number, night: number, x: number, z: number) {
+  update(cars: Car[], dt: number, night: number, x: number, z: number, seen: (x: number, z: number, r: number) => boolean = () => true) {
     this.exhaust.update(cars, dt, night, x, z); this.skids.update(cars, dt, x, z); this.smoke.update(cars, dt, night, x, z);
     const n = [0, 0, 0], M = new THREE.Matrix4(), P = new THREE.Vector3(), Q = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, 'YXZ'), one = new THREE.Vector3(1, 1, 1), C = new THREE.Color(); let on = 0, taxis = 0; const own = OWNED.map(() => 0);
     if (++this.wait > 30 && this.wait % 15 === 0 && !this.busy) { const k = this.own.findIndex((o) => !o); if (k >= 0) this.build(k); }
@@ -153,6 +153,7 @@ export class Cars3D {
       const speed = calm ? r.v + (v - r.v) * k : 0, push = dt > 0 ? (speed - r.v) / dt : 0;
       if (calm) r.spin = (r.spin - (v * dt) / 0.33) % (Math.PI * 2); r.steer += ((c.steer !== undefined ? c.steer * LOCK : Math.abs(speed) > 0.5 ? lim(Math.atan((2.6 * turn) / speed), LOCK) : r.steer) - r.steer) * k;
       r.pitch += (lim(push * 0.004, 0.03) - r.pitch) * k; r.roll += (lim(turn * speed * 0.005, 0.045) - r.roll) * k; Object.assign(r, { a: c.a, x: c.x, z: c.y, v: speed });
+      if (Math.hypot(c.x - x, c.y - z) > 32 && !seen(c.x, c.y, 3)) continue; // closer ones may throw a shadow into the picture
       const k8 = OWNED.indexOf(c.color), mine = this.own[k8];
       if (mine) {
         const i = own[k8]; if (i >= 4) continue; own[k8]++; M.compose(P.set(c.x, 0, c.y), Q.setFromEuler(E.set(r.pitch, -c.a, r.roll)), one); for (const o of mine) o.setMatrixAt(i, M); mine[0].geometry.attributes.go.setXY(i, r.spin, -r.steer); (mine[0].geometry.attributes.dent as THREE.BufferAttribute).setXYZW(i, ...(c.dents ?? NONE));

@@ -44,7 +44,8 @@ import { food } from './food.js';
 import { DISH } from '../../shared/food.js';
 /** A drink or a dish, by its number on the tray. */
 const drink = (what: number) => (what >= DISH ? food(what - DISH, 3) : poured(what));
-import { cells, Meter, sorted, still } from './tune.js';
+import { cells, LIT, Meter, sorted } from './tune.js';
+import { lean, SIGHT, tend, undone } from './lean.js';
 
 type Ride = NonNullable<Scene['cars']>[number];
 
@@ -71,6 +72,7 @@ export class View3D {
   /** Runs when it is too slow even with everything turned down. */ onStruggle = () => {};
   private station!: THREE.Object3D; private gates: (dt: number) => void = () => {}; private smoke!: THREE.Points; private smoker = new Smoker(); private siren = new SirenLight(); private shade = new Shade(); private touch!: Touch; private rain!: Rain; private grey = 0; private envGrey = 0; private trees: (x: number, z: number, fx: number, fz: number, wide: number) => void = () => {}; private indoors: THREE.Object3D[] = []; private meter: Meter; private cable = new THREE.Vector3();
 
+  private lasting: THREE.Object3D[] = [];
   private q: Quality;
   private constructor(private world: World, private canvas: HTMLCanvasElement, touch: boolean, anyway: boolean) {
     const gl = canvas.getContext('webgl2', { antialias: true, alpha: false, depth: true, stencil: false, powerPreference: 'high-performance' }); if (!gl) throw new Error('no WebGL 2');
@@ -96,7 +98,7 @@ export class View3D {
     const town = await count(makeTown(v.lit, quick)), bar = await count(makeBar(world, v.lit)), ground = await count(makeGround(quick, laid)), street = await count(makeStreet(world, v.lit, quick)), station = makeStation(v.lit), park = await count(makePark(world, v.lit)), nature = await count(makeNature(world, quick, ground.bed)), picture_ = await count(sky);
     v.barriers = ground.barriers;
     v.south = new South(quick, v.lit, ground.paint); s.add(v.south.group);
-    v.flow = ground.tick; v.grow = nature.grow; v.trees = nature.look; cells(town); cells(street.group); still(ground.group); v.indoors = bar.group.children.filter((o) => (o as THREE.Group).isGroup); v.outdoor = street.lamps; v.indoor = [...bar.lamps, ...station.lamps]; v.station = station.group; v.gates = station.tick; v.doors = bar.tick;
+    v.flow = ground.tick; v.grow = nature.grow; v.trees = nature.look; cells(town); cells(street.group); cells(ground.group, 180); v.indoors = bar.group.children.filter((o) => (o as THREE.Group).isGroup); v.outdoor = street.lamps; v.indoor = [...bar.lamps, ...station.lamps]; v.station = station.group; v.lasting = [town, street.group, bar.group, station.group, park, nature.group]; v.gates = station.tick; v.doors = bar.tick;
     s.add(ground.group, town, bar.group, station.group, park, street.group, nature.group, v.onTables, v.cars.root, v.oil.mesh, v.litter.root, v.crowd.root, v.rope); v.rope.frustumCulled = false; v.rope.castShadow = true; v.rope.visible = false;
     // Sky: the photo by day, stars by night
     picture_.wrapS = THREE.RepeatWrapping;
@@ -199,7 +201,7 @@ export class View3D {
     this.bad = 0; if (this.sun.castShadow) this.sun.castShadow = false; else if (mean > 80) this.onStruggle();
   }
   /** Nothing nearby moves and nobody looks around: half as many pictures do. */
-  calm = false; private seenAt = new THREE.Matrix4(); private restless = 0;
+  calm = false; /** shapes that still wait for simpler versions */ get undone() { return undone(); } private seenAt = new THREE.Matrix4(); private restless = 0;
   private rest(s: Scene) {
     const e = this.camera.matrixWorld.elements, o = this.seenAt.elements, eye = this.camera.position, close = (x: number, y: number, d: number) => Math.hypot(x - eye.x, y - eye.z) < d;
     if (e.some((v, i) => Math.abs(v - o[i]) > 0.0015) || s.actors.some((a) => !/^(idle|sit|talk|type|sip|work)$/.test(a.anim) && close(a.x, a.y, 11)) || s.bursts?.length || (s.dog && /walk|trot|slink|bark/.test(s.dog.anim) && close(s.dog.x, s.dog.y, 11)) || s.cars?.some((c) => c.mine || (c.siren && close(c.x, c.y, 90)) || (c.names && close(c.x, c.y, 45))) || s.actors.some((a) => a.raise !== undefined || a.leap !== undefined || a.hand === GUITAR) || this.lens) this.restless = s.time;
@@ -209,6 +211,11 @@ export class View3D {
   private surround(n: number) {
     this.envNight = n; this.sky.uniforms.night.value = n; this.sky.uniforms.boost.value = 1; this.sky.uniforms.below.value = 1; this.envGrey = this.grey; const old = this.envMap; this.envMap = flat(() => this.env.fromScene(this.envScene, 0.02)); this.scene.environment = this.envMap.texture; old?.dispose(); this.sky.uniforms.below.value = 0;
     for (const l of this.lit) l.material.emissiveIntensity = l.day + (l.night - l.day) * n;
+  }
+  /** The ball around everything the lamps reach, for tune.ts. */
+  private shines() {
+    const on = this.lamps.filter((l) => l.intensity > 0), c = this._d.set(0, 0, 0); if (!on.length) { LIT.value.set(0, 0, 0, 0); return; }
+    for (const l of on) c.add(l.position); c.divideScalar(on.length); const r = Math.max(...on.map((l) => l.position.distanceTo(c) + l.distance)); c.applyMatrix4(this.camera.matrixWorldInverse); LIT.value.set(c.x, c.y, c.z, r);
   }
   private lampsAt = new THREE.Vector3(1e9, 0, 0); private _c = new THREE.Color();
   private light(s: Scene, x: number, z: number) {
@@ -262,10 +269,10 @@ export class View3D {
   }
   private paint(c: Ctx, width: number, height: number, s: Scene) {
     const dt = Math.min(0.1, (s.time - this.last) / 1000 || 0.016), time = s.time; this.pace(time - this.last); this.last = time;
-    if (++this.count === 3) { go(); void Dog3D.make(this.q.quick).then(async (d) => { await prepared(d.root); this.dog = d; this.scene.add(d.root); }); }
-    arrive(); this.size(width, height);
+    if (++this.count === 3) { go(); for (const o of this.lasting) lean(o); void Dog3D.make(this.q.quick).then(async (d) => { await prepared(d.root); this.dog = d; this.scene.add(d.root); }); }
+    arrive(); tend(); this.size(width, height); SIGHT.pixel = (2 * Math.tan((this.camera.fov * Math.PI) / 360)) / this.canvas.height; SIGHT.eye.copy(this.camera.position);
     const me = s.actors.find((a) => a.id === s.me), ride = s.me ? s.cars?.find((q) => q.mine) : undefined, x = ride?.x ?? me?.x ?? s.camX, z = ride?.y ?? me?.y ?? s.camY;
-    this.place(s, me, ride, dt, time); this.doors(s.actors, this.camera.position, dt, !this.q.quick); this.south?.update(x, z, time); this.cars.update(x > SHOWN[0].x - 400 ? [...(s.cars ?? []), ...FOR_SALE] : s.cars ?? [], dt, s.night, x, z); this.oil.update(s.cars ?? [], dt); this.litter.update(s.litter); this.siren.update(s.cars ?? [], time); this.light(s, x, z); this.grow(x, z); this.flow(time); wind.value = time / 1000; drops.uniforms.time.value = time / 1000;
+    this.place(s, me, ride, dt, time); this.camera.updateMatrixWorld(); this.view.setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(this.camera.projectionMatrix, this.camera.matrixWorldInverse)); this.doors(s.actors, this.camera.position, dt, !this.q.quick); this.south?.update(x, z, time); this.cars.update(x > SHOWN[0].x - 400 ? [...(s.cars ?? []), ...FOR_SALE] : s.cars ?? [], dt, s.night, x, z, this.inSight); this.oil.update(s.cars ?? [], dt); this.litter.update(s.litter); this.siren.update(s.cars ?? [], time); this.light(s, x, z); this.grow(x, z); this.flow(time); wind.value = time / 1000; drops.uniforms.time.value = time / 1000;
 
     const cam = this.camera, eye = cam.position, shade = this.sun.castShadow ? this.sun.shadow.camera.right : 0, sx = this.sun.target.position.x, sz = this.sun.target.position.z;
 
@@ -287,7 +294,7 @@ export class View3D {
       const old = this.was.get(a.id); if (old) { if (p?.ready) { this.scene.remove(old.root); this.was.delete(a.id); } else p = old; }
       if (!p?.ready || (i >= most && !me)) { if (!hide) back.push(a); return; }
       seen.add(a.id); p.used = time; const d = Math.hypot(a.x - eye.x, a.y - eye.z), cast = shade > 0 && Math.hypot(a.x - sx, a.y - sz) < shade + 3;
-      p.root.visible = !hide; p.update(a, dt, time, this.lift(a), p.every(d)); p.detail(d < 13, cast);
+      p.root.visible = !hide; p.update(a, dt, time, this.lift(a), p.every(d)); p.detail(d < 13, cast, d);
     });
     this.crowd.draw(back, this.lifts);
     for (const [id, p] of this.people) if (!seen.has(id)) { p.root.visible = false; if (time - p.used > 20_000) { this.scene.remove(p.root); this.people.delete(id); } }
@@ -303,10 +310,11 @@ export class View3D {
     // Whoever moves takes the shadows along in every picture, or falls into the old one; while all stand, every second or third will do
     if (this.shade.due([s.actors, s.cars ?? [], s.dog ? [{ id: 0, x: s.dog.x, y: s.dog.y }] : []], sx, sz, shade * 1.65 + 3 /* the light comes at a slant, so its square reaches further on the ground */, this.inside > 0.9 || s.night > 0.9 ? 3 : 2) || this.count < 5) this.renderer.shadowMap.needsUpdate = true;
     this.touch.update(s, x, z); this.rain.update(eye, time / 1000, this.inside > 0.5 ? 0 : AIR.value.y, 1 - 0.75 * s.night);
-    this.meter.begin(); this.renderer.render(this.scene, this.camera); this.meter.end();
+    this.shines(); this.meter.begin(); this.renderer.render(this.scene, this.camera); this.meter.end();
     this.labels(c, s, width, height, dt); this.rest(s);
   }
 
+  private view = new THREE.Frustum(); private ball = new THREE.Sphere(); private inSight = (x: number, z: number, r: number) => { this.ball.center.set(x, 1, z); this.ball.radius = r; return this.view.intersectsSphere(this.ball); };
   private seen = new Set<string>(); private back: Actor[] = []; private nearby: { a: Actor; d: number }[] = []; private lifts = (a: Actor) => this.lift(a); private _d = new THREE.Vector3();
 
   /** From the hand of whoever walks Serdzho to his collar, hanging lower when it is slack. */
