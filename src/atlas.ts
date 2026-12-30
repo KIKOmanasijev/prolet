@@ -1,4 +1,4 @@
-/** The big map: the whole town from above, with the names of places and of everybody in it. Drag, zoom, or just hold Tab. */
+/** The big map: the whole town from above, with the names of places and of everybody in it. Drag, zoom, M opens and closes it. */
 import type { Ctx } from './canvas.js';
 import { FONT, label } from './labels.js';
 import { H, OX, OY, ROOF, W } from '../shared/world.js';

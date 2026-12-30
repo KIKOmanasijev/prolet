@@ -6,6 +6,7 @@ import { ROWS, spot } from './paunov.js';
 import { noCars } from './steps.js';
 import { bay, SLANT, STILL } from './walk.js';
 import { FOR_SALE, SOUTH_CARS } from './south.js';
+import { FORECOURT_CARS } from './town.js';
 import { blocked, H, idx, inMap, OX, OY, T, W, type PropKind, type World } from './world.js';
 
 /** Seat 0 is the driver's. */
@@ -60,6 +61,8 @@ const all = [
   { x: OX - 61.4, y: OY - 95.4, a: 0, color: GT },
   // Behind the police station, as far as the school
   ...SOUTH_CARS.map(([x, y, a], i) => ({ x: OX + x, y: OY + y, a, color: i % 6 })),
+  // In front of the long block south of the roundabout
+  ...FORECOURT_CARS.map(([x, y, a], i) => ({ x: OX + x, y: OY + y, a, color: i % 6 })),
 ];
 /** The three taxis: the cars that stand closest to Prolet, Стоковна and Lollipop. */
 export const TAXIS = ([[-8, 12], [-107, -238], [54, -30]] as const).map(([x, y]) => all.reduce((best, c, i) => (Math.hypot(c.x - OX - x, c.y - OY - y) < Math.hypot(all[best].x - OX - x, all[best].y - OY - y) ? i : best), 0));

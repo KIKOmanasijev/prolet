@@ -30,6 +30,6 @@ console.log(`     silent after ${Date.now() - t0} ms`, left);
 check(Math.max(...left) <= 0, 'after "people around me" they are silent for each other');
 await ana.page.click('#s-mic'); await ana.page.keyboard.press('Digit2'); await ana.page.waitForTimeout(3500);
 check((await heard(ana.page)) > 0.6 && (await heard(bojan.page)) > 0.6, 'back to everyone: they hear each other again');
-await ana.page.keyboard.press('KeyM'); await ana.page.waitForTimeout(300);
-check(await ana.page.evaluate(() => !document.querySelector('#s-mic')!.classList.contains('on')), 'M still turns the microphone off at once');
+await ana.page.keyboard.press('KeyK'); await ana.page.waitForTimeout(300);
+check(await ana.page.evaluate(() => !document.querySelector('#s-mic')!.classList.contains('on')), 'K still turns the microphone off at once');
 console.log(bad ? `PROBLEMS: ${bad}` : 'PASS'); await browser.close(); process.exit(bad ? 1 : 0);
