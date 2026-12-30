@@ -1,4 +1,6 @@
 /** Work in town: serving guests in Prolet, walking Serdzho, driving a taxi. Everything is checked here, where nobody can cheat. */
+import { Heat } from './patrol.js';
+import { STOP } from '../shared/heat.js';
 import { PATROL, TAXIS, TOP, type Car } from '../shared/cars.js';
 import { randomLook } from '../shared/look.js';
 import { atBar, BAR, blocked, idx, OX, OY, PARK_PATHS, T, type World } from '../shared/world.js';
@@ -16,6 +18,7 @@ export interface Host {
   /** this person looks different now */ changed(id: string): void;
   /** out of wherever they are, into this car or onto this spot; false: no seat left */ take(id: string, to: { car: number } | { x: number; y: number }): boolean;
   /** the siren of the patrol car this person drives */ siren(id: string, on: boolean): void;
+  /** the town's own patrol car is after them */ chased(id: string): boolean;
 }
 interface Doing extends Job { stage: string; since: number; /** not possible any sooner */ soon: number; until?: number; who?: Customer; spots?: { x: number; y: number }[]; at?: number; metres?: number; bumps?: number; fast?: number; to?: number; /** a real person who called */ caller?: string; car?: number; /** how long the bar takes, if not as long as a warm drink */ span?: number; /** a real person who drives too fast */ suspect?: string; name?: string; hold?: number; seen?: number; told?: number }
 const RUN = 7; // metres per second
@@ -27,7 +30,7 @@ export class Jobs {
   private calls: Call[] = [];
   private rested = new Map<string, number>();
   private together = new Map<string, number>();
-  /** since when somebody drives too fast */ private fast = new Map<string, number>();
+  /** how much everybody speeds, see patrol.ts */ readonly heat = new Heat(() => this.h.now());
   /** whom the police holds: in the car or in a cell, until when; and who is left alone after that */ private held = new Map<string, { in: 'car' | 'cell'; until: number; by: string }>(); private peace = new Map<string, number>();
   private n = 0; private beat = 0;
   /** where one stands at the bar */ private bar: { x: number; y: number }[] = [];
@@ -64,7 +67,7 @@ export class Jobs {
     this.tell(id); this.h.changed(id);
   }
   left(id: string) {
-    this.stop(id); this.calls = this.calls.filter((c) => c.id !== id); this.fast.delete(id);
+    this.stop(id); this.calls = this.calls.filter((c) => c.id !== id); this.heat.forget(id);
     for (const [who, d] of this.doing) if (d.suspect === id) { this.note(who, `${d.name} left town.`); this.nextCall(who); }
     if (this.held.get(id)?.in === 'car') this.held.delete(id);
     for (const [who, d] of this.doing) if (d.caller === id) { d.caller = undefined; this.note(who, 'Your passenger left town.'); this.nextFare(who); }
@@ -133,7 +136,7 @@ export class Jobs {
     this.nextFare(p.id);
   }
   alighted(p: Player) {
-    this.fast.delete(p.id); this.onFoot(p); const k = this.doing.get(p.id)?.k; if (k === 'police') return this.stop(p.id, 'Your shift is over.');
+    this.onFoot(p); const k = this.doing.get(p.id)?.k; if (k === 'police') return this.stop(p.id, 'Your shift is over.');
     if (k === 'taxi') this.stop(p.id, 'Your shift is over.');
   }
   private curb(x: number, y: number) {
@@ -205,9 +208,9 @@ export class Jobs {
   }
   /** Is this driver too fast, and is a patrol car around that has nobody in it? */
   private speeding(p: Player, c: Car) {
-    const t = this.h.now(); if (c.id === PATROL.id || Math.abs(c.v) <= LAW.limit) { this.fast.delete(p.id); return this.watch(p.id); }
-    const since = this.fast.get(p.id) ?? t; this.fast.set(p.id, since); this.watch(p.id);
-    if (t - since < LAW.over || (this.peace.get(p.id) ?? 0) > t || !this.h.purse(p.id) || [...this.doing.values()].some((d) => d.suspect === p.id)) return;
+    const t = this.h.now(), much = c.id === PATROL.id ? 0 : this.heat.drive(p.id, c.v); if (c.id === PATROL.id || Math.abs(c.v) <= LAW.limit) return this.watch(p.id);
+    this.watch(p.id);
+    if (much < STOP.seen || this.h.chased(p.id) || (this.peace.get(p.id) ?? 0) > t || !this.h.purse(p.id) || [...this.doing.values()].some((d) => d.suspect === p.id)) return;
     for (const [id, d] of this.doing) {
       const car = this.h.car(d.car ?? -1); if (d.k !== 'police' || d.stage !== 'fetch' || id === p.id || !car || Math.hypot(car.x - c.x, car.y - c.y) > LAW.sight) continue;
       if (d.who && this.guests.delete(d.who.id)) this.show();
@@ -231,7 +234,7 @@ export class Jobs {
     }
   }
   private arrest(id: string, d: Doing, p: Player) {
-    const t = this.h.now(), u = this.h.purse(p.id), from = { x: p.x, y: p.y }; this.fast.delete(p.id);
+    const t = this.h.now(), u = this.h.purse(p.id), from = { x: p.x, y: p.y }; this.heat.set(p.id, 0);
     if (u) this.h.pay(p.id, -Math.min(u.coins, LAW.fine), 0, 'Speeding fine');
     if (!this.h.take(p.id, { car: d.car! })) { this.lockUp(p.id, id); this.h.pay(id, LAW.pay, LAW.xp, `Caught ${d.name}`); return this.nextCall(id); } // the car is full
     this.held.set(p.id, { in: 'car', until: t + LAW.ride, by: id }); this.note(p.id, 'You are under arrest for speeding.');
@@ -246,6 +249,10 @@ export class Jobs {
     this.h.take(id, spot); this.h.tell(id, { t: 'jail', left: LAW.jail, ...spot });
   }
   private free(id: string, why: string) { const was = this.held.get(id); if (!was) return; this.held.delete(id); this.peace.set(id, this.h.now() + LAW.peace); if (was.in === 'cell') this.h.tell(id, { t: 'jail', left: 0, x: 0, y: 0 }); this.note(id, why); }
+  /** Is an officer after them, are they held, or have they just been? */
+  pursued(id: string) { return this.held.has(id) || (this.peace.get(id) ?? 0) > this.h.now() || [...this.doing.values()].some((d) => d.suspect === id); }
+  /** Nobody comes for them for a while. */
+  leave(id: string, ms: number) { this.peace.set(id, this.h.now() + ms); this.heat.set(id, 0); }
   /** Does the police hold this person, and where? */
   holds(id: string) { return this.held.get(id)?.in; }
   /** They came back after a refresh, and are still in the cell. */

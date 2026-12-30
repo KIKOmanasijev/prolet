@@ -154,7 +154,7 @@ export class Friends {
     const a = this.p.others.get(q.from), who = document.createElement('div'), row = document.createElement('div'), left = document.createElement('i'), text = document.createElement('span'); who.className = 'who'; row.className = 'row'; text.textContent = q.text;
     try { if (a) { const im = portrait({ look: a.look, wear: a.wear }), cv = Object.assign(document.createElement('canvas'), { width: im.width, height: im.height }); cv.getContext('2d')!.drawImage(im, 0, 0); who.append(cv); } } catch { /* without a face */ }
     const make = (cls: string, key: string, label: string, run: () => void) => { const b = document.createElement('button'); b.type = 'button'; b.className = `btn ${cls}`; if (key) b.append(Object.assign(document.createElement('kbd'), { textContent: key })); b.append(label); b.addEventListener('click', () => { b.blur(); run(); }); return b; };
-    who.append(text); row.append(make('yes', 'E', 'Yes', () => this.answer(true)), make('no', 'X', 'No', () => this.answer(false)), make('small never', '', 'Stop asking', () => { this.answer(false); this.block(q.from, true); }));
+    who.append(text); row.append(make('yes', 'E', 'Yes', () => this.answer(true)), make('no', 'Z', 'No', () => this.answer(false)), make('small never', '', 'Stop asking', () => { this.answer(false); this.block(q.from, true); }));
     left.style.animationDuration = `${Math.max(0, q.until - performance.now())}ms`; this.card.replaceChildren(who, row, left);
   }
 

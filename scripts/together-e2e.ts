@@ -20,7 +20,7 @@ type P = Awaited<ReturnType<typeof person>>;
 const shot = (p: P, n: string) => p.page.screenshot({ path: `snapshots/together-${view}${phone ? '-phone' : ''}-${n}.png` }), wait = (ms: number) => a.page.waitForTimeout(ms);
 const slice = async (p: P, name: string) => { const g = p.page.locator(`#wheel .slice[aria-label*="${name}"]`).first(); if (phone) await g.tap(); else await g.click(); await p.page.waitForTimeout(250); };
 const open = async (p: P, name: string) => { if (phone) await p.page.locator('#s-people').tap(); else await p.page.keyboard.press('KeyG'); await p.page.waitForSelector('#wheel:not([hidden])'); check((await p.page.getAttribute('#wheel svg', 'aria-label')) === name, `the wheel is around ${name}`); };
-const answer = async (p: P, yes: boolean) => { await p.page.waitForSelector('#offer:not([hidden])'); if (phone) await p.page.locator(yes ? '#offer .yes' : '#offer .no').tap(); else await p.page.keyboard.press(yes ? 'KeyE' : 'KeyX'); await p.page.waitForTimeout(250); };
+const answer = async (p: P, yes: boolean) => { await p.page.waitForSelector('#offer:not([hidden])'); if (phone) await p.page.locator(yes ? '#offer .yes' : '#offer .no').tap(); else await p.page.keyboard.press(yes ? 'KeyE' : 'KeyZ'); await p.page.waitForTimeout(250); };
 
 const a = await person('Ana', 12, -7.2, 2), b = await person('Bojan', 14, -7.2, 1); await wait(2500);
 await open(a, 'Bojan'); await wait(250); await shot(a, '1-wheel'); await slice(a, 'Give'); await shot(a, '2-money'); await slice(a, '50 ден'); await wait(700); await Promise.all([shot(a, '3-give'), shot(b, '3-got')]);

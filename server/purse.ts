@@ -19,7 +19,7 @@ export class Purses {
     let text = '';
     try { text = readFileSync(file, 'utf8'); } catch { return; } // the first start
     try {
-      for (const [k, v] of Object.entries(JSON.parse(text) as Record<string, Partial<Kept>>)) this.all.set(k, { coins: count(v.coins), xp: count(v.xp), drinks: DRINKS.map((_, i) => count(v.drinks?.[i])), seen: count(v.seen), ...(typeof v.hp === 'number' && { hp: Math.max(1, count(v.hp, 100)) }), ...(Array.isArray(v.bills) && v.bills.length && { bills: v.bills.slice(0, 20).map((b) => ({ den: count(b?.den), what: String(b?.what).slice(0, 80) })) }), ...(v.bag && { bag: cleanBag(v.bag), filled: count(v.filled, Number.MAX_SAFE_INTEGER) }), ...(v.gave && { gave: count(v.gave) }) });
+      for (const [k, v] of Object.entries(JSON.parse(text) as Record<string, Partial<Kept>>)) this.all.set(k, { coins: count(v.coins), xp: count(v.xp), drinks: DRINKS.map((_, i) => count(v.drinks?.[i])), seen: count(v.seen), ...(typeof v.hp === 'number' && { hp: Math.max(1, count(v.hp, 300)) }), ...(Array.isArray(v.bills) && v.bills.length && { bills: v.bills.slice(0, 20).map((b) => ({ den: count(b?.den), what: String(b?.what).slice(0, 80) })) }), ...(v.bag && { bag: cleanBag(v.bag), filled: count(v.filled, Number.MAX_SAFE_INTEGER) }), ...(v.gave && { gave: count(v.gave) }) });
     } catch (e) {
       // Never write over what may still be saved by hand
       console.warn('purses', (e as Error).message); this.all.clear();
