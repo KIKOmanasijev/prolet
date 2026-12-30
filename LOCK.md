@@ -4,5 +4,5 @@ Written by `scripts/claim.mjs` on `main`; do not edit by hand. This file is publ
 
 | Id | Who | Works on | Areas | Version | Since | Last sign of life |
 | --- | --- | --- | --- | --- | --- | --- |
-| d32e66 | CucukovskiNikola | InnoVerse and the south end of Dimitar Vlahov street | shared/innoverse.ts, src/three/innoverse.ts, shared/centre.ts, shared/centre-looks.ts, shared/cars.ts, src/three/town.ts, tests/innoverse.test.ts | 1.64.0 | 2026-12-30T14:03:48Z | 2026-12-30T14:03:48Z |
+| d32e66 | CucukovskiNikola | InnoVerse and the south end of Dimitar Vlahov street | shared/innoverse.ts, src/three/innoverse.ts, shared/centre.ts, shared/centre-looks.ts, shared/cars.ts, src/three/town.ts, tests/innoverse.test.ts | 1.98.0 | 2026-12-30T14:03:48Z | 2026-12-30T18:34:33Z |
 | f58a95 | Daniel Trajcov | Camera and walking stop at what is really drawn: canopies, roofs, slanted walls, furniture | src/three/view.ts, src/three/boom.ts, src/three/drawn.ts, shared/solid.ts, tests/boom.test.ts, tests/drawn.test.ts, tests/solid.test.ts | 1.96.2 | 2026-12-30T18:29:34Z | 2026-12-30T18:29:34Z |
