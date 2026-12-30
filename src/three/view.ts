@@ -153,6 +153,8 @@ export class View3D {
   peer(on: boolean) { this.lens = on ? 1 : 0; if (on) this.pitch = Math.min(this.pitch, 0.05); else this.pitch = Math.max(-0.35, this.pitch); }
   private angle() { return this.camera.aspect < 1 ? 72 : 58; }
   zoom(by: number) { if (this.lens) { this.lens = Math.max(1, Math.min(6, this.lens / by)); return; } this.dist = Math.max(1.3, Math.min(9, this.dist * by)); }
+  /** What the legs do to the picture: 0 to 1 how much wider it gets at speed, and metres it sinks when both feet land. */
+  feel = { fast: 0, sink: 0 };
   /** Slowly swings behind somebody who walks. */
   follow(vx: number, vy: number, dt: number) {
     const sp = Math.hypot(vx, vy); if (sp < 0.5) return;
@@ -234,7 +236,7 @@ export class View3D {
     const at = (ride ?? me)!, seated = !!me?.seat, h = ride ? 1.45 : me && seated ? 1.12 + this.lift(me) : me && isPig(me.outfit.look) ? 1.05 : 1.52, floor = rise(at.x, at.y), up = floor + (me?.air ?? 0) * 0.45, k = this.fresh ? 1 : 1 - Math.exp(-dt * 16);
     this.look.lerp(new THREE.Vector3(at.x, h + up + heightAt(at.x, at.y), at.y), ride ? 1 : k);
     // A little over the right shoulder
-    const wide = this.angle(), f = this.lens > 1 ? (Math.atan(Math.tan((wide * Math.PI) / 360) / this.lens) * 360) / Math.PI : wide; if (Math.abs(cam.fov - f) > 0.01) { cam.fov += (f - cam.fov) * (1 - Math.exp(-dt * 14)); cam.updateProjectionMatrix(); }
+    const wide = this.angle(), f = this.lens > 1 ? (Math.atan(Math.tan((wide * Math.PI) / 360) / this.lens) * 360) / Math.PI : wide + 9 * this.feel.fast; if (Math.abs(cam.fov - f) > 0.01) { cam.fov += (f - cam.fov) * (1 - Math.exp(-dt * (this.lens > 1 ? 14 : 7))); cam.updateProjectionMatrix(); }
     const want = this.lens ? 0 : ride ? 3.6 + this.dist * 0.95 : seated ? Math.min(this.dist, 5) : this.dist, cp = Math.cos(this.pitch), dir = new THREE.Vector3(Math.sin(this.yaw) * cp, Math.sin(this.pitch), Math.cos(this.yaw) * cp), side = ride || this.lens ? 0 : Math.min(0.38, want * 0.1), o = this.look.clone().add(new THREE.Vector3(Math.cos(this.yaw) * side, 0.12, -Math.sin(this.yaw) * side));
     if (this.high(o.x, o.z) > o.y - heightAt(o.x, o.z)) o.copy(this.look);
     const under = this.roofed(at.x, at.y); let free = want;
@@ -243,7 +245,7 @@ export class View3D {
       if (hit || y < 0.22 + (under ? up : 0) || (under && y > CEILING + up - 0.3)) { free = Math.max(0.35, d - 0.2); break; }
     }
     this.near += (free - this.near) * (this.fresh || free < this.near ? 1 - Math.exp(-dt * 40) : 1 - Math.exp(-dt * 5)); if (this.near > free) this.near = free; this.fresh = false;
-    cam.position.copy(o).addScaledVector(dir, this.near); cam.lookAt(o.clone().addScaledVector(dir, -4));
+    cam.position.copy(o).addScaledVector(dir, this.near); cam.lookAt(o.clone().addScaledVector(dir, -4)); if (this.feel.sink) { cam.position.y -= Math.min(this.feel.sink, 0.12); this.feel.sink = this.feel.sink < 0.004 ? 0 : this.feel.sink * Math.exp(-dt * 11); }
     this.inside += ((under ? 1 : 0) - this.inside) * (1 - Math.exp(-dt * 3));
   }
   /** The camera may look through the open doors. */

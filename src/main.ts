@@ -62,6 +62,7 @@ import { LEAP, MAP, cleanText, MAX_CHAT, MAX_NAME, type Player, type ServerMsg }
 import { sprite, type Canvas, type Ctx } from './canvas.js';
 import { gaps, nextArt, pic, setArt, want, whenArt } from './art.js';
 import { fromWeb } from './art-web.js';
+import { against, BUMP, hop, HOP, push } from './move.js';
 import { jumpHeight, planVault, vaultPoint, type Vault } from './vault.js';
 import { blinking, facing, hash, LANDS, Motion, RUN, sipping, Track, WALK } from './motion.js';
 import type { View3D } from './three/view.js';
@@ -320,6 +321,7 @@ function onMessage(m: ServerMsg) {
     }
     case 'needs': { const tip = asks_of.set(m.n); if (tip) toast(tip); return; }
     case 'health': { const less = health.set(m.hp, m.full); if (m.why && less > 0) { toast(m.why); if (me.car === null) jolt(Math.min(12, less * 0.4)); } return; }
+    case 'bump': return bumped(m);
     case 'faint': return fainted(m.x, m.y);
     case 'heat': dash.heat = m.n; return;
     case 'punch': return struck(m);
@@ -1069,7 +1071,9 @@ function struck(m: { id: string; to: string; n: number; strong: boolean; dx: num
 /* ---------- yelling at Serdzho ---------- */
 
 /** Space, or the button on a phone. Drawn at once; the server tells the others. */
-let crossing: { path: Vault; at: number; x: number; y: number } | undefined;
+let crossing: { path: Vault; at: number; x: number; y: number; v: number } | undefined;
+/** When both feet came down, whether to go up again at once, and how many times faster than usual I can run right now. */
+let landedAt = -Infinity, hopAsked = false, legsNow = 1, bumpedAt = 0;
 
 function walkInput(v: ReturnType<typeof deep>) {
   let dx = stick?.dx ?? 0, dy = stick?.dy ?? (runOn ? -1 : 0);
@@ -1093,10 +1097,12 @@ function occupiedBench(id: number) {
 
 function jump() {
   const p = others.get(myId), now = performance.now();
-  if (!playing || !p || me.table !== null || me.car !== null || p.body.busy || now - p.leapt < LEAP + 30) return;
+  if (!playing || !p || me.table !== null || me.car !== null || p.body.busy) return;
+  const up = p.leapt + LEAP * LANDS - now; if (up > 0) { if (up < HOP.early) hopAsked = true; return; } // a little early: it counts when the feet are down
+  hopAsked = false; hop(me, RUN * legsNow, now - landedAt);
   const [dx, dy] = walkInput(deep());
   const path = !jailed && planVault(world, me, dx, dy, occupiedBench, unsafeVault);
-  crossing = path ? { path, at: now, x: me.x, y: me.y } : undefined;
+  crossing = path ? { path, at: now, x: me.x, y: me.y, v: Math.min(RUN, Math.hypot(me.vx, me.vy)) } : undefined;
   p.leapt = now; p.vault = !!path;
   net.send({ t: 'jump', ...(path && { vault: true }) });
 }
@@ -1807,7 +1813,7 @@ function behindCar(a: number, dt: number, now: number) {
 let carSentAt = 0, carSentV = 0, wheelAt = 0, dazed = 0;
 /** Another car pushes mine. */
 const shove = { x: 0, y: 0 };
-const health = new Health();
+const health = new Health((loud) => sound.effect('heart', fx.heart, loud));
 /** What my body asks for. A touch on one says what helps; the closest toilet is shown on the map. */
 const asks_of = new Asks((i, helps) => {
   if (i !== WC) return toast(helps);
@@ -1878,6 +1884,28 @@ function solidFor(x: number, y: number) {
   return false;
 }
 
+/** Everybody who stands or walks here is in the way, but only softly. */
+function bodies(dt: number, now: number, mine?: Motion) {
+  if (Math.hypot(me.vx, me.vy) < 0.3) return;
+  const meet = (x: number, y: number, p?: Body) => {
+    if (Math.abs(x - me.x) > 0.6 || Math.abs(y - me.y) > 0.6) return;
+    const hit = against(me, me.x, me.y, x, y, dt); if (!hit || hit.v < BUMP || now - bumpedAt < 700) return;
+    bumpedAt = now; if (!calm.matches) impact.hit(now, hit.v, hit.v > 4.8 ? { dx: hit.dx, dy: hit.dy, foot: hit.dy * Math.sin(mine?.angle ?? 0) - hit.dx * Math.cos(mine?.angle ?? 0) > 0.25 ? 1 : 0 } : undefined);
+    sound.effect('thump', fx.thump, Math.min(0.8, hit.v / 8), 0); if (touch) navigator.vibrate?.(Math.min(60, hit.v * 8));
+    if (p) { p.carHit = { at: now, vx: hit.dx * hit.v * 1.6, vy: hit.dy * hit.v * 1.6 }; net.send({ t: 'move', x: me.x, y: me.y, d: me.dir, m: true }); net.send({ t: 'bump', to: p.id, v: hit.v }); }
+  };
+  for (const p of others.values()) if (p.id !== myId && p.car == null && p.table === null && !p.asleep) meet(p.body.x, p.body.y, p);
+  for (const r of regulars.list) if (r.table === null) meet(r.body.x, r.body.y); for (const g of work.guests.values()) if (g.table === null) meet(g.body.x, g.body.y);
+  meet(waiter.x, waiter.y); meet(CABBIE.x, CABBIE.y);
+}
+/** Somebody ran into somebody. */
+function bumped(m: { id: string; to: string; vx: number; vy: number }) {
+  if (m.id === myId) return; const q = others.get(m.to); if (!q) return;
+  q.carHit = { at: performance.now(), vx: m.vx * 1.6, vy: m.vy * 1.6 };
+  const [loud, side] = m.to === myId ? [1, 0] : from(q.body.x, q.body.y, 14); sound.effect('thump', fx.thump, loud * Math.min(0.8, Math.hypot(m.vx, m.vy) / 8), side);
+  if (m.to === myId) { me.vx += m.vx * 0.5; me.vy += m.vy * 0.5; if (touch) navigator.vibrate?.(50); }
+}
+
 function walk(dt: number, now: number, body?: Motion) {
   // The ones that drive by themselves are where one sees them, also for whoever runs into them
   for (const c of cars.values()) if (isTraffic(c.id)) { const { x, y, a } = carAt(c, now); c.x = x; c.y = y; c.a = a; }
@@ -1892,11 +1920,12 @@ function walk(dt: number, now: number, body?: Motion) {
   const len = Math.hypot(dx, dy), free = me.table === null && !body?.busy;
   // Pushing the stick all the way runs, like Shift
   const speed = !free || len < 0.05 ? 0 : held.has('Shift') || runOn || led?.[2] || (stick && len > 0.92) ? RUN : WALK * (stick ? Math.min(1, len * 1.3) : 1), climb = speed ? legs(slope(me.x, me.y, dx, dy)) : 1; // uphill takes longer
-  // Bodies need a moment to get going, and stop a bit faster than they start
-  const k = free ? 1 - Math.exp(-dt * (speed ? 11 : 18)) : 1;
-  const quick = speed * climb * rush.times(now) * pace(asks_of.now);
-  me.vx += ((speed ? (dx / len) * quick : 0) - me.vx) * k;
-  me.vy += ((speed ? (dy / len) * quick : 0) - me.vy) * k;
+  legsNow = climb * rush.times(now) * pace(asks_of.now) * health.pace;
+  const leapt = others.get(myId)?.leapt ?? -Infinity, flying = now - leapt < LEAP * LANDS;
+  if (!flying && landedAt < leapt) { landedAt = Math.max(now - 40, leapt + LEAP * LANDS); if (v && !calm.matches) v.feel.sink = 0.05 + Math.min(0.07, Math.hypot(me.vx, me.vy) * 0.008); if (hopAsked) { jump(); return walk(0, now, body); } }
+  if (free) push(me, dt, dx, dy, speed * legsNow, RUN * legsNow, flying, now - landedAt); else me.vx = me.vy = 0;
+  if (free && !crossing && !led) bodies(dt, now, body);
+  if (v) v.feel.fast += ((calm.matches ? 0 : Math.max(0, Math.min(1, (Math.hypot(me.vx, me.vy) - 4) / 7))) - v.feel.fast) * (1 - Math.exp(-dt * 5));
   me.moving = free && (speed > 0 || Math.hypot(me.vx, me.vy) > 0.25);
   if (crossing) {
     const { path, at } = crossing, phase = (now - at) / LEAP;
@@ -1910,7 +1939,7 @@ function walk(dt: number, now: number, body?: Motion) {
     me.dir = Math.abs(path.dx) > Math.abs(path.dy) ? (path.dx > 0 ? 2 : 1) : path.dy > 0 ? 0 : 3;
     me.vx = me.vy = 0;
     me.moving = !busy && phase < LANDS;
-    if (!me.moving) crossing = undefined;
+    if (!me.moving) { if (!busy) { me.vx = path.dx * crossing.v; me.vy = path.dy * crossing.v; } crossing = undefined; } // and on they run
   } else if (me.moving) {
     const nx = me.x + me.vx * dt, ny = me.y + me.vy * dt, ox = me.x, oy = me.y;
     let { x, y } = world.footprints.slide(ox, oy, nx - ox, ny - oy);
