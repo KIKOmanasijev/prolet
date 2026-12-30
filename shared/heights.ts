@@ -3,7 +3,8 @@
  * Тошо Комерц climbs seven metres in thirty. Real terrain from art/heights.ts, made level around Prolet itself.
  */
 import { GRID, HEIGHTS } from './heights-data.js';
-import { DEEP, FLOOR, FRONT, into } from './station.js';
+import { DEEP, FLOOR, FRONT, into, rise as indoors } from './station.js';
+import { tread } from './steps.js';
 import { OX, OY } from './world.js';
 
 /**
@@ -46,6 +47,8 @@ export function heightAt(x: number, y: number) {
   const u = Math.max(0, Math.min(SIDE - 1.001, (x - FROM.x) / CELL)), v = Math.max(0, Math.min(SIDE - 1.001, (y - FROM.y) / CELL)), i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, k = j * SIDE + i;
   return (ground[k] * (1 - a) + ground[k + 1] * a) * (1 - b) + (ground[k + SIDE] * (1 - a) + ground[k + SIDE + 1] * a) * b;
 }
+/** How far above that ground one stands: in the police station, or on the stairs beside the exchange office. */
+export function rise(x: number, y: number) { const t = tread(x - OX, y - OY); return t === null ? indoors(x, y) : t - heightAt(x, y); }
 /** How steep it is that way: 0.1 climbs one metre in ten. dx, dy: any length. */
 export function slope(x: number, y: number, dx: number, dy: number) {
   const l = Math.hypot(dx, dy); if (!l) return 0;

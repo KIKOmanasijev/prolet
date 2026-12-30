@@ -4,6 +4,7 @@
  */
 export interface Release { v: string; date: string; title: string; news: string[] }
 export const CHANGELOG: Release[] = [
+  { v: '1.47.1', date: '2026-12-30', title: 'Stairs up the hill', news: ['The passage beside the exchange office by the park has stairs to climb.'] },
   { v: '1.47.0', date: '2026-12-30', title: 'Sit on the benches', news: ['Sit down on any bench in town, up to three together.', 'The benches around the monument face it.', 'La Cucina has garlands, a big bear at the door and a new terrace.', 'River stands at the wall by the river, with a second kiosk next to it.', 'The car yard and the tax office beside Prolet look like the real ones.'] },
   { v: '1.45.0', date: '2026-12-30', title: 'Fists and the police', news: ['Your health grows with your level and your money, and every bump with a car costs a little of it.', 'Stand next to somebody and hit them: X, or the fist on a phone.', 'Every third hit in a row is a strong one, and a jump dodges it.', 'Speeding adds up: the red ring at the speedometer fills while you drive too fast, and empties slowly.', 'When it is nearly full a patrol car comes after you. Stop and pay the fine, or try to get away.'] },
   { v: '1.44.3', date: '2026-12-30', title: 'Steady shadows', news: ['People and cars no longer flicker while they move.'] },
