@@ -18,8 +18,22 @@ export const REACH = 3.4;
 export type CarStep = [number, number, number, number, number, number];
 export interface Car { id: number; x: number; y: number; a: number; v: number; color: number; at: number }
 
-/** Colours 0 to 5 are plain cars. A taxi is a yellow one with a sign on the roof, the last two are Peugeots 408 with models of their own. */
+/** A taxi is a yellow Octavia with a sign on the roof, the police and the GT are Peugeots 408 with models of their own. All others: see colorOf. */
 export const TAXI = 6, POLICE = 7, GT = 8;
+/** What drives around in Macedonia: shape and badges are in src/three/models.ts. New ones go to the end, then npx tsx art/peugeot.ts and npm run pack. */
+export const MODELS = { golf: 'VW Golf', golf2: 'VW Golf II', passat: 'VW Passat', a4: 'Audi A4', bmw3: 'BMW 320d', cclass: 'Mercedes C 220', astra: 'Opel Astra', octavia: 'Škoda Octavia', p206: 'Peugeot 206', clio: 'Renault Clio', focus: 'Ford Focus', punto: 'Fiat Punto', yugo: 'Yugo 45', duster: 'Dacia Duster', yaris: 'Toyota Yaris', c3: 'Citroën C3' } as const;
+export type ModelId = keyof typeof MODELS;
+export const MODEL_IDS = Object.keys(MODELS) as ModelId[];
+/** Silver, white, black, grey, dark blue, red, light blue, green. */
+export const PAINTS = ['#b4b9bd', '#eceeed', '#15171a', '#565c62', '#1f3358', '#96191c', '#5d86a8', '#2c4a3a'];
+const YELLOW = '#f2b10f', FIRST = 10;
+/** One number for a model in a paint. */
+export const colorOf = (model: ModelId, paint: number) => FIRST + MODEL_IDS.indexOf(model) * PAINTS.length + paint;
+/** Which model it is and its paint; null for the Peugeots 408. */
+export const lookOf = (color: number): { model: ModelId; paint: string } | null => (color === TAXI ? { model: 'octavia', paint: YELLOW } : color < FIRST ? null : { model: MODEL_IDS[Math.floor((color - FIRST) / PAINTS.length)] ?? 'golf', paint: PAINTS[(color - FIRST) % PAINTS.length] });
+export const nameOf = (color: number) => { const l = lookOf(color); return color === TAXI ? 'taxi' : l ? MODELS[l.model] : color === POLICE ? 'police car' : 'Peugeot 408 GT'; };
+/** The more often here, the more often in town. */
+const MIX: ModelId[] = ['golf', 'astra', 'passat', 'p206', 'a4', 'golf2', 'octavia', 'clio', 'bmw3', 'punto', 'golf', 'cclass', 'focus', 'yugo', 'astra', 'c3', 'passat', 'yaris', 'a4', 'duster', 'golf', 'bmw3', 'octavia'], COATS = [0, 1, 2, 3, 0, 4, 5, 2, 1, 6, 3, 0, 4, 7];
 /** x, y relative to Prolet, heading, colour. Along Никола Карев, then the cars that stood around town. */
 const PARKED: [number, number, number, number][] = [
   ...[[7, 0], [13, 1], [19, 2], [25, 3], [33, 4], [39, 5], [46, 0], [52, 1]].map(([y, c]) => {
@@ -43,12 +57,12 @@ const all = [
 ];
 /** The three taxis: the cars that stand closest to Prolet, Стоковна and Lollipop. */
 export const TAXIS = ([[-8, 12], [-107, -238], [54, -30]] as const).map(([x, y]) => all.reduce((best, c, i) => (Math.hypot(c.x - OX - x, c.y - OY - y) < Math.hypot(all[best].x - OX - x, all[best].y - OY - y) ? i : best), 0));
-export const parkedCars = (): Car[] => all.map((c, id) => ({ id, v: 0, at: 0, ...c, ...(TAXIS.includes(id) && { color: TAXI }) }));
+export const parkedCars = (): Car[] => all.map((c, id) => ({ id, v: 0, at: 0, ...c, color: TAXIS.includes(id) ? TAXI : c.color === POLICE || c.color === GT ? c.color : colorOf(MIX[id % MIX.length], COATS[(id * 3 + Math.floor(id / MIX.length)) % COATS.length]) }));
 
 /** The patrol car's number, and where it belongs. */
 export const PATROL = parkedCars().find((c) => c.color === POLICE)!;
 /** Which of the pictures of the map view a car has. */
-export const autoOf = (color: number, a: number) => `auto${(color === TAXI ? 4 : color > TAXI ? color - 1 : color) * 16 + facing(a)}`;
+export const autoOf = (color: number, a: number) => { const l = lookOf(color); return `auto${(l ? 8 + MODEL_IDS.indexOf(l.model) : color - 1) * 16 + facing(a)}`; };
 
 /** Points along a car's edge, for bumping into walls. */
 export function outline(x: number, y: number, a: number, grow = 0) {

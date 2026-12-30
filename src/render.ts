@@ -1,13 +1,13 @@
 import { drawBursts, type Burst } from './bursts.js';
 import { heldThing } from './items.js';
 import { BAR, fromBar, H, OX, OY, ROOF, onBench, T, W, idx, inMap, type Prop, type World } from '../shared/world.js';
-import { autoOf, HALF } from '../shared/cars.js';
+import { autoOf, HALF, lookOf } from '../shared/cars.js';
 import { TAXI } from '../shared/cars.js';
 import { FENCES, FRONT, SHADES } from '../shared/walk.js';
 import { chunk, CHUNK, DOG, have, pic } from './art.js';
 import { sprite, type Canvas, type Ctx } from './canvas.js';
 import { bubble, label, nameTag } from './labels.js';
-import { bankThing, dogSprite, footOf, handAt, person, silhouette, thing, type AnimName, type DogAnim, type Heading, type Outfit } from './sprites.js';
+import { auto, bankThing, dogSprite, footOf, handAt, person, silhouette, thing, type AnimName, type DogAnim, type Heading, type Outfit } from './sprites.js';
 import { THINGS } from './art.js';
 
 export const TILE = 32;
@@ -194,7 +194,7 @@ export class Renderer {
       this.carShadow(c, car.x, car.y, car.a, s.night);
       // Sorted by the corner nearest the bottom of the screen
       const low = car.y + (Math.abs(Math.cos(car.a)) * HALF.l + Math.abs(Math.sin(car.a)) * HALF.w) * 0.55;
-      items.push({ x: car.x, y: low, draw: () => this.put(c, autoOf(car.color, car.a), car.x, car.y) });
+      items.push({ x: car.x, y: low, draw: () => { const name = autoOf(car.color, car.a), [, , , , ax, ay] = THINGS[name]; c.drawImage(auto(name, lookOf(car.color)?.paint), Math.round(car.x * TILE) - ax, Math.round(car.y * TILE) - ay); } });
     }
     if (s.ready) { const r = s.ready; items.push({ x: r.x, y: r.y + 0.6, draw: () => this.put(c, `drink${r.drink}`, r.x, r.y - 1.05 * RISE) }); }
     this.smoke(items, s, x0, x1, y0, y1);

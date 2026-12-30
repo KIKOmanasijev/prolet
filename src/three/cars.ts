@@ -1,7 +1,8 @@
 /** The cars of the town. Anyone can drive them, so they are placed anew in every picture. */
 import * as THREE from 'three';
 import type { Scene } from '../render.js';
-import { POLICE, TAXI } from '../../shared/cars.js';
+import { lookOf, POLICE, TAXI, type ModelId } from '../../shared/cars.js';
+import { build as shape, paint as paintModel, SPECS } from './models.js';
 import { drawn } from './assets.js';
 import { paint as picture, peugeot, SHEET, type Model } from './peugeot.js';
 import { Shape, type V3 } from './shape.js';
@@ -45,8 +46,29 @@ export function soften(g: THREE.BufferGeometry, angle = 0.6) {
   for (const l of at.values()) for (const i of l) { let x = 0, y = 0, z = 0; for (const j of l) if (n.getX(i) * n.getX(j) + n.getY(i) * n.getY(j) + n.getZ(i) * n.getZ(j) > angle) { x += n.getX(j); y += n.getY(j); z += n.getZ(j); } const d = Math.hypot(x, y, z) || 1; out.set([x / d, y / d, z / d], i * 3); }
   g.setAttribute('normal', new THREE.BufferAttribute(out, 3)); return g;
 }
-/** Colours 0 to 6 are painted cars, 6 is a taxi; 7 and 8 are the Peugeots 408 of the police and the GT, see shared/cars.ts. */
-const COLORS = ['#7d1f1d', '#23364f', '#a9adb1', '#1c1d20', '#e6e5e0', '#7b4a22', '#f2b10f', '#eceef0', '#f1f2f2'], OWN: Model[] = ['police', 'gt'];
+const OWN: Model[] = ['police', 'gt'], WHITE = '#eceef0';
+/** One mesh out of the parts of a model; each corner knows how rough and how metallic it is. */
+function whole(id: ModelId, fine: number) {
+  const s = shape(id, fine), parts = ([['skin', 0.3, 0.12], ['glass', 0.05, 0.25], ['matte', 0.7, 0], ['metal', 0.3, 0.75]] as const).filter(([k]) => !s[k].empty).map(([k, r, m]) => ({ g: soften(s[k].geometry(), 0.7), r, m }));
+  const n = parts.reduce((a, p) => a + p.g.attributes.position.count, 0), out = new THREE.BufferGeometry(), feel = new Float32Array(n * 2), index: number[] = []; let at = 0;
+  for (const name of ['position', 'normal', 'uv', 'color']) { const size = parts[0].g.attributes[name].itemSize, a = new Float32Array(n * size); let o = 0; for (const p of parts) { a.set(p.g.attributes[name].array as Float32Array, o); o += p.g.attributes[name].array.length; } out.setAttribute(name, new THREE.BufferAttribute(a, size)); }
+  for (const p of parts) { const c = p.g.attributes.position.count; for (let i = 0; i < c; i++) { feel[(at + i) * 2] = p.r; feel[(at + i) * 2 + 1] = p.m; } for (const i of p.g.index!.array) index.push(i + at); at += c; p.g.dispose(); }
+  out.setAttribute('feel', new THREE.BufferAttribute(feel, 2)); out.setIndex(index); return out;
+}
+/** Magenta in the picture is paint: it takes the colour of each car, `coat`, with all the light and shade painted over it. */
+function lacquer(map: THREE.Texture) {
+  const m = new THREE.MeshStandardMaterial({ map, vertexColors: true, side: THREE.DoubleSide, roughness: 1, metalness: 1 });
+  m.onBeforeCompile = (q) => {
+    q.vertexShader = q.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 feel; attribute vec3 coat; varying vec2 vFeel; varying vec3 vCoat;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvFeel = feel; vCoat = coat;');
+    q.fragmentShader = q.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vFeel; varying vec3 vCoat;')
+      .replace('#include <map_fragment>', '#include <map_fragment>\nfloat laid = max(0.0, min(diffuseColor.r, diffuseColor.b) - diffuseColor.g); diffuseColor.rgb = max(vec3(0.0), diffuseColor.rgb - laid * vec3(1.0, 0.0, 1.0)) + laid * vCoat;')
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vFeel.x;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vFeel.y + laid * 0.2;');
+  };
+  m.customProgramCacheKey = () => 'lacquer'; return m;
+}
+/** Up to here a model is drawn finely, up to there simply; beyond, a plain car stands for it. Metres. */
+const NEAR = 22, MIDDLE = 95;
+interface Made { near: THREE.InstancedMesh; middle: THREE.InstancedMesh; n: [number, number] }
 
 type Car = NonNullable<Scene['cars']>[number];
 const FAR = 200; // metres
@@ -55,7 +77,7 @@ interface Ride { a: number; x: number; z: number; v: number; pitch: number; roll
 export class Cars3D {
   readonly root = new THREE.Group();
   private kinds: THREE.InstancedMesh[][] = []; private beams: THREE.InstancedMesh; private glare: THREE.InstancedMesh; private rides = new Map<number, Ride>(); private signs: THREE.InstancedMesh;
-  private static MAX = 120; private own: (THREE.InstancedMesh[] | null)[] = OWN.map(() => null); private wait = 0;
+  private static MAX = 120; private own: (THREE.InstancedMesh[] | null)[] = OWN.map(() => null); private wait = 0; private made = new Map<ModelId, Made>();
   constructor() {
     const chrome = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.25, metalness: 0.9 }), dark = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7 }), pane = new THREE.MeshStandardMaterial({ color: '#0d1114', roughness: 0.06, metalness: 0.2 }), white = new THREE.MeshStandardMaterial({ color: '#dfe6ea', roughness: 0.1, metalness: 0.3 }), red = new THREE.MeshStandardMaterial({ color: '#7a0c0c', roughness: 0.2 }), paint = new THREE.MeshPhysicalMaterial({ roughness: 0.42, metalness: 0.55, clearcoat: 1, clearcoatRoughness: 0.06 });
     const all = (g: THREE.BufferGeometry, m: THREE.Material, solid = true) => { const o = new THREE.InstancedMesh(g, m, Cars3D.MAX); o.count = 0; o.frustumCulled = false; o.castShadow = o.receiveShadow = solid; o.instanceMatrix.setUsage(THREE.DynamicDrawUsage); this.root.add(o); return o; };
@@ -82,10 +104,18 @@ export class Cars3D {
     return list;
   }
 
+  /** A model of the town, made when one of them comes near. */
+  private make(id: ModelId) {
+    const small = matchMedia('(pointer: coarse)').matches ? 0.35 : 0.6, tex = drawn(Math.round(SHEET.w * small), Math.round(SHEET.h * small), (c) => { c.scale(small, small); paintModel(c, id); }); tex.anisotropy = 8;
+    const mat = lacquer(tex), mesh = (fine: number, most: number) => { const g = whole(id, fine), o = new THREE.InstancedMesh(g, mat, most), coat = new THREE.InstancedBufferAttribute(new Float32Array(most * 3), 3); coat.setUsage(THREE.DynamicDrawUsage); g.setAttribute('coat', coat); o.count = 0; o.visible = false; o.frustumCulled = false; o.castShadow = o.receiveShadow = true; o.instanceMatrix.setUsage(THREE.DynamicDrawUsage); this.root.add(o); return o; };
+    this.made.set(id, { near: mesh(0.85, 12), middle: mesh(0.4, 40), n: [0, 0] });
+  }
+
   /** Seen from x, z: what stands far off in the haze is left out. */
   update(cars: Car[], dt: number, night: number, x: number, z: number) {
     const n = [0, 0, 0], M = new THREE.Matrix4(), P = new THREE.Vector3(), Q = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, 'YXZ'), one = new THREE.Vector3(1, 1, 1), C = new THREE.Color(); let on = 0, taxis = 0; const own = OWN.map(() => 0);
     if (++this.wait > 30 && this.wait % 15 === 0) { const k = this.own.findIndex((o) => !o); if (k >= 0) this.own[k] = this.build(k); }
+    let next: ModelId | null = null, close = MIDDLE; for (const m of this.made.values()) m.n = [0, 0];
     for (const c of cars) {
       if (Math.hypot(c.x - x, c.y - z) > FAR) { this.rides.delete(c.id); continue; }
       // The body dips when braking and leans in a bend
@@ -99,15 +129,30 @@ export class Cars3D {
         if (c.lights && night > 0.05) { M.compose(P.set(c.x + Math.sin(c.a) * 0.2, 0, c.y - Math.cos(c.a) * 0.2), Q.setFromEuler(E.set(0, -c.a, 0)), one); this.beams.setMatrixAt(on, M); this.glare.setMatrixAt(on++, M); }
         continue;
       }
-      const kind = k8 >= 0 ? 0 : c.color % 3, i = n[kind]; if (i >= Cars3D.MAX) continue; n[kind]++;
+      const l = lookOf(c.color), away = Math.hypot(c.x - x, c.y - z);
+      if (l && away < MIDDLE) {
+        const m = this.made.get(l.model); if (!m) { if (away < close) { close = away; next = l.model; } }
+        else {
+          const near = away < NEAR && m.n[0] < 12, o = near ? m.near : m.middle, i = near ? m.n[0] : m.n[1];
+          if (i < (near ? 12 : 40)) {
+            m.n[near ? 0 : 1]++; M.compose(P.set(c.x, 0, c.y), Q.setFromEuler(E.set(r.pitch, -c.a, r.roll)), one); o.setMatrixAt(i, M); C.set(l.paint); o.geometry.attributes.coat.setXYZ(i, C.r, C.g, C.b);
+            if (c.color === TAXI) this.signs.setMatrixAt(taxis++, M);
+            if (c.lights && night > 0.05) { const f = SPECS[l.model].len / 2 - 2.15; M.compose(P.set(c.x + Math.sin(c.a) * f, 0, c.y - Math.cos(c.a) * f), Q.setFromEuler(E.set(0, -c.a, 0)), one); this.beams.setMatrixAt(on, M); this.glare.setMatrixAt(on++, M); }
+            continue;
+          }
+        }
+      }
+      const kind = !l ? 0 : l.model === 'duster' ? 1 : l.model === 'a4' || l.model === 'bmw3' || l.model === 'cclass' ? 0 : 2, i = n[kind]; if (i >= Cars3D.MAX) continue; n[kind]++;
       M.compose(P.set(c.x, 0, c.y), Q.setFromEuler(E.set(r.pitch, -c.a, r.roll)), one);
       for (const o of this.kinds[kind]) o.setMatrixAt(i, M);
-      this.kinds[kind][0].setColorAt(i, C.set(COLORS[c.color % COLORS.length]));
+      this.kinds[kind][0].setColorAt(i, C.set(l?.paint ?? WHITE));
       if (c.color === TAXI) this.signs.setMatrixAt(taxis++, M);
       if (c.lights && night > 0.05) { M.compose(P, Q.setFromEuler(E.set(0, -c.a, 0)), one); this.beams.setMatrixAt(on, M); this.glare.setMatrixAt(on++, M); }
     }
     this.kinds.forEach((l, k) => l.forEach((o) => { o.count = n[k]; o.instanceMatrix.needsUpdate = true; if (o.instanceColor) o.instanceColor.needsUpdate = true; }));
     this.own.forEach((l, k) => l?.forEach((o) => { o.count = own[k]; o.instanceMatrix.needsUpdate = true; }));
+    if (next && this.wait % 8 === 0) this.make(next);
+    for (const m of this.made.values()) for (const [k, o] of [m.near, m.middle].entries()) { o.count = m.n[k]; o.visible = o.count > 0; if (o.count) { o.instanceMatrix.needsUpdate = true; o.geometry.attributes.coat.needsUpdate = true; } }
     this.signs.count = taxis; this.signs.instanceMatrix.needsUpdate = true;
     for (const o of [this.beams, this.glare]) { o.count = on; o.instanceMatrix.needsUpdate = true; }
     (this.beams.material as THREE.MeshBasicMaterial).opacity = 0.6 * night;
