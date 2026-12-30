@@ -156,6 +156,8 @@ const LAMPS: Pt[] = [
 ];
 /** Market stalls around the fountain, facing south. v: what they sell. */
 const MARKET: [number, number, number][] = [[-9, -84, 0], [-4, -84, 1], [6, -84, 2], [11, -84, 3], [-12, -78, 2], [-12, -73, 3], [22, -85, 1], [22, -79, 0]];
+/** The bins in the park: whoever cleans it begins and ends at one. */
+export const parkBins = (w: World) => w.props.filter((p) => p.kind === 'bin' && BINS.some(([x, y]) => Math.hypot(p.x - x - OX, p.y - y - OY) < 1.2)).map(({ x, y }) => ({ x, y }));
 const BINS: Pt[] = [[36, -43], [23, -35], [10, -32], [12, -40], [8, -16], [-10, -10]];
 
 export interface World {

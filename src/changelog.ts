@@ -4,6 +4,12 @@
  */
 export interface Release { v: string; date: string; title: string; news: string[] }
 export const CHANGELOG: Release[] = [
+  { v: '1.66.0', date: '2026-12-30', title: 'Every car, a clean park and jail', news: [
+    'You can take over the cars that drive around town. Step in front of one, and press E when it stops.',
+    'New work: clean the park. Begin at a bin, pick up all the litter and throw it away for money and points.',
+    'Every second time the police catches you, you go to jail. The other times it is a fine.',
+    'The street along the park has no line in the middle any more: it is one-way.',
+  ] },
   { v: '1.62.0', date: '2026-12-30', title: 'A phone in your pocket', news: [
     'Call anybody in town: tap the green phone beside their name. They can answer or decline.',
     'On a call you hear each other from anywhere. Only people standing close hear you too.',

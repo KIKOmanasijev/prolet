@@ -7,7 +7,7 @@ import { legs, slope } from '../shared/heights.js';
 import { Ambient, around, footOn } from './ambient.js';
 import { Pacer } from './pacer.js';
 import { Mine, showStats } from './stats.js';
-import { atBar, atStation, blocked, buildWorld, COUNTER, fromBar, H, OX, OY, SPAWN, stallAt, STATION, TOWN, W, type Dir } from '../shared/world.js';
+import { atBar, atStation, blocked, buildWorld, COUNTER, fromBar, H, OX, OY, parkBins, SPAWN, stallAt, STATION, TOWN, W, type Dir } from '../shared/world.js';
 import { SOUTH_PIC } from './south2d.js';
 import { assist, crashes, drive, engineOf, inCar, nameOf, outline, PATROL, REACH, roll, STICKERS, TAXI, type Car, type CarStep } from '../shared/cars.js';
 import { isTraffic, CHASER, townCars } from '../shared/traffic.js';
@@ -37,7 +37,7 @@ import { Bag } from './bag.js';
 import { Friends } from './friends.js';
 import { Nudge } from './nudge.js';
 import { Rush } from './rush.js';
-import { titleOf, DRIVER, LAW, OFFICER, POCKET, POOR, PRICES, priceOf, STOPS, WALK as DOGWALK } from '../shared/jobs.js';
+import { titleOf, DRIVER, LAW, OFFICER, POCKET, POOR, PRICES, priceOf, STOPS, TIDY, WALK as DOGWALK } from '../shared/jobs.js';
 import { secret, Work } from './work.js';
 import { sirenIcon, WAIL, wail } from './siren.js';
 import { LASTS, type Burst } from './bursts.js';
@@ -813,6 +813,7 @@ function bought(id: ItemId) {
 
 /* ---------- money, levels and work ---------- */
 
+const bins = parkBins(world);
 const work = new Work(world, () => net.send({ t: 'quit' }));
 /** The bartender is making what a guest of mine ordered. */
 let serving = false;
@@ -833,6 +834,7 @@ function openWork() {
     ...(work.job ? [{ text: 'Доста за денес', note: 'Stop working', run: () => net.send({ t: 'quit' }) }] : [
       { text: 'Келнер', note: 'Serve guests in Prolet: 40 ден and tips. Ask the bartender', run: () => guide('the bar', spot.x, spot.y) },
       { text: 'Серџо', note: `Walk him around the park: ${DOGWALK.pay} ден. Take his leash`, run: () => guide('Serdzho', dog.x, dog.y) },
+      { text: 'Чист парк', note: `Pick up the litter in the park: ${TIDY.pay} ден. Begin at a bin`, run: () => { const b = [...bins].sort((p, q) => Math.hypot(p.x - me.x, p.y - me.y) - Math.hypot(q.x - me.x, q.y - me.y))[0]; guide('a bin in the park', b.x, b.y + 1); } },
       { text: 'Такси', note: far ? `Drive passengers from level ${DRIVER}: 80 to 200 ден` : 'Drive passengers: 80 to 200 ден. Get into a yellow car', run: () => (taxi ? guide('the taxi', taxi.x, taxi.y) : toast('Somebody drives every taxi right now')) },
       { text: 'Полицаец', note: work.level < OFFICER ? `Patrol in the police car from level ${OFFICER}: up to ${LAW.most} ден` : `Arrest people and catch speeding drivers: up to ${LAW.most} ден. Get into the police car`, run: () => { const c = cars.get(PATROL.id)!; if (riders(PATROL.id).length) toast('Somebody is on patrol right now'); else guide('the police car', c.x, c.y); } },
     ]),
@@ -866,6 +868,8 @@ $('#t-round').addEventListener('click', () => { $('#t-round').blur(); net.send({
 /** The arrow in the box points where the goal is, the way I look now. */
 function drawJob(now: number) {
   const j = work.job; if (!j) return;
+  // Of the litter, whatever lies closest is next
+  if (j.litter?.length) { const q = j.litter.reduce((a, b) => (Math.hypot(b.x - me.x, b.y - me.y) < Math.hypot(a.x - me.x, a.y - me.y) ? b : a)); j.x = q.x; j.y = q.y; }
   const dx = j.x - me.x, dy = j.y - me.y, l = Math.hypot(dx, dy), v = deep(), [rx, ry] = v?.steer(1, 0) ?? [1, 0], [fx_, fy] = v?.steer(0, -1) ?? [0, -1];
   work.draw(now, j.r === 0 || l < 1 ? null : Math.atan2(dx * rx + dy * ry, dx * fx_ + dy * fy), l);
 }
@@ -1113,7 +1117,7 @@ $('#atlas-people').addEventListener('click', () => { closeAtlas(); board.show();
 function doing(p: Body) {
   if (p.table !== null) return world.tables[p.table]?.name ?? 'At a table';
   const { x, y } = p.body, at = world.places.find((q) => x >= q.x0 && x < q.x1 && y >= q.y0 && y < q.y1)?.name, there = at ? ` · ${at}` : '';
-  const what = p.job ? { waiter: 'Waiter', taxi: 'Taxi driver', police: 'On patrol', dog: 'Walks Serdzho' }[p.job.k] : p.car != null ? ((p.id === myId ? me.carSeat : p.carSeat) === 0 ? 'Driving' : 'Rides along') : p.leash ? 'Walks Serdzho' : 'On foot';
+  const what = p.job ? { waiter: 'Waiter', taxi: 'Taxi driver', police: 'On patrol', dog: 'Walks Serdzho', clean: 'Cleans the park' }[p.job.k] : p.car != null ? ((p.id === myId ? me.carSeat : p.carSeat) === 0 ? 'Driving' : 'Rides along') : p.leash ? 'Walks Serdzho' : 'On foot';
   return (p.call ? 'On the phone · ' : '') + what + there;
 }
 const board = new Board(
@@ -1367,6 +1371,9 @@ function usableThing(): Use | null {
   const serdzho: Use = { label: 'Take Serdzho on the leash', tap: 'Walk Serdzho', x: dog.x, y: dog.y - 1.2, hint: true, run: () => net.send({ t: 'leash', on: true }) };
   // He is always around the tables, so there the closer of the two counts
   if (canLeash && near !== null) { const t = world.tables[near]; if (far < Math.hypot(t.x + t.w / 2 - me.x, t.y + t.h / 2 - me.y)) return serdzho; }
+  // The bins of the park stand beside benches: there too the closer one counts
+  const bin = work.job || !work.purse || holding ? undefined : bins.find((b) => Math.hypot(b.x - me.x, b.y - me.y) < TIDY.reach), seat = near === null ? null : world.tables[near];
+  if (bin && (!seat || Math.hypot(bin.x - me.x, bin.y - me.y) < Math.hypot(seat.x + seat.w / 2 - me.x, seat.y + seat.h / 2 - me.y))) return { label: `Clean the park: ${TIDY.pay} ден`, tap: 'Clean the park', x: bin.x, y: bin.y - 1.2, hint: true, run: () => { asked(); net.send({ t: 'work', k: 'clean' }); } };
   if (near !== null) { const t = world.tables[near]; return { label: 'Sit down', x: t.x + t.w / 2, y: t.y, hint: true, run: () => sit(t.id) }; }
   if (bar) return { label: 'Talk to the bartender', x: waiter.bartender.x, y: waiter.bartender.y - 0.4, hint: true, run: talkToBartender };
   const asks_ = ASKERS.findIndex((a) => Math.hypot(a.x - me.x, a.y - me.y) < ASK_REACH);
@@ -1380,14 +1387,15 @@ function usableThing(): Use | null {
   const c = nearCar();
   if (c) {
     const free = !riders(c.id).some((p) => p.carSeat === 0);
-    return { label: c.color === TAXI ? (free ? 'Drive the taxi' : 'Get into the taxi') : `${free ? 'Drive' : 'Get in'}: ${nameOf(c.color)} · ${engineOf(c.color).class}`, x: c.x, y: c.y - 1.4, hint: true, run: () => net.send({ t: 'board', c: c.id }) };
+    return { label: isTraffic(c.id) && free ? `Take over: ${nameOf(c.color)} · ${engineOf(c.color).class}` : c.color === TAXI ? (free ? 'Drive the taxi' : 'Get into the taxi') : `${free ? 'Drive' : 'Get in'}: ${nameOf(c.color)} · ${engineOf(c.color).class}`, x: c.x, y: c.y - 1.4, hint: true, run: () => net.send({ t: 'board', c: c.id }) };
   }
   if (holding) return { label: 'Let Serdzho go', x: me.x, y: me.y, hint: false, run: () => net.send({ t: 'leash', on: false }) };
   return null;
 }
 function nearCar() {
   let best: CarView | null = null, d = REACH;
-  for (const c of cars.values()) { const e = Math.hypot(c.x - me.x, c.y - me.y); if (!isTraffic(c.id) && e < d && inCar(c, me.x, me.y, 1.3)) { best = c; d = e; } }
+  // One in traffic stops a little before whoever stands in its way, and is taken from there
+  for (const c of cars.values()) { const e = Math.hypot(c.x - me.x, c.y - me.y), drives = isTraffic(c.id) && !riders(c.id).length; if (c.id === CHASER || (drives && Math.abs(c.v) > 4)) continue; if (e < (drives ? d + 1.8 : d) && inCar(c, me.x, me.y, drives ? 3 : 1.3)) { best = c; d = Math.min(d, e); } }
   return best;
 }
 function tableAction() {
@@ -1889,7 +1897,7 @@ function frame(now: number) {
     actors, me: playing ? myId : null, camX, camY, time: now, night,
     ready: playing && waiter.bartender.ready !== null ? { drink: waiter.bartender.ready, ...READY } : null,
     small: touch ? dpr : undefined, hint: touch || !playing || !use || !use.hint || !menu.hidden || busyPanel() ? null : { x: use.x, y: use.y, label: `[E] ${use.label}` },
-    goal: playing && work.job?.r ? { x: work.job.x, y: work.job.y } : null,
+    litter: playing ? work.job?.litter : undefined, goal: playing && work.job?.r ? { x: work.job.x, y: work.job.y } : null,
     cars: [HIS_TAXI, ...[...cars.values()].map((c) => {
       const at = carAt(c, now), in_ = playing && taken.has(c.id) ? riders(c.id) : [];
       return { id: c.id, x: at.x, y: at.y, a: at.a, color: c.color, names: in_.map((p) => p.name).join(', '), mine: c.id === me.car, steer: c.id === me.car && me.carSeat === 0 ? wheelAt : undefined, talking: in_.some((p) => p.talking), lights: isTraffic(c.id) || in_.some((p) => (p.id === myId ? me.carSeat : p.carSeat) === 0), siren: in_.some((p) => p.siren) || (c.id === CHASER && Math.abs(c.v) > 0.5) };

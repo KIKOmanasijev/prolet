@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest';
+import { inJail } from '../shared/station.js';
 import { Room } from '../server/room.js';
 import { blow, crashHurts, DOCTOR, FIST, fullOf, jumpHurts, runOver } from '../shared/health.js';
 import { parkedCars } from '../shared/cars.js';
@@ -64,6 +65,12 @@ test('speeding adds up over several stretches, then the town police comes; stopp
   const had = a.c.last('purse')!.coins; along(t, a, m, 0, 9); expect(a.c.last('purse')!.coins).toBe(had - STOP.fine); expect(t.room.chest.read().from.fines).toBe(STOP.fine);
   const gap = Math.hypot(patrol().x - w.x[Math.floor(m) % w.n], patrol().y - w.y[Math.floor(m) % w.n]); expect(gap).toBeGreaterThan(4.2); expect(gap).toBeLessThan(17); t.wait(14); expect(patrol().x).toBeCloseTo(home.x, 1);
   expect(heats(LAW.limit)).toBe(0); expect(100 / heats(LAW.limit + 1)).toBeLessThan(35);
+});
+test('caught by the town police for the second time: behind bars', () => {
+  const t = town(); t.room.purses.open('Ana'.padEnd(24, 'x')).caught = 1; const a = t.enter('Ana'); onRoad(a, 0); let m = at;
+  for (let i = 0; i < 9 && !a.c.got.some((q) => q.t === 'note' && q.text.includes('Police behind')); i++) m = along(t, a, m, 20, 3);
+  const had = a.c.last('purse')!.coins; along(t, a, m, 0, 9); expect(a.c.last('jail')!.left).toBe(LAW.jail); expect(a.me().car).toBeNull(); expect(inJail(a.me().x, a.me().y)).toBe(true); expect(a.c.last('purse')!.coins).toBe(had - STOP.fine);
+  t.wait(LAW.jail / 1000 + 2); expect(a.c.last('jail')!.left).toBe(0);
 });
 test('whoever keeps running from the police gets a bill', () => {
   const t = town(), a = t.enter('Ana'); onRoad(a, 0); along(t, a, at, 20, 110); expect(a.c.last('purse')!.bills).toMatchObject([{ den: STOP.fled }]);

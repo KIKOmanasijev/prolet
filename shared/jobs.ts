@@ -25,8 +25,11 @@ export const toNext = (xp: number) => { const l = levelOf(xp); return l >= LEVEL
 export const usualOf = (drinks: number[]) => { const most = Math.max(...drinks); return most >= 3 ? drinks.indexOf(most) : null; };
 export const priceOf = (drink: number, xp: number, usual: number | null) => (levelOf(xp) >= USUAL && usual === drink ? PRICES[drink] / 2 : PRICES[drink]);
 
-export const JOBS = ['waiter', 'dog', 'taxi', 'police'] as const;
+export const JOBS = ['waiter', 'dog', 'taxi', 'police', 'clean'] as const;
 export type JobKind = (typeof JOBS)[number];
+/** Something somebody dropped: 0 paper, 1 a can, 2 a bottle, 3 a banana skin. */
+export interface Litter { x: number; y: number; what: number }
+export const LITTER = ['paper', 'can', 'bottle', 'banana skin'];
 /** What I have to do now. */
 export interface Job {
   k: JobKind; text: string; /** where, and how close */ x: number; y: number; r: number;
@@ -34,6 +37,7 @@ export interface Job {
   /** I carry this, or fetch it from the bar */ drink?: number;
   /** milliseconds left, of how many */ left?: number; of?: number;
   /** done and all, for a walk */ n?: [number, number];
+  /** what still lies around, for whoever cleans the park; any of it may be next */ litter?: Litter[];
 }
 /** Somebody who waits for a waiter or a taxi. */
 export interface Customer { id: string; name: string; look: Look; x: number; y: number; dir: 0 | 1 | 2 | 3; table: number | null; seat: number | null; drink: number | null; say?: string }
@@ -43,6 +47,10 @@ export interface Purse { coins: number; xp: number; usual: number | null; /** wh
 export const WAGE = 40, TIP = 30, WARM = 45_000, WAITER_XP = 12;
 /** A walk with Serdzho: how many places, pay, and how long he sleeps afterwards. */
 export const WALK = { stops: 5, pay: 70, xp: 30, rest: 180_000 };
+/** Cleaning the park: how many things lie around, pay, how close, and how long it stays clean afterwards. */
+export const TIDY = { things: 7, pay: 80, xp: 30, reach: 2, rest: 120_000 };
+/** Every so many times the police catches somebody, it is the cell instead of only a fine. */
+export const JAILED = 2;
 /** A ride costs this at least and at most, every bump takes something off. */
 export const FARE = { base: 40, metre: 0.45, least: 80, most: 200, bump: 10, xp: 20, near: 13 };
 export const fareOf = (metres: number) => Math.max(FARE.least, Math.min(FARE.most, Math.round((FARE.base + FARE.metre * metres) / 5) * 5));

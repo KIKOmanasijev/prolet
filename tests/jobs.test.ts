@@ -6,9 +6,9 @@ import { Purses } from '../server/purse.js';
 import { Room } from '../server/room.js';
 import { parkedCars, TAXI, TAXIS } from '../shared/cars.js';
 import { damage, PARKING, zoneAt } from '../shared/streets.js';
-import { FIRST } from '../shared/traffic.js';
-import { FARE, levelOf, LEVELS, PRICES, STOPS, WALK, type Job } from '../shared/jobs.js';
-import { atBar, blocked, buildWorld, OX, OY, stallAt, T, idx } from '../shared/world.js';
+import { CHASER, FIRST } from '../shared/traffic.js';
+import { FARE, levelOf, LEVELS, PRICES, STOPS, TIDY, WALK, type Job } from '../shared/jobs.js';
+import { atBar, blocked, buildWorld, OX, OY, parkBins, stallAt, T, idx } from '../shared/world.js';
 import { MAP, type ServerMsg } from '../shared/protocol.js';
 
 const world = buildWorld();
@@ -145,4 +145,24 @@ test('the town chest gets paid for crashes, parking and gifts; bills wait, and t
   a.say({ t: 'give', to: 'town', den: 10 }); expect(chest().from.gifts).toBe(10); a.say({ t: 'give', to: 'town', den: -50 }); a.say({ t: 'give', to: 0, den: 10 }); expect(a.purse().coins).toBe(left - 190);
   a.say({ t: 'board', c: FIRST }); expect(a.c.last('player')!.p.car ?? null).toBeNull();
   for (let i = 0; i < 40; i++) { clock += 125; room.drive(); } expect(a.c.got.filter((m) => m.t === 'cars').flatMap((m) => (m as Extract<ServerMsg, { t: 'cars' }>).c).some((s) => s[0] >= FIRST)).toBe(true);
+});
+
+test('cleaning the park: all the litter, then the bin, then pay, and it stays clean for a while', () => {
+  const { enter } = town(), a = enter('Ana'), bins = parkBins(world); expect(bins.length).toBeGreaterThan(4);
+  const near = (x: number, y: number) => { for (let r = 0.3; r < 2; r += 0.3) for (let k = 0; k < 12; k++) { const p = { x: x + Math.cos(k) * r, y: y + Math.sin(k) * r }; if (!blocked(world, p.x, p.y)) return p; } throw new Error('shut in'); };
+  const to = (x: number, y: number) => { const p = near(x, y); a.go(p.x, p.y); };
+  a.say({ t: 'work', k: 'clean' }); expect(a.job()).toBeNull(); // not at a bin
+  to(bins[0].x, bins[0].y); a.say({ t: 'work', k: 'clean' }); expect(a.job()).toMatchObject({ k: 'clean', n: [0, TIDY.things] }); expect(a.job().litter).toHaveLength(TIDY.things);
+  a.say({ t: 'work' }); expect(a.job().litter).toHaveLength(TIDY.things); // too far away
+  for (let i = TIDY.things; i > 0; i--) { expect(a.job().litter).toHaveLength(i); for (const q of a.job().litter!) near(q.x, q.y); to(a.job().x, a.job().y); a.say({ t: 'work' }); }
+  expect(a.job().act).toMatch(/bin/); expect(a.purse().xp).toBe(0); to(a.job().x, a.job().y); a.say({ t: 'work' }); expect(a.job()).toBeNull(); expect(a.purse()).toMatchObject({ coins: 300 + TIDY.pay, xp: TIDY.xp });
+  a.say({ t: 'work', k: 'clean' }); expect(a.job()).toBeNull(); expect(a.c.last('note')!.text).toContain('still clean'); clock += TIDY.rest; a.say({ t: 'work', k: 'clean' }); expect(a.job().k).toBe('clean');
+});
+
+test('a car in traffic can be taken over; left alone for long, it goes back into traffic', () => {
+  const { room, enter } = town(), a = enter('Ana'), c = (room as any).cars[FIRST], run = (s: number) => { for (let i = 0; i < s * 8; i++) { clock += 125; room.drive(); } }, me = () => room.players()[0];
+  a.go(c.x + 2, c.y); c.v = 9; a.say({ t: 'board', c: FIRST }); expect(me().car ?? null).toBeNull(); c.v = 1; a.say({ t: 'board', c: FIRST }); expect(me()).toMatchObject({ car: FIRST, carSeat: 0 }); expect(a.c.last('guests')!.g).toHaveLength(1);
+  const { x, y } = c; run(5); expect([c.x, c.y]).toEqual([x, y]); a.say({ t: 'drive', c: FIRST, x: x + 1, y, a: c.a, v: 3 }); run(1); expect(c.x).toBeCloseTo(x + 1, 1);
+  a.say({ t: 'alight' }); run(20); const left = [c.x, c.y]; run(40); expect([c.x, c.y]).toEqual(left); a.go(OX + 14.5, OY - 8); run(200); expect(Math.hypot(c.x - left[0], c.y - left[1])).toBeGreaterThan(10);
+  a.go((room as any).cars[CHASER].x + 2, (room as any).cars[CHASER].y); a.say({ t: 'board', c: CHASER }); expect(me().car).toBeNull();
 });

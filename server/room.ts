@@ -149,7 +149,9 @@ export class Room {
     fine: (id, fled) => {
       const l = this.locals.get(id); if (!l?.purse) return; this.jobs.leave(id, fled ? 60_000 : 90_000);
       if (fled) return this.bill(l, STOP.fled, 'You fled from the police');
-      const den = Math.min(STOP.fine, l.purse.coins); this.pay(l, -den, 0, 'Speeding fine'); this.earn(den, 'fines'); if (l.conn) this.tell(l.conn, { t: 'note', text: 'Good day. You were too fast: 50 is the limit in town. Drive carefully!' });
+      const den = Math.min(STOP.fine, l.purse.coins); const cell = this.jobs.caught(id); this.pay(l, -den, 0, 'Speeding fine'); this.earn(den, 'fines');
+      if (cell) return this.jobs.jail(id);
+      if (l.conn) this.tell(l.conn, { t: 'note', text: 'Good day. You were too fast: 50 is the limit in town. A fine this time, next time you go to jail!' });
     },
   });
   private droveAt = 0;
@@ -295,6 +297,7 @@ export class Room {
   /** Back to where it always stands, once that is free. */
   private tow(car: number) {
     const home = parkedCars()[car], c = this.cars[car]; this.left.delete(car);
+    if (isTraffic(car)) return !this.players().some((p) => p.car === car) && this.traffic.giveBack(car, this.players());
     if (!home || this.players().some((p) => p.car === car) || this.cars.some((o) => o !== c && Math.hypot(o.x - home.x, o.y - home.y) < 4.5)) return false;
     Object.assign(c, { x: home.x, y: home.y, a: home.a, v: 0, at: Math.max(this.now(), c.at + 1) }); this.carMoved(c, true); return true;
   }
@@ -430,11 +433,15 @@ export class Room {
       }
       case 'board': {
         const c = this.cars[m.c];
-        if (isTraffic(m.c)) return; // somebody sits in it already
-        if (!Number.isInteger(m.c) || !c || p.table !== null || p.car != null || Math.hypot(c.x - p.x, c.y - p.y) > REACH + 1.5) return;
+        if (m.c === CHASER) return; // the town's own police sits in it
+        if (!Number.isInteger(m.c) || !c || p.table !== null || p.car != null || Math.hypot(c.x - p.x, c.y - p.y) > REACH + (isTraffic(c.id) ? 2.5 : 1.5)) return;
         const seat = this.freeCarSeat(c.id, p.id);
         if (seat < 0) return this.tell(conn, { t: 'full', what: 'car' });
         if (seat === 0 && (l.purse?.bills?.length ?? 0) >= CLAMP) return this.tell(conn, { t: 'note', text: `You owe the town ${CLAMP} bills. Pay them under your money before you drive again.` });
+        if (seat === 0 && isTraffic(c.id) && !this.traffic.taken(c.id)) {
+          if (Math.abs(c.v) > 5) return this.tell(conn, { t: 'note', text: 'Too fast to get in. Step in front of it, and it stops.' });
+          this.traffic.take(c.id); this.carMoved(c, true); this.jobs.lends(c);
+        }
         this.board(p, c, seat);
         if (seat === 0) { l.fresh = true; l.drove = 0; this.left.delete(c.id); }
         this.changed(l);
@@ -525,7 +532,7 @@ export class Room {
       case 'work':
         if (!l.purse || l.chatTokens < 1) return;
         l.chatTokens--;
-        return m.k === 'waiter' ? this.jobs.startWaiter(p) : this.jobs.work(p);
+        return m.k === 'waiter' ? this.jobs.startWaiter(p) : m.k === 'clean' ? this.jobs.startClean(p) : this.jobs.work(p);
       case 'quit': return this.jobs.stop(id);
       case 'siren': if (l.chatTokens < 1) return; l.chatTokens--; return this.siren(id, m.on === true);
       case 'taxi': if (!l.purse || !Number.isInteger(m.to) || l.chatTokens < 1) return; l.chatTokens--; return this.jobs.call(p, m.to);
@@ -899,7 +906,7 @@ export class Room {
   }
   private board(p: Player, c: Car, seat: number) {
     Object.assign(p, { car: c.id, carSeat: seat, x: c.x, y: c.y, moving: false, table: null, seat: null, laptop: false, leash: false, hand: 0 });
-    { const k = this.jobs.doing.get(p.id)?.k; if (k === 'waiter' || k === 'dog') this.jobs.stop(p.id); }
+    { const k = this.jobs.doing.get(p.id)?.k; if (k === 'waiter' || k === 'dog' || k === 'clean') this.jobs.stop(p.id); }
   }
   private alight(p: Player, rolls = false) {
     const c = p.car == null ? undefined : this.cars[p.car];

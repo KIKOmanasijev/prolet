@@ -7,6 +7,7 @@ import { southPiece } from './south2d.js';
 import { CANOPIES, SOUTH_LAMPS } from '../shared/south.js';
 import { flash } from './siren.js';
 import type { Shown } from '../shared/together.js';
+import type { Litter } from '../shared/jobs.js';
 import { FENCES, FRONT, SHADES } from '../shared/walk.js';
 import { chunk, CHUNK, DOG, have, pic } from './art.js';
 import { sprite, type Canvas, type Ctx } from './canvas.js';
@@ -41,11 +42,14 @@ export interface Actor {
   /** doing something with somebody: what, for how many seconds, whether they asked or were asked, and the two hands in a game; see friends.ts */ act?: Act; /** a small picture over the head */ badge?: Canvas;
   /** in a jump: how far through it (0 to 1), and how high the feet are */ leap?: number; air?: number;
 }
+/** Paper, a can, a bottle and a banana skin for the map view. */
+const INKS: Record<string, string> = { k: '#2a2430', w: '#f4f0e6', g: '#c9c4b8', r: '#d2382f', s: '#c8ccd2', b: '#3f8f4e', l: '#7fc98a', y: '#f2c62f', o: '#b98a1c' };
+const LITTER2D = [['.kkk..', 'kwwgk.', 'kwgwwk', 'kgwwgk', '.kkkk.'], ['.kkkk.', 'ksrrsk', 'ksrrsk', 'ksrrsk', '.kkkk.'], ['kkk....', 'kblkkkk', 'kbbbblk', 'kbbbbbk', '.kkkkk.'], ['..kk..', '.kyyk.', 'kyokyk', 'yok.oy', 'k....k']];
 export interface Scene {
   actors: Actor[]; me: string | null; camX: number; camY: number; time: number; night: number;
   /** on a phone: its pixels per dot, so that names stay readable */ small?: number;
   /** what E does here, and the spot it floats above */ hint: { x: number; y: number; label: string } | null;
-  /** where my job wants me to go */ goal?: { x: number; y: number } | null;
+  /** where my job wants me to go */ goal?: { x: number; y: number } | null; /** what I have to pick up */ litter?: Litter[];
   dog?: { x: number; y: number; anim: DogAnim; heading: Heading; frame: number; phase?: number; bubble?: string; hint?: string } | null;
   /** rockets, flashes and the like */ bursts?: Burst[];
   /** drink waiting on the bar */ ready?: { drink: number; x: number; y: number } | null;
@@ -362,6 +366,8 @@ export class Renderer {
     const text = (str: string, x: number, y: number, size: number, color: string) => label(c, str, x, y, size, color);
     const size = Math.round(6.5 * k);
     if (s.bursts?.length) drawBursts(c, s.bursts, s.time, (x, h, y) => { const [a, b] = at(x, y - h); return [a, b, TILE * z]; });
+
+    for (const q of s.litter ?? []) { const [x, y] = at(q.x, q.y); LITTER2D[q.what].forEach((r, j) => [...r].forEach((ch, i) => { const col = INKS[ch]; if (col) { c.fillStyle = col; c.fillRect(Math.round(x + (i - r.length / 2) * z), Math.round(y + (j - 5) * z), Math.ceil(z), Math.ceil(z)); } })); }
 
     const roofed = (q: { x: number; y: number }) => this.roofAlpha > 0.5 && q.x > BAR.x0 && q.x < BAR.x1 + 1 && q.y > BAR.y0 && q.y < BAR.y1 + 1;
     if (s.dog && !roofed(s.dog)) {
