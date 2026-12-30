@@ -426,13 +426,12 @@ From street pictures and the pictures the gym shows publicly, looked at only. Pl
 - No punching bag is in any of the pictures, so there is none. People in the pictures were not copied.
 - The ground behind the house was made level as far as the rear hall reaches; the bank down to the red hall is a little further south.
 
-<<<<<<< HEAD
 ## Green Hub, ул. 22ри Октомври 57 (w1046995284), 30 December 2026
 
 - **Seen** in street pictures of June 2026 from the bridge, along the street: grey render, bare gable to the east, round bay with tall windows on two floors, open corner with a solid parapet and a dark rail, round black and white sign on an arm at the height of the second floor, grey gutters, a small brick chimney.
 - **Seen from above**: brown roof with the ridge along the street, a pointed roof over the middle of the front.
 - **A guess**: the ground floor with its door, the western half of the front (mirrored), the back and the west side. Heights are measured in the picture: eaves about 9.2 m, ridge about 12.6 m.
-=======
+
 ## Лукоил, the gym and what is around them (1.102.2)
 
 From street pictures of June 2026 (east of the gym also October 2025) and the satellite picture, looked at only. Both houses stand in ул. Тодосија Паунов, number 28 and 34. Places were measured on the satellite picture and moved by one to four metres so that they fit the two roundabouts of the game, which stay where they were.
@@ -441,4 +440,3 @@ From street pictures of June 2026 (east of the gym also October 2025) and the sa
 - **The gym:** 25 m wide and about 6 m closer to the street than before. The hall inside is as it was; the part to the west (pharmacy, rooms above) cannot be entered. The shelters on the roof, one strip of green windows, the door in the front.
 - **Moved to where the satellite picture has them:** the red hall behind the gym, the red hall and the white rows of РУЕН (east of the side street; there is a meadow where one of them stood). The large hall of РУЕН is new.
 - **Judged by eye:** heights, where exactly each pole, sign and bin stands, which car is parked where, the pictures on the wall and in the windows (not copied), the backs of all houses.
->>>>>>> origin/main
