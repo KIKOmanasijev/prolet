@@ -23,6 +23,7 @@ const open = async (p: P, name: string) => { if (phone) await p.page.locator('#s
 const answer = async (p: P, yes: boolean) => { await p.page.waitForSelector('#offer:not([hidden])'); if (phone) await p.page.locator(yes ? '#offer .yes' : '#offer .no').tap(); else await p.page.keyboard.press(yes ? 'KeyE' : 'KeyZ'); await p.page.waitForTimeout(250); };
 
 const a = await person('Ana', 12, -7.2, 2), b = await person('Bojan', 14, -7.2, 1); await wait(2500);
+if (!phone && view === '3d') { await a.page.mouse.click(865, 500); check(await a.page.isVisible('#wheel'), 'a click on somebody opens it'); await a.page.keyboard.press('Escape'); }
 await open(a, 'Bojan'); await wait(250); await shot(a, '1-wheel'); await slice(a, 'Give'); await shot(a, '2-money'); await slice(a, '50 ден'); await wait(700); await Promise.all([shot(a, '3-give'), shot(b, '3-got')]);
 check(a.coins() === 250 && b.coins() === 350, `50 ден went over: ${a.coins()} and ${b.coins()}`);
 await wait(1200); await open(a, 'Bojan'); await slice(a, 'Give'); await slice(a, 'Other'); await a.page.fill('#wheel input', '30'); await shot(a, '4-amount'); await a.page.keyboard.press('Enter'); await wait(700); check(a.coins() === 220 && b.coins() === 380, 'and 30 of my own choice');
