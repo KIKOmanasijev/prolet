@@ -10,13 +10,21 @@ import { OX, OY } from './world.js';
 /**
  * The satellites see hills but no streets, so the streets that were looked at from the ground are set here: x, y, height,
  * then how far to either side it is that high and over how many metres it goes back to the terrain. Later ones win.
+ * 'less': the ground keeps its shape there and is that much lower.
  * Measured on the pictures of June 2026 (art/town-notes.md): Тодосија Паунов is level, ул. АСНОМ starts right at the crossing.
  */
-export const WAYS: [[number, number, number][], number, number][] = [
+export const WAYS: [[number, number, number][], number, number, 'less'?][] = [
   // South of the boulevard and behind the police station the satellites took blocks and trees for a hill of two metres: it is flat
   [[[-20, 112, -1.7], [50, 112, -1.15], [80, 122, -0.85], [130, 170, -0.45], [168, 208, -0.6]], 24, 18],
   [[[-66, 79, -1.98], [-30, 74, -1.75], [10, 74, -1.5], [50, 74, -1.3], [71, 74, -1.15], [84, 80, -1], [106, 96, -0.6], [150, 143, 0], [200, 197, 0.6]], 13, 24],
-  [[[-12, -186, 2.1], [7, -155, 1], [24, -126, 0.5], [30, -116, 0.42], [32, -105, 0.38], [38, -75, 0.3], [46, -41, 0.24], [53, -9, 0.18], [58, 10, 0], [64, 28, -0.35], [67, 40, -0.7], [66, 57, -1.2]], 9, 20],
+  // Кеј на Револуцијата and the park beside it are level. The satellites took the hill behind the houses for the street, up to
+  // eight metres too high: the hill comes down by that much, then the park with the river, the other bank, the bridge and the street
+  [[[90, -188, 0], [80, -206, 1], [70, -223, 2.7], [65, -232, 3.3], [60, -240, 4.0], [55, -249, 4.5], [50, -258, 5.3], [45, -266, 5.8], [35, -284, 7.2], [20, -310, 8.7], [2, -342, 8.5], [-20, -379, 5], [-40, -413, 1.5], [-60, -448, 0]], 80, 45, 'less'],
+  [[[-41, -199, 0.5], [-72, -254, 0.6]], 28, 26],
+  [[[-79.5, -190, 2.2], [-89, -230, 1.1], [-98, -255, 0.9], [-112, -282, 1.2], [-121, -295, 1.5], [-141, -327, 2.6], [-164, -364, 4]], 8, 24], // Маршал Тито
+  [[[-76, -297, 1], [-70, -308, 1.6], [-69, -320, 3.1], [-68, -332, 4.6], [-66, -362, 7.4]], 12, 26], [[[-76, -297, 1], [-121, -295, 1.5]], 8, 14], // Браќа Ставреви, the bridge
+  [[[-122, -371, 3.4], [-114, -357, 3], [-91, -319, 1.6], [-76, -297, 1]], 7, 10],
+  [[[-76, -297, 1], [-55, -258, 0.5], [-12, -186, 0.5], [7, -155, 0.5], [24, -126, 0.5], [30, -116, 0.42], [32, -105, 0.38], [38, -75, 0.3], [46, -41, 0.24], [53, -9, 0.18], [58, 10, 0], [64, 28, -0.35], [67, 40, -0.7], [66, 57, -1.2]], 9, 20],
   [[[30, -116.7, 0.42], [34, -117, 0.55], [38, -117.2, 1.3], [44, -117.5, 2.75], [52, -117.9, 4.8], [60, -118.3, 6.8], [66, -118.6, 7.9], [74, -119, 8.9], [94, -120, 10.45]], 5, 13],
   // Behind the police station: car parks and yards that are level, then the street itself. The satellites see it run along the
   // foot of the hill, up at the school of Малина Поп Иванова, down behind Autowelt, up again to the last school
@@ -43,10 +51,10 @@ export const ground = (() => {
   for (let i = 0; i < SIDE; i++) {
     const a = Math.floor(i / k), u = w[i % k], x = FROM.x + i * CELL - OX; let h = 0; for (let p = 0; p < 4; p++) h += u[p] * line[Math.min(n - 1, a + p)];
     for (let r = 0; r < here.length; r++) {
-      const box = boxes[here[r]]; if (x < box[0] || x > box[1]) continue; const [p, half, fade] = WAYS[here[r]];
+      const box = boxes[here[r]]; if (x < box[0] || x > box[1]) continue; const [p, half, fade, less] = WAYS[here[r]];
       let near = 1e18, up = 0;
       for (let k = 1; k < p.length; k++) { const A = p[k - 1], B = p[k], ex = B[0] - A[0], ey = B[1] - A[1], t = Math.max(0, Math.min(1, ((x - A[0]) * ex + (y - A[1]) * ey) / (ex * ex + ey * ey))), dx = A[0] + ex * t - x, dy = A[1] + ey * t - y, d = dx * dx + dy * dy; if (d < near) { near = d; up = A[2] + (B[2] - A[2]) * t; } }
-      const t = Math.max(0, Math.min(1, 1 - (Math.sqrt(near) - half) / fade)); h += (up - h) * t * t * (3 - 2 * t);
+      const t = Math.max(0, Math.min(1, 1 - (Math.sqrt(near) - half) / fade)); h += (less ? -up : up - h) * t * t * (3 - 2 * t);
     }
     if (x > 260) { out[j * SIDE + i] = h; continue; } // far from Prolet and the station
     const d = Math.hypot(Math.max(-6 - x, 0, x - 33), Math.max(-11 - y, 0, y - 15)), s = Math.max(0, Math.min(1, (d - 6) / 22));
