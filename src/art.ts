@@ -20,7 +20,7 @@ export const THINGS = things as unknown as Record<string, number[]>;
 const LAYERS = { guest: ['body', 'hair0', 'hair1', 'hair2', 'hair4', 'hair5', 'hair6', 'hair7', 'beard', 'glasses', 'pig'], staff: ['body', 'apron', 'hair0', 'hair1'] };
 /** Small pictures for buttons and menus, the town, the cars. */
 export const SHEETS = ['ui', 'things', 'autos'] as const;
-export type PicName = (typeof SHEETS)[number] | 'dog' | 'roof' | 'map';
+export type PicName = (typeof SHEETS)[number] | 'dog' | 'roof' | 'map' | 'south' | 'south-ground';
 let fetchPic: (file: string) => Promise<Pic>, trouble = () => {};
 const got = new Map<string, Pic | Sheet>(), asked = new Set<string>(), ground = new Map<string, Pic | null>();
 let missing = 0;

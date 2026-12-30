@@ -1,5 +1,5 @@
 import type { Pic } from './art.js';
-const urls = import.meta.glob<string>(['./packed/*.webp', './art/{ground-*,atlas,roof}.webp'], { query: '?url', import: 'default', eager: true });
+const urls = import.meta.glob<string>(['./packed/*.webp', './art/{ground-*,atlas,roof,south,south-ground}.webp'], { query: '?url', import: 'default', eager: true });
 /** Loads one picture. A failed or stuck try starts over at an address no cache has seen. */
 export async function fromWeb(file: string): Promise<Pic> {
   for (let i = 0; ; i++) {

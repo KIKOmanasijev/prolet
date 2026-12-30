@@ -7,10 +7,12 @@ import { legs, slope } from '../shared/heights.js';
 import { Ambient, around, footOn } from './ambient.js';
 import { Pacer } from './pacer.js';
 import { Mine, showStats } from './stats.js';
-import { atBar, atStation, blocked, buildWorld, COUNTER, fromBar, H, OX, OY, SPAWN, stallAt, STATION, W, type Dir } from '../shared/world.js';
+import { atBar, atStation, blocked, buildWorld, COUNTER, fromBar, H, OX, OY, SPAWN, stallAt, STATION, TOWN, W, type Dir } from '../shared/world.js';
+import { SOUTH_PIC } from './south2d.js';
 import { assist, crashes, drive, inCar, nameOf, outline, PATROL, REACH, roll, STICKERS, TAXI, type Car, type CarStep } from '../shared/cars.js';
 import { isTraffic, CHASER, townCars } from '../shared/traffic.js';
 import { ASK_REACH, ASKERS, GIFTS, INCOME, PARKING, type Income, type Town } from '../shared/streets.js';
+import { Board } from './board.js';
 import { Dash } from './dash.js';
 import { Health } from './health.js';
 import { Fight } from './fight.js';
@@ -31,7 +33,7 @@ import { inStation, JAIL, shut, spotAt } from '../shared/station.js';
 import { FIVE_REACH, FIVE_WAIT, SAY, type Say } from '../shared/greet.js';
 import { Ask } from './ask.js';
 import { Bag } from './bag.js';
-import { DRIVER, LAW, OFFICER, POCKET, POOR, PRICES, priceOf, STOPS, WALK as DOGWALK } from '../shared/jobs.js';
+import { titleOf, DRIVER, LAW, OFFICER, POCKET, POOR, PRICES, priceOf, STOPS, WALK as DOGWALK } from '../shared/jobs.js';
 import { secret, Work } from './work.js';
 import { sirenIcon, WAIL, wail } from './siren.js';
 import { LASTS, type Burst } from './bursts.js';
@@ -43,7 +45,7 @@ import { LEAP, MAP, cleanText, MAX_CHAT, MAX_NAME, type Player, type ServerMsg }
 import { sprite, type Canvas, type Ctx } from './canvas.js';
 import { gaps, nextArt, pic, setArt, want, whenArt } from './art.js';
 import { fromWeb } from './art-web.js';
-import { blinking, hash, height, Motion, RUN, sipping, Track, WALK } from './motion.js';
+import { blinking, facing, hash, height, Motion, RUN, sipping, Track, WALK } from './motion.js';
 import type { View3D } from './three/view.js';
 import { nightAt, Renderer, TILE, type Actor } from './render.js';
 import { bankIcon, brakeIcon, cup, jumpIcon, micIcon, noteIcon, person, portrait, sign, tableIcon, thing, yellIcon, type Outfit } from './sprites.js';
@@ -114,7 +116,7 @@ function toggleView() {
   if (wantSolid) void loadSolid(true); else ctx.clearRect(0, 0, canvas.width, canvas.height);
 }
 /** Sitting down: look over your own shoulder at the table. */
-function faceTable() { if (solid && me.table !== null && !navigator.webdriver) solid.behind([0, -Math.PI / 2, Math.PI / 2, Math.PI][world.tables[me.table].seats[me.seat ?? 0].dir]); }
+function faceTable() { if (solid && me.table !== null && !navigator.webdriver) solid.behind(facing(world.tables[me.table].seats[me.seat ?? 0])); }
 
 /* ---------- state ---------- */
 
@@ -128,6 +130,7 @@ const tally = new Mine();
 const regulars = new Regulars(world);
 /** The café a table outside belongs to; nothing inside Prolet. */
 const cafeOf = (table: number | null | undefined) => (table == null ? undefined : world.tables[table]?.cafe);
+const onBench = () => me.table !== null && !!world.tables[me.table]?.bench;
 let again = false; // asked for the menu once more on a terrace
 /** Every car in town. Other people's cars play back slightly late, like their walking. */
 type CarView = Car & { seen: { t: number; x: number; y: number; a: number }[] };
@@ -421,12 +424,12 @@ function refresh() {
   syncVoice();
   drawTable();
   drawHotbar();
-  drawVoice(); drawTalkNotes();
+  drawVoice(); drawTalkNotes(); board.draw();
   const rest = [...others.values()].filter((p) => p.id !== myId);
   const box = $('#online');
   box.textContent = '';
   const total = document.createElement('em');
-  total.textContent = `${rest.length + 1} in town`;
+  total.textContent = `${rest.length + 1} in town`; total.title = 'Everybody in town (Tab)'; total.addEventListener('click', () => board.show());
   box.append(total);
   // Whoever I can hear comes first
   const rank = (p: Body) => (muted.has(p.id) ? 0 : p.mic ? 0 : 100) + Math.min(99, apart(me, p));
@@ -521,7 +524,7 @@ aroundRow.addEventListener('pointerup', () => aroundRow.blur());
 drawAround();
 $('#voice-close').addEventListener('click', () => { voiceMenu.hidden = true; });
 function drawTalkNotes() {
-   $('#mic-note').textContent = `Your mic is on when you enter, and ${me.near ? 'people near you' : 'everyone in town'} can hear you. ${touch ? 'The mic button' : 'M'} turns it off.`;
+   $('#mic-note').textContent = `Your mic is on when you enter, and ${me.near ? 'people near you' : 'everyone in town'} can hear you. ${touch ? 'The mic button' : 'K'} turns it off.`;
 }
 
 let toldNear = false;
@@ -602,7 +605,7 @@ $('#t-order').addEventListener('click', () => { $('#t-order').blur(); if (cafeOf
 /* ---------- laptop ---------- */
 
 function toggleLaptop() {
-  if (me.table === null) return toast('Sit down first, then take out your laptop');
+  if (me.table === null || onBench()) return toast('Sit down at a table first, then take out your laptop');
   net.send({ t: 'laptop', on: !me.laptop });
 }
 $('#t-laptop').addEventListener('click', () => { $('#t-laptop').blur(); toggleLaptop(); });
@@ -810,7 +813,7 @@ function doJob() {
   serving = true; waiter.bartender.togo(performance.now(), j.drink, () => { if (serving && work.job === j) go(); serving = false; });
 }
 /** Where a free thing of this kind is, shown on the map. */
-function guide(name: string, x: number, y: number) { closePanels(); openAtlas(); atlas.show(x, y); askTravel(x, y, name); }
+function guide(name: string, x: number, y: number) { closePanels(); stopWalking(); openAtlas(); atlas.show(x, y); askTravel(x, y, name); }
 function openWork() {
   if (ask.open) return ask.close();
   stopWalking(); closePanels(); const p = work.purse; if (!p) return;
@@ -1011,16 +1014,14 @@ function showSheet(on: boolean) {
 }
 phone.addEventListener('change', () => drawTable());
 $('#t-close').addEventListener('click', () => showSheet(false));
-/* The big map: a click on the small one, or as long as Tab is held */
+/* The big map: a click on the small one, or M; M again closes it */
 const atlasBox = $('#atlas'), atlas = new Atlas($<HTMLCanvasElement>('#atlas-map'), () => fromWeb('atlas.webp'), askTravel);
-let atlasHeld = false;
-function openAtlas(byKey = false) {
+function openAtlas() {
   if (!playing || !atlasBox.hidden) return;
-  if (!byKey) stopWalking();
-  $('#corner').classList.remove('open'); if (sheet) showSheet(false);
-  atlasHeld = byKey; atlasBox.classList.toggle('held', byKey); atlasBox.hidden = false; atlas.show(me.x, me.y);
+  $('#corner').classList.remove('open'); if (sheet) showSheet(false); board.close();
+  atlasBox.hidden = false; atlas.show(me.x, me.y);
 }
-function closeAtlas() { atlasBox.hidden = true; atlasHeld = false; atlas.flag = null; $('#atlas-go').hidden = true; }
+function closeAtlas() { atlasBox.hidden = true; atlas.flag = null; $('#atlas-go').hidden = true; }
 
 /* ---------- fast travel: hold a spot on the map ---------- */
 
@@ -1039,11 +1040,14 @@ function ground(x: number, y: number) {
   return best;
 }
 let going: { x: number; y: number; name: string } | null = null;
+/** What keeps me from travelling, or null. */
+function stuck() {
+  if (jailed || (me.car === PATROL.id && me.carSeat !== 0 && [...others.values()].some((p) => p.siren))) return 'Not while the police has you';
+  return work.job && work.job.k !== 'waiter' ? 'Finish your job first, or stop it' : null;
+}
 function askTravel(x: number, y: number, name: string) {
-  if (jailed || (me.car === PATROL.id && me.carSeat !== 0 && [...others.values()].some((p) => p.siren))) { atlasHeld = false; atlasBox.classList.remove('held'); return toast('Not while the police has you'); }
-  if (work.job && work.job.k !== 'waiter') { atlasHeld = false; atlasBox.classList.remove('held'); return toast('Finish your job first, or stop it'); }
+  const no = stuck(); if (no) return toast(no);
   const to = ground(x, y);
-  atlasHeld = false; atlasBox.classList.remove('held'); // the map stays while the question is open
   if (!to) return toast('Nobody can walk there');
   going = { ...to, name }; atlas.flag = to; $('#atlas-go').hidden = false;
   $('#atlas-where').textContent = name ? `Travel to ${name}?` : 'Travel to this spot?'; $('#atlas-yes').focus({ preventScroll: true });
@@ -1053,9 +1057,12 @@ $('#atlas-no').addEventListener('click', () => { $('#atlas-go').hidden = true; a
 let leaving: { x: number; y: number; name: string; until: number } | null = null;
 $('#atlas-yes').addEventListener('click', () => {
   if (!going) return;
-  leaving = { ...going, until: performance.now() + 3000 }; going = null; closeAtlas(); stopWalking(); closePanels();
-  if (me.table !== null) stand(); else if (me.car !== null) net.send({ t: 'alight' });
+  setOut(going);
 });
+function setOut(to: { x: number; y: number; name: string }) {
+  leaving = { ...to, until: performance.now() + 3000 }; going = null; closeAtlas(); stopWalking(); closePanels(); board.close();
+  if (me.table !== null) stand(); else if (me.car !== null) net.send({ t: 'alight' });
+}
 function travel(now: number) {
   if (!leaving) return;
   if (now > leaving.until) { leaving = null; return; }
@@ -1066,11 +1073,31 @@ function travel(now: number) {
   const veil = $('#veil'); veil.classList.remove('go'); void veil.offsetWidth; veil.classList.add('go');
   info(name ? `You are at ${name}` : 'You are there');
 }
-$('#mini').addEventListener('click', () => openAtlas());
+$('#mini').addEventListener('click', () => { stopWalking(); openAtlas(); });
 $('#atlas-close').addEventListener('click', closeAtlas);
 $('#atlas-me').addEventListener('click', () => atlas.show(me.x, me.y));
 $('#atlas-in').addEventListener('click', () => atlas.zoom(1.5)); $('#atlas-out').addEventListener('click', () => atlas.zoom(1 / 1.5));
-$('#atlas-people').addEventListener('click', () => { closeAtlas(); $('#corner').classList.add('open'); });
+$('#atlas-people').addEventListener('click', () => { closeAtlas(); board.show(); });
+
+/* ---------- everybody in town, on Tab ---------- */
+
+function doing(p: Body) {
+  if (p.table !== null) return world.tables[p.table]?.name ?? 'At a table';
+  const { x, y } = p.body, at = world.places.find((q) => x >= q.x0 && x < q.x1 && y >= q.y0 && y < q.y1)?.name, there = at ? ` · ${at}` : '';
+  const what = p.job ? { waiter: 'Waiter', taxi: 'Taxi driver', police: 'On patrol', dog: 'Walks Serdzho' }[p.job.k] : p.car != null ? ((p.id === myId ? me.carSeat : p.carSeat) === 0 ? 'Driving' : 'Rides along') : p.leash ? 'Walks Serdzho' : 'On foot';
+  return what + there;
+}
+const board = new Board(
+  () => [...others.values()].map((p) => { const mine = p.id === myId, level = mine ? work.level : p.level ?? 1, mic = mine ? me.mic : p.mic; return { id: p.id, name: p.name, me: mine, level, title: titleOf(level), doing: doing(p), far: Math.hypot(p.body.x - me.x, p.body.y - me.y), mic: !mic ? 'off' as const : (mine ? me.whisper : p.whisper) ? 'whisper' as const : 'on' as const, talking: p.talking, muted: muted.has(p.id) }; }),
+  (id) => { const p = others.get(id)!; return face({ look: lookFor(p.name, p.look), wear: p.wear }); },
+  toggleMute,
+  (id) => {
+    const p = others.get(id); if (!p) return;
+    const no = stuck(); if (no) return toast(no);
+    const to = ground(p.body.x, p.body.y); if (!to) return toast(`Nobody can walk to ${p.name} right now`);
+    setOut({ ...to, name: `${p.name}'s side` });
+  },
+);
 function pins(): Pin[] {
   const list: Pin[] = [{ name: waiter.name, x: waiter.x, y: waiter.y, kind: 'staff' }, { name: waiter.bartender.name, x: waiter.bartender.x, y: waiter.bartender.y, kind: 'staff' }, { name: 'Serdzho', x: dog.x, y: dog.y, kind: 'dog' }];
   for (const r of regulars.list) list.push({ name: r.name, x: r.body.x, y: r.body.y, kind: 'regular' });
@@ -1135,9 +1162,10 @@ function drawTable() {
   }
   $('#t-mic').textContent = me.mic ? 'Mic off' : 'Mic on';
   $('#t-mic').classList.toggle('live', me.mic);
-  $('#t-whisper').textContent = me.whisper ? 'Stop whispering' : 'Whisper to this table'; $('#t-whisper').setAttribute('aria-pressed', String(me.whisper));
+  $('#t-whisper').textContent = me.whisper ? 'Stop whispering' : onBench() ? 'Whisper on this bench' : 'Whisper to this table'; $('#t-leave').textContent = onBench() ? 'Get up' : 'Leave table'; $('#t-whisper').setAttribute('aria-pressed', String(me.whisper));
+  for (const b of ['#t-order', '#t-laptop']) $(b).hidden = onBench();
   $('#t-order').textContent = cafeOf(me.table) ? 'Order again' : `Call ${waiter.name}`;
-  $('#t-round').hidden = !mates().length;
+  $('#t-round').hidden = onBench() || !mates().length;
   $('#t-laptop').textContent = me.laptop ? 'Close laptop' : 'Laptop on table';
 }
 
@@ -1257,7 +1285,7 @@ function usable(): Use | null {
   if (jailed) return { label: `Behind bars: ${Math.max(0, Math.ceil((jailed - performance.now()) / 1000))} s`, x: me.x, y: me.y - 1.2, hint: true, run: () => toast('The door is locked. Wait until your time is over.') };
   const five = askedMe();
   if (five) return { label: `High five ${five.name}`, x: five.body.x, y: five.body.y - 0.5, hint: true, run: () => highFive(five) };
-  if (me.table !== null) return { label: 'Leave table', tap: null, x: me.x, y: me.y, hint: false, run: stand };
+  if (me.table !== null) return { label: onBench() ? 'Get up' : 'Leave table', tap: null, x: me.x, y: me.y, hint: false, run: stand };
   if (work.job?.act && Math.hypot(work.job.x - me.x, work.job.y - me.y) <= work.job.r) { const j = work.job; return { label: serving ? 'One moment…' : j.act!, tap: serving ? null : undefined, x: j.x, y: j.y - 0.6, hint: true, run: doJob }; }
   const holding = !!others.get(myId)?.leash, far = Math.hypot(dog.x - me.x, dog.y - me.y);
   const canLeash = !holding && !dog.sad && far < 2.2 && ![...others.values()].some((p) => p.leash);
@@ -1319,12 +1347,13 @@ function face(o: Outfit) {
 /* minimap: a shrunken copy of the painted ground */
 const MINI = 2;
 const mini = $<HTMLCanvasElement>('#mini'), mc = mini.getContext('2d')!;
-const lawn = sprite(W * MINI, H * MINI, (r) => r(0, 0, W * MINI, H * MINI, '#5f8c3e')), small = () => pic('map') ?? lawn;
+const lawn = sprite(8, 8, (r) => r(0, 0, 8, 8, '#5f8c3e')), small = () => pic('map') ?? lawn;
 function drawMini() {
   const w = mini.width, h = mini.height;
   const x = Math.round(Math.max(0, Math.min(W * MINI - w, me.x * MINI - w / 2))), y = Math.round(Math.max(0, Math.min(H * MINI - h, me.y * MINI - h / 2)));
   mc.imageSmoothingEnabled = false;
-  mc.drawImage(small(), -x, -y);
+  mc.fillStyle = '#619244'; mc.fillRect(0, 0, w, h); const south = x + w > TOWN.w * MINI || y + h > TOWN.h * MINI ? pic('south') : null; if (south) mc.drawImage(south, SOUTH_PIC.x * MINI - x, SOUTH_PIC.y * MINI - y);
+  if (x < TOWN.w * MINI && y < TOWN.h * MINI) mc.drawImage(small(), -x, -y, TOWN.w * MINI, TOWN.h * MINI);
   mc.drawImage(cup(), Math.round((OX + 9) * MINI - x - 6), Math.round((OY + 5) * MINI - y - 6));
   const dot = (px: number, py: number, color: string) => { const a = Math.round(px * MINI - x), b = Math.round(py * MINI - y); mc.fillStyle = '#12101f'; mc.fillRect(a - 3, b - 3, 6, 6); mc.fillStyle = color; mc.fillRect(a - 2, b - 2, 4, 4); };
   for (const p of others.values()) if (p.id !== myId) dot(p.x, p.y, '#ffffff');
@@ -1381,7 +1410,8 @@ window.addEventListener('keydown', (e) => {
   if (!playing || reading() || e.ctrlKey || e.metaKey || e.altKey) return;
   if (typing()) { if (e.code === 'Escape') closeChat(); return; }
   if (!$('#blocker').hidden) return;
-  if (e.code === 'Tab') { e.preventDefault(); if (e.repeat) return; if (atlasBox.hidden) openAtlas(true); else closeAtlas(); return; }
+  if (e.code === 'Tab') { e.preventDefault(); if (!e.repeat) { closeAtlas(); board.press(performance.now()); } return; }
+  if (board.open && e.code === 'Escape') return board.close();
   if (!atlasBox.hidden) { if (e.code === 'Escape') return closeAtlas(); if (e.code === 'Enter' && document.activeElement instanceof HTMLButtonElement) return; if (/^(Equal|NumpadAdd)$/.test(e.code)) return atlas.zoom(1.3); if (/^(Minus|NumpadSubtract)$/.test(e.code)) return atlas.zoom(1 / 1.3); }
   if (!menu.hidden && /^Digit[1-9]$/.test(e.code)) return order(Number(e.code.slice(5)) - 1);
   if (kiosk && e.code === 'Escape') { kiosk = false; return; }
@@ -1405,7 +1435,8 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') { held.add('Shift'); return; }
   if (e.repeat || document.activeElement instanceof HTMLButtonElement && (e.code === 'Enter' || e.code === 'Space')) return;
   if (e.code === 'KeyE') { e.preventDefault(); tableAction(); }
-  if (e.code === 'KeyM') void toggleMic();
+  if (e.code === 'KeyM') { if (atlasBox.hidden) openAtlas(); else closeAtlas(); }
+  if (e.code === 'KeyK') void toggleMic();
   if (e.code === 'KeyN') setWhisper(!me.whisper);
   if (e.code === 'KeyI') void invite();
   if (e.code === 'KeyR') toggleMusic();
@@ -1420,8 +1451,8 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'KeyV') toggleView();
   if (e.code === 'Enter' || e.code === 'KeyT') { e.preventDefault(); openChat(); }
 });
-window.addEventListener('keyup', (e) => { if (e.code === 'Tab' && atlasHeld) closeAtlas(); held.delete(e.code); if (e.code.startsWith('Shift')) held.delete('Shift'); });
-window.addEventListener('blur', () => { if (atlasHeld) closeAtlas(); fingers.clear(); pinch = null; stopWalking(); });
+window.addEventListener('keyup', (e) => { if (e.code === 'Tab') board.release(performance.now()); held.delete(e.code); if (e.code.startsWith('Shift')) held.delete('Shift'); });
+window.addEventListener('blur', () => { board.lost(); fingers.clear(); pinch = null; stopWalking(); });
 
 function zoomBy(step: number) {
   const v = deep(); if (v) { v.zoom(step > 0 ? 0.87 : 1.15); return save(); }
@@ -1725,13 +1756,13 @@ function frame(now: number) {
     actors.push({ ...staff, ...CABBIE, anim: 'idle', frame: Math.floor(now / 400) % 4, blink: blinking('cabbie', clock), clock: now / 1000 });
     actors.push({ ...staff, id: 'bartender', name: j.name, outfit: BARTENDER, x: j.x, y: j.y, ...j.pose(now, now), heading: j.heading, blink: blinking('bartender', clock), bubble: j.bubble, holds: j.holding === null ? null : { drink: j.holding, tray: false } });
     if (kiosk && !atStation(me.x, me.y, 1)) kiosk = false;
-    const wanted = kiosk || (me.table !== null && (cafeOf(me.table) ? (me.drink === null || again) && !!mine && mine.down >= 1 : waiter.asking(myId)));
+    const wanted = kiosk || (me.table !== null && !onBench() && (cafeOf(me.table) ? (me.drink === null || again) && !!mine && mine.down >= 1 : waiter.asking(myId)));
     if (menu.hidden === wanted) {
       menu.hidden = !wanted;
       if (wanted && sheet) showSheet(false);
       if (wanted) drawMenu();
     }
-    use = usable(); sirens(now);
+    use = usable(); sirens(now); board.update(now);
     // On touch screens a button says and does what E does with a keyboard
     const tap = touch && use && menu.hidden && !kiosk && !busyPanel() && !sheet && chatForm.hidden && atlasBox.hidden ? (use.tap === undefined ? use.label : use.tap) : null;
     if (sitButton.hidden !== !tap) sitButton.hidden = !tap;
@@ -1774,7 +1805,7 @@ function frame(now: number) {
     goal: playing && work.job?.r ? { x: work.job.x, y: work.job.y } : null,
     cars: [HIS_TAXI, ...[...cars.values()].map((c) => {
       const at = carAt(c, now), in_ = playing && taken.has(c.id) ? riders(c.id) : [];
-      return { id: c.id, x: at.x, y: at.y, a: at.a, color: c.color, names: in_.map((p) => p.name).join(', '), mine: c.id === me.car, talking: in_.some((p) => p.talking), lights: isTraffic(c.id) || in_.some((p) => (p.id === myId ? me.carSeat : p.carSeat) === 0), siren: in_.some((p) => p.siren) || (c.id === CHASER && Math.abs(c.v) > 0.5) };
+      return { id: c.id, x: at.x, y: at.y, a: at.a, color: c.color, names: in_.map((p) => p.name).join(', '), mine: c.id === me.car, steer: c.id === me.car && me.carSeat === 0 ? wheelAt : undefined, talking: in_.some((p) => p.talking), lights: isTraffic(c.id) || in_.some((p) => (p.id === myId ? me.carSeat : p.carSeat) === 0), siren: in_.some((p) => p.siren) || (c.id === CHASER && Math.abs(c.v) > 0.5) };
     })],
   });
   view = renderer.view;
@@ -1810,6 +1841,7 @@ setInterval(() => {
 setInterval(() => { if (playing && hiddenAt) nap(); }, 30_000); // frames stop in a hidden tab
 
 function leaveLocally() {
+  board.close();
   radio.stop();
   stations.hidden = true;
   dropMic();
@@ -1916,7 +1948,7 @@ function enter() {
   $('#join').hidden = true;
   $('#hud').hidden = false;
   drawHotbar();
-  info(touch ? `${swapped ? 'Right' : 'Left'} thumb walks, the other one looks around. Pull the stick far up to keep running, two fingers zoom. A green button shows what you can do where you stand. Your money under the map opens the work. The microphone button also swaps the thumbs.` : 'Walk with WASD, drag the mouse to look around, hold Shift to run, Space jumps. E sits down, talks to the bartender and uses things, Q: your bag, J: money and work, H: high five, X: hit, hold Tab: map. M: microphone on or off (its button chooses who hears you), N at a table: whisper, Enter: chat, L: laptop, V: map view, scroll: zoom.');
+  info(touch ? `${swapped ? 'Right' : 'Left'} thumb walks, the other one looks around. Pull the stick far up to keep running, two fingers zoom. A green button shows what you can do where you stand. Your money under the map opens the work. The microphone button also swaps the thumbs.` : 'Walk with WASD, drag the mouse to look around, hold Shift to run, Space jumps. E sits down, talks to the bartender and uses things, Q: your bag, J: money and work, H: high five, X: hit, M: map, Tab: everybody in town. K: microphone on or off (its button chooses who hears you), N at a table: whisper, Enter: chat, L: laptop, V: map view, scroll: zoom.');
   if (sorry) setTimeout(() => toast(sorry), 3500); // after what the microphone has to say
   if (!before) tally.add('visits', 1);
   net.start();

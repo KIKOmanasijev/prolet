@@ -4,8 +4,9 @@ import type { Scene } from '../render.js';
 import { lookOf, POLICE, STICKERS, TAXI, type ModelId } from '../../shared/cars.js';
 import { build as shape, paint as paintModel, SPECS } from './models.js';
 import { drawn, prepared } from './assets.js';
-import { paint as picture, peugeot, SHEET, type Model } from './peugeot.js';
+import { AXLES, paint as picture, peugeot, SHEET, WY, type Model } from './peugeot.js';
 import { Shape, type V3 } from './shape.js';
+import { goes, hubs, LOCK, turning } from './wheels.js';
 
 /** A car, front towards -z. 4.3 m long. */
 export function car(kind: number) {
@@ -53,7 +54,7 @@ function whole(id: ModelId, fine: number) {
   const n = parts.reduce((a, p) => a + p.g.attributes.position.count, 0), out = new THREE.BufferGeometry(), feel = new Float32Array(n * 2), index: number[] = []; let at = 0;
   for (const name of ['position', 'normal', 'uv', 'color']) { const size = parts[0].g.attributes[name].itemSize, a = new Float32Array(n * size); let o = 0; for (const p of parts) { a.set(p.g.attributes[name].array as Float32Array, o); o += p.g.attributes[name].array.length; } out.setAttribute(name, new THREE.BufferAttribute(a, size)); }
   for (const p of parts) { const c = p.g.attributes.position.count; for (let i = 0; i < c; i++) { feel[(at + i) * 2] = p.r; feel[(at + i) * 2 + 1] = p.m; } for (const i of p.g.index!.array) index.push(i + at); at += c; p.g.dispose(); }
-  out.setAttribute('feel', new THREE.BufferAttribute(feel, 2)); out.setIndex(index); return out;
+  out.setAttribute('feel', new THREE.BufferAttribute(feel, 2)); out.setIndex(index); const c = SPECS[id], front = c.front - c.len / 2; return hubs(out, [front, front + c.base], c.tyre, c.wid / 2 - 0.21);
 }
 /** Magenta in the picture is paint: it takes the colour of each car, `coat`, with all the light and shade painted over it. */
 function lacquer(map: THREE.Texture) {
@@ -64,7 +65,7 @@ function lacquer(map: THREE.Texture) {
       .replace('#include <map_fragment>', '#include <map_fragment>\nfloat laid = max(0.0, min(diffuseColor.r, diffuseColor.b) - diffuseColor.g); diffuseColor.rgb = max(vec3(0.0), diffuseColor.rgb - laid * vec3(1.0, 0.0, 1.0)) + laid * vCoat;')
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vFeel.x;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vFeel.y + laid * 0.2;');
   };
-  m.customProgramCacheKey = () => 'lacquer'; return m;
+  m.customProgramCacheKey = () => 'lacquer'; return turning(m);
 }
 /** Once the picture is on the graphics card, the canvas it was painted on only takes up memory. If the card is lost, reset() paints again. */
 function once(t: THREE.CanvasTexture) { t.onUpdate = () => { t.onUpdate = null; t.image.width = t.image.height = 1; }; return t; }
@@ -74,7 +75,7 @@ interface Made { near: THREE.InstancedMesh; middle: THREE.InstancedMesh; n: [num
 
 type Car = NonNullable<Scene['cars']>[number];
 const FAR = 200; // metres
-interface Ride { a: number; x: number; z: number; v: number; pitch: number; roll: number }
+interface Ride { a: number; x: number; z: number; v: number; pitch: number; roll: number; /** the wheels: rolled, steered */ spin: number; steer: number }
 /** Many of one thing, each in its own colour. Has its colours from the start: getting them later would need another program, and the picture would stop for it. */
 export function coloured(o: THREE.InstancedMesh) { o.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(o.instanceMatrix.count * 3).fill(1), 3); return o; }
 /** One model per kind, each part drawn once for all cars. */
@@ -101,7 +102,7 @@ export class Cars3D {
   /** A Peugeot, made once the town stands; until then a plain car of its colour is there. */
   private build(k: number) {
     const small = matchMedia('(pointer: coarse)').matches ? 0.5 : 1, tex = drawn(SHEET.w * small, SHEET.h * small, (c) => { c.scale(small, small); picture(c, OWN[k]); }, true, true); once(tex).anisotropy = 8;
-    const own = new THREE.Group(), s = peugeot(OWN[k]), std = (o: THREE.MeshStandardMaterialParameters) => new THREE.MeshStandardMaterial(o), all = (g: THREE.BufferGeometry, m: THREE.Material) => { const o = new THREE.InstancedMesh(g, m, 4); o.count = 0; o.frustumCulled = false; o.castShadow = o.receiveShadow = true; o.instanceMatrix.setUsage(THREE.DynamicDrawUsage); own.add(o); return o; };
+    const own = new THREE.Group(), go = goes(4), s = peugeot(OWN[k]), std = (o: THREE.MeshStandardMaterialParameters) => turning(new THREE.MeshStandardMaterial(o)), all = (g: THREE.BufferGeometry, m: THREE.Material) => { hubs(g, AXLES, WY, 0.65).setAttribute('go', go); const o = new THREE.InstancedMesh(g, m, 4); o.count = 0; o.frustumCulled = false; o.castShadow = o.receiveShadow = true; o.instanceMatrix.setUsage(THREE.DynamicDrawUsage); own.add(o); return o; };
     const list = [all(soften(s.paint.geometry(), 0.7), std({ map: tex, roughness: 0.26, metalness: 0.12 })), all(soften(s.glass.geometry(), 0.7), std({ map: tex, roughness: 0.05, metalness: 0.25 })), all(soften(s.black.geometry(), 0.7), std({ vertexColors: true, roughness: 0.62, side: THREE.DoubleSide })), all(soften(s.shine.geometry(), 0.5), std({ map: tex, vertexColors: true, roughness: 0.34, metalness: 0.35 }))];
     list.push(all(soften(s.matte.geometry(), 0.7), std({ map: tex, roughness: 0.8 })));
     if (!s.lamps.empty) list.push(all(s.lamps.geometry(), std({ vertexColors: true, roughness: 0.12, emissive: '#ffffff', emissiveIntensity: 0.0 })));
@@ -116,7 +117,7 @@ export class Cars3D {
   /** A model of the town, made when one of them comes near. */
   private make(id: ModelId) {
     const small = matchMedia('(pointer: coarse)').matches ? 0.35 : 0.6, tex = drawn(Math.round(SHEET.w * small), Math.round(SHEET.h * small), (c) => { c.scale(small, small); paintModel(c, id); }, true, true); once(tex).anisotropy = 8;
-    const own = new THREE.Group(), mat = lacquer(tex), mesh = (fine: number, most: number) => { const g = whole(id, fine), o = new THREE.InstancedMesh(g, mat, most), coat = new THREE.InstancedBufferAttribute(new Float32Array(most * 3), 3); coat.setUsage(THREE.DynamicDrawUsage); g.setAttribute('coat', coat); o.count = 0; o.visible = false; o.frustumCulled = false; o.castShadow = o.receiveShadow = true; o.instanceMatrix.setUsage(THREE.DynamicDrawUsage); own.add(o); return o; };
+    const own = new THREE.Group(), mat = lacquer(tex), mesh = (fine: number, most: number) => { const g = whole(id, fine), o = new THREE.InstancedMesh(g, mat, most), coat = new THREE.InstancedBufferAttribute(new Float32Array(most * 3), 3); coat.setUsage(THREE.DynamicDrawUsage); g.setAttribute('coat', coat); g.setAttribute('go', goes(most)); o.count = 0; o.visible = false; o.frustumCulled = false; o.castShadow = o.receiveShadow = true; o.instanceMatrix.setUsage(THREE.DynamicDrawUsage); own.add(o); return o; };
     const m: Made = { near: mesh(0.85, 12), middle: mesh(0.4, 40), n: [0, 0] }; this.ready(own, () => { this.made.set(id, m); });
   }
 
@@ -128,13 +129,14 @@ export class Cars3D {
     for (const c of cars) {
       if (Math.hypot(c.x - x, c.y - z) > FAR) { this.rides.delete(c.id); continue; }
       // The body dips when braking and leans in a bend
-      let r = this.rides.get(c.id); if (!r) this.rides.set(c.id, (r = { a: c.a, x: c.x, z: c.y, v: 0, pitch: 0, roll: 0 }));
+      let r = this.rides.get(c.id); if (!r) this.rides.set(c.id, (r = { a: c.a, x: c.x, z: c.y, v: 0, pitch: 0, roll: 0, spin: 0, steer: 0 }));
       const v = dt > 0 ? ((c.x - r.x) * Math.sin(c.a) - (c.y - r.z) * Math.cos(c.a)) / dt : 0, turn = dt > 0 ? Math.atan2(Math.sin(c.a - r.a), Math.cos(c.a - r.a)) / dt : 0, calm = Math.abs(v) < 25, k = 1 - Math.exp(-dt * 6), lim = (x: number, m: number) => Math.max(-m, Math.min(m, x));
       const speed = calm ? r.v + (v - r.v) * k : 0, push = dt > 0 ? (speed - r.v) / dt : 0;
+      if (calm) r.spin = (r.spin - (v * dt) / 0.33) % (Math.PI * 2); r.steer += ((c.steer !== undefined ? c.steer * LOCK : Math.abs(speed) > 0.5 ? lim(Math.atan((2.6 * turn) / speed), LOCK) : r.steer) - r.steer) * k;
       r.pitch += (lim(push * 0.004, 0.03) - r.pitch) * k; r.roll += (lim(turn * speed * 0.005, 0.045) - r.roll) * k; Object.assign(r, { a: c.a, x: c.x, z: c.y, v: speed });
       const k8 = c.color - POLICE, mine = this.own[k8];
       if (mine) {
-        const i = own[k8]; if (i >= 4) continue; own[k8]++; M.compose(P.set(c.x, 0, c.y), Q.setFromEuler(E.set(r.pitch, -c.a, r.roll)), one); for (const o of mine) o.setMatrixAt(i, M);
+        const i = own[k8]; if (i >= 4) continue; own[k8]++; M.compose(P.set(c.x, 0, c.y), Q.setFromEuler(E.set(r.pitch, -c.a, r.roll)), one); for (const o of mine) o.setMatrixAt(i, M); mine[0].geometry.attributes.go.setXY(i, r.spin, -r.steer);
         if (c.lights && night > 0.05) { M.compose(P.set(c.x + Math.sin(c.a) * 0.2, 0, c.y - Math.cos(c.a) * 0.2), Q.setFromEuler(E.set(0, -c.a, 0)), one); this.beams.setMatrixAt(on, M); this.glare.setMatrixAt(on++, M); }
         continue;
       }
@@ -144,7 +146,7 @@ export class Cars3D {
         else {
           const near = away < NEAR && m.n[0] < 12, o = near ? m.near : m.middle, i = near ? m.n[0] : m.n[1];
           if (i < (near ? 12 : 40)) {
-            m.n[near ? 0 : 1]++; M.compose(P.set(c.x, 0, c.y), Q.setFromEuler(E.set(r.pitch, -c.a, r.roll)), one); o.setMatrixAt(i, M); C.set(l.paint); o.geometry.attributes.coat.setXYZ(i, C.r, C.g, C.b);
+            m.n[near ? 0 : 1]++; M.compose(P.set(c.x, 0, c.y), Q.setFromEuler(E.set(r.pitch, -c.a, r.roll)), one); o.setMatrixAt(i, M); C.set(l.paint); o.geometry.attributes.coat.setXYZ(i, C.r, C.g, C.b); o.geometry.attributes.go.setXY(i, r.spin, -r.steer);
             if (c.color === TAXI || c.color === STICKERS) this.signs.setMatrixAt(taxis++, M);
             if (c.lights && night > 0.05) { const f = SPECS[l.model].len / 2 - 2.15; M.compose(P.set(c.x + Math.sin(c.a) * f, 0, c.y - Math.cos(c.a) * f), Q.setFromEuler(E.set(0, -c.a, 0)), one); this.beams.setMatrixAt(on, M); this.glare.setMatrixAt(on++, M); }
             continue;
@@ -159,9 +161,9 @@ export class Cars3D {
       if (c.lights && night > 0.05) { M.compose(P, Q.setFromEuler(E.set(0, -c.a, 0)), one); this.beams.setMatrixAt(on, M); this.glare.setMatrixAt(on++, M); }
     }
     this.kinds.forEach((l, k) => l.forEach((o) => { o.count = n[k]; o.instanceMatrix.needsUpdate = true; if (o.instanceColor) o.instanceColor.needsUpdate = true; }));
-    this.own.forEach((l, k) => l?.forEach((o) => { o.count = own[k]; o.instanceMatrix.needsUpdate = true; }));
+    this.own.forEach((l, k) => l?.forEach((o) => { o.geometry.attributes.go.needsUpdate = true; o.count = own[k]; o.instanceMatrix.needsUpdate = true; }));
     if (next && this.wait % 8 === 0 && !this.busy) this.make(next);
-    for (const m of this.made.values()) for (const [k, o] of [m.near, m.middle].entries()) { o.count = m.n[k]; o.visible = o.count > 0; if (o.count) { o.instanceMatrix.needsUpdate = true; o.geometry.attributes.coat.needsUpdate = true; } }
+    for (const m of this.made.values()) for (const [k, o] of [m.near, m.middle].entries()) { o.count = m.n[k]; o.visible = o.count > 0; if (o.count) { o.instanceMatrix.needsUpdate = true; o.geometry.attributes.coat.needsUpdate = o.geometry.attributes.go.needsUpdate = true; } }
     this.signs.count = taxis; this.signs.instanceMatrix.needsUpdate = true;
     for (const o of [this.beams, this.glare]) { o.count = on; o.instanceMatrix.needsUpdate = true; }
     (this.beams.material as THREE.MeshBasicMaterial).opacity = 0.6 * night;

@@ -4,7 +4,7 @@ import { drawBursts } from '../bursts.js';
 import { HIGH } from '../fireworks.js';
 import { held } from './carry.js';
 import * as THREE from 'three';
-import { inStation, out as stationAt, rise, walled } from '../../shared/station.js';
+import { inStation, out as stationAt, walled } from '../../shared/station.js';
 import { BAR, H, idx, inMap, OX, OY, T, W, type World } from '../../shared/world.js';
 import type { Ctx } from '../canvas.js';
 import { bubble, label, nameTag } from '../labels.js';
@@ -19,7 +19,7 @@ import { isPig } from '../../shared/look.js';
 import { Dog3D } from './dog.js';
 import { Pig3D, pigReady } from './pig.js';
 import { laying, makeGround } from './ground.js';
-import { heightAt } from '../../shared/heights.js';
+import { heightAt, rise } from '../../shared/heights.js';
 import { flat, LAND, LANDED } from './land.js';
 import { makeNature, wind } from './nature.js';
 import { dressed, lightBodies, Person } from './people.js';
@@ -29,7 +29,11 @@ import { makePark } from './park.js';
 import { Shade } from './shade.js';
 import { makeStation } from './station.js';
 import { drops, makeStreet } from './street.js';
+import { South } from './south.js';
 import { makeTown, type Lit } from './town.js';
+import { SHOWN } from '../../shared/cars.js';
+/** The cars in the yard of Autowelt: only to look at. */
+const FOR_SALE = SHOWN.map((c) => ({ ...c, names: '', mine: false, talking: false, lights: false }));
 import { drink, table as things } from './things.js';
 import { cells, Meter, sorted, still } from './tune.js';
 
@@ -50,7 +54,7 @@ export class View3D {
   private people = new Map<string, Person | Pig3D>(); private was = new Map<string, Person | Pig3D>(); private dog: Dog3D | null = null; private grow: (x: number, z: number) => void = () => {}; private flow: (t: number) => void = () => {};
   private cars = new Cars3D(); private oil = new Oil(); private crowd = new Crowd(); private rope = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshStandardMaterial({ color: '#7a2a1c', roughness: 0.7 }));
   private onTables = new THREE.Group(); private placed = new Map<string, THREE.Object3D>();
-  private near = 3.6; private eye = new THREE.Vector3(); private look = new THREE.Vector3(); private fresh = true; private last = 0; private inside = 0;
+  private south: South | null = null; private near = 3.6; private eye = new THREE.Vector3(); private look = new THREE.Vector3(); private fresh = true; private last = 0; private inside = 0;
   private quality = 1; private slow = 0; private frames = 0; private bad = 0; private count = 0;
   /** the browser took the graphics card away */ lost = false; private losses = 0;
   /** Runs when that happens. */ onLost = () => {};
@@ -80,6 +84,7 @@ export class View3D {
     const laid = laying(quick), sky = picture('sky.webp').catch(() => { const c = document.createElement('canvas'); c.width = c.height = 4; const g = c.getContext('2d')!; g.fillStyle = '#9db8d2'; g.fillRect(0, 0, 4, 4); return new THREE.CanvasTexture(c) as THREE.Texture; });
     await count(loadStamps());
     const town = await count(makeTown(v.lit, quick)), bar = await count(makeBar(world, v.lit)), ground = await count(makeGround(quick, laid)), street = await count(makeStreet(world, v.lit, quick)), station = makeStation(v.lit), park = await count(makePark(world, v.lit)), nature = await count(makeNature(world, quick, ground.bed)), picture_ = await count(sky);
+    v.south = new South(quick, v.lit, ground.paint); s.add(v.south.group);
     v.flow = ground.tick; v.grow = nature.grow; v.trees = nature.look; cells(town); cells(street.group); still(ground.group); v.indoors = bar.group.children.filter((o) => (o as THREE.Group).isGroup); v.outdoor = street.lamps; v.indoor = [...bar.lamps, ...station.lamps]; v.station = station.group; v.gates = station.tick; v.doors = bar.tick;
     s.add(ground.group, town, bar.group, station.group, park, street.group, nature.group, v.onTables, v.cars.root, v.oil.mesh, v.crowd.root, v.rope); v.rope.frustumCulled = false; v.rope.castShadow = true; v.rope.visible = false;
     // Sky: the photo by day, stars by night
@@ -236,7 +241,7 @@ export class View3D {
     if (++this.count === 3) { go(); void Dog3D.make(this.q.quick).then(async (d) => { await prepared(d.root); this.dog = d; this.scene.add(d.root); }); }
     arrive(); this.size(width, height);
     const me = s.actors.find((a) => a.id === s.me), ride = s.me ? s.cars?.find((q) => q.mine) : undefined, x = ride?.x ?? me?.x ?? s.camX, z = ride?.y ?? me?.y ?? s.camY;
-    this.place(s, me, ride, dt, time); this.doors(s.actors, this.camera.position, dt, !this.q.quick); this.cars.update(s.cars ?? [], dt, s.night, x, z); this.oil.update(s.cars ?? [], dt); this.siren.update(s.cars ?? [], time); this.light(s, x, z); this.grow(x, z); this.flow(time); wind.value = time / 1000; drops.uniforms.time.value = time / 1000;
+    this.place(s, me, ride, dt, time); this.doors(s.actors, this.camera.position, dt, !this.q.quick); this.south?.update(x, z, time); this.cars.update(x > SHOWN[0].x - 400 ? [...(s.cars ?? []), ...FOR_SALE] : s.cars ?? [], dt, s.night, x, z); this.oil.update(s.cars ?? [], dt); this.siren.update(s.cars ?? [], time); this.light(s, x, z); this.grow(x, z); this.flow(time); wind.value = time / 1000; drops.uniforms.time.value = time / 1000;
 
     const cam = this.camera, eye = cam.position, shade = this.sun.castShadow ? this.sun.shadow.camera.right : 0, sx = this.sun.target.position.x, sz = this.sun.target.position.z;
 

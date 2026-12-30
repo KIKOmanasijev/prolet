@@ -13,12 +13,15 @@ import { heightAt } from '../../shared/heights.js';
 import { floorOf, levelled } from './land.js';
 import { paunov } from './paunov.js';
 import { front } from './front.js';
+import { steps } from './steps.js';
 import { walk } from './walk.js';
 import { Shape, type V3 } from './shape.js';
 
 export interface Lit { material: THREE.MeshStandardMaterial; day: number; night: number }
 const CULTURE = 'w37879846';
 
+/** The materials of all houses in the order of Builder.finish, for those that are built later (south.ts). */
+export const HOUSES: THREE.Material[] = [];
 export async function makeTown(lit: Lit[], quick: boolean) {
   const group = new THREE.Group(), [tiles, slate, plaster] = [surface('clay_roof_tiles_02'), surface('grey_roof_01'), surface('painted_plaster_wall')];
   const b = new Builder(), walls: Side[] = [], floors = new Map<Side, number>(), parts = [b.walls, b.trim, b.roof, b.flat, b.metal, b.glass, b.shops.rooms, b.shops.panes, b.shops.frames, b.shops.decals];
@@ -64,8 +67,8 @@ export async function makeTown(lit: Lit[], quick: boolean) {
   const board = new THREE.MeshStandardMaterial({ map: cv, alphaTest: 0.5, roughness: 0.5, emissive: '#ffffff', emissiveMap: cv, emissiveIntensity: 0 });
 
   await breath();
-  const done = b.finish(quick, { tiles, slate, plaster }); lit.push({ material: done.face, day: 0.16, night: 0.62 }, { material: done.inner, day: 0.42, night: 0.72 }, { material: board, day: 0.04, night: 0.75 });
+  const done = b.finish(quick, { tiles, slate, plaster }); HOUSES.push(...done.meshes.map((m) => m.material as THREE.Material)); lit.push({ material: done.face, day: 0.16, night: 0.62 }, { material: done.inner, day: 0.42, night: 0.72 }, { material: board, day: 0.04, night: 0.75 });
   group.add(...done.meshes, names.mesh(board, false), back.mesh(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, metalness: 0.3, side: THREE.DoubleSide })));
-  group.add(paunov()); await breath(); group.add(walk(), corners(), front());
+  group.add(paunov()); await breath(); group.add(walk(), corners(), front(), steps());
   return group;
 }

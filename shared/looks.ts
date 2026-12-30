@@ -12,6 +12,7 @@ import type { BuildingStyle, Pt } from './world.js';
  *   d  French door       B  balcony           L  loggia            G  glazed-in balcony R  ribbon of windows
  *   O  office glass      a  arch with a loggia behind             C  glazed in from wall to wall
  *   U  open concrete frame, never finished
+ *   K  loggia closed by whoever lives there       H  loggia that stands out from the wall, open or closed, with a roof a step higher
  * and on the ground floor
  *   S  shop window       E  glass door        D  front door        g  garage
  *   A  shop under a round arch                V  roller shutter    P  open stairway
@@ -31,6 +32,7 @@ export interface Look {
   /** Slabs of stone in this colour on the ground floor. */ clad?: string;
   /** Columns in this colour between the bays. */
   pillars?: string;
+  /** The edge of a flat roof, if it is not in the colour of the trim. */ eaves?: string;
   roof: 'hip' | 'gable' | 'flat'; tiles: string; /** metres from the eaves to the ridge */ rise?: number; chimneys?: number;
   /** A smaller floor on top, set back from the edge. */
   top?: { back: number; wall: string; up: string; roof: 'hip' | 'gable' | 'flat'; tiles: string };
@@ -43,7 +45,8 @@ export interface Look {
 const BRICK = '#a8492f', RUST = '#b5583a', GREY = '#8f8f8c', MAROON = '#5e1f27';
 
 const YELLOW: Look = { floors: 6, low: 4.2, tall: 3, bay: 3.4, wall: '#e6cf92', base: '#55585e', plinth: '#3f4147', trim: '#6d7077', frame: '#f1f0ec', front: [90, 180, 135, 45, 0], up: ['OOOO', 'WBwL', 'WBwL', 'WBwL', 'WLwB'], ground: 'SSES', side: 'w.wL', yard: 'S.gS', rail: 'curly', railing: '#6b7178', pillars: '#777b84', roof: 'flat', tiles: '#b9bbbb', top: { back: 1.6, wall: '#e6cf92', up: 'WdW', roof: 'flat', tiles: '#c3c5c5' }, shops: 'ceokpe', ac: 0.4 };
-const SLAB: Look = { floors: 5, low: 3, tall: 2.85, bay: 3.2, wall: '#e2a985', base: '#cfc8ba', plinth: '#8b867c', trim: '#e9e4d8', frame: '#e9e6de', front: [0, 180], up: 'RRGRRB', ground: 'SSESSS', side: '..s..', yard: '.', rail: 'solid', railing: '#e3ddd0', pillars: '#e6e0d2', roof: 'flat', tiles: '#8d8474', chimneys: 9, shops: 'mcox', ac: 0.25 };
+// Bays go from left to right as seen from the roundabout, that is from east to west
+const SLAB: Look = { floors: 5, low: 3, tall: 2.85, bay: 3.2, wall: '#d8d6d0', plinth: '#8b867c', trim: '#b5b1a8', frame: '#eceae4', front: [0, 180], up: 'KH', ground: 'KH', side: '..s..', yard: '.', rail: 'bars', railing: '#dddbd5', eaves: '#4a2f2b', roof: 'flat', tiles: '#8d8474', chimneys: 3, ac: 0.25 };
 const THREE = (wall: string, base: string, up: string, roof: Look['roof'] = 'gable'): Look => ({ floors: 3, low: 3.6, tall: 2.95, wall, base, plinth: '#7d776d', trim: '#d9d1bf', frame: '#efece5', front: [90], up, ground: 'SESS', side: 'w.w', yard: 'w.B', rail: 'bars', railing: '#5a5d61', roof, tiles: BRICK, rise: 2.6, chimneys: 3, shops: 'ckmb', awning: '#9c2f2c', ac: 0.35 });
 const HOUSE = (wall: string, floors: number, up: string | string[], ground: string, more: Partial<Look> = {}): Look => ({ floors, low: 3.1, tall: 2.9, wall, plinth: '#8a8378', trim: '#e4dcca', frame: '#f0ede6', front: [270], up, ground, side: 'w.w', yard: 'w.w', rail: 'bars', railing: '#4e4f52', roof: 'hip', tiles: BRICK, chimneys: 1, shops: 'cxmo', ac: 0.25, ...more });
 
@@ -57,7 +60,7 @@ export const LOOKS: Record<string, Look> = {
   // The old villa with the arched loggia, its low annex with skylights, and a shed to the street
   'villa': { floors: 2, low: 3.6, tall: 3.6, bay: 2.7, wall: '#eee9dc', plinth: '#a39a8a', trim: '#d6cbb4', frame: '#7a5a3e', front: [180, 270], up: 'aaaw', ground: 'www', side: 'w.w', yard: 'w.w', roof: 'hip', tiles: '#b0502f', rise: 3.1, chimneys: 4, ac: 0.1 },
   // Offices of the tax administration: wide windows with curtains over brown panels, between white columns
-  'villa-pavilion': { floors: 1, low: 3.7, bay: 3.4, wall: '#efece4', base: '#8a5a48', plinth: '#c9c5ba', trim: '#f6f4ee', frame: '#f4f3ef', front: [90], up: '.', ground: 'WWWDWWW', side: 'W.', roof: 'flat', tiles: '#a19d94', pillars: '#f6f4ee', ac: 0.7 },
+  'villa-pavilion': { floors: 1, low: 3.7, bay: 3.4, wall: '#efece4', plinth: '#c9c5ba', trim: '#f6f4ee', frame: '#f4f3ef', front: [90], up: '.', ground: '=.WWWWWD', side: 'W.', roof: 'flat', tiles: '#a19d94', pillars: '#f6f4ee', ac: 0.7 },
   'villa-annex': { floors: 1, low: 3.2, wall: '#ddd5c4', plinth: '#8d867a', frame: '#e9e6de', front: [180, 90], up: '.', ground: 'WEW', side: 'W.', roof: 'flat', tiles: '#a19d94' },
   'villa-north': { floors: 2, low: 3.1, tall: 3, bay: 3, wall: '#e3d8d0', plinth: '#a39a8a', trim: '#8f4a3e', frame: '#f2f0ea', front: [0, 90], up: 'w.ww', ground: '.w.D', side: 'w.w', yard: 'w', roof: 'gable', tiles: '#9298ab', rise: 1.6, ac: 0.4 },
   'villa-shed': { floors: 1, low: 3, wall: '#d2c8b4', plinth: '#8d867a', frame: '#e9e6de', front: [0, 270], up: '.', ground: 'w.D', side: '.w', roof: 'gable', tiles: '#a05038', rise: 1.5 },
@@ -105,7 +108,7 @@ export const LOOKS: Record<string, Look> = {
   'row-7': HOUSE('#a5583e', 3, '=UUUUU', '=SSEDS', { low: 3.6, tall: 3.1, base: '#d9d5ca', trim: '#a29d92', railing: '#a29d92', shops: '=ttpxq', roof: 'flat', tiles: '#8f8b82', awning: '#2f6b46', chimneys: 0, ac: 0 }),
   'row-8': HOUSE('#dedad0', 3, '=BBBBB', '=SSVDS', { low: 3.4, trim: '#cfcabd', rail: 'glass', railing: '#3f8a58', shops: '=cgxxi', roof: 'flat', tiles: '#3f6a6a', awning: '#efece4', ac: 0.35 }),
   'row-9': HOUSE('#e6e4de', 3, ['=BBBBB', '=wBBwG'], '=SESPS', { low: 3.4, base: '#8d8f8f', trim: '#cfcdc6', rail: 'curly', railing: '#4a4d52', shops: '=uucxa', clad: '#8b8d8e', roof: 'flat', tiles: '#dcdcd8', ac: 0.35 }),
-  'row-10': { floors: 1, low: 3.5, wall: '#e4dfd2', plinth: '#8a8378', trim: '#d9d1bf', frame: '#efece5', front: [270, 225], up: '.', ground: '=ES', side: 'w.', roof: 'flat', tiles: '#b9b2a4', terrace: '#6b4630', shops: '=oc' },
+  'row-10': { floors: 1, low: 3.5, wall: '#e4dfd2', plinth: '#8a8378', trim: '#d9d1bf', frame: '#efece5', front: [270, 225], up: '.', ground: '=ESS.', side: 'w.', roof: 'flat', tiles: '#b9b2a4', terrace: '#6b4630', shops: '=occc' },
 
   // Across from the culture centre, from ул. АСНОМ north. Here the first letter of a wall is its northern end, too
   'kej-1': HOUSE('#c9b394', 3, '=BwBB', '=SSES', { low: 3.5, front: [240], trim: '#d6c4a6', rail: 'stone', railing: '#d3bf9e', roof: 'gable', rise: 3, tiles: '#96492f', shops: '=ccce', awning: '#f3f1ea', side: 'w.w', ac: 0.4 }),
@@ -119,7 +122,9 @@ export const LOOKS: Record<string, Look> = {
   'kej-7': HOUSE('#e6e2d8', 2, 'WBW', '=SES', { front: [240], shops: 'c' }),
 
   /* ---- south of the boulevard ---- */
-  'w849618317': SLAB, 'w863355116': SLAB, 'w863355117': { ...SLAB, wall: '#dcd3bf', side: '...', tiles: '#5f8f87', chimneys: 2 },
+  'w863355117': { ...SLAB, up: '=KHwHK', ground: '=KHDHK', side: '...', eaves: '#3f4a46', tiles: '#5f8f87', chimneys: 2 },
+  'w863355116': { ...SLAB, wall: '#d3cec4', base: '#c9ab88', up: '=HKwHKH', ground: '=KEDHKK', shops: 'o' },
+  'w849618317': { ...SLAB, wall: '#d3cec4', base: '#c9ab88', up: '=KHwKHK', ground: '=KKDKHK' },
   'w849618318': { floors: 5, low: 3.8, tall: 2.9, bay: 3.4, wall: '#d8bda4', base: '#8f7a68', plinth: '#5a4c44', trim: '#eadfce', frame: '#efeae0', front: [270, 180], up: ['WBBW', 'WBBW', 'wBBw', 'wBBw'], ground: 'SSES', side: 'w.w', yard: 'w.w', rail: 'bars', railing: '#4a4b4e', roof: 'hip', tiles: '#5f3c2c', rise: 3.4, chimneys: 2, shops: 'kkb', awning: '#a5302b', ac: 0.4 },
   'w852095556': HOUSE('#efede7', 3, 'BWB', '=ESS', { front: [225], shops: '=occ', roof: 'gable', rail: 'curly', railing: '#2f3033', awning: '#efece4' }),
   'w853817514': HOUSE('#efede8', 2, '=BB', '=SE', { front: [225], shops: '=cc' }),
@@ -202,7 +207,7 @@ export const NAMES: Name[] = [
   { text: 'ПЗУ ДР ЛЕНЧЕ', x: 89, y: 62.6, w: 2.4, z: 3.5, h: 0.5, bg: '#f0ece0', fg: '#a83228' }, // listed
   { text: 'АПТЕКА ЗЕГИН', x: 107, y: 82.2, w: 4, z: 2.55, h: 0.7, bg: '#f2c51d', fg: '#1f3f96' },
   { text: 'СУЗАНА', x: 110.6, y: 86.2, w: 3.4, z: 2.55, h: 0.65, bg: '#a82636', fg: '#ffffff' },
-  { text: 'UNI KONZUM', x: 68, y: 111, w: 7, z: 2.35, h: 0.6, bg: '#1f4f9c', fg: '#f4f2ea' }, // listed
+  { text: 'УНИ КОНЗУМ', x: 73.2, y: 111, w: 3.1, z: 2.35, h: 0.55, bg: '#e9e4d2', fg: '#1f3f9c' },
   { text: 'MR BLACK', x: -5, y: 119, w: 5, z: 3.0, h: 0.75, bg: '#121113', fg: '#f0ece0' },
   { text: 'ПЕКАРА', x: -5, y: 106, w: 3, z: 3.0, h: 0.65, bg: '#e9c98a', fg: '#6b3a1a' }, // a bakery with a striped awning, no name to be read
   { text: 'MR BLACK', x: 3, y: 124, w: 7, z: 3.0, h: 0.75, bg: '#121113', fg: '#f0ece0' },

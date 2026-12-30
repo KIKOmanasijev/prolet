@@ -3,8 +3,10 @@
  * Each becomes one turned rectangle in src/three/around-data.ts: middle x, y, length, width, angle in degrees, floors.
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { H, OX, OY, W, type Pt } from '../shared/world.js';
+import { OX, OY, type Pt, TOWN } from '../shared/world.js';
 import { OUTER } from '../shared/town.js';
+
+const { w: W, h: H } = TOWN;
 
 const K = 111320 * Math.cos((41.916 * Math.PI) / 180), LAT = 41.9164899 - 127 / 111195, LON = 22.4124427 + 12 / K, FILE = '.art/around-640.json', SIZE = 640;
 if (!existsSync(FILE)) {

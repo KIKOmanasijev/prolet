@@ -3,7 +3,10 @@
  * the others ride along. Metres in map tiles, `a` is the heading: 0 north, π/2 east.
  */
 import { ROWS, spot } from './paunov.js';
+import { noCars } from './steps.js';
 import { bay, SLANT, STILL } from './walk.js';
+import { FOR_SALE, SOUTH_CARS } from './south.js';
+import { FORECOURT_CARS } from './town.js';
 import { blocked, H, idx, inMap, OX, OY, T, W, type PropKind, type World } from './world.js';
 
 /** Seat 0 is the driver's. */
@@ -58,12 +61,19 @@ const all = [
   // The Peugeots 408: the patrol car in front of the station, the GT in front of Ginger. New cars go to the end, so that the others keep their numbers
   (([x, y]) => ({ x: OX + x, y: OY + y, a: Math.PI - Math.atan2(0.685, 0.7285), color: POLICE }))(spot(...ROWS[0])),
   { x: OX - 61.4, y: OY - 95.4, a: 0, color: GT },
+  // Behind the police station, as far as the school
+  ...SOUTH_CARS.map(([x, y, a], i) => ({ x: OX + x, y: OY + y, a, color: i % 6 })),
+  // In front of the long block south of the roundabout
+  ...FORECOURT_CARS.map(([x, y, a], i) => ({ x: OX + x, y: OY + y, a, color: i % 6 })),
 ];
 /** The three taxis: the cars that stand closest to Prolet, Стоковна and Lollipop. */
 export const TAXIS = ([[-8, 12], [-107, -238], [54, -30]] as const).map(([x, y]) => all.reduce((best, c, i) => (Math.hypot(c.x - OX - x, c.y - OY - y) < Math.hypot(all[best].x - OX - x, all[best].y - OY - y) ? i : best), 0));
 /** These stand in one paint only, the first of each in front of Prolet: silver 407, white E92, black 520d, blue Giulia. */
 const PICKED: Record<number, number> = {}; for (const [m, paint, ids] of [['giulia', 8, [0, 113, 100]], ['e92', 1, [2, 115, 46]], ['p407', 0, [3, 117, 102]], ['f11', 2, [4, 116, 8]]] as const) for (const id of ids) PICKED[id] = colorOf(m, paint);
 export const parkedCars = (): Car[] => all.map((c, id) => ({ id, v: 0, at: 0, ...c, color: TAXIS.includes(id) ? TAXI : c.color === POLICE || c.color === GT ? c.color : PICKED[id] ?? colorOf(MIX[id % MIX.length], COATS[(id * 3 + Math.floor(id / MIX.length)) % COATS.length]) }));
+
+/** The cars for sale at Autowelt. Nobody drives them: they are not in the room, only in the picture, and solid. */
+export const SHOWN: Car[] = FOR_SALE.map(([x, y, deg], i) => ({ id: 100_000 + i, x: OX + x, y: OY + y, a: (deg * Math.PI) / 180, v: 0, at: 0, color: colorOf((['a4', 'golf', 'cclass', 'passat', 'bmw3', 'octavia', 'duster', 'f11', 'astra', 'giulia', 'focus', 'e92', 'golf', 'a4', 'p407'] as const)[(i * 7) % 15], [2, 0, 3, 1, 4, 2, 5, 3, 0, 1][(i * 3 + Math.floor(i / 10)) % 10]) }));
 
 /** The patrol car's number, and where it belongs. */
 export const PATROL = parkedCars().find((c) => c.color === POLICE)!;
@@ -91,6 +101,7 @@ function obstacles(world: World): Obstacles {
   if (o) return o;
   o = { solid: world.solid.slice(), posts: new Map() };
   world.tiles.forEach((t, i) => { if (t === T.Floor) o!.solid[i] = 1; }); // walls that stand at an angle are not in the grid
+  o.solid.forEach((_, i) => { if (noCars((i % W) + 0.5 - OX, Math.floor(i / W) + 0.5 - OY)) o!.solid[i] = 1; }); // people climb the stairs, cars do not
   for (const p of world.props) {
     const r = POSTS[p.kind], at = idx(Math.floor(p.x), Math.floor(p.y));
     if (!r || !world.solid[at]) continue;
