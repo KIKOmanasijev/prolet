@@ -53,8 +53,11 @@ export function hold(p: Pose, hand: number, time: number): Pose {
   const low = p.seated ? 0.26 : 0;
   if (hand === 1) return { ...p, arms: [{ to: [0.15, 0.27, 1.17 - low], palm: 0 }, p.arms[1]], grip: 1 };
   if (hand === 2) { const s = Math.sin(time * 15.3); return { ...p, nod: 0.1 + 0.05 * Math.sin(time * 7.6), turn: 0.18, arms: [{ to: [0.02, 0.3, 1.0 - low + 0.045 * s], palm: 0 }, { to: [0.44, 0.33, 1.19 - low], palm: 0 }], grip: 0.55 }; }
+  if (hand === 10) return { ...p, arms: [{ to: [0.15, 0.33, 1.16], palm: 0.1 }, p.arms[1]], grip: 0.8 }; // a camera, ready
   return { ...p, arms: [{ to: [0.17, 0.33, 1.06 - (p.seated ? 0.12 : 0)], palm: 0.25 }, p.arms[1]], grip: 0.8 };
 }
+/** Both hands hold a camera up to the eye. */
+export const aim = (p: Pose): Pose => ({ ...p, nod: 0.02, turn: 0, arms: [{ to: [0.075, 0.2, 1.615], palm: 0 }, { to: [0.07, 0.22, 1.565], palm: 0 }], grip: 0.8 });
 /** A jump, k from 0 to 1: bend, up with the arms, knees drawn in, and soft on landing. On the run one leg stays in front. */
 export function leap(p: Pose, k: number, speed: number): Pose {
   const u = cap((k - UPWARD) / (LANDS - UPWARD)), air = Math.sin(Math.PI * u), low = k < UPWARD ? ease(k / UPWARD) : k > LANDS ? 1 - ease((k - LANDS) / (1 - LANDS)) : Math.max(0, 1 - u * 6, (u - 0.9) * 7), run = Math.min(1, speed / 5), split = 0.24 * run * air, tuck = 0.17 * air;

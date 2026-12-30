@@ -19,13 +19,14 @@ import { Chest } from './town.js';
 import { Traffic } from './traffic.js';
 import { decode, unpack } from '../shared/audio.js';
 import { apart, bound, loudness, mayLink, RANGE, townwide, WORTH } from '../shared/hearing.js';
-import { cleanHand, cleanWear, DEEDS, FLIGHT, GIFT, GUITAR, handsFull, indoors, isFood, UMBRELLA, type Deed } from '../shared/bag.js';
+import { cleanHand, cleanWear, DEEDS, FLIGHT, GIFT, GUITAR, handsFull, indoors, isFood, JACKET, UMBRELLA, type Deed } from '../shared/bag.js';
 import { cleanDrink, DRINKS, TO_GO } from '../shared/drinks.js';
 import { cleanFood, FOOD_PRICES, FOODS, MEAL_HEALS, PLATE } from '../shared/food.js';
 import { inReach, isOwner, keepsBank } from '../shared/bank.js';
 import type { Counted } from '../shared/stats.js';
-import { cleanLook } from '../shared/look.js';
+import { cleanLook, isPress } from '../shared/look.js';
 import { lookFor } from '../shared/names.js';
+import { inPicture, SHOT } from '../shared/photo.js';
 import { cleanStation, MAD_CHANCE, type Mad, type Tuned } from '../shared/radio.js';
 import { inJail } from '../shared/station.js';
 import { YELL_PAUSE, YELLS } from '../shared/yell.js';
@@ -49,7 +50,7 @@ export type BusMsg = { from: string } & (
   | { k: 'cars'; c: CarStep[] }
   | { k: 'five'; a: string; b: string }
   | { k: 'say'; id: string; what: Say; line: number }
-  | { k: 'deed'; id: string; what: Deed; x: number; y: number; tx: number; ty: number }
+  | { k: 'deed'; id: string; what: Deed; x: number; y: number; tx: number; ty: number; who?: string[] }
   | { k: 'aud'; id: string; to: string[]; b: string }
 );
 type Unsent = BusMsg extends infer M ? (M extends unknown ? Omit<M, 'from'> : never) : never;
@@ -181,6 +182,13 @@ export class Room {
     const level = levelOf(u.xp); if (level === was) return;
     for (const o of this.locals.values()) if (o.purse === u) { o.p.level = level; this.changed(o); }
     if (l.conn) this.toAll({ t: 'note', text: `${l.p.name} reached level ${level}: ${titleOf(level)}` });
+  }
+  private pictures = new WeakMap<object, WeakMap<object, number>>();
+  /** The photographer is paid for people they have not had in front of the camera for a while. */
+  private pictured(l: Local, who: string[]) {
+    if (!l.purse) return; let seen = this.pictures.get(l.purse), n = 0; if (!seen) this.pictures.set(l.purse, (seen = new WeakMap()));
+    for (const id of who) { const u = this.locals.get(id)?.purse; if (!u || u === l.purse || this.now() - (seen.get(u) ?? -Infinity) < SHOT.again) continue; seen.set(u, this.now()); n++; }
+    if (n) this.pay(l, n * SHOT.den, n * SHOT.xp, n > 1 ? `A picture of ${n} people` : 'A good picture');
   }
   /** Whatever the town gets, for everybody to see. Also for whoever writes other fines. */
   earn(den: number, what: Income) {
@@ -504,7 +512,7 @@ export class Room {
         return this.changed(l);
       }
       case 'wear': {
-        const wear = wears(l.purse, cleanWear(m.wear));
+        const wear = wears(l.purse, cleanWear(m.wear) & (isPress(p.look) ? ~JACKET : ~0)); // their shirt is always seen
         if (wear === (p.wear ?? 0) || l.chatTokens < 1) return;
         l.chatTokens--;
         p.wear = wear;
@@ -520,7 +528,7 @@ export class Room {
       }
       case 'deed': {
         const what = DEEDS.find((d) => d === m.what), price = what === 'firework' ? 2 : 1;
-        if (!what || p.car != null || l.chatTokens < price) return;
+        if (!what || p.car != null || l.chatTokens < price || (what === 'timer' && !isPress(p.look))) return;
         if (what === 'eat' ? !isFood(p.hand ?? 0) : what === 'gift' && p.hand !== GIFT) return;
         let tx = p.x, ty = p.y;
         if (what === 'firework') {
@@ -529,10 +537,12 @@ export class Room {
           tx = round(Math.max(0, Math.min(W, p.x + m.dx * k))); ty = round(Math.max(0, Math.min(H, p.y + m.dy * k)));
         }
         l.chatTokens -= price;
-        const uses = what === 'firework' ? 'rocket' : what === 'treat' ? 'treat' : what === 'photo' ? undefined : inHand(p.hand);
+        const uses = what === 'firework' ? 'rocket' : what === 'treat' ? 'treat' : what === 'photo' || what === 'timer' ? undefined : inHand(p.hand);
         if (l.purse?.bag && uses && !take(l.purse, uses)) return this.tell(conn, { t: 'note', text: `You have no ${ITEMS[uses].name.toLowerCase()} left` });
         if (what === 'firework') this.counted('rockets', 1);
-        const did = { id, what, x: p.x, y: p.y, tx, ty };
+        const who = isPress(p.look) && (what === 'photo' || what === 'timer') ? inPicture(p, Number(m.dx), Number(m.dy), this.players().filter((o) => o.car == null)).map((o) => o.id) : undefined;
+        if (what === 'photo' && who) this.pictured(l, who);
+        const did = { id, what, x: p.x, y: p.y, tx, ty, ...(who?.length && { who }) };
         this.toAll({ t: 'deed', ...did });
         this.emit({ k: 'deed', ...did });
         if (what === 'eat' && this.now() - (l.ateAt ?? -Infinity) > 5000) { l.ateAt = this.now(); this.hurt(l, -FOOD); }
@@ -751,7 +761,7 @@ export class Room {
     }
     p.near = m.near === true;
     p.whisper = m.whisper === true && (p.table !== null || p.car != null);
-    p.wear = cleanWear(m.wear);
+    p.wear = cleanWear(m.wear) & (isPress(p.look) ? ~JACKET : ~0);
     p.hand = handsFull(p, cleanHand(m.hand)) ? 0 : cleanHand(m.hand);
     p.bank = m.bank === true && (!isOwner(p) || !!p.laptop) && !this.players().some((q) => q.id !== id && q.bank);
 
@@ -861,7 +871,7 @@ export class Room {
       case 'jump': return this.leaps(m.id);
       case 'five': return this.five(m.a, m.b);
       case 'say': return this.toAll({ t: 'say', id: m.id, what: m.what, line: m.line });
-      case 'deed': return this.toAll({ t: 'deed', id: m.id, what: m.what, x: m.x, y: m.y, tx: m.tx, ty: m.ty });
+      case 'deed': return this.toAll({ t: 'deed', id: m.id, what: m.what, x: m.x, y: m.y, tx: m.tx, ty: m.ty, ...(m.who && { who: m.who }) });
       case 'chat': return this.chat(m.id, m.name, m.table, m.text, m.car ?? null);
       case 'aud': {
         const data = Buffer.concat([Buffer.from(m.id), Buffer.from(m.b, 'base64')]), who = this.find(m.id);

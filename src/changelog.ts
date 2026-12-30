@@ -8,8 +8,8 @@ export const CHANGELOG: Release[] = [
     'Order pide, pizza or chicken breast with rice at a table in Prolet. The waiter brings it on a plate.',
     'A meal does you good, and you can see how it gets less while you eat.',
     'When the driver goes to jail, everybody in the car goes too.',
-    'On phones the hint about the microphone no longer covers the button to sit down.',
   ] },
+  { v: '1.67.0', date: '2026-12-30', title: 'A photographer in town', news: ['A photographer in a black shirt walks around with a camera in hand.', 'Their camera zooms, has black and white, golden and old film, and takes pictures you can keep.', 'With 3, 2, 1 above the head there is time to stand together. Say сирење!', 'The photographer earns money for everybody in the picture.'] },
   { v: '1.66.0', date: '2026-12-30', title: 'Every car, a clean park and jail', news: [
     'You can take over the cars that drive around town. Step in front of one, and press E when it stops.',
     'New work: clean the park. Begin at a bin, pick up all the litter and throw it away for money and points.',

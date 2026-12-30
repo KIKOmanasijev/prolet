@@ -1,8 +1,8 @@
 /** Everybody in town: real bodies with clothes, hair and a face, dressed from eight numbers. */
 import * as THREE from 'three';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
-import { JACKET, SANTA, SHADES } from '../../shared/bag.js';
-import { CAMO, DRESS, HAIR_COLOR, isGirl, jacketOf, PANTS, SHIRT, SKIN, SKIRT, TIGHTS } from '../../shared/look.js';
+import { CAMERA, JACKET, SANTA, SHADES } from '../../shared/bag.js';
+import { CAMO, DRESS, HAIR_COLOR, isGirl, isPress, jacketOf, PANTS, PRESS_WORD, SHIRT, shirtOf, SKIN, SKIRT, TIGHTS } from '../../shared/look.js';
 import type { Actor } from '../render.js';
 import type { Outfit } from '../sprites.js';
 import { FIRST, texture, there, whole } from './assets.js';
@@ -96,6 +96,21 @@ float patches(vec3 p) { return cloudy(p) * .7 + cloudy(p * 2.7) * .3; }`).replac
   };
   m.customProgramCacheKey = () => 'camo' + size.toFixed(6); return m;
 }
+/** The photographer's shirt: the word on the chest and, bigger, on the back, laid on where the cloth is before anything moves. */
+function lettered(base: THREE.MeshStandardMaterial, mesh: THREE.SkinnedMesh, rig: P.Rig, o: Outfit) {
+  const m = base.clone(), cv = Object.assign(document.createElement('canvas'), { width: 256, height: 128 }), c = cv.getContext('2d')!; m.color.set(shirtOf(o.look));
+  c.fillStyle = '#fff'; c.font = 'italic 900 112px "Arial Black", Arial, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(PRESS_WORD, 124, 58, 236);
+  const word = new THREE.CanvasTexture(cv); word.anisotropy = 8; const to = unpacked(mesh), skull = rig.skull.clone();
+  m.onBeforeCompile = (q, r) => {
+    base.onBeforeCompile(q, r); Object.assign(q.uniforms, { word: { value: word }, metres: { value: to }, skull: { value: skull } });
+    q.vertexShader = q.vertexShader.replace('#include <common>', '#include <common>\nuniform mat4 metres; varying vec3 vCloth;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvCloth = (metres * vec4(position, 1.)).xyz;');
+    q.fragmentShader = q.fragmentShader.replace('#include <common>', `#include <common>
+varying vec3 vCloth; uniform sampler2D word; uniform vec3 skull;
+float written(vec2 mid, float wide, float side) { vec2 u = vec2(side * (vCloth.x - mid.x), vCloth.y - mid.y) / vec2(wide, wide * .5) + .5; return u.x > 0. && u.x < 1. && u.y > 0. && u.y < 1. ? texture2D(word, u).a : 0.; }`).replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.86), vCloth.z > skull.z ? written(vec2(0., skull.y - .27), .24, 1.) : written(vec2(0., skull.y - .25), .3, -1.));`);
+  };
+  m.customProgramCacheKey = () => 'lettered'; return m;
+}
 function material(name: string, body: Body, o: Outfit): THREE.Material | null {
   const [s, , hc, sh, pa, beard] = o.look, hair = HAIR_COLOR[hc], sex = body === 'woman' ? 'woman' : 'man';
   if (name === 'skin') return memo(`skin${sex}${s}${beard}${hc}`, () => {
@@ -155,7 +170,7 @@ export class Person {
       // The clothes are one thing with two parts: the shirt, then the trousers
       const suit = m.parent?.name === 'suit', name = suit ? (m.parent!.children.indexOf(m) ? 'pants' : 'shirt') : m.name, optional = /^(hair|cap|beanie|glasses|apron)/.test(name);
       if (optional && !wear.has(name)) { drop.push(m); return; }
-      let mat = material(name === 'body' ? 'skin' : name === 'cap' || name === 'beanie' ? 'hat' : name, body, outfit); if (outfit.camo && name === 'pants') mat = memo(`camo${body}`, () => camouflage(mat as THREE.MeshStandardMaterial, m)); if (mat) m.material = name === 'body' && body === 'woman' && has & JACKET ? memo(`sleeve${outfit.look[0]}${jacketOf(outfit.look)}`, () => sleeves(mat as THREE.MeshStandardMaterial, jacketOf(outfit.look), this.rig, m)) : mat;
+      let mat = material(name === 'body' ? 'skin' : name === 'cap' || name === 'beanie' ? 'hat' : name, body, outfit); if (outfit.camo && name === 'pants') mat = memo(`camo${body}`, () => camouflage(mat as THREE.MeshStandardMaterial, m)); if (isPress(outfit.look) && !outfit.apron && name === 'shirt') mat = memo(`lettered${body}`, () => lettered(mat as THREE.MeshStandardMaterial, m, this.rig, outfit)); if (mat) m.material = name === 'body' && body === 'woman' && has & JACKET ? memo(`sleeve${outfit.look[0]}${jacketOf(outfit.look)}`, () => sleeves(mat as THREE.MeshStandardMaterial, jacketOf(outfit.look), this.rig, m)) : mat;
       if (outfit.fat && !/^(eyes|brows|lashes|shoes)/.test(name)) fatten(m, this.rig);
       m.castShadow = !/^(eyes|brows|lashes)/.test(name); m.receiveShadow = true; m.frustumCulled = false;
       if (/^(eyes|brows|lashes)/.test(name)) this.bits.push(m); else this.casts.push(m);
@@ -210,7 +225,7 @@ export class Person {
     this.rig.apply(this.now); this.top.position.copy(this.rig.head); this.top.quaternion.copy(this.rig.facing);
     void this.mouth;
   }
-  private pose(a: Actor, t: number): P.Pose { if (a.smoking) return P.smoke(a.clock ?? t); const p = this.move(a, t); if (a.leap !== undefined && !a.seat) return P.leap(p, a.leap, a.speed ?? 0); if (a.raise !== undefined) return P.raise(p, a.raise, t); if (a.hand && !/^(run|lower|sip)$/.test(a.anim)) return P.hold(p, a.hand, a.hand === 2 ? Date.now() / 1000 : t); return a.holds && !a.holds.tray && !a.npc && !a.seat && /^(idle|walk)$/.test(a.anim) ? P.carry(p) : p; }
+  private pose(a: Actor, t: number): P.Pose { if (a.smoking) return P.smoke(a.clock ?? t); if (a.aims && a.hand === CAMERA) return P.aim(this.move(a, t)); const p = this.move(a, t); if (a.leap !== undefined && !a.seat) return P.leap(p, a.leap, a.speed ?? 0); if (a.raise !== undefined) return P.raise(p, a.raise, t); if (a.hand && !/^(run|lower|sip)$/.test(a.anim)) return P.hold(p, a.hand, a.hand === 2 ? Date.now() / 1000 : t); return a.holds && !a.holds.tray && !a.npc && !a.seat && /^(idle|walk)$/.test(a.anim) ? P.carry(p) : p; }
   private stride(a: Actor, phase: number) { return P.stride(phase, a.speed ?? (a.anim === 'run' ? 7 : 2.2), a.anim === 'run', this.rig.legs, this.rig.tall); }
   private move(a: Actor, t: number): P.Pose {
     const f = a.frame / 8, phase = a.phase ?? f;

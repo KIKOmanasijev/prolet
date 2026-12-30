@@ -1,5 +1,5 @@
 /** Small pictures of everything in the bag, 16 by 16, and the bigger ones held in a hand on the map. */
-import { GUITAR, IDS, ITEMS, UMBRELLA, type Item, type ItemId } from '../shared/bag.js';
+import { CAMERA, GUITAR, IDS, ITEMS, UMBRELLA, type Item, type ItemId } from '../shared/bag.js';
 import { outlined, sprite, type Canvas, type Rect } from './canvas.js';
 
 const made = new Map<string, Canvas>();
@@ -29,6 +29,7 @@ export const itemIcon = (id: ItemId) => once(id, () => outlined(sprite(14, 14, D
 const BY_HAND = new Map<number, ItemId>(IDS.flatMap((id) => { const h = (ITEMS[id] as Item).hand; return h ? [[h, id] as [number, ItemId]] : []; }));
 /** What is in the hand on the map: picture, size in map pixels, and where it is held inside the picture. */
 export function heldThing(hand: number): { im: Canvas; w: number; h: number; x: number; y: number } | null {
+  if (hand === CAMERA) return { im: itemIcon('camera'), w: 13, h: 13, x: 5, y: 9 };
   const id = BY_HAND.get(hand); if (!id) return null;
   const im = itemIcon(id);
   if (hand === UMBRELLA) return { im, w: 44, h: 44, x: 21, y: 38 };

@@ -7,5 +7,5 @@
 #nudge.under i { bottom: 100%; } #nudge.over i { top: 100%; transform: scaleY(-1); }
 @keyframes nudge { to { transform: translateY(6px); } }
 @media (prefers-reduced-motion: reduce) { #nudge { animation: none; } }
-/* On a phone: big enough for a finger, and not on top of an open panel */
-@media (pointer: coarse) { #nudge button.no { min-width: 40px; min-height: 40px; } #hud:has(#table-panel:not([hidden])) #nudge { display: none; } }
+/* On a phone: big enough for a finger, and not on top of an open panel or the green button */
+@media (pointer: coarse) { #nudge button.no { min-width: 40px; min-height: 40px; } #hud:has(#table-panel:not([hidden]), #sit:not([hidden])) #nudge { display: none; } }
