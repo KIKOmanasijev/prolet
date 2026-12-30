@@ -26,6 +26,7 @@ import { dressed, lightBodies, Person } from './people.js';
 import { Smoker } from './smoker.js';
 import { SirenLight } from './siren.js';
 import { makePark } from './park.js';
+import { Shade } from './shade.js';
 import { makeStation } from './station.js';
 import { drops, makeStreet } from './street.js';
 import { makeTown, type Lit } from './town.js';
@@ -54,7 +55,7 @@ export class View3D {
   /** the browser took the graphics card away */ lost = false; private losses = 0;
   /** Runs when that happens. */ onLost = () => {};
   /** Runs when it is too slow even with everything turned down. */ onStruggle = () => {};
-  private station!: THREE.Object3D; private gates: (dt: number) => void = () => {}; private smoke!: THREE.Points; private smoker = new Smoker(); private siren = new SirenLight(); private beat = 0; private trees: (x: number, z: number, fx: number, fz: number, wide: number) => void = () => {}; private indoors: THREE.Object3D[] = []; private meter: Meter; private cable = new THREE.Vector3();
+  private station!: THREE.Object3D; private gates: (dt: number) => void = () => {}; private smoke!: THREE.Points; private smoker = new Smoker(); private siren = new SirenLight(); private shade = new Shade(); private trees: (x: number, z: number, fx: number, fz: number, wide: number) => void = () => {}; private indoors: THREE.Object3D[] = []; private meter: Meter; private cable = new THREE.Vector3();
 
   private q: Quality;
   private constructor(private world: World, private canvas: HTMLCanvasElement, touch: boolean, anyway: boolean) {
@@ -259,8 +260,8 @@ export class View3D {
     const away = Math.hypot(eye.x - (BAR.x0 + BAR.x1) / 2, eye.z - (BAR.y0 + BAR.y1) / 2) > 75; for (const o of this.indoors) o.visible = !away;
     { const [a, b] = stationAt(15, 5); this.station.visible = Math.hypot(eye.x - a - OX, eye.z - b - OY) < 170; } this.gates(dt);
     const u = (this.smoke.material as THREE.ShaderMaterial).uniforms; u.time.value = time / 1000; (u.busy.value as Float32Array).fill(0); for (const a of s.actors) if (a.seat && a.seat.table < 32) (u.busy.value as Float32Array)[a.seat.table] = 1;
-    // Shadows move every second picture, under a roof or by moonlight every third; nobody sees the difference
-    if (this.count < 5 || this.beat++ % (this.inside > 0.9 || s.night > 0.9 ? 3 : 2) === 0) this.renderer.shadowMap.needsUpdate = true;
+    // Whoever moves takes the shadows along in every picture, or falls into the old one; while all stand, every second or third will do
+    if (this.shade.due([s.actors, s.cars ?? [], s.dog ? [{ id: 0, x: s.dog.x, y: s.dog.y }] : []], sx, sz, shade * 1.65 + 3 /* the light comes at a slant, so its square reaches further on the ground */, this.inside > 0.9 || s.night > 0.9 ? 3 : 2) || this.count < 5) this.renderer.shadowMap.needsUpdate = true;
     this.meter.begin(); this.renderer.render(this.scene, this.camera); this.meter.end();
     this.labels(c, s, width, height, dt); this.rest(s);
   }
