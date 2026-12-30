@@ -8,3 +8,4 @@ Written by `scripts/claim.mjs` on `main`; do not edit by hand. This file is publ
 | cddcb1 | KIKOmanasijev | fines with a due date, prison terms and night street races | shared/law.ts, server/law.ts, server/streetrace.ts, src/law.ts, src/law.css, tests/law.test.ts, tests/streetrace.test.ts | 1.124.0 | 2026-12-30T21:47:34Z | 2026-12-30T22:15:51Z |
 | 7b87c3 | KIKOmanasijev | photographer: take pictures of the town and sell them, roles at events | shared/photo.ts, server/photo.ts, src/photo.ts | 1.126.0 | 2026-12-30T22:15:56Z | 2026-12-30T22:15:56Z |
 | 092ec5 | KIKOmanasijev | homes: rent or buy a flat, furniture, guests, loans | shared/homes.ts, server/homes.ts, src/homes.ts, src/three/homes.ts | 1.128.0 | 2026-12-30T22:25:18Z | 2026-12-30T22:25:18Z |
+| 0e4a69 | KIKOmanasijev | net worth and standing in the town, a history of my work, perks | shared/standing.ts, server/standing.ts, src/standing.ts | 1.129.0 | 2026-12-30T22:25:20Z | 2026-12-30T22:25:20Z |
