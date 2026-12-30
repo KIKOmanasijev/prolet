@@ -5,7 +5,7 @@
  */
 export const LINDEN = 0, BIRCH = 1, PLANE = 2, YOUNG = 3, CHESTNUT = 4, WILLOW = 5, BALL = 6, PLUM = 7;
 /** Conifers have their own numbers, as in Prop.v of a 'pine'. */
-export const CEDAR = 10, SPRUCE = 11;
+export const CEDAR = 10, SPRUCE = 11, BLACK = 13;
 
 export const TREES: [number, number, number][] = [
   // The square: two dark ones by the steps, one behind the fountain, the birch at the car park, two ball trees at the path into the park

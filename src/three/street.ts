@@ -4,6 +4,7 @@ import { OX, OY, type World } from '../../shared/world.js';
 import { breath, drawn, surface } from './assets.js';
 import { centre } from './centre.js';
 import { makeFurniture, makeJets } from './furniture.js';
+import { grove } from './grove.js';
 import { LAND, LANDED } from './land.js';
 import { Shape, type V3 } from './shape.js';
 import type { Lit } from './town.js';
@@ -11,7 +12,7 @@ import type { Lit } from './town.js';
 export async function makeStreet(world: World, lit: Lit[], quick: boolean) {
   const g = new THREE.Group(), of = (k: string) => world.props.filter((p) => p.kind === k);
   const planks = surface('wood_planks');
-  const furniture = makeFurniture(world, lit), jets = makeJets(drops); g.add(furniture.group, jets); const middle = centre(world, lit); g.add(middle.group);
+  const furniture = makeFurniture(world, lit), jets = makeJets(drops); g.add(furniture.group, jets); const middle = centre(world, lit); g.add(middle.group, grove());
 
   const metal = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45, metalness: 0.7 }), matte = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75 }), wood = new THREE.MeshStandardMaterial({ ...planks, vertexColors: true, roughness: 0.8 });
   const steel = new Shape(), plain = new Shape(), boards = new Shape();
