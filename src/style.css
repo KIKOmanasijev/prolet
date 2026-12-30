@@ -67,7 +67,7 @@ body, button, input { text-shadow: 2px 0 var(--ink), -2px 0 var(--ink), 0 2px va
 .slot kbd { position: absolute; left: 6px; top: 3px; font: inherit; font-size: 13px; }
 .slot:focus-visible { background: #6478d8; }
 .slot.on { background: #e0b52e; --edge: #fff0a0; --deep: #8f6a12; }
-#s-yell { background: #c4562f; --edge: #ffb287; --deep: #7a2c14; } #s-yell, #s-bank, #s-five { animation: pop .25s steps(3); } @keyframes pop { from { transform: scale(.4); } }
+#s-yell { background: #c4562f; --edge: #ffb287; --deep: #7a2c14; } #s-yell, #s-bank, #s-five, #s-siren { animation: pop .25s steps(3); } @keyframes pop { from { transform: scale(.4); } }
 .slot.idle { opacity: .65; }
 #slot-name { position: absolute; top: -24px; left: 4px; width: max-content; font-size: 18px; }
 
@@ -124,7 +124,8 @@ dialog::backdrop { background: rgba(10, 8, 24, .45); }
   #toast { top: 38%; }
   #s-yell { position: fixed; right: calc(max(12px, env(safe-area-inset-right)) + 76px); bottom: calc(var(--low) + var(--under, 0px)); width: 68px; height: 68px; } #s-yell canvas { width: 44px; height: 44px; }
   #s-bank { position: fixed; right: max(12px, env(safe-area-inset-right)); bottom: calc(var(--low) + var(--under, 0px) + 76px); width: 68px; height: 68px; } #s-bank canvas { width: 44px; height: 44px; }
-  #hud:has(#chat.open) :is(#s-yell, #s-bank) { display: none; } #hud:has(#s-yell:not([hidden])) #chat:not(.open) #log { width: calc(100% - 160px); }
+  #s-siren { position: fixed; right: calc(max(12px, env(safe-area-inset-right)) + 76px); bottom: calc(var(--low) + var(--under, 0px)); width: 68px; height: 68px; } #s-siren canvas { width: 44px; height: 44px; }
+  #hud:has(#chat.open) :is(#s-yell, #s-bank, #s-siren) { display: none; } #hud:has(#s-yell:not([hidden])) #chat:not(.open) #log { width: calc(100% - 160px); }
   #chat.open ~ #talk { display: none; }
   #mini { pointer-events: auto; touch-action: manipulation; }
   #corner.open #online { max-height: 45dvh; overflow-y: auto; pointer-events: auto; background: rgba(18, 16, 31, .7); padding: 6px 8px; margin-top: 4px; } #corner.open #online .who { display: block; font-size: 17px; min-height: 40px; min-width: 64px; text-align: right; }
@@ -139,7 +140,7 @@ dialog::backdrop { background: rgba(10, 8, 24, .45); }
 /* On its side: menus stay between the buttons and the map */
 @media (min-width: 600px) and (max-width: 720px), (min-width: 600px) and (pointer: coarse) {
   .choices, #table-panel { left: 0; right: 0; margin: 0 auto; width: min(560px, 100vw - 270px - 2 * max(env(safe-area-inset-left), env(safe-area-inset-right))); max-height: calc(100dvh - 104px); }
-  #talk { bottom: var(--low); } #s-yell { right: max(12px, env(safe-area-inset-right)); bottom: calc(var(--low) + 76px); } #s-bank { bottom: calc(var(--low) + 152px); } #chat { width: min(430px, calc(100vw - 110px)); bottom: calc(var(--low) + var(--keys, 0px)); } #hud.sheet #chat:not(.open) { display: none; }
+  #talk { bottom: var(--low); } #s-yell { right: max(12px, env(safe-area-inset-right)); bottom: calc(var(--low) + 76px); } #s-siren { right: max(12px, env(safe-area-inset-right)); bottom: calc(var(--low) + 76px); } #s-bank { bottom: calc(var(--low) + 152px); } #chat { width: min(430px, calc(100vw - 110px)); bottom: calc(var(--low) + var(--keys, 0px)); } #hud.sheet #chat:not(.open) { display: none; }
 }
 @media (max-height: 480px) { #chat.open #log { max-height: 80px; } #log { max-height: 90px; } }
 @media (max-height: 720px) { .tag { display: none; } #logo { width: 300px; } .panel { padding: 14px; } #preview { width: 112px; height: 128px; } }
@@ -164,6 +165,7 @@ dialog::backdrop { background: rgba(10, 8, 24, .45); }
 @media (min-width: 721px) and (pointer: fine) { #atlas-people { display: none; } }
 body:has(#atlas:not([hidden])) #toast { display: none; }
 #ask-list canvas { width: 32px; height: 32px; flex: none; }
+#s-siren { background: #2c4fae; --edge: #9db8ff; --deep: #172c68; } #s-siren.on { background: #b3262a; --edge: #ffa49a; --deep: #5f1013; }
 #s-five { background: #3d8f4a; --edge: #8fdc85; --deep: #1f5a34; }
 .bag-in { display: flex; gap: 16px; align-items: stretch; } .bag-me { display: grid; justify-items: center; align-content: end; gap: 6px; background: #1d2450; box-shadow: 0 0 0 3px var(--ink); padding: 8px; } #bag-me { width: 112px; height: 144px; } #bag-coins { color: var(--gold); font-size: 17px; white-space: nowrap; }
 .bag-right { flex: 1; min-width: 0; display: grid; gap: 10px; align-content: start; } #bag-grid { display: grid; grid-template-columns: repeat(6, 54px); gap: 6px; } #bag-grid .slot { margin: 0; } #bag-grid .slot.empty { opacity: .45; box-shadow: inset 0 0 0 3px var(--deep); background: #1d2450; }
@@ -214,7 +216,7 @@ body:has(#atlas:not([hidden])) #toast { display: none; }
 @media (pointer: coarse) {
   #hud:not(:has(#stick[hidden])) #chat:not(.open) { left: calc(max(20px, env(safe-area-inset-left)) + 160px); width: min(360px, calc(100vw - 370px)); }
   .swapped #stick.rest { left: auto; right: calc(max(20px, env(safe-area-inset-right)) + 12px); margin: 0; }
-  .swapped #talk, .swapped #s-yell, .swapped #s-bank { right: auto; left: max(12px, env(safe-area-inset-left)); }
+  .swapped #talk, .swapped #s-yell, .swapped #s-siren, .swapped #s-bank { right: auto; left: max(12px, env(safe-area-inset-left)); }
   .swapped #jump { right: auto; left: calc(max(12px, env(safe-area-inset-left)) + 80px); }
   .swapped #hud:not(:has(#stick[hidden])) #chat:not(.open) { left: calc(max(20px, env(safe-area-inset-left)) + 176px); }
 }
@@ -248,3 +250,12 @@ body:has(#job:not([hidden])) #place { display: none; } body:has(#job:not([hidden
 #menu-list .price { margin-left: auto; color: var(--gold); font-size: 15px; white-space: nowrap; }
 #news { width: min(520px, calc(100vw - 24px)); max-height: min(640px, calc(100dvh - 24px)); margin: auto; padding: 16px; color: #fff; } #news[open] { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 12px; } #news::backdrop { background: rgba(10, 8, 24, .6); } #news h2 { margin: 0; color: var(--gold); }
 #news-list { text-align: left; overflow-y: auto; overscroll-behavior: contain; display: grid; gap: 16px; padding-right: 8px; outline: 0; } #news h3 { margin: 0 0 4px; font-size: 18px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; } #news small { font-size: 14px; font-weight: 400; opacity: .8; } #news ul { margin: 0; padding-left: 20px; font-size: 16px; line-height: 1.35; }
+
+/* ---------- the speedometer ---------- */
+#dash { position: absolute; right: max(16px, env(safe-area-inset-right)); bottom: 40px; width: clamp(150px, 21vh, 210px); aspect-ratio: 1; pointer-events: none; filter: drop-shadow(0 5px 10px rgba(0, 0, 0, .5)); } #dash[hidden] { display: none; } #dash svg { display: block; width: 100%; height: 100%; }
+#dash path { fill: none; } #dash .ok { stroke: #7fd6a0; stroke-width: 3; opacity: .7; } #dash .over { stroke: #ff5148; stroke-width: 4; } #dash .marks path { stroke: #eef0f5; } #dash .marks path.fast { stroke: #ff8a80; }
+#dash text { fill: #eef0f5; font: 600 14px system-ui, sans-serif; text-anchor: middle; dominant-baseline: central; } #dash .num { font-size: 13px; } #dash .num.fast, #dash .kmh.fast { fill: #ff7168; } #dash .kmh { font-size: 32px; font-weight: 700; font-variant-numeric: tabular-nums; } #dash .unit { font-size: 10px; opacity: .7; } #dash .g { font-size: 11px; opacity: .8; font-variant-numeric: tabular-nums; } #dash .gear { font-size: 17px; fill: #ffe57a; }
+#dash .groove { stroke: #3a3848; stroke-width: 6; } #dash .force { stroke: #6fe08d; stroke-width: 6; } #dash .force.brake { stroke: #ffa14a; } #dash .zero { stroke: #eef0f5; stroke-width: 2; } #dash .needle { fill: #ff4a3d; } #dash .hub { fill: #2b2937; stroke: #8b8e9a; stroke-width: 2; }
+#dash .sign { opacity: .35; } #dash .sign.on { opacity: 1; } #dash .sign circle { fill: #fff; stroke: #d5202a; stroke-width: 4; } #dash .sign text { fill: #15131c; font-size: 13px; font-weight: 700; } #dash .park { opacity: 0; } #dash .park.on { opacity: 1; } #dash .park rect { fill: #1f5fbf; stroke: #fff; stroke-width: 2; } #dash .park text { fill: #fff; font-size: 19px; font-weight: 700; }
+@media (max-width: 720px), (pointer: coarse) { #dash { width: 104px; right: calc(max(12px, env(safe-area-inset-right)) + 166px); bottom: var(--low, 12px); } .swapped #dash { right: auto; left: calc(max(12px, env(safe-area-inset-left)) + 166px); } }
+#purse.owes span { color: #ff9c92; }

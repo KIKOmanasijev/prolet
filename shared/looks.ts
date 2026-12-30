@@ -28,6 +28,7 @@ export interface Look {
   rail?: 'bars' | 'solid' | 'curly' | 'stone' | 'glass'; railing?: string;
   /** A terrace on the flat roof, with a railing in this colour. */
   terrace?: string;
+  /** Slabs of stone in this colour on the ground floor. */ clad?: string;
   /** Columns in this colour between the bays. */
   pillars?: string;
   roof: 'hip' | 'gable' | 'flat'; tiles: string; /** metres from the eaves to the ridge */ rise?: number; chimneys?: number;
@@ -35,7 +36,7 @@ export interface Look {
   top?: { back: number; wall: string; up: string; roof: 'hip' | 'gable' | 'flat'; tiles: string };
   /** A round metal shell over the back two thirds of a flat roof, in this colour. */
   vault?: string;
-  /** What is behind the shop windows: c clothes, m groceries, p pharmacy, o office, k café, b bakery, e appliances, x closed. With "=" in front: one letter for every bay. */
+  /** What is behind the shop windows: c clothes, m groceries, p pharmacy, o office, k café, b bakery, e appliances, a sound and light, u children, h shoes, g glasses, j jewellery, i computers, y exchange, q cosmetics, t textiles and household, x closed. With "=" in front: one letter for every bay. */
   shops?: string; awning?: string; /** share of windows with an air conditioner */ ac?: number;
 }
 
@@ -65,7 +66,7 @@ export const LOOKS: Record<string, Look> = {
   'w853300193': { floors: 5, low: 3.3, tall: 2.85, bay: 3.2, wall: '#cfc6b3', plinth: '#8b8475', trim: '#e2dccd', frame: '#eceae3', front: [180], up: 'BBwBBw', ground: 'SWESWW', side: '.s.', yard: 'wBwwsw', rail: 'solid', railing: '#e4dfd1', roof: 'flat', tiles: GREY, chimneys: 4, top: { back: 2, wall: '#d8d0be', up: 'dWdW', roof: 'gable', tiles: '#6b8a78' }, shops: 'oxck', ac: 0.4 },
   'w853300194': { floors: 5, low: 3.3, tall: 2.85, bay: 3.5, wall: '#d6cebc', plinth: '#8b8475', trim: '#e2dccd', frame: '#eceae3', front: [180], up: ['BGWWBB', 'BBWWBG', 'GBWWBB', 'BBWWBB'], ground: 'WSEWSW', side: '...s', yard: 'wGwwBw', rail: 'solid', railing: '#e7e2d6', roof: 'flat', tiles: GREY, chimneys: 5, top: { back: 2, wall: '#ddd6c6', up: 'WdWd', roof: 'gable', tiles: '#a5492f' }, shops: 'xock', ac: 0.4 },
   // Два Другара on the corner, white with a long red roof
-  'w849618321': { floors: 2, low: 3.5, tall: 3, bay: 3.3, wall: '#f0ede6', plinth: '#7b3b30', trim: '#e6dfd0', frame: '#6d4630', front: [180, 90], up: 'wLWwwd', ground: 'SSESWS', side: 'w.w', yard: 'w.B', rail: 'bars', railing: '#eae6da', roof: 'gable', tiles: '#b24d2d', rise: 2.3, chimneys: 2, shops: 'kkok', awning: '#a5302b', ac: 0.3 },
+  'w849618321': { floors: 2, low: 3.5, tall: 3, bay: 3.3, wall: '#f0ede6', plinth: '#7b3b30', trim: '#e6dfd0', frame: '#6d4630', front: [180, 90], up: 'wLWwwd', ground: 'SSESWS', side: 'w.w', yard: 'w.B', rail: 'bars', railing: '#eae6da', roof: 'gable', tiles: '#b24d2d', rise: 2.3, chimneys: 2, shops: '=kkkkok', awning: '#a5302b', ac: 0.3 },
   // Војни Отсек: long and low, peeling ochre render between dark red steel columns, a black flat roof
   'w849618319': { floors: 2, low: 3.4, tall: 3.2, bay: 3.4, wall: '#d6c094', plinth: '#8f887a', trim: '#cfc3a6', frame: '#d9d4c6', front: [0, 180, 270], up: 'RRRR', ground: 'RRRRDR', side: '..w', roof: 'flat', tiles: '#2b2b2d', pillars: '#6b2226', chimneys: 2, shops: 'o', ac: 0.35 },
 
@@ -83,9 +84,9 @@ export const LOOKS: Record<string, Look> = {
   'optika': { floors: 1, low: 3.2, wall: '#e4ddcd', plinth: '#8a8378', trim: '#d9d1bf', frame: '#efece5', front: [90], up: '.', ground: '=SE', side: '.', roof: 'gable', tiles: BRICK, rise: 1.2, shops: 'p' },
 
   /* ---- ул. Тодосија Паунов, across from the park ---- */
-  'w853817517': HOUSE('#d9b468', 3, '=BBB', '=SES', { low: 3.4, rail: 'solid', railing: '#c9a45c', shops: '=cxo', tiles: RUST, awning: '#efece4' }),
-  'w853817516': HOUSE('#efede6', 3, '=BBB', '=SSE', { low: 3.4, trim: '#8a3a34', rail: 'solid', railing: '#efede6', shops: '=ccc', awning: '#d9546a' }),
-  'w851883873': HOUSE('#e2e1dc', 2, '=BwBB', '=SSSD', { front: [270], shops: '=cccx' }),
+  'w853817517': HOUSE('#d9b468', 3, '=BBB', '=SES', { low: 3.4, rail: 'solid', railing: '#c9a45c', shops: '=cxy', tiles: RUST, awning: '#efece4' }),
+  'w853817516': HOUSE('#efede6', 3, '=BBB', '=SSE', { low: 3.4, trim: '#8a3a34', rail: 'solid', railing: '#efede6', shops: '=ucc', awning: '#d9546a' }),
+  'w851883873': HOUSE('#e2e1dc', 2, '=BwBB', '=SSSD', { front: [270], shops: '=hhhx' }),
   'w851883872': HOUSE('#dfddd6', 3, '=LLL', '=SES', { front: [270], trim: '#b5684a', railing: '#b5684a', shops: '=ccc', awning: '#efece4' }),
   'w1046622825': HOUSE('#dcd6c8', 2, 'wBw', 'wDg', { front: [90] }),
   'w1046622824': HOUSE('#e6d9c0', 3, 'BWwB', 'gDww', { front: [90], tiles: '#a83c40' }),
@@ -98,12 +99,12 @@ export const LOOKS: Record<string, Look> = {
   'row-1': { floors: 1, low: 2.7, wall: '#e9e6df', plinth: '#6b5038', trim: '#6b3a2a', frame: '#efece5', front: [270, 0], up: '.', ground: '=S', side: '.', roof: 'gable', tiles: '#7a2420', rise: 0.8, shops: 'c' },
   'row-2': HOUSE('#a8593c', 4, '=BwB', '=SEE', { low: 3.4, trim: '#c9c0b0', rail: 'curly', railing: '#3b3c3f', shops: '=ocx', tiles: '#8a4a38' }),
   'row-3': HOUSE('#e6d5b0', 4, '=wBBB', '=DSES', { low: 3.4, base: '#c9b591', trim: '#d9cba8', rail: 'solid', railing: '#a8604a', shops: '=xccc', tiles: RUST, ac: 0.35 }),
-  'row-4': HOUSE('#d8a95c', 3, '=BBBB', '=SESS', { low: 3.4, trim: '#c9b58a', railing: '#8f9499', shops: '=pcce', roof: 'flat', tiles: '#a19d94', awning: '#b89a62', ac: 0.7 }),
+  'row-4': HOUSE('#d8a95c', 3, '=BBBB', '=SESS', { low: 3.4, trim: '#c9b58a', railing: '#8f9499', shops: '=qqcj', roof: 'flat', tiles: '#a19d94', awning: '#b89a62', ac: 0.7 }),
   'row-5': HOUSE('#d9b068', 3, ['=CC', '=BB'], '=SES', { low: 3.4, trim: '#efece4', rail: 'solid', railing: '#efece4', shops: '=ccc', tiles: '#a65436', ac: 0.4 }),
   'row-6': HOUSE('#dcc7a0', 3, '=CC', '=SD', { low: 3.4, frame: '#8a5a38', trim: '#c9b58a', shops: '=xx', roof: 'gable', tiles: '#8a4a38' }),
-  'row-7': HOUSE('#a5583e', 3, '=UUUUU', '=SSEDS', { low: 3.6, tall: 3.1, base: '#d9d5ca', trim: '#a29d92', railing: '#a29d92', shops: '=ccpxc', roof: 'flat', tiles: '#8f8b82', awning: '#2f6b46', chimneys: 0, ac: 0 }),
-  'row-8': HOUSE('#dedad0', 3, '=BBBBB', '=SSVDS', { low: 3.4, trim: '#cfcabd', rail: 'glass', railing: '#3f8a58', shops: '=cpxxe', roof: 'flat', tiles: '#3f6a6a', awning: '#efece4', ac: 0.35 }),
-  'row-9': HOUSE('#e6e4de', 3, ['=BBBBB', '=wBBwG'], '=SESPS', { low: 3.4, base: '#8d8f8f', trim: '#cfcdc6', rail: 'curly', railing: '#4a4d52', shops: '=cccxe', roof: 'flat', tiles: '#dcdcd8', ac: 0.35 }),
+  'row-7': HOUSE('#a5583e', 3, '=UUUUU', '=SSEDS', { low: 3.6, tall: 3.1, base: '#d9d5ca', trim: '#a29d92', railing: '#a29d92', shops: '=ttpxq', roof: 'flat', tiles: '#8f8b82', awning: '#2f6b46', chimneys: 0, ac: 0 }),
+  'row-8': HOUSE('#dedad0', 3, '=BBBBB', '=SSVDS', { low: 3.4, trim: '#cfcabd', rail: 'glass', railing: '#3f8a58', shops: '=cgxxi', roof: 'flat', tiles: '#3f6a6a', awning: '#efece4', ac: 0.35 }),
+  'row-9': HOUSE('#e6e4de', 3, ['=BBBBB', '=wBBwG'], '=SESPS', { low: 3.4, base: '#8d8f8f', trim: '#cfcdc6', rail: 'curly', railing: '#4a4d52', shops: '=uucxa', clad: '#8b8d8e', roof: 'flat', tiles: '#dcdcd8', ac: 0.35 }),
   'row-10': { floors: 1, low: 3.5, wall: '#e4dfd2', plinth: '#8a8378', trim: '#d9d1bf', frame: '#efece5', front: [270, 225], up: '.', ground: '=ES', side: 'w.', roof: 'flat', tiles: '#b9b2a4', terrace: '#6b4630', shops: '=oc' },
 
   // Across from the culture centre, from ул. АСНОМ north. Here the first letter of a wall is its northern end, too
@@ -193,7 +194,7 @@ export const NAMES: Name[] = [
   { text: 'NIGONA-DENT', x: -5.4, y: 25, w: 2.6, z: 2.45, h: 0.5, bg: '#eef3f6', fg: '#1f7a9a' }, // listed
   { text: 'АВТОШКОЛА СПИД', x: -5, y: 56.1, w: 4.6, z: 2.9, h: 0.6, bg: '#1d1b1c', fg: '#e8402c' },
   { text: 'НОТАР', x: 45, y: 57, w: 2.6, z: 3.0, h: 0.55, bg: '#f0ede6', fg: '#26282c' }, // listed
-  { text: 'ДВА ДРУГАРА', x: 54.5, y: 57, w: 6, z: 3.05, h: 0.7, bg: '#7f2a22', fg: '#ffe2a0' }, // listed
+  { text: 'ДВА ДРУГАРА', x: 59.2, y: 52.3, w: 6, z: 3.05, h: 0.7, bg: '#7f2a22', fg: '#ffe2a0' }, // listed
   { text: 'SIGAL', x: 59.8, y: 42.5, w: 4.2, z: 3.0, h: 0.85, bg: '#1f56b0', fg: '#ffffff' },
   { text: 'АДВОКАТ', x: 59.8, y: 42.5, w: 2.8, z: 4.2, h: 0.5, bg: '#f0ede6', fg: '#26282c' },
   { text: 'ФИЛИПОВ EXCHANGE', x: 86.6, y: 60.2, w: 3.8, z: 2.55, h: 0.7, bg: '#f0c62c', fg: '#1b1b1d' },

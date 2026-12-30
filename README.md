@@ -43,6 +43,8 @@ In a big crowd everyone hears the nearest voices only, and the 3D view draws the
 3D view: walk with WASD, drag to look around, scroll to zoom, Space jumps (in a car it is the handbrake). A phone is held on its side:
 one thumb walks, the other looks around and has the jump button; pull the stick far up to keep running. The microphone menu swaps the thumbs.
 Phones have no keys: what E does shows there as a button (`usable()` in `src/main.ts`), and no text may name a key when `touch` is true. `scripts/mobile-e2e.ts` plays every place on four phone sizes and checks it.
+Cars: the models and how often each stands in town are in `shared/cars.ts`, their measures, lamps and grilles in `src/three/models.ts`, the badges in `src/three/badges.ts`.
+`npx tsx art/peugeot.ts look golf a4` draws them to look at; after a change `npx tsx art/peugeot.ts` and `npm run pack` make the pictures of the map view.
 Money, levels and work: prices, wages and rules are in `shared/jobs.ts`, the jobs in `server/jobs.ts`, what everybody owns in `server/purse.ts`
 (`purses.json` next to the statistics, by the hash of a secret in the browser's storage). The server decides everything; browsers only show it (`src/work.ts`).
 `scripts/jobs-e2e.ts` plays all jobs in Chrome.

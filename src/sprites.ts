@@ -1,7 +1,7 @@
 import type { Dir } from '../shared/world.js';
 import { SANTA, JACKET, SHADES } from '../shared/bag.js';
-import { DRESS, HAIR_COLOR, isGirl, isPig, jacketOf, PANTS, PIG_SKIN, SHIRT, SKIN, SKIRT, TIGHTS, type Look } from '../shared/look.js';
-import { DOG, gaps, PEOPLE, pic, PIGS, sheet, SHEETS, THINGS } from './art.js';
+import { CAMO, DRESS, HAIR_COLOR, isGirl, isPig, jacketOf, PANTS, PIG_SKIN, SHIRT, SKIN, SKIRT, TIGHTS, type Look } from '../shared/look.js';
+import { DOG, gaps, have, PEOPLE, pic, PIGS, sheet, SHEETS, THINGS } from './art.js';
 import { mix, outlined, shade, sprite, type Canvas } from './canvas.js';
 import { girlCell, paintCell, ramp, rgb, rim, type Rgb } from './tint.js';
 
@@ -34,7 +34,7 @@ export type AnimName = 'idle' | 'walk' | 'run' | 'sit' | 'sip' | 'talk' | 'type'
 export type Heading = number;
 export const HEADING: Record<Dir, Heading> = { 0: 0, 1: 6, 2: 2, 3: 4 };
 /** the waiter and the bartender wear an apron and have their own moves. */
-export interface Outfit { look: Look; /** a big belly, only in 3D */ fat?: boolean; apron?: string; /** clothes from the bag, see bag.ts */ wear?: number }
+export interface Outfit { look: Look; /** a big belly, only in 3D */ fat?: boolean; /** cargo trousers in camouflage */ camo?: boolean; apron?: string; /** clothes from the bag, see bag.ts */ wear?: number }
 
 const ramps = new Map<string, Rgb[]>();
 const R = (hex: string) => { let r = ramps.get(hex); if (!r) ramps.set(hex, (r = ramp(hex))); return r; };
@@ -69,13 +69,17 @@ function pigPicture(o: Outfit, n: number, blink: boolean, shadow = false): Canva
 export function person(o: Outfit, anim: AnimName, heading: Heading, frame: number, face: { blink?: boolean; open?: boolean } = {}): Canvas {
   if (isPig(o.look)) return pigPicture(o, pigCell(anim, heading, frame, face.open), !!face.blink);
   const set = o.apron ? 'staff' : 'guest', n = cell(set, anim, heading, frame);
-  return memo(`p${o.look.join()}${o.apron ?? ''}w${o.wear ?? 0}|${n}|${face.blink ? 1 : 0}${face.open ? 1 : 0}`, () => {
+  return memo(`p${o.look.join()}${o.apron ?? ''}${o.camo ? 'c' : ''}w${o.wear ?? 0}|${n}|${face.blink ? 1 : 0}${face.open ? 1 : 0}`, () => {
     const [s, hair, hc, sh, pa, beard, glasses, body] = o.look, before = gaps(), girl = isGirl(o.look), skirt = girl && !o.apron && body >= SKIRT, skin = SKIN[s], hairC = HAIR_COLOR[hc], wear = o.wear ?? 0, santa = !!(wear & SANTA), hat = santa ? '#c8202c' : SHIRT[(sh + 3) % SHIRT.length], top = santa ? 6 : hair;
     const x = (n % PEOPLE[set].cols) * PERSON_W, y = Math.floor(n / PEOPLE[set].cols) * PERSON_H, px = new Uint8ClampedArray(PERSON_W * PERSON_H * 4);
     const put = (layer: string, ...colors: string[]) => { const q = sheet(`${set}-${layer}`); if (q) paintCell(px, q, x, y, PERSON_W, PERSON_H, [undefined, ...colors.map(R)]); };
     const colors = [skin, wear & JACKET ? jacketOf(o.look) : SHIRT[sh], skirt ? TIGHTS : PANTS[pa], '#3a2a24', face.blink ? shade(skin, -0.25) : '#2c2430', face.open ? '#5a1f24' : girl ? mix(skin, '#c2304f', 0.65) : shade(skin, -0.3), body === DRESS ? SHIRT[sh] : PANTS[pa]], figureSheet = sheet(`${set}-body`);
     if (girl && figureSheet) paintCell(px, girlCell(figureSheet, x, y, PERSON_W, PERSON_H, skirt ? (body === DRESS ? 12 : 9) : 0), 0, 0, PERSON_W, PERSON_H, [undefined, ...colors.map(R)]);
     else put('body', ...colors);
+    if (o.camo && figureSheet) for (let j = 0; j < PERSON_H; j++) for (let i = 0; i < PERSON_W; i++) { // patches of three by two pixels
+      const v = figureSheet.data[((y + j) * figureSheet.width + x + i) * figureSheet.step]; if (v >> 5 !== 3) continue;
+      const a = Math.floor((i + (j >> 1) % 2) / 3), b = j >> 1, q = R(CAMO[(a * 7 + b * 5 + ((a * b) % 3)) % CAMO.length])[v & 31]; px.set(q, (j * PERSON_W + i) * 4);
+    }
     if (o.apron) put('apron', o.apron);
     if (beard) put('beard', hairC);
     if (top !== 3) put(`hair${top}`, hairC, hat, santa ? '#f6f1e6' : shade(hat, -0.25));
@@ -123,6 +127,16 @@ export function portrait(o: Outfit): Canvas {
 export function thing(name: string): Canvas {
   const [x, y, w, h, , , i] = THINGS[name], im = pic(SHEETS[i]);
   return im ? memo(`t${name}`, () => sprite(w, h, (_, c) => c.drawImage(im, x, y, w, h, 0, 0, w, h))) : blank(w, h);
+}
+
+/** A car of the map view in its paint: magenta in the picture is where the paint goes. */
+export function auto(name: string, paint: string | undefined): Canvas {
+  const im = thing(name); if (!paint || !have('autos')) return im;
+  return memo(`t${name}${paint}`, () => sprite(im.width, im.height, (_, c) => {
+    c.drawImage(im, 0, 0); const d = c.getImageData(0, 0, im.width, im.height), p = d.data, [r, g, b] = [1, 3, 5].map((i) => parseInt(paint.slice(i, i + 2), 16) / 255);
+    for (let i = 0; i < p.length; i += 4) { const q = Math.max(0, Math.min(p[i], p[i + 2]) - p[i + 1]); if (q) { p[i] += q * (r - 1); p[i + 1] += q * g; p[i + 2] += q * (b - 1); } }
+    c.putImageData(d, 0, 0);
+  }));
 }
 
 /* ---------- interface icons ---------- */

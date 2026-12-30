@@ -54,11 +54,11 @@ export const STILL: Still[] = [
 
 /** gate: iron, two wings. wall: plastered, with an iron gate in the middle. slabs: a chain on small white slabs. */
 /** bars: around the playground, with a gate between two pieces. pickets: concrete, with green wire above. stones: a low wall. They are drawn in src/three/park.ts. */
-export const FENCES: ['gate' | 'wall' | 'slabs' | 'bars' | 'pickets' | 'stones', Pt, Pt][] = [
+export const FENCES: ['gate' | 'wall' | 'slabs' | 'bars' | 'pickets' | 'stones' | 'iron', Pt, Pt][] = [
   ['gate', [43.2, -86.1], [44, -81.4]], ['gate', [46.6, -69.4], [47.2, -66.6]], // between the houses across from the park
   ['wall', [27.7, -133.7], [24.8, -138.7]], ['gate', [-70.2, -123.4], [-71.6, -127]], // Кеј на Револуцијата; Pace Garden
   ['bars', [-2.4, -14.4], [-5.4, -28.6]], ['bars', [-6.7, -34.8], [-6.9, -35.6]], ['bars', [-7.8, -39.8], [-10, -50.6]], ['bars', [-10, -50.6], [-13.4, -50.6]], ['bars', [-2.4, -14.4], [-5.8, -14]],
-  ['pickets', [34.4, -6.3], [48, -7.5]], ['stones', [37.9, -36.8], [42.8, -14.6]], ['stones', [45.5, -6.9], [45.3, -2.2]],
+  ['pickets', [34.4, -6.3], [48, -7.5]], ['stones', [37.9, -36.8], [42.8, -14.6]], ['stones', [45.5, -6.9], [45.3, -2.2]], ['iron', [51.2, 28.3], [57.2, 29]],
   ['slabs', [-55.6, -43], [-54.1, -30]], ['slabs', [-53.2, -22], [-51.7, -10]], // the lawn of the post office
 ];
 /** The brick post across the path from the end of the pickets; the other stands at their end. */

@@ -55,6 +55,12 @@ export function rise(x: number, y: number) {
 /** Cells somebody has shut behind themselves. Only on their own screen: nobody can lock up anybody else. */
 export const shut = new Set<number>();
 
+/** Where the police puts people: the second cell; the first one stays free for whoever wants to look. */
+export const JAIL = 1;
+/** A spot in there; n: the how many-th. */
+export const jailSpot = (n: number) => { const [x, y] = out(7 + (n % 4) * 0.95, 7 + (n % 3) * 0.6); return { x: x + OX, y: y + OY }; };
+export const inJail = (x: number, y: number) => { const [u, v] = into(x - OX, y - OY); return u > CELLS[JAIL].from - 0.1 && u < CELLS[JAIL].to + 0.1 && v > BARS && v < DEEP; };
+
 const within = (u: number, v: number, [a, b, c, d]: Box, r = 0) => u > a - r && u < c + r && v > b - r && v < d + r;
 /** x and y on the map from here on. */
 export const inStation = (x: number, y: number) => { const [u, v] = into(x - OX, y - OY); return u > 0 && u < FRONT && v > 0 && v < DEEP; };

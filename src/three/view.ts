@@ -13,6 +13,7 @@ import { arrive, breath, go, loadStamps, modest, picture, prepared, setPrepare }
 import { gpuName, isSoft, judge, type Quality } from './quality.js';
 import { CEILING, makeBar } from './bar.js';
 import { Cars3D } from './cars.js';
+import { Oil } from './oil.js';
 import { Crowd } from './crowd.js';
 import { isPig } from '../../shared/look.js';
 import { Dog3D } from './dog.js';
@@ -22,7 +23,10 @@ import { heightAt } from '../../shared/heights.js';
 import { flat, LAND, LANDED } from './land.js';
 import { makeNature, wind } from './nature.js';
 import { dressed, lightBodies, Person } from './people.js';
+import { Smoker } from './smoker.js';
+import { SirenLight } from './siren.js';
 import { makePark } from './park.js';
+import { Shade } from './shade.js';
 import { makeStation } from './station.js';
 import { drops, makeStreet } from './street.js';
 import { makeTown, type Lit } from './town.js';
@@ -44,14 +48,14 @@ export class View3D {
   private lamps: THREE.PointLight[] = []; private outdoor: THREE.Vector3[] = []; private indoor: THREE.Vector3[] = [];
   private lit: Lit[] = []; private sky!: THREE.ShaderMaterial; private env: THREE.PMREMGenerator; private envNight = -1; private envScene = new THREE.Scene(); private envMap: THREE.WebGLRenderTarget | null = null;
   private people = new Map<string, Person | Pig3D>(); private was = new Map<string, Person | Pig3D>(); private dog: Dog3D | null = null; private grow: (x: number, z: number) => void = () => {}; private flow: (t: number) => void = () => {};
-  private cars = new Cars3D(); private crowd = new Crowd(); private rope = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshStandardMaterial({ color: '#7a2a1c', roughness: 0.7 }));
+  private cars = new Cars3D(); private oil = new Oil(); private crowd = new Crowd(); private rope = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshStandardMaterial({ color: '#7a2a1c', roughness: 0.7 }));
   private onTables = new THREE.Group(); private placed = new Map<string, THREE.Object3D>();
   private near = 3.6; private eye = new THREE.Vector3(); private look = new THREE.Vector3(); private fresh = true; private last = 0; private inside = 0;
   private quality = 1; private slow = 0; private frames = 0; private bad = 0; private count = 0;
   /** the browser took the graphics card away */ lost = false; private losses = 0;
   /** Runs when that happens. */ onLost = () => {};
   /** Runs when it is too slow even with everything turned down. */ onStruggle = () => {};
-  private station!: THREE.Object3D; private gates: (dt: number) => void = () => {}; private smoke!: THREE.Points; private beat = 0; private trees: (x: number, z: number, fx: number, fz: number, wide: number) => void = () => {}; private indoors: THREE.Object3D[] = []; private meter: Meter; private cable = new THREE.Vector3();
+  private station!: THREE.Object3D; private gates: (dt: number) => void = () => {}; private smoke!: THREE.Points; private smoker = new Smoker(); private siren = new SirenLight(); private shade = new Shade(); private trees: (x: number, z: number, fx: number, fz: number, wide: number) => void = () => {}; private indoors: THREE.Object3D[] = []; private meter: Meter; private cable = new THREE.Vector3();
 
   private q: Quality;
   private constructor(private world: World, private canvas: HTMLCanvasElement, touch: boolean, anyway: boolean) {
@@ -77,7 +81,7 @@ export class View3D {
     await count(loadStamps());
     const town = await count(makeTown(v.lit, quick)), bar = await count(makeBar(world, v.lit)), ground = await count(makeGround(quick, laid)), street = await count(makeStreet(world, v.lit, quick)), station = makeStation(v.lit), park = await count(makePark(world, v.lit)), nature = await count(makeNature(world, quick, ground.bed)), picture_ = await count(sky);
     v.flow = ground.tick; v.grow = nature.grow; v.trees = nature.look; cells(town); cells(street.group); still(ground.group); v.indoors = bar.group.children.filter((o) => (o as THREE.Group).isGroup); v.outdoor = street.lamps; v.indoor = [...bar.lamps, ...station.lamps]; v.station = station.group; v.gates = station.tick; v.doors = bar.tick;
-    s.add(ground.group, town, bar.group, station.group, park, street.group, nature.group, v.onTables, v.cars.root, v.crowd.root, v.rope); v.rope.frustumCulled = false; v.rope.castShadow = true; v.rope.visible = false;
+    s.add(ground.group, town, bar.group, station.group, park, street.group, nature.group, v.onTables, v.cars.root, v.oil.mesh, v.crowd.root, v.rope); v.rope.frustumCulled = false; v.rope.castShadow = true; v.rope.visible = false;
     // Sky: the photo by day, stars by night
     picture_.wrapS = THREE.RepeatWrapping;
     v.sky = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { map: { value: picture_ }, night: { value: 0 }, turn: { value: 0.24 }, boost: { value: 1 } },
@@ -99,7 +103,7 @@ export class View3D {
     // Smoke over the ashtrays
     const n = 9 * world.tables.filter((t) => t.smoke).length, g = new THREE.BufferGeometry(), at = new Float32Array(n * 3), id = new Float32Array(n * 2); world.tables.filter((t) => t.smoke).forEach((t, i) => { for (let k = 0; k < 9; k++) { at.set([t.x + t.w / 2 + 0.16, 0.8, t.y + 0.56], (i * 9 + k) * 3); id.set([k / 9 + i * 0.13, t.id], (i * 9 + k) * 2); } });
     g.setAttribute('position', new THREE.BufferAttribute(at, 3)); g.setAttribute('seed', new THREE.BufferAttribute(id, 2));
-    v.smoke = new THREE.Points(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { land: LAND, time: { value: 0 }, busy: { value: new Float32Array(32) } }, vertexShader: LANDED + 'attribute vec2 seed; uniform float time; uniform float busy[32]; varying float a; void main(){ float t = fract(time * .22 + seed.x); vec3 p = position + vec3(sin(t * 7. + seed.y + time * .4) * .09 * t, t * 1.1, cos(t * 5. + seed.y) * .07 * t); a = (1. - t) * smoothstep(0., .1, t) * .16 * busy[int(seed.y + .5)]; vec4 v = modelMatrix * vec4(p, 1.); v.y += landHeight(position.xz); v = viewMatrix * v; gl_PointSize = (30. + 260. * t) / -v.z; gl_Position = projectionMatrix * v; }', fragmentShader: 'varying float a; void main(){ float d = length(gl_PointCoord - .5) * 2.; gl_FragColor = vec4(vec3(.82), a * smoothstep(1., 0., d)); }' })); v.smoke.frustumCulled = false; s.add(v.smoke);
+    v.smoke = new THREE.Points(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { land: LAND, time: { value: 0 }, busy: { value: new Float32Array(32) } }, vertexShader: LANDED + 'attribute vec2 seed; uniform float time; uniform float busy[32]; varying float a; void main(){ float t = fract(time * .22 + seed.x); vec3 p = position + vec3(sin(t * 7. + seed.y + time * .4) * .09 * t, t * 1.1, cos(t * 5. + seed.y) * .07 * t); a = (1. - t) * smoothstep(0., .1, t) * .16 * busy[int(seed.y + .5)]; vec4 v = modelMatrix * vec4(p, 1.); v.y += landHeight(position.xz); v = viewMatrix * v; gl_PointSize = (30. + 260. * t) / -v.z; gl_Position = projectionMatrix * v; }', fragmentShader: 'varying float a; void main(){ float d = length(gl_PointCoord - .5) * 2.; gl_FragColor = vec4(vec3(.82), a * smoothstep(1., 0., d)); }' })); v.smoke.frustumCulled = false; s.add(v.smoke, v.smoker.root, v.siren.root);
     s.traverse((o) => { if (!(o as THREE.Bone).isBone && !(o as THREE.Light).isLight && o !== v.onTables) { o.updateMatrix(); } });
     // The graphics card gets its programs ready beside the page
     v.surround(o.night); v.size(canvas.clientWidth || 800, canvas.clientHeight || 600);
@@ -160,7 +164,7 @@ export class View3D {
   calm = false; private seenAt = new THREE.Matrix4(); private restless = 0;
   private rest(s: Scene) {
     const e = this.camera.matrixWorld.elements, o = this.seenAt.elements, eye = this.camera.position, close = (x: number, y: number, d: number) => Math.hypot(x - eye.x, y - eye.z) < d;
-    if (e.some((v, i) => Math.abs(v - o[i]) > 0.0015) || s.actors.some((a) => !/^(idle|sit|talk|type|sip|work)$/.test(a.anim) && close(a.x, a.y, 11)) || s.bursts?.length || (s.dog && /walk|trot|slink|bark/.test(s.dog.anim) && close(s.dog.x, s.dog.y, 11)) || s.cars?.some((c) => c.mine || (c.names && close(c.x, c.y, 45))) || s.actors.some((a) => a.raise !== undefined || a.leap !== undefined || a.hand === GUITAR)) this.restless = s.time;
+    if (e.some((v, i) => Math.abs(v - o[i]) > 0.0015) || s.actors.some((a) => !/^(idle|sit|talk|type|sip|work)$/.test(a.anim) && close(a.x, a.y, 11)) || s.bursts?.length || (s.dog && /walk|trot|slink|bark/.test(s.dog.anim) && close(s.dog.x, s.dog.y, 11)) || s.cars?.some((c) => c.mine || (c.siren && close(c.x, c.y, 90)) || (c.names && close(c.x, c.y, 45))) || s.actors.some((a) => a.raise !== undefined || a.leap !== undefined || a.hand === GUITAR)) this.restless = s.time;
     this.seenAt.copy(this.camera.matrixWorld); const calm = s.time - this.restless > 700; if (calm !== this.calm) { this.calm = calm; this.slow = this.frames = 0; } // another speed is measured anew
   }
 
@@ -221,7 +225,7 @@ export class View3D {
     if (++this.count === 3) { go(); void Dog3D.make(this.q.quick).then(async (d) => { await prepared(d.root); this.dog = d; this.scene.add(d.root); }); }
     arrive(); this.size(width, height);
     const me = s.actors.find((a) => a.id === s.me), ride = s.me ? s.cars?.find((q) => q.mine) : undefined, x = ride?.x ?? me?.x ?? s.camX, z = ride?.y ?? me?.y ?? s.camY;
-    this.place(s, me, ride, dt, time); this.doors(s.actors, this.camera.position, dt, !this.q.quick); this.cars.update(s.cars ?? [], dt, s.night, x, z); this.light(s, x, z); this.grow(x, z); this.flow(time); wind.value = time / 1000; drops.uniforms.time.value = time / 1000;
+    this.place(s, me, ride, dt, time); this.doors(s.actors, this.camera.position, dt, !this.q.quick); this.cars.update(s.cars ?? [], dt, s.night, x, z); this.oil.update(s.cars ?? [], dt); this.siren.update(s.cars ?? [], time); this.light(s, x, z); this.grow(x, z); this.flow(time); wind.value = time / 1000; drops.uniforms.time.value = time / 1000;
 
     const cam = this.camera, eye = cam.position, shade = this.sun.castShadow ? this.sun.shadow.camera.right : 0, sx = this.sun.target.position.x, sz = this.sun.target.position.z;
 
@@ -250,13 +254,14 @@ export class View3D {
     for (const [id, p] of this.was) if (!seen.has(id)) { this.scene.remove(p.root); this.was.delete(id); }
     if (this.dog) { this.dog.root.visible = !!s.dog; if (s.dog) this.dog.update(s.dog, dt, time); }
     this.tables(s); this.leash(s);
+    { const a = s.actors.find((q) => q.smoking); this.smoker.update(a && (this.people.get(a.id) as Person | undefined), a?.clock ?? 0, dt, eye); }
     // Far away: simpler trees, less fur, and no chairs behind windows you cannot make out
     { const f = Math.hypot(ahead.x, ahead.z) || 1; this.trees(eye.x, eye.z, ahead.x / f, ahead.z / f, Math.abs(ahead.y) > 0.55 ? 3 : Math.atan(Math.tan((this.camera.fov * Math.PI) / 360) * this.camera.aspect) + (Math.abs(ahead.y) > 0.3 ? 0.35 : 0.1)); } if (s.dog && this.dog) { const dx = s.dog.x - eye.x, dz = s.dog.y - eye.z, d = Math.hypot(dx, dz); this.dog.look(d); if (d > 90 || (d > 4 && dx * ahead.x + dz * ahead.z < -2)) this.dog.root.visible = false; }
     const away = Math.hypot(eye.x - (BAR.x0 + BAR.x1) / 2, eye.z - (BAR.y0 + BAR.y1) / 2) > 75; for (const o of this.indoors) o.visible = !away;
     { const [a, b] = stationAt(15, 5); this.station.visible = Math.hypot(eye.x - a - OX, eye.z - b - OY) < 170; } this.gates(dt);
     const u = (this.smoke.material as THREE.ShaderMaterial).uniforms; u.time.value = time / 1000; (u.busy.value as Float32Array).fill(0); for (const a of s.actors) if (a.seat && a.seat.table < 32) (u.busy.value as Float32Array)[a.seat.table] = 1;
-    // Shadows move every second picture, under a roof or by moonlight every third; nobody sees the difference
-    if (this.count < 5 || this.beat++ % (this.inside > 0.9 || s.night > 0.9 ? 3 : 2) === 0) this.renderer.shadowMap.needsUpdate = true;
+    // Whoever moves takes the shadows along in every picture, or falls into the old one; while all stand, every second or third will do
+    if (this.shade.due([s.actors, s.cars ?? [], s.dog ? [{ id: 0, x: s.dog.x, y: s.dog.y }] : []], sx, sz, shade * 1.65 + 3 /* the light comes at a slant, so its square reaches further on the ground */, this.inside > 0.9 || s.night > 0.9 ? 3 : 2) || this.count < 5) this.renderer.shadowMap.needsUpdate = true;
     this.meter.begin(); this.renderer.render(this.scene, this.camera); this.meter.end();
     this.labels(c, s, width, height, dt); this.rest(s);
   }

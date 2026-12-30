@@ -6,8 +6,10 @@
 import { ALLEY, FOUNTAINS, inside, STEPS } from './looks.js';
 import { BED, BEYOND, GREEN, LANES, open as reached, POSTS, SIDES, spot } from './paunov.js';
 import { bumps, WING } from './station.js';
+import { STANDS } from './busstop.js';
 import { BAYS, BILLBOARD, FENCES, FRONT, GATEPOST, ISLANDS, PERGOLA, RING, RIVERSIDE, ROUND, SHADES } from './walk.js';
 import { CEDAR, surveyed, TREES } from './trees.js';
+import { BARS, BOARDS, CLEAR, GROVE, GROVE_BENCHES, GROVE_BINS, GROVE_LAMPS, GROVE_TREES, HOUSE, LEDGES, LODGE, PICKETS, PLAY, SEESAW, SLIDE, SQUARES, STROLL } from './grove.js';
 import { CENTRE_BENCHES, CENTRE_BINS, CENTRE_LAMPS, CENTRE_PARKINGS, CENTRE_PATHS, CENTRE_QUAYS, CENTRE_STREETS, CENTRE_WALKS, CONTAINERS, HUTS, LAWN, NORTH, PAVED, PLAYGROUNDS, RICE, RICE_LAMPS, STAIRS, TOWERS, TOWER_LAWN, ZONE } from './centre.js';
 import { CENTRE_TREES, TERRACES } from './centre-looks.js';
 import { EDGE, H, OX, OY, W } from './size.js';
@@ -190,7 +192,7 @@ export function towards(x: number, y: number) {
 /** Every bench: its middle from Prolet and where it faces. Those beside a path stand along its edge. */
 const benches = (): [number, number, number][] => [
   ...AROUND.map((g): [number, number, number] => { const t = (g * Math.PI) / 180; return [MIDDLE[0] + Math.cos(t) * 6.4, MIDDLE[1] + Math.sin(t) * 6.4, Math.atan2(-Math.cos(t), -Math.sin(t))]; }),
-  ...[...BENCHES, ...CENTRE_BENCHES].map(([x, y]): [number, number, number] => {
+  ...[...BENCHES, ...CENTRE_BENCHES, ...GROVE_BENCHES].map(([x, y]): [number, number, number] => {
     const { a, d, r, at } = towards(x + 0.5, y + 0.5), k = r + 0.2, X = at[0] - Math.sin(a) * k, Y = at[1] - Math.cos(a) * k;
     return r && d < 4 && towards(X, Y).d > k - 0.1 ? [X, Y, a] : [x + 0.5, y + 0.5, a];
   }),
@@ -276,6 +278,7 @@ export function layGround(S = 1) {
   for (const p of PAVED) poly(p, T.Concrete); poly(TOWER_LAWN, T.Grass);
   for (const p of ZONE) poly(p, T.Plaza);
   for (const p of PLAYGROUNDS) poly(p, T.Sand);
+  poly(STROLL, T.Plaza); for (const p of [...CLEAR, PLAY]) poly(p, T.Concrete); // the small park beside the culture centre
   for (const p of [...PARKINGS, ...CENTRE_PARKINGS]) { line([...p, p[0]], 3, T.Concrete); poly(p, T.Road); }
   PITCHES.forEach(([x0, y0, x1, y1], i) => { rect(x0 - 2, y0 - 2, x1 + 2, y1 + 2, T.Concrete); rect(x0, y0, x1, y1, i ? T.Pitch : T.Court); });
   for (const p of [...SIDEWALKS, ...WALKS, ...CENTRE_WALKS]) line(p, 3, T.Concrete);
@@ -297,6 +300,7 @@ export function layGround(S = 1) {
   for (const p of ISLANDS) poly(p, T.Concrete);
   near([[90, 88]], 9, (tx, ty, x, y) => { const i = idx(tx, ty); if (Math.hypot(x - 90, y - 88) < 9 && tiles[i] === T.Grass) tiles[i] = T.Concrete; }); // up to the raised bed it is all paved
   poly([[-51.6, 77], [-51.4, 75.6], [-46, 72.8], [-41, 72], [-41, 74.5], [-46, 74.7], [-50.6, 77]], T.Gravel); // stones between the lanes
+  for (const [x, y] of SQUARES) rect(Math.floor(x) - 1, Math.floor(y) - 1, Math.floor(x) + 1, Math.floor(y) + 1, T.Grass);
   poly(RIVERSIDE, T.Road);
   for (const p of BAYS) poly(p, T.Road);
   // Никола Карев south of Prolet is one long car park
@@ -321,7 +325,7 @@ export function layGround(S = 1) {
   rect(-6, -11, 23, -5, T.Paver);
   rect(23, -7, 35, 4, T.Paver); // La Cucina
   poly([[34.5, -6], [51, -7.4], [54.3, 4.5], [61.4, 28], [51, 27.4], [49.7, 4.6], [34.5, 4.6]], T.Road); // the yard beside it, open to the street, and the bays along the offices
-  rect(50, -2, 53, 0, T.Grass); rect(54, 4, 56, 6, T.Grass); // the beds of its two old trees
+  rect(50, -2, 53, 0, T.Grass); rect(53, 4, 55, 6, T.Grass); // the beds of its two old trees
   rect(-4, -4, 22, 13, T.Wall);
   rect(-3, -2, 2, 12, T.Floor); rect(3, 0, 3, 0, T.Floor); // where people smoke, and its door
   rect(14, -4, 15, -3, T.Floor); rect(4, -2, 21, 1, T.Floor); // the front door, and the long room at the window
@@ -356,6 +360,7 @@ export function buildWorld(): World {
 
   // What stands along it, and the land beyond the edge of the town
   for (const s of POSTS) { const [x, y] = spot(s, 6.6); if (inMap(Math.floor(x + OX), Math.floor(y + OY))) block(Math.floor(x + OX), Math.floor(y + OY)); }
+  for (const p of STANDS) block(Math.floor(p.x), Math.floor(p.y)); // the bus station, its taxi and the driver
   for (const p of GREEN) if (p.kind === 'tree') block(Math.floor(p.x), Math.floor(p.y - 0.3));
   each((tx, ty) => { if (!reached(tx + 0.5 - OX, ty + 0.5 - OY)) solid[idx(tx, ty)] = 1; });
 
@@ -412,8 +417,10 @@ export function buildWorld(): World {
   add('monument', 17, -33, 0, 3); block(OX + 16, OY - 34, 3);
   SIGNS.forEach((g, i) => { if (g.stand && !g.gone) { props.push({ kind: 'sign', x: OX + g.x, y: OY + g.y, v: i }); block(Math.floor(OX + g.x - 0.5), Math.floor(OY + g.y - 0.2), 1); } });
   add('postbox', -55, -26, 0, 1);
-  add('kiosk', -19, -57, 0, 0); block(OX - 21, OY - 59, 4, 3); // River, at the end of the promenade by the bridge
+  add('kiosk', -19, -57, 0, 0); block(OX - 21, OY - 59, 4, 3); // River, against the wall of the river by the bridge
+  add('kiosk', -17.5, -48.5, 1, 0); block(OX - 20, OY - 51, 5, 3); // and a second one, shut
   block(OX + 23, OY - 5, 11, 10); for (const x of [24.3, 26.3, 30.2, 31.4, 33.2]) at(x, -5.6); // La Cucina, east of Prolet, and its tables
+  block(OX + 50, OY + 22, 2, 5); // the steps and the ramp of the tax office
   // The Christmas market around the fountain: wooden stalls and a tree
   for (const [x, y, v] of MARKET) { add('stall', x, y, v, 0); block(OX + x - 1, OY + y - 1, 3, 2); }
   add('xmas', 1, -86, 0, 1);
@@ -423,6 +430,11 @@ export function buildWorld(): World {
   for (const [x, y] of TOWERS) for (const j of [-1, 0]) for (const i of [-1, 0]) at(x + i + 0.5, y + j + 0.5);
   for (const [x, y, w, d] of HUTS) for (let j = -d / 2; j < d / 2; j++) for (let i = -w / 2; i < w / 2; i++) at(x + i + 0.5, y + j + 0.5);
   for (const [x, y] of [...CONTAINERS, ...RICE_LAMPS, GATEPOST]) at(x, y);
+  // The small park: walls, fence, castle, slide, posts of the swings, tables
+  for (const [a, b] of [...LEDGES, ...PICKETS]) { const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) * 3); for (let i = 0; i <= n; i++) at(a[0] + ((b[0] - a[0]) * i) / n, a[1] + ((b[1] - a[1]) * i) / n); }
+  for (let y = HOUSE[1] - 1; y < LODGE[1] + 1; y++) for (const x of [-0.7, 0.3]) at(HOUSE[0] + ((LODGE[0] - HOUSE[0]) * (y - HOUSE[1])) / (LODGE[1] - HOUSE[1]) + x, y);
+  for (const x of [-1, 0, 1]) { at(SLIDE[0] + x, SLIDE[1]); at(SEESAW[0] + x, SEESAW[1]); } for (const [a, b] of BARS) { at(...a); at(...b); }
+  for (const [x, y] of BOARDS) for (const i of [-0.6, 0.4]) at(x + i, y);
   LAWN.forEach(([x, y], i) => { const [u, v] = LAWN[(i + 1) % LAWN.length]; for (let t = 0; t < 1; t += 0.05) at(x + (u - x) * t, y + (v - y) * t); });
   for (const [x, y, a] of benches()) {
     const X = x + OX, Y = y + OY, k = idx(Math.floor(X), Math.floor(Y)), s = Math.sin(a), c = Math.cos(a);
@@ -431,12 +443,12 @@ export function buildWorld(): World {
     const dir: Dir = Math.abs(s) > Math.abs(c) ? (s > 0 ? 2 : 1) : c > 0 ? 0 : 3;
     tables.push({ id: tables.length, name: 'Bench', x: X, y: Y, w: 0, h: 0, tall: false, smoke: false, look: 'plain', cafe: 'Bench', bench: true, seats: [-0.7, 0, 0.7].map((o) => ({ x: X + c * o + s * 0.05, y: Y - s * o + c * 0.05, dir, a })) });
   }
-  for (const [x, y] of [...LAMPS, ...CENTRE_LAMPS]) if (!solid[idx(x + OX, y + OY)] && !(y < -170 && tiles[idx(Math.floor(x + OX), Math.floor(y + OY))] === T.Road)) add('lamp', x, y, 0, 1);
-  for (const [x, y] of [...BINS, ...CENTRE_BINS]) if (!solid[idx(x + OX, y + OY)] && !(y < -170 && tiles[idx(Math.floor(x + OX), Math.floor(y + OY))] === T.Road)) add('bin', x, y, 0, 1);
+  for (const [x, y] of [...LAMPS, ...CENTRE_LAMPS, ...GROVE_LAMPS]) if (!solid[idx(x + OX, y + OY)] && !(y < -170 && tiles[idx(Math.floor(x + OX), Math.floor(y + OY))] === T.Road)) add('lamp', x, y, 0, 1);
+  for (const [x, y] of [...BINS, ...CENTRE_BINS, ...GROVE_BINS]) if (!solid[idx(x + OX, y + OY)] && !(y < -170 && tiles[idx(Math.floor(x + OX), Math.floor(y + OY))] === T.Road)) add('bin', x, y, 0, 1);
 
   // Every tree where it was seen. Where the game has a wall, a road or a path instead, the nearest free spot does
   add('tree', FRONT.tree[0], FRONT.tree[1], 0, 1); // in a hole in the paving
-  for (const [x, y, v] of [...TREES, ...CENTRE_TREES]) {
+  for (const [x, y, v] of [...TREES, ...CENTRE_TREES, ...GROVE_TREES]) {
     let best: Pt | null = null, near = 4.6;
     for (let j = -4; j <= 4; j++) for (let i = -4; i <= 4; i++) {
       const X = Math.floor(x) + i, Y = Math.floor(y) + j, k = idx(X + OX, Y + OY), t = tiles[k], d = Math.hypot(i, j);
@@ -466,7 +478,7 @@ export function buildWorld(): World {
   for (let n = 0; n < 48_000; n++) {
     const x = Math.floor(rand() * (OX + EDGE.x)), y = Math.floor(rand() * (OY + EDGE.y)), kind = rand(), v = Math.floor(rand() * 4);
     if (Math.hypot(x - SPAWN.x, y - SPAWN.y) < 5) continue;
-    const big = kind < 0.6;
+    const big = kind < 0.6; if (inside(x - OX, y - OY, GROVE)) continue;
     if (Math.hypot(x - OX - RING.x, y - OY - RING.y) < RING.r + 1) continue; // corners.ts plants the roundabout
     if (!open(x, y, big ? 1 : 0) || (big && surveyed(x - OX, y - OY))) continue;
     const gap = big ? 4.2 : 2.6;
@@ -491,6 +503,7 @@ export function buildWorld(): World {
     place('River', 'Coffee to go', -22, -61, -11, -53),
     place('Детско игралиште', 'Playground', -16, -36, -2, -13),
     place('Македонска Пошта', 'Post office', -90, -56, -46, 1),
+    place('Парк на кејот', 'Playground and shade', -46, -216, -12, -161),
     place('Центар на културата „Бели мугри“', 'Culture centre', -34, -160, 13, -93),
     place('Ловен Дом', 'Museum', 86, 12, 112, 40),
     place('Плоштад', 'Square with the fountain', -26, -103, 33, -61),
@@ -499,7 +512,7 @@ export function buildWorld(): World {
     place('ПЗУ Др Ленче', 'Doctor', 76, 52, 91, 64),
     place('Phyrmata Bazata', 'Museum', 88, -88, 100, -72),
     place('Mr Black', 'Café bar', -13, 100, 14, 130),
-    place('Два Другара', 'Restaurant', 46, 56, 62, 64),
+    place('Два Другара', 'Restaurant', 59, 45, 65, 60),
     place('Аптека Зегин', 'Pharmacy', 101, 74, 114, 90),
     place('Буре', 'Café bar', -141, -162, -122, -131),
     place('Војни Отсек', 'Apartments', 14, 84, 54, 106),
@@ -516,6 +529,7 @@ export function buildWorld(): World {
     place('ул. Тодосија Паунов', 'Todosija Paunov Street', 34, -118, 72, 60),
     place('бул. Стево Теодосиевски', 'Stevo Teodosievski Boulevard', -144, 62, 84, 88),
     place('ул. 4-ти Јули', '4th of July Street', 88, -170, 112, 12),
+    place('Автобуска станица', 'Bus station', 138, 149, 156, 160),
     place('ул. Тодосија Паунов', 'Todosija Paunov Street', 72, 60, 112, 116),
     place('ул. Тодосија Паунов', 'Todosija Paunov Street', 100, 90, 176, 160),
     place('Крушарско Маало', 'Krušarsko Maalo', -144, -120, -58, 62),

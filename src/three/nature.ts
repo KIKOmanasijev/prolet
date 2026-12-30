@@ -110,6 +110,16 @@ function pine(v: number, cards: number, big = 1): Crown {
   }
   return { wood: wood.geometry(), leaf: leaf.geometry() };
 }
+/** A black pine: a bare, dark trunk and a dark crown in clumps high above. */
+function black(cards: number, big = 1): Crown {
+  const r = rng(97), wood = new Shape(), leaf = new Shape(), H = 11.5, clumps: [number, number, number, number][] = [[0.1, H * 0.95, 0, 0.9]];
+  wood.color = [0.62, 0.55, 0.5]; wood.pipe([0, -0.1, 0], [0.12, H * 0.5, 0.05], 0.27, 0.2, 9); wood.pipe([0.12, H * 0.5, 0.05], [0.1, H * 0.93, 0], 0.2, 0.05, 7);
+  for (let i = 0; i < 15; i++) { const t = i / 15, a = i * 2.4 + r(), d = (1.15 - t * 0.75) * H * 0.19 * (0.8 + r() * 0.4), y = H * (0.42 + t * 0.47), e: V3 = [Math.cos(a) * d, y + 0.35, Math.sin(a) * d]; wood.pipe([0.1, y - 0.15, 0.03], e, 0.06, 0.02, 5); clumps.push([...e, 1.15 - t * 0.35]); }
+  for (let i = 0; i < cards; i++) { const [x, y, z, R] = clumps[i % clumps.length], a = r() * 6.283, d = R * (0.35 + r() * 0.75), c = Math.cos(a), s = Math.sin(a), w = 0.55 * big, k = 0.55 + r() * 0.45, h = y + (r() - 0.35) * 0.7, n = leaf.nor.length; leaf.color = [k * 0.86, k * 0.98, k * 0.9];
+    leaf.quad([x + c * (d + w) - s * w, h - 0.1, z + s * (d + w) + c * w], [x + c * (d + w) + s * w, h - 0.1, z + s * (d + w) - c * w], [x + c * (d - w) + s * w, h + 0.4, z + s * (d - w) - c * w], [x + c * (d - w) - s * w, h + 0.4, z + s * (d - w) + c * w]);
+    for (let q = 0; q < 4; q++) { leaf.nor[n + q * 3] = c * 0.6; leaf.nor[n + q * 3 + 1] = 0.8; leaf.nor[n + q * 3 + 2] = s * 0.6; } }
+  return { wood: wood.geometry(), leaf: leaf.geometry() };
+}
 function bush(v: number, cards: number, big = 1): THREE.BufferGeometry {
   const r = rng(55 + v), leaf = new Shape();
   for (let i = 0; i < cards; i++) { const a = r() * 6.3, u = r(), q = Math.sqrt(1 - u * u), k = 0.36 + r() * 0.22, x = Math.cos(a) * q * k * 1.15, z = Math.sin(a) * q * k, y = 0.14 + u * k * 1.1; card(leaf, x, y, z, (0.26 + r() * 0.12) * big, r, [Math.cos(a) * q * 0.7, 0.5 + u * 0.5, Math.sin(a) * q * 0.7], 0.55 + u * 0.5); }
@@ -159,7 +169,8 @@ export async function makeNature(world: World, quick: boolean, bed: (x: number, 
   const of = (k: string, v?: number, m = 4) => [...world.props, ...GREEN].filter((p) => p.kind === k && (v === undefined || p.v % m === v));
   const n = quick ? 0.48 : 1, plant = (t: Crown[], at: Prop[], leaf: THREE.Material, d: THREE.Material, stem = wood) => all.push(new Kind(group, at, t.map((q) => q.leaf), leaf, d, t[0].wood, stem));
   for (let v = 0; v < 8; v++) { plant([tree(v, 230 * n), tree(v, 90 * n, 1.38), tree(v, 40 * n, 1.9)], of('tree', v, 8), A, dA, v === BIRCH ? white : wood); if (v < 4) all.push(new Kind(group, of('bush', v), [bush(v, 30 * n), bush(v, 13 * n, 1.4), bush(v, 7 * n, 1.8)], A, dA)); await breath(); }
-  for (let v = 0; v < 2; v++) plant([pine(v, 260 * n), pine(v, 120 * n, 1.4), pine(v, 60 * n, 1.9)], of('pine', v, 2), B, dB);
+  for (let v = 0; v < 2; v++) plant([pine(v, 260 * n), pine(v, 120 * n, 1.4), pine(v, 60 * n, 1.9)], of('pine', v, 2).filter((p) => p.v !== 3), B, dB);
+  plant([black(260 * n), black(120 * n, 1.4), black(60 * n, 1.9)], [...world.props, ...GREEN].filter((p) => p.kind === 'pine' && p.v === 3), B, dB);
   // The Christmas tree on the market
   plant([pine(2, 300 * (quick ? 0.5 : 1))], of('xmas'), B, dB);
   // Filled again after a few steps or a look to the side; the edge is wide enough for what happens in between

@@ -9,7 +9,7 @@ import { many, Shape, type V3 } from './shape.js';
 import type { Lit } from './town.js';
 
 /** 0: bent steel, in the park and on the square. 1: silver with two heads, along the river. 2: tall, on the streets. */
-export function lampKind(x: number, y: number) { const a = x - OX, b = y - OY; return b > 58 || a > 51 || a < -61 ? 2 : a < -31 && a < -20 + b * 0.05 ? 1 : 0; }
+export function lampKind(x: number, y: number) { const a = x - OX, b = y - OY; if (b < -150 && b > -212 && a > -52 && a < -5) return 0; return b > 58 || a > 51 || a < -61 ? 2 : a < -31 && a < -20 + b * 0.05 ? 1 : 0; }
 
 export function makeFurniture(world: World, lit: Lit[]) {
   const g = new THREE.Group(), of = (k: string) => world.props.filter((p) => p.kind === k), lights: THREE.Vector3[] = [];

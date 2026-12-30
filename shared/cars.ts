@@ -10,7 +10,7 @@ import { blocked, H, idx, inMap, OX, OY, T, W, type PropKind, type World } from 
 export const SEATS = 5;
 /** Half the length and half the width of a car. */
 export const HALF = { l: 2.1, w: 0.95 };
-export const TOP = 14; // metres per second forward, about 50 km/h
+export const TOP = 25; // metres per second forward, about 90 km/h
 export const BACK = 4.5; // in reverse
 /** How far from a car's middle somebody can still get in. */
 export const REACH = 3.4;
@@ -18,8 +18,24 @@ export const REACH = 3.4;
 export type CarStep = [number, number, number, number, number, number];
 export interface Car { id: number; x: number; y: number; a: number; v: number; color: number; at: number }
 
-/** Colours 0 to 5 are plain cars. A taxi is a yellow one with a sign on the roof, the last two are Peugeots 408 with models of their own. */
+/** A taxi is a yellow Octavia with a sign on the roof, the police and the GT are Peugeots 408 with models of their own. All others: see colorOf. */
 export const TAXI = 6, POLICE = 7, GT = 8;
+/** A taxi that nobody drives, covered in stickers: see busstop.ts. */
+export const STICKERS = 9;
+/** What drives around in Macedonia: shape and badges are in src/three/models.ts. New ones go to the end, then npx tsx art/peugeot.ts and npm run pack. */
+export const MODELS = { golf: 'VW Golf', golf2: 'VW Golf II', passat: 'VW Passat', a4: 'Audi A4', bmw3: 'BMW 320d', cclass: 'Mercedes C 220', astra: 'Opel Astra', octavia: 'Škoda Octavia', p206: 'Peugeot 206', clio: 'Renault Clio', focus: 'Ford Focus', punto: 'Fiat Punto', yugo: 'Yugo 45', duster: 'Dacia Duster', yaris: 'Toyota Yaris', c3: 'Citroën C3', e92: 'BMW E92', p407: 'Peugeot 407', f11: 'BMW 520d', giulia: 'Alfa Romeo Giulia' } as const;
+export type ModelId = keyof typeof MODELS;
+export const MODEL_IDS = Object.keys(MODELS) as ModelId[];
+/** Silver, white, black, grey, dark blue, red, light blue, green, Monaco blue. */
+export const PAINTS = ['#b4b9bd', '#eceeed', '#15171a', '#565c62', '#1f3358', '#96191c', '#5d86a8', '#2c4a3a', '#133068'];
+const YELLOW = '#f2b10f', FIRST = 10;
+/** One number for a model in a paint. */
+export const colorOf = (model: ModelId, paint: number) => FIRST + MODEL_IDS.indexOf(model) * PAINTS.length + paint;
+/** Which model it is and its paint; null for the Peugeots 408. */
+export const lookOf = (color: number): { model: ModelId; paint: string } | null => (color === TAXI ? { model: 'octavia', paint: YELLOW } : color < FIRST ? null : { model: MODEL_IDS[Math.floor((color - FIRST) / PAINTS.length)] ?? 'golf', paint: PAINTS[(color - FIRST) % PAINTS.length] });
+export const nameOf = (color: number) => { const l = lookOf(color); return color === TAXI ? 'taxi' : l ? MODELS[l.model] : color === POLICE ? 'police car' : 'Peugeot 408 GT'; };
+/** The more often here, the more often in town. */
+const MIX: ModelId[] = ['golf', 'astra', 'passat', 'p206', 'a4', 'golf2', 'octavia', 'clio', 'bmw3', 'punto', 'golf', 'cclass', 'focus', 'yugo', 'astra', 'c3', 'passat', 'yaris', 'a4', 'duster', 'golf', 'bmw3', 'octavia'], COATS = [0, 1, 2, 3, 0, 4, 5, 2, 1, 6, 3, 0, 4, 7];
 /** x, y relative to Prolet, heading, colour. Along Никола Карев, then the cars that stood around town. */
 const PARKED: [number, number, number, number][] = [
   ...[[7, 0], [13, 1], [19, 2], [25, 3], [33, 4], [39, 5], [46, 0], [52, 1]].map(([y, c]) => {
@@ -27,7 +43,7 @@ const PARKED: [number, number, number, number][] = [
     const x = y < 13 ? -7.5 : y < 32 ? -7.5 - ((y - 13) / 19) * 2.5 : y < 51 ? -10 - ((y - 32) / 19) * 3 : -13 - ((y - 51) / 11) * 2;
     return [x - 2.2, y, y % 2 ? Math.PI : 0, c] as [number, number, number, number];
   }),
-  ...[1, 3].map((i, c): [number, number, number, number] => [bay(i)[0] - 0.5, bay(i)[1] + 1, SLANT.a, c]), [-43, -30, 0, 2], [48, -44, 0, 3], [43, -66, 0, 4], [58, 0, 0, 5],
+  ...[1, 3].map((i, c): [number, number, number, number] => [bay(i)[0] - 0.5, bay(i)[1] + 1, SLANT.a, c]), [-43, -30, 0, 2], [48.5, -44, 6.1, 3], [43.6, -66, 0, 4], [58.7, 0, 5.99, 5],
   [-46, 106, 0, 0], [-42, 106, 0, 1], [-36, 106, 0, 3], [-32, 106, 0, 2], [-44, 117, 0, 4], [-40, 117, 0, 5], [-54, 126, 0, 0], [-78, 96, 0, 1], [-86, 91, 0, 2], [-92, 91, 0, 3], [-104, 90, 0, 1],
   [-70, -132, 0, 5], [-62.5, -100, 0, 1], [98, -70, 0, 2], [95, -100, 0, 0],
 ];
@@ -43,12 +59,14 @@ const all = [
 ];
 /** The three taxis: the cars that stand closest to Prolet, Стоковна and Lollipop. */
 export const TAXIS = ([[-8, 12], [-107, -238], [54, -30]] as const).map(([x, y]) => all.reduce((best, c, i) => (Math.hypot(c.x - OX - x, c.y - OY - y) < Math.hypot(all[best].x - OX - x, all[best].y - OY - y) ? i : best), 0));
-export const parkedCars = (): Car[] => all.map((c, id) => ({ id, v: 0, at: 0, ...c, ...(TAXIS.includes(id) && { color: TAXI }) }));
+/** These stand in one paint only, the first of each in front of Prolet: silver 407, white E92, black 520d, blue Giulia. */
+const PICKED: Record<number, number> = {}; for (const [m, paint, ids] of [['giulia', 8, [0, 113, 100]], ['e92', 1, [2, 115, 46]], ['p407', 0, [3, 117, 102]], ['f11', 2, [4, 116, 8]]] as const) for (const id of ids) PICKED[id] = colorOf(m, paint);
+export const parkedCars = (): Car[] => all.map((c, id) => ({ id, v: 0, at: 0, ...c, color: TAXIS.includes(id) ? TAXI : c.color === POLICE || c.color === GT ? c.color : PICKED[id] ?? colorOf(MIX[id % MIX.length], COATS[(id * 3 + Math.floor(id / MIX.length)) % COATS.length]) }));
 
 /** The patrol car's number, and where it belongs. */
 export const PATROL = parkedCars().find((c) => c.color === POLICE)!;
 /** Which of the pictures of the map view a car has. */
-export const autoOf = (color: number, a: number) => `auto${(color === TAXI ? 4 : color > TAXI ? color - 1 : color) * 16 + facing(a)}`;
+export const autoOf = (color: number, a: number) => { const l = lookOf(color === STICKERS ? TAXI : color); return `auto${(l ? 8 + MODEL_IDS.indexOf(l.model) : color - 1) * 16 + facing(a)}`; };
 
 /** Points along a car's edge, for bumping into walls. */
 export function outline(x: number, y: number, a: number, grow = 0) {
@@ -123,17 +141,17 @@ export function drive(c: Car, dt: number, gas: number, steer: number, brake: boo
   c.a += (c.v / 2.6) * Math.tan(steer * lock) * dt;
   c.a = ((c.a % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
 }
-/** Helps the driver: a little steering around what is right ahead, and soft brakes when there is no way past. Returns the wheel to use. */
-export function assist(world: World, cars: Iterable<Car>, c: Car, dt: number, steer: number): number {
+/** Helps the driver: a little steering around what is right ahead, and soft brakes when there is no way past, unless they keep their foot on the gas. Returns the wheel to use. */
+export function assist(world: World, cars: Iterable<Car>, c: Car, dt: number, steer: number, brakes = true): number {
   if (c.v < 2) return steer; // slow, or in reverse: exactly as told
-  const list = [...cars], far = 1 + c.v * 0.6;
+  const list = [...cars], far = 1 + c.v * 0.6 + Math.max(0, c.v - 10) ** 2 / 14;
   const room = (a: number) => { for (let d = Math.min(1, far); d <= far; d += 0.8) if (crashes(world, list, c.id, c.x + Math.sin(a) * d, c.y - Math.cos(a) * d, a)) return d - 0.8; return far; };
   const free = room(c.a + steer * 0.15);
   if (free >= far) return steer;
   const left = room(c.a - 0.3), right = room(c.a + 0.3), side = Math.abs(left - right) < 0.4 ? 0 : right > left ? 1 : -1;
   // As fast as it can still stop before that spot
   const most = Math.sqrt(2 * 9 * Math.max(0.1, Math.max(free, side ? Math.max(left, right) * 0.8 : 0)));
-  if (c.v > most) c.v = Math.max(most, c.v - 14 * dt);
+  if (brakes && c.v > most) c.v = Math.max(most, c.v - 14 * dt);
   return side && side !== -Math.sign(Math.round(steer)) ? Math.max(-1, Math.min(1, steer + side * 0.7)) : steer;
 }
 /** Rolls the car on. It slides along whatever it touches at an angle, and only stops when the way ahead is shut. Returns how hard it hit, in m/s. */

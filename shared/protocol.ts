@@ -5,6 +5,7 @@ import type { Deed } from './bag.js';
 import type { Say } from './greet.js';
 import type { CarStep } from './cars.js';
 import type { ItemId } from './bag.js';
+import type { Town } from './streets.js';
 import type { Customer, Job, JobKind, Purse } from './jobs.js';
 
 export interface Player {
@@ -19,6 +20,7 @@ export interface Player {
   /** clothes from the bag and what is in the hand, see bag.ts */ wear?: number; hand?: number;
   /** walking Serdzho on his leash; only one person at a time */ leash?: boolean;
   /** the car they sit in, and where: seat 0 drives */ car?: number | null; carSeat?: number | null;
+  /** drives the patrol car with its siren on */ siren?: boolean;
   /** what they reached in town, see jobs.ts */ level?: number; /** at work */ job?: { k: JobKind; /** on the tray */ drink?: number };
   /** when this connection began; the newest connection for an id wins */ since: number;
 }
@@ -61,10 +63,20 @@ export type ClientMsg =
   /** begin serving in Prolet, or do what the job asks for right here */
   | { t: 'work'; k?: 'waiter' }
   | { t: 'quit' }
+  /** the siren of the patrol car, from its driver */
+  | { t: 'siren'; on: boolean }
   /** at a stall of the market */
   | { t: 'buy'; id: ItemId }
   /** a drink for everybody at my table */
   | { t: 'round' }
+  /** the driver hit something at v metres a second; `o`: the car that was in the way */
+  | { t: 'crash'; v: number; o?: number }
+  /** a little money for somebody who asks, see ASKERS; or for the town chest */
+  | { t: 'give'; to: number | 'town'; den: number }
+  /** pay for the car I just parked, or everything I owe */
+  | { t: 'pay'; what: 'parking' | 'bills' }
+  /** strike whoever stands closest in front of me */
+  | { t: 'punch' }
   /** call a taxi: where to, as an index in STOPS */
   | { t: 'taxi'; to: number }
   /** hold up a hand for somebody, or clap theirs when they hold one up */
@@ -103,9 +115,27 @@ export type ServerMsg =
   | { t: 'deed'; id: string; what: Deed; x: number; y: number; tx: number; ty: number }
   | ({ t: 'purse' } & Purse)
   | { t: 'job'; job: Job | null }
+  /** the police has locked me up here, for so many milliseconds; 0: free again */
+  | { t: 'jail'; left: number; x: number; y: number }
   /** everybody who waits for a waiter or a taxi */
   | { t: 'guests'; g: Customer[] }
   | { t: 'note'; text: string }
+  /** the town chest changed */
+  | { t: 'town'; town: Town }
+  /** a crash close by; `o`: the car that was hit, which goes this way when I drive it */
+  | { t: 'crash'; id: string; x: number; y: number; v: number; o?: number; vx: number; vy: number }
+  /** how I am, see health.ts; `why`: what just hurt */
+  | { t: 'health'; hp: number; full: number; why?: string }
+  /** `id` strikes `to`, who is pushed this way; n: how much it hurt, 0: missed */
+  | { t: 'punch'; id: string; to: string; n: number; strong: boolean; dx: number; dy: number }
+  /** how close the police is to coming for me, 0 to 100 */
+  | { t: 'heat'; n: number }
+  /** I had nothing left, and wake up here */
+  | { t: 'faint'; x: number; y: number }
+  /** I left a car on a paid car park */
+  | { t: 'parked'; place: string }
+  /** somebody I gave to says thanks */
+  | { t: 'thanks'; to: number; line: number }
   | { t: 'bought'; id: ItemId }
   /** somebody bought these people a drink, which is on the table at once */
   | { t: 'round'; ids: string[] }
