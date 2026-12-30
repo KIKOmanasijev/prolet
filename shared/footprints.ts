@@ -8,14 +8,15 @@ export function stature(p: Prop): [number, number] {
   return [(0.84 + q * 0.34) * (old && !(p.kind === 'tree' && (p.v === YOUNG || p.v === BALL || p.v === PLUM)) ? 1.38 : p.kind === 'tree' && x > 52 && x < 104 && y > 100 && y < 121 ? 1.7 : 1), q * 40]; // the last: as high as the fourth floor of the long block
 }
 
-const player = 0.28;
+/** Every radius has this much of the player in it. */
+export const player = 0.28;
 const treeRadius = [0.29, 0.17, 0.32, 0.25, 0.30, 0.34, 0.10, 0.25];
 export type Shape = { low?: 'wall' | 'bench'; table?: number; x: number; y: number; c: number; s: number; halfWidth: number; halfDepth: number; radius: number };
 const cell = (x: number, y: number) => Math.floor(x / 2) + 65536 * Math.floor(y / 2);
 
 /** Rounded rectangles in local coordinates. A post is a rectangle with both sides zero. */
 export class Footprints {
-  private grid = new Map<number, Shape[]>();
+  private grid = new Map<number, Shape[]>(); /** each of them once */ readonly shapes: Shape[] = [];
   constructor(props: Prop[], tables: Table[], lamps: number[][] = [], ledges: [Pt, Pt][] = []) {
     for (const p of props) {
       if (p.kind === 'lamp') this.add(p.x, p.y - 0.45, 0.16);
@@ -34,7 +35,7 @@ export class Footprints {
 
   private add(x: number, y: number, r: number, angle = 0, halfWidth = 0, halfDepth = 0, low?: Shape['low'], table?: number) {
     const radius = r + player, extent = Math.hypot(halfWidth, halfDepth) + radius;
-    const shape = { x, y, low, table, radius, halfWidth, halfDepth, s: Math.sin(angle), c: Math.cos(angle) };
+    const shape = { x, y, low, table, radius, halfWidth, halfDepth, s: Math.sin(angle), c: Math.cos(angle) }; this.shapes.push(shape);
     for (let i = Math.floor((x - extent) / 2); i <= Math.floor((x + extent) / 2); i++) {
       for (let j = Math.floor((y - extent) / 2); j <= Math.floor((y + extent) / 2); j++) {
         const key = i + 65536 * j, list = this.grid.get(key) ?? [];

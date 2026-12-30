@@ -26,6 +26,7 @@ import { apart, bound, loudness, mayLink, RANGE, townwide, WORTH } from '../shar
 import { cleanHand, cleanWear, DEEDS, FLIGHT, GIFT, GUITAR, handsFull, indoors, isFood, JACKET, UMBRELLA, type Deed } from '../shared/bag.js';
 import { cleanDrink, DRINKS, TO_GO } from '../shared/drinks.js';
 import { Fishing } from './fish.js';
+import { Oros } from './oro.js';
 import { alive, FISH } from '../shared/fish.js';
 import { costOf, LOT_REACH, tradeIn } from '../shared/garage.js';
 import { RACES, clockOf } from '../shared/race.js';
@@ -154,6 +155,12 @@ export class Room {
       const best = alive(f.what) && f.kg > (u.fish ?? 0); if (best) u.fish = f.kg;
       this.tell(l.conn, { t: 'fish', is: 'got', ...f, ...(best && { best }) }); this.pay(l, f.den, FISH[f.what].xp, FISH[f.what].name); if (alive(f.what)) this.did(l, 'fish');
     },
+  });
+  private oros = new Oros({
+    now: () => this.now(), players: () => this.players(), mine: (id) => { const l = this.locals.get(id); return l?.conn ? l.p : undefined; }, busy: (id) => !!this.jobs.holds(id) || this.chairs.held(id) !== undefined,
+    changed: (id) => { const l = this.locals.get(id); if (l) this.changed(l); }, note: (id, text) => { const c = this.locals.get(id)?.conn; if (c) this.tell(c, { t: 'note', text }); }, all: (m) => this.toAll(m),
+    near: (p, m) => { const text = JSON.stringify(m); for (const l of this.locals.values()) if (l.conn && Math.hypot(l.p.x - p.x, l.p.y - p.y) < SEEN) all(l.conn, text); },
+    pay: (id, den, xp) => { const l = this.locals.get(id); if (l) this.pay(l, den, xp, 'Оро'); },
   });
   private together = new Together({
     now: () => this.now(), dice: () => this.dice(), who: (id) => { const l = typeof id === 'string' ? this.locals.get(id) : undefined; return l && { p: l.p, here: !!l.conn, purse: l.purse }; },
@@ -406,7 +413,7 @@ export class Room {
   }
   /** Moves the cars that nobody sits in; several times a second while somebody is in town. */
   drive() {
-    this.fishing.step();
+    this.fishing.step(); this.oros.step();
     const t = this.now(), dt = Math.min(0.3, (t - this.droveAt) / 1000); this.droveAt = t;
     if (dt <= 0 || !this.locals.size || [...this.peers.keys()].some((k) => k < this.instance)) return;
     const all_ = this.players(), moved = this.traffic.step(dt, new Set(all_.flatMap((p) => (p.car == null ? [] : [p.car]))), all_.filter((p) => p.car == null && p.table === null));
@@ -747,6 +754,7 @@ export class Room {
         return m.k === 'waiter' ? this.jobs.startWaiter(p) : m.k === 'clean' ? this.jobs.startClean(p) : m.k === 'deliver' ? this.jobs.startDeliver(p) : this.jobs.work(p);
       case 'quit': return this.jobs.stop(id);
       case 'fish': if (m.do === 'pull') return this.fishing.pull(id); if (!l.purse || held || l.chatTokens < 1) return; l.chatTokens--; return this.fishing.cast(p);
+      case 'oro': if (m.do === 'beat') return this.oros.beat(id); if (m.do === 'off') return this.oros.off(id); if (l.chatTokens < 1) return; l.chatTokens--; return this.oros.join(id);
       case 'race': if (!l.purse || l.chatTokens < 1) return; l.chatTokens--; return this.jobs.startRace(p, m.n);
       case 'car': return m.do === 'buy' ? this.buys(l, m.n) : this.called(l);
       case 'siren': if (l.chatTokens < 1) return; l.chatTokens--; return this.siren(id, m.on === true);

@@ -1,5 +1,7 @@
 import { expect, it } from 'vitest';
 import { OX, OY } from '../shared/size';
+import { beside, NEIGHBOUR, RIVER_HOUSE } from '../shared/walk';
+import { Boom } from '../src/three/boom';
 import { STATION, blocked, buildWorld } from '../shared/world';
 
 const world = buildWorld();
@@ -17,4 +19,14 @@ it('people walk from the bridge past River and its terrace, and reach its door',
   const near = (x: number, y: number) => [...seen].some(k => { const [a, b] = k.split(',').map(Number); return Math.hypot(a - x, b - y) < 1.5; });
   expect(near(goal[0], goal[1])).toBe(true);
   expect(near(STATION.x, STATION.y)).toBe(true);
+});
+
+it('the camera stays out of both houses', () => {
+  const boom = new Boom(world);
+  for (const { at, e, s } of [RIVER_HOUSE, NEIGHBOUR]) for (const along of [s[0] + 0.3, 0, s[1] - 0.3]) {
+    const [x, y] = beside(at, e[1] + 1, along), [ix, iy] = beside(at, e[1] - 0.5, along);
+    boom.around(x + OX, 1.64, y + OY, ix + OX, iy + OY);
+    expect(boom.hits(ix + OX, 1.64, iy + OY, true)).toBe(true);
+    expect(boom.hits(x + OX, 1.64, y + OY, true)).toBe(false);
+  }
 });

@@ -21,11 +21,12 @@ export function readOver(m: unknown): Over | undefined {
 const SOUTH: Record<FenceKind, number> = { parapet: 0.98, mesh: 1.68, pipe: 0.97, rail: 0.97, iron: 1.75, white: 1.28, wall: 1.05, glass: 1.5, wood: 1.75, mural: 2.4 };
 const TOWN: Record<(typeof FENCES)[number][0], number> = { gate: 2, wall: 1.7, slabs: 0.5, bars: 1.05, pickets: 1.02, stones: 0.6, iron: 1.7 };
 
-export const rails: Rail[] = [], near = new Map<number, Rail[]>();
+/** tall: too high to get over. */
+export const rails: Rail[] = [], tall: Rail[] = [], near = new Map<number, Rail[]>();
 const cell = (x: number, y: number) => Math.floor(x / 4) + 65536 * Math.floor(y / 4);
 {
   const add = (a: Pt, b: Pt, top: number, half = 0.06) => {
-    if (top > REACH) return; const r = { ax: a[0] + OX, ay: a[1] + OY, bx: b[0] + OX, by: b[1] + OY, top, half }; rails.push(r);
+    const r = { ax: a[0] + OX, ay: a[1] + OY, bx: b[0] + OX, by: b[1] + OY, top, half }; if (top > REACH) { tall.push(r); return; } rails.push(r);
     for (let i = Math.floor((Math.min(r.ax, r.bx) - 2) / 4); i <= Math.floor((Math.max(r.ax, r.bx) + 2) / 4); i++) for (let j = Math.floor((Math.min(r.ay, r.by) - 2) / 4); j <= Math.floor((Math.max(r.ay, r.by) + 2) / 4); j++) { const k = i + 65536 * j, l = near.get(k); if (l) l.push(r); else near.set(k, [r]); }
   }, run = (p: Pt[], top: number | ((s: number) => number), half?: number) => { let s = 0; for (let i = 1; i < p.length; i++) { add(p[i - 1], p[i], typeof top === 'number' ? top : top(s), half); s += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); } };
   for (const [kind, a, b] of FENCES) add(a, b, TOWN[kind], kind === 'wall' || kind === 'stones' ? 0.17 : 0.06);
