@@ -12,7 +12,8 @@ import { assist, drive, inCar, parkedCars, REACH, roll, TAXI, type Car, type Car
 import { BODIES, cleanLook, HAIR_STYLES, isGirl, LOOK_SIZES, randomGirl, randomLook, type Look } from '../shared/look.js';
 import { girlName, lookFor } from '../shared/names.js';
 import { ID_LEN, MAX_TARGETS, pack, packAll } from '../shared/audio.js';
-import { resume, Updater, VERSION } from './update.js';
+import { resume, Updater } from './update.js';
+import { news as whatsNew, reading } from './news.js';
 import { apart, loudness, mates as together, mayLink, RANGE, townwide, WORTH } from '../shared/hearing.js';
 import { BANK, inReach, isOwner, OWNER } from '../shared/bank.js';
 import { DRINKS, NOTHING, TO_GO } from '../shared/drinks.js';
@@ -621,7 +622,7 @@ function bankNews(p: Player) {
 const ask = new Ask();
 const isOn = (id: ItemId) => { const i = ITEMS[id] as Item; return id === 'laptop' ? me.laptop : id === 'bank' ? me.bank : i.wear ? !!(me.wear & i.wear) : !!i.hand && me.hand === i.hand; };
 const bag = new Bag(saved().bag, () => save(), useItem, isOn, () => { const before = gaps(), im = person({ look: lookFor(me.name, me.look), wear: me.wear }, 'idle', 0, 0); if (gaps() !== before) nextArt(() => bag.draw()); return im; });
-const busyPanel = () => !stations.hidden || !voiceMenu.hidden || ask.open || bag.open;
+const busyPanel = () => !stations.hidden || !voiceMenu.hidden || ask.open || bag.open || reading();
 function closePanels() { stations.hidden = voiceMenu.hidden = true; ask.close(); if (bag.open) { bag.show(false); drawHotbar(); } }
 function toggleBag() {
   const on = !bag.open;
@@ -887,7 +888,7 @@ STATIONS.forEach((s, i) => {
 });
 $('#stations-close').addEventListener('click', () => { stations.hidden = true; });
 /* Only this player's own loudness: the station is shared, the volume is not */
-$('#version').textContent = VERSION;
+whatsNew(() => { if (playing) { stopWalking(); closePanels(); } });
 const volume = $<HTMLInputElement>('#volume');
 function drawVolume() { volume.value = String(Math.round(radio.volume * 100)); $('#volume-val').textContent = `${volume.value}%`; }
 volume.addEventListener('input', () => { radio.volume = Number(volume.value) / 100; drawVolume(); });
@@ -1291,7 +1292,7 @@ const typing = () => document.activeElement instanceof HTMLInputElement;
 
 window.addEventListener('keydown', (e) => {
   lastInput = Date.now();
-  if (!playing || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (!playing || reading() || e.ctrlKey || e.metaKey || e.altKey) return;
   if (typing()) { if (e.code === 'Escape') closeChat(); return; }
   if (!$('#blocker').hidden) return;
   if (e.code === 'Tab') { e.preventDefault(); if (e.repeat) return; if (atlasBox.hidden) openAtlas(true); else closeAtlas(); return; }
