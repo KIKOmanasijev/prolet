@@ -58,7 +58,7 @@ h2, p { margin: 0; }
 .look .btn { padding: 0; min-height: 0; height: 30px; font-size: 18px; }
 
 #hud { pointer-events: none; position: fixed; inset: 0; z-index: 2; }
-#hud button, #hud form { pointer-events: auto; }
+#hud :is(button, form, .choices) { pointer-events: auto; } /* sliders and the space between the buttons too */
 #hotbar { position: absolute; left: max(12px, env(safe-area-inset-left)); top: calc(26px + env(safe-area-inset-top)); display: flex; gap: 4px; }
 .slot { width: 54px; height: 54px; background: rgba(30, 36, 68, .9); position: relative; padding: 0; display: grid; place-items: center; }
 .slot canvas { width: 32px; height: 32px; }

@@ -188,13 +188,13 @@ function saved() { try { return JSON.parse(localStorage.getItem('prolet') ?? '{}
   if (typeof s.volume === 'number' && s.volume >= 0 && s.volume <= 1) radio.volume = s.volume;
   me.near = s.everyone !== true; // people around me, unless the whole town was chosen
   me.wear = cleanWear(s.wear);
-  if (typeof s.around === 'number' && s.around >= 0 && s.around <= 1) ambient.volume = s.around;
+  if (typeof s.around === 'number' && s.around >= 0 && s.around <= 1 && (s.heard || s.around !== 0.6)) ambient.volume = s.around; // 0.6 was the loud start before 1.86.1, when hardly anybody could change it
   if (s.view === 'map') wantSolid = false;
   if (s.back > 1 && s.back < 10) back = s.back;
   if (Number.isInteger(s.closer) && Math.abs(s.closer) < 10) renderer.zoom = s.closer;
 }
 function save() {
-  try { localStorage.setItem('prolet', JSON.stringify({ everyone: !me.near, hold: holdTalk, bag: bag.keep(), wear: me.wear, name: me.name, look: me.look, picked: bodyPicked, music, volume: radio.volume, around: ambient.volume, closer: renderer.zoom, view: wantSolid || gaveUp ? '3d' : 'map', back: solid?.dist ?? back })); } catch { /* storage blocked */ }
+  try { localStorage.setItem('prolet', JSON.stringify({ everyone: !me.near, hold: holdTalk, bag: bag.keep(), wear: me.wear, name: me.name, look: me.look, picked: bodyPicked, music, volume: radio.volume, around: ambient.volume, heard: 1, closer: renderer.zoom, view: wantSolid || gaveUp ? '3d' : 'map', back: solid?.dist ?? back })); } catch { /* storage blocked */ }
 }
 /** One secret per tab: it lets a reconnect continue as the same person. */
 const key = (() => {
@@ -576,6 +576,7 @@ function setNear(near: boolean) {
   refresh();
 }
 VOICE.forEach(([sel], i) => $(sel).addEventListener('click', () => { $(sel).blur(); pickVoice(i); }));
+sound.town = () => ambient.volume;
 const aroundRow = $<HTMLInputElement>('#around');
 function drawAround() { aroundRow.value = String(Math.round(ambient.volume * 100)); $('#around-val').textContent = `${aroundRow.value}%`; }
 aroundRow.addEventListener('input', () => { ambient.volume = Number(aroundRow.value) / 100; drawAround(); });
@@ -1396,7 +1397,7 @@ const mobile: Phone = new Phone({
   mic: () => me.mic, toggleMic: () => void toggleMic(), quiet: (id) => muted.has(id) || friends.ignores(id), refuse: (id) => friends.ignores(id),
   talk: { hold: () => holdTalk, toggle: () => setHold(!holdTalk) },
   radio: { on: () => (me.car !== null ? carTunes.has(me.car) : music), station: () => STATIONS[me.car !== null ? carTunes.get(me.car) ?? 0 : tuned.s].name, toggle: () => { if (me.car !== null) carDial(); else toggleMusic(); } }, view: { solid: () => wantSolid, toggle: toggleView },
-  sound: (name, make, loud) => sound.effect(name, make, loud), info: (text) => info(text),
+  sound: (name, make, loud) => sound.effect(name, make, loud, 0, 0, false), info: (text) => info(text),
   changed: () => { if (mobile?.open) { if (touch) stopWalking(); if (sheet) showSheet(false); } },
 });
 function togglePhone() { if (!mobile.open) { closePanels(); closeAtlas(); board.close(); if (!chatForm.hidden) closeChat(); } mobile.key(); }

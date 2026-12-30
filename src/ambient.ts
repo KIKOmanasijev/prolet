@@ -138,7 +138,7 @@ const LOUD = { cafe: 0.42, wind: 0.1, river: 0.95, ripple: 0.5, fountain: 0.8, m
 type Layer = keyof typeof LOUD;
 export class Ambient {
   /** 0 to 1, only for this player */
-  volume = 0.6;
+  volume = 0.25;
   private out: GainNode | null = null;
   private layers = new Map<Layer, { gain: GainNode; src: AudioBufferSourceNode; soft: BiquadFilterNode; pan: StereoPannerNode }>();
   /** recordings: on their way, there, or lost */
