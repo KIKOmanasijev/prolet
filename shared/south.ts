@@ -6,6 +6,7 @@
  * Everything here is lines and shapes: the walls of the game, the 3D view and the view from above are all made from them.
  */
 import { AROUND } from './around-data.js';
+import { OUTLINE } from './gym.js';
 import { spot } from './paunov.js';
 import { pitSpot, STEP } from './pit.js';
 import { H, OX, OY, TOWN, W } from './size.js';
@@ -13,7 +14,7 @@ import { SURVEYED } from './south-houses.js';
 import type { PropKind, Pt } from './world.js';
 
 /* The kinds of ground, by their number in T of world.ts: that file needs this one before its own list is there. */
-const GRASS = 0, GRAVEL = 1, PAVER = 2, CONCRETE = 3, ROAD = 4, SAND = 8, PLAZA = 15, COURT = 16, BUILDING = 12;
+const GRASS = 0, GRAVEL = 1, PAVER = 2, CONCRETE = 3, ROAD = 4, SAND = 8, PLAZA = 15, COURT = 16, BUILDING = 12, FLOOR = 10;
 
 /* ---------- lines ---------- */
 
@@ -140,7 +141,7 @@ export type FenceKind = 'parapet' | 'mesh' | 'pipe' | 'iron' | 'white' | 'mural'
 export const SOUTH_FENCES: [FenceKind, Pt[]][] = [
   ['parapet', beside(part(B, 26, 283), 12)], ['mesh', beside(part(C, 44, 344), 12.2)],
   ['pipe', beside(part(C, 236, 344), -8.6)], ['white', beside(part(C, 236, 342), -12.6)],
-  ['iron', beside(part(B, 106, 126), -13.2)], ['wood', [[976, 164], [1012, 167]]], ['rail', [[899, 146], [932, 150.6]]],
+  ['iron', beside(part(B, 106, 126), -13.2)], ['wood', [[976, 164], [977.9, 164.2]]], ['wood', [[1001, 166.1], [1012, 167]]], ['rail', [[899, 146], [932, 150.6]]],
   ['mesh', beside(part(E1, 20, 80), 11.8)], ['mesh', beside(part(E1, 90, 118), 11.8)],
   ['mural', beside(part(E1, 238, 376), -12)], ['wall', beside(part(E1, 112, 156), -11.8)],
   ['pipe', beside(part(E2, STEP.from, STEP.to), STEP.o - 0.4)], ['glass', beside(part(E2, 12, 98), -13.6)], ['glass', [[1411.5, 145], [1410.5, 128.5]]],
@@ -160,7 +161,7 @@ const SEEN: [string, Pt[]][] = [
   ['strip-beldona', plot(C, 72, 97, -12.4, -20.5)], ['urban-bakery', plot(C, 103, 120, -12.6, -21)], ['wood-shop', plot(C, 123, 131, -12.8, -19)],
   ['bobi', plot(C, 357, 366, -12.6, -17)], ['burek', plot(C, 369, 376, -12.8, -17)], ['hall-brown', [[868, 74], [886, 82], [881, 93], [863, 85]]],
   ['lukoil-shop', [[902, 135.5], [930, 138.5], [929, 147], [901, 143.8]]], ['lukoil-cafe', [[930.2, 138.6], [941, 139.8], [940, 147.6], [929.3, 146.6]]],
-  ['premium', [[983, 147], [1002, 149], [1000.5, 163.5], [981.5, 161.5]]], ['red-hall', [[979, 173], [1012, 176.5], [1010.5, 187], [977.8, 183.5]]],
+  ['premium', OUTLINE], ['red-hall', [[979, 173], [1012, 176.5], [1010.5, 187], [977.8, 183.5]]],
   ['ruen', [[1029, 153], [1080, 159], [1078.6, 169.5], [1027.8, 163.5]]], ['ruen-gate', [[1103, 142], [1110, 143], [1109.2, 149], [1102.2, 148]]], ['ruen-hall', [[1030, 176], [1078, 182], [1074, 214], [1026, 208]]],
   ['ruen-office', [[1139, 146], [1178, 151], [1176.6, 161.5], [1137.6, 156.5]]], ['pavilion', [[1184, 153], [1201, 155.2], [1199.8, 164], [1182.8, 161.8]]], ['tower', [[1191, 170], [1214, 173], [1211.6, 191], [1188.6, 188]]],
   ['post-blue', [[1012, 78], [1026, 80], [1024.5, 91], [1010.5, 89]]], ['mak-kiosk', [[1264.5, 160.5], [1271.5, 161.4], [1270.8, 166.8], [1263.8, 165.9]]], ['mak-hall', [[1244, 182], [1292, 188], [1290, 202], [1242, 196]]],
@@ -263,7 +264,7 @@ const boxed = LAWNS.map((p) => ({ p, x0: Math.min(...p.map((q) => q[0])), x1: Ma
 export function openSouth(x: number, y: number, tile: number) {
   if (x < TOWN.w - OX && y < TOWN.h - OY) { const s = (x - 106) * 0.685 + (y - 96) * 0.7285, o = (x - 106) * 0.7285 - (y - 96) * 0.685; return s > 80 && o > -19 && o < 11.4 && (tile === ROAD || tile === CONCRETE || tile === GRASS); }
   if (tile === GRASS) return boxed.some((b) => x > b.x0 && x < b.x1 && y > b.y0 && y < b.y1 && within(x, y, b.p));
-  return tile === ROAD || tile === CONCRETE || tile === GRAVEL || tile === PAVER || tile === PLAZA || tile === COURT || tile === SAND || tile === BUILDING;
+  return tile === FLOOR || tile === ROAD || tile === CONCRETE || tile === GRAVEL || tile === PAVER || tile === PLAZA || tile === COURT || tile === SAND || tile === BUILDING;
 }
 /** Every spot that something thin or small stands on, close enough together that nobody slips through. */
 export function southSolid(): Pt[] {

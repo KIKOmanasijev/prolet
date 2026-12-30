@@ -5,6 +5,7 @@
 import { GRID, HEIGHTS } from './heights-data.js';
 import { dug } from './pit.js';
 import { DEEP, FLOOR, FRONT, into, rise as indoors } from './station.js';
+import { gymFloor } from './gym.js';
 import { tread } from './steps.js';
 import { OX, OY } from './world.js';
 
@@ -31,7 +32,7 @@ export const WAYS: [[number, number, number][], number, number, 'less'?][] = [
   // foot of the hill, up at the school of Малина Поп Иванова, down behind Autowelt, up again to the last school
   [[[176, 222, -0.2], [205, 236, 0.4], [224, 246, 0.8]], 11, 12], [[[190, 270, 0.2], [240, 280, 0.6], [300, 300, 1]], 9, 14], // Жито, the railway station
   [[[593, 348, 3.2], [628, 359, 2.3], [685, 372, 0.7], [716, 383, -0.8], [731, 406, -1.4], [720, 422, -1.5], [666, 418, -1.1], [589, 410, -0.4], [501, 400, 0.6], [460, 402, 0.8]], 7, 14], [[[520, 445, -0.2], [640, 448, -0.8], [690, 446, -1.2]], 20, 16], // to the rice factory
-  [[[900, 128, 6.1], [945, 130, 5.9]], 17, 14], [[[975, 134, 5.5], [1005, 138, 5.6]], 12, 12], [[[985, 156, 5.3], [1000, 158, 5.3]], 9, 10], [[[1035, 140, 6], [1075, 145, 6.3]], 12, 12], [[[1225, 152, 5.3], [1282, 158, 5.2]], 12, 12],
+  [[[900, 128, 6.1], [945, 130, 5.9]], 17, 14], [[[975, 134, 5.5], [1005, 138, 5.6]], 12, 12], [[[985, 156, 5.3], [1000, 158, 5.3]], 9, 10], [[[981.7, 159.7, 5.3], [1000.6, 161.7, 5.3]], 12.2, 3], [[[1035, 140, 6], [1075, 145, 6.3]], 12, 12], [[[1225, 152, 5.3], [1282, 158, 5.2]], 12, 12],
   [[[1416, 137, 5.2], [1500, 140, 1.8]], 12, 12],
   [[[2000, 130, 7.4], [2130, 125, 8.8], [2205, 85, 8.8]], 24, 26],
   [[[150, 143, 0], [200, 197, 0.6], [249, 254, 1.2], [318, 287, 1.9], [409, 306, 2.3], [488, 324, 2.6], [557, 328, 3.5], [623, 285, 5.8], [689, 239, 7.2], [770, 182, 7.7], [855, 121, 6.7], [911, 95, 6.5], [995, 104.5, 6.4], [1086, 117, 7], [1165, 127, 6.6], [1246, 138, 5.9], [1325, 149, 6.2], [1396, 159, 5.4], [1436, 163, 3.8], [1475, 168, 2], [1515, 172, 0.8], [1555, 177, 0], [1595, 182, -0.3], [1634, 187, 0.1], [1714, 196, 1.7], [1781, 204, 3.3], [1860, 214, 5.2], [1912, 221, 5.9], [1985, 226, 6.3], [2061, 213, 7.1], [2135, 183, 8], [2204, 143, 7.8], [2352, 56, 7.7]], 14, 20],
@@ -71,7 +72,7 @@ export function heightAt(x: number, y: number) {
   return dug(x, y, (ground[k] * (1 - a) + ground[k + 1] * a) * (1 - b) + (ground[k + SIDE] * (1 - a) + ground[k + SIDE + 1] * a) * b);
 }
 /** How far above that ground one stands: in the police station, or on the stairs beside the exchange office. */
-export function rise(x: number, y: number) { const t = tread(x - OX, y - OY); return t === null ? indoors(x, y) : t - heightAt(x, y); }
+export function rise(x: number, y: number) { const t = tread(x - OX, y - OY) ?? gymFloor(x, y); return t === null ? indoors(x, y) : t - heightAt(x, y); }
 /** How steep it is that way: 0.1 climbs one metre in ten. dx, dy: any length. */
 export function slope(x: number, y: number, dx: number, dy: number) {
   const l = Math.hypot(dx, dy); if (!l) return 0;

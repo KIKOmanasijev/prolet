@@ -17,7 +17,8 @@ const cell = (x: number, y: number) => Math.floor(x / 2) + 65536 * Math.floor(y 
 /** Rounded rectangles in local coordinates. A post is a rectangle with both sides zero. */
 export class Footprints {
   private grid = new Map<number, Shape[]>(); /** each of them once */ readonly shapes: Shape[] = [];
-  constructor(props: Prop[], tables: Table[], lamps: number[][] = [], ledges: [Pt, Pt][] = []) {
+  constructor(props: Prop[], tables: Table[], lamps: number[][] = [], ledges: [Pt, Pt][] = [], blocks: [number, number, number, number, number][] = []) {
+    for (const [x, y, angle, w, d] of blocks) this.add(x, y, 0, angle, w, d);
     for (const p of props) {
       if (p.kind === 'lamp') this.add(p.x, p.y - 0.45, 0.16);
       if (p.kind === 'tree' || p.kind === 'pine') {

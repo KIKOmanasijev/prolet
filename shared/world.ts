@@ -16,6 +16,7 @@ import { BARS, BOARDS, CLEAR, GROVE, GROVE_BENCHES, GROVE_BINS, GROVE_LAMPS, GRO
 import { CENTRE_BENCHES, CENTRE_BINS, CENTRE_LAMPS, CENTRE_PARKINGS, CENTRE_PATHS, CENTRE_QUAYS, CENTRE_STREETS, CENTRE_WALKS, CONTAINERS, HUTS, LAWN, NORTH, PAVED, PLAYGROUNDS, RICE, RICE_LAMPS, STAIRS, TOWERS, TOWER_LAWN, ZONE } from './centre.js';
 import { CENTRE_TREES, TERRACES } from './centre-looks.js';
 import { EDGE, H, OX, OY, TOWN, W } from './size.js';
+import { FLOORS, gymBlocks } from './gym.js';
 import { LAWNS, laySouth, openSouth, SOUTH_BUILDINGS, SOUTH_PLACES, SOUTH_TREES, southSolid } from './south.js';
 import { FORECOURT, OUTER, PARKINGS, PITCHES, PROMENADES, SIGNS, STREETS, WALKS } from './town.js';
 
@@ -343,7 +344,7 @@ function layPiece(S: number, W: number, H: number, OX: number, OY: number) {
   });
 
   for (const [, p] of [...BEYOND, ...SOUTH_BUILDINGS]) poly(p, T.Building);
-  poly(WING, T.Floor);
+  poly(WING, T.Floor); for (const p of FLOORS) poly(p, T.Floor);
 
   // Prolet: the pavement in front, both rooms, walls and doors
   rect(-6, -11, 23, -5, T.Paver);
@@ -611,7 +612,7 @@ export function buildWorld(): World {
   // Cars and map generation keep the original binary grid.
   const walking = solid.slice();
   for (let i = 0; i < solid.length; i++) if (solid[i] === reserved) { walking[i] = 0; solid[i] = 1; }
-  const footprints = new Footprints([...props, ...GREEN], tables, RICE_LAMPS, LEDGES);
+  const footprints = new Footprints([...props, ...GREEN], tables, RICE_LAMPS, LEDGES, gymBlocks());
   return { tiles, solid, walking, footprints, buildings, props, tables, places };
 }
 
