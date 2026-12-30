@@ -39,7 +39,7 @@ What only a person can do, in this order. Everything else is in the repository.
 
 **Description.** Welcome to Prolet! A small online town after Kočani in Macedonia: the café, the park, the shops and the streets. Walk around, have a coffee, drive together, find a job, open your own place, play football or backgammon. With an account you can talk with the people around you. Free, no ads, nothing to buy. The game is in Macedonian. For ages 16 and up.
 
-Category: games, role playing / simulation. Pictures: `icon-512.png`, `feature-1024x500.png`, `iphone-*.png`.
+Category: games, role playing / simulation. Pictures: `icon-512.png`, `feature-1024x500.png`. Still to make: 3 to 8 pictures of the game, **by day**, because the town has the real time (iPhone 6.9": 2868 × 1320, in the simulator with Cmd+S; the same ones do for Google).
 Links: `/privacy.html`, `/contact.html` (support), `/delete.html` (deletion of an account).
 
 ## 5. Answers for the forms
