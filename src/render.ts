@@ -29,6 +29,8 @@ const SHADE = [0.94, 0.44];
 
 export interface Act { k: Shown; t: number; side: 0 | 1; v?: [number, number] }
 export interface Actor {
+  stumble?: import('./three/contact.js').Stumble;
+  recoil?: number;
   reaction?: import('./car-hit.js').Stagger;
   id: string; name: string; outfit: Outfit; x: number; y: number;
   anim: AnimName; frame: number; heading: Heading; blink?: boolean;
@@ -300,9 +302,11 @@ export class Renderer {
   private lift(a: Actor) { return a.air ? a.air * RISE : a.seat && this.world.tables[a.seat.table].tall ? 0.27 * RISE : 0; }
 
   private actor(c: Ctx, a: Actor) {
-    const r = a.reaction;
-    const x = Math.round((a.x + (r ? r.x * r.step * 0.22 : 0)) * TILE);
-    const y = Math.round((a.y + (r ? r.y * r.step * 0.22 - r.lift * 0.07 : 0) - this.lift(a)) * TILE), [fx, fy] = footOf(a.outfit);
+    const r = a.reaction, h = a.stumble;
+    const dx = r ? r.x * r.step * 0.22 : h ? -h.dx * h.step * 0.18 : 0;
+    const dy = r ? r.y * r.step * 0.22 - r.lift * 0.07 : h ? -h.dy * h.step * 0.18 + h.dip * 0.06 : 0;
+    const x = Math.round((a.x + dx) * TILE);
+    const y = Math.round((a.y + dy - this.lift(a)) * TILE), [fx, fy] = footOf(a.outfit);
     const hand = a.holds ? handAt(a.outfit, a.anim, a.heading, a.frame, a.holds.tray ? 1 : 0) : null;
     const held = () => {
       if (!hand || !a.holds) return;

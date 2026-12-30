@@ -20,7 +20,7 @@ import { isPig } from '../../shared/look.js';
 import { Dog3D } from './dog.js';
 import { Pig3D, pigReady } from './pig.js';
 import { laying, makeGround } from './ground.js';
-import { Impact, type Walls } from './contact.js';
+import type { Walls } from './contact.js';
 import { heightAt, rise } from '../../shared/heights.js';
 import { flat, LAND, LANDED } from './land.js';
 import { makeNature, wind } from './nature.js';
@@ -52,7 +52,6 @@ export class NoCard extends Error { name = 'NoCard'; }
 
 export class View3D {
   barriers!: Walls;
-  readonly impact = new Impact();
   yaw = 0; pitch = 0.2; /** metres behind the player */ dist = 3.6; /** looking through a camera: how many times closer everything is; 0: not */ lens = 0;
   private renderer: THREE.WebGLRenderer; private scene = new THREE.Scene(); private camera = new THREE.PerspectiveCamera(58, 1, 0.08, 12_000);
   private sun = new THREE.DirectionalLight('#fff1dc', 4.2); private fill = new THREE.HemisphereLight('#cfe0f2', '#6b6a52', 0.35);
@@ -281,7 +280,7 @@ export class View3D {
       const old = this.was.get(a.id); if (old) { if (p?.ready) { this.scene.remove(old.root); this.was.delete(a.id); } else p = old; }
       if (!p?.ready || (i >= most && !me)) { if (!hide) back.push(a); return; }
       seen.add(a.id); p.used = time; const d = Math.hypot(a.x - eye.x, a.y - eye.z), cast = shade > 0 && Math.hypot(a.x - sx, a.y - sz) < shade + 3;
-      p.root.visible = !hide; p.update(a, dt, time, this.lift(a), p.every(d), me ? this.impact.recoil(time) : 0); p.detail(d < 13, cast);
+      p.root.visible = !hide; p.update(a, dt, time, this.lift(a), p.every(d)); p.detail(d < 13, cast);
     });
     this.crowd.draw(back, this.lifts);
     for (const [id, p] of this.people) if (!seen.has(id)) { p.root.visible = false; if (time - p.used > 20_000) { this.scene.remove(p.root); this.people.delete(id); } }

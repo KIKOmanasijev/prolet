@@ -16,6 +16,7 @@ import { Board } from './board.js';
 import { Dash } from './dash.js';
 import { Health } from './health.js';
 import { wheelIcon } from './wheel-icons.js';
+import { Impact } from './three/contact.js';
 import { stagger, type CarHit } from './car-hit.js';
 import { Fight } from './fight.js';
 import { Finder } from './finder.js';
@@ -1773,10 +1774,10 @@ let carSentAt = 0, carSentV = 0, wheelAt = 0, dazed = 0;
 const shove = { x: 0, y: 0 };
 const health = new Health();
 function fainted(x: number, y: number) {
-  health.faint(); leaving = null; closePanels(); stopWalking(); held.clear(); Object.assign(me, { x, y, vx: 0, vy: 0, moving: false }); others.get(myId)?.body.place(x, y);
+  impact.cancel(); health.faint(); leaving = null; closePanels(); stopWalking(); held.clear(); Object.assign(me, { x, y, vx: 0, vy: 0, moving: false }); others.get(myId)?.body.place(x, y);
   setTimeout(() => toast('Се онесвести. Докторот те донесе во Пролет: одмори малку.'), 1500);
 }
-const dash = new Dash(), calm = matchMedia('(prefers-reduced-motion: reduce)');
+const impact = new Impact(), dash = new Dash(), calm = matchMedia('(prefers-reduced-motion: reduce)');
 /** What a crash feels like, v in m/s. */
 function jolt(v: number, far = 0, side = 0) {
   const loud = Math.min(1, v / 14) * Math.max(0, 1 - far / 70) ** 2;
@@ -1832,6 +1833,7 @@ function walk(dt: number, now: number, body?: Motion) {
   // The ones that drive by themselves are where one sees them, also for whoever runs into them
   for (const c of cars.values()) if (isTraffic(c.id)) { const { x, y, a } = carAt(c, now); c.x = x; c.y = y; c.a = a; }
   dash.draw(me.car !== null && me.carSeat === 0 ? cars.get(me.car)?.v ?? 0 : null, dt, me.x, me.y, engineOf(cars.get(me.car ?? -1)?.color ?? 0));
+  if (me.car !== null || me.table !== null || calm.matches) impact.cancel();
   if (me.car !== null) return ride(dt, now);
   const v = deep(); if (runOn && (!v || me.table !== null)) runOn = false;
   let dx = stick?.dx ?? 0, dy = stick?.dy ?? (runOn ? -1 : 0);
@@ -1859,8 +1861,7 @@ function walk(dt: number, now: number, body?: Motion) {
       if (!solidFor(next.x, next.y)) { me.x = next.x; me.y = next.y; }
     } else { me.x = x; me.y = y; }
     if (dt > 0 && (me.x !== nx || me.y !== ny)) {
-      const lost = Math.hypot(nx - me.x, ny - me.y) / dt;
-      if (lost > 0.05) v?.impact.hit(now, Math.min(lost, Math.hypot(me.vx, me.vy)));
+      if (!calm.matches) impact.contact(now, me.vx, me.vy, (nx - me.x) / dt, (ny - me.y) / dt, speed === RUN, body?.angle);
       // A correction out of an overlapping spawn must not launch the player.
       const scale = Math.min(1 / dt, Math.hypot(me.vx, me.vy) / Math.max(1e-6, Math.hypot(me.x - ox, me.y - oy)));
       me.vx = (me.x - ox) * scale; me.vy = (me.y - oy) * scale;
@@ -1938,7 +1939,9 @@ function frame(now: number) {
       if (p.carHit && !reaction) p.carHit = undefined;
       const togo = p.table === null && p.drink !== null && p.drink >= 0 ? p.drink : null;
       const five = fiveOf(p, now), leap = p.table === null ? leapOf(p, now) : null;
+      if (p.id === myId && (reaction || leap || p.asleep || b.seated)) impact.cancel();
       actors.push({
+        stumble: p.id === myId ? impact.stumble(now) : undefined, recoil: p.id === myId ? impact.recoil(now) : 0,
         reaction, id: p.id, name: p.name, outfit: { look: lookFor(p.name, p.look), wear: p.wear, ...(p.job?.k === 'waiter' && { apron: '#33323c' }) }, x: b.x + (five?.dx ?? 0), y: b.y + (five?.dy ?? 0), anim, frame, heading: five?.angle === undefined ? b.heading : (Math.round(five.angle / (Math.PI / 4)) + 8) % 8, angle: five?.angle ?? b.angle, hand: p.hand || (isPress(lookFor(p.name, p.look)) && !seated && p.table === null && !p.leash && togo === null && !p.job?.drink ? CAMERA : p.hand), aims: now < (p.aimUntil ?? 0) || (p.id === myId && finder.open), raise: five?.raise, leap: leap?.leap, air: leap?.air, phase: b.cycle, speed: b.speed, down: b.down, blink: !!p.asleep || blinking(p.id, clock), verified: p.verified, asleep: !!p.asleep,
         seat: b.seated && p.table !== null ? { table: p.table, dir: world.tables[p.table].seats[p.seat ?? 0].dir } : null,
         atTable: p.asleep ? p.table !== null && !world.tables[p.table].bench : p.table !== null || p.mic, mic: p.mic, bank: p.bank, muted: muted.has(p.id), talking: p.talking, bubble: p.bubble,

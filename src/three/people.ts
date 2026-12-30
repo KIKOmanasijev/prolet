@@ -1,4 +1,5 @@
 /** Everybody in town: real bodies with clothes, hair and a face, dressed from eight numbers. */
+import { stumblePose } from './contact.js';
 import { bracePose } from '../car-hit.js';
 import * as THREE from 'three';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
@@ -211,7 +212,7 @@ export class Person {
   /** How often bones move: from far away every second or third picture is enough. d: metres to the eye. */
   every(d: number) { return d > 45 ? 3 : d > 22 ? 2 : 1; }
   private turn = Math.floor(Math.random() * 6); private owed = 0;
-  update(a: Actor, dt: number, time: number, lift: number, every = 1, recoil = 0) {
+  update(a: Actor, dt: number, time: number, lift: number, every = 1) {
     if (every > 1 && !this.fresh && ++this.turn % every) { this.owed += dt; this.root.position.set(a.x, lift, a.y); return; }
     dt += this.owed; this.owed = 0;
     const t = time / 1000 + a.x * 0 + (a.id.charCodeAt(0) % 7), k = this.pose(a, t), aim = a.angle ?? (a.heading * Math.PI) / 4;
@@ -223,7 +224,9 @@ export class Person {
     const q = this.fresh ? 1 : steps ? (this.left > dt ? dt / this.left : 1) : 1 - Math.exp(-dt * 9); this.left = Math.max(0, this.left - dt);
     this.now = this.now ? blend(this.now, k, q) : k; this.fresh = false;
     if (lift) this.root.position.y = lift;
-    const pose = a.reaction && !a.seat ? bracePose(this.now, a.reaction, this.angle, !!a.air) : this.now;
+    const recoil = a.recoil ?? 0;
+    const pose = a.reaction && !a.seat ? bracePose(this.now, a.reaction, this.angle, !!a.air)
+      : a.stumble && !a.seat ? stumblePose(this.now, a.stumble, this.angle) : this.now;
     this.rig.apply(recoil && !a.seat ? { ...pose, lean: (pose.lean ?? 0) - 0.17 * recoil, nod: (pose.nod ?? 0) + 0.12 * recoil, hip: pose.hip - 0.045 * recoil } : pose);
     this.top.position.copy(this.rig.head); this.top.quaternion.copy(this.rig.facing);
     void this.mouth;
