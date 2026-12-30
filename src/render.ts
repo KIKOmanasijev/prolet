@@ -4,6 +4,8 @@ import { BAR, fromBar, H, OX, OY, ROOF, onBench, T, W, idx, inMap, type Prop, ty
 import { autoOf, HALF, lookOf } from '../shared/cars.js';
 import { TAXI } from '../shared/cars.js';
 import { groveItems } from './grove.js';
+import { autoOf, HALF, lookOf, STICKERS, TAXI } from '../shared/cars.js';
+import { flash } from './siren.js';
 import { FENCES, FRONT, SHADES } from '../shared/walk.js';
 import { chunk, CHUNK, DOG, have, pic } from './art.js';
 import { sprite, type Canvas, type Ctx } from './canvas.js';
@@ -29,6 +31,7 @@ export interface Actor {
   /** drink in a hand, on a tray for the waiter */ holds?: { drink: number; tray: boolean } | null; npc?: boolean;
   /** from the bag, see bag.ts */ hand?: number;
   /** a hand up for a high five: 0 waiting, up to 1 while clapping */ raise?: number;
+  /** stands there with a cigarette; clock: seconds, for the smoke and the hand */ smoking?: boolean; clock?: number;
   /** in a jump: how far through it (0 to 1), and how high the feet are */ leap?: number; air?: number;
 }
 export interface Scene {
@@ -42,7 +45,7 @@ export interface Scene {
   /** a leash from a hand to Serdzho's collar */
   leash?: { x: number; y: number; dx: number; dy: number } | null;
   /** who sits inside is in `names`; `lights` while somebody is at the wheel */
-  cars?: { id: number; x: number; y: number; a: number; color: number; names: string; mine: boolean; talking: boolean; lights: boolean }[];
+  cars?: { id: number; x: number; y: number; a: number; color: number; names: string; mine: boolean; talking: boolean; lights: boolean; /** the patrol car's siren is on */ siren?: boolean }[];
 }
 
 type Item = { x: number; y: number; draw: (c: Ctx, s: Scene) => void };
@@ -196,7 +199,13 @@ export class Renderer {
       this.carShadow(c, car.x, car.y, car.a, s.night);
       // Sorted by the corner nearest the bottom of the screen
       const low = car.y + (Math.abs(Math.cos(car.a)) * HALF.l + Math.abs(Math.sin(car.a)) * HALF.w) * 0.55;
-      items.push({ x: car.x, y: low, draw: () => { const name = autoOf(car.color, car.a), [, , , , ax, ay] = THINGS[name]; c.drawImage(auto(name, lookOf(car.color)?.paint), Math.round(car.x * TILE) - ax, Math.round(car.y * TILE) - ay); } });
+      items.push({ x: car.x, y: low, draw: () => {
+        const name = autoOf(car.color, car.a), [, , , , ax, ay] = THINGS[name]; c.drawImage(auto(name, lookOf(car.color === STICKERS ? TAXI : car.color)?.paint), Math.round(car.x * TILE) - ax, Math.round(car.y * TILE) - ay);
+        const on = car.siren ? flash(s.time) : null; if (!on) return;
+        // The half of the light bar that is lit, and its glow
+        const k = on === 'red' ? -1 : 1, X = (car.x + Math.cos(car.a) * 0.37 * k) * TILE, Y = (car.y + Math.sin(car.a) * 0.37 * k - 1.55 * RISE) * TILE, g = c.createRadialGradient(X, Y, 2, X, Y, 80), q = on === 'red' ? '255,40,30' : '50,90,255';
+        g.addColorStop(0, `rgba(${q},.95)`); g.addColorStop(0.12, `rgba(${q},.5)`); g.addColorStop(1, `rgba(${q},0)`); c.save(); c.globalCompositeOperation = 'lighter'; c.fillStyle = g; c.fillRect(X - 80, Y - 80, 160, 160); c.restore();
+      } });
     }
     if (s.ready) { const r = s.ready; items.push({ x: r.x, y: r.y + 0.6, draw: () => this.put(c, `drink${r.drink}`, r.x, r.y - 1.05 * RISE) }); }
     this.smoke(items, s, x0, x1, y0, y1);
@@ -278,6 +287,10 @@ export class Renderer {
     if (hand?.behind) held();
     c.drawImage(person(a.outfit, a.anim, a.heading, a.frame, { blink: a.blink, open: a.talking && a.frame % 2 === 0 }), x - fx, y - fy);
     if (hand && !hand.behind) held();
+    if (a.smoking) {
+      const q = handAt(a.outfit, a.anim, a.heading, a.frame, 0), X = x + q.x, Y = y + q.y; c.fillStyle = '#f4f2ea'; c.fillRect(X, Y, 4, 1); c.fillStyle = '#ff6a1c'; c.fillRect(X + 4, Y, 1, 1);
+      for (let i = 0; i < 9; i++) { const k = (performance.now() / 3200 + i / 9) % 1, size = 1 + Math.round(k * 4); c.fillStyle = `rgba(222,222,230,${0.4 * (1 - k)})`; c.fillRect(Math.round(X + 5 + Math.sin(k * 7) * k * 6) - (size >> 1), Math.round(Y - 1 - k * 40), size, size); }
+    }
     const t = a.hand ? heldThing(a.hand) : null;
     if (t) { const q = a.hand === 2 ? { x: 0, y: a.seat ? -20 : -26 } : handAt(a.outfit, a.anim, a.heading, a.frame, 0), up = a.hand === 1 ? 14 : 0; c.drawImage(t.im, Math.round(x + q.x - t.x), Math.round(y + q.y - t.y - up), t.w, t.h); }
   }
@@ -375,7 +388,7 @@ export class Renderer {
         }
       }
     }
-    for (const car of s.cars ?? []) if (car.color === TAXI) { const [x, y] = at(car.x, car.y); text('TAXI', x, y - 26 * z, size, '#ffcf3a'); }
+    for (const car of s.cars ?? []) if (car.color === TAXI || car.color === STICKERS) { const [x, y] = at(car.x, car.y); text('TAXI', x, y - 26 * z, size, '#ffcf3a'); }
     if (s.goal) { const [x, y] = at(s.goal.x, s.goal.y), up = (44 + Math.round(Math.sin(s.time / 220) * 4)) * z; c.fillStyle = '#ffcf3a'; c.strokeStyle = '#12101f'; c.lineWidth = 2 * z; c.beginPath(); c.moveTo(x, y - up + 12 * z); c.lineTo(x - 8 * z, y - up); c.lineTo(x + 8 * z, y - up); c.closePath(); c.stroke(); c.fill(); }
     if (s.hint) {
       const [x, y] = at(s.hint.x, s.hint.y);

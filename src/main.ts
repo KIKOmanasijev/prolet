@@ -8,7 +8,7 @@ import { Ambient, around, footOn } from './ambient.js';
 import { Pacer } from './pacer.js';
 import { Mine, showStats } from './stats.js';
 import { atBar, atStation, blocked, buildWorld, COUNTER, fromBar, H, OX, OY, SPAWN, stallAt, STATION, W, type Dir } from '../shared/world.js';
-import { assist, crashes, drive, inCar, nameOf, outline, REACH, roll, TAXI, type Car, type CarStep } from '../shared/cars.js';
+import { assist, crashes, drive, inCar, nameOf, outline, PATROL, REACH, roll, STICKERS, TAXI, type Car, type CarStep } from '../shared/cars.js';
 import { isTraffic, townCars } from '../shared/traffic.js';
 import { ASK_REACH, ASKERS, GIFTS, INCOME, PARKING, type Income, type Town } from '../shared/streets.js';
 import { Dash } from './dash.js';
@@ -23,12 +23,14 @@ import { DRINKS, NOTHING, TO_GO } from '../shared/drinks.js';
 import { cleanStation, STATIONS, type Tuned } from '../shared/radio.js';
 import { YELLS } from '../shared/yell.js';
 import { FLIGHT, GIFT, GUITAR, handsFull, cleanWear, indoors, ITEMS, STALLS, type Item, type ItemId } from '../shared/bag.js';
-import { inStation, shut, spotAt } from '../shared/station.js';
+import { DRIVER_AT, TAXI_AT } from '../shared/busstop.js';
+import { inStation, JAIL, shut, spotAt } from '../shared/station.js';
 import { FIVE_REACH, FIVE_WAIT, SAY, type Say } from '../shared/greet.js';
 import { Ask } from './ask.js';
 import { Bag } from './bag.js';
-import { DRIVER, POCKET, POOR, PRICES, priceOf, STOPS, WALK as DOGWALK } from '../shared/jobs.js';
+import { DRIVER, LAW, OFFICER, POCKET, POOR, PRICES, priceOf, STOPS, WALK as DOGWALK } from '../shared/jobs.js';
 import { secret, Work } from './work.js';
+import { sirenIcon, WAIL, wail } from './siren.js';
 import { LASTS, type Burst } from './bursts.js';
 import * as fx from './effects.js';
 import { RISE_TIME } from './fireworks.js';
@@ -267,7 +269,8 @@ function onMessage(m: ServerMsg) {
       if (p.got && p.got.den > 0) { sound.unlock(); sound.effect('coins', fx.coins, 0.4); }
       return;
     }
-    case 'job': work.take(m.job, performance.now()); serving = false; if (m.job?.k !== 'waiter' || m.job.act?.startsWith('Pick') !== true) waiter.bartender.forget(); return;
+    case 'jail': return locked(m.left, m.x, m.y);
+    case 'job': if (m.job?.k === 'police' && work.job?.k !== 'police') toast(touch ? 'You are on patrol. The blue button is the siren.' : 'You are on patrol. F is the siren.'); work.take(m.job, performance.now()); serving = false; if (m.job?.k !== 'waiter' || m.job.act?.startsWith('Pick') !== true) waiter.bartender.forget(); return;
     case 'guests': work.come([...m.g, ...ASKERS.map((a) => ({ ...a, table: null, seat: null, drink: null }))]); return;
     case 'town': town = m.town; return;
     case 'parked': return parked(m.place);
@@ -750,6 +753,29 @@ function police(d: NonNullable<ReturnType<typeof spotAt>>): Use {
   ], me); });
 }
 let ticket = 41;
+/** Always in front of his taxi at the bus station, always with a cigarette. The game's own body, nobody's portrait. */
+const CABBIE = { id: 'cabbie', name: 'Mika', outfit: { look: [1, 3, 0, 5, 3, 0, 0, 0] as Look, camo: true }, x: DRIVER_AT.x, y: DRIVER_AT.y, heading: 1 as const, angle: DRIVER_AT.angle, smoking: true };
+const HIS_TAXI = { id: -1, ...TAXI_AT, color: STICKERS, names: '', mine: false, talking: false, lights: false };
+/* ---------- the police ---------- */
+
+/** Until when I sit in the cell. */
+let jailed = 0;
+function locked(left: number, x: number, y: number) {
+  const was = jailed; jailed = left ? performance.now() + left : 0;
+  if (!left) { shut.delete(JAIL); if (was) sound.effect('gate', fx.jingle, 0.25); return; }
+  leaving = null; closePanels(); stopWalking(); shut.add(JAIL); Object.assign(me, { x, y, vx: 0, vy: 0, moving: false }); others.get(myId)?.body.place(x, y); sound.effect('gate', fx.jingle, 0.35);
+  toast(`Behind bars for speeding. You are free in ${Math.ceil(left / 1000)} seconds.`);
+}
+const inPatrol = () => me.car === PATROL.id && me.carSeat === 0;
+function toggleSiren() { if (inPatrol()) net.send({ t: 'siren', on: !others.get(myId)?.siren }); }
+/** One round of the wail after the other, louder the closer the patrol car is. */
+let wailed = 0;
+function sirens(now: number) {
+  const on = [...others.values()].find((p) => p.siren), button = $('#s-siren'), mine = inPatrol();
+  if (button.hidden === mine) button.hidden = !mine; button.classList.toggle('on', !!others.get(myId)?.siren);
+  if (!on || now < wailed) return;
+  const [l, s] = on.id === myId ? [0.55, 0] : from(on.body.x, on.body.y, 130); wailed = now + WAIL; sound.effect('siren', wail, l * 0.3, s);
+}
 function takeaway() {
   ask.show(waiter.bartender.name, 'What shall I make you to go?', face(BARTENDER), DRINKS.slice(0, TO_GO).map((name, i) => ({ text: name, note: `${work.purse ? priceOf(i, work.purse.xp, work.purse.usual) : PRICES[i]} ден`, icon: thing(`menu${i}`), run: () => {
     togo = true;
@@ -786,6 +812,7 @@ function openWork() {
       { text: 'Келнер', note: 'Serve guests in Prolet: 40 ден and tips. Ask the bartender', run: () => guide('the bar', spot.x, spot.y) },
       { text: 'Серџо', note: `Walk him around the park: ${DOGWALK.pay} ден. Take his leash`, run: () => guide('Serdzho', dog.x, dog.y) },
       { text: 'Такси', note: far ? `Drive passengers from level ${DRIVER}: 80 to 200 ден` : 'Drive passengers: 80 to 200 ден. Get into a yellow car', run: () => (taxi ? guide('the taxi', taxi.x, taxi.y) : toast('Somebody drives every taxi right now')) },
+      { text: 'Полицаец', note: work.level < OFFICER ? `Patrol in the police car from level ${OFFICER}: up to ${LAW.most} ден` : `Arrest people and catch speeding drivers: up to ${LAW.most} ден. Get into the police car`, run: () => { const c = cars.get(PATROL.id)!; if (riders(PATROL.id).length) toast('Somebody is on patrol right now'); else guide('the police car', c.x, c.y); } },
     ]),
     ...(p.bills?.length ? [{ text: `Плати ${p.bills.reduce((s, b) => s + b.den, 0)} ден`, note: `Your bills: ${p.bills.map((b) => `${b.what} ${b.den}`).join(', ')}`, run: () => net.send({ t: 'pay', what: 'bills' }) }] : []),
     ...(town ? [{ text: 'Каса на градот', note: `The town chest: ${town.coins} of ${town.goal} ден`, run: openTown, stay: true }] : []),
@@ -987,6 +1014,7 @@ function ground(x: number, y: number) {
 }
 let going: { x: number; y: number; name: string } | null = null;
 function askTravel(x: number, y: number, name: string) {
+  if (jailed || (me.car === PATROL.id && me.carSeat !== 0 && [...others.values()].some((p) => p.siren))) { atlasHeld = false; atlasBox.classList.remove('held'); return toast('Not while the police has you'); }
   if (work.job && work.job.k !== 'waiter') { atlasHeld = false; atlasBox.classList.remove('held'); return toast('Finish your job first, or stop it'); }
   const to = ground(x, y);
   atlasHeld = false; atlasBox.classList.remove('held'); // the map stays while the question is open
@@ -1164,7 +1192,7 @@ function hotbar() {
   icon('#s-table', me.table === null ? tableIcon() : cup());
   $('#s-table').hidden = touch && me.table === null; // the big button does it there
   icon('#s-chat', chatIcon);
-  icon('#s-yell', yellIcon());
+  icon('#s-yell', yellIcon()); icon('#s-siren', sirenIcon());
   icon('#s-bag', bagIcon());
   icon('#s-five', handIcon());
   $('#s-bag').classList.toggle('on', bag.open);
@@ -1199,6 +1227,7 @@ function usable(): Use | null {
     const c = cars.get(me.car);
     return { label: 'Get out', tap: me.carSeat === 0 && c?.v !== 0 ? null : undefined, x: me.x, y: me.y - 1.6, hint: !!c && c.v === 0, run: () => net.send({ t: 'alight' }) };
   }
+  if (jailed) return { label: `Behind bars: ${Math.max(0, Math.ceil((jailed - performance.now()) / 1000))} s`, x: me.x, y: me.y - 1.2, hint: true, run: () => toast('The door is locked. Wait until your time is over.') };
   const five = askedMe();
   if (five) return { label: `High five ${five.name}`, x: five.body.x, y: five.body.y - 0.5, hint: true, run: () => highFive(five) };
   if (me.table !== null) return { label: 'Leave table', tap: null, x: me.x, y: me.y, hint: false, run: stand };
@@ -1242,7 +1271,7 @@ async function invite() {
 const actions: [string, string, () => void][] = [
   ['#s-mic', 'Microphone', toggleVoice], ['#s-table', 'Use', () => { if (phone.matches && me.table !== null) showSheet(!sheet); else tableAction(); }],
   ['#s-chat', 'Chat', () => (chatForm.hidden ? openChat() : closeChat())], ['#s-link', 'Copy invite link', () => void invite()],
-  ['#s-radio', 'Radio', toggleMusic], ['#s-view', 'Change the view', toggleView], ['#s-laptop', 'Laptop', toggleLaptop], ['#s-bank', 'Power bank', toggleBank], ['#s-yell', 'Yell at Serdzho', yell], ['#s-bag', 'Your bag', toggleBag], ['#s-five', 'High five', () => highFive()],
+  ['#s-radio', 'Radio', toggleMusic], ['#s-view', 'Change the view', toggleView], ['#s-laptop', 'Laptop', toggleLaptop], ['#s-bank', 'Power bank', toggleBank], ['#s-yell', 'Yell at Serdzho', yell], ['#s-siren', 'Siren', toggleSiren], ['#s-bag', 'Your bag', toggleBag], ['#s-five', 'High five', () => highFive()],
 ];
 for (const [sel, name, run] of actions) {
   const b = $(sel);
@@ -1355,6 +1384,7 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'KeyR') toggleMusic();
   if (e.code === 'KeyL') toggleLaptop();
   if (e.code === 'KeyY') yell();
+  if (e.code === 'KeyF') toggleSiren();
   if (e.code === 'KeyQ') toggleBag();
   if (e.code === 'KeyH') highFive();
   if (e.code === 'KeyB') toggleBank();
@@ -1659,6 +1689,7 @@ function frame(now: number) {
     waiter.update(dt, now, [...[...others.values()].filter((p) => !cafeOf(p.table) && (p.table === null || p.body.down >= 1)).map((p) => ({ id: p.id, name: p.name, table: p.table, x: p.x, y: p.y, drink: p.drink })), ...regulars.list.filter((r) => !cafeOf(r.table) && (r.table === null || r.body.down >= 1)).map((r) => ({ id: r.id, name: r.name, table: r.table, x: r.body.x, y: r.body.y, drink: r.table === null ? null : r.drink, regular: true }))], myId);
     const staff = { seat: null, atTable: false, mic: false, talking: false, npc: true }, j = waiter.bartender;
     actors.push({ ...staff, id: 'waiter', name: waiter.name, outfit: WAITER, x: waiter.x, y: waiter.y, ...waiter.pose(now), heading: waiter.body.heading, phase: waiter.body.cycle, speed: waiter.body.speed, blink: blinking('waiter', clock), bubble: waiter.bubble, holds: waiter.carry === null ? null : { drink: waiter.carry, tray: true } });
+    actors.push({ ...staff, ...CABBIE, anim: 'idle', frame: Math.floor(now / 400) % 4, blink: blinking('cabbie', clock), clock: now / 1000 });
     actors.push({ ...staff, id: 'bartender', name: j.name, outfit: BARTENDER, x: j.x, y: j.y, ...j.pose(now, now), heading: j.heading, blink: blinking('bartender', clock), bubble: j.bubble, holds: j.holding === null ? null : { drink: j.holding, tray: false } });
     if (kiosk && !atStation(me.x, me.y, 1)) kiosk = false;
     const wanted = kiosk || (me.table !== null && (cafeOf(me.table) ? (me.drink === null || again) && !!mine && mine.down >= 1 : waiter.asking(myId)));
@@ -1667,7 +1698,7 @@ function frame(now: number) {
       if (wanted && sheet) showSheet(false);
       if (wanted) drawMenu();
     }
-    use = usable();
+    use = usable(); sirens(now);
     // On touch screens a button says and does what E does with a keyboard
     const tap = touch && use && menu.hidden && !kiosk && !busyPanel() && !sheet && chatForm.hidden && atlasBox.hidden ? (use.tap === undefined ? use.label : use.tap) : null;
     if (sitButton.hidden !== !tap) sitButton.hidden = !tap;
@@ -1707,10 +1738,10 @@ function frame(now: number) {
     ready: playing && waiter.bartender.ready !== null ? { drink: waiter.bartender.ready, ...READY } : null,
     small: touch ? dpr : undefined, hint: touch || !playing || !use || !use.hint || !menu.hidden || busyPanel() ? null : { x: use.x, y: use.y, label: `[E] ${use.label}` },
     goal: playing && work.job?.r ? { x: work.job.x, y: work.job.y } : null,
-    cars: [...cars.values()].map((c) => {
+    cars: [HIS_TAXI, ...[...cars.values()].map((c) => {
       const at = carAt(c, now), in_ = playing && taken.has(c.id) ? riders(c.id) : [];
-      return { id: c.id, x: at.x, y: at.y, a: at.a, color: c.color, names: in_.map((p) => p.name).join(', '), mine: c.id === me.car, talking: in_.some((p) => p.talking), lights: isTraffic(c.id) || in_.some((p) => (p.id === myId ? me.carSeat : p.carSeat) === 0) };
-    }),
+      return { id: c.id, x: at.x, y: at.y, a: at.a, color: c.color, names: in_.map((p) => p.name).join(', '), mine: c.id === me.car, talking: in_.some((p) => p.talking), lights: isTraffic(c.id) || in_.some((p) => (p.id === myId ? me.carSeat : p.carSeat) === 0), siren: in_.some((p) => p.siren) };
+    })],
   });
   view = renderer.view;
   if (snapping) { snapping = false; develop(picture === renderer); }
@@ -1751,7 +1782,7 @@ function leaveLocally() {
   Object.assign(me, { table: null, seat: null, mic: false, drink: null, laptop: false, bank: false, car: null, carSeat: null });
   kiosk = false;
   bankUse = null; $('#s-bank').hidden = true;
-  dogNear = false; $('#s-yell').hidden = true;
+  dogNear = false; $('#s-yell').hidden = $('#s-siren').hidden = true; jailed = 0; shut.delete(JAIL);
   menu.hidden = true;
   if (blocked(world, me.x, me.y)) Object.assign(me, SPAWN);
   others.clear();

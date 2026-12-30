@@ -38,6 +38,14 @@ export function talk(time: number): Pose {
 export function typing(time: number, busy: boolean): Pose { const q = (k: number) => (busy ? Math.max(0, Math.sin(time * 17 + k)) * 0.018 : 0); return sit(time, { lean: 0.13, nod: 0.16, turn: 0, arms: [{ to: [0.09, 0.47, 0.835 + q(0)], palm: 1 }, { to: [0.09, 0.47, 0.835 + q(2.4)], palm: 1 }], grip: 0.55 }); }
 /** A coffee to go in the right hand. */
 export const carry = (p: Pose): Pose => ({ ...p, arms: [{ to: [0.17, 0.33, 1.06], palm: 0.25 }, p.arms[1]], grip: 0.85 });
+/** How long one round of smoking takes, in seconds, and how far the hand is on its way to the mouth (0 to 1). */
+export const DRAG = 9;
+export const drag = (time: number) => { const c = time % DRAG; return ease(cap((c - 1) / 1.1)) * (1 - ease(cap((c - 3.4) / 1.1))); };
+/** Standing with a cigarette in the right hand, now and then a drag, then the smoke goes up with the chin. */
+export function smoke(time: number): Pose {
+  const p = stand(time), k = drag(time), c = time % DRAG, puff = Math.sin(Math.PI * cap((c - 4.4) / 1.9));
+  return { ...p, turn: (p.turn ?? 0) * (1 - k), nod: 0.04 * k - 0.16 * puff, chest: (p.chest ?? 0) + 0.012 * cap((c - 2.2) / 1.2) * (1 - cap((c - 4.6) / 1.3)), arms: [{ to: [mix(0.2, 0.045, k), mix(0.26, 0.2, k), mix(1.02, 1.53, k)], palm: mix(0.1, -0.4, k) }, p.arms[1]], grip: 0.55 };
+}
 /** Things from the bag: over the head, on the belly, or like a cup. */
 export function hold(p: Pose, hand: number, time: number): Pose {
   const low = p.seated ? 0.26 : 0;

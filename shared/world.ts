@@ -6,6 +6,7 @@
 import { ALLEY, FOUNTAINS, inside, STEPS } from './looks.js';
 import { BED, BEYOND, GREEN, LANES, open as reached, POSTS, SIDES, spot } from './paunov.js';
 import { bumps, WING } from './station.js';
+import { STANDS } from './busstop.js';
 import { BAYS, BILLBOARD, FENCES, FRONT, ISLANDS, PERGOLA, RING, RIVERSIDE, ROUND, SHADES } from './walk.js';
 import { CEDAR, surveyed, TREES } from './trees.js';
 import { BARS, BOARDS, CLEAR, GROVE, GROVE_BENCHES, GROVE_BINS, GROVE_LAMPS, GROVE_TREES, HOUSE, LEDGES, LODGE, PICKETS, PLAY, SEESAW, SLIDE, SQUARES, STROLL } from './grove.js';
@@ -335,6 +336,7 @@ export function buildWorld(): World {
 
   // What stands along it, and the land beyond the edge of the town
   for (const s of POSTS) { const [x, y] = spot(s, 6.6); if (inMap(Math.floor(x + OX), Math.floor(y + OY))) block(Math.floor(x + OX), Math.floor(y + OY)); }
+  for (const p of STANDS) block(Math.floor(p.x), Math.floor(p.y)); // the bus station, its taxi and the driver
   for (const p of GREEN) if (p.kind === 'tree') block(Math.floor(p.x), Math.floor(p.y - 0.3));
   each((tx, ty) => { if (!reached(tx + 0.5 - OX, ty + 0.5 - OY)) solid[idx(tx, ty)] = 1; });
 
@@ -478,7 +480,7 @@ export function buildWorld(): World {
     place('ПЗУ Др Ленче', 'Doctor', 76, 52, 91, 64),
     place('Phyrmata Bazata', 'Museum', 88, -88, 100, -72),
     place('Mr Black', 'Café bar', -13, 100, 14, 130),
-    place('Два Другара', 'Restaurant', 46, 56, 62, 64),
+    place('Два Другара', 'Restaurant', 59, 45, 65, 60),
     place('Аптека Зегин', 'Pharmacy', 101, 74, 114, 90),
     place('Буре', 'Café bar', -141, -162, -122, -131),
     place('Војни Отсек', 'Apartments', 14, 84, 54, 106),
@@ -495,6 +497,7 @@ export function buildWorld(): World {
     place('ул. Тодосија Паунов', 'Todosija Paunov Street', 34, -118, 72, 60),
     place('бул. Стево Теодосиевски', 'Stevo Teodosievski Boulevard', -144, 62, 84, 88),
     place('ул. 4-ти Јули', '4th of July Street', 88, -170, 112, 12),
+    place('Автобуска станица', 'Bus station', 138, 149, 156, 160),
     place('ул. Тодосија Паунов', 'Todosija Paunov Street', 72, 60, 112, 116),
     place('ул. Тодосија Паунов', 'Todosija Paunov Street', 100, 90, 176, 160),
     place('Крушарско Маало', 'Krušarsko Maalo', -144, -120, -58, 62),

@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { JACKET, SANTA, SHADES } from '../../shared/bag.js';
-import { DRESS, HAIR_COLOR, isGirl, jacketOf, PANTS, SHIRT, SKIN, SKIRT, TIGHTS } from '../../shared/look.js';
+import { CAMO, DRESS, HAIR_COLOR, isGirl, jacketOf, PANTS, SHIRT, SKIN, SKIRT, TIGHTS } from '../../shared/look.js';
 import type { Actor } from '../render.js';
 import type { Outfit } from '../sprites.js';
 import { FIRST, texture, there, whole } from './assets.js';
@@ -81,6 +81,21 @@ transformed += normal * vSleeve * ${f(0.008)};`);
   m.customProgramCacheKey = () => `sleeves${skin.customProgramCacheKey()}`;
   return m;
 }
+/** Trousers in camouflage: patches in four colours, by where the cloth is before anything moves. */
+function camouflage(base: THREE.MeshStandardMaterial, mesh: THREE.SkinnedMesh) {
+  const m = base.clone(), size = unpacked(mesh).getMaxScaleOnAxis(); m.color.set('#ffffff');
+  m.onBeforeCompile = (q, r) => {
+    base.onBeforeCompile(q, r); CAMO.forEach((c, i) => { q.uniforms['camo' + i] = { value: new THREE.Color(c) }; });
+    q.vertexShader = q.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vCloth;').replace('#include <begin_vertex>', `#include <begin_vertex>\nvCloth = position * ${size.toFixed(6)};`);
+    q.fragmentShader = q.fragmentShader.replace('#include <common>', `#include <common>
+varying vec3 vCloth; uniform vec3 camo0, camo1, camo2, camo3;
+float dice(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
+float cloudy(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); vec2 e = vec2(0., 1.); return mix(mix(mix(dice(i), dice(i + e.yxx), f.x), mix(dice(i + e.xyx), dice(i + e.yyx), f.x), f.y), mix(mix(dice(i + e.xxy), dice(i + e.yxy), f.x), mix(dice(i + e.xyy), dice(i + e.yyy), f.x), f.y), f.z); }
+float patches(vec3 p) { return cloudy(p) * .7 + cloudy(p * 2.7) * .3; }`).replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+{ vec3 p = vCloth * vec3(15., 11., 15.); vec3 k = camo0; if (patches(p + 7.) > .56) k = camo1; if (patches(p + 31.) > .6) k = camo2; if (patches(p * 1.3 + 53.) > .64) k = camo3; diffuseColor.rgb *= k; }`);
+  };
+  m.customProgramCacheKey = () => 'camo' + size.toFixed(6); return m;
+}
 function material(name: string, body: Body, o: Outfit): THREE.Material | null {
   const [s, , hc, sh, pa, beard] = o.look, hair = HAIR_COLOR[hc], sex = body === 'woman' ? 'woman' : 'man';
   if (name === 'skin') return memo(`skin${sex}${s}${beard}${hc}`, () => {
@@ -140,7 +155,7 @@ export class Person {
       // The clothes are one thing with two parts: the shirt, then the trousers
       const suit = m.parent?.name === 'suit', name = suit ? (m.parent!.children.indexOf(m) ? 'pants' : 'shirt') : m.name, optional = /^(hair|cap|beanie|glasses|apron)/.test(name);
       if (optional && !wear.has(name)) { drop.push(m); return; }
-      const mat = material(name === 'body' ? 'skin' : name === 'cap' || name === 'beanie' ? 'hat' : name, body, outfit); if (mat) m.material = name === 'body' && body === 'woman' && has & JACKET ? memo(`sleeve${outfit.look[0]}${jacketOf(outfit.look)}`, () => sleeves(mat as THREE.MeshStandardMaterial, jacketOf(outfit.look), this.rig, m)) : mat;
+      let mat = material(name === 'body' ? 'skin' : name === 'cap' || name === 'beanie' ? 'hat' : name, body, outfit); if (outfit.camo && name === 'pants') mat = memo(`camo${body}`, () => camouflage(mat as THREE.MeshStandardMaterial, m)); if (mat) m.material = name === 'body' && body === 'woman' && has & JACKET ? memo(`sleeve${outfit.look[0]}${jacketOf(outfit.look)}`, () => sleeves(mat as THREE.MeshStandardMaterial, jacketOf(outfit.look), this.rig, m)) : mat;
       if (outfit.fat && !/^(eyes|brows|lashes|shoes)/.test(name)) fatten(m, this.rig);
       m.castShadow = !/^(eyes|brows|lashes)/.test(name); m.receiveShadow = true; m.frustumCulled = false;
       if (/^(eyes|brows|lashes)/.test(name)) this.bits.push(m); else this.casts.push(m);
@@ -153,8 +168,21 @@ export class Person {
     // Hair that this body does not have by itself comes from another one
     for (const n of wear) if (n.startsWith('hair') && !model.getObjectByName(n)) add(borrowed(n, body, bodies[body], bodies[LONG.includes(n) ? 'woman' : 'tee'], model), n);
     if (skirted(outfit)) add(skirt(bodies.woman, model, outfit.look[7] === DRESS), 'skirt');
+    if (outfit.camo) this.pockets(model);
     this.root.add(model);
     if (this.top.children.length) { this.top.traverse((o) => { o.castShadow = true; this.casts.push(o); }); this.root.add(this.top); }
+  }
+  /** Big pockets with a flap on the outside of both thighs, which move with them. */
+  private pockets(model: THREE.Object3D) {
+    model.updateMatrixWorld(true); const cloth = [CAMO[0], CAMO[1]].map((c) => new THREE.MeshStandardMaterial({ color: worn(c), roughness: 0.92 }));
+    for (const s of ['r', 'l']) {
+      const thigh = model.getObjectByName(`thigh_${s}`), knee = model.getObjectByName(`calf_${s}`); if (!thigh || !knee) continue;
+      const a = thigh.getWorldPosition(new THREE.Vector3()), b = knee.getWorldPosition(new THREE.Vector3()), at = a.clone().lerp(b, 0.66), side = Math.sign(at.x), lean = Math.atan2(b.x - a.x, a.y - b.y);
+      for (const [w, h, d, up, q] of [[0.03, 0.17, 0.135, 0, 0], [0.036, 0.055, 0.142, 0.07, 1]]) {
+        const box = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), cloth[q]); box.position.copy(at); box.position.x += side * 0.083; box.position.y += up; box.rotation.z = lean; box.updateMatrix();
+        box.matrix.premultiply(thigh.matrixWorld.clone().invert()); box.matrix.decompose(box.position, box.quaternion, box.scale); box.receiveShadow = true; box.frustumCulled = false; this.casts.push(box); thigh.add(box);
+      }
+    }
   }
   /** What sits on the head and is not part of the model. */
   private top = new THREE.Group();
@@ -182,7 +210,7 @@ export class Person {
     this.rig.apply(this.now); this.top.position.copy(this.rig.head); this.top.quaternion.copy(this.rig.facing);
     void this.mouth;
   }
-  private pose(a: Actor, t: number): P.Pose { const p = this.move(a, t); if (a.leap !== undefined && !a.seat) return P.leap(p, a.leap, a.speed ?? 0); if (a.raise !== undefined) return P.raise(p, a.raise, t); if (a.hand && !/^(run|lower|sip)$/.test(a.anim)) return P.hold(p, a.hand, a.hand === 2 ? Date.now() / 1000 : t); return a.holds && !a.holds.tray && !a.npc && !a.seat && /^(idle|walk)$/.test(a.anim) ? P.carry(p) : p; }
+  private pose(a: Actor, t: number): P.Pose { if (a.smoking) return P.smoke(a.clock ?? t); const p = this.move(a, t); if (a.leap !== undefined && !a.seat) return P.leap(p, a.leap, a.speed ?? 0); if (a.raise !== undefined) return P.raise(p, a.raise, t); if (a.hand && !/^(run|lower|sip)$/.test(a.anim)) return P.hold(p, a.hand, a.hand === 2 ? Date.now() / 1000 : t); return a.holds && !a.holds.tray && !a.npc && !a.seat && /^(idle|walk)$/.test(a.anim) ? P.carry(p) : p; }
   private stride(a: Actor, phase: number) { return P.stride(phase, a.speed ?? (a.anim === 'run' ? 7 : 2.2), a.anim === 'run', this.rig.legs, this.rig.tall); }
   private move(a: Actor, t: number): P.Pose {
     const f = a.frame / 8, phase = a.phase ?? f;

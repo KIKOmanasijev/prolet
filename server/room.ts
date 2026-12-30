@@ -5,7 +5,7 @@ import { levelOf, POCKET, POOR, PRICES, priceOf, titleOf, usualOf } from '../sha
 import { STALLS, ITEMS, IDS } from '../shared/bag.js';
 import { cleanSay, FIVE_REACH, FIVE_WAIT, type Say } from '../shared/greet.js';
 import { atBar, atStation, blocked, buildWorld, H, SPAWN, stallAt, standPoint, W, type Dir } from '../shared/world.js';
-import { door, parkedCars, REACH, SEATS, TOP, type Car, type CarStep } from '../shared/cars.js';
+import { door, parkedCars, PATROL, REACH, SEATS, TOP, type Car, type CarStep } from '../shared/cars.js';
 import { inTheWay, isTraffic, townCars } from '../shared/traffic.js';
 import { ASK_REACH, ASKERS, CLAMP, damage, GIFTS, HELPED, PARKING, zoneAt, type Income } from '../shared/streets.js';
 import { Chest } from './town.js';
@@ -19,6 +19,7 @@ import type { Counted } from '../shared/stats.js';
 import { cleanLook } from '../shared/look.js';
 import { lookFor } from '../shared/names.js';
 import { cleanStation, MAD_CHANCE, type Mad, type Tuned } from '../shared/radio.js';
+import { inJail } from '../shared/station.js';
 import { YELL_PAUSE, YELLS } from '../shared/yell.js';
 import { cleanText, LEAP, LEAP_SEEN, MAP, MAX_CHAT, MAX_NAME, MAX_PLAYERS, REPLACED, type Player, type ServerMsg, type Signal, type Step } from '../shared/protocol.js';
 
@@ -101,7 +102,16 @@ export class Room {
     tell: (id, m) => { const c = this.locals.get(id)?.conn; if (c) this.tell(c, m); }, all: (m) => this.toAll(m), purse: (id) => this.locals.get(id)?.purse,
     pay: (id, den, xp, what) => { const l = this.locals.get(id); if (l) this.pay(l, den, xp, what); },
     changed: (id) => { const l = this.locals.get(id); if (l) { l.p.job = this.jobs.seen(id); this.changed(l); } },
+    take: (id, to) => {
+      const l = this.locals.get(id), c = 'car' in to ? this.cars[to.car] : undefined; if (!l) return false;
+      const seat = c ? this.freeCarSeat(c.id, id) : 0; if (c && seat < 1) return false;
+      this.stand(l.p); if (l.p.car != null) this.alight(l.p);
+      if (c) this.board(l.p, c, seat); else if (!('car' in to)) { this.place(l.p, to.x, to.y, 3); Object.assign(l.p, { moving: false, leash: false }); this.forget(id); }
+      this.changed(l); return true;
+    },
+    siren: (id, on) => this.siren(id, on),
   });
+  private siren(id: string, on: boolean) { const l = this.locals.get(id); if (!l || !!l.p.siren === on || (on && (l.p.car !== PATROL.id || l.p.carSeat !== 0))) return; l.p.siren = on || undefined; this.changed(l); }
   private traffic = new Traffic(world, this.cars, () => this.now(), () => this.dice());
   private droveAt = 0;
   /** cars somebody left where it costs something: until when it is paid, and when the warden looks */
@@ -245,10 +255,11 @@ export class Room {
     if (l.tokens < 1) return;
     l.tokens--;
 
-    const p = l.p;
+    const p = l.p, held = this.jobs.holds(id);
+    if (held === 'cell' && (m.t === 'sit' || m.t === 'board' || m.t === 'leash' || m.t === 'taxi')) return;
     switch (m.t) {
       case 'move': {
-        if (p.table !== null || p.car != null || !Number.isFinite(m.x) || !Number.isFinite(m.y)) return;
+        if (p.table !== null || p.car != null || !Number.isFinite(m.x) || !Number.isFinite(m.y) || (held === 'cell' && !inJail(Number(m.x), Number(m.y)))) return;
         const [x, y] = [p.x, p.y];
         this.place(p, m.x, m.y, m.d);
         p.moving = m.m === true;
@@ -330,10 +341,11 @@ export class Room {
       }
       case 'alight': {
         if (p.car == null) return;
+        if (held === 'car') return this.tell(conn, { t: 'note', text: 'The doors are locked. You are under arrest.' });
         const wheel = p.carSeat === 0 ? p.car : null, job = this.jobs.doing.get(id)?.k;
         this.alight(p);
         this.changed(l);
-        if (wheel !== null && job !== 'taxi') this.parked(l, wheel);
+        if (wheel !== null && job !== 'taxi' && job !== 'police') this.parked(l, wheel);
         return this.jobs.alighted(p);
       }
       case 'drive': {
@@ -407,6 +419,7 @@ export class Room {
         l.chatTokens--;
         return m.k === 'waiter' ? this.jobs.startWaiter(p) : this.jobs.work(p);
       case 'quit': return this.jobs.stop(id);
+      case 'siren': if (l.chatTokens < 1) return; l.chatTokens--; return this.siren(id, m.on === true);
       case 'taxi': if (!l.purse || !Number.isInteger(m.to) || l.chatTokens < 1) return; l.chatTokens--; return this.jobs.call(p, m.to);
       case 'buy': {
         const what = IDS.find((i) => i === m.id), stall = stallAt(p.x, p.y), price = stall && what ? STALLS[stall.v].sells.find(([i]) => i === what)?.[1] : undefined;
@@ -617,8 +630,9 @@ export class Room {
     this.tell(conn, { t: 'welcome', id, players: this.players(), ice: this.ice(), radio: this.radio, cars: this.cars.map(step) });
     this.tell(conn, { t: 'town', town: this.chest.read() });
     this.tellPurse(l); this.tell(conn, { t: 'guests', g: this.jobs.list() });
-    if (this.jobs.doing.get(id)?.k === 'taxi' && p.carSeat !== 0) this.jobs.stop(id); else this.jobs.tell(id);
+    if (/^(taxi|police)$/.test(this.jobs.doing.get(id)?.k ?? '') && p.carSeat !== 0) this.jobs.stop(id); else this.jobs.tell(id);
     if (p.carSeat === 0) this.jobs.boarded(p);
+    this.jobs.back(p);
     this.changed(l);
     if (!before && m.again !== true) this.counted('visits', 1);
   }
@@ -770,6 +784,7 @@ export class Room {
     if (!c) { p.car = p.carSeat = null; return; }
     const others = this.players().filter((q) => q.id !== p.id && q.car == null);
     const out = door(world, c, this.cars, p.carSeat ?? 0, (x, y) => !others.some((q) => Math.hypot(q.x - x, q.y - y) < 0.5));
+    p.siren = undefined;
     if (p.carSeat === 0 && c.v !== 0) { c.v = 0; c.at = Math.max(this.now(), c.at + 1); this.carMoved(c, true); }
     Object.assign(p, { car: null, carSeat: null, x: round(out.x), y: round(out.y), moving: false, whisper: false });
     if (blocked(world, p.x, p.y)) Object.assign(p, standPoint(world, world.tables[0], 0));

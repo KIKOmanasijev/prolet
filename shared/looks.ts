@@ -66,7 +66,7 @@ export const LOOKS: Record<string, Look> = {
   'w853300193': { floors: 5, low: 3.3, tall: 2.85, bay: 3.2, wall: '#cfc6b3', plinth: '#8b8475', trim: '#e2dccd', frame: '#eceae3', front: [180], up: 'BBwBBw', ground: 'SWESWW', side: '.s.', yard: 'wBwwsw', rail: 'solid', railing: '#e4dfd1', roof: 'flat', tiles: GREY, chimneys: 4, top: { back: 2, wall: '#d8d0be', up: 'dWdW', roof: 'gable', tiles: '#6b8a78' }, shops: 'oxck', ac: 0.4 },
   'w853300194': { floors: 5, low: 3.3, tall: 2.85, bay: 3.5, wall: '#d6cebc', plinth: '#8b8475', trim: '#e2dccd', frame: '#eceae3', front: [180], up: ['BGWWBB', 'BBWWBG', 'GBWWBB', 'BBWWBB'], ground: 'WSEWSW', side: '...s', yard: 'wGwwBw', rail: 'solid', railing: '#e7e2d6', roof: 'flat', tiles: GREY, chimneys: 5, top: { back: 2, wall: '#ddd6c6', up: 'WdWd', roof: 'gable', tiles: '#a5492f' }, shops: 'xock', ac: 0.4 },
   // Два Другара on the corner, white with a long red roof
-  'w849618321': { floors: 2, low: 3.5, tall: 3, bay: 3.3, wall: '#f0ede6', plinth: '#7b3b30', trim: '#e6dfd0', frame: '#6d4630', front: [180, 90], up: 'wLWwwd', ground: 'SSESWS', side: 'w.w', yard: 'w.B', rail: 'bars', railing: '#eae6da', roof: 'gable', tiles: '#b24d2d', rise: 2.3, chimneys: 2, shops: 'kkok', awning: '#a5302b', ac: 0.3 },
+  'w849618321': { floors: 2, low: 3.5, tall: 3, bay: 3.3, wall: '#f0ede6', plinth: '#7b3b30', trim: '#e6dfd0', frame: '#6d4630', front: [180, 90], up: 'wLWwwd', ground: 'SSESWS', side: 'w.w', yard: 'w.B', rail: 'bars', railing: '#eae6da', roof: 'gable', tiles: '#b24d2d', rise: 2.3, chimneys: 2, shops: '=kkkkok', awning: '#a5302b', ac: 0.3 },
   // Војни Отсек: long and low, peeling ochre render between dark red steel columns, a black flat roof
   'w849618319': { floors: 2, low: 3.4, tall: 3.2, bay: 3.4, wall: '#d6c094', plinth: '#8f887a', trim: '#cfc3a6', frame: '#d9d4c6', front: [0, 180, 270], up: 'RRRR', ground: 'RRRRDR', side: '..w', roof: 'flat', tiles: '#2b2b2d', pillars: '#6b2226', chimneys: 2, shops: 'o', ac: 0.35 },
 
@@ -194,7 +194,7 @@ export const NAMES: Name[] = [
   { text: 'NIGONA-DENT', x: -5.4, y: 25, w: 2.6, z: 2.45, h: 0.5, bg: '#eef3f6', fg: '#1f7a9a' }, // listed
   { text: 'АВТОШКОЛА СПИД', x: -5, y: 56.1, w: 4.6, z: 2.9, h: 0.6, bg: '#1d1b1c', fg: '#e8402c' },
   { text: 'НОТАР', x: 45, y: 57, w: 2.6, z: 3.0, h: 0.55, bg: '#f0ede6', fg: '#26282c' }, // listed
-  { text: 'ДВА ДРУГАРА', x: 54.5, y: 57, w: 6, z: 3.05, h: 0.7, bg: '#7f2a22', fg: '#ffe2a0' }, // listed
+  { text: 'ДВА ДРУГАРА', x: 59.2, y: 52.3, w: 6, z: 3.05, h: 0.7, bg: '#7f2a22', fg: '#ffe2a0' }, // listed
   { text: 'SIGAL', x: 59.8, y: 42.5, w: 4.2, z: 3.0, h: 0.85, bg: '#1f56b0', fg: '#ffffff' },
   { text: 'АДВОКАТ', x: 59.8, y: 42.5, w: 2.8, z: 4.2, h: 0.5, bg: '#f0ede6', fg: '#26282c' },
   { text: 'ФИЛИПОВ EXCHANGE', x: 86.6, y: 60.2, w: 3.8, z: 2.55, h: 0.7, bg: '#f0c62c', fg: '#1b1b1d' },

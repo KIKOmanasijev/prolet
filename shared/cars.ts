@@ -20,6 +20,8 @@ export interface Car { id: number; x: number; y: number; a: number; v: number; c
 
 /** A taxi is a yellow Octavia with a sign on the roof, the police and the GT are Peugeots 408 with models of their own. All others: see colorOf. */
 export const TAXI = 6, POLICE = 7, GT = 8;
+/** A taxi that nobody drives, covered in stickers: see busstop.ts. */
+export const STICKERS = 9;
 /** What drives around in Macedonia: shape and badges are in src/three/models.ts. New ones go to the end, then npx tsx art/peugeot.ts and npm run pack. */
 export const MODELS = { golf: 'VW Golf', golf2: 'VW Golf II', passat: 'VW Passat', a4: 'Audi A4', bmw3: 'BMW 320d', cclass: 'Mercedes C 220', astra: 'Opel Astra', octavia: 'Škoda Octavia', p206: 'Peugeot 206', clio: 'Renault Clio', focus: 'Ford Focus', punto: 'Fiat Punto', yugo: 'Yugo 45', duster: 'Dacia Duster', yaris: 'Toyota Yaris', c3: 'Citroën C3', e92: 'BMW E92', p407: 'Peugeot 407', f11: 'BMW 520d', giulia: 'Alfa Romeo Giulia' } as const;
 export type ModelId = keyof typeof MODELS;
@@ -64,7 +66,7 @@ export const parkedCars = (): Car[] => all.map((c, id) => ({ id, v: 0, at: 0, ..
 /** The patrol car's number, and where it belongs. */
 export const PATROL = parkedCars().find((c) => c.color === POLICE)!;
 /** Which of the pictures of the map view a car has. */
-export const autoOf = (color: number, a: number) => { const l = lookOf(color); return `auto${(l ? 8 + MODEL_IDS.indexOf(l.model) : color - 1) * 16 + facing(a)}`; };
+export const autoOf = (color: number, a: number) => { const l = lookOf(color === STICKERS ? TAXI : color); return `auto${(l ? 8 + MODEL_IDS.indexOf(l.model) : color - 1) * 16 + facing(a)}`; };
 
 /** Points along a car's edge, for bumping into walls. */
 export function outline(x: number, y: number, a: number, grow = 0) {
