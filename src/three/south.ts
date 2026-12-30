@@ -96,6 +96,8 @@ export class South {
     }
   }
 
+  /** The squares made in full, for whoever needs their shapes. */
+  get close() { return this.cells.flatMap((c) => c.near ?? []); }
   /** Called for every picture: makes what comes near, one square after the other, and lets go of what is far. */
   update(x: number, z: number, now: number) {
     if (now < this.next) return; this.next = now + 250;

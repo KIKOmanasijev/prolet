@@ -1,9 +1,9 @@
 import { expect, test } from 'vitest';
 import { inCar } from '../shared/cars.js';
-import { stuck } from '../shared/solid.js';
+import { stuck, within } from '../shared/solid.js';
 import { rails } from '../shared/tops.js';
 import { BUILDINGS, buildWorld, OX, OY, SPAWN } from '../shared/world.js';
-import { Boom, within } from '../src/three/boom.js';
+import { Boom } from '../src/three/boom.js';
 
 const world = buildWorld(), boom = new Boom(world), HEAD = 1.64;
 /** How far out the camera gets, level with h, like View3D.place does it. */
