@@ -35,13 +35,13 @@ const dice = (n: number) => { const s = Math.sin(n * 91.7 + 47.3) * 24634.6345; 
 /** One rocket: where it starts and bursts, in world metres; how high, and how wide compared to a small one. `gold` hangs down like a willow. */
 export interface Shell { at: number; x: number; y: number; tx: number; ty: number; high: number; wide: number; gold: boolean; seed: number }
 /** How far around the square they burst: far enough to be seen without looking straight up. */
-const RING = 118;
+const RING = 100;
 /** The rockets of a show that start between two moments. */
 export function shells(show: Show, from: number, to: number): Shell[] {
   const out: Shell[] = [], end = show.long - 6000, key = Math.floor(show.at / HALF) % 9973;
   for (let i = 0, t = 0; t < show.long; i++) {
     const last = t > end, seed = key + i * 7.13, at = show.at + t, a = i * 2.39996 + dice(seed), r = RING * (0.85 + 0.35 * dice(seed + 1)), cx = SQUARE[0] + OX, cy = SQUARE[1] + OY;
-    if (at >= from && at < to) out.push({ at, x: cx + Math.sin(a) * r * 0.86, y: cy + Math.cos(a) * r * 0.86, tx: cx + Math.sin(a) * r, ty: cy + Math.cos(a) * r, high: 25 + 12 * dice(seed + 2), wide: (last ? 3.6 : 2.7) + 1.1 * dice(seed + 3), gold: last || i % 6 === 5, seed: Math.floor(seed * 10) % 9973 });
+    if (at >= from && at < to) out.push({ at, x: cx + Math.sin(a) * r * 0.86, y: cy + Math.cos(a) * r * 0.86, tx: cx + Math.sin(a) * r, ty: cy + Math.cos(a) * r, high: 27 + 25 * dice(seed + 2), wide: (last ? 4.4 : 3.2) + 1.6 * dice(seed + 3), gold: last || i % 6 === 5, seed: Math.floor(seed * 10) % 9973 });
     t += last ? 200 : i % 12 === 11 ? 1100 : 220 + 260 * dice(seed + 4);
   }
   return out;

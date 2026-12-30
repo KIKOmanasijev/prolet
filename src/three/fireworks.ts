@@ -11,7 +11,7 @@ export class Shells {
   constructor() {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(this.at, 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('ink', new THREE.BufferAttribute(this.ink, 4).setUsage(THREE.DynamicDrawUsage)); g.setDrawRange(0, 0);
     this.lights = new THREE.Points(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: this.u,
-      vertexShader: 'attribute vec4 ink; uniform float scale; varying vec4 k; void main(){ k = ink; vec4 v = viewMatrix * vec4(position, 1.); gl_PointSize = clamp(scale * 1.9 / max(1., -v.z), 4., 60.); gl_Position = projectionMatrix * v; }',
+      vertexShader: 'attribute vec4 ink; uniform float scale; varying vec4 k; void main(){ k = ink; vec4 v = viewMatrix * vec4(position, 1.); gl_PointSize = clamp(scale * 2.6 / max(1., -v.z), 4., 60.); gl_Position = projectionMatrix * v; }',
       fragmentShader: 'varying vec4 k; void main(){ float r = length(gl_PointCoord * 2. - 1.); float hot = 1. - smoothstep(.0, .42, r), soft = pow(max(0., 1. - r), 2.); gl_FragColor = vec4((k.rgb * soft * .9 + mix(k.rgb, vec3(1.), .6) * hot * 1.8) * k.a, 1.); }' }));
     this.lights.frustumCulled = false; this.lights.renderOrder = 4; this.lights.visible = false;
   }

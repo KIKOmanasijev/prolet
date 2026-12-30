@@ -60,7 +60,7 @@ export class NewYear {
     for (const s of shells(show, from, clock)) {
       const at = now - (clock - s.at), k = flat ? 0.11 : 1, mid = (a: number, b: number) => b + (a - b) * k, d = Math.hypot(s.tx - me.x, s.ty - me.y);
       // On the map they burst low and close to me when I am there, or nobody would see them
-      if (!flat) this.f.burst({ kind: 'rocket', ...s, at }); else if (onSquare(me.x, me.y, 60)) this.f.burst({ kind: 'rocket', x: mid(s.x, me.x), y: mid(s.y, me.y), tx: mid(s.tx, me.x), ty: mid(s.ty, me.y), high: 6, wide: s.wide * 0.42, gold: s.gold, at, seed: s.seed });
+      if (!flat) this.f.burst({ kind: 'rocket', ...s, at }); else if (onSquare(me.x, me.y, 60)) this.f.burst({ kind: 'rocket', x: mid(s.x, me.x), y: mid(s.y, me.y), tx: mid(s.tx, me.x), ty: mid(s.ty, me.y), high: 6, wide: s.wide * 0.32, gold: s.gold, at, seed: s.seed });
       const l = Math.max(0, 1 - d / HEARD) ** 1.5; if (l < 0.02) continue; const near = Math.min(1, 1.5 / Math.max(0.01, d)), x = me.x + (s.tx - me.x) * near, y = me.y + (s.ty - me.y) * near, late = Math.max(0, (at - now) / 1000);
       if (s.seed % 3 === 0) this.f.sound('whoosh', whoosh, x, y, l * 0.08, late); this.f.sound('boom', boom, x, y, l * 0.24, late + RISE_TIME + d / 343);
     }

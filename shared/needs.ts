@@ -23,7 +23,7 @@ export const pace = (n: Needs | null) => (!n ? 1 : (n[REST] <= 0 ? 0.75 : 1) * (
 
 /** Toilets: the name, metres from Prolet, and how close one has to be. The cabin behind the bar of Prolet, and three on the way out of town. */
 export const TOILETS: [string, [number, number], number][] = [
-  ['Пролет', [18.5, 7.6], 1], ['Автобуска станица', [182.4, 234.5], 1.8], ['Лукоил', [916.5, 136.3], 2], ['Макпетрол', [1267.5, 160.4], 2],
+  ['Пролет', [18.5, 7.6], 1], ['Автобуска станица', [182.4, 234.5], 1.8], ['Лукоил', [931.2, 133.6], 2], ['Макпетрол', [1267.5, 160.4], 2],
 ];
 /** The toilet right here; x, y in metres from Prolet. */
 export const toiletAt = (x: number, y: number, more = 0) => TOILETS.find(([, [a, b], r]) => Math.hypot(a - x, b - y) <= r + more);

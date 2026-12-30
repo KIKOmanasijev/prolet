@@ -36,6 +36,7 @@ import { dressed, lightBodies, Person } from './people.js';
 import { Smoker } from './smoker.js';
 import { SirenLight } from './siren.js';
 import { Shells, SPARKLING } from './fireworks.js';
+import { onSquare } from '../../shared/newyear.js';
 import { makePark } from './park.js';
 import { Shade } from './shade.js';
 import { makeStation } from './station.js';
@@ -168,7 +169,7 @@ export class View3D {
 
   /** Direction on the map for a push on the stick or keys: x to the right, y towards the viewer. */
   steer(dx: number, dy: number): [number, number] { const c = Math.cos(this.yaw), s = Math.sin(this.yaw); return [dx * c + dy * s, -dx * s + dy * c]; }
-  turn(dx: number, dy: number) { const k = Math.max(1, this.lens); this.yaw -= dx / k; this.pitch = Math.max(this.lens ? -0.9 : this.first ? -1.3 : -0.35, Math.min(this.first ? 1.4 : 1.25, this.pitch + dy / k)); }
+  turn(dx: number, dy: number) { if (dx || dy) { this.turnedAt = this.last; this.lifted = undefined; } const k = Math.max(1, this.lens); this.yaw -= dx / k; this.pitch = Math.max(this.lens ? -0.9 : this.first ? -1.3 : -0.35, Math.min(this.first ? 1.4 : 1.25, this.pitch + dy / k)); }
   /** Up to the eye with the camera, or down again. */
   peer(on: boolean) { this.lens = on ? 1 : 0; if (on) this.pitch = Math.min(this.pitch, 0.05); else this.turn(0, 0); }
   private angle() { return this.camera.aspect < 1 ? 72 : 58; }
@@ -261,6 +262,13 @@ export class View3D {
     const up = Math.round(heightAt(cx, cz) / tex) * tex; this.sun.target.position.set(cx, up, cz); this.sun.position.set(cx, up, cz).addScaledVector(SUN, 60);
   }
 
+  /** During the rockets whoever stands on the square and leaves the camera alone looks up at them, and back down afterwards. */
+  private turnedAt = -1e9; private lifted: number | undefined;
+  private gaze(me: Actor | undefined, ride: boolean, dt: number, time: number) {
+    const up = this.shells.lights.visible && !!me && !ride && !me.seat && !this.lens && me.anim === 'idle' && onSquare(me.x, me.y, 45) && time - this.turnedAt > 2500, k = 1 - Math.exp(-dt * 1.3);
+    if (up && this.pitch > -0.16) { this.lifted ??= this.pitch; this.pitch += (-0.16 - this.pitch) * k; } else if (!up && this.lifted !== undefined) { this.pitch += (this.lifted - this.pitch) * k * 2; if (Math.abs(this.lifted - this.pitch) < 0.005) this.lifted = undefined; }
+  }
+
   private place(s: Scene, me: Actor | undefined, ride: Ride | undefined, dt: number, time: number) {
     const cam = this.camera;
     if (!me && !ride) { // the title screen drifts along the bar and over the river
@@ -312,7 +320,7 @@ export class View3D {
     if (++this.count === 3) { go(); for (const o of this.lasting) lean(o); void Dog3D.make(this.q.quick).then(async (d) => { await prepared(d.root); this.dog = d; this.scene.add(d.root); }); }
     arrive(); tend(); this.size(width, height); SIGHT.pixel = (2 * Math.tan((this.camera.fov * Math.PI) / 360)) / (this.eyes?.height || this.canvas.height); SIGHT.eye.copy(this.camera.position);
     const me = s.actors.find((a) => a.id === s.me), ride = s.me ? s.cars?.find((q) => q.mine) : undefined, x = ride?.x ?? me?.x ?? s.camX, z = ride?.y ?? me?.y ?? s.camY;
-    this.place(s, me, ride, dt, time); this.camera.updateMatrixWorld(); this.view.setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(this.camera.projectionMatrix, this.camera.matrixWorldInverse)); this.doors(s.actors, this.camera.position, dt, !this.q.quick); this.south?.update(x, z, time); this.cars.update(x > SHOWN[0].x - 400 ? [...(s.cars ?? []), ...FOR_SALE] : s.cars ?? [], dt, s.night, x, z, this.inSight); this.oil.update(s.cars ?? [], dt); this.litter.update(s.litter); this.siren.update(s.cars ?? [], time); this.light(s, x, z); this.grow(x, z); this.flow(time); wind.value = time / 1000; drops.uniforms.time.value = time / 1000;
+    this.gaze(me, !!ride, dt, time); this.place(s, me, ride, dt, time); this.camera.updateMatrixWorld(); this.view.setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(this.camera.projectionMatrix, this.camera.matrixWorldInverse)); this.doors(s.actors, this.camera.position, dt, !this.q.quick); this.south?.update(x, z, time); this.cars.update(x > SHOWN[0].x - 400 ? [...(s.cars ?? []), ...FOR_SALE] : s.cars ?? [], dt, s.night, x, z, this.inSight); this.oil.update(s.cars ?? [], dt); this.litter.update(s.litter); this.siren.update(s.cars ?? [], time); this.light(s, x, z); this.grow(x, z); this.flow(time); wind.value = time / 1000; drops.uniforms.time.value = time / 1000;
 
     const cam = this.camera, eye = cam.position, shade = this.sun.castShadow ? this.sun.shadow.camera.right : 0, sx = this.sun.target.position.x, sz = this.sun.target.position.z;
 
