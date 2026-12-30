@@ -80,7 +80,7 @@ export class Football {
     if (m.n < this.n && m.by) return; this.n = m.n; const b = unpack(m.b), here = this.flight.to(now), me = m.by === this.f.id(), v = Math.hypot(b.vx, b.vy), k: Keeps | undefined = m.k && { y: [m.k[0], m.k[1]], v: [m.k[2], m.k[3]] };
     if (me && Math.hypot(b.x - here.x, b.y - here.y) < 1.3) { if (k) this.flight.k = k; return; } // my own touch: seen here already
     if (m.by) this.own = { id: m.by, at: m.free ? -Infinity : now }; else this.notNow = now + 220;
-    if (m.by && !me && v > 5) { this.f.sound('thud', thud, b.x, b.y, Math.min(0.7, v / 30)); if (m.free) this.doing.set(m.by, { k: 'kick', at: now - 120 }); }
+    if (m.by && !me && v > 5) { this.f.sound('thud', thud, b.x, b.y, Math.min(0.7, v / 30)); if (m.free) this.doing.set(m.by, { k: 'kick', at: now - 170 }); }
     const s = this.slip; s[0] += here.x - b.x; s[1] += here.y - b.y; s[2] += here.z - b.z; if (Math.hypot(s[0], s[1]) > 4) s.fill(0);
     this.flight = new Flight(b, now, k); this.mine = me;
   }
@@ -112,9 +112,9 @@ export class Football {
     // From in front of the foot, never through the wire
     const from = { ...this.inside(me.x + Math.sin(aim) * 0.5, me.y + Math.cos(aim) * 0.5), z: Math.min(b.z, 0.5) }, to = this.mate(aim), tap = this.wantsK < TAP;
     const sent = team && !tap && goalward(from, aim, team) ? shot(from, aim, k, team) : to && tap ? pass(from, to.x, to.y) : to ? lob(from, to.x, to.y) : kick(from, aim, tap ? 0 : k);
-    this.kickedAt = now; this.wear(WIND.shot * this.wantsK); this.put(sent, now, 'kick'); this.doing.set(this.f.id(), { k: 'kick', at: now - 120 }); this.f.here(); this.f.sound('thud', thud, me.x, me.y, 0.35 + 0.5 * this.wantsK); if (this.wantsK > 0.5) this.f.sound('whoosh', whoosh, me.x, me.y, 0.3);
+    this.kickedAt = now; this.wear(WIND.shot * this.wantsK); this.put(sent, now, 'kick'); this.doing.set(this.f.id(), { k: 'kick', at: now - 170 }); this.f.here(); this.f.sound('thud', thud, me.x, me.y, 0.35 + 0.5 * this.wantsK); if (this.wantsK > 0.5) this.f.sound('whoosh', whoosh, me.x, me.y, 0.3);
   }
-  private put(b: Ball, now: number, how: How = 'feet') { const o = this.flight.b, s = this.slip; s[0] += o.x - b.x; s[1] += o.y - b.y; s[2] += o.z - b.z; this.flight = new Flight(b, now, this.flight.k); this.mine = true; this.touchedAt = now; this.own = { id: this.f.id(), at: how === 'kick' ? -Infinity : now }; this.f.send({ t: 'football', do: 'touch', b: pack(b), how }); }
+  private put(b: Ball, now: number, how: How = 'feet') { if (how === 'tackle' || this.theirs(now)) this.f.here(); /* a duel is decided by where we both are */ const o = this.flight.b, s = this.slip; s[0] += o.x - b.x; s[1] += o.y - b.y; s[2] += o.z - b.z; this.flight = new Flight(b, now, this.flight.k); this.mine = true; this.touchedAt = now; this.own = { id: this.f.id(), at: how === 'kick' ? -Infinity : now }; this.f.send({ t: 'football', do: 'touch', b: pack(b), how }); }
   private rival(id: string) { return id !== this.f.id() && (this.g?.phase !== 'play' || this.f.others.get(id)?.team !== this.team); }
   /** It is at the feet of somebody I play against. */
   private theirs(now: number) { const { id, at } = this.own, p = this.seen.get(id), b = this.flight.b; return !!id && this.rival(id) && owns(now - at, p ? Math.hypot(p.x - b.x, p.y - b.y) : 9, Math.hypot(b.vx, b.vy)); }
@@ -141,7 +141,7 @@ export class Football {
     // I brake with the ball at my feet: it stops with me
     if (this.mine && s > 2 && v < s * 0.55 && d < 1.9 && now - this.touchedAt < 450) { const k = Math.min(1, 0.7 / (d || 1)), q = this.inside(me.x + (b.x - me.x) * k, me.y + (b.y - me.y) * k); q.vx = w.vx; q.vy = w.vy; return this.put(q, now); }
     // A long leg for a ball that is somebody else's
-    const theirs = this.theirs(now); if (now - this.touchedAt < 105 || d > (this.mine ? 1.15 : theirs ? 0.95 : FOOT)) return;
+    const theirs = this.theirs(now); if (theirs && Math.hypot(...this.want) < 0.2) return; /* pushed around is not going for it */ if (now - this.touchedAt < 105 || d > (this.mine ? 1.15 : theirs ? 1.05 : FOOT)) return;
     if (v > 0.8) {
       const ux = w.vx / v, uy = w.vy / v, same = s > 0.5 ? (b.vx * ux + b.vy * uy) / s : -1; if (this.mine && d > FOOT && same > 0.93) return; if (((b.x - me.x) * ux + (b.y - me.y) * uy) / (d || 1) < -0.6 && !this.mine) return;
       const q = this.inside(me.x + ux * 0.62, me.y + uy * 0.62), fast = v * 1.04 + 0.5; q.vx = ux * fast; q.vy = uy * fast; this.put(q, now); if (v > 4) this.f.sound('thud', thud, me.x, me.y, 0.1);
