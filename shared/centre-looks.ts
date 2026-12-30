@@ -64,21 +64,24 @@ export const CENTRE_LOOKS: Record<string, Look> = {
   // Mozzart: black and yellow below, grey above, a green flat roof. Seen
   'w1046921806': { floors: 2, low: 3.6, tall: 3, bay: 3.4, wall: '#c3c6c9', base: '#1d1c1f', plinth: '#8f8a80', trim: '#d9a520', frame: '#e8e8e6', front: [330, 270, 0], up: 'wWwB', ground: 'SSES', side: 'w.w', rail: 'bars', railing: '#8f9499', roof: 'flat', tiles: '#8c9878', shops: 'xx', ac: 0.5 },
   // New apartments, blue-grey with a steep grey tin roof with windows in it. Seen
-  'w1046921807': { floors: 4, low: 3.5, tall: 2.95, bay: 3, wall: '#9aa5b8', base: '#8a94a6', plinth: '#6d7079', trim: '#dfe2e6', frame: '#f1f2f4', front: [300, 270], up: ['wBWBw'], ground: 'SSESS', side: '.w.', yard: 'BwwB', rail: 'bars', railing: '#5c626d', roof: 'flat', tiles: '#a9adb3', top: { back: 1, wall: '#b9bec6', up: 'WdW', roof: 'gable', tiles: '#a9adb3' }, shops: 'xoce', ac: 0.35 },
+  // InnoVerse: its door and three panes are drawn in src/three/innoverse.ts, as are the pilasters
+  'w1046921807': { floors: 4, low: 3.5, tall: 2.95, bay: 3, wall: '#a3a7b6', base: '#b9bcc2', plinth: '#8b8d92', trim: '#dfe2e6', frame: '#f1f2f4', front: [300, 270], up: ['dBww', 'BBwd', 'BBww'], bays: [[1.2, 1.4, 1.4, 1.4, 1.7, 1.5, 1.3, 2.2]], ground: '=ESSSPSES', sill: 0.15, side: '.w.', yard: 'BwwB', rail: 'glass', railing: '#7d838c', roof: 'flat', tiles: '#a9adb3', top: { back: 1, wall: '#b9bec6', up: 'WdW', roof: 'gable', tiles: '#a9adb3' }, shops: '=ixxxxttx', ac: 0.3 },
   // Tan, a wide balcony with a glazed-in one above it. Seen
-  'w1046921808': HOUSE('#c9a981', 3, '#96583f', { low: 3.4, front: [315, 270], up: ['wBBw', 'wCCw'], ground: 'SDSS', rail: 'solid', railing: '#c9a981', shops: 'exc', yard: 'wBw' }),
-  'w1046921809': HOUSE('#dcdad4', 3, '#b9bcbe', { low: 3.4, front: [315, 270], up: 'BwwB', ground: 'SSES', roof: 'flat', shops: 'kcx' }), // roof from above
+  'w1046921808': HOUSE('#c9a981', 3, '#96583f', { low: 3.4, front: [315, 270], up: ['BBB', 'wCC'], bays: [[3.3, 1.7, 1.9, 1.9, 1.6]], ground: '=SDSSE', rail: 'solid', railing: '#c9a981', shops: '=mxxcc', yard: 'wBw' }),
+  'w1046921809': HOUSE('#dcdad4', 3, '#b9bcbe', { low: 3.4, front: [315, 270], up: 'BWWB', bays: [[3, 1.5, 3, 3.5]], ground: '=SESS', rail: 'solid', railing: '#e6dfcf', roof: 'flat', top: { back: 1.6, wall: '#d6d4ce', up: 'WdW', roof: 'flat', tiles: '#b9bcbe' }, shops: '=kkkx' }),
   // The west side: a plain grey house, a two-storey shop house, then lilac, and the tall ones with galleries; seen
   'w1046255777': HOUSE('#a9a7b0', 2, '#8a5a44', { up: 'w.', ground: '.w' }),
   'w1046255776': HOUSE('#c6bfae', 2, '#9a5a42', { up: 'WB', ground: 'SDS', rail: 'solid', railing: '#a99f8c', awning: '#d9dad8', shops: 'cx' }),
   'w1046255790': HOUSE('#cfc8b8', 2, '#8f5a42', { up: 'Bw' }), 'w1046255791': HOUSE('#a8593c', 3, '#8f5a42', { up: '..w', ground: '.w', side: '.' }), // raw brick gable
-  'w1046255789': HOUSE('#dcd6c8', 2), 'w1046255779': HOUSE('#d8cfbc', 2, '#9f5a40'),
-  'w1046255778': HOUSE('#c3b5c4', 3, '#a05a3e', { front: [120], up: 'BwB', ground: 'SDS', rail: 'bars', shops: 'oc' }),
-  'w1046255780': HOUSE('#d9cdb4', 2, '#a05a3e', { front: [120] }),
+  'w1046255789': HOUSE('#dcd6c8', 2), 'w1046255779': HOUSE('#e6dcc2', 2, '#9f5a40', { low: 3.3, front: [120], up: 'wB', bays: [[2, 1.6, 2.2, 1.7]], ground: '=SESE', frame: '#f4f4f0', rail: 'solid', railing: '#e2d6ba', shops: '=bbmm', ac: 0.6 }),
+  'w1046255778': HOUSE('#c9b3b2', 3, '#7a3a34', { low: 3.4, front: [120], up: 'BwB', bays: [[3.4, 1.7, 3.4, 1.6]], ground: '=SESD', base: '#a9a6a4', rail: 'solid', railing: '#d2aeac', eaves: '#6e2b2a', shops: '=eeee' }),
+  'w1046255780': HOUSE('#d9cdb4', 2, '#a05a3e', { low: 3.4, front: [120], up: 'wBw', bays: [[1.8, 2.8, 1.8, 4.2]], ground: '=DSES', frame: '#857b4e', rail: 'curly', railing: '#1f1f22', shops: '=xttt' }),
   'w1046255782': HOUSE('#d9c9bb', 2, '#b0594a'), 'w1046255781': HOUSE('#d9c9bb', 2, '#b0594a'),
-  'w1046255783': HOUSE('#dfd6c4', 2, '#b23a34', { front: [130] }),
-  'w1046255784': HOUSE('#efeeea', 4, '#a4684a', { low: 3.4, front: [130], up: 'BBwB', ground: 'SDSS', railing: '#b03a32', shops: 'cxc', ac: 0.4 }),
-  'w1046255785': HOUSE('#c9c8c4', 5, '#a4684a', { low: 3.4, front: [130], up: ['WBwB', 'BWBw'], ground: 'SSES', railing: '#4a4038', shops: 'poc', ac: 0.4 }),
+  'w1046255783': HOUSE('#c4c1b9', 2, '#a03a33', { front: [130], up: 'Lww', ground: 'wDw', trim: '#8a3a33', inner: '#b5b2aa' }),
+  'w1046255784': HOUSE('#eae8e0', 4, '#a4684a', { low: 3.4, front: [130], up: ['BwwB', 'BBwB'], bays: [[3.6, 1.6, 1.7, 4.4]], ground: '=SEDS', trim: '#a4583f', frame: '#e9e6de', railing: '#6e2b26', shops: '=ppxt', ac: 0.4 }),
+  'w1046255785': HOUSE('#eae8e0', 4, '#a4684a', { low: 3.4, front: [130], up: ['BwBw', 'BwBB'], bays: [[2.6, 2.8, 1.7, 3]], ground: '=wSES', trim: '#a4583f', frame: '#e9e6de', base: '#3a3d38', railing: '#6e2b26', shops: '=kkkk', ac: 0.4 }),
+  'vlahov-peach': HOUSE('#e3a98c', 2, '#a4583f', { front: [315, 270], up: 'wBw', ground: 'wDw', railing: '#efe6da' }),
+  'vlahov-shed': HOUSE('#a3a19b', 1, '#8d8f8e', { low: 2.5, front: [315], ground: 'g', up: '.', side: '.', yard: '.', roof: 'flat', chimneys: 0, ac: 0 }),
   'w1046255786': HOUSE('#d9cdb4', 3, '#a4684a', { front: [130], ground: 'SDw', shops: 'c' }),
 
   /* ---- 6: the houses on the slope and the school; roofs from above, walls a guess unless it says "seen" ---- */
@@ -188,7 +191,18 @@ export const CENTRE_NAMES: { text: string; x: number; y: number; w: number; z: n
   { text: 'NATALIJA', x: -226.4, y: -273.5, w: 2.4, z: 1.2, h: 0.9, bg: '#2f2d33', fg: '#d9b45a' },
   { text: 'АД ОСИГУРИТЕЛНА ПОЛИСА', x: -220, y: -152.3, w: 4, z: 1.6, h: 0.9, bg: '#f2f2f0', fg: '#3a3b42' },
   { text: 'MOZZART CLUB', x: -221, y: -138, w: 7, z: 3, h: 0.7, bg: '#1d1c1f', fg: '#f0b81e' },
-  { text: 'ВАЊА', x: -233.2, y: -112.7, w: 3.6, z: 1.4, h: 1.2, bg: '#c2265e', fg: '#ffffff', script: true },
+  // South of there on ул. Димитар Влахов, from north to south; seen
+  { text: 'MOZZART BET', x: -231.33, y: -114.8, w: 2.1, z: 2.86, h: 0.42, bg: '#e9b41c', fg: '#1d1c1f' },
+  { text: 'ЗЕМЈОДЕЛСКА АПТЕКА АГРОНОВА', x: -235.9, y: -112.9, w: 3.3, z: 2.75, h: 0.55, bg: '#f4f4ef', fg: '#2c8a3e' },
+  { text: 'PRIME', x: -243.6, y: -104.5, w: 4.4, z: 2.75, h: 0.55, bg: '#17181a', fg: '#e9e7e0' },
+  { text: 'БУРЕКЏИЛНИЦА МИТЕВИ ПЕК', x: -242.8, y: -143.6, w: 3.3, z: 2.7, h: 0.5, bg: '#f3e7c4', fg: '#a3271f' },
+  { text: 'МЕСАРНИЦА ЕКО АЛВИЗА', x: -240.8, y: -146.7, w: 3.4, z: 2.7, h: 0.5, bg: '#b3261f', fg: '#f6f3ea' },
+  { text: 'Би-Дент', x: -240.2, y: -147.6, w: 1.1, z: 4.1, h: 0.4, bg: '#f4f6f8', fg: '#2a78b8' },
+  { text: 'STIHL', x: -242.4, y: -133.4, w: 3.2, z: 2.78, h: 0.56, bg: '#ea6a1c', fg: '#ffffff' },
+  { text: 'ЦВЕЌАРА', x: -246.4, y: -127.1, w: 6, z: 2.76, h: 0.58, bg: '#4b4629', fg: '#e0be62', script: true },
+  { text: 'СЕ ПО 99', x: -261.7, y: -111.3, w: 4, z: 2.76, h: 0.58, bg: '#d6332a', fg: '#ffd43a' },
+  { text: 'АПТЕКА', x: -266.4, y: -104.6, w: 2.8, z: 2.76, h: 0.56, bg: '#f2f5f2', fg: '#1f8a4a' },
+  { text: 'HAPPY BELLY', x: -269.5, y: -100.2, w: 4.4, z: 2.76, h: 0.58, bg: '#2f5a3a', fg: '#f0e6cc' },
   // The boulevard; seen
   { text: 'ФИЛАДЕЛФИЈА', x: -205, y: 59.3, w: 5, z: 3.1, h: 0.7, bg: '#26304a', fg: '#f4f2ee' },
   { text: 'KONČAR', x: -186, y: 59.3, w: 3, z: 3.1, h: 0.6, bg: '#22407a', fg: '#f4f2ee' },
@@ -225,6 +239,8 @@ export const CENTRE_TREES: [number, number, number][] = [
   [-227, -281, 0], [-227.5, -266, 0], [-226.5, -252, 0], [-229, -241, 0], [-229.5, -216, 0], [-229.5, -200.5, 0], [-230, -188, 0], [-230, -176, 0], [-229, -166, 0], [-191, -167, 0], [-184, -167, 0], [-250, -232, 10],
   // Маршал Тито north of the crossing: plums and ball trees at the parked cars, lindens on the wall over the river; seen
   [-164, -350, 7], [-158, -341, 0], [-155, -336, 7], [-148, -323, 7], [-143, -315, 7], [-143, -309, 0], [-143, -341, 0], [-137, -333, 0], [-132, -325, 0], [-126, -318, 0], [-121, -309, 0],
+  // ул. Димитар Влахов south of Mozzart: the big dark one after the last block, a fruit tree in the garden, old ones at the stone wall
+  [-254.2, -93.6, 2], [-261.8, -86.4, 7], [-241.6, -152.6, 0], [-256, -115.6, 7], [-251.8, -118.4, 3],
   // The little park with the containers: two weeping birches and a round bush
   [-151.5, -305.5, 1], [-147.5, -306, 1],
   // The east bank north of the bridge: one huge ash, lindens and birches in the lawn
