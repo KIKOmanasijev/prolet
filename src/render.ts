@@ -6,6 +6,7 @@ import { autoOf, HALF, lookOf, SHOWN, STICKERS, TAXI } from '../shared/cars.js';
 import { southPiece } from './south2d.js';
 import { CANOPIES, SOUTH_LAMPS } from '../shared/south.js';
 import { flash } from './siren.js';
+import type { Shown } from '../shared/together.js';
 import { FENCES, FRONT, SHADES } from '../shared/walk.js';
 import { chunk, CHUNK, DOG, have, pic } from './art.js';
 import { sprite, type Canvas, type Ctx } from './canvas.js';
@@ -23,6 +24,7 @@ const RISE = Math.tan((40 * Math.PI) / 180);
 /** How far a shadow moves right and up for each pixel of height. */
 const SHADE = [0.94, 0.44];
 
+export interface Act { k: Shown; t: number; side: 0 | 1; v?: [number, number] }
 export interface Actor {
   id: string; name: string; outfit: Outfit; x: number; y: number;
   anim: AnimName; frame: number; heading: Heading; blink?: boolean;
@@ -34,8 +36,9 @@ export interface Actor {
   /** has Emil's power bank */ bank?: boolean;
   /** drink in a hand, on a tray for the waiter */ holds?: { drink: number; tray: boolean } | null; npc?: boolean;
   /** from the bag, see bag.ts */ hand?: number;
-  /** a hand up for a high five: 0 waiting, up to 1 while clapping */ raise?: number;
+  /** a hand up for a high five: 0 waiting, up to 1 while clapping; or, for the joints in 3D, all of `act` */ raise?: number | Act;
   /** stands there with a cigarette; clock: seconds, for the smoke and the hand */ smoking?: boolean; clock?: number;
+  /** doing something with somebody: what, for how many seconds, whether they asked or were asked, and the two hands in a game; see friends.ts */ act?: Act; /** a small picture over the head */ badge?: Canvas;
   /** in a jump: how far through it (0 to 1), and how high the feet are */ leap?: number; air?: number;
 }
 export interface Scene {

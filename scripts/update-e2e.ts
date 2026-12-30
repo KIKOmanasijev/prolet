@@ -3,7 +3,7 @@ import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { chromium } from 'playwright-core';
 import { OX, OY } from '../shared/world.js';
-import { toWindowTable } from './way.js';
+import { toWindowTable, speak } from './way.js';
 const root = `${homedir()}/Library/Caches/ms-playwright`;
 const find = (dir: string, depth = 6): string | undefined => {
   for (const f of readdirSync(dir, { withFileTypes: true })) {
@@ -26,7 +26,7 @@ async function person(name: string) {
   page.on('pageerror', (e) => check(false, `${name}: ${e.message}`));
   await page.addInitScript('Math.random = () => 0.5;'); page.on('load', () => seen.loads++);
   page.on('websocket', (ws) => ws.on('framesent', (f) => { try { const m = JSON.parse(String(f.payload)); if (Number.isFinite(m.x)) Object.assign(at, { x: m.x - OX, y: m.y - OY }); } catch { /* sound */ } }));
-  await page.goto(process.argv[2]); await page.waitForSelector('#enter:not([disabled])'); await page.fill('#name', name); await page.click('#enter');
+  await page.goto(process.argv[2]); await page.waitForSelector('#enter:not([disabled])'); await page.fill('#name', name); await page.click('#enter'); await speak(page);
   await page.waitForFunction(() => /in town/.test(document.querySelector('#online')?.textContent ?? ''));
   await toWindowTable(page, at);
   await page.keyboard.press('KeyE'); await page.waitForSelector('#table-panel:not([hidden])');

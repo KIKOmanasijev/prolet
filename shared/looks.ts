@@ -32,6 +32,13 @@ export interface Look {
   /** Slabs of stone in this colour on the ground floor. */ clad?: string;
   /** Columns in this colour between the bays. */
   pillars?: string;
+  /** How wide the bays of the front are compared with each other, ground floor first; without it all are the same. */
+  bays?: (number[] | undefined)[];
+  /** Colours of the ground floor bay by bay, null: the usual one. */ paint?: (string | null)[];
+  /** Where the shop windows begin, in metres. The plinth then leaves the doors free, and below 0.2 there is none. */ sill?: number;
+  /** Colour of the walls inside a loggia. */ inner?: string;
+  /** What stands behind a terrace: a floor set back, and if there is one, the tin roof over the terrace and the cloth that hangs from it. */
+  behind?: { wall: string; roof?: string; cloth?: string };
   /** The edge of a flat roof, if it is not in the colour of the trim. */ eaves?: string;
   roof: 'hip' | 'gable' | 'flat'; tiles: string; /** metres from the eaves to the ridge */ rise?: number; chimneys?: number;
   /** A smaller floor on top, set back from the edge. */
@@ -39,7 +46,7 @@ export interface Look {
   /** A round metal shell over the back two thirds of a flat roof, in this colour. */
   vault?: string;
   /** What is behind the shop windows: c clothes, m groceries, p pharmacy, o office, k café, b bakery, e appliances, a sound and light, u children, h shoes, g glasses, j jewellery, i computers, y exchange, q cosmetics, t textiles and household, x closed. With "=" in front: one letter for every bay. */
-  shops?: string; awning?: string; /** share of windows with an air conditioner */ ac?: number;
+  shops?: string; /** one colour for some of the shops, or one for every bay, null: none */ awning?: string | (string | null)[]; /** share of windows with an air conditioner */ ac?: number;
 }
 
 const BRICK = '#a8492f', RUST = '#b5583a', GREY = '#8f8f8c', MAROON = '#5e1f27';
@@ -114,12 +121,16 @@ export const LOOKS: Record<string, Look> = {
   'kej-1': HOUSE('#c9b394', 3, '=BwBB', '=SSES', { low: 3.5, front: [240], trim: '#d6c4a6', rail: 'stone', railing: '#d3bf9e', roof: 'gable', rise: 3, tiles: '#96492f', shops: '=ccce', awning: '#f3f1ea', side: 'w.w', ac: 0.4 }),
   // Up ул. АСНОМ behind it: grey render that was never painted, long balconies full of flowers
   'asnom-1': HOUSE('#a89c86', 3, 'BBwB', 'wDww', { front: [180, 270], trim: '#8f8472', rail: 'bars', railing: '#8a3a2c', roof: 'gable', rise: 2.2, tiles: '#4b4a48', chimneys: 2, ac: 0.2 }),
-  'kej-2': { floors: 1, low: 3.7, wall: '#efeee9', plinth: '#8a8378', trim: '#d9d5ca', frame: '#e8e8e6', front: [240], up: '.', ground: '=SEES', side: '.', roof: 'flat', tiles: '#b9b2a4', terrace: '#4a4d52', shops: '=oocc' },
-  'kej-3': HOUSE('#f0eee8', 2, '=WBW', '=SES', { low: 3.4, front: [240], shops: '=ccc', awning: '#e6dcc0', ac: 0.4 }),
-  'kej-4': HOUSE('#a08a72', 3, '=BBBB', '=ADAA', { low: 3.8, front: [240], trim: '#e6e0d2', rail: 'stone', railing: '#efeae0', shops: '=excc', tiles: RUST, chimneys: 2 }),
-  'kej-5': { floors: 1, low: 3.6, wall: '#3f8a4c', plinth: '#2f5a38', trim: '#d9d5ca', frame: '#e8e8e6', front: [240], up: '.', ground: '=SE', side: '.', roof: 'flat', tiles: '#8f8b82', terrace: '#3f8a4c', shops: 'c' },
-  'kej-6': HOUSE('#a9593c', 3, 'wBw', '=gD', { front: [240], trim: '#a29d92', railing: '#a29d92', tiles: RUST, ac: 0 }),
-  'kej-7': HOUSE('#e6e2d8', 2, 'WBW', '=SES', { front: [240], shops: 'c' }),
+  // PODIUM, white bricks; NEXTGEN, grey stone and black glass. From here to quay-18 seen house by house in June 2026
+  'kej-2': { floors: 1, low: 3.4, wall: '#c9b9a0', plinth: '#8a8378', trim: '#d9d5ca', frame: '#e8e8e6', front: [240], up: '.', ground: '=.SE..', bays: [[0.55, 2.1, 0.85, 0.45, 0.8]], paint: ['#eceae5', '#eceae5', '#eceae5', '#eceae5', null], sill: 0.12, side: '.', roof: 'flat', tiles: '#b9b2a4', terrace: '#8f8d88', behind: { wall: '#c9b9a0', roof: '#6b665e' }, shops: '=x' },
+  'kej-8': { floors: 1, low: 3.5, wall: '#cfc9bf', trim: '#8d8f92', frame: '#26282c', front: [240], up: '.', ground: '=.SE.S.E.', bays: [[0.4, 1.5, 0.9, 0.4, 0.65, 0.45, 0.75, 0.4]], sill: 0.3, plinth: '#c2bcb2', side: '.', roof: 'flat', tiles: '#b9b2a4', terrace: '#dcdcd8', rail: 'curly', behind: { wall: '#cfc9bf', roof: '#4a4c50' }, shops: '=oooooxxx' },
+  'kej-3': HOUSE('#dfe1e2', 2, '=BW.', '=.ESS.SSE.', { low: 3.4, front: [240], base: '#cdc5b8', sill: 0.3, plinth: '#c2bcb2', bays: [[0.5, 0.75, 1.1, 1.2, 1.3, 1.2, 1.25, 0.8, 0.5], [4.5, 2.2, 2.6]], rail: 'curly', railing: '#e6e4dc', tiles: '#4a4541', rise: 1.6, shops: '=c', awning: [null, '#e9e4d6', '#e9e4d6', '#e9e4d6', null, '#4f86c9', '#4f86c9', '#4f86c9', null], ac: 0.9 }),
+  'kej-4': HOUSE('#e4e1d9', 3, ['=BBB', '=wBww'], '=.A.A.', { low: 3.5, front: [240], base: '#7b7066', sill: 0.45, plinth: '#a39c92', bays: [[0.9, 3.75, 1.1, 3.8, 0.85], undefined, [1.6, 3.6, 2.1, 2.1]], trim: '#e6e0d2', rail: 'stone', railing: '#efeae0', shops: '=xuxcx', tiles: '#7a4a3a', chimneys: 2, ac: 0.6 }),
+  // Its northern end: only the terrace above the computer shop
+  'kej-9': { floors: 1, low: 3.5, wall: '#7b7066', plinth: '#a39c92', trim: '#efeae0', frame: '#efece5', front: [240], up: '.', ground: '=.A.D', bays: [[0.45, 3.05, 0.35, 1.3]], sill: 0.45, side: '.', roof: 'flat', tiles: '#b9b2a4', terrace: '#efeae0', rail: 'stone', behind: { wall: '#d9d2c4', roof: '#a5583e' }, shops: '=xixx' },
+  'kej-5': { floors: 1, low: 3.4, wall: '#cfc8ba', plinth: '#c9c6c0', trim: '#e2ded4', frame: '#e8e8e6', front: [240], up: '.', ground: '=D.SES.', bays: [[1.1, 0.3, 1.05, 0.95, 1.1, 1]], sill: 0.36, side: '.', roof: 'flat', tiles: '#8f8b82', terrace: '#2f6b46', rail: 'glass', behind: { wall: '#cfc8ba', roof: '#5d6468', cloth: '#2f4a42' }, shops: '=xxtttx' },
+  'kej-6': HOUSE('#a5593f', 2, '=B.W.', '=.SSE.w.', { low: 3.35, front: [240], base: '#cdbb98', sill: 0.12, bays: [[0.4, 1.25, 1.2, 0.85, 2.3, 1.6, 2.1], [4.6, 1.3, 2, 2]], trim: '#b5a585', rail: 'glass', railing: '#2f6b46', roof: 'flat', tiles: '#8f8b82', top: { back: 1.3, wall: '#a5593f', up: 'wBw', roof: 'gable', tiles: '#8a4a38' }, shops: '=u', ac: 1 }),
+  'kej-7': { floors: 1, low: 3.35, wall: '#343949', clad: '#343949', trim: '#c9c5bb', frame: '#d5d7d9', front: [240], up: '.', ground: '=.D.SE.', bays: [[0.15, 1.75, 0.35, 2, 0.9, 0.5]], sill: 0.15, side: '.', roof: 'flat', tiles: '#8f8b82', terrace: '#dcdcd4', rail: 'curly', behind: { wall: '#a5694a', roof: '#8a5a3c', cloth: '#24423a' }, shops: '=m', awning: [null, null, null, '#ece6d8', '#ece6d8', null] },
 
   /* ---- south of the boulevard ---- */
   'w863355117': { ...SLAB, up: '=KHwHK', ground: '=KHDHK', side: '...', eaves: '#3f4a46', tiles: '#5f8f87', chimneys: 2 },
@@ -162,8 +173,8 @@ export function lookOf(id: string | undefined, style: BuildingStyle, p: Pt[]): L
 export const heightOf = (l: Look) => (l.low ?? 3.1) + (l.floors - 1) * (l.tall ?? 2.9);
 
 /** Names on the walls. x, y: a spot at the wall; the sign goes flat onto the nearest one. z: its lower edge. */
-/** fg with commas: one colour after the other for the letters. script: handwriting. round: a round board, w across. */
-export interface Name { text: string; x: number; y: number; w: number; z: number; h?: number; bg: string; fg: string; script?: boolean; round?: boolean }
+/** fg with commas: one colour after the other for the letters. script: handwriting. round: a round board, w across. down: the letters stand under each other. */
+export interface Name { text: string; x: number; y: number; w: number; z: number; h?: number; bg: string; fg: string; script?: boolean; round?: boolean; down?: boolean }
 export const NAMES: Name[] = [
   // The yellow block, from the roundabout north; seen, or listed where it says so
   { text: 'СПОРТИСИМО', x: -56.6, y: 49.5, w: 5, z: 3.45, bg: '#26282c', fg: '#e02b26' },
@@ -247,24 +258,39 @@ export const NAMES: Name[] = [
   { text: 'УЈП КОЧАНИ', x: 50, y: 25, w: 3.4, z: 2.85, h: 0.5, bg: '#e9ecef', fg: '#1f3f77' }, // listed
   // Across from the culture centre, from ул. АСНОМ north
   { text: 'ТОШО-КОМЕРЦ', x: 32.1, y: -124.3, w: 2.9, z: 2.7, h: 0.6, bg: '#1d2f5c', fg: '#ffffff' },
-  { text: 'PODIUM', x: 22.6, y: -140.3, w: 3.4, z: 2.8, h: 0.65, bg: '#efeee9', fg: '#1b1b1d' },
-  { text: 'NEXTGEN ACCOUNTING', x: 20.2, y: -144.4, w: 4.2, z: 2.8, h: 0.65, bg: '#17181b', fg: '#ffffff' },
-  { text: 'МИЛА', x: 15.4, y: -152.7, w: 3.2, z: 2.7, h: 0.6, bg: '#e6dcc0', fg: '#6b3a2a' },
-  { text: 'GO PROM', x: 13, y: -156.8, w: 3.6, z: 3.05, h: 0.6, bg: '#1f4fa6', fg: '#ffffff' },
-  { text: 'DISNEYLAND', x: 11, y: -160.2, w: 3.4, z: 3.05, h: 0.6, bg: '#f7f7f4', fg: '#e0352f,#f0a01e,#2f9e52,#2f6fd0,#c2479a' },
-  { text: 'ЖИКИ ТЕКСТИЛ', x: 5.4, y: -170.3, w: 4, z: 2.75, h: 0.65, bg: '#2f8a3f', fg: '#ffffff' },
-  { text: 'ЖИКИ ТЕКСТИЛ KIDS', x: -0.6, y: -181, w: 4.4, z: 2.6, h: 0.65, bg: '#2f8a3f', fg: '#ffffff' },
+  { text: 'NEXTGEN ACCOUNTING', x: 20.0, y: -145.2, w: 1.8, z: 2.78, h: 0.5, bg: '#17181b', fg: '#ffffff' },
+  { text: 'PODIUM', x: 22.6, y: -140.8, w: 1.6, z: 1.75, h: 0.7, bg: '#5aa9cf', fg: '#ffffff' },
+  { text: 'МИЛА', x: 15.6, y: -152.9, w: 1.3, z: 2.62, h: 0.45, bg: '#cdc5b8', fg: '#17181b' },
+  { text: 'GO PROM', x: 13.1, y: -157.3, w: 1.9, z: 2.55, h: 0.36, bg: '#e6eee9', fg: '#c62a26', script: true },
+  { text: 'ДИЗНИЛЕНД', x: 10.7, y: -161.4, w: 1.7, z: 2.55, h: 0.36, bg: '#3f5a50', fg: '#e0352f,#f0a01e,#2f9e52,#2f6fd0,#c2479a' },
+  { text: 'ДАВИД КОМПЈУТЕРИ', x: 7.9, y: -166.2, w: 2, z: 2.5, h: 0.4, bg: '#2b3130', fg: '#e8e8e6' },
+  { text: 'Жики Текстил', x: 5.6, y: -170.2, w: 3.1, z: 2.6, h: 0.75, bg: '#1f3a34', fg: '#ffffff', script: true },
+  { text: 'Жики Текстил KIDS', x: 0.1, y: -179.5, w: 3.2, z: 2.65, h: 0.75, bg: '#26363c', fg: '#ffffff', script: true },
+  { text: 'АВТО МЕТАЛ', x: -2.1, y: -183.1, w: 1.8, z: 2.1, h: 0.4, bg: '#26302c', fg: '#d3352c' },
+  { text: 'LITTLE BABY', x: -4.7, y: -187.3, w: 0.98, z: 2.35, h: 0.38, bg: '#eceaee', fg: '#8a8d94' },
+  { text: 'NATURA THERAPY', x: -8.0, y: -192.8, w: 2.1, z: 2.5, h: 0.7, bg: '#5b8fd6', fg: '#ffffff' },
+  { text: 'PETAR&MARKO', x: -10.2, y: -196.5, w: 0.24, z: 0.6, h: 2.1, bg: '#17181b', fg: '#f4f2ee', down: true },
+  { text: 'PETAR&MARKO', x: -8.9, y: -194.4, w: 0.24, z: 0.6, h: 2.1, bg: '#17181b', fg: '#f4f2ee', down: true },
+  { text: 'OSCAR d-t', x: -12.6, y: -200.4, w: 5.4, z: 2.98, h: 0.8, bg: '#101114', fg: '#d9c65a' },
+  { text: 'КОКОТЕКС', x: -15.0, y: -204.4, w: 1.1, z: 2.55, h: 0.4, bg: '#b5202c', fg: '#ffffff' },
+  { text: 'SOHO', x: -16.7, y: -207.1, w: 0.6, z: 2.4, h: 0.75, bg: '#17181b', fg: '#f4f2ee', round: true },
+  { text: 'BRUNO', x: -20.4, y: -213.3, w: 4.2, z: 2.72, h: 0.66, bg: '#8a5530', fg: '#d9b98a' },
+  { text: 'MARKO TEKSTIL', x: -23.2, y: -217.9, w: 3.4, z: 2.45, h: 0.6, bg: '#6b3a55', fg: '#f4f2ee' },
+  { text: 'BOUTIQUE QUEEN', x: -30.7, y: -230.4, w: 3.4, z: 2.85, h: 0.5, bg: '#d9d0bd', fg: '#5f86a8' },
+  { text: 'BOUTIQUE QUEEN', x: -28.3, y: -226.3, w: 3.4, z: 2.85, h: 0.5, bg: '#d9d0bd', fg: '#5f86a8' },
+  { text: 'UNIK KIDS', x: -37.8, y: -242.1, w: 2.6, z: 2.6, h: 0.7, bg: '#8fd0dc', fg: '#d3324a' },
+  { text: 'МЕТФИЛ', x: -45.1, y: -254.7, w: 2.6, z: 2.85, h: 0.55, bg: '#2b2c2f', fg: '#f4f2ee' },
+  { text: 'МЕНУВАЧНИЦА', x: -43.8, y: -252.4, w: 1.4, z: 2.35, h: 0.4, bg: '#2b2c2f', fg: '#f4f2ee' },
+  { text: 'EMMA LUXE', x: -47.5, y: -258.8, w: 2.6, z: 2.85, h: 0.55, bg: '#2a2624', fg: '#d8b15a' },
   { text: 'PHYRMATA BAZATA', x: 87.5, y: -91.5, w: 4.4, z: 2.5, h: 0.6, bg: '#6d5038', fg: '#f3e6cb' }, // listed
   { text: 'БУРЕ', x: -131.5, y: -136, w: 4.2, z: 2.4, bg: '#4c2f1c', fg: '#ffc14d' }, // listed
   ...CENTRE_NAMES,
   // On the quay across the river; seen
   { text: 'САРИТА 2', x: -64.7, y: -298, w: 3, z: 3.2, h: 0.7, bg: '#1f2023', fg: '#f4f2ee' }, { text: 'fashion·iva', x: -62.9, y: -292, w: 3.6, z: 3.2, h: 0.7, bg: '#9a9c9f', fg: '#f4f2ee' },
-  { text: 'EMMA LUXE', x: -51.3, y: -266, w: 3.6, z: 3, h: 0.7, bg: '#2a2624', fg: '#d8b15a' }, { text: 'МЕТФИЛ', x: -48.6, y: -261, w: 3, z: 3, h: 0.7, bg: '#1f2023', fg: '#f4f2ee' },
-  { text: 'MARKO TEKSTIL', x: -23, y: -215, w: 4.4, z: 3, h: 0.7, bg: '#6b1f2c', fg: '#f4f2ee' }, { text: 'BRUNO', x: -20, y: -209, w: 3, z: 3, h: 0.7, bg: '#5a3f2c', fg: '#e8d9b8' },
 ];
 
 /** Zebra crossings, from OpenStreetMap: the middle of each. */
-export const CROSSINGS: Pt[] = [[-113, -283], [-109, -294], [-131, -296], [-129, -307], [-83, -296], [-69, -283], [52, -10], [43, -42], [37, -76], [28, -106], [-50, -58], [-52, 59], [-60, 94], [-45, 73], [-3, 71], [-3, 78], [-13, 87], [33.6, -117], [-42, -5.5], [-49.8, -3.4], [-72, -162], [66, 51], [72.2, 50.8], [45, 69], [45, 78], [99, 87], [94, 95]];
+export const CROSSINGS: Pt[] = [[-113, -283], [-109, -294], [-131, -296], [-129, -307], [-83, -296], [-69, -283], [52, -10], [43, -42], [37, -76], [28, -106], [-50, -58], [-52, 59], [-60, 94], [-45, 73], [-3, 71], [-3, 78], [-13, 87], [33.6, -117], [-42, -5.5], [-49.8, -3.4], [-72, -162], [66, 51], [72.2, 50.8], [45, 69], [45, 78], [99, 87]];
 /** The fountain on the square and the one on the island of the boulevard: water comes straight out of the paving. */
 export const FOUNTAINS: Pt[][] = [[[-5, -82.6], [-3.5, -73.6], [5.9, -75.2], [4.4, -84.1]], [[-27.8, 72.2], [-27.9, 74.4], [-40.7, 74.4], [-40.6, 72.2]]];
 /** The travertine stairs in front of the culture centre; nobody walks through them. */

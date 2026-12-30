@@ -2,7 +2,7 @@
 import { existsSync, readdirSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { chromium } from 'playwright-core';
-import { follow, toWindowTable } from './way.js';
+import { follow, toWindowTable, speak } from './way.js';
 
 const [url, blocked] = process.argv.slice(2), root = `${homedir()}/Library/Caches/ms-playwright`;
 const find = (dir: string, depth = 6): string | undefined => {
@@ -35,7 +35,7 @@ async function player(name: string) {
   places.set(page, follow(page));
   await page.goto(url);
   await page.fill('#name', name);
-  await page.click('#enter');
+  await page.click('#enter'); await speak(page);
   await page.waitForFunction(() => /in town/.test(document.querySelector('#online')?.textContent ?? ''));
   return page;
 }

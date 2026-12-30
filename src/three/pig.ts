@@ -57,7 +57,7 @@ export class Pig3D {
     dt += this.owed; this.owed = 0;
     const aim = a.angle ?? (a.heading * Math.PI) / 4; let d = (aim - this.angle) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2;
     this.angle += this.now ? d * (1 - Math.exp(-dt * 11)) : d; this.root.rotation.y = this.angle;
-    const moving = a.anim === 'walk' || a.anim === 'run', want = pigPose({ anim: a.anim, phase: a.phase ?? 0, speed: a.speed ?? (a.anim === 'run' ? 7 : 2.2), time: time / 1000 + (a.id.charCodeAt(0) % 7), talking: a.talking, raise: a.raise });
+    const moving = a.anim === 'walk' || a.anim === 'run', want = pigPose({ anim: a.anim, phase: a.phase ?? 0, speed: a.speed ?? (a.anim === 'run' ? 7 : 2.2), time: time / 1000 + (a.id.charCodeAt(0) % 7), talking: a.talking, raise: typeof a.raise === 'number' ? a.raise : undefined });
     this.now = this.now ? melt(this.now, want, 1 - Math.exp(-dt * (moving ? 22 : 8))) : want;
     apply(this.now, (i, p, q) => { this.bones[i].position.copy(p); this.bones[i].quaternion.copy(q); });
     const head = this.bones[PIG_BONES.indexOf('head')], h = this.rig.hands[0].copy(made!.mouth).applyQuaternion(head.quaternion).add(head.position).multiplyScalar(SIZE); this.rig.hands[1].copy(h);

@@ -4,7 +4,16 @@
  */
 export interface Release { v: string; date: string; title: string; news: string[] }
 export const CHANGELOG: Release[] = [
-  { v: '1.56.0', date: '2026-12-30', title: 'Smoother, and a blue Mercedes', news: ['The game starts more smoothly, and new cars on the road no longer make it stop.', 'The taxi at the bus station is now a blue Mercedes with stickers.', 'On a phone, voices of others are much louder.', 'On small screens, buttons and boxes no longer lie on top of each other.'] },
+  { v: '1.61.0', date: '2026-12-30', title: 'Smoother, and a blue Mercedes', news: ['The game starts more smoothly, and new cars on the road no longer make it stop.', 'The taxi at the bus station is now a blue Mercedes with stickers.', 'On a phone, voices of others are much louder.', 'On small screens, buttons and boxes no longer lie on top of each other.'] },
+  { v: '1.59.0', date: '2026-12-30', title: 'The shops along the river', news: ['The houses on Кеј на Револуцијата, across from the river, look as they do today.', 'Every shop there has its own front, sign and awning.', 'The street there is level now, and you step into the shops straight from the pavement.', 'The hill behind the houses is lower and rises more gently.'] },
+  { v: '1.58.0', date: '2026-12-30', title: 'Do things together', news: [
+    'Press E in front of somebody, or click or tap on them: a wheel shows what you can do.',
+    'Shake hands, hug, dance, play, walk together, give money or something from your bag.',
+    'Whoever you ask can say yes or no, and can stop you from asking.',
+    'Your microphone is off when you enter. An arrow shows where to turn it on.',
+    'A doughnut, gingerbread or candyfloss gives you super speed for 30 seconds.',
+  ] },
+  { v: '1.55.1', date: '2026-12-30', title: 'The corner by the roundabout', news: ['The zebra crossing south of the roundabout leads right to the pavement of the long block.', 'Tall old trees, cars along the street and a no stopping sign stand at that corner.'] },
   { v: '1.55.0', date: '2026-12-30', title: 'A new coupe and smoke', news: ['A white BMW coupe with tan leather seats is parked in front of Prolet. Get in and drive it.', 'Smoke puffs out of the exhaust of every car that is being driven, more when you speed up.', 'The wheels keep rolling at high speed too.'] },
   { v: '1.53.3', date: '2026-12-30', title: 'Below the street', news: ['The car yard of Autowelt lies five metres below the street, behind a tall concrete wall with a railing.', 'The side street from the roundabout leads down to it.'] },
   { v: '1.53.2', date: '2026-12-30', title: 'Shops down the street', news: ['The shops on ул. Тодосија Паунов, from the roundabout to ул. 9-ти Мај, look as they do today.', 'Албион has its sign, and shops that are gone have lost theirs.'] },

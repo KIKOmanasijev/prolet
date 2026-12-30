@@ -52,6 +52,7 @@ export async function makeTown(lit: Lit[], quick: boolean) {
   const cv = drawn(2048, R * rows, (c) => { c.clearRect(0, 0, 2048, R * rows); list.forEach((s, i) => {
     const k = 1024 / s.w / (R / tall(s)), words = s.w < 1 ? s.text.split(' ') : [s.text], inks = s.fg.split(','), face = s.script ? 'italic 600' : '700', kind = s.script ? "'Snell Roundhand', 'Segoe Script', 'Brush Script MT', cursive" : 'Arial, sans-serif';
     c.save(); c.translate(i < rows ? 0 : 1024, (i % rows) * R); c.beginPath(); if (s.round) c.ellipse(512, R / 2, 508, R / 2 - 1, 0, 0, 7); else c.rect(0, 0, 1024, R); c.clip(); c.fillStyle = s.bg; c.fillRect(0, 0, 1024, R); c.textAlign = 'left'; c.textBaseline = 'middle';
+    if (s.down) { c.fillStyle = s.fg; c.textAlign = 'center'; c.font = `700 40px ${kind}`; [...s.text].forEach((l, j, all) => { c.save(); c.translate(((j + 0.5) * 1024) / all.length, R / 2); c.scale((1024 / tall(s)) / (R / s.w), 1); c.rotate(-Math.PI / 2); c.fillText(l, 0, 0); c.restore(); }); c.restore(); return; } // lies on its side in the picture
     words.forEach((t, q) => { const size = s.round ? 14 : Math.min(44, 46 / words.length); c.save(); c.font = `${face} ${size}px ${kind}`; const w = c.measureText(t).width, f = Math.min(1, 930 / (w * k)); c.translate(512 - (w * k * f) / 2, (R * (q + 0.5)) / words.length + 2); c.scale(k * f, f); let x = 0; if (inks.length === 1) { c.fillStyle = inks[0]; c.fillText(t, 0, 0); } else [...t].forEach((l, j) => { c.fillStyle = inks[j % inks.length]; c.fillText(l, x, 0); x += c.measureText(l).width; }); c.restore(); });
     c.restore();
   }); });
@@ -61,7 +62,7 @@ export async function makeTown(lit: Lit[], quick: boolean) {
     const x = s.x + OX, z = s.y + OY, h = s.h ?? 0.7; let best: { d: number; w: Side; at: number } | null = null;
     for (const w of walls) { const o = w.p(0, 0), e = w.p(1, 0), t = Math.max(0, Math.min(w.l, (x - o[0]) * (e[0] - o[0]) + (z - o[2]) * (e[2] - o[2]))), q = w.p(t, 0), d = Math.hypot(q[0] - x, q[2] - z); if (w.l > s.w * 0.6 && (!best || d < best.d)) best = { d, w, at: t }; }
     if (!best) return;
-    const { w, at } = best, m = Math.max(s.w / 2 + 0.1, Math.min(w.l - s.w / 2 - 0.1, at)); levelled([names, back], floors.get(w)!, () => { w.rect(names, m - s.w / 2, s.z, m + s.w / 2, s.z + h, 0.2, uv(i)); if (!s.round) w.box(back, m - s.w / 2 - 0.04, s.z - 0.04, m + s.w / 2 + 0.04, s.z + h + 0.04, 0, 0.19); });
+    const { w, at } = best, m = Math.max(s.w / 2 + 0.1, Math.min(w.l - s.w / 2 - 0.1, at)); levelled([names, back], floors.get(w)!, () => { const l = m - s.w / 2, r = m + s.w / 2; if (s.down) names.quad(w.p(l, s.z + h, 0.2), w.p(l, s.z, 0.2), w.p(r, s.z, 0.2), w.p(r, s.z + h, 0.2), uv(i)); else w.rect(names, l, s.z, r, s.z + h, 0.2, uv(i)); if (!s.round) w.box(back, m - s.w / 2 - 0.04, s.z - 0.04, m + s.w / 2 + 0.04, s.z + h + 0.04, 0, 0.19); });
   });
   boards.forEach((s, i) => { // a folding board, the kind that is carried in at night
     const x = s.x + OX, z = s.y + OY, u = uv(NAMES.length + i), w = 0.31, P = (a: number, y: number, o: number): V3 => [x + a, y, z + o];

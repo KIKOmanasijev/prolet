@@ -21,3 +21,6 @@ export async function inside(page: Page, at: At) { await hold(page, 'KeyS', () =
 export async function toWindowTable(page: Page, at: At) { await inside(page, at); await hold(page, 'KeyD', () => at.x > 16.8, at); }
 /** At the counter, on the side of the round tables. */
 export async function toBar(page: Page, at: At) { await inside(page, at); await hold(page, 'KeyA', () => at.x < 7.75, at); await hold(page, 'KeyS', () => at.y > 3.6, at); }
+
+/** The microphone is off for whoever enters; this turns it on. */
+export async function speak(page: Page) { await page.waitForSelector('#hud:not([hidden])'); await page.waitForTimeout(400); await page.keyboard.press('KeyK'); await page.waitForFunction(() => document.querySelector('#s-mic')!.classList.contains('on'), null, { timeout: 8000 }); }

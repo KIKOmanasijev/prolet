@@ -3,8 +3,12 @@ import { CROSSINGS } from './looks.js';
 import { STREETS } from './town.js';
 import { ROADS } from './world.js';
 
+/** Measured on the street pictures, its bars askew to the lane: from the kerb of the island to the paving in front of the long block. */
+const SOUTH = { x: 92.2, y: 94.9, ux: 0.845, uy: 0.535, half: 2.15 };
+
 export function stripes(road: (x: number, y: number) => boolean) {
   const out: [number, number, number, number][] = [];
+  for (let k = -4; k <= 4; k++) { const { ux, uy, half } = SOUTH, x = SOUTH.x - uy * k * 0.95, y = SOUTH.y + ux * k * 0.95; out.push([x - ux * half, y - uy * half, x + ux * half, y + uy * half]); }
   for (const [cx, cy] of CROSSINGS) {
     let best = { d: 1e9, x: 0, y: 0, ux: 0, uy: 0, w: 6 };
     for (const [w, p] of [...ROADS, ...STREETS]) for (let i = 1; i < p.length; i++) {

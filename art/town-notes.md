@@ -249,7 +249,7 @@ y is the metre along the front, from Prolet; every pano is 10 m from the next, s
 
 The map now reaches the square with the rice fountain, the bridge at Стоковната, the park across the river and ул. Димитар Влахов: `shared/centre.ts` (outlines), `shared/centre-looks.ts` (how they look, names, terraces, trees), `src/three/centre.ts` (fountain, lamps, terraces, stairs).
 - **seen** (street pictures June 2026, the square in a photo of May 2017): the three brick towers, the shopping centre, Стоковната, the fountain, its lamps, the parasols of the cafés, the ochre apartments across, the bridge, most fronts on the quay, the pavilions on Димитар Влахов.
-- **estimated**: heights and floors of the towers, the twelve houses on the east side of the quay (missing in OpenStreetMap, about three metres), how the terrace row is split between the cafés, the number of tables, which bays of the car park are taken.
+- **estimated**: heights and floors of the towers, how the terrace row is split between the cafés, the number of tables, which bays of the car park are taken.
 - **guessed**: walls of the houses on the slope in the west, the school, trees deep inside the second park. Some looks on Димитар Влахов may have changed places with a neighbour.
 - **not in the game**: the square lies 1.2 m lower than the street, with seat steps in the north; here it is level. The podium has two shop levels at the car park; here one.
 - The street that OpenStreetMap draws through the towers runs under their deck.
@@ -260,7 +260,7 @@ A round picture taken about 85 m over the river beside the culture centre. The s
 - **seen**: the green metal roof of the culture centre with its dark strip along the river and the hipped tower; red metal roofs and the red and white mast south of ул. 22ри Октомври; the house with the round green roof on the quay; brown and orange roofs on both quays; the row of young trees between ул. Маршал Тито and the promenade, one by one; plums, ball trees and birches on the car park; the kiosk there; the red rubber playground; where the stream runs; trees along the quay.
 - **new houses** (`hill-…`, `quay-13`): 29 on the slopes east and west, missing in OpenStreetMap. Roof, colour and storeys seen; position about three metres, up to eight for `hill-c`, `hill-d` and `hill-qa`, which were moved so that they do not stand in a street or a neighbour. Windows and doors are guessed.
 - **removed**: the hall `w1044336438` on ул. 22ри Октомври (its look was a guess): the picture shows bushes and parked cars. The path from the quay up to ул. Тошо Арсов: a closed row of houses stands there; the street now goes round to ул. 4-ти Јули, its line between the houses is estimated.
-- **not corrected**: the houses across from the culture centre stand about four metres too far east; the heights of the eastern slope seem too great.
+- **not corrected**: nothing left here: the houses across from the culture centre and the heights behind them were corrected afterwards, see the last section.
 
 ## ул. АСНОМ and ул. Маршал Тито, 30 December 2026 (Street View of June 2026, looked at only)
 
@@ -362,6 +362,17 @@ From street pictures of June 2026, taken on the road at (74.4, 88.1) and (92, 93
 - **Seen:** the front stands at y 111. Closed balconies next to open, projecting ones with railings; a recess with a downpipe; a dark roof edge that goes up in steps, greenish at the east end. Tan ground floor in the middle part.
 - **Seen:** УНИ КОНЗУМ is on this side, over one small shop front at x 70.5 to 73.7. Its board is about 3.4 m wide in blue Cyrillic letters. No standing board in front of it and no other shop: the rest are flats down to the ground.
 - **Seen:** kerb at y 97 (x 74) to y 99.4 (x 92), paving up to a strip of weeds along the wall, cars parked with their noses to the block, a lamp at (64.3, 101.8), trees at x 86, 80, 74, 66.6 and 64.
+- **Seen at the corner:** the zebra crossing has nine bars, centre (92.2, 94.9), 8 m from the kerb of the island to the paving; the kerb runs on past it, by (92.3, 100) and (98.6, 103.2), and the lane is wider than on OSM. Cars stand along that edge, the first one red; a no stopping sign on a stand at (98.3, 100.6). Three robinias at x 99, 99.5 and 102.7, about 15 m high, as high as the fourth floor; the lindens are as tall.
 - **From one picture only:** trees at x 57.7 and 52.5.
-- **Guessed:** the exact order of the bays behind the trees, which balcony is closed how, the two trees at the east end (robinias in reality, lindens here), the whole yard side.
+- **Guessed:** the exact order of the bays behind the trees, which balcony is closed how, the whole yard side. The robinias are lindens here, and the white van is a car.
 - The map view still has the old ground there (grass, a path) until somebody with Blender runs art/export.ts and art/town.py.
+
+## Кеј на Револуцијата, the row across from the river and the park
+
+From street pictures of June 2026, looked at only, taken every ten to fifteen metres between (24, -122) and (-55, -260). `kej-2` to `kej-9` in `shared/town.ts` and `shared/looks.ts`, `quay-7` to `quay-18` in `shared/centre.ts` and `shared/centre-looks.ts`.
+
+- **Seen:** the order of the houses, their storeys, colours, balconies and awnings, every shop with its sign, and the ground floors at the height of the pavement. The fronts were measured where two pictures show the same edge: about one metre.
+- **Seen:** the street is level (the edges of the road meet at the horizon). The satellite heights took the hill behind the houses for the street, up to eight metres too high. `WAYS` in `shared/heights.ts` lowers the whole hill by that much (`'less'`), then levels the park, the river, the bridge, ул. Маршал Тито and the street.
+- **Estimated:** how deep the houses are (about 11 m), storey heights above the shops, how fast ул. Тошо Арсов and ул. Браќа Ставреви climb behind and beside the row, and how high the hill is.
+- **Guessed:** the back and side walls, and which shops with closed blinds are in use.
+- The map view still has the old roofs there until somebody with Blender runs art/export.ts and art/town.py.

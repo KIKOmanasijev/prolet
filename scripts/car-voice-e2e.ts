@@ -2,7 +2,7 @@
 import { chromium } from 'playwright-core';
 import { parkedCars } from '../shared/cars.js';
 import { OX, OY } from '../shared/world.js';
-import { follow, hold } from './way.js';
+import { follow, hold, speak } from './way.js';
 
 const browser = await chromium.launch({ channel: 'chrome', args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--mute-audio'] });
 const c0 = parkedCars()[0], cx = c0.x - OX, cy = c0.y - OY;
@@ -12,7 +12,7 @@ async function visitor(name: string) {
   const page = await (await browser.newContext({ permissions: ['microphone'], viewport: { width: 900, height: 600 } })).newPage(), at = follow(page);
   page.setDefaultTimeout(15_000); page.on('pageerror', (e) => check(false, `${name}: ${e.message}`));
   await page.addInitScript(`Math.random = () => 0.5; localStorage.setItem('prolet', '{"view":"map"}');`);
-  await page.goto(process.argv[2]); await page.waitForSelector('#enter:not([disabled])'); await page.fill('#name', name); await page.click('#enter'); await page.waitForTimeout(700);
+  await page.goto(process.argv[2]); await page.waitForSelector('#enter:not([disabled])'); await page.fill('#name', name); await page.click('#enter'); await speak(page); await page.waitForTimeout(700);
   await hold(page, 'KeyS', () => at.y > -6.2); await page.keyboard.down('ShiftLeft'); await hold(page, 'KeyA', () => at.x < cx + 2); await hold(page, 'KeyS', () => at.y > cy - 2.5); await page.keyboard.up('ShiftLeft');
   await page.keyboard.press('KeyE'); await page.waitForTimeout(400);
   return page;

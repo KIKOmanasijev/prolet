@@ -1,4 +1,6 @@
 /** How bodies move: the poses of art/people.py, but smooth, and bent onto a real skeleton. */
+import type { Act } from '../render.js';
+import { together } from './together.js';
 import * as THREE from 'three';
 import { LEGS, walker, type Legs } from '../gait.js';
 import { LANDS, UPWARD } from '../motion.js';
@@ -59,8 +61,9 @@ export function leap(p: Pose, k: number, speed: number): Pose {
   const f = p.feet, foot = (i: number, z: number): Foot => [0.11, mix(f[i][1], z, air), mix(k < UPWARD || k > LANDS ? f[i][2] : 0, tuck * (i ? 1.25 : 0.8), air), mix(0, i ? 0.7 : 0.25, air)];
   return { ...p, hip: 0.815 - 0.11 * low, lean: 0.03 + 0.16 * low + 0.1 * run * air, nod: -0.05 * air, twist: 0, feet: [foot(0, 0.06 + split), foot(1, -0.02 - split)], arms: [{ swing: [mix(-0.25, 0.75, air), 0.7] }, { swing: [mix(-0.25, 0.55, air), 0.8] }] };
 }
-/** A hand held up for a high five; k runs from 0, waiting, to 1, after the clap. */
-export function raise(p: Pose, k: number, time: number): Pose {
+/** A hand held up for a high five; k runs from 0, waiting, to 1, after the clap. Or whatever else two people do together. */
+export function raise(p: Pose, k: number | Act, time: number): Pose {
+  if (typeof k === 'object') return together(p, k);
   const low = p.seated ? 0.3 : 0, hit = Math.sin(Math.PI * Math.min(1, k * 1.25)), w = k ? 0 : Math.sin(time * 5) * 0.025;
   return { ...p, lean: (p.lean ?? 0) + 0.1 * hit, nod: -0.12, turn: 0, arms: [{ to: [0.2 - 0.1 * hit + w, 0.2 + 0.26 * hit, 1.72 - low - 0.1 * hit], palm: 0 }, p.arms[1]], grip: 0 };
 }
