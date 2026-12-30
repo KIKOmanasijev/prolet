@@ -5,6 +5,7 @@
 export interface Release { v: string; date: string; title: string; news: string[] }
 export const CHANGELOG: Release[] = [
   { v: '1.55.0', date: '2026-12-30', title: 'A new coupe and smoke', news: ['A white BMW coupe with tan leather seats is parked in front of Prolet. Get in and drive it.', 'Smoke puffs out of the exhaust of every car that is being driven, more when you speed up.', 'The wheels keep rolling at high speed too.'] },
+  { v: '1.53.2', date: '2026-12-30', title: 'Shops down the street', news: ['The shops on ул. Тодосија Паунов, from the roundabout to ул. 9-ти Мај, look as they do today.', 'Албион has its sign, and shops that are gone have lost theirs.'] },
   { v: '1.53.0', date: '2026-12-30', title: 'Fast and slow cars', news: [
     'The gas alone now keeps to the speed limit. Hold Shift for a boost and go faster.',
     'On a phone, pull the driving thumb far up for the boost.',

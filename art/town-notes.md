@@ -153,15 +153,15 @@ West side: the culture centre and the park; УЈП (tax office, G) in the annex 
 | w853817514 | grey, wide shop windows; Мик | M22 [key](https://www.mapillary.com/app/?pKey=2053782068157467&focus=photo), G | seen, behind trees | listed |
 | w853817513 | old beige render, deep eaves; Аптека Зегин 3 | M21, G | seen, behind trees | listed |
 | w853817512 | grey, old tiles; GSP Audio | M22 [key](https://www.mapillary.com/app/?pKey=5483251195038852&focus=photo) | seen, behind trees | listed |
-| w853817511 | white, two floors, gable, white awnings | M22 [key](https://www.mapillary.com/app/?pKey=409218434488279&focus=photo) | seen | no name found |
-| w853817515 | white, three floors, round balconies, yellow shop sign that cannot be read | M22 [key](https://www.mapillary.com/app/?pKey=711394956765198&focus=photo) | seen | seen, no name |
-| w853817509 | white, smooth parapets; TianDe, blue sign | M22 [key](https://www.mapillary.com/app/?pKey=689704318761539&focus=photo) | seen | seen |
-| w853817510 | cream, tiled hip roof, balcony with ochre panels, long grey awning; S Style | M22 [key](https://www.mapillary.com/app/?pKey=435904797964786&focus=photo), O | seen | listed |
-| w853817507 | white, balcony, grey plinth, pale awning; a shoe shop at no. 37 (O) | M22, same photo | seen | listed, no name |
-| w853817508 | white, three floors, brown blinds, dark shop | M22 [key](https://www.mapillary.com/app/?pKey=893004472094071&focus=photo) | seen | seen, sign cut off |
-| w853817506 | never plastered, flat concrete roof; MM Style, red front | M22 [key](https://www.mapillary.com/app/?pKey=769712890830196&focus=photo) | seen | seen |
-| w853817505 | light render, tiled hip roof, pale green ground floor; Нова 99 | M22 [key](https://www.mapillary.com/app/?pKey=547314333511910&focus=photo) | seen | seen |
-| idnina | low yellow building materials shop Иднина-С on the corner of ул. 9-ти Мај; not in OpenStreetMap, outline guessed | M22 [key](https://www.mapillary.com/app/?pKey=1445186912598402&focus=photo) | seen | seen |
+| w853817511 | white, two floors, curly balcony rails, dark door, iron gate; clothes. The two steep dormer gables are missing in the game | street pictures of June 2026, looked at only | seen | seen, no name |
+| w853817515 | white, curly balcony rails; bags, white glass doors, clothes | street pictures of June 2026, looked at only | seen | seen, no name |
+| w853817509 | white, dark grey awnings; clothes. TianDe of 2022 was not seen again and is taken down | street pictures of June 2026, looked at only | seen | seen, no name |
+| w853817510 | white, long grey metal canopy, two windows with a door between, shutters, low part with a terrace; S Style | street pictures of June 2026, looked at only; name from O | seen | listed, no sign seen |
+| w853817507 | white, brown plinth, solid balcony; clothes window, white glass door, blue shutter, an empty closed window | street pictures of June 2026, looked at only | seen | seen, no name |
+| w853817508 | low shop with a wooden glazed front, light block letters ending in "...ОНИ", the beginning behind a tree: no sign in the game | street pictures of June 2026, looked at only; upper floors M22 | seen | seen, name not readable, goods guessed |
+| w853817506 | never plastered, wavy concrete roof edge, white ground floor; Албион with a grey-blue awning, household goods on the pavement. MM Style of 2022 is gone | street pictures of June 2026, looked at only | seen | seen |
+| w853817505 | light render, tiled hip roof, white front; Нова 99, red sign, goods outside | street pictures of June 2026, looked at only | seen | seen |
+| idnina | low yellow building materials shop Иднина-С on the corner of ул. 9-ти Мај, blue letters on the window; not in OpenStreetMap, outline guessed | street pictures of June 2026, looked at only | seen | seen |
 
 ### From the roundabout south, west side
 
@@ -171,12 +171,11 @@ West side: the culture centre and the park; УЈП (tax office, G) in the annex 
 | w849618789 | police station, no. 12 | C23, M22 | seen | seen |
 | w849618792 | hidden behind maples | none | guessed | none |
 | w849618790 | raw brick, unfinished, reinforcement bars on the roof | M22 [key](https://www.mapillary.com/app/?pKey=547314333511910&focus=photo) | seen in part | none |
-| w849618791 | four floors, beige, corner balconies; Tobacco | M22 [key](https://www.mapillary.com/app/?pKey=1445186912598402&focus=photo) | seen | seen |
+| w849618791 | four floors, beige, corner balconies, stairwell of glass blocks, renovated ground floor. Tobacco of 2022 was not seen again and is taken down | street pictures of June 2026, looked at only | seen | seen, no name |
 
 ### The street itself
 
 Seen on M21 and M22: two one-way carriageways; between them a raised bed behind a wall of stacked concrete, with white pebbles, young conifers and shrubs, and tall blue-grey lamps with two heads; one row of cars along the shops, more beyond the southbound lane; lindens and maples close to the eastern kerb; a zebra at the roundabout and one at ул. 9-ти Мај. The exact place of each tree, shrub, pole and parked car is guessed.
-The houses from w853817511 and w849618792 on stand beyond the edge of the map: they can be seen, not reached.
 
 ## The walk of 29 December 2026 on Google Street View (pictures of June 2026, looked at only)
 
