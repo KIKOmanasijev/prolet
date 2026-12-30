@@ -27,6 +27,23 @@ export function together(p: Pose, act: Act): Pose {
     }
     // A sparkler, drawing slow rings in the air
     case 'spark': return { ...still, nod: -0.1, arms: [{ to: [0.34 + 0.1 * s(t * 5), 0.32, 1.6 + 0.09 * Math.cos(t * 5) - low], palm: 0 }, other], grip: 1 };
+    // Football. The other leg goes on with whatever it was doing
+    case 'kick': {
+      const back = Math.min(1, t / 0.12), hit = Math.max(0, Math.min(1, (t - 0.12) / 0.09)), home = Math.max(0, Math.min(1, (t - 0.23) / 0.19)), f = -0.42 * back + 1.02 * hit - 0.55 * home, h = 0.3 * back * (1 - hit) + 0.34 * hit * (1 - home);
+      return { ...p, turn: 0, lean: 0.1 * back - 0.22 * hit * (1 - home), twist: 0.25 * back - 0.5 * hit * (1 - home), nod: 0.16, feet: [[0.09, f, h, 0.7 * back - 1.1 * hit * (1 - home)], p.feet[1]], arms: [{ swing: [0.5 * back - 0.9 * hit * (1 - home), 0.5] }, { swing: [-0.5 * back + 1 * hit * (1 - home), 0.6] }], grip: 0.4 };
+    }
+    case 'spin': return { ...p, turn: 0, hip: p.hip - 0.05, lean: 0.1, arms: [{ to: [0.52, 0.12, 1.12] }, { to: [0.5, 0.05, 1.06] }], grip: 0.3 };
+    case 'cut': { const k = s(Math.PI * Math.min(1, t / 0.38)); return { ...p, turn: 0, hip: p.hip - 0.1 * k, list: 0.16 * k, sway: 0.09 * k, lean: 0.12 + 0.1 * k, arms: [{ to: [0.5, 0.1, 1.05] }, { swing: [-0.4 * k, 0.7] }], grip: 0.3 }; }
+    case 'slide': {
+      const k = Math.min(1, t / 0.13) * (1 - Math.max(0, Math.min(1, (t - 0.6) / 0.25))), m = (a: number, b: number) => a + (b - a) * k;
+      return { ...still, hip: m(0.8, 0.2), lean: m(0.05, -0.5), nod: 0.3 * k, seated: k > 0.5, feet: [[0.08, m(0.05, 0.88), 0.09 * k, -0.5 * k], [0.16, m(0, 0.42), 0.02 * k, 0.2 * k]], arms: [{ to: [0.34, m(0.05, -0.3), m(0.85, 0.16)], palm: 1 }, { to: [0.42, m(0.05, 0.22), m(0.85, 0.72)] }], grip: 0.2 };
+    }
+    case 'trip': { const k = s(Math.PI * Math.min(1, t / 0.46)); return { ...p, turn: 0, hip: p.hip - 0.1 * k, lean: (p.lean ?? 0) + 0.42 * k, sway: 0.05 * k, arms: [{ to: [0.4, 0.36, 1.05] }, { to: [0.42, 0.24, 1.12] }], grip: 0.1 }; }
+    case 'fall': {
+      const k = Math.min(1, t / 0.24) * (1 - Math.max(0, Math.min(1, (t - 0.62) / 0.38))), m = (a: number, b: number) => a + (b - a) * k;
+      return { ...still, hip: m(0.8, 0.34), lean: m(0.05, 0.95), nod: -0.25 * k, feet: [[0.12, m(0.02, -0.42), 0.04 * k, 1 * k], [0.13, m(0, -0.2), 0.04 * k, 0.9 * k]], arms: [{ to: [0.24, m(0.1, 0.62), m(0.85, 0.12)], palm: 1 }, { to: [0.22, m(0.1, 0.58), m(0.85, 0.12)], palm: 1 }], grip: 0.05 };
+    }
+    case 'cheer': { const up = Math.abs(s(t * 7)) * 0.2, w = 0.05 * s(t * 14); return { ...still, hip: 0.8 + up, nod: -0.2, feet: [[0.12, 0.03, up, up * 2], [0.12, 0, up, up * 2]], arms: [{ to: [0.32 + w, 0.1, 1.92 + up], palm: 0 }, { to: [0.32 - w, 0.1, 1.92 + up], palm: 0 }], grip: 1 }; }
     case 'train': return train(p, act.v![0], t);
     case 'oro': {
       // t counts bars. The feet take turns, crossing in front on the way to the right; hands are held low, the first one waves

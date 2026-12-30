@@ -780,7 +780,7 @@ export class Room {
       case 'fish': if (m.do === 'pull') return this.fishing.pull(id); if (!l.purse || held || l.chatTokens < 1) return; l.chatTokens--; return this.fishing.cast(p);
       case 'train': if (m.n === -1) return this.gym.off(id); if (l.chatTokens < 1) return; l.chatTokens--; return this.gym.join(id, m.n);
       case 'tabla': if (m.do === 'open' || m.do === 'house') { if (l.chatTokens < 1) return; l.chatTokens--; } return this.tabla.message(id, m);
-      case 'football': if (m.do !== 'touch') { if (l.chatTokens < 1) return; l.chatTokens--; } return this.football.message(id, m);
+      case 'football': if (m.do === 1 || m.do === 2 || m.do === 'off' || m.do === 'start') { if (l.chatTokens < 1) return; l.chatTokens--; } return this.football.message(id, m);
       case 'sparkler': if (l.chatTokens < 1) return; l.chatTokens--; return this.newyear.light(p);
       case 'oro': if (m.do === 'beat') return this.oros.beat(id); if (m.do === 'off') return this.oros.off(id); if (l.chatTokens < 1) return; l.chatTokens--; return this.oros.join(id);
       case 'race': if (!l.purse || l.chatTokens < 1) return; l.chatTokens--; return this.jobs.startRace(p, m.n);

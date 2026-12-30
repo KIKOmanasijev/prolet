@@ -69,6 +69,7 @@ export class NoCard extends Error { name = 'NoCard'; }
 export class View3D {
   barriers!: Walls; private boom: Boom; private drawn = new Drawn(() => [...this.lasting.filter((o) => o !== this.trees_), ...(this.south?.close ?? [])]); private trees_: THREE.Object3D | null = null;
   yaw = 0; pitch = 0.2; /** metres behind the player */ dist = 3.6; /** looking through a camera: how many times closer everything is; 0: not */ lens = 0;
+  /** on television, looking from the side of the pitch; see football-tv.ts */ tv: import('../football-tv.js').Shot | null = null;
   /** Through your own eyes. */ first = false; /** how far the zoom is pulled out: 1 is all the way in */ private reach = 3.6;
   private renderer: THREE.WebGLRenderer; private scene = new THREE.Scene(); private camera = new THREE.PerspectiveCamera(58, 1, 0.08, 12_000);
   private sun = new THREE.DirectionalLight('#fff1dc', 4.2); private fill = new THREE.HemisphereLight('#cfe0f2', '#6b6a52', 0.35);
@@ -273,6 +274,10 @@ export class View3D {
 
   private place(s: Scene, me: Actor | undefined, ride: Ride | undefined, dt: number, time: number) {
     const cam = this.camera;
+    if (this.tv && me) {
+      const { eye, look, fov } = this.tv; cam.position.set(eye[0], heightAt(eye[0], eye[2]) + eye[1], eye[2]); this.look.set(look[0], heightAt(look[0], look[2]) + look[1], look[2]); cam.lookAt(this.look); if (Math.abs(cam.fov - fov) > 0.01) { cam.fov = fov; cam.updateProjectionMatrix(); }
+      this.yaw = 0; this.near = cam.position.distanceTo(this.look); this.fresh = true; this.inside += (0 - this.inside) * (1 - Math.exp(-dt * 3)); return;
+    }
     if (!me && !ride) { // the title screen drifts along the bar and over the river
       const t = time / 24000, x = OX + 6 + Math.sin(t) * 15, z = OY - 13.5 + Math.cos(t * 1.3) * 3.5; this.eye.set(x, heightAt(x, z) + 3.1 + Math.sin(t * 0.7) * 0.8, z); this.look.set(OX + 13 + Math.sin(t * 0.8) * 7, 1.7, OY + 0); cam.position.copy(this.eye); cam.lookAt(this.look); this.yaw = 0; this.inside += (0 - this.inside) * 0.05; return;
     }
@@ -335,7 +340,7 @@ export class View3D {
     near.sort((a, b) => a.d - b.d);
     const most = Math.round((this.q.quick ? 14 : 34) * Math.max(0.5, this.quality)); let made = 0;
     near.forEach(({ a }, i) => {
-      let p = this.people.get(a.id); const me = a.id === s.me, own = me && this.first && !this.lens, hide = me && this.near < 0.75 && !(own && !isPig(a.outfit.look));
+      let p = this.people.get(a.id); const me = a.id === s.me, own = me && this.first && !this.lens && !this.tv, hide = me && this.near < 0.75 && !(own && !isPig(a.outfit.look));
       if ((!p || !p.same(a.outfit)) && (i < most || me) && (made < 3 || me) && (isPig(a.outfit.look) ? pigReady(this.q.quick) : dressed(a.outfit))) {
         made++; if (p?.ready) this.was.set(a.id, p); else if (p) this.scene.remove(p.root); const q = p = isPig(a.outfit.look) ? new Pig3D(a.outfit) : new Person(a.outfit); this.people.set(a.id, q); q.used = time; q.root.visible = false; this.scene.add(q.root);
         void Promise.race([prepared(q.root), new Promise((ok) => setTimeout(ok, 3000))]).then(() => { q.ready = true; });

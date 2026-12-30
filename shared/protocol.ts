@@ -89,7 +89,7 @@ export type ClientMsg =
   /** at my table: open a board or join the one there, play against the house, a whole turn, give up; see tabla.ts */
   | { t: 'tabla'; do: 'open' | 'house' | 'play' | 'quit'; stake?: number; n?: number; moves?: [number, number][] }
   /** on the pitch: into a team, out of it, begin, or how I touched the ball; see football.ts */
-  | { t: 'football'; do: 1 | 2 | 'off' | 'start' | 'touch'; b?: import('./football.js').Ball6 }
+  | { t: 'football'; do: 1 | 2 | 'off' | 'start' | 'touch' | 'spin' | 'cut' | 'slide'; b?: import('./football.js').Ball6; how?: import('./football.js').How }
   /** into the circle right here, out of it, or a jump on the beat, see oro.ts */
   | { t: 'oro'; do: 'in' | 'off' | 'beat' }
   /** race against the clock, see race.ts */
@@ -181,7 +181,9 @@ export type ServerMsg =
   | { t: 'tabla'; g: import('./tabla.js').Seen | null }
   /** the match on the pitch; and where its ball is and goes, after the touch of `by` */
   | { t: 'football'; g: import('./football.js').Seen }
-  | { t: 'ball'; b: import('./football.js').Ball6; n: number; by?: string }
+  | { t: 'ball'; b: import('./football.js').Ball6; n: number; by?: string; /** 1: kicked, so it is nobody's now */ free?: 1; /** the painted keepers: where they are, how fast */ k?: [number, number, number, number] }
+  /** somebody on the pitch turns, slides or loses the ball; `at`: stand there for the kick-off */
+  | { t: 'feet'; id: string; k: import('./football.js').Skill } | { t: 'kickoff'; at: [number, number]; d: Dir }
   /** how far I am with the three things of day `d`, see tasks.ts */
   | { t: 'tasks'; d: number; n: number[] }
   /** cars that somebody owns: number, colour, and whose; null when it is the town's again */

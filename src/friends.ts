@@ -25,7 +25,7 @@ type Other = Player & { bubble?: string; bubbleUntil: number; body?: { x: number
 export interface Page {
   world: World; touch: boolean; me: Pick<Player, 'x' | 'y' | 'dir' | 'table' | 'drink' | 'hand'> & { car: number | null; moving: boolean }; id(): string; others: Map<string, Other>;
   /** where something h metres over a spot is on the page, in CSS pixels */ spot(x: number, h: number, y: number): [number, number] | null;
-  send(m: ClientMsg): void; /** my position, exactly, before the server checks it */ here(): void; /** stop walking and close what is open */ still(): void;
+  send(m: ClientMsg): void; /** my position, exactly, before the server checks it */ here(): void; /** puts me somewhere else at once */ stand(x: number, y: number, d: 0 | 1 | 2 | 3): void; /** stop walking and close what is open */ still(): void;
   toast(text: string): void; info(text: string): void; coins(): number; has(id: ItemId): number;
   sound(name: string, make: (rate: number) => Float32Array<ArrayBuffer>, x: number, y: number, loud: number, after?: number): void; burst(b: Burst): void;
   five(id: string): void; muted(id: string): boolean; mute(id: string): void; /** choices only this one has: the waiter, somebody who asks for money */ special(id: string): Slice[]; /** a car, or anything else that comes and goes */ avoid(x: number, y: number): boolean;
@@ -180,7 +180,7 @@ export class Friends {
       case 'welcome': for (const id of this.blocked) p.send({ t: 'block', id, on: true }); this.asked = []; this.draw(); return false;
       case 'oro': this.oro.hear(m); return true;
       case 'tabla': this.tabla.hear(m); return true;
-      case 'football': case 'ball': this.football.hear(m); return true;
+      case 'football': case 'ball': case 'feet': case 'kickoff': this.football.hear(m); return true;
       case 'left': this.along.delete(m.id); if (this.lead === m.id) this.lead = null; this.doing.delete(m.id); return false;
       case 'offer':
         if (m.from === p.id()) { p.toast(`Чекаме одговор: ${name(m.to)}…`); return true; }
@@ -233,7 +233,7 @@ export class Friends {
     }
     this.oro.dress(actors, now, flat, !!this.asked.length || this.wheel.open || !!this.before(false));
     this.gym.dress(actors, now, flat, !!this.asked.length || this.wheel.open || !!this.before(false));
-    this.newyear.dress(actors, now, flat); this.tabla.dress(actors, flat); this.football.dress(actors, now);
+    this.newyear.dress(actors, now, flat); this.tabla.dress(actors, flat); this.football.dress(actors, now, flat);
     if (!this.doing.size) return;
     const spots = new Map<string, Actor>(), was = new Map<string, { x: number; y: number }>(); for (const a of actors) if (this.doing.has(a.id)) { spots.set(a.id, a); } for (const d of this.doing.values()) { const o = d.with === undefined ? undefined : this.actor(d.with); if (o) spots.set(o.id, o); } for (const [id, a] of spots) was.set(id, { x: a.x, y: a.y });
     for (const [id, d] of this.doing) {
@@ -259,7 +259,7 @@ export class Friends {
   /** The map has no picture for a hug or a dance: a small picture over the heads, steps and turning do it there. */
   private flat(a: Actor, t: number) {
     if (!a.act) return; const { k, v, side } = a.act; if (k === 'train' || k === 'spark') return;
-    a.badge = k === 'wave' ? handIcon() : k === 'rps' ? wheelIcon(t > 2100 && v ? (['rock', 'paper', 'scissors'] as const)[v[side]] : 'rock') : wheelIcon(k === 'hug' ? 'heart' : k === 'nice' ? 'say' : k === 'give' ? 'coin' : k);
+    a.badge = k === 'wave' ? handIcon() : k === 'rps' ? wheelIcon(t > 2100 && v ? (['rock', 'paper', 'scissors'] as const)[v[side]] : 'rock') : wheelIcon(k === 'hug' ? 'heart' : k === 'nice' ? 'say' : k === 'give' ? 'coin' : (k as Exclude<Shown, 'nice' | 'hug' | 'give' | 'rps'>));
     if (!a.seat && k === 'dance') { a.anim = 'walk'; a.frame = Math.floor(t / 130) % 8; } else if (!a.seat && a.outfit.apron && k !== 'rps') { a.anim = 'reach'; a.frame = Math.min(2, Math.floor(t / 130)); }
   }
 
@@ -267,6 +267,7 @@ export class Friends {
   steer(dx: number, dy: number, now: number): [number, number, boolean] | null {
     if (this.gym.step(dx, dy, now)) { this.errand = null; return [0, 0, false]; }
     if (this.oro.step(dx, dy, now)) { this.errand = null; return [0, 0, false]; }
+    const ball = this.football.steer(dx, dy, now); if (ball) { this.errand = null; return ball; }
     const e = this.errand, id = e?.id ?? this.lead; if (!id) return null;
     const { me, world } = this.p;
     if (Math.hypot(dx, dy) > 0.05) { this.errand = null; if (!e) { this.lead = null; this.p.send({ t: 'part' }); } return null; }

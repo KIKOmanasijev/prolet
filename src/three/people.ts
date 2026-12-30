@@ -233,7 +233,7 @@ export class Person {
     this.root.rotation.y = this.angle; this.root.position.set(a.x, 0, a.y);
     // Poses melt into each other. After a fifth of a second a step is exactly the step, or feet would slide
     const steps = !a.over && (a.anim === 'walk' || a.anim === 'run' || a.anim === 'traywalk'); if (a.anim !== this.doing) { this.doing = a.anim; this.left = steps ? 0.2 : 0; }
-    const q = this.fresh ? 1 : steps ? (this.left > dt ? dt / this.left : 1) : 1 - Math.exp(-dt * (a.over ? 22 : 9)); this.left = Math.max(0, this.left - dt);
+    const q = this.fresh ? 1 : steps ? (this.left > dt ? dt / this.left : 1) : 1 - Math.exp(-dt * (a.over ? 22 : typeof a.raise === 'object' && QUICK.has(a.raise.k) ? 30 : 9)); this.left = Math.max(0, this.left - dt);
     this.now = this.now ? blend(this.now, k, q) : k; this.fresh = false;
     if (lift) this.root.position.y = lift;
     const recoil = a.recoil ?? 0, held = this.carriage.move(this.now, a, this.angle, aim, dt);
@@ -255,6 +255,8 @@ export class Person {
     }
   }
 }
+/** Football is too fast for a slow change of pose. */
+const QUICK = new Set(['kick', 'spin', 'cut', 'slide', 'trip', 'fall']);
 function blend(a: P.Pose, b: P.Pose, k: number): P.Pose {
   const n = (x = 0, y = 0) => x + (y - x) * k, l = (x: number[], y: number[]) => y.map((v, i) => n(x[i], v));
   const arms = b.arms.map((m, i) => { const o = a.arms[i]; if ('swing' in m && 'swing' in o) return { swing: l(o.swing, m.swing) }; if ('to' in m && 'to' in o) return { to: l(o.to, m.to), palm: n(o.palm, m.palm) }; if ('to' in m) return { to: l([0.2, 0.12, 0.8], m.to), palm: n(0, m.palm) }; return m; }) as P.Pose['arms'];

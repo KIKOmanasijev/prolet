@@ -1,0 +1,8 @@
+/** The sounds of the pitch, made here: the ball, the wire, the post, the whistle and those who watch. */
+const wave = (rate: number, s: number, f: (t: number, n: number) => number) => { const out = new Float32Array(Math.floor(rate * s)); for (let i = 0; i < out.length; i++) out[i] = f(i / rate, Math.random() * 2 - 1); return out; };
+export const thud = (rate: number) => { let low = 0; return wave(rate, 0.22, (t, n) => { low += (n - low) * 0.25; return 0.8 * Math.sin(2 * Math.PI * (150 * t - 160 * t * t)) * Math.exp(-t * 24) + 0.5 * low * Math.exp(-t * 60); }); };
+export const rattle = (rate: number) => wave(rate, 0.5, (t, n) => 0.4 * n * Math.exp(-t * 14) * (0.5 + 0.5 * Math.sin(2 * Math.PI * 47 * t)) + 0.15 * Math.sin(2 * Math.PI * 1310 * t) * Math.exp(-t * 11));
+export const clang = (rate: number) => wave(rate, 0.8, (t) => 0.4 * (Math.sin(2 * Math.PI * 523 * t) + 0.6 * Math.sin(2 * Math.PI * 1297 * t) + 0.3 * Math.sin(2 * Math.PI * 2411 * t)) * Math.exp(-t * 7));
+export const blow = (long: number) => (rate: number) => wave(rate, long, (t, n) => 0.35 * Math.sin(2 * Math.PI * 2750 * t + 6 * Math.sin(2 * Math.PI * 34 * t)) * Math.min(1, t * 60) * Math.min(1, (long - t) * 30) + 0.04 * n * (t < long ? 1 : 0));
+export const crowd = (rate: number) => { let a = 0, b = 0; return wave(rate, 1.8, (t, n) => { a += (n - a) * 0.12; b += (a - b) * 0.05; return 2.6 * (a - b) * Math.min(1, t * 9) * Math.exp(-t * 1.7) * (0.8 + 0.2 * Math.sin(t * 37)); }); };
+export const whoosh = (rate: number) => { let low = 0; return wave(rate, 0.45, (t, n) => { low += (n - low) * 0.18; return 0.9 * low * Math.sin(Math.PI * Math.min(1, t / 0.45)); }); };

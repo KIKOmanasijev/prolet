@@ -1,13 +1,13 @@
 /** The pitch at „Кирил и Методиј“: the wire cage with its lamps, white lines, goals, the ball that rolls, and the painted keeper for whoever plays alone. */
 import * as THREE from 'three';
-import { BOARD, FIELD, GATES, GOAL, MID, R } from '../../shared/football.js';
+import { BOARD, boardX, FIELD, GATES, GOAL, MID, R } from '../../shared/football.js';
 import { OX, OY } from '../../shared/size.js';
 import { drawn } from './assets.js';
 import { Shape } from './shape.js';
 
 const HIGH = 4.2, LOW = 1.1;
 const lamp = new THREE.MeshStandardMaterial({ color: '#dfe6ea', emissive: '#eaf2ff', emissiveIntensity: 0, roughness: 0.4 });
-let pool: THREE.Mesh | undefined, ball: THREE.Mesh | undefined, board: THREE.Group | undefined; const axis = new THREE.Vector3(), turn = new THREE.Quaternion();
+let pool: THREE.Mesh | undefined, ball: THREE.Mesh | undefined, boards: THREE.Group[] = [], rings: THREE.Mesh[] = []; const lean = [0, 0], RING = { me: '#ffe07a', mate: '#ffffff' }; const axis = new THREE.Vector3(), turn = new THREE.Quaternion();
 
 function wire() {
   // One square of the mesh is 7 cm; the picture holds four by four
@@ -65,10 +65,17 @@ export function stand(into: THREE.Group) {
   // The light of the masts on the turf, laid over it: lamps that really shine there are only the few around me
   const shine = drawn(128, 64, (c) => { c.fillStyle = '#000'; c.fillRect(0, 0, 128, 64); c.globalCompositeOperation = 'lighter'; for (const [u, v] of [[8, 6], [120, 6], [8, 58], [120, 58], [64, 32]]) { const q = c.createRadialGradient(u, v, 0, u, v, 62); q.addColorStop(0, 'rgba(120,170,130,.5)'); q.addColorStop(1, 'rgba(120,170,130,0)'); c.fillStyle = q; c.fillRect(0, 0, 128, 64); } });
   pool = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, y1 - y0, 14, 7).rotateX(-Math.PI / 2).translate(MID.x, 0.03, MID.y), new THREE.MeshBasicMaterial({ map: shine, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 })); pool.visible = false; into.add(pool, heads.mesh(lamp, false, false));
-  ball = football(); ball.position.set(MID.x, R, MID.y); board = keeper(); into.add(ball, board); into.updateMatrixWorld(true);
+  ball = football(); ball.position.set(MID.x, R, MID.y); boards = [keeper(), keeper()]; boards[0].rotation.y = Math.PI; into.add(ball, ...boards);
+  // Rings on the grass: under me, and under whoever would get my pass
+  rings = [0, 1].map((i) => { const m = new THREE.Mesh(new THREE.RingGeometry(i ? 0.42 : 0.44, i ? 0.5 : 0.56, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: i ? RING.mate : RING.me, transparent: true, opacity: i ? 0.75 : 0.9, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })); m.position.y = 0.035; m.visible = false; m.renderOrder = 2; into.add(m); return m; }); into.updateMatrixWorld(true);
 }
 /** Every picture: the ball rolls as far as it moved. */
-export function roll(s: { on: boolean; x: number; y: number; z: number; dx: number; dy: number; board: number | null }, night: number) {
-  if (!ball || !board || !pool) return; lamp.emissiveIntensity = 7 * night; pool.visible = night > 0.03; (pool.material as THREE.MeshBasicMaterial).opacity = 0.55 * night; if (!s.on) return; const d = Math.hypot(s.dx, s.dy); if (d > 1e-5) ball.quaternion.premultiply(turn.setFromAxisAngle(axis.set(s.dy / d, 0, -s.dx / d), d / R));
-  ball.position.set(s.x, s.z + R, s.y); ball.updateMatrixWorld(true); board.visible = s.board !== null; if (s.board !== null) { board.position.set(BOARD.x, 0, s.board); board.updateMatrixWorld(true); }
+export function roll(s: { on: boolean; x: number; y: number; z: number; dx: number; dy: number; boards: [number | null, number | null]; rings: { x: number; y: number; me: boolean }[] }, night: number) {
+  if (!ball || !pool) return; lamp.emissiveIntensity = 7 * night; pool.visible = night > 0.03; (pool.material as THREE.MeshBasicMaterial).opacity = 0.55 * night; for (const [i, m] of rings.entries()) { const r = s.on ? s.rings.find((q) => q.me === !i) : undefined; m.visible = !!r; if (r) { m.position.set(r.x, 0.035, r.y); m.updateMatrixWorld(true); } }
+  if (!s.on) { for (const b of boards) b.visible = false; return; } const d = Math.hypot(s.dx, s.dy); if (d > 1e-5) ball.quaternion.premultiply(turn.setFromAxisAngle(axis.set(s.dy / d, 0, -s.dx / d), d / R));
+  ball.position.set(s.x, s.z + R, s.y); ball.updateMatrixWorld(true); for (const i of [0, 1] as const) {
+    const b = boards[i], y = s.boards[i], was = b.visible ? b.position.z : y ?? 0; b.visible = y !== null; if (y === null) { lean[i] = 0; continue; }
+    // It leans into the way it goes, like somebody who throws themselves
+    lean[i] += (Math.max(-0.35, Math.min(0.35, (y - was) * 14)) - lean[i]) * 0.15; b.position.set(boardX(i), 0, y); b.rotation.set(lean[i], i ? 0 : Math.PI, 0, 'YXZ'); if (!i) b.rotation.x = -lean[i]; b.updateMatrixWorld(true);
+  }
 }

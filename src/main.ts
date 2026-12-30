@@ -1091,6 +1091,7 @@ function shop(v: number) {
 
 const friends = new Friends($('#hud'), {
   world, touch, me, id: () => myId, others, send: (m) => net.send(m), here: () => asked(), still: () => { stopWalking(); closePanels(); if (sheet) showSheet(false); }, toast, info: (text) => info(text), coins: () => work.purse?.coins ?? 0, has: (id) => (bag.counted ? bag.has.get(id) ?? 0 : 0),
+  stand: (x, y, d) => { Object.assign(me, { x, y, dir: d, vx: 0, vy: 0, moving: false }); others.get(myId)?.body.place(x, y); net.send({ t: 'move', x, y, d, m: false }); },
   spot: (x, h, y) => { const v = deep(), k = (TILE * renderer.scale) / dpr; return v ? v.spot(x, h, y) : [(x - view[0]) * k, (y - h * 0.9 - view[1]) * k]; },
   sound: (name, make, x, y, loud, after = 0) => { const [l, s] = from(x, y, 18); sound.effect(name, make, l * loud, s, after); }, burst: (b) => { bursts.push(b); },
   five: (id) => { const p = others.get(id); if (p) highFive(p); }, muted: (id) => muted.has(id), mute: (id) => { toggleMute(id); refresh(); },
@@ -1605,6 +1606,7 @@ function usable(): Use | null {
     return { label: fast ? 'Скокни надвор' : 'Излези', x: me.x, y: me.y - 1.6, hint: !!c && !fast, run: () => net.send({ t: 'alight' }) };
   }
   if (jailed) return { label: `Зад решетки: ${Math.max(0, Math.ceil((jailed - performance.now()) / 1000))} с`, x: me.x, y: me.y - 1.2, hint: true, run: () => toast('Вратата е заклучена. Почекај да ти истече времето.') };
+  if (friends.football.on) return null;
   if (rod) return { label: rod === 'bite' ? 'Влечи!' : 'Чекај да гризне…', tap: rod === 'bite' ? 'Влечи!' : 'Чекај…', x: me.x, y: me.y - 1.4, hint: true, run: fish };
   const five = askedMe();
   if (five) return { label: `Дај пет: ${five.name}`, x: five.body.x, y: five.body.y - 0.5, hint: true, run: () => highFive(five) };
@@ -2092,7 +2094,7 @@ function walk(dt: number, now: number, body?: Motion) {
   const len = Math.hypot(dx, dy), free = me.table === null && !body?.busy;
   // Pushing the stick all the way runs, like Shift
   const speed = !free || len < 0.05 ? 0 : chairs.held(myId) !== undefined ? GO * 0.8 * (stick ? Math.min(1, len * 1.3) : 1) : held.has('Shift') || runOn || led?.[2] || (stick && len > 0.92) ? RUN : GO * (stick ? Math.min(1, len * 1.3) : 1), climb = speed ? legs(slope(me.x, me.y, dx, dy)) : 1; // uphill takes longer
-  legsNow = climb * rush.times(now) * pace(asks_of.now) * health.pace;
+  legsNow = climb * rush.times(now) * pace(asks_of.now) * health.pace * friends.football.pace(speed > GO, dt, now);
   const leapt = others.get(myId)?.leapt ?? -Infinity, flying = !crossing && now - leapt < LEAP * LANDS && !others.get(myId)?.over;
   if (!flying && !crossing && landedAt < leapt) { landedAt = now - 20; if (v && !calm.matches) v.feel.sink = 0.03 + Math.min(0.05, Math.hypot(me.vx, me.vy) * 0.006); if (hopAsked) { jump(); return walk(0, now, body); } }
   if (free) push(me, dt, dx, dy, speed * legsNow, RUN * legsNow, flying, now - landedAt); else me.vx = me.vy = 0;
@@ -2290,7 +2292,7 @@ function frame(now: number) {
   const picture = deep() ?? renderer; renderer.rough = wantSolid && !solid && patience > 0;
   if (picture === renderer) camY += (lift * h * 0.17) / renderer.scale / TILE;
   if (playing) friends.dress(actors, now, picture === renderer);
-  const stray = strayChairs(); if (picture === solid) chairs3?.placeChairs(stray, chairsAt ? Math.min(0.1, (now - chairsAt) / 1000) : 0); if (picture === solid) pitch3?.roll(friends.football.shown, night); chairsAt = now;
+  const stray = strayChairs(); if (picture === solid) chairs3?.placeChairs(stray, chairsAt ? Math.min(0.1, (now - chairsAt) / 1000) : 0); if (picture === solid) { pitch3?.roll(friends.football.shown, night); if (solid) { if (solid.tv && !friends.football.tv) solid.behind([0, -Math.PI / 2, Math.PI / 2, Math.PI][me.dir]); solid.tv = friends.football.tv; } } chairsAt = now;
   picture.draw(ctx, w, h, {
     dog: playing ? { x: dog.x, y: dog.y, heading: dog.heading, bubble: dog.bubble, hint: dogNear && !touch && !dog.leashed ? '[Y] Yell' : undefined, ...dog.pose(now), phase: dog.phase } : null,
     leash: playing && dog.leashed ? (() => { const w = [...others.values()].find((p) => p.leash); return w ? { x: w.body.x, y: w.body.y, dx: dog.x, dy: dog.y } : null; })() : null,
