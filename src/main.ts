@@ -20,6 +20,7 @@ import { Dash } from './dash.js';
 import { Health } from './health.js';
 import { Body as Asks } from './needs.js';
 import { clockOf, MEDALS, medalOf, RACES } from '../shared/race.js';
+import { CLASSES } from '../shared/streetrace.js';
 import { alive, FISH, FISH_REACH, FISHING } from '../shared/fish.js';
 import { ALL, dayOf, todays, type Today } from '../shared/tasks.js';
 import { costOf, forSaleAt, tradeIn } from '../shared/garage.js';
@@ -75,6 +76,7 @@ import { Shoot } from './shoot.js';
 import { DISHES, STOVE } from '../shared/kitchen.js';
 import { LawBox } from './law.js';
 import { Firms } from './firms.js';
+import { StreetBox } from './streetrace.js';
 import { secret, Work } from './work.js';
 import { sirenIcon, WAIL, wail } from './siren.js';
 import { LASTS, type Burst } from './bursts.js';
@@ -147,7 +149,7 @@ async function loadSolid(anyway = false, tries = 0) {
   try {
     const { View3D } = await import('./three/view.js');
     const gl = $<HTMLCanvasElement>('#world');
-    chairs3 = await import('./three/chairs.js'); (pitch3 = await import('./three/football.js')).stand(chairs3.looseChairs); (koleda3 = await import('./three/koleda.js')).stand(chairs3.looseChairs); (signs3 = await import('./three/firmsigns.js')).stand(chairs3.looseChairs); signs3.signs(firms.list);
+    chairs3 = await import('./three/chairs.js'); (pitch3 = await import('./three/football.js')).stand(chairs3.looseChairs); (koleda3 = await import('./three/koleda.js')).stand(chairs3.looseChairs); (street3 = await import('./three/streetrace.js')).stand(chairs3.looseChairs); (signs3 = await import('./three/firmsigns.js')).stand(chairs3.looseChairs); signs3.signs(firms.list);
     solid = await View3D.create(world, gl, { touch, night, anyway: anyway || navigator.webdriver }, watch);
     solid.see(first, back); if (!navigator.webdriver) solid.onStruggle = () => flat('3D-приказот е претежок за овој уред, затоа еве ја мапата. ' + (touch ? '„Поглед“ во телефонот' : 'V') + ' пробува повторно.');
     gl.hidden = !wantSolid;
@@ -171,7 +173,7 @@ function toggleView() {
 /** Sitting down: look over your own shoulder at the table. */
 function faceTable() { if (solid && me.table !== null && !navigator.webdriver) solid.behind(facing(seatOf(me))); }
 /** Chairs that somebody carried to another table, or carries now. */
-const chairs = new Chairs(world); let chairs3: typeof import('./three/chairs.js') | null = null, pitch3: typeof import('./three/football.js') | null = null, koleda3: typeof import('./three/koleda.js') | null = null, signs3: typeof import('./three/firmsigns.js') | null = null;
+const chairs = new Chairs(world); let chairs3: typeof import('./three/chairs.js') | null = null, pitch3: typeof import('./three/football.js') | null = null, koleda3: typeof import('./three/koleda.js') | null = null, street3: typeof import('./three/streetrace.js') | null = null, signs3: typeof import('./three/firmsigns.js') | null = null;
 const seatOf = (p: { x: number; y: number; dir: Dir; table: number | null; seat: number | null }): Seat => (p.table === null ? undefined : chairs.seat(p.table, p.seat ?? 0) ?? world.tables[p.table].seats[p.seat ?? 0]) ?? { x: p.x, y: p.y, dir: p.dir };
 
 /* ---------- state ---------- */
@@ -290,7 +292,7 @@ function onStatus(s: Status) {
 }
 
 function onMessage(m: ServerMsg) {
-  if (friends.hear(m) || career.take(m) || online.take(m) || kitchen.take(m) || evening.take(m) || shoot.take(m) || law.take(m) || firms.take(m)) return;
+  if (friends.hear(m) || career.take(m) || online.take(m) || kitchen.take(m) || evening.take(m) || shoot.take(m) || law.take(m) || firms.take(m) || street.take(m)) return;
   switch (m.t) {
     case 'welcome': {
       numbers.clear(); crossing = undefined; wear.clear(); carTunes.clear(); chairs.read(m.chairs ?? []);
@@ -1000,6 +1002,12 @@ const law: LawBox = new LawBox({
   sound: (what) => { sound.unlock(); if (what === 'coins') sound.effect('coins', fx.coins, 0.4); else if (what === 'gate') sound.effect('gate', fx.jingle, 0.3); else sound.effect('thump', fx.thump, 0.25); },
 });
 const firms: Firms = new Firms({ touch, me, purse: () => work.purse, send: (m) => net.send(m), toast, still: () => { stopWalking(); closePanels(); }, guide, signs: (l) => signs3?.signs(l), sound: (what) => { sound.unlock(); if (what === 'coins') sound.effect('coins', fx.coins, 0.4); else sound.effect('thump', fx.thump, 0.25); } });
+const street: StreetBox = new StreetBox($('#hud'), {
+  touch, timing, me, send: (m) => net.send(m), toast, still: () => { stopWalking(); closePanels(); }, purse: () => work.purse, wheel: () => (me.car !== null && me.carSeat === 0 ? cars.get(me.car) ?? null : null), way: (x, y) => wayTo(x, y),
+  grid: (car, x, y, a) => { const c = cars.get(car); if (!c) return; Object.assign(c, { x, y, a, v: 0 }); slide = rolling(); shove.x = shove.y = 0; me.x = x; me.y = y; lookedAt = -Infinity; }, go: (x, y, name) => (me.car === null ? guide(name, x, y) : work.point({ text: `Старт: ${name}`, x, y })),
+  fast: () => { const c = byWay([...cars.values()].filter((q) => !isTraffic(q.id) && engineOf(q.color).class === 'fast' && !riders(q.id).length && !ownedBy.has(q.id)), (q) => q); if (c) guide('брзата кола', c.x, c.y); else toast('Сите брзи коли се зафатени'); },
+  sound: (what) => { sound.unlock(); if (what === 'tick' || what === 'bad' || what === 'lose') sound.effect('thump', fx.thump, what === 'tick' ? 0.5 : 0.35); else if (what === 'gate') sound.effect('coins', fx.coins, 0.12); else sound.effect('jingle', fx.jingle, 0.5); },
+});
 function openWork() {
   if (todo.open) return todo.close();
   stopWalking(); closePanels(); if (work.purse) todo.show(whatToDo);
@@ -1026,6 +1034,7 @@ function whatToDo(): Sheet | null {
       fun: [
         { icon: 'fish', name: 'Риболов', about: 'Фати риба и продај ја', run: () => { const f = byWay([...FISHING], (q) => ({ x: q.at[0] + OX, y: q.at[1] + OY })); guide('место за риболов', f.at[0] + OX, f.at[1] + OY); } },
         { icon: 'flag', name: 'Трки', about: 'Со кола, против часовникот', tag: `до ${MEDALS[0].den} ден`, run: openRaces },
+        { icon: 'moon', name: 'Ноќни трки', about: street.meets ? 'Влог, полиција, голема награда' : 'Од 20 до 4 часот', tag: street.meets ? 'вечерва' : undefined, from: CLASSES[0][0], run: () => street.open() },
       ],
       town: [
         { icon: 'tasks', name: 'Задачи за денес', about: `За сите три уште ${ALL.den} ден`, tag: `${done} од 3`, run: openTasks },
@@ -1103,6 +1112,8 @@ function openTown() {
 function callTaxi() { ask.show('Такси', 'Каде? На возачот му плаќаш кога ќе стигнеш.', null, STOPS.map(([name], to) => ({ text: name, run: () => { net.send({ t: 'move', x: me.x, y: me.y, d: me.dir, m: false }); net.send({ t: 'taxi', to }); } })), me); }
 $('#purse').addEventListener('click', () => { $('#purse').blur(); openWork(); });
 $('#t-round').addEventListener('click', () => { $('#t-round').blur(); net.send({ t: 'round' }); });
+/** Which way a place is, seen from how I look now: 0 is straight on. */
+function wayTo(x: number, y: number) { const dx = x - me.x, dy = y - me.y, v = deep(), [rx, ry] = v?.steer(1, 0) ?? [1, 0], [ax, ay] = v?.steer(0, -1) ?? [0, -1]; return Math.atan2(dx * rx + dy * ry, dx * ax + dy * ay); }
 /** The arrow in the box points where the goal is, the way I look now. */
 function drawJob(now: number) {
   const j = work.job ?? work.hint; if (!j) return; work.aims(me.x, me.y, now);
@@ -1485,6 +1496,7 @@ function pins(): Pin[] {
   for (const r of regulars.list) list.push({ name: r.name, x: r.body.x, y: r.body.y, kind: 'regular' });
   for (const p of awake()) if (p.id !== myId) list.push({ name: p.name, x: p.body.x, y: p.body.y, kind: 'player', talking: p.talking });
   for (const g of work.guests.values()) if (g.table === null) list.push({ name: g.name, x: g.x, y: g.y, kind: 'regular' });
+  if (street.meets) list.push({ ...street.meets, kind: 'dog' });
   // The first ones get the best places for their names
   if (work.job && work.job.r) list.push({ name: 'Твојата работа', x: work.job.x, y: work.job.y, kind: 'dog' });
   return [{ name: `${me.name} (ти)`, x: me.x, y: me.y, kind: 'me' as const, talking: others.get(myId)?.talking }, ...list.reverse()];
@@ -1651,9 +1663,10 @@ function usable(): Use | null {
   if (crossing) return null;
   const wants = friends.question(); if (wants) return { ...wants, tap: null, hint: false };
   if (me.car !== null) {
+    const race = me.carSeat === 0 ? street.use() : null; if (race) return race;
     const c = cars.get(me.car);
     const fast = Math.abs(c?.v ?? 0) > STEP_OUT;
-    return { label: fast ? 'Скокни надвор' : 'Излези', x: me.x, y: me.y - 1.6, hint: !!c && !fast, run: () => net.send({ t: 'alight' }) };
+    return { label: fast ? 'Скокни надвор' : 'Излези', x: me.x, y: me.y - 1.6, hint: !!c && !fast && !street.racing, ...(street.racing && { tap: null }), run: () => net.send({ t: 'alight' }) };
   }
   if (jailed) return { label: `Зад решетки: ${Math.max(0, Math.ceil((jailed - performance.now()) / 1000))} с`, x: me.x, y: me.y - 1.2, hint: true, run: () => toast('Вратата е заклучена. Почекај да ти истече времето.') };
   if (friends.football.on) return null;
@@ -1669,7 +1682,7 @@ function usable(): Use | null {
   const thing = usableThing(), who = friends.before(!thing);
   if (who && (!thing || Math.hypot(who.x - me.x, who.y - me.y) < Math.hypot(thing.x - me.x, thing.y - me.y))) return { label: `Направи нешто со ${who.name}`, tap: who.name, x: who.x, y: who.y - 0.5, hint: !friends.wheel.open, run: () => friends.open(who.id) };
   const firm = firms.use(); if (firm && (!thing || Math.hypot(firm.x - me.x, firm.y - me.y) < Math.hypot(thing.x - me.x, thing.y - me.y))) return firm;
-  return online.use() ?? thing ?? career.use() ?? law.use(me);
+  return online.use() ?? thing ?? career.use() ?? law.use(me) ?? street.use();
 }
 /** A chair in the hands: to the closest table with room for it, or back where it was. */
 function putting(id: number): Use {
@@ -2058,13 +2071,13 @@ function ride(dt: number, now: number) {
   let gas = -(stick?.dy ?? 0), steer = stick?.dx ?? 0;
   for (const k of held) if (MOVES[k]) { steer += MOVES[k][0]; gas -= MOVES[k][1]; }
   gas = Math.max(-1, Math.min(1, gas)); steer = Math.max(-1, Math.min(1, steer));
-  if (now < dazed) gas = 0;
+  if (now < dazed || street.holds) gas = 0;
   const a = c.a;
   wheelAt += (steer - wheelAt) * (1 - Math.exp(-dt * 8)); // hands need a moment to turn the wheel
   if (Math.abs(wheelAt) < 0.01) wheelAt = 0;
   if (slideOf !== c.id) { slideOf = c.id; slide = rolling(); }
   const loose = Math.abs(slide.side) > SQUEALS; // whoever slides steers alone
-  steerOn(c, slide, dt, gas, loose || held.has('Space') ? wheelAt : assist(world, cars.values(), c, dt, wheelAt, Math.abs(gas) < 0.6), held.has('Space'), slope(c.x, c.y, Math.sin(c.a), -Math.cos(c.a)), held.has('Shift') || !!stick?.lock, c.id === PATROL.id ? undefined : fit(wearOf(c.id), engineOf(c.color).top), weather(Date.now()).wet);
+  steerOn(c, slide, dt, gas, loose || held.has('Space') ? wheelAt : assist(world, cars.values(), c, dt, wheelAt, Math.abs(gas) < 0.6), held.has('Space'), slope(c.x, c.y, Math.sin(c.a), -Math.cos(c.a)), held.has('Shift') || !!stick?.lock || (!!stick && street.racing && gas > 0.7), c.id === PATROL.id ? undefined : street.tune(fit(wearOf(c.id), engineOf(c.color).top), c), weather(Date.now()).wet);
   const flank = slip(world, cars.values(), c, slide, dt); if (flank > 3) { net.send({ t: 'crash', v: flank }); jolt(flank); }
   dash.wear(c.id === PATROL.id ? { ...wearOf(c.id), fuel: 1 } : wearOf(c.id)); pumps(c);
   const v = c.v, hit = roll(world, cars.values(), c, dt, a);
@@ -2232,7 +2245,7 @@ function frame(now: number) {
     const b = me.table === null && me.car === null && !mine?.busy && atBar(me.x, me.y), n = mine?.busy || b ? null : findNear();
     if (n !== near || b !== bar) { near = n; bar = b; if (!b) stations.hidden = true; drawHotbar(); }
     if (ask.open && Math.hypot(me.x - ask.spot.x, me.y - ask.spot.y) > 1.1) ask.close();
-    drawJob(now); rush.draw($('#hud'), now); mobile.update(now); nudge.place(now, busyPanel() || mobile.open || friends.wheel.open || !menu.hidden || !atlasBox.hidden || board.open);
+    drawJob(now); street.update(now); rush.draw($('#hud'), now); mobile.update(now); nudge.place(now, street.racing || busyPanel() || mobile.open || friends.wheel.open || !menu.hidden || !atlasBox.hidden || board.open);
     if (touch) { restStick(); const on = me.table === null && (me.car === null || me.carSeat === 0) && chatForm.hidden && menu.hidden && !busyPanel(), el = $('#jump'); if (el.hidden === on) el.hidden = !on; const brake = me.car !== null; if (brake !== braking) { braking = brake; icon('#jump', brake ? brakeIcon() : jumpIcon()); el.setAttribute('aria-label', brake ? 'Рачна кочница' : 'Скок'); } }
     for (const p of others.values()) {
       if (p.id === myId) Object.assign(p, { x: me.x, y: me.y, dir: me.dir, moving: me.moving, mic: me.mic, table: me.table, car: me.car, carSeat: me.carSeat });
@@ -2346,7 +2359,7 @@ function frame(now: number) {
   if (picture === renderer) camY += (lift * h * 0.17) / renderer.scale / TILE;
   if (playing) { evening.dress(actors, now, shoot.row_); shoot.dress(actors, now); }
   if (playing) friends.dress(actors, now, picture === renderer);
-  const stray = strayChairs(); if (picture === solid) chairs3?.placeChairs(stray, chairsAt ? Math.min(0.1, (now - chairsAt) / 1000) : 0); if (picture === solid) { pitch3?.roll(friends.football.shown, night); koleda3?.burn(friends.koleda.shown, me.x, me.y, now, night); signs3?.light(night); if (solid) { if (solid.tv && !friends.football.tv) solid.behind([0, -Math.PI / 2, Math.PI / 2, Math.PI][me.dir]); solid.tv = friends.football.tv; } } chairsAt = now;
+  const stray = strayChairs(); if (picture === solid) chairs3?.placeChairs(stray, chairsAt ? Math.min(0.1, (now - chairsAt) / 1000) : 0); if (picture === solid) { pitch3?.roll(friends.football.shown, night); koleda3?.burn(friends.koleda.shown, me.x, me.y, now, night); signs3?.light(night); street3?.lights(street.lights, now, night); if (solid) { if (solid.tv && !friends.football.tv) solid.behind([0, -Math.PI / 2, Math.PI / 2, Math.PI][me.dir]); solid.tv = friends.football.tv; } } chairsAt = now;
   picture.draw(ctx, w, h, {
     dog: playing ? { x: dog.x, y: dog.y, heading: dog.heading, bubble: dog.bubble, hint: dogNear && !touch && !dog.leashed ? '[Y] Yell' : undefined, ...dog.pose(now), phase: dog.phase } : null,
     leash: playing && dog.leashed ? (() => { const w = [...others.values()].find((p) => p.leash); return w ? { x: w.body.x, y: w.body.y, dx: dog.x, dy: dog.y } : null; })() : null,
@@ -2354,13 +2367,13 @@ function frame(now: number) {
     actors, me: playing ? myId : null, camX, camY, time: now, night,
     ready: playing && waiter.bartender.ready !== null ? { drink: waiter.bartender.ready, ...READY } : null,
     small: touch ? dpr : undefined, hint: touch || finder.open || !playing || !use || !use.hint || !menu.hidden || busyPanel() ? null : { x: use.x, y: use.y, label: `[E] ${use.label}` },
-    chairs: stray, litter: playing ? work.job?.litter : undefined, goal: playing && work.job?.r ? { x: work.job.x, y: work.job.y } : null,
+    chairs: stray, litter: playing ? work.job?.litter : undefined, goal: playing ? street.goal ?? (work.job?.r ? { x: work.job.x, y: work.job.y } : null) : null,
     cars: [HIS_TAXI, ...[...cars.values()].map((c) => {
       const at = carAt(c, now), in_ = playing && taken.has(c.id) ? riders(c.id) : [];
       return { id: c.id, x: at.x, y: at.y, a: at.a, color: c.color, names: c.id === CHASER ? (playing && onDuty(at) ? OFFICER_NAME : '') : in_.map((p) => p.name).join(', '), mine: c.id === me.car, steer: c.id === me.car && me.carSeat === 0 ? wheelAt : undefined, talking: in_.some((p) => p.talking), ...(wear.has(c.id) && { dents: wear.get(c.id)!.d, broken: broken(wear.get(c.id)!) }), lights: isTraffic(c.id) || in_.some((p) => (p.id === myId ? me.carSeat : p.carSeat) === 0), siren: in_.some((p) => p.siren) || (c.id === CHASER && Math.abs(c.v) > 0.5) };
-    })],
+    }), ...(playing ? street.cars(now) : [])],
   });
-  view = renderer.view; if (playing && picture === renderer) { friends.koleda.paint(ctx, dpr, now); friends.football.paint(ctx, dpr); firms.paint(ctx, (x, h, y) => { const k = (TILE * renderer.scale) / dpr; return [(x - view[0]) * k, (y - h * 0.9 - view[1]) * k]; }, dpr); }
+  view = renderer.view; if (playing && picture === renderer) { friends.koleda.paint(ctx, dpr, now); street.paint(ctx, dpr, now, (x, _, y) => { const k = (TILE * renderer.scale) / dpr; return [(x - view[0]) * k, (y - view[1]) * k]; }); friends.football.paint(ctx, dpr); firms.paint(ctx, (x, h, y) => { const k = (TILE * renderer.scale) / dpr; return [(x - view[0]) * k, (y - h * 0.9 - view[1]) * k]; }, dpr); }
   if (snapping) { snapping = false; develop(picture === renderer); }
 }
 
@@ -2410,7 +2423,7 @@ function leaveLocally() {
   Object.assign(me, { table: null, seat: null, mic: false, drink: null, food: null, laptop: false, bank: false, car: null, carSeat: null });
   kiosk = false; friends.reset(); finder.offer(false); evening.reset(); shoot.reset();
   bankUse = null; $('#s-bank').hidden = true;
-  dogNear = false; $('#s-yell').hidden = $('#s-siren').hidden = true; jailed = 0; shut.delete(JAIL); law.reset();
+  dogNear = false; $('#s-yell').hidden = $('#s-siren').hidden = true; jailed = 0; shut.delete(JAIL); law.reset(); street.reset();
   menu.hidden = true;
   if (jammed(world, me.x, me.y)) Object.assign(me, SPAWN);
   others.clear();

@@ -27,6 +27,7 @@ export interface Host {
   /** the siren of the patrol car this person drives */ siren(id: string, on: boolean): void;
   /** the town's own patrol car is after them */ chased(id: string): boolean;
   /** one more of these for the things of the day */ did(id: string, what: Did): void;
+  /** in a night race: gives how many minutes this catch is worth, and then it is all settled */ serious?(suspect: string, officer: string): number | undefined;
   /** a race is over: true when it is their own best time */ lap(id: string, race: number, ms: number): boolean;
 }
 /** One order in somebody's hands. */
@@ -471,11 +472,16 @@ export class Jobs {
     if (much < STOP.seen || this.h.chased(p.id) || (this.peace.get(p.id) ?? 0) > t || !this.h.purse(p.id) || [...this.doing.values()].some((d) => d.suspect === p.id)) return;
     for (const [id, d] of this.doing) {
       const car = this.h.car(d.car ?? -1); if (d.k !== 'police' || (d.stage !== 'fetch' && d.stage !== 'free') || id === p.id || !car || Math.hypot(car.x - c.x, car.y - c.y) > LAW.sight) continue;
-      if (d.who && this.guests.delete(d.who.id)) this.show();
-      this.note(p.id, 'Возиш пребрзо и полицијата те виде! Застани или бегај.'); this.h.siren(id, true);
-      return this.set(id, { ...d, wait: undefined, next: undefined, park: undefined, act: undefined, bumps: 0, stage: 'chase', who: undefined, suspect: p.id, name: p.name, text: `${p.name} вози пребрзо! Остани блиску за да има фаќање`, x: c.x, y: c.y, r: LAW.near, since: t, soon: 0, until: t + LAW.chase, span: LAW.chase, hold: 0, seen: t, told: t });
+      this.note(p.id, 'Возиш пребрзо и полицијата те виде! Застани или бегај.'); this.hunt(id, p, `${p.name} вози пребрзо! Остани блиску за да има фаќање`, LAW.chase); return;
     }
   }
+  /** This officer goes after somebody. */
+  hunt(id: string, p: Player, text: string, ms: number) {
+    const d = this.doing.get(id), t = this.h.now(); if (d?.k !== 'police' || (d.stage !== 'fetch' && d.stage !== 'free')) return false; if (d.who && this.guests.delete(d.who.id)) this.show(); this.h.siren(id, true);
+    this.set(id, { ...d, wait: undefined, next: undefined, park: undefined, act: undefined, bumps: 0, stage: 'chase', who: undefined, suspect: p.id, name: p.name, text, x: p.x, y: p.y, r: LAW.near, since: t, soon: 0, until: t + ms, span: ms, hold: 0, seen: t, told: t }); return true;
+  }
+  /** Whoever this officer was after is out of reach. */
+  release(id: string) { const d = this.doing.get(id); if (d?.k === 'police' && d.stage === 'chase') this.nextCall(id); }
   /** How a chase goes on; id: the officer or the one they are after. */
   private watch(who?: string) {
     const t = this.h.now();
@@ -502,6 +508,7 @@ export class Jobs {
   /** Straight into the cell, with everybody in the car. */
   jail(id: string) { for (const q of [id, ...this.mates(id)]) { this.stop(q, 'Смената ти заврши.'); this.lockUp(q, ''); if (q !== id) this.note(q, 'И ти беше во колата, па и ти одиш во затвор.'); } }
   private arrest(id: string, d: Doing, p: Player) {
+    const min = this.h.serious?.(p.id, id); if (min !== undefined) { this.heat.set(p.id, 0); return this.cop(id, d, min, `Фатена нелегална трка: ${d.name}`); }
     const t = this.h.now(), u = this.h.purse(p.id), from = { x: p.x, y: p.y }, cell = this.caught(p.id), mates = this.mates(p.id); this.heat.set(p.id, 0);
     if (!cell) {
       this.h.pay(p.id, -Math.min(u!.coins, LAW.fine), 0, 'Казна за брзина'); this.peace.set(p.id, t + LAW.peace / 2); this.note(p.id, 'Полицијата те фати: овој пат казна. Следниот пат, в затвор!');

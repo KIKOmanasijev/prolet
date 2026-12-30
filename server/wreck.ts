@@ -18,6 +18,8 @@ export class Wrecks {
     const o = this.open(id), k = den / all; if (what === 'fuel') o.fuel = Math.min(1, o.fuel + (1 - o.fuel) * k); else o.d = o.d.map((v) => (k === 1 ? 0 : v * (1 - k))) as Wear['d'];
     return den;
   }
+  /** All dents are out; the tank stays as it is. */
+  mends(id: number) { if (this.all.has(id)) this.open(id).d = [0, 0, 0, 0]; }
   /** A different car took this one's place. */
   renew(id: number) { if (this.all.delete(id)) this.news.add(id); }
   /** Cars that nobody needed for a while are as good as before. */

@@ -20,6 +20,7 @@ import type { ShootAsk, ShootTold } from './shoot.js';
 import type { LawAsk, LawTold } from './law.js';
 import type { FirmAsk, FirmsTold } from './firms.js';
 import type { StandingAsk, StandingTold } from './standing.js';
+import type { StreetAsk, StreetTold } from './streetrace.js';
 
 export interface Player {
   id: string; name: string; look: Look;
@@ -151,6 +152,7 @@ export type ClientMsg =
   | LawAsk
   | FirmAsk
   | StandingAsk
+  | StreetAsk
   | { t: 'bye' };
 
 export type ServerMsg =
@@ -238,6 +240,7 @@ export type ServerMsg =
   | LawTold
   | FirmsTold
   | StandingTold
+  | StreetTold
   | { t: 'full'; what: 'table' | 'town' | 'car' }
   /** this page has another map than the server */
   | { t: 'reload' };
