@@ -20,6 +20,7 @@ import type { EventAsk, EventTold } from './calendar.js';
 import type { ShootAsk, ShootTold } from './shoot.js';
 import type { LawAsk, LawTold } from './law.js';
 import type { FirmAsk, FirmsTold } from './firms.js';
+import type { SideAsk, SideTold } from './partners.js';
 import type { StandingAsk, StandingTold } from './standing.js';
 import type { StreetAsk, StreetTold } from './streetrace.js';
 import type { HomeAsk, HomesTold } from './homes.js';
@@ -161,6 +162,7 @@ export type ClientMsg =
   | ShootAsk
   | LawAsk
   | FirmAsk
+  | SideAsk
   | StandingAsk
   | StreetAsk
   | HomeAsk
@@ -254,6 +256,7 @@ export type ServerMsg =
   | ShootTold
   | LawTold
   | FirmsTold
+  | SideTold
   | StandingTold
   | StreetTold
   | HomesTold

@@ -1028,7 +1028,7 @@ const law: LawBox = new LawBox({
   put: (x, y) => { leaving = null; crossing = undefined; stopWalking(); Object.assign(me, { x, y, vx: 0, vy: 0, moving: false }); others.get(myId)?.body.place(x, y); }, park: () => { const b = [...bins].sort((p, q) => Math.hypot(p.x - me.x, p.y - me.y) - Math.hypot(q.x - me.x, q.y - me.y))[0]; guide('канта во паркот', b.x, b.y + 1); },
   sound: (what) => { sound.unlock(); if (what === 'coins') sound.effect('coins', fx.coins, 0.4); else if (what === 'gate') sound.effect('gate', fx.jingle, 0.3); else sound.effect('thump', fx.thump, 0.25); },
 });
-const firms: Firms = new Firms({ touch, me, purse: () => work.purse, send: (m) => net.send(m), toast, still: () => { stopWalking(); closePanels(); }, guide, signs: (l) => signs3?.signs(l), sound: (what) => { sound.unlock(); if (what === 'coins') sound.effect('coins', fx.coins, 0.4); else sound.effect('thump', fx.thump, 0.25); } });
+const firms: Firms = new Firms({ touch, me, people: () => awake().filter((p) => p.id !== myId).map((p) => ({ id: p.id, name: p.name })), purse: () => work.purse, send: (m) => net.send(m), toast, still: () => { stopWalking(); closePanels(); }, guide, signs: (l) => signs3?.signs(l), sound: (what) => { sound.unlock(); if (what === 'coins') sound.effect('coins', fx.coins, 0.4); else sound.effect('thump', fx.thump, 0.25); } });
 const street: StreetBox = new StreetBox($('#hud'), {
   touch, timing, me, send: (m) => net.send(m), toast, still: () => { stopWalking(); closePanels(); }, purse: () => work.purse, wheel: () => (me.car !== null && me.carSeat === 0 ? cars.get(me.car) ?? null : null), way: (x, y) => wayTo(x, y),
   grid: (car, x, y, a) => { const c = cars.get(car); if (!c) return; Object.assign(c, { x, y, a, v: 0 }); slide = rolling(); shove.x = shove.y = 0; me.x = x; me.y = y; lookedAt = -Infinity; }, go: (x, y, name) => (me.car === null ? guide(name, x, y) : work.point({ text: `Старт: ${name}`, x, y })),
@@ -1073,7 +1073,7 @@ function whatToDo(): Sheet | null {
       town: [
         { icon: 'tasks', name: 'Задачи за денес', about: `За сите три уште ${ALL.den} ден`, tag: `${done} од 3`, run: openTasks },
         ...(me.car === null ? [{ icon: 'taxi', name: 'Викни такси', about: 'Доаѓа вистински возач', run: callTaxi } as Row] : []),
-        { icon: 'shop', name: 'Мои места', about: 'Тезга, киоск или дуќан', from: 12, run: () => firms.open() },
+        { icon: 'shop', name: 'Мои места', about: 'Свој бизнис, удели и работа', from: 12, run: () => firms.open() },
         { icon: 'home', name: 'Дома', about: 'Соба, стан и гости', from: ROOM.level, tag: homes.tag, run: () => homes.open() },
         { icon: 'car', name: 'Гаража', about: p.car === undefined ? 'Купи своја кола' : nameOf(p.car), run: openGarage },
         ...(town ? [{ icon: 'coins', name: 'Каса на градот', about: 'Полна каса, бесплатни пијалаци', tag: `${town.coins} од ${town.goal}`, run: openTown } as Row] : []),

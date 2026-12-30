@@ -1,6 +1,6 @@
 /** Carts, kiosks and shop fronts that people can own: what stands there never changes, only the cloth, the name and the light do. */
 import * as THREE from 'three';
-import { COLORS, nameOf, rivalOf, SPOTS, type FirmTold } from '../../shared/firms.js';
+import { COLORS, nameOf, realOf, rivalOf, SPOTS, type FirmTold } from '../../shared/firms.js';
 import { OX, OY } from '../../shared/size.js';
 import { drawn } from './assets.js';
 import { Shape, type V3 } from './shape.js';
@@ -27,8 +27,9 @@ export function stand(into: THREE.Group) {
       const wall = ['#3f6f8f', '#7d8f4e', '#a5573c', '#6a5a86'][s.spot % 4]; box(steel.tint('#5a5d63'), -1.35, 0, -1.05, 1.35, 0.12, 1.05); box(wood.tint(wall), -1.3, 0.12, -1, 1.3, 1.02, 0.95); box(wood, -1.3, 1.02, -1, 1.3, 2.35, -0.9); for (const u of [-1.3, 1.18]) box(wood, u, 1.02, -0.9, u + 0.12, 2.35, 0.95); box(wood, -1.3, 2.05, 0.83, 1.3, 2.35, 0.95); box(wood.tint('#d9c7a2'), -1.35, 1.02, 0.6, 1.35, 1.08, 1.12); box(steel.tint('#43464c'), -1.42, 2.35, -1.12, 1.42, 2.46, 1.05);
       box(wood.tint('#caa876'), -1.1, 1.55, -0.88, 1.1, 1.59, -0.6); for (let i = 0; i < 18; i++) { goods.tint(['#d8453a', '#e6b23c', '#3f8f5a', '#3f6fae', '#efe3c4', '#8a4fa0'][(i * 5 + n) % 6]); const u = -1.02 + (i % 9) * 0.25, y = i < 9 ? 1.59 : 1.08, o = i < 9 ? -0.72 : -0.5, h = 0.16 + ((i * 7) % 5) * 0.04; box(goods, u - 0.08, y, o - 0.07, u + 0.08, y + h, o + 0.07); }
       awning(2.7, 0.95, 1.75, 2.32, 2, 8); plate(2.3, 0.42, 2.5, 0.98); glow.tint('#ffffff'); box(glow, -0.9, 2.26, -0.2, 0.9, 2.3, 0.1);
-    } else { // a shop that was closed: cloth, a name and a lamp over the window
-      const w = Math.min(3.1, s.w ?? 2.8), wide = (s.w ?? 2.8) - 0.12, top = 2.6; box(wood.tint('#6b4630'), -wide / 2 - 0.03, 0.05, 0, wide / 2 + 0.03, 0.66, 0.09); rooms.quad(at(-wide / 2, 0.64, 0.02), at(wide / 2, 0.64, 0.02), at(wide / 2, top, 0.02), at(-wide / 2, top, 0.02)); steel.tint('#e8e6df'); for (const u of [-wide / 6, wide / 6]) box(steel, u - 0.03, 0.66, 0.01, u + 0.03, top, 0.06); awning(w, 0.06, 0.9, 2.95, 2.62, 8); plate(Math.min(2.7, w - 0.2), 0.46, 3.02, 0.16); steel.tint('#2b2d31'); for (const u of [-w / 4, w / 4]) { steel.pipe(at(u, 3.75, 0.02), at(u, 3.75, 0.42), 0.02, 0.02, 6); const p = at(u, 3.62, 0.42); steel.lathe(p[0], p[1], p[2], [[0.11, 0], [0.05, 0.13], [0, 0.14]], 12); glow.tint('#ffffff').lathe(p[0], p[1] - 0.03, p[2], [[0, 0], [0.05, 0.03], [0, 0.06]], 8); }
+    } else if (realOf(s.kind, s.spot) !== undefined) { from[n] = [tent.pos.length / 3, tent.pos.length / 3]; plate(1.5, 0.28, 1.75, s.kind === 4 ? 0.42 : 0.09); // Prolet and Сетек have their own front: only a plaque
+    } else { // a shop that was closed, a café or a big house: cloth, a name and a lamp over the window
+      const w = Math.min(3.1, s.w ?? 2.8), wide = (s.w ?? 2.8) - 0.12, top = 2.6; box(wood.tint('#6b4630'), -wide / 2 - 0.03, 0.05, 0, wide / 2 + 0.03, 0.66, 0.09); const out = s.kind > 2 ? 0.055 : 0.02; rooms.quad(at(-wide / 2, 0.64, out), at(wide / 2, 0.64, out), at(wide / 2, top, out), at(-wide / 2, top, out)); steel.tint('#e8e6df'); for (const u of [-wide / 6, wide / 6]) box(steel, u - 0.03, 0.66, 0.01, u + 0.03, top, 0.06); awning(w, 0.06, 0.9, 2.95, 2.62, 8); plate(Math.min(2.7, w - 0.2), 0.46, 3.02, 0.16); steel.tint('#2b2d31'); for (const u of [-w / 4, w / 4]) { steel.pipe(at(u, 3.75, 0.02), at(u, 3.75, 0.42), 0.02, 0.02, 6); const p = at(u, 3.62, 0.42); steel.lathe(p[0], p[1], p[2], [[0.11, 0], [0.05, 0.13], [0, 0.14]], 12); glow.tint('#ffffff').lathe(p[0], p[1] - 0.03, p[2], [[0, 0], [0.05, 0.03], [0, 0.06]], 8); }
     }
   });
   const room = drawn(512, 384, café); inside = new THREE.MeshStandardMaterial({ map: room, emissiveMap: room, emissive: '#ffffff', emissiveIntensity: 0.3, roughness: 0.25 }); into.add(rooms.mesh(inside, false));

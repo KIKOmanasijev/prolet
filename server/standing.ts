@@ -29,7 +29,7 @@ export function cleanStanding(v: Record<string, unknown>): StandingKept {
 }
 
 export interface StandingHost {
-  now(): number; /** everybody whose browser is connected */ here(): Player[]; purse(id: string): Kept | undefined; purses(): Purses; firms(): { on: boolean; firms: Firm[] }; /** worth of the homes of this key, and the loans */ home?(key: string): [number, number] | undefined;
+  now(): number; /** everybody whose browser is connected */ here(): Player[]; purse(id: string): Kept | undefined; purses(): Purses; firms(): { on: boolean; firms: Firm[]; /** money of this key in offers and contracts */ held?(key: string): number }; /** worth of the homes of this key, and the loans */ home?(key: string): [number, number] | undefined;
   tell(id: string, m: ServerMsg): void; /** the one way money moves */ pay(id: string, den: number, xp: number, what: string): void;
 }
 /** One of the list; `u` never leaves the server. */
@@ -42,10 +42,10 @@ export class Standing {
 
   private day() { return dayOf(this.h.now()); }
   private note(id: string, text: string) { this.h.tell(id, { t: 'note', text }); }
-  private place = (key: string) => (f: Firm): Place => ({ kind: f.kind, rep: f.rep, ups: f.ups, share: f.own.reduce((s, [k, n]) => (k === key ? s + n / 10 : s), 0), till: Math.max(0, f.till + f.now.r - f.got), owe: f.owe });
+  private place = (key: string) => (f: Firm): Place => ({ kind: f.kind, rep: f.rep, ups: f.ups, share: f.own.reduce((s, [k, n]) => (k === key ? s + n / 10 : s), 0), till: Math.max(0, f.till + f.now.r - f.got) + (f.cut?.[key]?.t ?? 0) / (f.own.reduce((s, [k, n]) => (k === key ? s + n / 10 : s), 0) || 1), owe: f.owe });
   private places(u: Kept): Place[] { const key = this.h.purses().keyOf(u); return key === undefined ? [] : this.h.firms().firms.filter((f) => f.own.some(([k]) => k === key)).map(this.place(key)); }
   /** With their homes, which are not kept in the purse. */
-  private whole(u: Kept, key = this.h.purses().keyOf(u)): Person { const home = key === undefined ? undefined : this.h.home?.(key); return home ? { ...u, home } : u; }
+  private whole(u: Kept, key = this.h.purses().keyOf(u)): Person { const home = key === undefined ? undefined : this.h.home?.(key); const held = key === undefined ? 0 : this.h.firms().held?.(key) ?? 0; return home || held ? { ...u, ...(home && { home }), ...(held && { held }) } : u; }
   score(u: Kept, places = this.places(u)): Score { const d = this.day(); return standing(this.whole(u), places, d, weekOf(d)); }
 
   /* ---------- what happens in town ---------- */

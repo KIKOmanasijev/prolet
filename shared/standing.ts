@@ -7,17 +7,17 @@ import { TOOLS } from './online.js';
 
 /* ---------- what somebody has ---------- */
 /** What is known of one person. Everything may be missing: purses are older than this. */
-export interface Person { coins: number; xp: number; car?: number; bills?: { den: number }[]; work?: { r: number[]; s?: number[]; t: number[]; on?: number[] }; laps?: number[]; served?: Record<string, number>; given?: [number, number][]; perk?: number[]; /** homes of theirs at market value, and what is left of the loans */ home?: [value: number, loan: number] }
+export interface Person { coins: number; xp: number; car?: number; bills?: { den: number }[]; work?: { r: number[]; s?: number[]; t: number[]; on?: number[] }; laps?: number[]; served?: Record<string, number>; given?: [number, number][]; perk?: number[]; /** homes of theirs at market value, and what is left of the loans */ home?: [value: number, loan: number]; /** lies in offers and contracts */ held?: number }
 /** A place of theirs. `share`: 1 is all of it; `till`: lies there and can be taken. */
 export interface Place { kind: number; rep: number; ups: number; share: number; till: number; owe: number }
 /** Kept by index: never reorder, only add at the end. */
-export const HAVE = ['Во џеб', 'Мои места', 'Кола', 'Алатки', 'Сметки за плаќање', 'Домови', 'Кредит'];
+export const HAVE = ['Во џеб', 'Мои места', 'Кола', 'Алатки', 'Сметки за плаќање', 'Домови', 'Кредит', 'Оставено за договори'];
 /** Den by HAVE; what is owed is below zero. */
 export function belongings(u: Person, places: Place[]): number[] {
   const firms = places.reduce((s, f) => s + f.share * ((TIERS[f.kind]?.price ?? 0) * (0.6 + 0.3 * f.rep) + (upCost(f.kind) / 2) * f.ups + f.till), 0);
   const tools = (u.work?.t ?? []).reduce((s, n) => s + TOOLS.slice(0, n).reduce((a, t) => a + t.price / 2, 0), 0);
   const owed = (u.bills ?? []).reduce((s, b) => s + b.den, 0) + places.reduce((s, f) => s + f.share * f.owe, 0);
-  return [u.coins, firms, tradeIn(u.car), tools, -owed, u.home?.[0] ?? 0, -(u.home?.[1] ?? 0)].map((n) => Math.round(n) || 0);
+  return [u.coins, firms, tradeIn(u.car), tools, -owed, u.home?.[0] ?? 0, -(u.home?.[1] ?? 0), u.held ?? 0].map((n) => Math.round(n) || 0);
 }
 export const worthOf = (u: Person, places: Place[]) => belongings(u, places).reduce((a, b) => a + b, 0);
 
@@ -42,11 +42,13 @@ const enoughGiven = (u: Person) => GIVING.base + GIVING.level * levelOf(u.xp);
 const moneyPart = (worth: number) => part(Math.log10(Math.max(1, worth) / 1000) / 4);
 const bestRanks = (u: Person) => [...(u.work?.r ?? [])].sort((a, b) => b - a).slice(0, 3).reduce((a, b) => a + b, 0);
 
+/** So much of a place counts as a place for the good name; less counts less. */
+const WHOLE = 0.3;
 export interface Score { parts: number[]; all: number; worth: number }
 /** 0 to 1000. `day` and `week` are those of clock.ts. */
 export function standing(u: Person, places: Place[], day: number, week: number): Score {
   const worth = worthOf(u, places), { real, others } = peopleOf(u, day), rep = places.length ? places.reduce((s, f) => s + f.rep, 0) / places.length : 0;
-  const parts = [moneyPart(worth), part(bestRanks(u) / 30), part(rep * Math.min(1, places.length / 3)), part((others + real * PEOPLE.real) / PEOPLE.enough), part(givenOf(u, week) / enoughGiven(u))].map((v, i) => Math.round(v * PARTS[i].most));
+  const own = places.reduce((s, f) => s + Math.min(1, f.share / WHOLE), 0), parts = [moneyPart(worth), part(bestRanks(u) / 30), part(rep * Math.min(1, own / 3)), part((others + real * PEOPLE.real) / PEOPLE.enough), part(givenOf(u, week) / enoughGiven(u))].map((v, i) => Math.round(v * PARTS[i].most));
   return { parts, all: parts.reduce((a, b) => a + b, 0), worth };
 }
 
@@ -129,7 +131,7 @@ export function entryText(code: number, n: number): string {
     case CODE.rank: { const t = TRADES.find((x) => x.c === Math.floor(n / 100)); return t ? `Ново звање: ${t.ranks[(n % 100) - 1]} (${t.name})` : `Звање ${n % 100}`; }
     case CODE.worth: return `Имотот надмина ${den(n)} ден`;
     case CODE.named: return `Градот вели: „${NAMES_OF[n] ?? ''}“`;
-    case CODE.place: return ['Прва своја тезга', 'Прв свој киоск', 'Прв свој дуќан'][n] ?? 'Ново свое место';
+    case CODE.place: return ['Прва своја тезга', 'Прв свој киоск', 'Прв свој дуќан', 'Прв удел во кафуле', 'Прв удел во голема куќа'][n] ?? 'Ново свое место';
     case CODE.places: return 'Три свои места одеднаш';
     case CODE.car: return 'Прва своја кола';
     case CODE.tool: return 'Прва своја алатка';

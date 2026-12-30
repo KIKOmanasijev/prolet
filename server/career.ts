@@ -92,12 +92,14 @@ export class Careers {
   }
 
   /** One piece is done. False when they may not go on. `pass`: good enough for the exam in other ways than its grade. */
-  done(id: string, c: CareerId, min: number, grade: Grade, why: string, opt: { neutral?: boolean; bonus?: number; pass?: boolean; mode?: Exam['mode']; /** they walked away: it counts, but pays nothing */ unpaid?: boolean; /** for whom: a guest by name, a player by id */ who?: { name?: string; id?: string } } = {}): boolean {
+  done(id: string, c: CareerId, min: number, grade: Grade, why: string, opt: { neutral?: boolean; bonus?: number; pass?: boolean; mode?: Exam['mode']; /** they walked away: it counts, but pays nothing */ unpaid?: boolean; /** what an employer adds, at most so much, and what that was */ boss?: { v: number; most: number; paid(den: number): void }; /** for whom: a guest by name, a player by id */ who?: { name?: string; id?: string } } = {}): boolean {
     const { h } = this, u = h.purse(id), k = CAREERS.indexOf(c); if (!u || (opt.unpaid && this.fair.calm?.())) return true;
     const w = this.work(u), n = this.day(u), m = this.memory(u), t = h.now(), grows = w.on.includes(k), rank = Math.max(1, w.r[k]), level = levelOf(u.xp);
     const credit = Math.min(min, m.bank), neutral = !!opt.neutral && grade > 1; m.bank -= credit; // nobody is faster than the clock
     const shutRank = Math.max(0, ...Object.keys(w.o).map(Number).filter((o) => o !== k && this.shut(u, o)).map((o) => w.r[o] ?? 0));
-    const p = pays({ credit, wage: wageOf(rank, shutRank), worked: n.w / 100, inTown: n.a, bonus: bonusOf(w.t[k], (opt.bonus ?? 0) + wagePerk(u.perk) + (h.rested?.(id) ?? 0) + (opt.unpaid ? 0 : h.extra?.(id, c, grade, neutral) ?? 0)), grade, neutral, spent: n.n >= NEUTRAL, rested: n.r / 100, help: helpOf(level, h.middle()) });
+    const lively = opt.unpaid ? 0 : h.extra?.(id, c, grade, neutral) ?? 0; // once: it may count
+    const piece = (more: number) => pays({ credit, wage: wageOf(rank, shutRank), worked: n.w / 100, inTown: n.a, bonus: bonusOf(w.t[k], more + (opt.bonus ?? 0) + wagePerk(u.perk) + (h.rested?.(id) ?? 0) + lively), grade, neutral, spent: n.n >= NEUTRAL, rested: n.r / 100, help: helpOf(level, h.middle()) }), p = piece(0);
+    if (opt.boss && !opt.unpaid) { const den = Math.max(0, Math.min(Math.floor(opt.boss.most), piece(opt.boss.v).den - p.den)); p.den += den; opt.boss.paid(den); } // inside the same limit as every bonus
     if (opt.unpaid) p.den = p.xp = p.rest = 0;
     n.r = fine(n.r - p.rest * 100); n.w = fine(n.w + credit * 100); if (neutral) n.n++;
     const xp = Math.round(p.xp * (1 + this.pair(id, u, credit)));

@@ -164,7 +164,7 @@ export class Room {
   });
   readonly firms = new Firms({
     now: () => this.now(), dice: () => this.dice(), purses: () => this.purses, here: () => [...this.locals.values()].flatMap((l) => (l.conn ? [l.p] : [])), purse: (id) => this.locals.get(id)?.purse, pay: (id, den, xp, what) => { const l = this.locals.get(id); if (l) this.pay(l, den, xp, what); },
-    tell: (id, m) => { const c = this.locals.get(id)?.conn; if (c) this.tell(c, m); }, work: (id, minutes, grade, why) => { if (!this.careers.begin(id, 'shop')) this.careers.done(id, 'shop', minutes, grade, why); }, also: (key) => this.homes.assets(key),
+    tell: (id, m) => { const c = this.locals.get(id)?.conn; if (c) this.tell(c, m); }, work: (id, minutes, grade, why, boss) => { if (!this.careers.begin(id, 'shop')) this.careers.done(id, 'shop', minutes, grade, why, { boss }); }, also: (key) => this.homes.assets(key),
   });
   /** Flats, houses and rooms: also the walls around them. */
   readonly homes: Homes = new Homes({
@@ -630,9 +630,9 @@ export class Room {
   /** A drink costs something, but nobody stays thirsty. */
   private charge(l: Local, drink: number) {
     const u = l.purse, t = this.now(); if (!u || drink < 0) return;
-    if (l.paid && t - l.paid.at < 20_000) { if (l.paid.drink === drink) return; u.coins += l.paid.den; u.drinks[l.paid.drink] = Math.max(0, u.drinks[l.paid.drink] - 1); } // changed their mind
+    if (l.paid && t - l.paid.at < 20_000) { if (l.paid.drink === drink) return; u.coins += l.paid.den; this.firms.sold(-l.paid.den); u.drinks[l.paid.drink] = Math.max(0, u.drinks[l.paid.drink] - 1); } // changed their mind
     const usual = usualOf(u.drinks), price = priceOf(drink, u.xp, usual), free = u.coins < price || this.chest.treating;
-    l.paid = { den: free ? 0 : price, at: t, drink }; u.drinks[drink]++;
+    l.paid = { den: free ? 0 : price, at: t, drink }; this.firms.sold(l.paid.den); u.drinks[drink]++;
     this.pay(l, free ? 0 : -price, 0, free ? (this.chest.treating ? 'Плаќа градот' : 'Куќата части') : price < PRICES[drink] ? 'Како и секогаш' : DRINKS[drink]);
   }
 
@@ -902,6 +902,7 @@ export class Room {
       case 'food': if (l.chatTokens < 1) return; l.chatTokens--; return this.orders.message(id, m);
       case 'law': if (!/^(seen|tap|answer)$/.test(String(m.do))) { if (l.chatTokens < 1) return; l.chatTokens--; } return this.law.message(id, m);
       case 'firm': if (l.chatTokens < 1) return; l.chatTokens--; return this.firms.message(id, m);
+      case 'side': if (l.chatTokens < 1) return; l.chatTokens--; return this.firms.side.message(id, m);
       case 'standing': if (l.chatTokens < 1) return; l.chatTokens--; return this.standing.message(id, m);
       case 'home': if (l.chatTokens < 1) return; l.chatTokens--; return this.homes.message(id, m);
       case 'fish': if (m.do === 'pull') return this.fishing.pull(id); if (!l.purse || held || l.chatTokens < 1) return; l.chatTokens--; return this.fishing.cast(p);
