@@ -68,7 +68,7 @@ export type ClientMsg =
   | { t: 'board'; c: number }
   | { t: 'alight' }
   /** only from the driver: where the car is now */
-  | { t: 'drive'; c: number; x: number; y: number; a: number; v: number }
+  | { t: 'drive'; c: number; x: number; y: number; a: number; v: number; /** when, by the driver's own clock */ k?: number }
   /** a coffee to go, at River or the bar */
   | { t: 'takeaway'; drink: number }
   /** take Serdzho on the leash, or let him go */

@@ -1,0 +1,20 @@
+#todo { width: min(560px, calc(100vw - 20px)); max-height: calc(100dvh - 20px); padding: 14px; text-align: left; font-size: 16px; line-height: 1.25; overflow: hidden; outline: none; }
+#todo[open] { display: flex; flex-direction: column; gap: 10px; } #todo::backdrop { background: rgba(10, 8, 24, .6); } #todo b { font-weight: 600; } #todo small { font-size: 14px; color: #c9d2ff; }
+#todo header { display: flex; align-items: center; justify-content: space-between; gap: 12px; } #todo .den { font-size: 26px; color: var(--gold); white-space: nowrap; }
+#todo .me { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; padding: 4px 8px 4px 4px; background: none; border: 0; border-radius: 12px; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+#todo .face :is(canvas, img, .medal-big) { width: 52px; height: 52px; display: block; } #todo .who { display: grid; gap: 2px; flex: 1; min-width: 0; } #todo .who b { font-size: 19px; } #todo .left { opacity: .8; }
+#todo .fill { display: block; height: 6px; border-radius: 3px; margin: 3px 0; background: linear-gradient(90deg, #8fdc85 var(--full, 0%), rgba(10, 10, 18, .75) var(--full, 0%)); } #todo .more { color: #c9d2ff; font-size: 15px; white-space: nowrap; }
+#todo .strip { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 8px 8px 12px; border-radius: 12px; background: rgba(143, 220, 133, .14); } #todo .strip span { display: grid; min-width: 0; } #todo .strip .btn { flex: none; margin: 0; min-height: 44px; padding: 6px 14px; font-size: 16px; }
+#todo .owes { background: rgba(255, 150, 90, .18); } #todo .owes b { color: #ffc48f; } #todo .pay { background: #b8562a; --edge: #ffb98a; }
+#todo nav { display: flex; gap: 6px; } #todo nav .btn { flex: 1; min-height: 44px; margin: 0; } #todo nav [aria-pressed='true'] { background: #3d8f4a; --edge: #8fdc85; --deep: #1f5a34; }
+#todo .rows { display: grid; gap: 2px; align-content: start; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; min-height: 0; flex: 0 1 396px; height: 396px; }
+#todo .row { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 8px 10px; background: none; border: 0; border-radius: 12px; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+#todo .row + .row { box-shadow: 0 -1px 0 rgba(255, 255, 255, .07); } #todo .icon { flex: none; width: 42px; height: 42px; display: grid; place-items: center; border-radius: 12px; background: rgba(120, 140, 255, .2); color: #dfe4ff; } #todo .icon svg { width: 25px; height: 25px; }
+#todo .what { display: grid; gap: 1px; flex: 1; min-width: 0; } #todo .what b { font-size: 18px; } #todo .brings { white-space: nowrap; color: var(--gold); font-weight: 600; } #todo .mine .icon { background: #3d8f4a; color: #fff; }
+#todo .shut { opacity: .5; cursor: default; } #todo .shut .brings { color: inherit; font-weight: 500; } #todo > .btn { margin: 0; min-height: 44px; flex: none; }
+@media (hover: hover) { #todo :is(.me, .row:not(.shut)):hover { background: rgba(255, 255, 255, .08); } } #todo :is(.me, .row):focus-visible { outline: 2px solid var(--gold); outline-offset: -2px; }
+@media (max-width: 480px) { #todo .more { display: none; } #todo .den { font-size: 21px; } }
+@media (max-height: 520px) {
+  #todo { width: min(760px, calc(100vw - 20px)); padding: 8px 10px; } #todo[open] { gap: 6px; } #todo .face :is(canvas, img, .medal-big) { width: 38px; height: 38px; } #todo .left { display: none; } #todo .who { grid-template-columns: auto 1fr; column-gap: 8px; align-items: baseline; } #todo .fill { grid-column: 1 / -1; }
+  #todo .rows { grid-template-columns: 1fr 1fr; column-gap: 10px; flex: 1 1 auto; height: auto; } #todo .row { min-height: 48px; padding: 2px 8px; } #todo nav .btn { min-height: 38px; padding: 4px; } #todo .row + .row { box-shadow: none; } #todo .icon { width: 36px; height: 36px; } #todo .strip { padding: 4px 4px 4px 10px; } #todo > .btn { min-height: 36px; padding: 2px; }
+}

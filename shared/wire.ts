@@ -19,13 +19,14 @@ export function packSteps(people: NumStep[], cars: CarStep[]): Uint8Array {
   out[0] = STEPS; d.setUint16(1, people.length);
   for (const [n, x, y, dir, on] of people) { d.setUint16(o, n); spot(d, o + 2, x, y, dir | (on << 2)); o += 8; }
   if (!cars.length) return out;
-  d.setFloat64(o, Math.max(...cars.map((c) => c[5]))); o += 8;
-  for (const [id, x, y, a, v] of cars) { d.setUint16(o, id); spot(d, o + 2, x, y); d.setUint16(o + 8, Math.round((((a % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI)) * 10_000)); d.setInt16(o + 10, Math.round(v * 100)); o += 12; }
+  // One time for all, and for each how many ms earlier it was there
+  const last = Math.max(...cars.map((c) => c[5])); d.setFloat64(o, last); o += 8;
+  for (const [id, x, y, a, v, at] of cars) { d.setUint16(o, id); spot(d, o + 2, x, y, Math.min(4095, Math.max(0, Math.round(last - at)))); d.setUint16(o + 8, Math.round((((a % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI)) * 10_000)); d.setInt16(o + 10, Math.round(v * 100)); o += 12; }
   return out;
 }
 export function readSteps(b: Uint8Array): { people: NumStep[]; cars: CarStep[] } {
   const d = new DataView(b.buffer, b.byteOffset, b.byteLength), n = d.getUint16(1), people: NumStep[] = [], cars: CarStep[] = []; let o = 3;
   for (let i = 0; i < n; i++, o += 8) { const [x, y, m] = from(d, o + 2); people.push([d.getUint16(o), x, y, (m & 3) as Dir, ((m >> 2) & 1) as 0 | 1]); }
-  if (o < b.length) { const at = d.getFloat64(o); for (o += 8; o + 12 <= b.length; o += 12) { const [x, y] = from(d, o + 2); cars.push([d.getUint16(o), x, y, d.getUint16(o + 8) / 10_000, d.getInt16(o + 10) / 100, at]); } }
+  if (o < b.length) { const at = d.getFloat64(o); for (o += 8; o + 12 <= b.length; o += 12) { const [x, y, ago] = from(d, o + 2); cars.push([d.getUint16(o), x, y, d.getUint16(o + 8) / 10_000, d.getInt16(o + 10) / 100, at - ago]); } }
   return { people, cars };
 }

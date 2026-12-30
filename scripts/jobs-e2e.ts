@@ -77,7 +77,7 @@ if (!part || part === 'take') {
   const from = { x: c!.x, y: c!.y }; await t.keyboard.down('KeyW'); await t.waitForTimeout(2500); await t.keyboard.up('KeyW'); check(Math.hypot(c!.x - from.x, c!.y - from.y) > 8, `and drives it: ${Math.round(Math.hypot(c!.x - from.x, c!.y - from.y))} m`); await shot(t, 't3-drives'); await t.close();
 }
 if (!part || part === 'phone') {
-  let p = await put('Fani', bar.x, bar.y, undefined, true); await p.tap('#purse'); await p.waitForTimeout(400); await shot(p, '12-phone-work'); await p.tap('#ask-close'); await p.tap('#sit'); await p.waitForSelector('#ask:not([hidden])'); await p.tap('#ask-list .btn:nth-child(3)'); await p.waitForSelector('#job:not([hidden])'); await p.waitForTimeout(500); await shot(p, '13-phone-job');
+  let p = await put('Fani', bar.x, bar.y, undefined, true); await p.tap('#purse'); await p.waitForTimeout(400); await shot(p, '12-phone-work'); await p.tap('#todo > .btn'); await p.tap('#sit'); await p.waitForSelector('#ask:not([hidden])'); await p.tap('#ask-list .btn:nth-child(3)'); await p.waitForSelector('#job:not([hidden])'); await p.waitForTimeout(500); await shot(p, '13-phone-job');
   const s = beside(goal().x, goal().y); p = await put('Fani', s.x, s.y, p, true); check(/Take the order/.test(await text(p, '#sit')), `the button says: ${await text(p, '#sit')}`); await shot(p, '14-phone-guest'); await p.close();
 }
 console.log(bad ? `PROBLEMS: ${bad}` : 'PASS'); await browser.close(); app.close(); process.exit(bad ? 1 : 0);

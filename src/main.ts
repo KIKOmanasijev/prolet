@@ -60,9 +60,13 @@ import { Bag } from './bag.js';
 import { Friends } from './friends.js';
 import { Nudge } from './nudge.js';
 import { Rush } from './rush.js';
-import { medal, turning } from './medals.js';
+import { turning } from './medals.js';
 import { Career, payOf } from './career.js';
-import { titleOf, DRIVER, LAW, OFFICER, POCKET, POOR, PRICES, priceOf, STOPS, TIDY } from '../shared/jobs.js';
+import { Todo, type Row, type Sheet } from './todo.js';
+import { Glide, Timing } from './glide.js';
+import { titleOf, DRIVER, LAW, OFFICER, PRICES, priceOf, STOPS, TIDY, type Job } from '../shared/jobs.js';
+import { LEVELS, toNext } from '../shared/levels.js';
+import type { CareerId } from '../shared/careers.js';
 import { secret, Work } from './work.js';
 import { sirenIcon, WAIL, wail } from './siren.js';
 import { LASTS, type Burst } from './bursts.js';
@@ -177,8 +181,10 @@ const cafeOf = (table: number | null | undefined) => (table == null ? undefined 
 const onBench = () => me.table !== null && !!world.tables[me.table]?.bench;
 let again = false; // asked for the menu once more on a terrace
 /** Every car in town. Other people's cars play back slightly late, like their walking. */
-type CarView = Car & { seen: { t: number; x: number; y: number; a: number }[] };
-const cars = new Map<number, CarView>(townCars().map((c) => [c.id, { ...c, seen: [] }]));
+/** The server's clock, for everything that rolls. */
+const timing = new Timing();
+type CarView = Car & { glide: Glide };
+const cars = new Map<number, CarView>(townCars().map((c) => [c.id, { ...c, glide: new Glide(timing, isTraffic(c.id) ? 125 : 75) }]));
 /** Dents and petrol of the cars that are not as they stood there first, and what plays in them. */
 const wear = new Map<number, Wear>(), carTunes = new Map<number, number>(), wearOf = (id: number) => wear.get(id) ?? fresh(id);
 const carRadio = new Radio(() => sound.context, () => {}); let quietAt = 0;
@@ -381,27 +387,16 @@ function stepped(id: string, x: number, y: number, dir: Dir, moving: boolean) {
 }
 let heard = new Set<string>();
 function carSteps(list: CarStep[], jump = false) {
-  const now = performance.now();
+  const now = performance.now(); if (!jump && list.length) timing.hear(Math.max(...list.map((c) => c[5])), now);
   for (const [id, x, y, a, v, at] of list) {
     const c = cars.get(id);
-    if (!c || (me.car === id && me.carSeat === 0 && !jump)) continue; // my own car goes where I drive it
-    if (isTraffic(id) && c.seen.length && !jump) Object.assign(c, { v, at }); else Object.assign(c, { x, y, a, v, at });
-    if (jump || Math.hypot(x - (c.seen.at(-1)?.x ?? x), y - (c.seen.at(-1)?.y ?? y)) > 15) c.seen = []; // it turned up somewhere else
-    c.seen.push({ t: now, x, y, a });
-    if (c.seen.length > 20) c.seen.shift();
+    if (!c) continue; if (me.car === id && me.carSeat === 0 && !jump) { c.glide.clear(); continue; } // my own car goes where I drive it
+    if (isTraffic(id) && !c.glide.empty && !jump) Object.assign(c, { v, at }); else Object.assign(c, { x, y, a, v, at });
+    if (jump) c.glide.clear(); c.glide.push(at, x, y, a, v);
   }
 }
 /** Where a car is drawn right now. */
-function carAt(c: CarView, now: number) {
-  if (me.car === c.id && me.carSeat === 0) return c;
-  const t = now - (isTraffic(c.id) || (c.v !== 0 && !riders(c.id).length) ? 280 : 150), q = c.seen;
-  while (q.length > 1 && q[1].t <= t) q.shift();
-  const [a, b] = q;
-  if (!a) return c;
-  if (!b || t <= a.t) return a;
-  const k = (t - a.t) / (b.t - a.t), turn = ((b.a - a.a + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
-  return { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k, a: a.a + turn * k };
-}
+function carAt(c: CarView, now: number) { return (me.car === c.id && me.carSeat === 0) ? c : c.glide.at(now) ?? c; }
 const riders = (car: number) => [...others.values()].filter((p) => (p.id === myId ? me.car : p.car) === car).sort((a, b) => (a.carSeat ?? 0) - (b.carSeat ?? 0));
 
 function upsert(p: Player, quiet = false) {
@@ -969,26 +964,39 @@ const career: Career = new Career({
   touch, me, ask, purse: () => work.purse, job: () => work.job, people: () => awake().filter((p) => p.id !== myId).map((p) => ({ id: p.id, name: p.name, level: p.level ?? 1 })), send: (m) => net.send(m), toast,
   still: () => { stopWalking(); closePanels(); }, jobs: () => openWork(), hint: (h) => work.point(h), sound: (what) => { sound.unlock(); if (what === 'up') sound.effect('jingle', fx.jingle, 0.6); else if (what === 'coins') sound.effect('coins', fx.coins, 0.4); else sound.effect('thump', fx.thump, 0.25); },
 });
+const todo = new Todo(), JOBS: Record<Job['k'], string> = { waiter: 'Келнер', deliver: 'Достава', clean: 'Чист парк', dog: 'Прошетка со Серџо', taxi: 'Такси', police: 'Полиција', race: 'Трка' };
+const byWay = <P>(list: P[], at: (p: P) => { x: number; y: number }) => [...list].sort((a, b) => Math.hypot(at(a).x - me.x, at(a).y - me.y) - Math.hypot(at(b).x - me.x, at(b).y - me.y))[0];
 function openWork() {
-  if (ask.open) return ask.close();
-  stopWalking(); closePanels(); const p = work.purse; if (!p) return;
-  const taxi = [...cars.values()].filter((c) => c.color === TAXI && !riders(c.id).length).sort((a, b) => Math.hypot(a.x - me.x, a.y - me.y) - Math.hypot(b.x - me.x, b.y - me.y))[0], far = work.level < DRIVER, spot = { x: OX + 7.5, y: OY + 2.5 };
-  ask.show(`${p.coins} ден · Ниво ${work.level}`, `Имаш ${p.xp} поени: ${work.next}. Се брои и седењето со други. Под ${POOR} ден добиваш по ${POCKET} секоја минута.`, turning(work.level, career.founder), [
-    { text: 'Кариера', note: `Звања, испити и значки. Твојата: ${titleOf(work.level)}`, icon: medal(work.level, career.founder) ?? undefined, run: () => career.open() },
-    ...(work.job ? [{ text: 'Доста за денес', note: 'Престани со работа', run: () => net.send({ t: 'quit' }) }] : [
-      { text: 'Келнер', note: `Служи гости во Пролет: ${payOf('waiter')} ден, а за одлично и повеќе. Прашај го шанкерот`, run: () => guide('шанкот', spot.x, spot.y) },
-      { text: 'Достава', note: 'Носи храна низ градот, пеш или со кола. Прашај го шанкерот', run: () => guide('шанкот', spot.x, spot.y) },
-      { text: 'Риболов', note: 'Лови риба во реката и продај ја', run: () => { const f = [...FISHING].sort((a, b) => Math.hypot(a.at[0] + OX - me.x, a.at[1] + OY - me.y) - Math.hypot(b.at[0] + OX - me.x, b.at[1] + OY - me.y))[0]; guide('место за риболов', f.at[0] + OX, f.at[1] + OY); } },
-      { text: 'Трка', note: `Против часовникот, до ${MEDALS[0].den} ден`, run: openRaces, stay: true },
-      { text: 'Серџо', note: `Прошетај го низ паркот: ${payOf('dog')} ден. Земи го поводникот`, run: () => guide('Серџо', dog.x, dog.y) },
-      { text: 'Чист парк', note: `Среди го паркот: ${payOf('clean')} ден. Почни од канта`, run: () => { const b = [...bins].sort((p, q) => Math.hypot(p.x - me.x, p.y - me.y) - Math.hypot(q.x - me.x, q.y - me.y))[0]; guide('канта во паркот', b.x, b.y + 1); } },
-      { text: 'Такси', note: far ? `Вози патници од ниво ${DRIVER}: од 80 до 200 ден` : 'Вози патници: од 80 до 200 ден. Влези во жолта кола', run: () => (taxi ? guide('таксито', taxi.x, taxi.y) : toast('Сите таксија моментално се зафатени')) },
-      { text: 'Полицаец', note: work.level < OFFICER ? `Патрола во полициска кола од ниво ${OFFICER}: до ${LAW.most} ден` : `Апси и фаќај брзи возачи: до ${LAW.most} ден. Влези во полициската кола`, run: () => { const c = cars.get(PATROL.id)!; if (riders(PATROL.id).length) toast('Некој веќе е во патрола'); else guide('полициската кола', c.x, c.y); } },
-    ]),
-    ...(p.bills?.length ? [{ text: `Плати ${p.bills.reduce((s, b) => s + b.den, 0)} ден`, note: `Твоите сметки: ${p.bills.map((b) => `${b.what} ${b.den}`).join(', ')}`, run: () => net.send({ t: 'pay', what: 'bills' }) }] : []),
-    ...(town ? [{ text: 'Каса на градот', note: `Собрано: ${town.coins} од ${town.goal} ден`, run: openTown, stay: true }] : []),
-    ...(me.car === null ? [{ text: 'Викни такси', note: 'Такси со вистински возач', run: callTaxi, stay: true }] : []),
-  ], me);
+  if (todo.open) return todo.close();
+  stopWalking(); closePanels(); if (work.purse) todo.show(whatToDo);
+}
+/** Everything there is to do, in three groups. */
+function whatToDo(): Sheet | null {
+  const p = work.purse; if (!p) return null; const bar = { x: OX + 7.5, y: OY + 2.5 }, mine = (c: CareerId) => career.grows(c), d = dayOf(Date.now()), n = today?.d === d ? today.n : [0, 0, 0], done = todays(d).filter((k, i) => n[i] >= k.n).length;
+  return {
+    level: work.level, title: titleOf(work.level), coins: p.coins, part: toNext(p.xp), left: work.level < LEVELS.length ? `уште ${LEVELS[work.level] - p.xp} до ниво ${work.level + 1}` : 'највисоко ниво', face: turning(work.level, career.founder), bills: p.bills ?? [], career: () => career.open(), pay: () => net.send({ t: 'pay', what: 'bills' }),
+    job: work.job ? { name: JOBS[work.job.k], stop: () => net.send({ t: 'quit' }) } : null,
+    rows: {
+      work: [
+        { icon: 'cup', name: 'Келнер', about: 'Послужи ги гостите', tag: `${payOf('waiter')} ден`, mine: mine('prolet'), run: () => guide('шанкот', bar.x, bar.y) },
+        { icon: 'box', name: 'Достава', about: 'Однеси топла храна', tag: 'од 50 ден', mine: mine('courier'), run: () => guide('шанкот', bar.x, bar.y) },
+        { icon: 'leaf', name: 'Чист парк', about: 'Собери го отпадот', tag: `${payOf('clean')} ден`, mine: mine('town'), run: () => { const b = byWay(bins, (q) => q); guide('канта во паркот', b.x, b.y + 1); } },
+        { icon: 'paw', name: 'Серџо', about: 'Прошетај го низ паркот', tag: `${payOf('dog')} ден`, mine: mine('town'), run: () => guide('Серџо', dog.x, dog.y) },
+        { icon: 'shield', name: 'Полиција', about: 'Повици и брзи возачи', tag: `до ${LAW.most} ден`, from: OFFICER, mine: mine('police'), run: () => { const c = cars.get(PATROL.id)!; if (riders(PATROL.id).length) toast('Некој веќе е во патрола'); else guide('полициската кола', c.x, c.y); } },
+        { icon: 'taxi', name: 'Такси', about: 'Вози без удари', tag: 'од 80 ден', from: DRIVER, mine: mine('taxi'), run: () => { const c = byWay([...cars.values()].filter((q) => q.color === TAXI && !riders(q.id).length), (q) => q); if (c) guide('таксито', c.x, c.y); else toast('Сите таксија моментално се зафатени'); } },
+      ],
+      fun: [
+        { icon: 'fish', name: 'Риболов', about: 'Фати риба и продај ја', run: () => { const f = byWay([...FISHING], (q) => ({ x: q.at[0] + OX, y: q.at[1] + OY })); guide('место за риболов', f.at[0] + OX, f.at[1] + OY); } },
+        { icon: 'flag', name: 'Трки', about: 'Со кола, против часовникот', tag: `до ${MEDALS[0].den} ден`, run: openRaces },
+      ],
+      town: [
+        { icon: 'tasks', name: 'Задачи за денес', about: `За сите три уште ${ALL.den} ден`, tag: `${done} од 3`, run: openTasks },
+        ...(me.car === null ? [{ icon: 'taxi', name: 'Викни такси', about: 'Доаѓа вистински возач', run: callTaxi } as Row] : []),
+        { icon: 'car', name: 'Гаража', about: p.car === undefined ? 'Купи своја кола' : nameOf(p.car), run: openGarage },
+        ...(town ? [{ icon: 'coins', name: 'Каса на градот', about: 'Полна каса, бесплатни пијалаци', tag: `${town.coins} од ${town.goal}`, run: openTown } as Row] : []),
+      ],
+    },
+  };
 }
 let town: Town | null = null;
 /* ---------- fishing, races, the things of the day, and a car of my own ---------- */
@@ -2030,7 +2038,7 @@ function ride(dt: number, now: number) {
   const goes = c.v || slide.side;
   if ((goes !== 0 && now - carSentAt > 70) || (goes === 0 && carSentV !== 0)) {
     carSentAt = now; carSentV = goes;
-    net.send({ t: 'drive', c: c.id, x: c.x, y: c.y, a: c.a, v: c.v });
+    net.send({ t: 'drive', c: c.id, x: c.x, y: c.y, a: c.a, v: c.v, k: Math.round(now) });
   }
 }
 /** Whoever stops at the pumps is asked what they need, once. */

@@ -1,6 +1,6 @@
 /** Careers on the screen: the app in the phone, how good a piece of work was, what the first ones get, and a hand for whoever is new. */
 import './career.css';
-import { examOf, GRADES, MENTOR, MOODS, RANKS, SECOND, TRADES, tradeOf, WAGE_MIN, WORTH, type CareerTold } from '../shared/careers.js';
+import { CAREERS, examOf, GRADES, MENTOR, MOODS, RANKS, SECOND, TRADES, tradeOf, WAGE_MIN, WORTH, type CareerId, type CareerTold } from '../shared/careers.js';
 import { DRINKS } from '../shared/drinks.js';
 import type { Job, Purse } from '../shared/jobs.js';
 import { CHAPTERS, chapterOf, LEVELS, LEVELS_MAX, nextOpens, starsOf, titleOf, toNext } from '../shared/levels.js';
@@ -48,6 +48,8 @@ export class Career {
     box.append(make('header', '', make('h2', '', 'Кариера'), this.tabs), this.body, button('Затвори', () => box.close(), 'btn')); document.body.append(box);
     box.addEventListener('click', (e) => { if (e.target === box) box.close(); }); // beside it
   }
+  /** Is this what I am getting better at? */
+  grows(c: CareerId) { return !!this.mine?.on.includes(CAREERS.indexOf(c)); }
   get founder() { return !!this.mine?.founder; }
 
   open(show: Show = 'me') { this.f.still(); this.shown = show; if (show === 'medals') this.open_ = chapterOf(this.level); this.draw(); if (!this.box.open) this.box.showModal(); this.body.scrollTop = 0; this.f.send({ t: 'career', do: 'see' }); }
