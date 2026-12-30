@@ -1,3 +1,4 @@
+import type { ChairStep } from './chairs.js';
 import type { Needs } from './needs.js';
 import type { Dir } from './world.js';
 import type { Look } from './look.js';
@@ -46,6 +47,8 @@ export type ClientMsg =
   | { t: 'move'; x: number; y: number; d: Dir; m: boolean }
   | { t: 'sit'; table: number; mic: boolean }
   | { t: 'stand' }
+  /** a chair: take this one, put it down at this table, or without either let it go back */
+  | { t: 'chair'; take?: number; put?: number }
   | { t: 'order'; drink: number }
   /** something to eat, at a table in Prolet, see food.ts */
   | { t: 'meal'; food: number }
@@ -117,9 +120,11 @@ export type ClientMsg =
   | { t: 'bye' };
 
 export type ServerMsg =
-  | { t: 'welcome'; id: string; players: Player[]; ice: { urls: string | string[]; username?: string; credential?: string }[]; radio?: Tuned; cars?: CarStep[]; /** I go on where I fell asleep: see me in `players` */ woke?: boolean; /** the session is no longer good */ out?: boolean }
+  | { t: 'welcome'; id: string; players: Player[]; ice: { urls: string | string[]; username?: string; credential?: string }[]; radio?: Tuned; cars?: CarStep[]; chairs?: ChairStep[]; /** I go on where I fell asleep: see me in `players` */ woke?: boolean; /** the session is no longer good */ out?: boolean }
   | { t: 'player'; p: Player }
   | { t: 'left'; id: string }
+  /** every chair that is not in its place, see chairs.ts */
+  | { t: 'chairs'; c: ChairStep[] }
   | { t: 'move'; id: string; x: number; y: number; d: Dir; m: boolean }
   /** everyone who walked since the last one, in one message */
   | { t: 'moves'; m: Step[] }

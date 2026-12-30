@@ -1,3 +1,4 @@
+import { Chairs } from '../shared/chairs.js';
 import { drawBursts, type Burst } from './bursts.js';
 import type { Over } from '../shared/tops.js';
 import { heldThing } from './items.js';
@@ -55,6 +56,7 @@ const LITTER2D = [['.kkk..', 'kwwgk.', 'kwgwwk', 'kgwwgk', '.kkkk.'], ['.kkkk.',
 export interface Scene {
   actors: Actor[]; me: string | null; camX: number; camY: number; time: number; night: number;
   /** on a phone: its pixels per dot, so that names stay readable */ small?: number;
+  /** chairs that are not in their places */ chairs?: { id: number; x: number; y: number; a: number; up?: number; tall: boolean }[];
   /** what E does here, and the spot it floats above */ hint: { x: number; y: number; label: string } | null;
   /** where my job wants me to go */ goal?: { x: number; y: number } | null; /** what I have to pick up */ litter?: Litter[];
   dog?: { x: number; y: number; anim: DogAnim; heading: Heading; frame: number; phase?: number; bubble?: string; hint?: string } | null;
@@ -66,7 +68,7 @@ export interface Scene {
   cars?: { id: number; x: number; y: number; a: number; color: number; names: string; mine: boolean; talking: boolean; lights: boolean; /** the patrol car's siren is on */ siren?: boolean; /** how far we turn the wheel, -1 to 1 */ steer?: number; /** where it was hit: front, back, left, right, 0 to 1; and how much of it is broken */ dents?: readonly [number, number, number, number]; broken?: number }[];
 }
 
-type Item = { x: number; y: number; draw: (c: Ctx, s: Scene) => void };
+type Item = { chair?: number; x: number; y: number; draw: (c: Ctx, s: Scene) => void };
 
 export class Renderer {
   private low: Canvas;
@@ -84,17 +86,19 @@ export class Renderer {
     this.low = sprite(4, 4, () => {});
     this.shadow = sprite(4, 4, () => {});
     for (const p of world.props) if (p.kind !== 'barista') this.still.push(this.propItem(p));
+    const ids = new Chairs(world);
     for (const t of world.tables) {
       if (t.bench) continue;
       const x = t.x + t.w / 2, z = t.y + t.h - 1;
       this.still.push({ x, y: z + 0.49, draw: (c) => this.put(c, t.look === 'ledge' ? 'long2' : t.h > 1 ? `long${t.tall ? 1 : 0}` : t.tall ? 'tall0' : `table${t.w}`, x, z + 0.5) });
       if (t.smoke) this.still.push({ x, y: t.y + 0.495, draw: (c) => this.put(c, 'ashtray0', x + 0.12, t.y + 0.62 - 0.75 * RISE) });
-      for (const s of t.seats) {
+      for (const [i, s] of t.seats.entries()) {
         if (onBench(t, s.dir)) continue; // painted with the floor
-        if (t.tall) { this.still.push({ x: s.x, y: s.y - 0.02, draw: (c) => this.put(c, 'stool0', s.x, s.y) }); continue; }
-        this.still.push({ x: s.x, y: s.y - 0.02, draw: (c) => this.put(c, `seat${s.dir}`, s.x, s.y) });
+        const chair = ids.idOf(t.id, i);
+        if (t.tall) { this.still.push({ chair, x: s.x, y: s.y - 0.02, draw: (c) => this.put(c, 'stool0', s.x, s.y) }); continue; }
+        this.still.push({ chair, x: s.x, y: s.y - 0.02, draw: (c) => this.put(c, `seat${s.dir}`, s.x, s.y) });
         // The back of a chair facing away covers the person sitting in it
-        this.still.push({ x: s.x, y: s.y + (s.dir === 3 ? 0.02 : -0.02), draw: (c) => this.put(c, `back${s.dir}`, s.x, s.y) });
+        this.still.push({ chair, x: s.x, y: s.y + (s.dir === 3 ? 0.02 : -0.02), draw: (c) => this.put(c, `back${s.dir}`, s.x, s.y) });
       }
     }
     // Gates and fences, sunshades: only here until the picture of the town is made again
@@ -182,7 +186,12 @@ export class Renderer {
     this.ripples(c, cx, cy, w, h, s.time);
 
     const x0 = cx / TILE - 3, x1 = (cx + w) / TILE + 3, y0 = cy / TILE - 1, y1 = (cy + h) / TILE + 6;
-    const items: Item[] = this.rough && !have('things') ? [] : this.still.filter((i) => i.x > x0 && i.x < x1 && i.y > y0 && i.y < y1);
+    const gone = new Set(s.chairs?.map((q) => q.id));
+    const items: Item[] = this.rough && !have('things') ? [] : this.still.filter((i) => !(i.chair !== undefined && gone.has(i.chair)) && i.x > x0 && i.x < x1 && i.y > y0 && i.y < y1);
+    for (const q of s.chairs ?? []) {
+      const u = Math.sin(q.a), v = Math.cos(q.a), dir = Math.abs(u) > Math.abs(v) ? (u > 0 ? 2 : 1) : v > 0 ? 0 : 3, x = q.x + (q.up ? u * 0.4 : 0), y = q.y + (q.up ? v * 0.3 : 0), at = y - (q.up ?? 0) * RISE;
+      if (q.tall) items.push({ x, y: y - 0.02, draw: (c) => this.put(c, 'stool0', x, at) }); else items.push({ x, y: y - 0.02, draw: (c) => this.put(c, `seat${dir}`, x, at) }, { x, y: y + (dir === 3 ? 0.02 : -0.02), draw: (c) => this.put(c, `back${dir}`, x, at) });
+    }
     for (const a of s.actors) {
       if (a.x < x0 || a.x > x1 || a.y < y0 || a.y > y1) continue;
       if (!a.seat) this.castShadow(c, cx, cy, a.x, a.y, silhouette(a.outfit, a.anim, a.heading, a.frame), ...footOf(a.outfit), 8, s.night);

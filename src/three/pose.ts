@@ -1,4 +1,5 @@
 /** How bodies move: the poses of art/people.py, but smooth, and bent onto a real skeleton. */
+import { CHAIR } from '../../shared/chairs.js';
 import type { Act } from '../render.js';
 import { together } from './together.js';
 import * as THREE from 'three';
@@ -59,6 +60,7 @@ export function smoke(time: number): Pose {
 /** Things from the bag: over the head, on the belly, or like a cup. */
 export function hold(p: Pose, hand: number, time: number): Pose {
   const low = p.seated ? 0.26 : 0;
+  if (hand === CHAIR) return { ...p, lean: (p.lean ?? 0) - 0.05, twist: 0, arms: [{ to: [0.25, 0.36, 0.93], palm: 0.1 }, { to: [0.25, 0.36, 0.93], palm: 0.1 }], grip: 0.75 };
   if (hand === 1) return { ...p, arms: [{ to: [0.15, 0.27, 1.17 - low], palm: 0 }, p.arms[1]], grip: 1 };
   if (hand === 2) { const s = Math.sin(time * 15.3); return { ...p, nod: 0.1 + 0.05 * Math.sin(time * 7.6), turn: 0.18, arms: [{ to: [0.02, 0.3, 1.0 - low + 0.045 * s], palm: 0 }, { to: [0.44, 0.33, 1.19 - low], palm: 0 }], grip: 0.55 }; }
   if (hand === 10) return { ...p, arms: [{ to: [0.15, 0.33, 1.16], palm: 0.1 }, p.arms[1]], grip: 0.8 }; // a camera, ready
