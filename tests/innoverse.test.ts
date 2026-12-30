@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest';
-import { along, INNO_CARS, INNO_ROW, TRACK } from '../shared/innoverse.js';
+import { CENTRE_LAMPS } from '../shared/centre.js';
+import { along, INNO_CARS, INNO_POLES, INNO_ROW, TRACK } from '../shared/innoverse.js';
 import { NAMES } from '../shared/looks.js';
 import { buildWorld, idx, OX, OY, T, W, type Pt } from '../shared/world.js';
 
@@ -25,3 +26,8 @@ test('the parked cars stand on something hard and leave the lane free', () => {
   for (const [x, y] of INNO_CARS) { expect([T.Road, T.Concrete]).toContain(world.tiles[cell([x, y])]); expect(world.solid[cell([x, y])]).toBe(0); for (let t = 0; t < 72; t += 0.5) { const [a, b] = along(t); expect(Math.hypot(a - x, b - y)).toBeGreaterThan(3); } }
 });
 test('the shops of the street have their names', () => { for (const n of ['PRIME', 'HAPPY BELLY', 'STIHL', 'MOZZART BET']) expect(NAMES.some((s) => s.text === n)).toBe(true); });
+test('no pole stands on the road, and every lamp there has its pole', () => {
+  for (const p of [...INNO_POLES.concrete, ...INNO_POLES.orange]) expect(world.tiles[cell(p)], `${p}`).not.toBe(T.Road);
+  const near = (l: Pt, p: Pt) => Math.hypot(l[0] + 0.5 - p[0], l[1] + 0.5 - p[1]) < 0.01; // drawn half a metre further, see furniture.ts
+  for (const p of INNO_POLES.concrete.slice(0, 2)) expect(CENTRE_LAMPS.some((l) => near(l, p))).toBe(true);
+});
