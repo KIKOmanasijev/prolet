@@ -12,6 +12,8 @@ import { assist, crashes, drive, engineOf, inCar, nameOf, outline, PATROL, REACH
 import { isTraffic, townCars } from '../shared/traffic.js';
 import { ASK_REACH, ASKERS, GIFTS, INCOME, PARKING, type Income, type Town } from '../shared/streets.js';
 import { Dash } from './dash.js';
+import { Health } from './health.js';
+import { STEP_OUT } from '../shared/health.js';
 import { BODIES, cleanLook, HAIR_STYLES, isGirl, LOOK_SIZES, randomGirl, randomLook, type Look } from '../shared/look.js';
 import { girlName, lookFor } from '../shared/names.js';
 import { ID_LEN, MAX_TARGETS, pack, packAll } from '../shared/audio.js';
@@ -276,6 +278,8 @@ function onMessage(m: ServerMsg) {
     case 'parked': return parked(m.place);
     case 'thanks': { const g = work.guests.get(ASKERS[m.to]?.id); if (g) { g.say = ASKERS[m.to].thanks[m.line]; setTimeout(() => { g.say = ASKERS[m.to].say; }, 5000); } return; }
     case 'crash': return crashNear(m);
+    case 'health': { const less = health.set(m.hp); if (m.why && less > 0) { toast(m.why); if (me.car === null) jolt(Math.min(12, less * 0.4)); } return; }
+    case 'faint': return fainted(m.x, m.y);
     case 'note': toast(m.text); info(m.text); return;
     case 'round': for (const id of m.ids) { const p = others.get(id); if (p && p.drink !== null) waiter.served.set(id, p.drink); } return;
     case 'bought': return bought(m.id);
@@ -306,7 +310,7 @@ function carSteps(list: CarStep[], jump = false) {
 /** Where a car is drawn right now. */
 function carAt(c: CarView, now: number) {
   if (me.car === c.id && me.carSeat === 0) return c;
-  const t = now - (isTraffic(c.id) ? 280 : 150), q = c.seen;
+  const t = now - (isTraffic(c.id) || (c.v !== 0 && !riders(c.id).length) ? 280 : 150), q = c.seen;
   while (q.length > 1 && q[1].t <= t) q.shift();
   const [a, b] = q;
   if (!a) return c;
@@ -331,7 +335,7 @@ function upsert(p: Player, quiet = false) {
       me.car = p.car ?? null; me.carSeat = p.carSeat ?? null;
       stopWalking();
       if (me.car === null) { Object.assign(me, { x: p.x, y: p.y, moving: false }); others.get(myId)?.body.place(p.x, p.y); }
-      else if (got) toast(me.carSeat !== 0 ? `You are a passenger${touch ? '' : '. E gets out.'}` : touch ? 'You drive with your left thumb: up is gas, down is brake and reverse, sideways steers. Stop to get out.' : 'You drive: W gas, S brake and reverse, A and D steer, Space handbrake, E gets out.');
+      else if (got) toast(me.carSeat !== 0 ? `You are a passenger${touch ? '' : '. E gets out.'}` : touch ? 'You drive with your left thumb: up is gas, down is brake and reverse, sideways steers..' : 'You drive: W gas, S brake and reverse, A and D steer, Space handbrake, E gets out.');
     }
     if (p.table !== me.table || p.seat !== me.seat) {
       const sat = p.table !== null && me.table === null;
@@ -1225,7 +1229,8 @@ let use: Use | null = null;
 function usable(): Use | null {
   if (me.car !== null) {
     const c = cars.get(me.car);
-    return { label: 'Get out', tap: me.carSeat === 0 && c?.v !== 0 ? null : undefined, x: me.x, y: me.y - 1.6, hint: !!c && c.v === 0, run: () => net.send({ t: 'alight' }) };
+    const fast = Math.abs(c?.v ?? 0) > STEP_OUT;
+    return { label: fast ? 'Jump out' : 'Get out', x: me.x, y: me.y - 1.6, hint: !!c && !fast, run: () => net.send({ t: 'alight' }) };
   }
   if (jailed) return { label: `Behind bars: ${Math.max(0, Math.ceil((jailed - performance.now()) / 1000))} s`, x: me.x, y: me.y - 1.2, hint: true, run: () => toast('The door is locked. Wait until your time is over.') };
   const five = askedMe();
@@ -1509,6 +1514,11 @@ function behindCar(a: number, dt: number, now: number) {
 let carSentAt = 0, carSentV = 0, wheelAt = 0, dazed = 0;
 /** Another car pushes mine. */
 const shove = { x: 0, y: 0 };
+const health = new Health();
+function fainted(x: number, y: number) {
+  health.faint(); leaving = null; closePanels(); stopWalking(); held.clear(); Object.assign(me, { x, y, vx: 0, vy: 0, moving: false }); others.get(myId)?.body.place(x, y);
+  setTimeout(() => toast('You fainted. The doctor brought you to Prolet: take a rest.'), 1500);
+}
 const dash = new Dash(), calm = matchMedia('(prefers-reduced-motion: reduce)');
 /** What a crash feels like, v in m/s. */
 function jolt(v: number, far = 0, side = 0) {
