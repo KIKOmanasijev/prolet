@@ -9,6 +9,7 @@ import { drawn, prepared } from './assets.js';
 import { AXLES, paint as picture, peugeot, SHEET, WY, type Model } from './peugeot.js';
 import { Exhaust } from './exhaust.js';
 import { Shape, type V3 } from './shape.js';
+import { NOISE } from './ground.js';
 import { goes, hubs, LOCK, turning } from './wheels.js';
 
 /** A car, front towards -z. 4.3 m long. */
@@ -60,15 +61,17 @@ function whole(id: ModelId, fine: number) {
   out.setAttribute('feel', new THREE.BufferAttribute(feel, 2)); out.setIndex(index); const c = SPECS[id], front = c.front - c.len / 2; return hubs(out, [front, front + c.base], c.tyre, c.wid / 2 - 0.21);
 }
 /** Magenta in the picture is paint: it takes the colour of each car, `coat`, with all the light and shade painted over it. */
-function lacquer(map: THREE.Texture) {
-  const m = new THREE.MeshStandardMaterial({ map, vertexColors: true, side: THREE.DoubleSide, roughness: 1, metalness: 1 });
+/** Clear varnish over the colour, on the paint only; `plain`: without that layer, for cars further off and small graphics cards. */
+function lacquer(map: THREE.Texture, plain: boolean) {
+  const o = { map, vertexColors: true, side: THREE.DoubleSide, roughness: 1, metalness: 1 }, m = plain ? new THREE.MeshStandardMaterial(o) : new THREE.MeshPhysicalMaterial({ ...o, clearcoat: 1, clearcoatRoughness: 0.04 });
   m.onBeforeCompile = (q) => {
-    q.vertexShader = q.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 feel; attribute vec3 coat; varying vec2 vFeel; varying vec3 vCoat;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvFeel = feel; vCoat = coat;');
-    q.fragmentShader = q.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vFeel; varying vec3 vCoat;')
-      .replace('#include <map_fragment>', '#include <map_fragment>\nfloat laid = max(0.0, min(diffuseColor.r, diffuseColor.b) - diffuseColor.g); diffuseColor.rgb = max(vec3(0.0), diffuseColor.rgb - laid * vec3(1.0, 0.0, 1.0)) + laid * vCoat;')
-      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vFeel.x;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vFeel.y + laid * 0.2;');
+    q.vertexShader = q.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 feel; attribute vec3 coat; varying vec2 vFeel; varying vec3 vCoat, vBody;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvFeel = feel; vCoat = coat; vBody = position;');
+    q.fragmentShader = q.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec2 vFeel; varying vec3 vCoat, vBody; ${NOISE}`)
+      .replace('#include <map_fragment>', '#include <map_fragment>\nfloat laid = max(0.0, min(diffuseColor.r, diffuseColor.b) - diffuseColor.g); diffuseColor.rgb = max(vec3(0.0), diffuseColor.rgb - laid * vec3(1.0, 0.0, 1.0)) + laid * vCoat; float dust = laid * smoothstep(.62, .2, vBody.y + .16 * vnoise(vBody.xz * 3.1 + vBody.y * 5.)) * .34; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.27, .24, .2), dust);')
+      .replace('#include <roughnessmap_fragment>', `float roughnessFactor = mix(vFeel.x${plain ? '' : ' + laid * .16'}, .75, dust * 1.6);`).replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vFeel.y + laid * 0.2;')
+      .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>${plain ? '' : '\nmaterial.clearcoat *= laid * (1. - 1.8 * dust);'}`);
   };
-  m.customProgramCacheKey = () => 'lacquer'; return turning(m);
+  m.customProgramCacheKey = () => `lacquer${plain}`; return turning(m);
 }
 /** Once the picture is on the graphics card, the canvas it was painted on only takes up memory. If the card is lost, reset() paints again. */
 function once(t: THREE.CanvasTexture) { t.onUpdate = () => { t.onUpdate = null; t.image.width = t.image.height = 1; }; return t; }
@@ -85,7 +88,7 @@ export function coloured(o: THREE.InstancedMesh) { o.instanceColor = new THREE.I
 export class Cars3D {
   readonly root = new THREE.Group(); private exhaust = new Exhaust();
   private kinds: THREE.InstancedMesh[][] = []; private beams: THREE.InstancedMesh; private glare: THREE.InstancedMesh; private rides = new Map<number, Ride>(); private signs: THREE.InstancedMesh;
-  private static MAX = 120; private own: (THREE.InstancedMesh[] | null)[] = OWNED.map(() => null); private wait = 0; private made = new Map<ModelId, Made>(); /** a model is on its way: one after the other */ private busy = false;
+  private static MAX = 120; private own: (THREE.InstancedMesh[] | null)[] = OWNED.map(() => null); private wait = 0; private made = new Map<ModelId, Made>(); /** a model is on its way: one after the other */ private busy = false; /** a small graphics card */ quick = false;
   constructor() {
     this.root.add(this.exhaust.cloud);
     const chrome = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.25, metalness: 0.9 }), dark = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7 }), pane = new THREE.MeshStandardMaterial({ color: '#0d1114', roughness: 0.06, metalness: 0.2 }), white = new THREE.MeshStandardMaterial({ color: '#dfe6ea', roughness: 0.1, metalness: 0.3 }), red = new THREE.MeshStandardMaterial({ color: '#7a0c0c', roughness: 0.2 }), paint = new THREE.MeshPhysicalMaterial({ roughness: 0.42, metalness: 0.55, clearcoat: 1, clearcoatRoughness: 0.06 });
@@ -129,8 +132,8 @@ export class Cars3D {
   /** A model of the town, made when one of them comes near. */
   private make(id: ModelId) {
     const small = matchMedia('(pointer: coarse)').matches ? 0.35 : 0.6, tex = drawn(Math.round(SHEET.w * small), Math.round(SHEET.h * small), (c) => { c.scale(small, small); paintModel(c, id); }, true, true); once(tex).anisotropy = 8;
-    const own = new THREE.Group(), mat = lacquer(tex), mesh = (fine: number, most: number) => { const g = whole(id, fine), o = new THREE.InstancedMesh(g, mat, most), coat = new THREE.InstancedBufferAttribute(new Float32Array(most * 3), 3); coat.setUsage(THREE.DynamicDrawUsage); g.setAttribute('coat', coat); g.setAttribute('go', goes(most)); o.count = 0; o.visible = false; o.frustumCulled = false; o.castShadow = o.receiveShadow = true; o.instanceMatrix.setUsage(THREE.DynamicDrawUsage); own.add(o); return o; };
-    const m: Made = { near: mesh(0.85, 12), middle: mesh(0.4, 40), n: [0, 0] }; this.ready(own, () => { this.made.set(id, m); });
+    const own = new THREE.Group(), mesh = (fine: number, most: number, mat: THREE.Material) => { const g = whole(id, fine), o = new THREE.InstancedMesh(g, mat, most), coat = new THREE.InstancedBufferAttribute(new Float32Array(most * 3), 3); coat.setUsage(THREE.DynamicDrawUsage); g.setAttribute('coat', coat); g.setAttribute('go', goes(most)); o.count = 0; o.visible = false; o.frustumCulled = false; o.castShadow = o.receiveShadow = true; o.instanceMatrix.setUsage(THREE.DynamicDrawUsage); own.add(o); return o; };
+    const m: Made = { near: mesh(0.85, 12, lacquer(tex, this.quick)), middle: mesh(0.4, 40, lacquer(tex, true)), n: [0, 0] }; this.ready(own, () => { this.made.set(id, m); });
   }
 
   /** Seen from x, z: what stands far off in the haze is left out. */

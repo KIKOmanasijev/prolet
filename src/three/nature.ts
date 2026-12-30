@@ -29,7 +29,7 @@ const leaves = (needles: boolean, hue: number) => drawn(512, 512, (c) => {
   c.clearRect(0, 0, 512, 512);
   if (needles) {
     for (let k = 0; k < 7; k++) { const y = 60 + k * 62, w = 235 - k * 6; c.strokeStyle = '#4a3a28'; c.lineWidth = 6; c.beginPath(); c.moveTo(256 - w, y + 30); c.quadraticCurveTo(256, y - 30, 256 + w, y + 30); c.stroke();
-      for (let i = 0; i < 620; i++) { const t = r() * 2 - 1, x = 256 + t * w, Y = y + 30 - (1 - t * t) * 30; c.strokeStyle = `hsl(${hue + r() * 26},${28 + r() * 18}%,${14 + r() * 20}%)`; c.lineWidth = 4.2; c.beginPath(); c.moveTo(x, Y); c.lineTo(x + (r() - 0.5) * 30 + t * 12, Y + (r() - 0.35) * 46); c.stroke(); } }
+      for (let i = 0; i < 1050; i++) { const t = r() * 2 - 1, x = 256 + t * w, Y = y + 30 - (1 - t * t) * 30; c.strokeStyle = `hsl(${hue + r() * 26},${28 + r() * 18}%,${14 + r() * 20}%)`; c.lineWidth = 2.6 + r() * 1.6; c.beginPath(); c.moveTo(x, Y); c.lineTo(x + (r() - 0.5) * 34 + t * 14, Y + (r() - 0.36) * (50 + r() * 46)); c.stroke(); } }
     return;
   }
   for (let i = 0; i < 900; i++) {
@@ -39,6 +39,9 @@ const leaves = (needles: boolean, hue: number) => drawn(512, 512, (c) => {
     c.fillStyle = g; c.beginPath(); c.moveTo(0, -s * 1.15); c.bezierCurveTo(s * 1.05, -s * 0.6, s * 0.75, s * 0.6, 0, s * 0.95); c.bezierCurveTo(-s * 0.75, s * 0.6, -s * 1.05, -s * 0.6, 0, -s * 1.15); c.fill(); c.restore();
   }
 });
+
+/** Dry and fresh patches in the meadow, 0 to 1. */
+const dryness = (x: number, z: number) => 0.5 + 0.25 * Math.sin(x * 0.31 + Math.sin(z * 0.17) * 2) + 0.25 * Math.sin(z * 0.27 + Math.sin(x * 0.13) * 2);
 
 interface Crown { wood: THREE.BufferGeometry; leaf: THREE.BufferGeometry }
 /** Cards with leaves, lit as if the crown were one round thing. */
@@ -136,7 +139,7 @@ class Kind {
   constructor(group: THREE.Group, at: Prop[], leaf: THREE.BufferGeometry[], leafy: THREE.Material, depth: THREE.Material, wood?: THREE.BufferGeometry, bark?: THREE.Material) {
     const n = at.length, M = new THREE.Matrix4(), Q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), C = new THREE.Color();
     this.m = new Float32Array(n * 16); this.c = new Float32Array(n * 3); this.x = new Float32Array(n); this.z = new Float32Array(n);
-    at.forEach((p, i) => { const q = Math.abs(Math.sin(p.x * 12.9 + p.y * 78.2)) % 1, [s] = stature(p); this.x[i] = p.x; this.z[i] = p.y - 0.45; M.compose(new THREE.Vector3(p.x, 0, p.y - 0.45), Q.setFromAxisAngle(up, q * 40), new THREE.Vector3(s, s * (0.92 + ((q * 7) % 1) * 0.2), s)).toArray(this.m, i * 16); C.setHSL(0.2 + ((q * 13) % 1) * 0.12, 0.25, 0.68 + ((q * 5) % 1) * 0.24).toArray(this.c, i * 3); });
+    at.forEach((p, i) => { const q = Math.abs(Math.sin(p.x * 12.9 + p.y * 78.2)) % 1, [s] = stature(p); this.x[i] = p.x; this.z[i] = p.y - 0.45; M.compose(new THREE.Vector3(p.x, 0, p.y - 0.45), Q.setFromAxisAngle(up, q * 40), new THREE.Vector3(s, s * (0.92 + ((q * 7) % 1) * 0.2), s)).toArray(this.m, i * 16); C.setHSL(0.17 + ((q * 13) % 1) * 0.16, 0.34, 0.64 + ((q * 5) % 1) * 0.28).toArray(this.c, i * 3); });
     const add = (g: THREE.BufferGeometry, mat: THREE.Material, from: number, to: number, d?: THREE.Material) => { const o = new THREE.InstancedMesh(g, mat, n); o.setColorAt(0, C); o.instanceMatrix.setUsage(THREE.DynamicDrawUsage); o.instanceColor!.setUsage(THREE.DynamicDrawUsage); o.count = 0; o.frustumCulled = false; o.castShadow = from === 0; o.receiveShadow = true; if (d) o.customDepthMaterial = d; group.add(o); this.to.push({ o, from, to }); };
     if (!n) return;
     leaf.forEach((g, i) => add(g, leafy, i ? FAR[i - 1] : 0, i === leaf.length - 1 ? 1e9 : FAR[i], depth));
@@ -161,7 +164,12 @@ export async function makeNature(world: World, quick: boolean, bed: (x: number, 
   const white = new THREE.MeshStandardMaterial({ normalMap: bark.normalMap, vertexColors: true, roughness: 0.85, color: '#e6e3da' });
   const leafy = (map: THREE.Texture, cut = 0.42) => { const m = new THREE.MeshStandardMaterial({ map, vertexColors: true, roughness: 0.75, side: THREE.DoubleSide, alphaTest: cut, alphaToCoverage: true }); return sway(m, 0.006); };
   // Both sides of a leaf card have the same light, or the crown looks like confetti
-  const one = (m: THREE.Material) => { const old = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { old.call(m, s, r); s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', 'vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;'); }; return m; };
+  const one = (m: THREE.Material, glow = 1) => { const old = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { old.call(m, s, r); s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', 'vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;')
+    // The sun shines through a leaf that hangs before it
+    .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+#if NUM_DIR_LIGHTS > 0
+{ float through = max(0., dot(-normalize(vViewPosition), directionalLights[0].direction)); reflectedLight.directDiffuse += directionalLights[0].color * diffuseColor.rgb * vec3(1.2, 1.25, .4) * (.035 + .3 * through * through * through) * ${glow.toFixed(2)}; }
+#endif`); }; return m; };
   const A = one(leafy(green)), B = one(leafy(needle, 0.2)), dA = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: green, alphaTest: 0.42 }), dB = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: needle, alphaTest: 0.2 });
   const of = (k: string, v?: number, m = 4) => [...world.props, ...GREEN].filter((p) => p.kind === k && (v === undefined || p.v % m === v));
   const n = quick ? 0.48 : 1, plant = (t: Crown[], at: Prop[], leaf: THREE.Material, d: THREE.Material, stem = wood) => all.push(new Kind(group, at, t.map((q) => q.leaf), leaf, d, t[0].wood, stem));
@@ -181,8 +189,8 @@ export async function makeNature(world: World, quick: boolean, bed: (x: number, 
   /* ---- grass around the player ---- */
   const blade = new Shape();
   for (let i = 0; i < 9; i++) { const a = i * 2.4, r = 0.05 + (i % 3) * 0.05, x = Math.cos(a) * r, z = Math.sin(a) * r, h = 0.1 + ((i * 7) % 5) * 0.022, w = 0.009, c = Math.cos(a * 1.7), s = Math.sin(a * 1.7), b: V3 = [x + c * w, 0, z + s * w], d: V3 = [x - c * w, 0, z - s * w], t: V3 = [x + s * 0.05, h, z - c * 0.05]; blade.tint('#3d5a22'); blade.tri(b, d, t); const n = blade.col.length; blade.col[n - 3] = 0.42; blade.col[n - 2] = 0.55; blade.col[n - 1] = 0.2; for (let q = blade.nor.length - 9; q < blade.nor.length; q += 3) { blade.nor[q] = 0; blade.nor[q + 1] = 1; blade.nor[q + 2] = 0; } }
-  const max = quick ? 2500 : 11000, R = quick ? 11 : 21, lawn = new THREE.InstancedMesh(blade.geometry(), one(sway(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, side: THREE.DoubleSide }), 0.12)), max);
-  lawn.frustumCulled = false; lawn.receiveShadow = true; group.add(lawn);
+  const max = quick ? 2500 : 11000, R = quick ? 11 : 21, lawn = new THREE.InstancedMesh(blade.geometry(), one(sway(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, side: THREE.DoubleSide }), 0.12), 1.6), max);
+  lawn.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(max * 3).fill(1), 3); lawn.frustumCulled = false; lawn.receiveShadow = true; group.add(lawn);
   let lx = -99, lz = -99;
   const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
   const grow = (x: number, z: number) => {
@@ -193,10 +201,10 @@ export async function makeNature(world: World, quick: boolean, bed: (x: number, 
       const f = (k: number) => { const v = Math.sin(i * 127.1 + j * 311.7 + k * 74.7) * 43758.5453; return v - Math.floor(v); }, X = (i + f(1)) * step, Z = (j + f(2)) * step, d = Math.hypot(X - x, Z - z);
       if (d > R || !inMap(Math.floor(X), Math.floor(Z)) ) continue;
       const t = world.tiles[idx(Math.floor(X), Math.floor(Z))], y = t === T.Grass ? 0 : t === T.Bank ? bed(X, Z) : null; if (y === null) continue;
-      const s = (0.7 + f(3) * 0.9) * Math.min(1, (R - d) / 5);
+      const s = (0.7 + f(3) * 0.9) * Math.min(1, (R - d) / 5), dry = f(5) < 0.13 + 0.2 * dryness(X, Z), l = 0.74 + 0.5 * f(6); lawn.instanceColor!.setXYZ(n, l * (dry ? 1.5 : 1), l * (dry ? 1.02 : 1), l * (dry ? 1.1 : 1));
       lawn.setMatrixAt(n++, M.compose(new THREE.Vector3(X, y, Z), Q.setFromAxisAngle(up, f(4) * 6.3), new THREE.Vector3(1.3, s, 1.3)));
     }
-    lawn.count = n; lawn.instanceMatrix.needsUpdate = true;
+    lawn.count = n; lawn.instanceMatrix.needsUpdate = lawn.instanceColor!.needsUpdate = true;
   };
   return { group, grow, look };
 }

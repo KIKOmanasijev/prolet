@@ -38,8 +38,15 @@ export function dressed(o: Outfit) {
 const worn = (c: string) => { const q = new THREE.Color(c), h = { h: 0, s: 0, l: 0 }; q.getHSL(h); return q.setHSL(h.h, h.s * 0.62, h.l * 0.92); };
 const made = new Map<string, THREE.Material>();
 const memo = <M extends THREE.Material>(k: string, make: () => M) => { let m = made.get(k) as M | undefined; if (!m) made.set(k, (m = make())); return m; };
+/** The fine hairs of cloth catch light at the edge. */
+const FUZZ = '#include <lights_fragment_end>\n{ float edge = 1. - saturate(dot(normal, normalize(vViewPosition))); reflectedLight.indirectDiffuse *= .92 + .75 * edge * edge * edge; }';
+/** Light goes a little way through skin: red where it turns into the shade. */
+const SKIN_LIGHT = `#include <lights_fragment_end>
+#if NUM_DIR_LIGHTS > 0
+{ float turned = dot(normal, directionalLights[0].direction); reflectedLight.directDiffuse += directionalLights[0].color * diffuseColor.rgb * vec3(.036, .011, .006) * smoothstep(-.4, .05, turned) * (1. - smoothstep(.05, .55, turned)); }
+#endif`;
 /** Only how light the picture is counts; the colour comes from the outfit. */
-const grey = (m: THREE.MeshStandardMaterial, gain: number, flat = 0) => { m.onBeforeCompile = (s) => { s.uniforms.gain = { value: gain }; s.uniforms.flatten = { value: flat }; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float gain, flatten;').replace('#include <map_fragment>', 'vec4 px = texture2D(map, vMapUv); float lum = mix(dot(px.rgb, vec3(.3, .59, .11)) * gain, 1., flatten); diffuseColor *= vec4(vec3(lum), px.a);'); }; m.customProgramCacheKey = () => 'grey'; return m; };
+const grey = (m: THREE.MeshStandardMaterial, gain: number, flat = 0) => { m.onBeforeCompile = (s) => { s.uniforms.gain = { value: gain }; s.uniforms.flatten = { value: flat }; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float gain, flatten;').replace('#include <map_fragment>', 'vec4 px = texture2D(map, vMapUv); float lum = mix(dot(px.rgb, vec3(.3, .59, .11)) * gain, 1., flatten); diffuseColor *= vec4(vec3(lum), px.a);').replace('#include <lights_fragment_end>', FUZZ); }; m.customProgramCacheKey = () => 'grey'; return m; };
 
 /** From the numbers stored in a model file, which are packed, to metres before anything moved. */
 function unpacked(m: THREE.SkinnedMesh) { const i = Math.max(0, m.skeleton.bones.findIndex((b) => b.name === 'head')); return m.skeleton.bones[i].matrixWorld.clone().multiply(m.skeleton.boneInverses[i]).multiply(m.bindMatrix); }
@@ -118,7 +125,7 @@ function material(name: string, body: Body, o: Outfit): THREE.Material | null {
   if (name === 'skin') return memo(`skin${sex}${s}${beard}${hc}`, () => {
     const c = new THREE.Color(SKIN[s]), base = new THREE.Color(SKIN[0]), m = new THREE.MeshStandardMaterial({ map: tex[`skin-${sex}`], roughness: 0.52, color: new THREE.Color(c.r / base.r, c.g / base.g, c.b / base.b), vertexColors: true });
     const dark = new THREE.Color(hair).multiplyScalar(0.55), grows = beard && sex === 'man' ? 0.92 : 0;
-    m.onBeforeCompile = (q) => { q.uniforms.beard = { value: dark }; q.uniforms.grows = { value: grows }; q.fragmentShader = q.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 beard; uniform float grows; float hsh(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }').replace('#include <color_fragment>', `{ vec2 u = vMapUv * vec2(900., 260.); float n = mix(hsh(floor(u)), hsh(floor(u * 1.7)), .5); float b = smoothstep(.12, .5, vColor.r) * grows; diffuseColor.rgb = mix(diffuseColor.rgb, beard * (.55 + n * .9), b * (.72 + .28 * n)); }`); };
+    m.onBeforeCompile = (q) => { q.uniforms.beard = { value: dark }; q.uniforms.grows = { value: grows }; q.fragmentShader = q.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 beard; uniform float grows; float hsh(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }').replace('#include <color_fragment>', `{ vec2 u = vMapUv * vec2(900., 260.); float n = mix(hsh(floor(u)), hsh(floor(u * 1.7)), .5); float b = smoothstep(.12, .5, vColor.r) * grows; diffuseColor.rgb = mix(diffuseColor.rgb, beard * (.55 + n * .9), b * (.72 + .28 * n)); }`).replace('#include <roughnessmap_fragment>', 'float roughnessFactor = roughness * (.84 + .34 * hsh(floor(vMapUv * 700.)));').replace('#include <lights_fragment_end>', SKIN_LIGHT); };
     m.customProgramCacheKey = () => 'skin';
     return m;
   });
@@ -129,9 +136,9 @@ function material(name: string, body: Body, o: Outfit): THREE.Material | null {
   if (name === 'skirt') { const c = o.look[7] === DRESS ? SHIRT[sh] : PANTS[pa]; return memo(`skirt${c}`, () => new THREE.MeshStandardMaterial({ color: worn(c), roughness: 0.9, side: THREE.DoubleSide })); }
   if (name === 'pants') return memo(`pants${body}${legs}`, () => grey(new THREE.MeshStandardMaterial({ ...suit, map: tex[`suit-${body}-diffuse`], color: worn(legs), side: THREE.DoubleSide }), body === 'man' ? 7 : 6, legs === TIGHTS ? 1 : 0.12));
   if (name === 'shoes') return memo(`shoes${body}`, () => new THREE.MeshStandardMaterial({ map: tex[body === 'man' ? 'shoes04' : 'shoes02'], roughness: 0.6, color: body === 'man' ? '#d8c4b4' : '#ffffff' }));
-  if (name === 'eyes') return memo('eyes', () => new THREE.MeshStandardMaterial({ map: tex.eyes, roughness: 0.12, color: '#d9d3cc' }));
+  if (name === 'eyes') return memo('eyes', () => new THREE.MeshStandardMaterial({ map: tex.eyes, roughness: 0.045, envMapIntensity: 1.7, color: '#d9d3cc' }));
   if (name === 'brows' || name === 'lashes') return memo(name + (name === 'brows' ? hc : ''), () => new THREE.MeshStandardMaterial({ map: tex[name], color: name === 'brows' ? new THREE.Color(hair).multiplyScalar(0.7) : '#120c0a', transparent: true, depthWrite: false, roughness: 1, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2 }));
-  if (name.startsWith('hair')) return memo(name + hc, () => grey(new THREE.MeshStandardMaterial({ map: tex[name], color: hair, roughness: 0.55, side: THREE.DoubleSide, alphaTest: 0.35, alphaToCoverage: true }), HAIR_LIGHT[name] ?? 3));
+  if (name.startsWith('hair')) return memo(name + hc, () => grey(new THREE.MeshStandardMaterial({ map: tex[name], color: hair, roughness: 0.44, side: THREE.DoubleSide, alphaTest: 0.35, alphaToCoverage: true }), HAIR_LIGHT[name] ?? 3));
   if (name === 'hat') return memo(`hat${ho || sh}`, () => new THREE.MeshStandardMaterial({ color: ho ? '#b81a26' : SHIRT[(sh + 3) % SHIRT.length], roughness: 0.95, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -500 }));
   if (name === 'glasses') return memo('glasses', () => new THREE.MeshStandardMaterial({ color: '#141214', roughness: 0.3, metalness: 0.3 }));
   if (name === 'apron') return memo(`apron${o.apron}`, () => new THREE.MeshStandardMaterial({ color: o.apron ?? '#333', roughness: 0.9, side: THREE.DoubleSide }));

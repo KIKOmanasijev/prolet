@@ -35,9 +35,15 @@ export function simple(p: [number, number][], off: number): [number, number][] {
   return far <= off ? [a, b] : [...simple(p.slice(0, at + 1), off).slice(0, -1), ...simple(p.slice(at), off)];
 }
 
+/** Soft noise comes out of a small picture: working it out for every point took a good part of the time for the ground. */
+const cloud = new THREE.DataTexture((() => { let a = 20260; return Uint16Array.from({ length: 256 * 256 }, () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return THREE.DataUtils.toHalfFloat(((t ^ (t >>> 14)) >>> 0) / 4294967296); }); })(), 256, 256, THREE.RedFormat, THREE.HalfFloatType);
+cloud.wrapS = cloud.wrapT = THREE.RepeatWrapping; cloud.minFilter = cloud.magFilter = THREE.LinearFilter; cloud.unpackAlignment = 2; cloud.needsUpdate = true; cloud.clone = () => cloud; // one for every material
+for (const n of ['standard', 'physical'] as const) (THREE.ShaderLib[n].uniforms as Record<string, unknown>).cloud = { value: cloud };
+/** For materials of three.js's standard kind; they all have the uniform `cloud`. */
 export const NOISE = /* glsl */`
+uniform sampler2D cloud;
 float h21(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
-float vnoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h21(i), h21(i + vec2(1,0)), f.x), mix(h21(i + vec2(0,1)), h21(i + vec2(1,1)), f.x), f.y); }`;
+float vnoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return textureLod(cloud, (i + f + .5) / 256., 0.).r; }`;
 
 const fine = (quick: boolean) => (quick ? 4 : 8);
 /** Beside the page, so nothing stops for it. Without workers, or when it does not answer, right here. */
@@ -79,12 +85,17 @@ export async function makeGround(quick: boolean, laid: Promise<Laid>) {
           if (k[i] == ${T.Concrete}) { // small light blocks, laid like bricks
             vec2 b = vAt / vec2(.24, .12); b.x += .5 * mod(floor(b.y), 2.); vec2 e = min(fract(b), 1. - fract(b)) * vec2(.24, .12); float far = max(length(dx), length(dy)), seen = 1. - smoothstep(.012, .05, far), j = 1. - smoothstep(.003, .007 + far, min(e.x, e.y));
             c1 = mix(vec3(.105, .102, .098), c1, .4) * (1. + (h21(floor(b)) - .5) * .22 * seen) * (1. - .42 * j * seen); }
+          ${quick ? '' : `if (i == 0 && (l.x < .5 || k[i] == ${T.Road})) { // another cut of the same surface here and there, so nobody sees it repeat
+            float o = smoothstep(.4, .6, vnoise(vAt * .31 + l.x * 7.)); mat2 R = mat2(.8, .6, -.6, .8) * (l.y * .73); if (o > 0.) c1 = mix(c1, textureGrad(diffs, vec3(R * vAt + .37, l.x), R * dx, R * dy).rgb, o); }`}
           if (k[i] == ${T.Road}) c1 = mix(vec3(.105, .102, .098), c1, .5); // bleached by the sun, cracks hardly darker than the rest
           col += a * c1 * tint[k[i]]; gN += a * (textureGrad(nors, u, dx * l.y, dy * l.y).xyz * 2. - 1.); gR += a * l.z; if (k[i] == ${T.Road}) road += a; }
         float big = vnoise(vAt * .11) * .55 + vnoise(vAt * .47 + 7.) * .45, spots = smoothstep(.62, .8, vnoise(vAt * 1.3 + 31.)) * .16;
         col *= mix(.78, 1.16, big) - (k[0] == ${T.Grass} || k[0] == ${T.Floor} ? 0. : spots);
         if (k[0] == 0) { float dry = smoothstep(.46, .74, vnoise(vAt * .21 + 3.) * .6 + vnoise(vAt * .9) * .4); col = mix(col, vec3(dot(col, vec3(.4, .5, .1))) * vec3(1.3, 1.02, .58), dry * .62); }
-        if (road > .9) { vec2 c2 = floor(vAt / vec2(5.3, 3.7)), l2 = fract(vAt / vec2(5.3, 3.7)); float pt = step(.88, h21(c2)) * step(.12, l2.x) * step(l2.x, .8) * step(.2, l2.y) * step(l2.y, .75); col *= 1. - .26 * pt; }
+        if (road > .9) { vec2 c2 = floor(vAt / vec2(5.3, 3.7)), l2 = fract(vAt / vec2(5.3, 3.7)); float pt = step(.88, h21(c2)) * step(.12, l2.x) * step(l2.x, .8) * step(.2, l2.y) * step(l2.y, .75); col *= 1. - .26 * pt;
+          // drops of oil, and cracks that were closed with tar
+          vec2 o = vAt * .8, oi = floor(o), of_ = fract(o) - .5 - (vec2(h21(oi), h21(oi + 5.)) - .5) * .6; float dot_ = step(.8, h21(oi + 11.)) * smoothstep(.2, .02, length(of_) * (1.6 + h21(oi + 3.))); col *= 1. - .3 * dot_; gR -= .25 * dot_;
+          float tar = abs(vnoise(vAt * .23 + vnoise(vAt * 1.1) * .22) - .5); float w_ = fwidth(tar); tar = (1. - smoothstep(.0035, .0045 + w_, tar)) * smoothstep(.5, .6, vnoise(vAt * .07 + 50.)) * min(1., .008 / (w_ + .0001)); col = mix(col, vec3(.055, .055, .058), tar * .75); gR -= .3 * tar; }
         if (!same && road > 0.) { float e = smoothstep(.12, .4, road) * (1. - smoothstep(.6, .9, road)); col = mix(col, vec3(.40, .39, .37), e * .75); col *= 1. - .35 * smoothstep(.55, .75, road) * (1. - smoothstep(.8, 1., road)); }
         diffuseColor.rgb = col; }`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = gR;')

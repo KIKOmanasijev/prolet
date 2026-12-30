@@ -23,6 +23,9 @@ import { laying, makeGround } from './ground.js';
 import type { Walls } from './contact.js';
 import { heightAt, rise } from '../../shared/heights.js';
 import { flat, LAND, LANDED } from './land.js';
+import { AIR, Rain, wets } from './air.js';
+import { Touch } from './touch.js';
+import { weather } from '../../shared/weather.js';
 import { makeNature, wind } from './nature.js';
 import { dressed, lightBodies, Person } from './people.js';
 import { Smoker } from './smoker.js';
@@ -66,19 +69,19 @@ export class View3D {
   /** the browser took the graphics card away */ lost = false; private losses = 0;
   /** Runs when that happens. */ onLost = () => {};
   /** Runs when it is too slow even with everything turned down. */ onStruggle = () => {};
-  private station!: THREE.Object3D; private gates: (dt: number) => void = () => {}; private smoke!: THREE.Points; private smoker = new Smoker(); private siren = new SirenLight(); private shade = new Shade(); private trees: (x: number, z: number, fx: number, fz: number, wide: number) => void = () => {}; private indoors: THREE.Object3D[] = []; private meter: Meter; private cable = new THREE.Vector3();
+  private station!: THREE.Object3D; private gates: (dt: number) => void = () => {}; private smoke!: THREE.Points; private smoker = new Smoker(); private siren = new SirenLight(); private shade = new Shade(); private touch!: Touch; private rain!: Rain; private grey = 0; private envGrey = 0; private trees: (x: number, z: number, fx: number, fz: number, wide: number) => void = () => {}; private indoors: THREE.Object3D[] = []; private meter: Meter; private cable = new THREE.Vector3();
 
   private q: Quality;
   private constructor(private world: World, private canvas: HTMLCanvasElement, touch: boolean, anyway: boolean) {
     const gl = canvas.getContext('webgl2', { antialias: true, alpha: false, depth: true, stencil: false, powerPreference: 'high-performance' }); if (!gl) throw new Error('no WebGL 2');
     const gpu = gpuName(gl), mem = (navigator as { deviceMemory?: number }).deviceMemory ?? 8;
     if (isSoft(gpu) && !anyway) throw new NoCard(gpu);
-    this.q = judge(gpu, navigator.hardwareConcurrency || 8, mem, touch); modest(this.q.quick); lightBodies(this.q.quick);
+    this.q = judge(gpu, navigator.hardwareConcurrency || 8, mem, touch); modest(this.q.quick); lightBodies(this.q.quick); this.cars.quick = this.q.quick;
     this.renderer = new THREE.WebGLRenderer({ canvas, context: gl, antialias: true });
     this.renderer.debug.checkShaderErrors = import.meta.env.DEV; // asking whether a program is fine makes the browser wait for it
     canvas.addEventListener('webglcontextlost', () => { this.lost = true; this.losses++; this.onLost(); });
     canvas.addEventListener('webglcontextrestored', () => { if (this.losses > 3) return; this.envNight = -1; this.envMap = null; this.env = new THREE.PMREMGenerator(this.renderer); this.cars.reset(); this.lost = false; });
-    this.renderer.toneMapping = THREE.ACESFilmicToneMapping; this.renderer.toneMappingExposure = 0.78;
+    this.renderer.toneMapping = THREE.CustomToneMapping; /* air.ts */ this.renderer.toneMappingExposure = 0.78;
     this.renderer.shadowMap.enabled = this.q.shadow > 0; this.renderer.shadowMap.type = THREE.PCFShadowMap; this.renderer.shadowMap.autoUpdate = false;
     this.env = new THREE.PMREMGenerator(this.renderer); this.meter = new Meter(gl);
   }
@@ -97,11 +100,11 @@ export class View3D {
     s.add(ground.group, town, bar.group, station.group, park, street.group, nature.group, v.onTables, v.cars.root, v.oil.mesh, v.litter.root, v.crowd.root, v.rope); v.rope.frustumCulled = false; v.rope.castShadow = true; v.rope.visible = false;
     // Sky: the photo by day, stars by night
     picture_.wrapS = THREE.RepeatWrapping;
-    v.sky = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { map: { value: picture_ }, night: { value: 0 }, turn: { value: 0.24 }, boost: { value: 1 } },
+    v.sky = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { map: { value: picture_ }, night: { value: 0 }, turn: { value: 0.24 }, boost: { value: 1 }, grey: { value: 0 }, below: { value: 0 } },
       vertexShader: 'varying vec3 d; void main(){ d = position; vec4 p = projectionMatrix * mat4(mat3(modelViewMatrix)) * vec4(position, 1.); gl_Position = p.xyww; }',
-      fragmentShader: `varying vec3 d; uniform sampler2D map; uniform float night, turn, boost; float h(vec3 p){ return fract(sin(dot(p, vec3(12.9, 78.2, 37.7))) * 43758.5); }
+      fragmentShader: `varying vec3 d; uniform sampler2D map; uniform float night, turn, boost, grey, below; float h(vec3 p){ return fract(sin(dot(p, vec3(12.9, 78.2, 37.7))) * 43758.5); }
         void main(){ vec3 n = normalize(d); float up = max(n.y, .004); vec2 u = vec2(atan(n.z, n.x) / 6.28318 + turn, .5 + asin(up) / 3.14159);
-          vec3 day = textureGrad(map, u, vec2(.0006, 0.), vec2(0., .0006)).rgb; day = mix(vec3(dot(day, vec3(.3, .59, .11))), day, .72); day = day * day * 1.1 + day * .75; day = mix(vec3(.62, .74, .86), day, smoothstep(.0, .22, n.y));
+          vec3 day = textureGrad(map, u, vec2(.0006, 0.), vec2(0., .0006)).rgb; day = mix(vec3(dot(day, vec3(.3, .59, .11))), day, .72); day = day * day * 1.1 + day * .75; day = mix(vec3(.62, .74, .86), day, smoothstep(.0, .22, n.y)); day = mix(day, vec3(.5, .54, .58) * (.75 + .35 * max(n.y, 0.)), grey * .9); day = mix(day, vec3(.25, .235, .2) * (1. - .35 * grey), below * smoothstep(.0, -.1, n.y));
           vec3 dark = mix(vec3(.030, .040, .075), vec3(.006, .010, .028), smoothstep(0., .6, n.y)); vec3 g = floor(n * 210.); float st = step(.9983, h(g)) * smoothstep(.05, .3, n.y); dark += st * vec3(.8, .86, 1.) * (.3 + .7 * h(g + 3.));
           gl_FragColor = vec4(mix(day, dark, night) * boost, 1.); 
           #include <tonemapping_fragment>
@@ -112,6 +115,7 @@ export class View3D {
     s.fog = new THREE.FogExp2('#b9cbdb', 0.00095);
     v.sun.castShadow = v.q.shadow > 0; v.sun.shadow.mapSize.setScalar(v.q.shadow || 16); const c = v.sun.shadow.camera, r = quick ? 18 : 27; c.left = c.bottom = -r; c.right = c.top = r; c.near = 1; c.far = 130; v.sun.shadow.bias = -0.0004; v.sun.shadow.normalBias = 0.035; v.sun.shadow.radius = 2.5;
     s.add(v.sun, v.sun.target, v.fill);
+    wets(ground.group); wets(street.group); v.touch = new Touch(world, quick ? 160 : 420); v.rain = new Rain(quick ? 700 : 1800); s.add(v.touch.mesh, v.rain.mesh);
     for (let i = 0; i < v.q.lamps; i++) { const l = new THREE.PointLight('#ffcf9c', 0, 13, 1.7); v.lamps.push(l); s.add(l); }
     // Smoke over the ashtrays
     const n = 9 * world.tables.filter((t) => t.smoke).length, g = new THREE.BufferGeometry(), at = new Float32Array(n * 3), id = new Float32Array(n * 2); world.tables.filter((t) => t.smoke).forEach((t, i) => { for (let k = 0; k < 9; k++) { at.set([t.x + t.w / 2 + 0.16, 0.8, t.y + 0.56], (i * 9 + k) * 3); id.set([k / 9 + i * 0.13, t.id], (i * 9 + k) * 2); } });
@@ -201,17 +205,18 @@ export class View3D {
   }
 
   private surround(n: number) {
-    this.envNight = n; this.sky.uniforms.night.value = n; this.sky.uniforms.boost.value = 1; const old = this.envMap; this.envMap = flat(() => this.env.fromScene(this.envScene, 0.02)); this.scene.environment = this.envMap.texture; old?.dispose();
+    this.envNight = n; this.sky.uniforms.night.value = n; this.sky.uniforms.boost.value = 1; this.sky.uniforms.below.value = 1; this.envGrey = this.grey; const old = this.envMap; this.envMap = flat(() => this.env.fromScene(this.envScene, 0.02)); this.scene.environment = this.envMap.texture; old?.dispose(); this.sky.uniforms.below.value = 0;
     for (const l of this.lit) l.material.emissiveIntensity = l.day + (l.night - l.day) * n;
   }
   private lampsAt = new THREE.Vector3(1e9, 0, 0); private _c = new THREE.Color();
   private light(s: Scene, x: number, z: number) {
     const n = s.night, day = 1 - n;
-    if (Math.abs(n - this.envNight) > 0.06 || this.envNight < 0) this.surround(n);
-    const k = this.inside; this.scene.environmentIntensity = (0.85 - 0.3 * k) * (0.35 + 0.65 * day) + n * 0.9;
-    this.sun.intensity = 4.4 * day + 0.4 * n; this.sun.color.set(n > 0.5 ? '#8ea6d8' : '#fff0da').lerp(this._c.set('#ff9a54'), n > 0 && n < 1 ? 0.7 * (1 - Math.abs(n - 0.4)) : 0);
-    this.fill.intensity = 0.3 + 0.75 * k + 0.12 * n; this.fill.color.set(k > 0.5 ? '#ffe9cd' : '#cfe0f2');
-    const fog = this.scene.fog as THREE.FogExp2; fog.color.set('#b7c9d9').lerp(this._c.set('#0b101c'), n); drops.uniforms.light.value = 0.25 + 0.75 * day;
+    const w = weather(Date.now()); this.grey = Math.min(1, w.rain + w.wet * 0.35); AIR.value.set(w.wet, w.rain, (s.time / 1000) % 1000, 0); this.sky.uniforms.grey.value = this.grey; const g = this.grey;
+    if (Math.abs(n - this.envNight) > 0.06 || this.envNight < 0 || Math.abs(g - this.envGrey) > 0.2 || (g !== this.envGrey && (g === 0 || g === 1))) this.surround(n);
+    const k = this.inside; this.scene.environmentIntensity = (0.95 - 0.38 * k) * (0.35 + 0.65 * day) * (1 + 0.15 * g) + n * 0.9;
+    this.sun.intensity = (4.7 * day + 0.4 * n) * (1 - 0.86 * g); this.sun.color.set(n > 0.5 ? '#8ea6d8' : '#ffe8c6').lerp(this._c.set('#ff9a54'), n > 0 && n < 1 ? 0.7 * (1 - Math.abs(n - 0.4)) : 0);
+    this.fill.intensity = 0.3 + 0.75 * k + 0.12 * n; this.fill.color.set(k > 0.5 ? '#ffe9cd' : '#bfd5f4');
+    const fog = this.scene.fog as THREE.FogExp2; fog.density = 0.00095 * (1 + 2.2 * g); fog.color.set('#b7c9d9').lerp(this._c.set('#9aa5ae'), g).lerp(this._c.set('#0b101c'), n); drops.uniforms.light.value = 0.25 + 0.75 * day;
     this.renderer.toneMappingExposure = 0.82 + 0.33 * k;
     // The nearest lamps really shine
     if (Math.hypot(this.lampsAt.x - x, this.lampsAt.z - z) > 0.12 || this.lampsAt.y !== n) {
@@ -295,6 +300,7 @@ export class View3D {
     const u = (this.smoke.material as THREE.ShaderMaterial).uniforms; u.time.value = time / 1000; (u.busy.value as Float32Array).fill(0); for (const a of s.actors) if (a.seat && a.seat.table < 32) (u.busy.value as Float32Array)[a.seat.table] = 1;
     // Whoever moves takes the shadows along in every picture, or falls into the old one; while all stand, every second or third will do
     if (this.shade.due([s.actors, s.cars ?? [], s.dog ? [{ id: 0, x: s.dog.x, y: s.dog.y }] : []], sx, sz, shade * 1.65 + 3 /* the light comes at a slant, so its square reaches further on the ground */, this.inside > 0.9 || s.night > 0.9 ? 3 : 2) || this.count < 5) this.renderer.shadowMap.needsUpdate = true;
+    this.touch.update(s, x, z); this.rain.update(eye, time / 1000, this.inside > 0.5 ? 0 : AIR.value.y, 1 - 0.75 * s.night);
     this.meter.begin(); this.renderer.render(this.scene, this.camera); this.meter.end();
     this.labels(c, s, width, height, dt); this.rest(s);
   }

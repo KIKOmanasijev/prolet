@@ -303,7 +303,9 @@ export class Builder {
           float big = vnoise(q * .23 + vW.xz * .02) * .6 + vnoise(q * .9) * .4, run = vnoise(vec2(a * 3.1, vW.y * .22)) * vnoise(vec2(a * .7, 9.));
           diffuseColor.rgb *= mix(.64, .84, big); diffuseColor.rgb *= 1. - up * .22 * smoothstep(.3, .62, run);
           diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(.62, .59, .54), up * (1. - smoothstep(.15, 1.1 + big, vW.y)) * .75);
-          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.52, .49, .44), up * step(.76, vnoise(q * .55 + 40.)) * .22); }`);
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.52, .49, .44), up * step(.76, vnoise(q * .55 + 40.)) * .22);
+          // fine cracks here and there, and streaks where the water runs down
+          float cr = abs(vnoise(q * .8 + vnoise(q * 3.) * .35 + 17.) - .5), cw = fwidth(cr); diffuseColor.rgb *= 1. - up * .42 * (1. - smoothstep(.004, .005 + cw, cr)) * smoothstep(.6, .72, vnoise(q * .2 + 3.)) * min(1., .01 / (cw + .0001)); diffuseColor.rgb *= 1. - up * .2 * smoothstep(.55, .85, vnoise(vec2(a * 5.3, vW.y * .12 + 4.))) * smoothstep(.45, .7, vnoise(vec2(a * .4, 21.))); }`);
     };
     const geo = this.glass.geometry(); geo.setAttribute('on', new THREE.Float32BufferAttribute(this.on, 1));
     const pan = new THREE.Mesh(geo, face); pan.receiveShadow = true;
