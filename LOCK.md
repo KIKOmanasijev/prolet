@@ -9,3 +9,4 @@ Written by `scripts/claim.mjs` on `main`; do not edit by hand. This file is publ
 | bdfab0 | KIKOmanasijev | new jobs: barber, mechanic, shop assistant | shared/barber.ts, server/barber.ts, src/barber.ts, shared/garagework.ts | 1.141.0 | 2026-12-30T22:48:09Z | 2026-12-30T23:11:29Z |
 | 8abbc5 | KIKOmanasijev | higher ranks of the jobs, shifts done together | shared/shifts.ts, server/shifts.ts, src/shifts.ts | 1.137.0 | 2026-12-30T22:48:11Z | 2026-12-30T22:48:11Z |
 | af7ec5 | KIKOmanasijev | businesses: shares, staff, contracts, rival firms | shared/firms.ts, server/firms.ts, src/firms.ts, shared/staff.ts, server/staff.ts | 1.139.0 | 2026-12-30T22:57:42Z | 2026-12-30T22:57:42Z |
+| 439d4e | Ivan Sandev | Ponikva hut floor without snow | shared/ponikva.ts | 1.140.1 | 2026-12-30T23:13:56Z | 2026-12-30T23:13:56Z |
