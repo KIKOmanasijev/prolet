@@ -18,7 +18,7 @@ export const starsOf = (xp: number) => Math.max(0, Math.floor((xp - LEVELS[LEVEL
 export const pictureOf = (l: number) => (l <= 10 ? Math.max(1, l) : ((chapterOf(l) - 2) % 10) + 1);
 
 /** The releases that are out, in any order. What is not live is never shown. */
-export const LIVE = new Set([1, 2, 3, 4, 5, 6, 7, 15]);
+export const LIVE = new Set([1, 2, 3, 4, 5, 6, 7, 9, 15]);
 export interface Opens { level: number; text: string; release: number }
 /** Release and what opens, level by level. 16: more homes, one day. */
 const ROWS: [number, string][] = [
