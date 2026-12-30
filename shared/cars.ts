@@ -2,11 +2,12 @@
  * Cars anyone can drive. The driver's browser moves the car and the server passes it on;
  * the others ride along. Metres in map tiles, `a` is the heading: 0 north, π/2 east.
  */
+import { MAALO_CARS } from './maalo.js';
 import { ROWS, spot } from './paunov.js';
 import { BOOST, CLASSES, CRUISE, ENGINES, PATROL_ENGINE, type Engine } from './speeds.js';
 import { noCars } from './steps.js';
 import { bay, SLANT, STILL } from './walk.js';
-import { FOR_SALE, SOUTH_CARS } from './south.js';
+import { ADMIRAL_CARS, FOR_SALE, SOUTH_CARS } from './south.js';
 import { FORECOURT_CARS } from './town.js';
 import { blocked, H, idx, inMap, OX, OY, T, W, type PropKind, type World } from './world.js';
 
@@ -67,11 +68,13 @@ const all = [
   (([x, y]) => ({ x: OX + x, y: OY + y, a: Math.PI - Math.atan2(0.685, 0.7285), color: POLICE }))(spot(...ROWS[0])),
   { x: OX - 61.4, y: OY - 95.4, a: 0, color: GT },
   // Behind the police station, as far as the school
-  ...SOUTH_CARS.map(([x, y, a], i) => ({ x: OX + x, y: OY + y, a, color: i % 6 })),
+  ...SOUTH_CARS.map(([x, y, a], i) => ({ x: OX + x, y: OY + y, a, color: i === 8 ? 1 : i % 6 })),
   // In front of the long block south of the roundabout
-  ...FORECOURT_CARS.map(([x, y, a], i) => ({ x: OX + x, y: OY + y, a, color: i % 6 })),
+  ...FORECOURT_CARS.map(([x, y, a], i) => ({ x: OX + x, y: OY + y, a, color: i === 8 ? 1 : i % 6 })),
   // The detailed E92, first in the row in front of Prolet
   { x: OX - 9.2, y: OY, a: Math.PI, color: COUPE },
+  // The way into Крушарско Маало, and two more in front of Admiral
+  ...[...MAALO_CARS, ...ADMIRAL_CARS].map(([x, y, a], i) => ({ x: OX + x, y: OY + y, a, color: i === 8 ? 1 : i % 6 })),
 ];
 /** The three taxis: the cars that stand closest to Prolet, Стоковна and Lollipop. */
 export const TAXIS = ([[-8, 12], [-107, -238], [54, -30]] as const).map(([x, y]) => all.reduce((best, c, i) => (Math.hypot(c.x - OX - x, c.y - OY - y) < Math.hypot(all[best].x - OX - x, all[best].y - OY - y) ? i : best), 0));

@@ -3,6 +3,7 @@ import { inHand, holds, openBag, put, room as hasRoom, take, unwrap, wears } fro
 import { Jobs } from './jobs.js';
 import { Together } from './together.js';
 import { Calls } from './calls.js';
+import { Mailbox } from './voicemail.js';
 import { SEEN } from '../shared/together.js';
 import { Purses, type Kept } from './purse.js';
 import { levelOf, POCKET, POOR, PRICES, priceOf, titleOf, usualOf } from '../shared/jobs.js';
@@ -135,7 +136,11 @@ export class Room {
     now: () => this.now(), name: (id) => { const l = this.locals.get(id); return l?.conn ? l.p.name : undefined; },
     tell: (id, m) => { const c = this.locals.get(id)?.conn; if (c) this.tell(c, m); },
     talks: (id, to) => { const l = this.locals.get(id); if (!l) return; l.p.call = to; this.changed(l); },
+    mail: (from, to) => { const p = this.locals.get(to)?.p ?? this.sleepers.get(to), l = this.locals.get(from); return p && l && l.v >= 7 && this.mails.offer(from, to) ? p.name : undefined; },
   });
+  /** What was said when nobody picked up. */
+  mails = new Mailbox();
+  private tellMails(id: string, fresh = false) { const l = this.locals.get(id); if (l?.conn && l.v >= 7) this.tell(l.conn, { t: 'phone', is: 'box', mails: this.mails.of(id), ...(fresh && { fresh }) }); }
   /** What this bag holds now, to every tab it is open in; nobody keeps in the hand or on the head what is gone. */
   private tellBag(k: Kept) {
     this.purses.touch(); if (!k.bag) return;
@@ -623,6 +628,13 @@ export class Room {
       case 'phone':
         if (m.do === 'answer') return this.calls.answer(id);
         if (m.do === 'end') return this.calls.end(id);
+        if (m.do === 'never') return this.mails.never(id);
+        if (m.do === 'leave') {
+          const to = this.mails.leave(id, p.name, m.b, m.last === true); if (to === undefined) return;
+          this.tell(conn, { t: 'phone', is: 'left', ok: to !== null }); if (to) this.tellMails(to, true); return;
+        }
+        if (m.do === 'hear') { if (l.chatTokens < 1) return; l.chatTokens--; const b = this.mails.hear(id, m.n); if (b) this.tell(conn, { t: 'phone', is: 'sound', n: m.n, b }); return this.tellMails(id); }
+        if (m.do === 'drop') { this.mails.drop(id, m.n); return this.tellMails(id); }
         if (m.do !== 'call' || l.chatTokens < 1) return;
         l.chatTokens--; return this.calls.call(id, m.to);
       case 'five': {
@@ -777,7 +789,7 @@ export class Room {
     }
     // The key stays secret between one browser and the server; everyone else sees only the id.
     const guest = createHash('sha256').update(m.key).digest('base64url').slice(0, 12), acc = this.accounts.of(m.session), id = acc ? bodyOf(acc) : guest;
-    if (acc) { const g = this.locals.get(guest); if (g) { if (g.conn) { this.byConn.delete(g.conn); g.conn.close(REPLACED, 'replaced'); } this.remove(g); } } // they were a guest until just now
+    if (acc) { const g = this.locals.get(guest); if (g) { if (g.conn) { this.byConn.delete(g.conn); g.conn.close(REPLACED, 'replaced'); } this.remove(g); } this.mails.moved(guest, id); } // they were a guest until just now
     const old = this.locals.get(id), before = old?.p ?? this.remotes.get(id)?.p;
     if (!before && this.players().length >= this.limits.players) { this.tell(conn, { t: 'full', what: 'town' }); return conn.close(1013, 'full'); }
 
@@ -827,7 +839,7 @@ export class Room {
     this.tell(conn, { t: 'welcome', id, ...(was && { woke: true }), ...(m.session !== undefined && !acc && { out: true }), players: [...this.players(), ...this.sleepers.values()], ice: this.ice(), radio: this.radio, cars: this.cars.map(step) });
     this.tell(conn, { t: 'town', town: this.chest.read() });
     this.tellHealth(l);
-    this.tellPurse(l); if (l.purse?.bag) this.tell(conn, { t: 'bag', items: l.purse.bag }); this.together.back(id); this.calls.back(id); this.tell(conn, { t: 'guests', g: this.jobs.list() });
+    this.tellPurse(l); if (l.purse?.bag) this.tell(conn, { t: 'bag', items: l.purse.bag }); this.together.back(id); this.calls.back(id); if (this.mails.of(id).length) this.tellMails(id); this.tell(conn, { t: 'guests', g: this.jobs.list() });
     if (/^(taxi|police)$/.test(this.jobs.doing.get(id)?.k ?? '') && p.carSeat !== 0) this.jobs.stop(id); else this.jobs.tell(id);
     if (p.carSeat === 0) this.jobs.boarded(p);
     this.jobs.back(p);
@@ -945,7 +957,7 @@ export class Room {
     for (const l of this.locals.values()) if (l.p.food != null && t - (l.fedAt ??= t) > PLATE) { l.p.food = null; l.fedAt = undefined; this.changed(l); }
     if (t - this.placedAt > 20_000) { this.placedAt = t; this.rest(); }
     for (const p of [...this.sleepers.values()]) if (t - p.asleep! > SLEEPS) this.goHome(p.id);
-    this.accounts.tick(); this.jobs.tick(); this.together.tick(); this.calls.tick(); this.purses.tick(); this.chest.tick(); this.wardens(); this.heals();
+    this.accounts.tick(); this.jobs.tick(); this.together.tick(); this.calls.tick(); this.mails.tick(); this.purses.tick(); this.chest.tick(); this.wardens(); this.heals();
     for (const l of this.locals.values()) { const n = Math.round(this.jobs.heat.read(l.p.id) / 5) * 5; if (l.conn && n !== (l.heat ?? 0)) { l.heat = n; this.tell(l.conn, { t: 'heat', n }); } }
     if (t - this.paidAt >= 60_000) { this.paidAt = t; for (const u of new Set([...this.locals.values()].map((l) => l.purse))) if (u && u.coins < POOR) { u.coins = Math.min(POOR, u.coins + POCKET); this.purses.touch(); for (const l of this.locals.values()) if (l.purse === u) { this.tellPurse(l); break; } } }
     for (const l of [...this.locals.values()]) if (!l.conn && t - l.goneAt > GRACE) this.remove(l);
