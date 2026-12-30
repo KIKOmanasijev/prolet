@@ -23,7 +23,7 @@ test('things in order, and turning in the middle', () => {
   expect([7, 5.8, 5, 1].map((s) => turned(4, 4, s))).toEqual([0, 0, 1, 2]); expect(turned(4, 4)).toBe(2);
 });
 test('what the hall orders can be cooked; the newest career promises nothing that is not there', () => {
-  expect(FOODS.map((_, i) => dishOf(i))).toEqual([3, 4, 5]); expect(opened(1)).toEqual([0, 1]); for (const d of DISHES) expect(new Set(d.things).size).toBe(d.things.length); expect(nextOpens(20, 9).map((o) => o.text)).not.toContain('Заедничка смена');
+  expect(FOODS.map((_, i) => dishOf(i))).toEqual([3, 4, 5]); expect(opened(1)).toEqual([0, 1]); for (const d of DISHES) expect(new Set(d.things).size).toBe(d.things.length); expect(nextOpens(20, 9).map((o) => o.text)).not.toContain('Доверба и контроли');
 });
 test('the hatch can be reached, and is not at the bar', () => { expect(blocked(buildWorld(), STOVE.x, STOVE.y)).toBe(false); expect(atBar(STOVE.x, STOVE.y, 1)).toBe(false); });
 

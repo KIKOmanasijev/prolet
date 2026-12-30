@@ -14,7 +14,7 @@ import type { Kept } from './purse.js';
 
 export interface Office {
   now(): number; dice(): number; /** whose browser is connected here */ mine(id: string): Player | undefined; here(): Player[]; purse(id: string): Kept | undefined; /** does other work */ busy(id: string): boolean;
-  careers: Careers; tell(id: string, m: ServerMsg): void; touch(): void; pay(id: string, den: number, xp: number, what: string): void;
+  careers: Careers; tell(id: string, m: ServerMsg): void; touch(): void; pay(id: string, den: number, xp: number, what: string): void; /** a tool was bought, see seller.ts */ sold?(id: string, tool: string, den: number): void;
 }
 /** `right`: the order of the shown blocks, the wrong line, or how good each answer is. */
 interface Open extends Window { right: number[]; why: string; grade: Grade | null }
@@ -152,7 +152,7 @@ export class Online {
     const trade = tradeOf(c as number); if (!trade || p.table !== null || p.car != null || !isAt(p, SHOP, 1.5)) return; const w = this.h.careers.begun(u), had = w.t[trade.c], next = TOOLS[had], name = next?.names[CAREERS[trade.c]];
     if (!next || !name || step !== had + 1) return this.tell(id); // pressed twice, or an old list
     if (levelOf(u.xp) < next.level) return this.note(id, `„${name}“ се купува од ниво ${next.level}`); if (!this.afford(id, u, next.price)) return;
-    w.t[trade.c] = had + 1; this.h.touch(); this.h.pay(id, -next.price, 0, name); this.note(id, trade.c === IT && !had ? 'Честито! Седни на маса, отвори го лаптопот и почни да работиш.' : `Честито! „${name}“ носи +${Math.round(TOOL * 100)} % на секоја работа во „${trade.name}“.`); this.tell(id);
+    w.t[trade.c] = had + 1; this.h.touch(); this.h.pay(id, -next.price, 0, name); this.h.sold?.(id, name, next.price); this.note(id, trade.c === IT && !had ? 'Честито! Седни на маса, отвори го лаптопот и почни да работиш.' : `Честито! „${name}“ носи +${Math.round(TOOL * 100)} % на секоја работа во „${trade.name}“.`); this.tell(id);
   }
 
   /* ---------- teams ---------- */

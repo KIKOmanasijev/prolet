@@ -5,6 +5,7 @@
 import { GRID, HEIGHTS } from './heights-data.js';
 import { dug } from './pit.js';
 import { DEEP, FLOOR, FRONT, into, rise as indoors } from './station.js';
+import { hillAt, up } from './ponikva.js';
 import { hubFloor } from './greenhub.js';
 import { gymFloor } from './gym.js';
 import { homeFloor } from './homes.js';
@@ -71,11 +72,12 @@ export const ground = (() => {
 })();
 /** Metres above the floor of Prolet at a spot of the map; beyond the table it goes on level. */
 export function heightAt(x: number, y: number) {
+  if (up(x)) return hillAt(x, y);
   const u = Math.max(0, Math.min(SIDE - 1.001, (x - FROM.x) / CELL)), v = Math.max(0, Math.min(ROWS - 1.001, (y - FROM.y) / CELL)), i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, k = j * SIDE + i;
   return dug(x, y, (ground[k] * (1 - a) + ground[k + 1] * a) * (1 - b) + (ground[k + SIDE] * (1 - a) + ground[k + SIDE + 1] * a) * b);
 }
 /** How far above that ground one stands: in the police station, or on the stairs beside the exchange office. */
-export function rise(x: number, y: number) { const t = tread(x - OX, y - OY) ?? gymFloor(x, y) ?? hubFloor(x, y) ?? homeFloor(x, y); return t === null ? indoors(x, y) : t - heightAt(x, y); }
+export function rise(x: number, y: number) { if (up(x)) return 0; const t = tread(x - OX, y - OY) ?? gymFloor(x, y) ?? hubFloor(x, y) ?? homeFloor(x, y); return t === null ? indoors(x, y) : t - heightAt(x, y); }
 /** How steep it is that way: 0.1 climbs one metre in ten. dx, dy: any length. */
 export function slope(x: number, y: number, dx: number, dy: number) {
   const l = Math.hypot(dx, dy); if (!l) return 0;

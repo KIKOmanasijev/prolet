@@ -73,7 +73,7 @@ test('three pieces a day may go wrong without a fault and pay half, the fourth p
 });
 test('hooks: shut from outside, what a version does not know stays', () => {
   const d = desk(1000); d.c.close('a', 'police', d.now() + 60_000); expect(d.c.begin('a', 'police')).toMatch(/Врати се/); d.works(true); expect(d.c.busy('a')).toBe(true);
-  expect(cleanWork({ r: [3], zz: { a: 1 } })).toMatchObject({ zz: { a: 1 } }); expect(cleanWork({ r: [3] })!.r).toHaveLength(12); expect(cleanWork(7)).toBeUndefined();
+  expect(cleanWork({ r: [3], zz: { a: 1 } })).toMatchObject({ zz: { a: 1 } }); expect(cleanWork({ r: [3] })!.r).toHaveLength(CAREERS.length); expect(cleanWork(7)).toBeUndefined();
 });
 
 /* ---------- carrying over ---------- */

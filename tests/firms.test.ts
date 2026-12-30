@@ -157,7 +157,7 @@ test('a guest who makes an account keeps the cart, and a purse with a cart is ne
 });
 test('no message holds a key of an owner', () => {
   clock.t = START; const w = town(), l = ['Ana', 'Bo', 'Ce'].map((n) => w.enter(n, 60_000, 30)); l.forEach((p, i) => { const f = p.buy(0, i); p.say({ do: 'see', id: f.id }); p.say({ do: 'round', id: f.id, v: 2 }); p.say({ do: 'sell', id: f.id, v: 1 }); }); w.go(50, 1); l[0].to(0, 1); l[0].say({ do: 'buy', id: w.firms.firms[1].id, v: 12_000 }); const all = JSON.stringify([...w.all.values()].map((o) => o.got)); expect(all.length).toBeGreaterThan(5000); for (const p of l) expect(all).not.toContain(p.key); expect(all).not.toContain('"own"');
-  l[1].say({ do: 'see' }); const mine = l[1].last('firms').list; expect(mine.filter((f) => f.me)).toHaveLength(w.firms.firms.filter((f) => f.own[0][0] === l[1].key).length); expect(mine).toHaveLength(36);
+  l[1].say({ do: 'see' }); const mine = l[1].last('firms').list; expect(mine.filter((f) => f.me)).toHaveLength(w.firms.firms.filter((f) => f.own[0][0] === l[1].key).length); expect(mine).toHaveLength(56);
 });
 test('the rich get a letter first, then a small part goes, out of cash and never below nothing', () => {
   clock.t = START; const w = town(), a = w.enter('Ana', 1_300_000), b = w.enter('Bo', 299_000), day = () => w.go(24, 12); day(); expect(a.notes()).toMatch(/300\.000/); expect(b.notes()).not.toMatch(/300\.000/); for (let i = 0; i < 12; i++) day(); expect(a.u.coins).toBe(1_300_000); for (let i = 0; i < 3; i++) day(); expect(a.u.coins).toBeLessThan(1_300_000 - 1900); expect(a.u.coins).toBeGreaterThan(1_300_000 - 4000); expect(b.u.coins).toBe(299_000);

@@ -44,7 +44,7 @@ export interface CareerHost {
   /** the names on the wall */ wall(): string[];
   /** in the middle of a piece of work? */ working?(id: string): boolean; /** slept well at home: so much more today */ rested?(id: string): number; /** what they keep of a pay */ earned?(id: string, den: number, c: CareerId): number;
   /** whom they did it for, see standing.ts */ served?(id: string, who: { name?: string; id?: string }): void;
-  /** what this piece brings more, because of what is on in town */ extra?(id: string, c: CareerId, grade: Grade): number; /** only sums, never who */ count(what: string, n: number): void;
+  /** what this piece brings more, because of what is on in town */ extra?(id: string, c: CareerId, grade: Grade, neutral: boolean): number; /** an exam begins; how it ended */ exam?(id: string, c: number, to: number): void; examined?(id: string, c: number, passed: boolean): void; /** only sums, never who */ count(what: string, n: number): void;
 }
 /** Only until the next start. */
 interface Memory { bank: number; at: number; exam?: Exam & { c: number; left: number }; last?: { x: number; y: number; at: number }; helps?: { id: string; day: number }; told?: boolean }
@@ -73,6 +73,8 @@ export class Careers {
   /** What the next pieces must be like, while an exam runs. */
   mode(id: string, c: CareerId) { const u = this.h.purse(id), e = u && this.mem.get(u)?.exam; return e && e.c === CAREERS.indexOf(c) ? e.mode : undefined; }
   private shut(u: Kept, k: number) { return Math.max(0, (u.work?.o[k] ?? 0) - this.h.now()); }
+  /** Sent home from this one, for now? */
+  shuts(id: string, c: CareerId) { const u = this.h.purse(id); return !!u && this.shut(u, CAREERS.indexOf(c)) > 0; }
   private slots(u: Kept) { return levelOf(u.xp) < SECOND ? 1 : 2; }
   /** ms until a piece of so many minutes can be paid in full. */
   wait(id: string, min: number) { const u = this.h.purse(id); return u ? Math.max(0, min - this.memory(u).bank) * 60_000 : 0; }
@@ -90,12 +92,14 @@ export class Careers {
   }
 
   /** One piece is done. False when they may not go on. `pass`: good enough for the exam in other ways than its grade. */
-  done(id: string, c: CareerId, min: number, grade: Grade, why: string, opt: { neutral?: boolean; bonus?: number; pass?: boolean; mode?: Exam['mode']; /** they walked away: it counts, but pays nothing */ unpaid?: boolean; /** for whom: a guest by name, a player by id */ who?: { name?: string; id?: string } } = {}): boolean {
+  done(id: string, c: CareerId, min: number, grade: Grade, why: string, opt: { neutral?: boolean; bonus?: number; pass?: boolean; mode?: Exam['mode']; /** they walked away: it counts, but pays nothing */ unpaid?: boolean; /** what an employer adds, at most so much, and what that was */ boss?: { v: number; most: number; paid(den: number): void }; /** for whom: a guest by name, a player by id */ who?: { name?: string; id?: string } } = {}): boolean {
     const { h } = this, u = h.purse(id), k = CAREERS.indexOf(c); if (!u || (opt.unpaid && this.fair.calm?.())) return true;
     const w = this.work(u), n = this.day(u), m = this.memory(u), t = h.now(), grows = w.on.includes(k), rank = Math.max(1, w.r[k]), level = levelOf(u.xp);
     const credit = Math.min(min, m.bank), neutral = !!opt.neutral && grade > 1; m.bank -= credit; // nobody is faster than the clock
     const shutRank = Math.max(0, ...Object.keys(w.o).map(Number).filter((o) => o !== k && this.shut(u, o)).map((o) => w.r[o] ?? 0));
-    const p = pays({ credit, wage: wageOf(rank, shutRank), worked: n.w / 100, inTown: n.a, bonus: bonusOf(w.t[k], (opt.bonus ?? 0) + wagePerk(u.perk) + (h.rested?.(id) ?? 0) + (opt.unpaid ? 0 : h.extra?.(id, c, grade) ?? 0)), grade, neutral, spent: n.n >= NEUTRAL, rested: n.r / 100, help: helpOf(level, h.middle()) });
+    const lively = opt.unpaid ? 0 : h.extra?.(id, c, grade, neutral) ?? 0; // once: it may count
+    const piece = (more: number) => pays({ credit, wage: wageOf(rank, shutRank), worked: n.w / 100, inTown: n.a, bonus: bonusOf(w.t[k], more + (opt.bonus ?? 0) + wagePerk(u.perk) + (h.rested?.(id) ?? 0) + lively), grade, neutral, spent: n.n >= NEUTRAL, rested: n.r / 100, help: helpOf(level, h.middle()) }), p = piece(0);
+    if (opt.boss && !opt.unpaid) { const den = Math.max(0, Math.min(Math.floor(opt.boss.most), piece(opt.boss.v).den - p.den)); p.den += den; opt.boss.paid(den); } // inside the same limit as every bonus
     if (opt.unpaid) p.den = p.xp = p.rest = 0;
     n.r = fine(n.r - p.rest * 100); n.w = fine(n.w + credit * 100); if (neutral) n.n++;
     const xp = Math.round(p.xp * (1 + this.pair(id, u, credit)));
@@ -113,6 +117,7 @@ export class Careers {
       if (grade > (e.most ?? 1) || opt.pass === false || opt.unpaid) { m.exam = undefined; w.s[k] = Math.max(0, w.s[k] - 100); told.exam = 'failed'; }
       else if (--e.left > 0) told.exam = e.left; else { m.exam = undefined; w.r[k] = rank + 1; told.up = rank + 1; }
     }
+    if (told.up || told.exam === 'failed') h.examined?.(id, k, !!told.up);
     if (opt.who && grade < 3 && !opt.unpaid) h.served?.(id, opt.who);
     if (p.den && h.earned) told.den = p.den = Math.max(0, Math.round(h.earned(id, p.den, c)));
     h.touch(); h.pay(id, p.den, xp, ''); h.tell(id, told);
@@ -159,7 +164,7 @@ export class Careers {
       case 'exam': {
         const r = w.r[k], mem = this.memory(u); if (!trade || !r || mem.exam?.c === k) return; if (this.shut(u, k)) return this.note(id, 'Уште си на одмор од оваа работа.');
         if (!w.on.includes(k) || r >= RANKS.length || w.s[k] < RANKS[r] * 100) return;
-        const e = examOf(k, r + 1); mem.exam = { ...e, c: k, left: e.n }; this.note(id, `Испит! ${e.text}`); return this.tell(id);
+        const e = examOf(k, r + 1); mem.exam = { ...e, c: k, left: e.n }; this.note(id, `Испит! ${e.text}`); h.exam?.(id, k, r + 1); return this.tell(id);
       }
       case 'mentor': return this.offer(id, u, m.id);
       case 'yes': return this.agree(id, m.id);

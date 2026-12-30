@@ -60,7 +60,7 @@ export const opened = (rank: number) => DISHES.flatMap((d, i) => (d.opens <= ran
 
 /* ---------- what goes over the wire ---------- */
 /** One order. `things`: in which order they lie there. `at`: ms on the heat; `side`: turned already; `pass`: ms until it is late. */
-export interface Pan { dish: number; who: string; real?: true; things: number[]; at?: number; side?: 1; pass?: number; g?: Grade; is?: Verdict; early?: true }
+export interface Pan { dish: number; who: string; real?: true; /** ordered by phone */ phone?: true; things: number[]; at?: number; side?: 1; pass?: number; g?: Grade; is?: Verdict; early?: true }
 /** begin; onto the heat, with what I tapped; turn it; off the heat after `s` seconds; to the guest; enough for today; an answer, to know how slow the line is. `n`: which round, `i`: which pan */
 export type KitchenAsk = { t: 'cook'; do: 'take' | 'on' | 'turn' | 'off' | 'pass' | 'leave' | 'here'; n?: number; i?: number; s?: number; o?: number[] };
 export type KitchenTold =

@@ -14,15 +14,18 @@ import type { PhoneAsk, PhoneTold } from './calls.js';
 import type { Customer, Job, JobKind, Purse } from './jobs.js';
 import type { TogetherAsk, TogetherTold } from './together.js';
 import type { CareerAsk, CareerTold } from './careers.js';
+import type { ActAsk, ActTold, FoodAsk, FoodTold } from './acts.js';
 import type { OnlineAsk, OnlineTold } from './online.js';
 import type { KitchenAsk, KitchenTold } from './kitchen.js';
 import type { EventAsk, EventTold } from './calendar.js';
 import type { ShootAsk, ShootTold } from './shoot.js';
 import type { LawAsk, LawTold } from './law.js';
 import type { FirmAsk, FirmsTold } from './firms.js';
+import type { SideAsk, SideTold } from './partners.js';
 import type { StandingAsk, StandingTold } from './standing.js';
 import type { StreetAsk, StreetTold } from './streetrace.js';
 import type { HomeAsk, HomesTold } from './homes.js';
+import type { Craft, TradeAsk, TradeTold } from './trade.js';
 
 export interface Player {
   id: string; name: string; look: Look;
@@ -44,8 +47,11 @@ export interface Player {
   /** has a board in front of them, see tabla.ts */ tabla?: 1;
   /** plays football for the red or the blue, see football.ts */ team?: 1 | 2;
   /** trains on this machine, since then: see gym.ts */ train?: [number, number];
+  /** at Пониква: 1 pulls a sledge, 2 rides it, 3 is on the lift, 4 sits behind `on`; see ponikva.ts */ sled?: import('./ponikva.js').Sled; on?: string;
   /** cooks in Prolet, see kitchen.ts */ cook?: 1;
+  /** behind this counter now, see trade.ts */ trade?: Craft;
   /** a prisoner, in an orange vest */ vest?: true;
+  /** the colour of their work clothes, see acts.ts */ apron?: number;
   /** has an account */ verified?: boolean; /** has no voice and writes nothing: quiet for a while, or a guest in the app; see safety.ts */ gag?: true; /** not here: asleep since then, where they left */ asleep?: number;
   /** when this connection began; the newest connection for an id wins */ since: number;
 }
@@ -102,6 +108,8 @@ export type ClientMsg =
   | { t: 'sparkler' }
   /** Коледе: pick up wood, throw it in the fire, begin to sing at a door, and how well it went; see koleda.ts */
   | { t: 'koleda'; do: 'take' | 'feed' | 'sing' | 'sung'; hits?: number }
+  /** to Пониква and back, and the sledges there; see ponikva.ts */
+  | import('./ponikva.js').PonikvaAsk
   /** at my table: open a board or join the one there, play against the house, a whole turn, give up; see tabla.ts */
   | { t: 'tabla'; do: 'open' | 'house' | 'play' | 'quit'; stake?: number; n?: number; moves?: [number, number][] }
   /** on the pitch: into a team, out of it, begin, or how I touched the ball; see football.ts */
@@ -148,15 +156,19 @@ export type ClientMsg =
   /** the wheel around somebody, see together.ts */
   | TogetherAsk
   | CareerAsk
+  | ActAsk
+  | FoodAsk
   | OnlineAsk
   | KitchenAsk
   | EventAsk
   | ShootAsk
   | LawAsk
   | FirmAsk
+  | SideAsk
   | StandingAsk
   | StreetAsk
   | HomeAsk
+  | TradeAsk
   | { t: 'bye' };
 
 export type ServerMsg =
@@ -205,6 +217,7 @@ export type ServerMsg =
   | { t: 'oro'; id: string; name?: string; n?: number }
   /** the fires of Коледе, wood and doors, see koleda.ts */
   | ({ t: 'koleda' } & import('./koleda.js').News)
+  | import('./ponikva.js').PonikvaTold
   /** the board on my table, or that there is none */
   | { t: 'tabla'; g: import('./tabla.js').Seen | null }
   /** the match on the pitch; and where its ball is and goes, after the touch of `by` */
@@ -237,15 +250,19 @@ export type ServerMsg =
   | { t: 'round'; ids: string[] }
   | TogetherTold
   | CareerTold
+  | ActTold
+  | FoodTold
   | OnlineTold
   | KitchenTold
   | EventTold
   | ShootTold
   | LawTold
   | FirmsTold
+  | SideTold
   | StandingTold
   | StreetTold
   | HomesTold
+  | TradeTold
   | { t: 'full'; what: 'table' | 'town' | 'car' }
   /** this page has another map than the server */
   | { t: 'reload' }

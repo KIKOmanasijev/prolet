@@ -1,4 +1,6 @@
 /** Careers: what a minute of work is worth, how good and bad work counts, ranks and their exams. Pure rules; server/career.ts applies them. */
+import { actOf, newsOf } from './acts.js';
+
 // Proved by the simulation: do not tune by hand
 export const WAGE_MIN = [100, 112, 125, 140, 155, 170, 185, 200, 220, 240]; // den for a minute of work, by rank
 export const RANKS = [0, 8, 20, 40, 70, 110, 160, 220, 300, 400], SHIFT = 10; // shifts of ten minutes
@@ -30,7 +32,7 @@ export const SMOOTH = { rides: 3, bonus: 0.3 };
 /** From this level on a second career. */
 export const SECOND = 11;
 /** Kept by index: never reorder, only add at the end. */
-export const CAREERS = ['prolet', 'kitchen', 'courier', 'photo', 'it', 'shop', 'taxi', 'mechanic', 'barber', 'police', 'town', 'rice'] as const;
+export const CAREERS = ['prolet', 'kitchen', 'courier', 'photo', 'it', 'shop', 'taxi', 'mechanic', 'barber', 'police', 'town', 'rice', 'setek'] as const;
 export type CareerId = (typeof CAREERS)[number];
 export type Grade = 0 | 1 | 2 | 3;
 export const GRADES = ['Одлично!', 'Добро', 'Слабо', 'Не успеа'];
@@ -48,12 +50,16 @@ export const TRADES: Trade[] = [
   { c: at('taxi'), name: 'Такси', from: 5, about: 'Вози патници без удари', ranks: ['Нов возач', 'Таксист', 'Мирен возач', 'Ноќен возач', 'Градски возач', 'Искусен возач', 'Возач за далеку', 'Диспечер', 'Договорен возач', 'Легенда на воланот'], news: { 3: 'Три возења без удар носат бонус' } },
   { c: at('it'), name: 'ИТ', from: 3, about: 'Работи онлајн, на маса со лаптоп', ranks: ['Помош онлајн', 'Ловец на грешки', 'Поддршка', 'Два прозорци', 'Веб мајстор', 'Тимски мајстор', 'Проверка на квалитет', 'Водач на проект', 'Свој производ', 'Свој тим'], news: { 2: 'Редовно бараш и грешки', 3: 'Редовно им одговараш на клиенти', 4: 'Работиш во два прозорци' } },
   { c: at('shop'), name: 'Трговија', from: 12, about: 'Води своја тезга, киоск или дуќан', ranks: ['Почетник во трговија', 'Трговец', 'Искусен трговец', 'Вешт трговец', 'Познат трговец', 'Мајстор трговец', 'Газда', 'Голем газда', 'Стопанственик', 'Прв трговец'], news: { 2: 'Твоето место е за нијанса подобро', 3: 'Твоето место е уште подобро' } },
+  { c: at('setek'), name: 'Сетек', from: 4, about: 'Најди ја вистинската кутија и врати кусур', ranks: ['Помош во продавница', 'Продавач', 'Помош на каса', 'Вешт продавач', 'Советник за купувачи', 'Мајстор за излог', 'Шеф на магацин', 'Прв продавач', 'Заменик шеф', 'Шеф на продавница'], news: { 2: 'Погодуваш што точно им треба', 3: 'Враќаш кусур до денар', 4: 'Продаваш две работи одеднаш', 5: 'Им пакуваш алатки на вистински купувачи' } },
+  { c: at('barber'), name: 'Берберница', from: 7, about: 'Држи, шишај и пушти навреме', ranks: ['Помош во берберница', 'Млад бербер', 'Бербер', 'Добро око', 'Точна рака', 'Мајстор за бои', 'Стилист', 'Водач на салон', 'Бербер за свадби', 'Мајстор бербер'], news: { 2: 'Ја паметиш желбата и шишаш вистински луѓе, ако се согласат', 3: 'Бричиш и бради', 4: 'Желбата се гледа уште пократко', 6: 'Боиш коса' } },
+  { c: at('mechanic'), name: 'Сервис', from: 9, about: 'Затегни, исправи, избриши', ranks: ['Помош во сервис', 'Лимар', 'Добро уво', 'Моторист', 'Градски механичар', 'Искусен механичар', 'Мајстор за мотори', 'Водач на сервис', 'Главен механичар', 'Мајстор механичар'], news: { 2: 'Исправаш вдлабнатини', 3: 'Бараш дефект', 4: 'Дотураш масло до цртата' } },
   { c: at('photo'), name: 'Фотограф', from: 8, about: 'Убава рамка во вистински миг', ranks: ['Помош со фотоапарат', 'Уличен фотограф', 'Портретист', 'Фотограф на настани', 'Градски фотограф', 'Свадбен фотограф', 'Мајстор на портрет', 'Фоторепортер', 'Уредник на слики', 'Мајстор на светлината'], news: { 2: 'Ловиш насмевки', 3: 'Правиш портрети на вистински луѓе, ако се согласат' } },
 ];
+for (const t of TRADES) Object.assign(t.news, newsOf(CAREERS[t.c])); // what the ranks bring is in acts.ts
 export const tradeOf = (c: number) => TRADES.find((t) => t.c === c);
 
 /** What has to go well to reach a rank. `mode`: the pieces are of this kind for as long as it lasts. `most`: the worst grade that still passes. */
-export interface Exam { n: number; text: string; mode?: 'memory' | 'two' | 'cake' | 'own' | 'smile' | 'moment'; most?: Grade }
+export interface Exam { n: number; text: string; mode?: 'memory' | 'two' | 'cake' | 'own' | 'smile' | 'moment' | /** see acts.ts */ 'act'; most?: Grade }
 const EXAMS: Partial<Record<CareerId, Record<number, Exam>>> = {
   prolet: { 2: { n: 4, text: 'Послужи четири гости, без ниту еден ладен пијалак.' }, 3: { n: 5, mode: 'memory', text: 'Послужи пет нарачки по сеќавање. По четири секунди веќе не се гледаат.' } },
   kitchen: { 2: { n: 3, text: 'Три јадења по ред, без ниту едно слабо.' }, 3: { n: 4, text: 'Четири јадења по ред, без ниту едно слабо.' }, 5: { n: 3, most: 0, text: 'Три одлични јадења по ред.' } },
@@ -62,9 +68,12 @@ const EXAMS: Partial<Record<CareerId, Record<number, Exam>>> = {
   police: { 2: { n: 2, text: 'Два повика, со најмногу еден удар секој.' }, 3: { n: 3, most: 0, text: 'Три повици без ниту еден удар.' } },
   town: { 2: { n: 2, text: 'Две работи во паркот, без одолговлекување.' }, 3: { n: 3, text: 'Три работи во паркот, без одолговлекување.' } },
   it: { 2: { n: 4, mode: 'own', text: 'Четири страници по ред, без ниту една слаба.' }, 3: { n: 5, mode: 'own', text: 'Пет работи по ред, без ниту една слаба.' }, 4: { n: 5, mode: 'own', text: 'Пет работи по ред, без ниту една слаба.' } },
+  setek: { 2: { n: 4, text: 'Послужи четири купувачи по ред, без ниту еден слабо.' }, 3: { n: 4, text: 'Послужи четири купувачи по ред, без ниту еден слабо.' }, 5: { n: 3, most: 0, text: 'Послужи тројца купувачи по ред, сите одлично.' } },
+  barber: { 2: { n: 3, text: 'Три фризури по ред, без ниту една слаба.' }, 3: { n: 4, text: 'Четири фризури по ред, без ниту една слаба.' }, 6: { n: 2, most: 0, text: 'Две фризури по ред, двете одлични.' } },
+  mechanic: { 2: { n: 3, text: 'Три коли по ред, без ниту една слаба поправка.' }, 3: { n: 4, text: 'Четири коли по ред, без ниту една слаба поправка.' }, 4: { n: 2, most: 0, text: 'Две коли по ред, двете одлично.' } },
   photo: { 2: { n: 3, mode: 'smile', text: 'Улови три насмевки по ред, без ниту една слаба.' }, 3: { n: 1, mode: 'smile', most: 0, text: 'Улови една насмевка одлично.' }, 4: { n: 3, mode: 'moment', text: 'Три добри слики од случувања на плоштадот. Секоја вечер има во 20 часот.' } },
 };
-export const examOf = (c: number, to: number): Exam => EXAMS[CAREERS[c]]?.[to] ?? { n: 5, text: 'Пет работи по ред, без ниту една слаба.' };
+export const examOf = (c: number, to: number): Exam => EXAMS[CAREERS[c]]?.[to] ?? actOf(CAREERS[c], to)?.exam ?? { n: 5, text: 'Пет работи по ред, без ниту една слаба.' };
 /** The parcel of the exam must be this whole. */
 export const CAKE = 90;
 

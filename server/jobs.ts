@@ -6,9 +6,11 @@ import { randomLook } from '../shared/look.js';
 import { atBar, BAR, blocked, idx, OX, OY, PARK_PATHS, parkBins, T, type World } from '../shared/world.js';
 import { inJail, jailSpot } from '../shared/station.js';
 import { callPay, CRIMES, DRIVER, drinkName, FARE, fareOf, JAILED, LAW, levelOf, LITTER, TIDY, NAMES, OFFICER, PARCEL, STOPS, WALK, WARM, type Customer, type Hand, type Job, type Litter } from '../shared/jobs.js';
-import { CAKE, delivered, dents, driven, PACE, patrolled, quick, served, SHAKEN, SMOOTH, WORTH, type Exam, type Grade } from '../shared/careers.js';
+import { CAKE, delivered, dents, driven, PACE, patrolled, quick, served, SHAKEN, SMOOTH, WORTH, type CareerId, type Exam, type Grade } from '../shared/careers.js';
 import { FISHING } from '../shared/fish.js';
+import { MIX, type Twist } from '../shared/acts.js';
 import type { Careers } from './career.js';
+import type { Errand, Parcel } from './orders.js';
 import { DRINKS } from '../shared/drinks.js';
 import { FOODS } from '../shared/food.js';
 import { clockOf, GATE, MEDALS, medalOf, NO_MEDAL, RACES } from '../shared/race.js';
@@ -28,15 +30,18 @@ export interface Host {
   /** the town's own patrol car is after them */ chased(id: string): boolean;
   /** one more of these for the things of the day */ did(id: string, what: Did): void;
   /** in a night race: gives how many minutes this catch is worth, and then it is all settled */ serious?(suspect: string, officer: string): number | undefined;
+  /** what the higher ranks bring, see shifts.ts: is there a panel now; how is the next piece different */ act?(id: string, c: CareerId): boolean; twist?(id: string, c: CareerId): Twist | undefined;
+  /** see orders.ts: food by phone that waits for a courier, somebody real at a table */ meal?(id: string): Parcel | undefined; guest?(id: string): (Errand & { p: Player; drink: number }) | undefined;
   /** a race is over: true when it is their own best time */ lap(id: string, race: number, ms: number): boolean;
 }
 /** One order in somebody's hands. */
-interface Order { who: Customer; drink?: number; /** what they took from the bar for it */ got?: number; metres: number; from: number; until: number; span: number; /** the parcel, in percent */ cond: number; cake: boolean; food?: string; place?: string }
-interface Doing extends Omit<Job, 'hands'> { hands?: Order[]; /** the exam wants pieces of this kind */ mode?: Exam['mode']; /** orders are hidden from then on */ hides?: number; /** goes on by itself then */ next?: number; /** the whole round began */ from?: number; /** under so many ms it is great, and good */ pace?: readonly [number, number]; /** a call about a parked car */ park?: boolean; /** which race, and since when the clock runs */ race?: number; began?: number; stage: string; since: number; /** not possible any sooner */ soon: number; until?: number; who?: Customer; spots?: { x: number; y: number }[]; at?: number; metres?: number; bumps?: number; fast?: number; to?: number; /** a real person who called */ caller?: string; car?: number; /** how long the bar takes, if not as long as a warm drink */ span?: number; /** a real person who drives too fast */ suspect?: string; name?: string; hold?: number; seen?: number; told?: number; /** the last bump, and one that somebody else is to blame for */ hitAt?: number; excuse?: number }
+interface Order { who: Customer; drink?: number; /** what they took from the bar for it */ got?: number; metres: number; from: number; until: number; span: number; /** the parcel, in percent */ cond: number; cake: boolean; food?: string; place?: string; /** goods that break easily */ load?: true; /** a real person, or one who called */ real?: Errand; /** cooked by the same hands */ more?: number }
+interface Doing extends Omit<Job, 'hands'> { hands?: Order[]; twist?: Twist; /** places still to go to, and minutes so far, in one ride */ legs?: number; worth?: number; /** the exam wants pieces of this kind */ mode?: Exam['mode']; /** orders are hidden from then on */ hides?: number; /** goes on by itself then */ next?: number; /** the whole round began */ from?: number; /** under so many ms it is great, and good */ pace?: readonly [number, number]; /** a call about a parked car */ park?: boolean; /** which race, and since when the clock runs */ race?: number; began?: number; stage: string; since: number; /** not possible any sooner */ soon: number; until?: number; who?: Customer; spots?: { x: number; y: number }[]; at?: number; metres?: number; bumps?: number; fast?: number; to?: number; /** a real person who called */ caller?: string; car?: number; /** how long the bar takes, if not as long as a warm drink */ span?: number; /** a real person who drives too fast */ suspect?: string; name?: string; hold?: number; seen?: number; told?: number; /** the last bump, and one that somebody else is to blame for */ hitAt?: number; excuse?: number }
 const RUN = 7; // metres per second
 /** Whoever travels works meanwhile, so nobody waits longer than this for the next ride, call or parcel. */
 const PATIENCE = 15_000;
 interface Call { id: string; to: number; at: number }
+const CAREER_OF: Partial<Record<Job['k'], CareerId>> = { waiter: 'prolet', deliver: 'courier', taxi: 'taxi', police: 'police', clean: 'town' };
 
 export class Jobs {
   readonly doing = new Map<string, Doing>();
@@ -72,22 +77,29 @@ export class Jobs {
   }
   private hand(d: Doing, o: Order): Hand {
     const on = d.stage === 'bring', secret = d.hides !== undefined && !on && this.h.now() >= d.hides, drink = on ? o.got : secret ? undefined : o.drink;
-    return { who: o.who.name, x: o.who.x, y: o.who.y, ...(drink !== undefined && { drink }), ...(on && { left: Math.max(0, o.until - this.h.now()), of: o.span, act: d.k === 'waiter' ? `Послужи: ${o.who.name}` : `Предај на ${o.who.name}` }), ...(d.k === 'deliver' && { cond: Math.round(o.cond) }), ...(o.cake && { cake: true }) };
+    return { who: o.who.name, x: o.who.x, y: o.who.y, ...(drink !== undefined && { drink }), ...(on && { left: Math.max(0, o.until - this.h.now()), of: o.span, act: d.k === 'waiter' ? `Послужи: ${o.who.name}` : `Предај на ${o.who.name}` }), ...(d.k === 'deliver' && { cond: Math.round(o.cond) }), ...(o.cake && { cake: true }), ...(o.load && { load: true }) };
   }
   /** Nobody is faster than the clock: the next one comes in so many ms, and until then one sees why. */
   private pause(id: string, d: Doing, ms: number) { const t = this.h.now(); this.set(id, { ...d, wait: true, next: t + ms, span: ms, since: t, until: undefined, drink: undefined, n: undefined }); }
   /** The pause is over. */
   private goOn(id: string, d: Doing) {
     const p = this.h.players().find((q) => q.id === id); if (!p) return;
+    if (d.stage !== 'warn' && !d.hands?.length && this.h.act?.(id, CAREER_OF[d.k]!)) return; // asked again in a moment
     if (d.k === 'waiter') return this.offer(p, []); if (d.k === 'taxi') return this.nextFare(id); if (d.k === 'police') return d.stage === 'warn' ? this.warns(p, d) : this.nextCall(id);
-    if (atBar(p.x, p.y, 1) && p.car == null && p.table === null) return this.load(p, d); this.set(id, this.toBack());
+    if (d.hands?.length && atBar(p.x, p.y, 1) && p.car == null && p.table === null) return this.load(p, d); this.dismiss(d); this.set(id, this.toBack()); if (!d.hands?.length) this.delivers(p);
   }
   /** In the middle of something that will be graded? */
   working(id: string) { const d = this.doing.get(id); return !!d && !/^(wait|free|back|line)$/.test(d.stage) && !(d.stage === 'fetch' && !d.park); }
+  /** What the exam wants of this piece; one of the higher ranks only counts what is special about them. */
+  private mode(id: string, c: CareerId, twist?: Twist) { const m = this.h.careers.mode(id, c); return m === 'act' && !twist ? undefined : m; }
+  /** Between two pieces of this work. */
+  rests(id: string) { const d = this.doing.get(id); return d?.wait ? CAREER_OF[d.k] : undefined; }
+  /** Couriers who may bring food to real people. */
+  couriers() { return [...this.doing].flatMap(([id, d]) => (d.k === 'deliver' && this.h.careers.rank(id, 'courier') >= MIX.rank ? [id] : [])); }
   /** Whoever waits for this one, in their hands or ahead. */
   private waiting(d: Doing) { return [...(d.who ? [d.who] : []), ...(d.hands ?? []).map((o) => o.who)]; }
   /** They go home, unless they were served. */
-  private dismiss(d: Doing) { let gone = false; for (const w of this.waiting(d)) if (this.guests.get(w.id)?.until === undefined && this.guests.delete(w.id)) gone = true; if (gone) this.show(); }
+  private dismiss(d: Doing) { for (const o of d.hands ?? []) o.real?.lost(); let gone = false; for (const w of this.waiting(d)) if (this.guests.get(w.id)?.until === undefined && this.guests.delete(w.id)) gone = true; if (gone) this.show(); }
   private set(id: string, d: Doing) { const was = this.doing.get(id); this.doing.set(id, d); this.tell(id); if (was?.k !== d.k || was.drink !== d.drink || was.stage !== d.stage || was.hands?.length !== d.hands?.length) this.h.changed(id); }
   /** What others can see of it. */
   seen(id: string): Player['job'] { const d = this.doing.get(id); return d ? { k: d.k, ...(d.stage === 'bring' && { drink: d.hands?.[0]?.got ?? d.drink }) } : undefined; }
@@ -107,7 +119,7 @@ export class Jobs {
     const d = this.doing.get(id), { careers } = this.h; this.stop(id); if (!d) return;
     const n = d.hands?.length ?? 0, left = (c: 'prolet' | 'courier' | 'taxi' | 'police', min: number, why: string) => { careers.done(id, c, min, 2, why, { unpaid: true }); };
     if (d.k === 'waiter' && n && d.stage !== 'wait') left('prolet', WORTH.waiter * n, 'Гостите останаа без пијалак'); else if (d.k === 'deliver' && d.stage === 'bring') left('courier', d.hands!.reduce((s, o) => s + WORTH.parcel(o.metres), 0), 'Храната не стигна');
-    else if (d.k === 'taxi' && d.stage === 'drive') left('taxi', fareOf(d.metres!) / 100, 'Патникот остана на пат'); else if (d.k === 'police' && d.stage === 'bring' && !d.suspect) left('police', callPay(d.metres!) / 100, 'Повикот остана незавршен');
+    else if (d.k === 'taxi' && d.stage === 'drive') left('taxi', fareOf(d.metres!) / 100, 'Патникот остана на пат'); else if (d.k === 'police' && (d.stage === 'bring' || d.stage === 'beat') && !d.suspect) left('police', callPay(d.metres!) / 100, 'Повикот остана незавршен');
   }
   left(id: string) {
     this.h.careers.left(id); this.smooth.delete(id); this.rounds.delete(id); this.stop(id); this.calls = this.calls.filter((c) => c.id !== id); this.heat.forget(id); this.drives.delete(id);
@@ -135,12 +147,16 @@ export class Jobs {
   }
   /** Somebody new wants to order; `hands`: what was ordered already. */
   private offer(p: Player, hands: Order[], hides?: number) {
-    const { h } = this, free = this.empty();
+    const { h } = this; if (!hands.length) {
+      h.twist?.(p.id, 'prolet'); const g = h.careers.rank(p.id, 'prolet') >= MIX.rank && h.careers.mode(p.id, 'prolet') === undefined ? h.guest?.(p.id) : undefined;
+      if (g) { h.careers.fair.begin(p.id); return this.toBar(p, [{ who: { id: `real-${g.id}`, name: g.name, look: g.p.look, x: g.p.x, y: g.p.y, dir: g.p.dir, table: g.p.table, seat: g.p.seat, drink: null }, drink: g.drink, metres: 0, from: h.now(), until: 0, span: WARM, cond: 100, cake: false, real: g }]); }
+    }
+    const free = this.empty();
     if (!free.length) return hands.length ? this.toBar(p, hands, hides) : this.stop(p.id, 'Сите маси се полни со вистински гости. Браво!');
     const { t, s, seat } = this.pick(free), who = this.person({ x: s.x, y: s.y, dir: s.dir, table: t.id, seat });
     this.guests.set(who.id, who); this.show(); if (!hands.length) h.careers.fair.begin(p.id);
     const more = hands.length ? `. Потоа ${who.name}: ${t.name}, или веднаш на шанк` : '';
-    this.set(p.id, { k: 'waiter', stage: 'take', text: hands.length ? `${hands[0].who.name}: ${drinkName(hands[0].drink!)}${more}` : `${who.name} сака да нарача: ${t.name}`, x: s.x, y: s.y, r: 2.4, act: 'Земи нарачка', since: h.now(), soon: hands.length ? h.now() + 300 : 0, who, hands, hides, mode: h.careers.mode(p.id, 'prolet') });
+    this.set(p.id, { k: 'waiter', stage: 'take', text: hands.length ? `${hands[0].who.name}: ${drinkName(hands[0].drink!)}${more}` : `${who.name} сака да нарача: ${t.name}`, x: s.x, y: s.y, r: 2.4, act: 'Земи нарачка', since: h.now(), soon: hands.length ? h.now() + 300 : 0, who, hands, hides, mode: this.mode(p.id, 'prolet') });
   }
   /** E at the place where something has to be done. */
   work(p: Player) {
@@ -161,7 +177,7 @@ export class Jobs {
   }
   private toBar(p: Player, hands: Order[], hides?: number) {
     const t = this.h.now(), spot = [...this.bar].sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0], names = hands.map((o) => drinkName(o.drink!)).join(' и ');
-    const d: Doing = { k: 'waiter', stage: 'bar', x: spot.x, y: spot.y, r: 1.6, since: t, soon: t + 600, hands, hides, mode: this.h.careers.mode(p.id, 'prolet'), text: `Земи од шанк: ${names}`, act: `Земи: ${names}`, drink: hands[0].drink };
+    const d: Doing = { k: 'waiter', stage: 'bar', x: spot.x, y: spot.y, r: 1.6, since: t, soon: t + 600, hands, hides, mode: this.mode(p.id, 'prolet'), text: `Земи од шанк: ${names}${hands[0].real ? ` за ${hands[0].who.name}, вистински гост` : ''}`, act: `Земи: ${names}`, drink: hands[0].drink };
     this.set(p.id, hides === undefined ? d : { ...d, drink: undefined, act: 'Избери пијалак', text: hides <= t ? 'Што нарачаа? Избери на шанкот' : `Запомни! ${hands.map((o) => `${o.who.name}: ${drinkName(o.drink!)}`).join(', ')}`, ...this.asks(hands) });
   }
   /** Which of these did they order? */
@@ -189,7 +205,7 @@ export class Jobs {
     const { h } = this, t = h.now(), left = o.until - t, right = o.got === o.drink, grade: Grade = right ? served(left, WARM) : 3, g = this.guests.get(o.who.id), hands = d.hands!.filter((q) => q !== o);
     if (g) { g.drink = right && grade < 3 ? o.got! : null; g.say = !right ? `Нарачав ${drinkName(o.drink!)}!` : ['Одлично, благодарам!', 'Благодарам!', 'Ладно е веќе…', 'Предоцна, веќе не сакам.'][grade]; g.until = t + 40_000; this.show(); }
     const why = !right ? `Нарачано беше: ${drinkName(o.drink!)}` : ['Уште се пуши!', 'Уште е топло', `${DRINKS[o.drink!]}: веќе ладно`, 'Гостот чекаше предолго'][grade];
-    const on = h.careers.done(p.id, 'prolet', WORTH.waiter, grade, why, { who: { name: o.who.name }, mode: d.mode, neutral: right && grade > 1 && h.careers.fair.excused(p.id) }); if (grade < 3) h.did(p.id, 'serve');
+    o.real?.done(p.id, grade); const on = h.careers.done(p.id, 'prolet', WORTH.waiter, grade, why, { who: o.real?.id ? { id: o.real.id } : { name: o.who.name }, mode: d.mode, neutral: right && grade > 1 && h.careers.fair.excused(p.id) }); if (grade < 3) h.did(p.id, 'serve');
     if (!on) { this.doing.set(p.id, { ...d, hands }); return this.stop(p.id); }
     if (hands.length) return this.goals(p, { ...d, hands, soon: t + 300 }); this.nextGuest(p);
   }
@@ -201,8 +217,9 @@ export class Jobs {
     const t = this.h.now(), wait = (this.cleaned.get(p.id) ?? 0) - t;
     if (wait > 0) return this.note(p.id, `Паркот е уште чист. Врати се за ${Math.ceil(wait / 60_000)} мин.`);
     const no = this.h.careers.begin(p.id, 'town'); if (no) return this.note(p.id, no);
+    if (this.h.act?.(p.id, 'town')) return this.set(p.id, { k: 'clean', stage: 'act', wait: true, text: 'Работа за твоето звање', x: p.x, y: p.y, r: 0, since: t, soon: 0 });
     // From rank 2 on one round of three is another one
-    const rank = this.h.careers.rank(p.id, 'town'), n = this.rounds.get(p.id) ?? 0, kind = n % 3 === 1 && rank >= 2 ? 'bins' : n % 3 === 2 && rank >= 3 ? 'flowers' : 'litter'; this.rounds.set(p.id, n + 1); this.h.careers.fair.begin(p.id);
+    const rank = this.h.careers.rank(p.id, 'town'), n = this.rounds.get(p.id) ?? 0, kind = this.h.twist?.(p.id, 'town') === 'leaves' ? 'leaves' : n % 3 === 1 && rank >= 2 ? 'bins' : n % 3 === 2 && rank >= 3 ? 'flowers' : 'litter'; this.rounds.set(p.id, n + 1); this.h.careers.fair.begin(p.id);
     if (kind !== 'litter') return this.round(p, kind);
     const litter: Litter[] = [], free = this.walks.filter((q) => near(q) > 5 && near(q) < 75);
     for (let i = 0; i < 300 && litter.length < TIDY.things && free.length; i++) {
@@ -213,16 +230,17 @@ export class Jobs {
     if (litter.length) this.sweep(p, { k: 'clean', stage: 'pick', text: '', x: 0, y: 0, r: TIDY.reach, since: t, from: t, pace: PACE.clean, soon: 0, litter, n: [0, litter.length] });
   }
   /** One place after the other: the bins, or water from the river and then the flowers. */
-  private round(p: Player, kind: 'bins' | 'flowers') {
+  private round(p: Player, kind: 'bins' | 'flowers' | 'leaves') {
     const by = (l: { x: number; y: number }[], q: { x: number; y: number }) => [...l].sort((a, b) => Math.hypot(a.x - q.x, a.y - q.y) - Math.hypot(b.x - q.x, b.y - q.y)), t = this.h.now(), spots: { x: number; y: number }[] = [];
     if (kind === 'bins') { let left = [...this.bins], at: { x: number; y: number } = p; while (left.length && spots.length < 5) { at = by(left, at)[0]; spots.push(at); left = left.filter((b) => b !== at); } }
+    else if (kind === 'leaves') { let left = this.walks.filter((q) => Math.hypot(q.x - p.x, q.y - p.y) < 90); while (left.length && spots.length < 6) { const at = this.pick(left); spots.push(at); left = left.filter((q) => Math.hypot(q.x - at.x, q.y - at.y) > 14); } }
     else { spots.push(by(FISHING.map((f) => ({ x: f.at[0] + OX, y: f.at[1] + OY })), p)[0]); let left = by(this.walks, spots[0]).slice(0, 40); while (left.length && spots.length < 4) { const at = this.pick(left); spots.push(at); left = left.filter((q) => Math.hypot(q.x - at.x, q.y - at.y) > 10); } }
     // The way decides how long is quick
     const way = spots.reduce((s, q, i) => s + Math.hypot(q.x - (spots[i - 1] ?? p).x, q.y - (spots[i - 1] ?? p).y), 0), great = 20_000 + (way / 3.5) * 1000;
-    this.toPlace(p, { k: 'clean', stage: kind, text: '', x: 0, y: 0, r: TIDY.reach, since: t, from: t, pace: [great, great * 2], soon: 0, spots, at: 0 });
+    this.toPlace(p, { k: 'clean', stage: kind, text: '', x: 0, y: 0, r: TIDY.reach, since: t, from: t, pace: [great, great * 2], soon: 0, spots, at: 0, mode: this.mode(p.id, 'town', kind === 'leaves' ? 'leaves' : undefined) });
   }
   private toPlace(p: Player, d: Doing) {
-    const s = d.spots![d.at!], bins = d.stage === 'bins', water = !bins && !d.at, act = bins ? 'Испразни ја кантата' : water ? 'Наполни кофа вода' : 'Полиј ги цвеќињата';
+    const s = d.spots![d.at!], bins = d.stage === 'bins', leaves = d.stage === 'leaves', water = !bins && !leaves && !d.at, act = leaves ? 'Собери ги лисјата' : bins ? 'Испразни ја кантата' : water ? 'Наполни кофа вода' : 'Полиј ги цвеќињата';
     this.set(p.id, { ...d, x: s.x, y: s.y, n: [d.at!, d.spots!.length], act, text: water ? 'Наполни кофа од реката' : act, since: this.h.now(), soon: this.h.now() + (Math.hypot(s.x - p.x, s.y - p.y) / 11) * 1000 });
   }
   /** What lies closest is next; with nothing left, the closest bin. */
@@ -233,7 +251,7 @@ export class Jobs {
   }
   private cleans(p: Player) {
     const d = this.doing.get(p.id)!, t = this.h.now(), far = (q: { x: number; y: number }) => Math.hypot(q.x - p.x, q.y - p.y); if (p.table !== null || p.car != null || t < d.soon) return;
-    if (d.spots) { if (far(d) > d.r + 0.5) return; if (d.at! + 1 < d.spots.length) return this.toPlace(p, { ...d, at: d.at! + 1 }); this.cleaned.set(p.id, t + TIDY.rest); return this.finish(p, d, WORTH.clean, d.stage === 'bins' ? 'Кантите се празни' : 'Цвеќињата се полеани', 'clean'); }
+    if (d.spots) { if (far(d) > d.r + 0.5) return; if (d.at! + 1 < d.spots.length) return this.toPlace(p, { ...d, at: d.at! + 1 }); this.cleaned.set(p.id, t + TIDY.rest); return this.finish(p, d, WORTH.clean, d.stage === 'leaves' ? 'Лисјата се собрани' : d.stage === 'bins' ? 'Кантите се празни' : 'Цвеќињата се полеани', 'clean'); }
     if (d.stage === 'bin') { if (!this.bins.some((b) => far(b) < d.r + 0.5)) return; this.cleaned.set(p.id, t + TIDY.rest); return this.finish(p, d, WORTH.clean, 'Паркот е чист', 'clean'); }
     const one = [...d.litter!].sort((a, b) => far(a) - far(b))[0]; if (far(one) > d.r + 0.5) return;
     this.sweep(p, { ...d, litter: d.litter!.filter((o) => o !== one), n: [d.n![0] + 1, d.n![1]] });
@@ -241,37 +259,48 @@ export class Jobs {
   /** A round is over; how good it was is only a matter of time. */
   private finish(p: Player, d: Doing, min: number, what: string, did: 'clean' | 'dog') {
     const ms = this.h.now() - d.from!, grade = quick(ms, d.pace![0], d.pace![1]), why = `${what}, ${clockOf(ms).split('.')[0]} мин.${grade ? ` За одлично: до ${clockOf(d.pace![0]).split('.')[0]}` : ''}`; this.stop(p.id);
-    this.h.careers.done(p.id, 'town', min, grade, why, { neutral: grade > 1 && this.h.careers.fair.excused(p.id) }); this.h.did(p.id, did);
+    this.h.careers.done(p.id, 'town', min, grade, why, { mode: d.mode, neutral: grade > 1 && this.h.careers.fair.excused(p.id) }); this.h.did(p.id, did);
   }
 
   /* ---------- food to somebody's door ---------- */
   startDeliver(p: Player) {
     if (this.doing.has(p.id) || p.table !== null || p.car != null || p.leash || !atBar(p.x, p.y, 1)) return;
     const no = this.h.careers.begin(p.id, 'courier'); if (no) return this.note(p.id, no);
-    this.load(p, this.parcels(p));
+    if (this.h.act?.(p.id, 'courier')) { this.set(p.id, this.toBack()); return this.delivers(p); }
+    const next = this.parcels(p); for (const o of next.hands!) o.real?.took(p.id); this.load(p, next);
   }
   /** What the kitchen makes next: one parcel, or two that go into the same part of town. */
   private parcels(p: Player): Doing {
-    const { careers } = this.h, rank = careers.rank(p.id, 'courier'), mode = careers.mode(p.id, 'courier'), two = mode === 'two' || (rank >= 2 && mode !== 'cake'), ok = STOPS.filter(([, [x, y]]) => Math.hypot(x, y) > 45 && Math.hypot(x, y) < 270), one = this.pick(ok), stops = [one];
+    const { careers } = this.h, rank = careers.rank(p.id, 'courier'), twist = this.h.twist?.(p.id, 'courier'), mode = this.mode(p.id, 'courier', twist), two = !twist && (mode === 'two' || (rank >= 2 && mode !== 'cake')), ok = STOPS.filter(([, [x, y]]) => Math.hypot(x, y) > (twist === 'load' ? 95 : 45) && Math.hypot(x, y) < 270), one = this.pick(ok), stops = [one];
+    const meal = !twist && mode === undefined && rank >= MIX.rank ? this.h.meal?.(p.id) : undefined; if (meal) return { ...this.toBack(), hands: [this.called(meal)] };
+    if (twist === 'route') { let left = ok.filter((q) => q !== one).sort((a, b) => Math.hypot(a[1][0] - one[1][0], a[1][1] - one[1][1]) - Math.hypot(b[1][0] - one[1][0], b[1][1] - one[1][1])).slice(0, 6); while (left.length && stops.length < 4) { const q = this.pick(left); stops.push(q); left = left.filter((o) => o !== q); } }
     if (two) { const far = ([, [x, y]]: (typeof STOPS)[number]) => Math.hypot(x - one[1][0], y - one[1][1]), l = ok.filter((q) => q !== one).sort((a, b) => far(a) - far(b)).slice(0, 4); stops.push(this.pick(l)); }
     const used = new Set<string>(), t = this.h.now(), hands = stops.map(([place, at], i): Order => {
       let who = this.person({ ...this.curb(at[0] + OX, at[1] + OY), dir: 0, table: null, seat: null }); while (used.has(who.name)) who = { ...who, name: this.pick(NAMES) }; used.add(who.name); who.say = 'Гладен сум!';
-      const cake = i === 0 && (mode === 'cake' || (rank >= 3 && this.h.dice() < 0.5)); return { who, place, metres: 0, from: t, until: 0, span: 0, cond: 100, cake, food: cake ? 'торта' : this.pick([...FOODS]).toLowerCase() };
+      const cake = !twist && i === 0 && (mode === 'cake' || (rank >= 3 && this.h.dice() < 0.5)); return { who, place, metres: 0, from: t, until: 0, span: 0, cond: 100, cake, food: twist === 'load' ? this.pick(['сандаци со сок', 'чаши за дуќанот', 'гајби со домати', 'кутии со светилки']) : cake ? 'торта' : this.pick([...FOODS]).toLowerCase(), ...(twist === 'load' && { load: true as const }) };
     });
-    return { ...this.toBack(), mode, hands };
+    return { ...this.toBack(), mode, hands, twist };
   }
+  /** Food somebody ordered by phone. */
+  private called(q: Parcel, more?: number): Order {
+    const at = { x: q.x, y: q.y }, who = q.id ? { ...this.person({ ...at, dir: 0, table: null, seat: null }), name: q.name } : { ...this.person({ ...this.curb(q.x, q.y), dir: 0, table: null, seat: null }), name: q.name, say: 'Гладен сум!' };
+    return { who, place: q.place, metres: 0, from: 0, until: 0, span: 0, cond: 100, cake: false, food: FOODS[q.food].toLowerCase(), real: q, ...(more && { more }) };
+  }
+  /** Whoever cooked it brings it, too. */
+  brings(p: Player, q: Parcel) { if (this.doing.has(p.id) || p.table !== null || p.car != null || p.leash || this.h.careers.begin(p.id, 'courier')) return false; q.took(p.id); this.load(p, { ...this.toBack(), hands: [this.called(q, MIX.bonus)] }); return true; }
   /** Into their hands, and the clock runs. */
   private load(p: Player, d: Doing) {
-    const t = this.h.now(), l = d.hands!, apart = l[1] ? Math.hypot(l[0].who.x - l[1].who.x, l[0].who.y - l[1].who.y) : 0; this.h.careers.fair.begin(p.id);
-    for (const o of l) { o.metres = Math.hypot(o.who.x - p.x, o.who.y - p.y); o.from = t; o.span = PARCEL.first + ((o.metres + apart) / PARCEL.slow) * 1000; o.until = t + o.span; this.guests.set(o.who.id, o.who); } this.show();
+    const t = this.h.now(), l = d.hands!, apart = l.reduce((s, o, i) => s + (i ? Math.hypot(o.who.x - l[i - 1].who.x, o.who.y - l[i - 1].who.y) : 0), 0); this.h.careers.fair.begin(p.id);
+    for (const o of l) { o.metres = Math.hypot(o.who.x - p.x, o.who.y - p.y); o.from = t; o.span = (PARCEL.first + ((o.metres + apart) / PARCEL.slow) * 1000) * (d.twist === 'express' ? 0.6 : 1); o.until = t + o.span; if (!o.real?.id) this.guests.set(o.who.id, o.who); } this.show();
     this.goals(p, { ...d, stage: 'bring', wait: undefined, next: undefined, span: undefined, soon: t });
   }
   private toBack(): Doing { const b = this.bar[Math.floor(this.bar.length / 2)], t = this.h.now(); return { k: 'deliver', stage: 'back', text: 'Врати се во Пролет по следната нарачка', x: b.x, y: b.y, r: 1.8, act: 'Земи ја следната нарачка', since: t, soon: t }; }
   private delivers(p: Player) {
     const d = this.doing.get(p.id)!; if (p.table !== null || p.car != null || d.stage === 'wait') return;
     if (d.stage === 'back') {
-      if (!atBar(p.x, p.y, 1)) return; const next = this.parcels(p), min = next.hands!.reduce((s, o) => s + WORTH.parcel(Math.hypot(o.who.x - p.x, o.who.y - p.y)), 0), way = Math.hypot(next.hands![0].who.x - p.x, next.hands![0].who.y - p.y) / RUN;
-      const ms = Math.min(PATIENCE, this.h.careers.wait(p.id, min - way / 60)); if (ms < 1000) return this.load(p, next);
+      if (!atBar(p.x, p.y, 1)) return; if (this.h.act?.(p.id, 'courier')) return this.pause(p.id, { ...d, stage: 'wait', x: p.x, y: p.y, r: 0, act: undefined, text: 'На шанкот те чека работа за твоето звање' }, 1000);
+      const next = this.parcels(p); for (const o of next.hands!) if (o.real) (o.real as Parcel).took(p.id); const min = next.hands!.reduce((s, o) => s + WORTH.parcel(Math.hypot(o.who.x - p.x, o.who.y - p.y)), 0), way = Math.hypot(next.hands![0].who.x - p.x, next.hands![0].who.y - p.y) / RUN;
+      const ms = Math.min(next.hands![0].real ? 3000 : PATIENCE, this.h.careers.wait(p.id, min - way / 60)); if (ms < 1000) return this.load(p, next);
       return this.pause(p.id, { ...next, stage: 'wait', x: p.x, y: p.y, r: 0, act: undefined, text: 'Кујната ја подготвува следната нарачка' }, ms);
     }
     const o = this.closest(p, d); if (o && Math.hypot(p.x - o.who.x, p.y - o.who.y) <= d.r + 0.5) this.handOver(p, d, o);
@@ -283,7 +312,7 @@ export class Jobs {
     // Whatever was worse gives the reason
     const broken = delivered(0, cond) >= delivered(used, 100) && cond < 85, why = grade === 0 ? 'Топло и цело' : broken ? (grade === 3 ? 'Пакетот е скршен' : `Пакетот е ${cond} % цел`) : ['', 'Уште е топло. Побрзо за одлично!', 'Храната е ладна', '„Веќе јадев“'][grade];
     if (g) { g.say = grade === 0 ? 'Благодарам! Уште е топло.' : broken ? 'Леле, што му се случило?' : ['', 'Благодарам!', 'Ладно е веќе…', 'Веќе јадев.'][grade]; g.until = t + 40_000; this.show(); }
-    const on = h.careers.done(p.id, 'courier', WORTH.parcel(o.metres), grade, why, { who: { name: o.who.name }, mode: d.mode, pass: d.mode !== 'cake' || cond >= CAKE, neutral: grade > 1 && !broken && h.careers.fair.excused(p.id) }); if (grade < 3) h.did(p.id, 'deliver');
+    o.real?.done(p.id, grade); const on = h.careers.done(p.id, 'courier', WORTH.parcel(o.metres) * (d.twist === 'express' ? 1.4 : 1), grade, why, { who: o.real?.id ? { id: o.real.id } : { name: o.who.name }, bonus: o.more ?? 0, mode: d.mode, pass: d.mode !== 'cake' || cond >= CAKE, neutral: grade > 1 && !broken && h.careers.fair.excused(p.id) }); if (grade < 3) h.did(p.id, 'deliver');
     if (!on) { this.doing.set(p.id, { ...d, hands }); return this.stop(p.id); }
     if (hands.length) return this.goals(p, { ...d, hands, soon: t + 300 }); this.set(p.id, this.toBack());
   }
@@ -297,14 +326,14 @@ export class Jobs {
   crashed(c: Car, v: number, o?: Car) {
     const all = this.h.players(), theirs = !!o && Math.abs(o.v) > v && all.some((q) => q.car === o.id && q.carSeat === 0), t = this.h.now();
     for (const q of all) if (q.car === c.id) {
-      if (!theirs) { this.shake(q.id, (x) => dents(v, x.cake)); continue; } this.h.careers.fair.shoved(q.id);
-      const d = this.doing.get(q.id); if (!d || q.carSeat !== 0 || (d.k !== 'taxi' && d.k !== 'police')) continue; if (t - (d.hitAt ?? -Infinity) < 1000) { d.bumps = Math.max(0, d.bumps! - 1); d.hitAt = undefined; } else d.excuse = t;
+      if (!theirs) { this.shake(q.id, (x) => dents(v, x.cake || !!x.load)); continue; } this.h.careers.fair.shoved(q.id);
+      const d = this.doing.get(q.id); if (!d || q.carSeat !== 0 || (d.k !== 'taxi' && d.k !== 'police')) continue; if (t - (d.hitAt ?? -Infinity) < 1000) { d.bumps = Math.max(0, d.bumps! - (d.twist === 'sleeper' ? 2 : 1)); d.hitAt = undefined; } else d.excuse = t;
     }
   }
   /** Is this the moment of a bump? Then it is counted, unless somebody ran into them. */
   private bumped(d: Doing, c: Car, v: number, ms: number) {
     if (!(Math.abs(v) > 6 && c.v * Math.sign(v) < 1.5 && ms < 260)) return false; const t = this.h.now(); if (t - (d.excuse ?? -Infinity) < 1000) { d.excuse = undefined; return false; }
-    d.bumps = (d.bumps ?? 0) + 1; d.hitAt = t; return true;
+    d.bumps = (d.bumps ?? 0) + (d.twist === 'sleeper' ? 2 : 1); d.hitAt = t; return true;
   }
 
   /* ---------- races ---------- */
@@ -370,8 +399,8 @@ export class Jobs {
   }
   /** The next passenger: at once when somebody real waits, otherwise when the last ride is paid by the clock. */
   private laterFare(id: string) {
-    const d = this.doing.get(id), ms = Math.min(PATIENCE, this.h.careers.wait(id, 0.5)); if (!d || this.calls.length || ms < 1000) return this.nextFare(id);
-    this.pause(id, { k: 'taxi', stage: 'free', text: 'Централата ти бара патник', x: d.x, y: d.y, r: 0, since: 0, soon: 0, car: d.car }, ms);
+    const d = this.doing.get(id), ms = Math.min(PATIENCE, this.h.careers.wait(id, 0.5)); if (!d || this.calls.length || (ms < 1000 && !this.h.act?.(id, 'taxi'))) return this.nextFare(id);
+    this.pause(id, { k: 'taxi', stage: 'free', text: 'Централата ти бара патник', x: d.x, y: d.y, r: 0, since: 0, soon: 0, car: d.car }, Math.max(1000, ms));
   }
   private nextFare(id: string) {
     const d = this.doing.get(id), p = this.h.players().find((q) => q.id === id), t = this.h.now(); if (!d || !p || d.k !== 'taxi') return;
@@ -384,15 +413,21 @@ export class Jobs {
     }
     const far = (i: number) => Math.hypot(STOPS[i][1][0] + OX - p.x, STOPS[i][1][1] + OY - p.y), all = STOPS.map((_, i) => i);
     const from = this.pick(all.filter((i) => far(i) > 25 && far(i) < 190).length ? all.filter((i) => far(i) > 25 && far(i) < 190) : all), a = STOPS[from][1];
+    const twist = this.h.twist?.(id, 'taxi'), more = twist === 'sleeper' ? '. Дреме, вози како по јајца!' : twist === 'legs' ? '. Има работа на три места' : twist === 'hurry' ? '. Брза за автобус!' : '';
     const to = this.pick(all.filter((i) => Math.hypot(STOPS[i][1][0] - a[0], STOPS[i][1][1] - a[1]) >= 90)), x = a[0] + OX, y = a[1] + OY;
     const who = this.person({ ...this.curb(x, y), dir: 0, table: null, seat: null }); who.say = 'Такси!'; this.guests.set(who.id, who); this.show();
-    this.set(id, { ...base, x, y, text: `Земи патник ${who.name}: ${STOPS[from][0]}`, who, to });
+    this.set(id, { ...base, x, y, text: `Земи патник ${who.name}: ${STOPS[from][0]}${more}`, who, to, twist, mode: this.mode(id, 'taxi', twist), ...(twist === 'legs' && { legs: 2 }) });
   }
   /** They got in. */
   private away(p: Player, d: Doing) {
-    const [name, at] = STOPS[d.to!], x = at[0] + OX, y = at[1] + OY, metres = Math.hypot(x - p.x, y - p.y), t = this.h.now(), was = d.who;
+    const [name, at] = STOPS[d.to!], x = at[0] + OX, y = at[1] + OY, metres = Math.hypot(x - p.x, y - p.y), t = this.h.now(), was = d.who, limit = 15_000 + (metres / 6) * 1000;
     if (was && this.guests.delete(was.id)) this.show();
-    this.set(p.id, { ...d, stage: 'drive', text: `Вози го патникот${was ? ` ${was.name}` : ''} до: ${name}, без удари`, x, y, metres, who: undefined, name: was?.name, bumps: 0, soon: t + (metres / 25) * 900, since: t });
+    this.set(p.id, { ...d, stage: 'drive', text: `Вози го патникот${was ? ` ${was.name}` : ''} до: ${name}, без удари`, x, y, metres, who: undefined, name: was?.name, bumps: 0, soon: t + (metres / 25) * 900, since: t, ...(d.twist === 'hurry' && { until: t + limit, span: limit }) });
+  }
+  /** On to the next place with the same passenger. */
+  private onward(p: Player, d: Doing) {
+    const t = this.h.now(), l = STOPS.map((_, i) => i).filter((i) => Math.hypot(STOPS[i][1][0] + OX - d.x, STOPS[i][1][1] + OY - d.y) >= 70), to = this.pick(l), [name, at] = STOPS[to], x = at[0] + OX, y = at[1] + OY, metres = Math.hypot(x - d.x, y - d.y);
+    this.set(p.id, { ...d, to, x, y, metres, legs: d.legs! - 1, worth: (d.worth ?? 0) + fareOf(d.metres!) / 100, text: `Завршено! Сега до: ${name}${d.legs! > 1 ? '' : ', последно место'}`, soon: t + (metres / 25) * 900, since: t });
   }
   /** `v`: how fast it was a moment ago, and how long ago that was. */
   drove(p: Player, c: Car, v: number, ms: number) {
@@ -407,7 +442,8 @@ export class Jobs {
     }
     if (d.stage === 'free' || Math.abs(c.v) > 1 || Math.hypot(c.x - d.x, c.y - d.y) > d.r || this.h.now() < d.soon) return;
     if (d.stage === 'fetch') { if (!d.caller) this.away(p, d); return; } // a real one gets in by themselves
-    const grade = driven(d.bumps!), full = fareOf(d.metres!), why = d.bumps ? `Удари: ${d.bumps}` : 'Возење без ниту еден удар';
+    if (d.legs) return this.onward(p, d); const late = d.until && this.h.now() > d.until ? (this.h.now() - d.until > d.span! / 2 ? 3 : 2) : 0;
+    const grade = Math.max(driven(d.bumps!), late) as Grade, full = fareOf(d.metres!), why = late ? 'Автобусот веќе замина' : d.bumps ? `Удари: ${d.bumps}` : 'Возење без ниту еден удар';
     if (d.caller) {
       const u = this.h.purse(d.caller), q = this.h.players().find((o) => o.id === d.caller), there = q?.car === c.id; if (there && u && grade < 3) this.h.pay(d.caller, -Math.min(u.coins, Math.max(full / 2, full - d.bumps! * FARE.bump)), 0, 'Такси');
       const id = d.caller; d.caller = undefined; if (!there) { this.note(p.id, 'Патникот веќе не е во колата.'); return this.nextFare(p.id); }
@@ -418,7 +454,7 @@ export class Jobs {
   /** The ride is over, one way or the other. */
   private ridden(p: Player, grade: Grade, d: Doing, why: string, who?: { name?: string; id?: string }) {
     const { careers } = this.h, n = grade ? 0 : (this.smooth.get(p.id) ?? 0) + 1, extra = n > 0 && n % SMOOTH.rides === 0 && careers.rank(p.id, 'taxi') >= 3; this.smooth.set(p.id, n);
-    if (careers.done(p.id, 'taxi', fareOf(d.metres!) / 100, grade, extra ? 'Три возења без удар: бонус!' : why, { who, bonus: extra ? SMOOTH.bonus : 0, neutral: grade > 1 && careers.fair.excused(p.id) })) this.laterFare(p.id); else this.stop(p.id);
+    if (careers.done(p.id, 'taxi', (d.worth ?? 0) + fareOf(d.metres!) / 100, grade, extra ? 'Три возења без удар: бонус!' : why, { mode: d.mode, who, bonus: extra ? SMOOTH.bonus : 0, neutral: grade > 1 && careers.fair.excused(p.id) })) this.laterFare(p.id); else this.stop(p.id);
   }
   call(p: Player, to: number) {
     if (!STOPS[to] || p.car != null || this.calls.some((c) => c.id === p.id) || [...this.doing.values()].some((d) => d.caller === p.id)) return;
@@ -439,11 +475,11 @@ export class Jobs {
   }
   /** One call is done; the next one comes in a moment. */
   private laterCall(id: string) {
-    const d = this.doing.get(id), ms = Math.min(PATIENCE, this.h.careers.wait(id, 0.5)); if (!d || ms < 1000) return this.nextCall(id); this.h.siren(id, false);
-    this.pause(id, { k: 'police', stage: 'free', text: 'Во патрола. Чекаш повик', x: d.x, y: d.y, r: 0, since: 0, soon: 0, car: d.car }, ms);
+    const d = this.doing.get(id), ms = Math.min(PATIENCE, this.h.careers.wait(id, 0.5)); if (!d || (ms < 1000 && !this.h.act?.(id, 'police'))) return this.nextCall(id); this.h.siren(id, false);
+    this.pause(id, { k: 'police', stage: 'free', text: 'Во патрола. Чекаш повик', x: d.x, y: d.y, r: 0, since: 0, soon: 0, car: d.car }, Math.max(1000, ms));
   }
   private cop(id: string, d: Doing, min: number, why: string) {
-    const grade = patrolled(d.bumps ?? 0), { careers } = this.h; if (careers.done(id, 'police', min, grade, d.bumps ? `${why}. Удари на пат: ${d.bumps}` : why, { neutral: grade > 1 && careers.fair.excused(id) })) this.laterCall(id); else this.stop(id);
+    const grade = patrolled(d.bumps ?? 0), { careers } = this.h; if (careers.done(id, 'police', min, grade, d.bumps ? `${why}. Удари на пат: ${d.bumps}` : why, { mode: d.mode, neutral: grade > 1 && careers.fair.excused(id) })) this.laterCall(id); else this.stop(id);
   }
   /** Beside a car that stands wrong: two warnings, and only then a fine. Whoever drives off too soon leaves it undone. */
   private warns(p: Player, d: Doing) {
@@ -455,10 +491,17 @@ export class Jobs {
   private nextCall(id: string) {
     const d = this.doing.get(id), p = this.h.players().find((q) => q.id === id), t = this.h.now(); if (!d || !p || d.k !== 'police') return;
     if (d.who && this.guests.delete(d.who.id)) this.show();
-    const far = (i: number) => Math.hypot(STOPS[i][1][0] + OX - p.x, STOPS[i][1][1] + OY - p.y), all = STOPS.map((_, i) => i), ok = all.filter((i) => far(i) > 60 && far(i) < 260), at = this.pick(ok.length ? ok : all), x = STOPS[at][1][0] + OX, y = STOPS[at][1][1] + OY;
+    const far = (i: number) => Math.hypot(STOPS[i][1][0] + OX - p.x, STOPS[i][1][1] + OY - p.y), all = STOPS.map((_, i) => i), ok = all.filter((i) => far(i) > 60 && far(i) < 260), twist = this.h.twist?.(id, 'police'), mode = this.mode(id, 'police', twist);
+    if (twist === 'beat') { this.h.siren(id, false); this.h.careers.fair.begin(id); return this.beats(p, { k: 'police', stage: 'beat', text: '', x: p.x, y: p.y, r: FARE.near, since: t, soon: 0, car: d.car, bumps: 0, metres: 0, at: 0, mode }); }
+    const at = this.pick(ok.length ? ok : all), x = STOPS[at][1][0] + OX, y = STOPS[at][1][1] + OY;
     const who = this.person({ ...this.curb(x, y), dir: 0, table: null, seat: null }); who.say = this.pick(['Не бев јас!', 'Што гледаш?', 'Јас? Никогаш!']); this.guests.set(who.id, who); this.show(); this.h.siren(id, false); this.h.careers.fair.begin(id);
     const park = this.h.careers.rank(id, 'police') >= 3 && this.h.dice() < 0.34; if (park) who.say = 'Јас само за минута!';
-    this.set(id, { k: 'police', stage: 'fetch', text: park ? `${who.name} паркира каде што не смее. Оди таму: ${STOPS[at][0]}` : `${who.name} ${this.pick(CRIMES)}. Уапси: ${STOPS[at][0]}`, x, y, r: FARE.near, since: t, soon: t + 1500, car: d.car, who, name: who.name, bumps: 0, ...(park && { park, metres: far(at) }) });
+    this.set(id, { k: 'police', stage: 'fetch', text: park ? `${who.name} паркира каде што не смее. Оди таму: ${STOPS[at][0]}` : `${who.name} ${this.pick(CRIMES)}. Уапси: ${STOPS[at][0]}`, x, y, r: FARE.near, since: t, soon: t + 1500, car: d.car, who, name: who.name, bumps: 0, mode, ...(park && { park, metres: far(at) }) });
+  }
+  /** A quiet round: past three places, one after the other, without a bump. */
+  private beats(p: Player, d: Doing) {
+    const t = this.h.now(), far = (q: (typeof STOPS)[number]) => Math.hypot(q[1][0] + OX - d.x, q[1][1] + OY - d.y), l = STOPS.filter((q) => far(q) > 60 && far(q) < 200), [name, [a, b]] = this.pick(l.length ? l : STOPS), x = a + OX, y = b + OY, metres = Math.hypot(x - d.x, y - d.y);
+    this.set(p.id, { ...d, x, y, metres: d.metres! + metres, n: [d.at!, 3], text: `Патрола: помини покрај ${name}, без удар`, since: t, soon: t + (Math.max(0, metres - FARE.near) / TOP) * 900 });
   }
   private toStation(id: string, d: Doing, from: { x: number; y: number }, more: Partial<Doing>) {
     const metres = Math.hypot(PATROL.x - from.x, PATROL.y - from.y), t = this.h.now();
@@ -540,6 +583,7 @@ export class Jobs {
   private patrol(p: Player, d: Doing, c: Car) {
     if (c.id !== d.car) return; if (d.stage === 'chase') return this.watch(p.id);
     if (d.stage === 'warn') { if (Math.hypot(c.x - d.x, c.y - d.y) > 25) { if (this.h.careers.done(p.id, 'police', callPay(d.metres!) / 100, 2, 'Си замина пред втората опомена')) this.laterCall(p.id); else this.stop(p.id); } return; }
+    if (d.stage === 'beat') { if (Math.hypot(c.x - d.x, c.y - d.y) > d.r || this.h.now() < d.soon) return; return d.at! < 2 ? this.beats(p, { ...d, at: d.at! + 1 }) : this.cop(p.id, d, callPay(d.metres!) / 100, 'Улиците се мирни'); }
     if (Math.abs(c.v) > 1 || Math.hypot(c.x - d.x, c.y - d.y) > d.r || this.h.now() < d.soon) return;
     if (d.stage === 'fetch' && d.park) return this.warns(p, { ...d, stage: 'warn', at: 0 });
     if (d.stage === 'fetch') { const w = d.who; if (w && this.guests.delete(w.id)) this.show(); return this.toStation(p.id, d, c, {}); }
@@ -562,6 +606,7 @@ export class Jobs {
       if (d.k !== 'race' && !this.h.here(id)) this.h.careers.fair.lost(id);
       if (d.hides && t >= d.hides && (d.stage === 'bar' || d.stage === 'take')) { d.hides = 1; if (d.told !== 1) { d.told = 1; for (const o of d.hands!) { const g = this.guests.get(o.who.id); if (g) g.say = undefined; } this.show(); d.text = d.stage === 'bar' ? 'Што нарачаа? Избери на шанкот' : `Запомни ја нарачката. Потоа ${d.who!.name}, или веднаш на шанк`; this.tell(id); } }
       if (d.next && t >= d.next) this.goOn(id, d);
+      if (d.stage === 'act' && !this.h.act?.(id, 'town')) this.stop(id);
     }
     this.watch(); for (const [id, x] of this.held) if (x.in === 'cell' && t > x.until) this.free(id, 'Пак си на слобода. Вози полека!');
     this.calls = this.calls.filter((c) => t - c.at < 300_000);

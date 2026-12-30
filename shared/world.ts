@@ -3,6 +3,7 @@
  * Shapes come from OpenStreetMap (© OpenStreetMap contributors, ODbL) as metres
  * relative to Prolet, x to the east and y to the south.
  */
+import { HUT, LOT, MEADOW, mountainTables, PX, PY, touching, up, WALK } from './ponikva.js';
 import { Footprints, type Shape } from './footprints.js';
 import { ALLEY, FOUNTAINS, inside, STEPS } from './looks.js';
 import { INNO_BUSHES, INNO_PAVED, INNO_ROW, INNO_SOLID, TRACK } from './innoverse.js';
@@ -622,6 +623,8 @@ export function buildWorld(): World {
     place('СОУ „Љупчо Сантов“', 'Средно училиште', -246, 78, -180, 130),
     ...SOUTH_PLACES.map(([name, sub, x0, y0, x1, y1]) => place(name, sub, x0, y0, x1, y1)),
     place('Кочани', 'Центар', -OX, -OY, W - OX, H - OY),
+    ...([['Планинска куќарка', 'Топол чај покрај печка', HUT.x - 6, HUT.y - 6, HUT.x + 6, HUT.y + 6], ['Пониква', 'Паркинг, 1570 метри', Math.min(...LOT.map((p) => p[0])), Math.min(...LOT.map((p) => p[1])), -53, 134], ['Ски-патека Пониква', 'Лифт и санкање', -112, 176, Math.max(...MEADOW.map((p) => p[0])), 462], ['Пониква', 'Осоговски Планини', WALK.x0, WALK.y0, WALK.x1, WALK.y1]] as [string, string, number, number, number, number][])
+      .map(([name, sub, a, b, c, d]) => ({ name, sub, x0: a + PX, y0: b + PY, x1: c + PX, y1: d + PY })),
   ];
   for (const [x, y] of firmPosts()) post(x, y);
   for (const [x, y, wall] of homeTiles()) { tiles[idx(x, y)] = wall ? T.Wall : T.Floor; solid[idx(x, y)] = Number(wall); }
@@ -629,13 +632,14 @@ export function buildWorld(): World {
   const walking = solid.slice();
   for (let i = 0; i < solid.length; i++) if (solid[i] === reserved) { walking[i] = 0; solid[i] = 1; }
   const footprints = new Footprints([...props, ...GREEN], tables, RICE_LAMPS, LEDGES, [...gymBlocks(), ...hubBlocks(), ...firmBlocks()]);
-  tables.push(...hubTables(tables.length)); tables.push(prisonTable(tables.length)); tables.push(...homeTables(tables.length));
+  tables.push(...hubTables(tables.length)); tables.push(prisonTable(tables.length)); tables.push(...mountainTables(tables.length)); tables.push(...homeTables(tables.length));
   return { tiles, solid, walking, footprints, buildings, props, tables, places };
 }
 
 const R = 0.28; // half width of a player's feet
 
 export function blocked(world: World, x: number, y: number, skip?: Shape) {
+  if (up(x)) return !!touching(x, y, 0.27);
   for (const [dx, dy] of [[-R, -0.3], [R, -0.3], [-R, 0], [R, 0]]) {
     const tx = Math.floor(x + dx), ty = Math.floor(y + dy);
     if (!inMap(tx, ty) || world.walking[idx(tx, ty)]) return true;

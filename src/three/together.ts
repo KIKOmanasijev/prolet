@@ -44,6 +44,9 @@ export function together(p: Pose, act: Act): Pose {
       return { ...still, hip: m(0.8, 0.34), lean: m(0.05, 0.95), nod: -0.25 * k, feet: [[0.12, m(0.02, -0.42), 0.04 * k, 1 * k], [0.13, m(0, -0.2), 0.04 * k, 0.9 * k]], arms: [{ to: [0.24, m(0.1, 0.62), m(0.85, 0.12)], palm: 1 }, { to: [0.22, m(0.1, 0.58), m(0.85, 0.12)], palm: 1 }], grip: 0.05 };
     }
     case 'cheer': { const up = Math.abs(s(t * 7)) * 0.2, w = 0.05 * s(t * 14); return { ...still, hip: 0.8 + up, nod: -0.2, feet: [[0.12, 0.03, up, up * 2], [0.12, 0, up, up * 2]], arms: [{ to: [0.32 + w, 0.1, 1.92 + up], palm: 0 }, { to: [0.32 - w, 0.1, 1.92 + up], palm: 0 }], grip: 1 }; }
+    // Low on the boards, feet on the runners; whoever sits behind holds the one in front
+    case 'sled': { const [l, up] = act.v!, j = up > 0.05 ? 0.09 : 0, b = 0.008 * s(t * 23), h = up + b; return { ...still, seated: true, hip: 0.35 + h + j, lean: (side ? 0.12 : -0.14) + j, sway: 0.05 * l, roll: 0.16 * l, nod: side ? 0.02 : 0.1, turn: 0.2 * l, feet: side ? [[0.27, 0.42, 0.1 + h, 0], [0.27, 0.42, 0.1 + h, 0]] : [[0.2, 0.62, 0.17 + h, -0.35], [0.2, 0.62, 0.17 + h, -0.35]], arms: side ? [{ to: [0.17, 0.42, 0.66 + h], palm: 0.4 }, { to: [0.17, 0.42, 0.66 + h], palm: 0.4 }] : [{ to: [0.24, 0.3 + 0.05 * l, 0.43 + h], palm: 0.7 }, { to: [0.24, 0.3 - 0.05 * l, 0.43 + h], palm: 0.7 }], grip: 0.8 }; }
+    case 'tow': return { ...still, hip: 0.79, lean: -0.13, feet: [[0.1, 0.16, 0.01, -0.1], [0.12, 0.05, 0.01, -0.1]], arms: [{ to: [0.03, 0.3, 1.42 + 0.02 * s(t * 5)], palm: 0 }, { swing: [-0.35, 0.3] }], grip: 1 };
     case 'train': return train(p, act.v![0], t);
     case 'oro': {
       // t counts bars. The feet take turns, crossing in front on the way to the right; hands are held low, the first one waves
