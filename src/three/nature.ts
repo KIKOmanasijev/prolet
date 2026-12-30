@@ -129,7 +129,7 @@ function bush(v: number, cards: number, big = 1): THREE.BufferGeometry {
 /** The trees of the park and the rows along the streets are old and tall; returns size and turn. */
 export function stature(p: Prop): [number, number] {
   const q = Math.abs(Math.sin(p.x * 12.9 + p.y * 78.2)) % 1, x = p.x - OX, y = p.y - OY, old = (p.kind === 'tree' || p.kind === 'pine') && ((y < -8 && y > -118 && x > -34 && x < 46) || (x > -62 && x < -30 && y < 60) || (x > -24 && x < 0 && y > 0 && y < 66));
-  return [(0.84 + q * 0.34) * (old && !(p.kind === 'tree' && (p.v === YOUNG || p.v === BALL || p.v === PLUM)) ? 1.38 : 1), q * 40];
+  return [(0.84 + q * 0.34) * (old && !(p.kind === 'tree' && (p.v === YOUNG || p.v === BALL || p.v === PLUM)) ? 1.38 : p.kind === 'tree' && x > 52 && x < 104 && y > 100 && y < 121 ? 1.7 : 1), q * 40]; // the last: as high as the fourth floor of the long block
 }
 /** From how far away a simpler plant with fewer, bigger leaves does. Only the nearest ones cast shadows; the others would land outside the shadow map. */
 const FAR = [40, 105];

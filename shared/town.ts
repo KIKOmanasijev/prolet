@@ -119,13 +119,15 @@ export const PARKINGS: Pt[][] = [
 ];
 /** In front of the long block south of the roundabout: asphalt as far as the kerb, worn slabs from there to the lindens, a strip of weeds along the wall with the ways in. */
 export const FORECOURT = {
-  road: [[62, 88], [66, 92.5], [74, 96.5], [84, 98.4], [92, 99.4], [94, 97], [88, 91], [74, 89]] as Pt[],
+  road: [[62, 88], [66, 92.5], [74, 96.5], [84, 98.4], [92.3, 100], [98.6, 103.2], [103, 107], [113, 117], [116, 117], [100, 99], [94, 94], [88, 91], [74, 89]] as Pt[],
   slabs: [[53, 92], [66, 92.5], [74, 96.5], [84, 98.4], [92, 99.4], [95, 101], [98, 107.5], [53, 107.5]] as Pt[],
   weeds: [[[53, 107.5], [70.6, 107.5], [70.6, 110.6], [53, 110.6]], [[74.6, 107.5], [81.6, 107.5], [81.6, 110.6], [74.6, 110.6]], [[84.6, 107.5], [87, 107.5], [87, 110.6], [84.6, 110.6]]] as Pt[][],
 };
-/** The cars there, noses to the block: x, y, heading (0 north, π/2 east). */
+/** The cars there, noses to the block, but for the red one behind the zebra crossing: x, y, heading (0 north, π/2 east). */
 export const FORECOURT_CARS: [number, number, number][] = [
-  [91.5, 107, Math.PI], [87.6, 101.6, Math.PI / 2], [83.3, 103.4, 2.95], [80, 103, 2.95], [77.2, 103.2, Math.PI], [74.2, 102.6, Math.PI], [70.9, 103, Math.PI], [68, 102.8, 3.2], [61.6, 103, 3.3], [58.6, 102.4, 3.35], [55.4, 101.4, 3.5],
+  [91.5, 107, Math.PI], [87.6, 101.6, Math.PI / 2], [83.3, 103.4, 2.95], [80, 103, 2.95], [96.1, 100.7, 2.06], [74.2, 102.6, Math.PI], [70.9, 103, Math.PI], [68, 102.8, 3.2], [61.6, 103, 3.3], [58.6, 102.4, 3.35], [55.4, 101.4, 3.5],
+  // one more in the row, three along the edge of the street, one beside the end of the block
+  [77.2, 103.2, Math.PI], [102.3, 104.2, 2.24], [106.4, 107.9, 2.33], [110.4, 111.9, 2.35], [98.3, 109.5, 2.28],
 ];
 export const PITCHES: [number, number, number, number][] = [[-132, 97, -104, 113], [-150, 122, -108, 142]];
 

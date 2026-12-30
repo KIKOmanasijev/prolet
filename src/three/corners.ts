@@ -100,20 +100,23 @@ export function corners() {
 
   /* ---- road signs: no entry, zebra, priority, roundabout; turned towards whoever comes along ---- */
   const face = (x: number, y: number, z: number, a: number) => (u: number, v: number, o: number): V3 => [x + Math.cos(a) * u + Math.sin(a) * o, y + v, z - Math.sin(a) * u + Math.cos(a) * o];
-  const PIC = ['stop', 'zebra', 'main', 'round'] as const, pics = drawn(512, 128, (c) => {
-    c.clearRect(0, 0, 512, 128); const disc = (x: number, r: number, f: string) => { c.fillStyle = f; c.beginPath(); c.arc(x, 64, r, 0, 7); c.fill(); };
+  const PIC = ['stop', 'zebra', 'main', 'round', 'halt'] as const, pics = drawn(640, 128, (c) => {
+    c.clearRect(0, 0, 640, 128); const disc = (x: number, r: number, f: string) => { c.fillStyle = f; c.beginPath(); c.arc(x, 64, r, 0, 7); c.fill(); };
     disc(64, 60, '#f2f1ec'); disc(64, 57, '#c9242b'); c.fillStyle = '#f6f5f0'; c.fillRect(20, 51, 88, 26);
     c.fillStyle = '#f2f1ec'; c.fillRect(132, 4, 120, 120); c.fillStyle = '#1f57b4'; c.fillRect(136, 8, 112, 112); c.fillStyle = '#f6f5f0'; c.beginPath(); c.moveTo(192, 18); c.lineTo(240, 108); c.lineTo(144, 108); c.fill(); c.fillStyle = '#17181b'; c.beginPath(); c.arc(193, 47, 6, 0, 7); c.fill(); c.lineWidth = 7; c.strokeStyle = '#17181b'; c.beginPath(); c.moveTo(192, 55); c.lineTo(190, 76); c.lineTo(180, 94); c.moveTo(190, 76); c.lineTo(203, 94); c.moveTo(180, 72); c.lineTo(191, 60); c.lineTo(204, 71); c.stroke(); for (let k = 0; k < 5; k++) c.fillRect(158 + k * 15, 98, 8, 8);
     c.save(); c.translate(320, 64); c.rotate(Math.PI / 4); c.fillStyle = '#f2f1ec'; c.fillRect(-43, -43, 86, 86); c.fillStyle = '#e8a21f'; c.fillRect(-29, -29, 58, 58); c.restore();
     disc(448, 60, '#f2f1ec'); disc(448, 57, '#1f57b4'); c.strokeStyle = c.fillStyle = '#f6f5f0'; c.lineWidth = 10; for (let k = 0; k < 3; k++) { const a = k * 2.094; c.beginPath(); c.arc(448, 64, 30, a, a + 1.35); c.stroke(); c.save(); c.translate(448 + Math.cos(a + 1.5) * 30, 64 + Math.sin(a + 1.5) * 30); c.rotate(a + 1.5 + Math.PI / 2); c.beginPath(); c.moveTo(13, 0); c.lineTo(-6, -13); c.lineTo(-6, 13); c.fill(); c.restore(); }
+    disc(576, 60, '#c9242b'); disc(576, 46, '#1f57b4'); c.strokeStyle = '#c9242b'; c.lineWidth = 12; c.beginPath(); c.moveTo(544, 32); c.lineTo(608, 96); c.moveTo(608, 32); c.lineTo(544, 96); c.stroke();
   });
   /** to: the way it looks, 0 south, π/2 east. */
   const sign = (x: number, y: number, to: number, list: (typeof PIC)[number][], h = 2.9) => {
     const X = x + OX, Z = y + OY; iron.tint('#8f959b').pipe([X, 0, Z], [X, h, Z], 0.032, 0.032, 6);
-    list.forEach((k, i) => { const i0 = PIC.indexOf(k), P = face(X, h - 0.32 - i * 0.68, Z, to), s = k === 'main' ? 0.42 : 0.33; signs.quad(P(-s, -s, 0.045), P(s, -s, 0.045), P(s, s, 0.045), P(-s, s, 0.045), [i0 / 4 + 0.002, 0.004, (i0 + 1) / 4 - 0.002, 0.996]); iron.tint('#7d8287'); if (k === 'zebra') iron.quad(P(s, -s, 0.04), P(-s, -s, 0.04), P(-s, s, 0.04), P(s, s, 0.04)); else for (let j = 0; j < 14; j++) { const a = (j / 14) * Math.PI * 2, b = ((j + 1) / 14) * Math.PI * 2, q = k === 'main' ? 0.28 : 0.3; iron.tri(P(0, 0, 0.04), P(Math.cos(b) * q, Math.sin(b) * q, 0.04), P(Math.cos(a) * q, Math.sin(a) * q, 0.04)); } });
+    list.forEach((k, i) => { const i0 = PIC.indexOf(k), P = face(X, h - 0.32 - i * 0.68, Z, to), s = k === 'main' ? 0.42 : 0.33; signs.quad(P(-s, -s, 0.045), P(s, -s, 0.045), P(s, s, 0.045), P(-s, s, 0.045), [i0 / PIC.length + 0.002, 0.004, (i0 + 1) / PIC.length - 0.002, 0.996]); iron.tint('#7d8287'); if (k === 'zebra') iron.quad(P(s, -s, 0.04), P(-s, -s, 0.04), P(-s, s, 0.04), P(s, s, 0.04)); else for (let j = 0; j < 14; j++) { const a = (j / 14) * Math.PI * 2, b = ((j + 1) / 14) * Math.PI * 2, q = k === 'main' ? 0.28 : 0.3; iron.tri(P(0, 0, 0.04), P(Math.cos(b) * q, Math.sin(b) * q, 0.04), P(Math.cos(a) * q, Math.sin(a) * q, 0.04)); } });
   };
   const S = 0, E = Math.PI / 2, No = Math.PI, We = -Math.PI / 2;
   sign(-47.6, -5.6, No, ['stop'], 3.1); sign(-50.6, 42.5, No, ['round', 'zebra']); sign(-52.6, 57.2, S, ['stop']); sign(-41.6, 58.4, S, ['stop']); sign(35.7, -101.4, S, ['main', 'zebra'], 3.1); sign(27.4, -123.6, No, ['zebra']); sign(39.2, -120.9, We, ['zebra']); void E;
+  // No stopping: a stand on the ground beside the crossing south of the roundabout
+  sign(98.3, 100.6, -2.36, ['halt'], 1.48); { const [ax, ay, bx, by] = [98.3 + OX, 100.6 + OY, 97.8 + OX, 101.6 + OY]; iron.tint('#a9926a').pipe([bx, 0, by], [bx, 0.8, by], 0.025, 0.025, 6); iron.pipe([ax, 0.75, ay], [bx, 0.75, by], 0.02, 0.02, 6); for (const [x, y] of [[ax, ay], [bx, by]]) iron.pipe([x - 0.3, 0.03, y - 0.18], [x + 0.3, 0.03, y + 0.18], 0.025, 0.025, 6); }
 
   /* ---- poles and the many wires over the street ---- */
   const pole: [number, number, number][] = [[22.8, -111.5, 9], [35.6, -122.7, 8.4], [46.9, -113.2, 8.4], [57.5, -122.6, 8], [19.6, -128, 8.6], [39.6, -88, 8.4], [71, -122.8, 8]];
