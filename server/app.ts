@@ -99,6 +99,7 @@ export function createApp(opts: { databaseUrl?: string; channel?: string; limits
     const conn: Conn = {
       send: (text) => { if (ws.readyState === ws.OPEN && ws.bufferedAmount < 1_000_000) ws.send(text); },
       ...(thin && { toMany: (text: string) => { if (ws.readyState !== ws.OPEN || ws.bufferedAmount >= 1_000_000) return; if (text.length < SMALL) ws.send(text); else req.socket.write(squeeze(text)); } }),
+      bytes: (data) => { if (ws.readyState === ws.OPEN && ws.bufferedAmount < 1_000_000) ws.send(data, { binary: true }); },
       // Late sound is worse than missing sound
       sound: (data) => { if (ws.readyState === ws.OPEN && ws.bufferedAmount < 20_000) ws.send(data, { binary: true }); },
       close: (code, reason) => ws.close(code, reason),

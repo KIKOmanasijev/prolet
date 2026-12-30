@@ -9,6 +9,7 @@ import { Pacer } from './pacer.js';
 import { Mine, showStats } from './stats.js';
 import { atBar, atStation, blocked, buildWorld, COUNTER, fromBar, H, OX, OY, parkBins, SPAWN, stallAt, STATION, TOWN, W, type Dir, type Seat, type Table } from '../shared/world.js';
 import { SOUTH_PIC } from './south2d.js';
+import { readSteps, STEPS } from '../shared/wire.js';
 import { weather } from '../shared/weather.js';
 import { slip, SQUEALS, steerOn, still as rolling } from '../shared/slide.js';
 import { assist, crashes, engineOf, inCar, nameOf, outline, PATROL, REACH, roll, STICKERS, TAXI, type Car, type CarStep, SHOWN } from '../shared/cars.js';
@@ -220,8 +221,10 @@ let lost = true;
 /** Everybody who is really here. */
 const awake = () => [...others.values()].filter((p) => !p.asleep);
 
+const numbers = new Map<number, string>(); // see wire.ts
 const net = new Net(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/api/ws`,
-  () => ({ t: 'hello', map: MAP, v: 7, key, purse: secret, ...(mySession() && { session: mySession()!, wake: lost }), had: bag.coins, bag: bag.keep().items, name: me.name, look: lookFor(me.name, me.look), x: me.x, y: me.y, dir: me.dir, table: me.table, seat: me.seat, mic: me.mic, near: me.near, whisper: me.whisper, again: !!myId || !!before, own: me.car !== null && me.carSeat === 0 && (ownedBy.has(me.car) ? ownedBy.get(me.car) === myId : !myId && !!before?.own), wear: me.wear, hand: me.hand, drink: me.drink, food: me.food, laptop: me.laptop, bank: me.bank, radio: tuned, car: me.car, carSeat: me.carSeat, carAt: carSpot() ?? undefined }), onMessage, onStatus, undefined, (data) => {
+  () => ({ t: 'hello', map: MAP, v: 8, key, purse: secret, ...(mySession() && { session: mySession()!, wake: lost }), had: bag.coins, bag: bag.keep().items, name: me.name, look: lookFor(me.name, me.look), x: me.x, y: me.y, dir: me.dir, table: me.table, seat: me.seat, mic: me.mic, near: me.near, whisper: me.whisper, again: !!myId || !!before, own: me.car !== null && me.carSeat === 0 && (ownedBy.has(me.car) ? ownedBy.get(me.car) === myId : !myId && !!before?.own), wear: me.wear, hand: me.hand, drink: me.drink, food: me.food, laptop: me.laptop, bank: me.bank, radio: tuned, car: me.car, carSeat: me.carSeat, carAt: carSpot() ?? undefined }), onMessage, onStatus, undefined, (data) => {
+    if (data[0] === STEPS) { const m = readSteps(data); for (const [n, x, y, d, on] of m.people) { const id = numbers.get(n); if (id) stepped(id, x, y, d, on === 1); } carSteps(m.cars); return; }
     const from = new TextDecoder().decode(data.subarray(0, ID_LEN));
     const p = others.get(from);
     if (p && loudness(me, p) >= WORTH / 2 && voice.state(from) !== 'connected') void sound.hear(from, data.subarray(ID_LEN));
@@ -266,7 +269,7 @@ function onMessage(m: ServerMsg) {
   if (friends.hear(m)) return;
   switch (m.t) {
     case 'welcome': {
-      crossing = undefined; wear.clear(); carTunes.clear(); chairs.read(m.chairs ?? []);
+      numbers.clear(); crossing = undefined; wear.clear(); carTunes.clear(); chairs.read(m.chairs ?? []);
       myId = m.id; lost = false;
       if (m.out && mySession()) { forget(); setTimeout(() => toast('Најави се повторно за да го вратиш профилот'), 3000); drawProfile(); }
       if (m.woke) { const p = m.players.find((q) => q.id === myId); if (p) { Object.assign(me, { x: p.x, y: p.y, dir: p.dir, moving: false }); if (p.table === null && jammed(world, p.x, p.y)) Object.assign(me, backTo(p)); others.delete(myId); setTimeout(() => toast('Добро утро! Продолжуваш таму каде што заспа'), 600); } }
@@ -297,6 +300,7 @@ function onMessage(m: ServerMsg) {
     case 'player': heard.add(m.p.id); upsert(m.p); break;
     case 'left': removePlayer(m.id); break;
     case 'move': stepped(m.id, m.x, m.y, m.d, m.m); return;
+    case 'who': for (const [n, id] of m.n) numbers.set(n, id); return;
     case 'moves': for (const [id, x, y, d, on] of m.m) stepped(id, x, y, d, on === 1); return;
     case 'chairs': { const had = chairs.held(myId); chairs.read(m.c); const has = chairs.held(myId); if (had !== has) { sound.effect('grab', fx.thump, has === undefined ? 0.2 : 0.1, 0); drawHotbar(); if (has !== undefined && !toldChair) { toldChair = true; toast('Однеси го столот до друга маса и стави го таму'); } } return; }
     case 'cars': carSteps(m.c); return;
