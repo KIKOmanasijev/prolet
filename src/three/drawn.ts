@@ -28,12 +28,13 @@ export class Drawn {
   /** Nothing left to read around here. */
   get ready() { return !this.work && !this.todo.length && this.count > 1; }
 
-  /** Once per picture: goes on reading for so many ms. */
-  tend(x: number, z: number, ms = 1.2) {
+  private close = false;
+  /** Once per picture: goes on reading for so many ms; longer while something right beside the player is still unknown. */
+  tend(x: number, z: number, ms = this.close ? 3 : 1) {
     if (this.count++ % 40 === 0) this.find(x, z);
     const end = performance.now() + ms;
     while (performance.now() < end) {
-      if (!this.work) { const next = this.todo.shift(); if (!next) return; this.work = this.read(next.m); }
+      if (!this.work) { const next = this.todo.shift(); if (!next) { this.close = false; return; } this.close = next.d < 6; this.work = this.read(next.m); }
       if (this.work.next().done) this.work = null;
     }
   }
