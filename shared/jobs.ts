@@ -20,7 +20,7 @@ export const OFFICER = 3;
 export const usualOf = (drinks: number[]) => { const most = Math.max(...drinks); return most >= 3 ? drinks.indexOf(most) : null; };
 export const priceOf = (drink: number, xp: number, usual: number | null) => (levelOf(xp) >= USUAL && usual === drink ? PRICES[drink] / 2 : PRICES[drink]);
 
-export const JOBS = ['waiter', 'dog', 'taxi', 'police', 'clean', 'deliver', 'race'] as const;
+export const JOBS = ['waiter', 'dog', 'taxi', 'police', 'clean', 'deliver', 'race', /** see calendar.ts and shoot.ts */ 'event', 'photo'] as const;
 export type JobKind = (typeof JOBS)[number];
 /** Something somebody dropped: 0 paper, 1 a can, 2 a bottle, 3 a banana skin. */
 export interface Litter { x: number; y: number; what: number }

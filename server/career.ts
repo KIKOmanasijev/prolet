@@ -13,7 +13,7 @@ import type { Chest } from './town.js';
 /** By career, in the order of CAREERS: rank (0: never begun), shifts x 100, strikes x 100, shifts x 100 to win back at double speed; dismissals [career, day]; shut out until; tools; and the careers that grow now. */
 export interface WorkKept { r: number[]; s: number[]; k: number[]; b: number[]; f: [number, number][]; o: Record<number, number>; t: number[]; on: number[]; /** a desk in Green Hub is paid until then */ hub?: number }
 /** Today: the day, minutes worked x 100, minutes in town, pieces forgiven, rested minutes x 100, the week and its minutes x 100, minutes of company, races, minutes of help x 100. */
-export interface NowKept { d: number; w: number; a: number; n: number; r: number; wk: number; wm: number; c?: number; g?: number; m?: number; /** the day they paid for a desk in Green Hub, and for a team */ p?: number; i?: number }
+export interface NowKept { d: number; w: number; a: number; n: number; r: number; wk: number; wm: number; c?: number; g?: number; m?: number; /** the day they paid for a desk in Green Hub, and for a team */ p?: number; i?: number; /** the roles done today, in bits, see calendar.ts */ e?: number }
 
 const N = CAREERS.length, num = (v: unknown, max: number) => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? Math.min(max, fine(v)) : 0);
 const list = (v: unknown, max: number) => Array.from({ length: Math.max(N, Array.isArray(v) ? Math.min(40, v.length) : 0) }, (_, i) => num(Array.isArray(v) ? v[i] : 0, max));
@@ -32,7 +32,7 @@ export function cleanWork(v: unknown): WorkKept | undefined {
 export function cleanNow(v: unknown): NowKept | undefined {
   if (!isObj(v) || !whole(v.d)) return undefined;
   const n = (k: string, max = 1e7) => num(v[k], max);
-  return { d: v.d, w: n('w'), a: n('a'), n: n('n'), r: n('r', RESTED.most * 100), wk: n('wk'), wm: n('wm'), ...(n('c') && { c: n('c') }), ...(n('g') && { g: n('g') }), ...(n('m') && { m: n('m') }), ...(n('p') && { p: n('p') }), ...(n('i') && { i: n('i') }) };
+  return { d: v.d, w: n('w'), a: n('a'), n: n('n'), r: n('r', RESTED.most * 100), wk: n('wk'), wm: n('wm'), ...(n('c') && { c: n('c') }), ...(n('g') && { g: n('g') }), ...(n('m') && { m: n('m') }), ...(n('p') && { p: n('p') }), ...(n('i') && { i: n('i') }), ...(n('e', 2 ** 31 - 1) && { e: Math.floor(n('e', 2 ** 31 - 1)) }) };
 }
 
 export interface CareerHost {
@@ -44,7 +44,7 @@ export interface CareerHost {
   /** the names on the wall */ wall(): string[];
   /** in the middle of a piece of work? */ working?(id: string): boolean; /** what they keep of a pay */ earned?(id: string, den: number, c: CareerId): number;
   /** whom they did it for, see standing.ts */ served?(id: string, who: { name?: string; id?: string }): void;
-  /** only sums, never who */ count(what: string, n: number): void;
+  /** what this piece brings more, because of what is on in town */ extra?(id: string, c: CareerId, grade: Grade): number; /** only sums, never who */ count(what: string, n: number): void;
 }
 /** Only until the next start. */
 interface Memory { bank: number; at: number; exam?: Exam & { c: number; left: number }; last?: { x: number; y: number; at: number }; helps?: { id: string; day: number }; told?: boolean }
@@ -91,11 +91,11 @@ export class Careers {
 
   /** One piece is done. False when they may not go on. `pass`: good enough for the exam in other ways than its grade. */
   done(id: string, c: CareerId, min: number, grade: Grade, why: string, opt: { neutral?: boolean; bonus?: number; pass?: boolean; mode?: Exam['mode']; /** they walked away: it counts, but pays nothing */ unpaid?: boolean; /** for whom: a guest by name, a player by id */ who?: { name?: string; id?: string } } = {}): boolean {
-    const { h } = this, u = h.purse(id), k = CAREERS.indexOf(c); if (!u) return true;
+    const { h } = this, u = h.purse(id), k = CAREERS.indexOf(c); if (!u || (opt.unpaid && this.fair.calm?.())) return true;
     const w = this.work(u), n = this.day(u), m = this.memory(u), t = h.now(), grows = w.on.includes(k), rank = Math.max(1, w.r[k]), level = levelOf(u.xp);
     const credit = Math.min(min, m.bank), neutral = !!opt.neutral && grade > 1; m.bank -= credit; // nobody is faster than the clock
     const shutRank = Math.max(0, ...Object.keys(w.o).map(Number).filter((o) => o !== k && this.shut(u, o)).map((o) => w.r[o] ?? 0));
-    const p = pays({ credit, wage: wageOf(rank, shutRank), worked: n.w / 100, inTown: n.a, bonus: bonusOf(w.t[k], (opt.bonus ?? 0) + wagePerk(u.perk)), grade, neutral, spent: n.n >= NEUTRAL, rested: n.r / 100, help: helpOf(level, h.middle()) });
+    const p = pays({ credit, wage: wageOf(rank, shutRank), worked: n.w / 100, inTown: n.a, bonus: bonusOf(w.t[k], (opt.bonus ?? 0) + wagePerk(u.perk) + (opt.unpaid ? 0 : h.extra?.(id, c, grade) ?? 0)), grade, neutral, spent: n.n >= NEUTRAL, rested: n.r / 100, help: helpOf(level, h.middle()) });
     if (opt.unpaid) p.den = p.xp = p.rest = 0;
     n.r = fine(n.r - p.rest * 100); n.w = fine(n.w + credit * 100); if (neutral) n.n++;
     const xp = Math.round(p.xp * (1 + this.pair(id, u, credit)));

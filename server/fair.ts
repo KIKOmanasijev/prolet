@@ -28,7 +28,8 @@ export class Fair {
     if (ms <= 0 || !others.some((o) => { const x = o.x - p.x, y = o.y - p.y, d = Math.hypot(x, y); return d < CLOSE && x * dx + y * dy > d * 0.3; })) return 0;
     k.given += ms; return ms;
   }
+  /** Set from outside: these minutes belong to everybody, see calendar.ts. */ calm?: () => boolean;
   /** Did something happen that excuses a bad result? A spare one is used up by asking. */
-  excused(id: string) { const k = this.of(id); return (k.gap >= k.piece && this.now() - k.gap < MEMORY) || this.spare.delete(id); }
+  excused(id: string) { if (this.calm?.()) return true; const k = this.of(id); return (k.gap >= k.piece && this.now() - k.gap < MEMORY) || this.spare.delete(id); }
   forget(id: string) { this.all.delete(id); this.spare.delete(id); }
 }

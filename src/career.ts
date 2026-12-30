@@ -53,6 +53,7 @@ export class Career {
   }
   /** Is this what I am getting better at? */
   grows(c: CareerId) { return !!this.mine?.on.includes(CAREERS.indexOf(c)); }
+  rank(c: CareerId) { return this.mine?.r[CAREERS.indexOf(c)] ?? 0; }
   get founder() { return !!this.mine?.founder; }
 
   open(show: Show = 'me') { this.f.still(); this.shown = show; if (show === 'medals') this.open_ = chapterOf(this.level); this.draw(); if (!this.box.open) this.box.showModal(); this.body.scrollTop = 0; this.f.send({ t: 'career', do: 'see' }); this.standing.see(); }
