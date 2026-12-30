@@ -4,6 +4,7 @@
  */
 export interface Release { v: string; date: string; title: string; news: string[] }
 export const CHANGELOG: Release[] = [
+  { v: '1.44.2', date: '2026-12-30', title: 'Mind the oil', news: ['The puddle of oil is now under every Alfa Romeo, where it drips from.'] },
   { v: '1.44.1', date: '2026-12-30', title: 'Mind the oil', news: ['Every Alfa Romeo in town has a puddle of oil in front of it.'] },
   { v: '1.44.0', date: '2026-12-30', title: 'The park on the quay', news: ['A small park beside the culture centre: old pines and lindens, long tables in the shade, benches.', 'Its wooden playground has a castle, slides, swings and a seesaw behind a picket fence.', 'Plum trees line the broad walkway along the river.', 'The sign of Два Другара is on the right side of the house.'] },
   { v: '1.42.0', date: '2026-12-30', title: 'Health', news: ['A health bar under your money. Crashes, jumping out of a fast car and being hit by one hurt.', 'Food, drinks and a rest at a table make you feel better.', 'With no health left you wake up at Prolet, and the doctor wants a little money.', 'Get out of a moving car and it rolls on without you.'] },

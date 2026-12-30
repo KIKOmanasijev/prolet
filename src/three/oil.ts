@@ -1,10 +1,10 @@
-/** Every Alfa Romeo leaves a puddle of oil in front of itself. It grows while the car stands, and stays on the road for a while when it drives off. */
+/** Every Alfa Romeo leaves a puddle of oil under its engine. It grows while the car stands, and stays on the road for a while when it drives off. */
 import * as THREE from 'three';
 import { lookOf } from '../../shared/cars.js';
 import { drawn } from './assets.js';
 
 interface Puddle { car: number; x: number; z: number; a: number; size: number; /** when the car left it, in seconds */ left?: number }
-const MOST = 48, STAYS = 90, NOSE = 2.95;
+const MOST = 48, STAYS = 90, NOSE = 1.35;
 
 export class Oil {
   readonly mesh: THREE.InstancedMesh;
@@ -17,7 +17,7 @@ export class Oil {
       for (const [x, y, r, s] of [[128, 126, 88, 1], [226, 70, 13, 2], [36, 206, 15, 4], [214, 204, 10, 3], [44, 48, 8, 5]]) { blob(x, y, r, s); c.fillStyle = film; c.globalAlpha = 0.75; c.fill(); blob(x, y, r * 0.88, s); c.fillStyle = '#07070a'; c.globalAlpha = 0.96; c.fill(); }
       c.globalAlpha = 0.35; c.strokeStyle = film; c.lineWidth = 5; blob(116, 116, 48, 7); c.stroke(); c.globalAlpha = 1;
     });
-    this.mesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(1.7, 1.5).rotateX(-Math.PI / 2).translate(0, 0.02, 0), new THREE.MeshStandardMaterial({ map: tex, transparent: true, depthWrite: false, roughness: 0.08, metalness: 0.35, polygonOffset: true, polygonOffsetFactor: -4 }), MOST);
+    this.mesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(3.9, 3.6).rotateX(-Math.PI / 2).translate(0, 0.02, 0), new THREE.MeshStandardMaterial({ map: tex, transparent: true, depthWrite: false, roughness: 0.08, metalness: 0.35, polygonOffset: true, polygonOffsetFactor: -4 }), MOST);
     this.mesh.count = 0; this.mesh.frustumCulled = false; this.mesh.receiveShadow = true; this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   }
   update(cars: { id: number; x: number; y: number; a: number; color: number }[], dt: number) {
