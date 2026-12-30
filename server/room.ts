@@ -28,7 +28,7 @@ import { cleanFood, FOOD_PRICES, FOODS, MEAL_HEALS, PLATE } from '../shared/food
 import { inReach, isOwner, keepsBank } from '../shared/bank.js';
 import type { Counted } from '../shared/stats.js';
 import { cleanLook, isPress } from '../shared/look.js';
-import { lookFor } from '../shared/names.js';
+import { freeName, lookFor, nameKey } from '../shared/names.js';
 import { inPicture, SHOT } from '../shared/photo.js';
 import { cleanStation, MAD_CHANCE, type Mad, type Tuned } from '../shared/radio.js';
 import { inJail } from '../shared/station.js';
@@ -363,6 +363,7 @@ export class Room {
   /** Everybody who sleeps is there again after a start. */
   settle(accounts: Accounts) {
     this.accounts = accounts;
+    { const taken = new Set<string>(); for (const a of [...accounts.list()].sort((p, q) => p.made - q.made)) if (a.name) { const name = freeName(a.name, taken, MAX_NAME); if (name !== a.name) { a.name = name; accounts.touch(); } taken.add(nameKey(name)); } } // from before names had to be different
     for (const a of accounts.list()) if (a.place?.map === MAP && this.now() - a.place.at < SLEEPS) {
       const { x, y, dir, table, seat, drink, wear, at } = a.place, chair = table === null ? undefined : world.tables[table]?.seats[seat ?? -1]; if (table !== null && !chair) continue;
       if (table !== null && [...this.sleepers.values()].some((q) => q.table === table && q.seat === seat)) continue;
@@ -802,8 +803,9 @@ export class Room {
     const slept = this.sleepers.get(id), kept = acc?.place?.map === MAP ? acc.place : undefined, was = acc && m.wake === true ? old?.p ?? slept ?? kept : undefined;
     if (was) Object.assign(m, { x: was.x, y: was.y, dir: was.dir, table: was.table, seat: was.seat, drink: was.table === null ? null : was.drink, food: null, laptop: false, car: null, carSeat: null, whisper: false, wear: was.wear ?? 0, hand: 0 });
     this.sleepers.delete(id);
+    const asked = cleanText(m.name, MAX_NAME) || 'Гостин', name = this.ownName(asked, id, acc);
     const p: Player = {
-      ...(acc && { verified: true }), id, name: cleanText(m.name, MAX_NAME) || 'Гостин', look: lookFor(cleanText(m.name, MAX_NAME), cleanLook(m.look)),
+      ...(acc && { verified: true }), id, name, look: lookFor(name, cleanLook(m.look)),
       x: SPAWN.x, y: SPAWN.y, dir: 0, moving: false, table: null, seat: null, mic: false, drink: null,
       since: Math.max(this.now(), (before?.since ?? 0) + 1),
     };
@@ -842,6 +844,7 @@ export class Room {
     if (isObj(on) && s !== null && Number.isFinite(on.at) && on.at > this.radio.at && on.at <= this.now() + 5000) { this.tune({ s, at: on.at }, id); this.emit({ k: 'radio', ...this.radio }); }
     this.tell(conn, { t: 'welcome', id, ...(was && { woke: true }), ...(m.session !== undefined && !acc && { out: true }), players: [...this.players(), ...this.sleepers.values()], ice: this.ice(), radio: this.radio, cars: this.cars.map(step) });
     this.tell(conn, { t: 'town', town: this.chest.read() });
+    if (name !== asked) this.tell(conn, { t: 'note', text: `Името „${asked}“ е зафатено. Сега се викаш „${name}“.` });
     this.tellHealth(l);
     this.tellPurse(l); if (l.purse?.bag) this.tell(conn, { t: 'bag', items: l.purse.bag }); this.together.back(id); this.calls.back(id); if (this.mails.of(id).length) this.tellMails(id); this.tell(conn, { t: 'guests', g: this.jobs.list() });
     if (/^(taxi|police)$/.test(this.jobs.doing.get(id)?.k ?? '') && p.carSeat !== 0) this.jobs.stop(id); else this.jobs.tell(id);
@@ -849,6 +852,12 @@ export class Room {
     this.jobs.back(p);
     this.changed(l);
     if (!before && m.again !== true) this.counted('visits', 1);
+  }
+  /** Every name only once: the names of accounts are kept for them, also while they are away. The older account wins. */
+  private ownName(name: string, id: string, acc: Account | null) {
+    const mine = nameKey(name), taken = new Set([...this.players(), ...this.sleepers.values()].filter((q) => q.id !== id).map((q) => nameKey(q.name)));
+    for (const a of this.accounts.list()) if (a !== acc && a.name && !(acc && nameKey(acc.name) === mine && nameKey(a.name) === mine && a.made > acc.made)) taken.add(nameKey(a.name));
+    return freeName(name, taken, MAX_NAME);
   }
   /** Somebody asked for a drink; changing one's mind right away is not another one. */
   private ordered(l: Local, drink: number) { const t = this.now(); if (drink < 0 || t - (l.drankAt ?? -Infinity) < 20_000) return; l.drankAt = t; this.drank(drink); this.hurt(l, -DRINK); }

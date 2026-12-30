@@ -32,7 +32,7 @@ function enter(room: Room, name: string, extra = {}) {
 
 test('Martin Dimitrov is a pig, whatever look is sent', () => {
   const [r] = town(), a = enter(r, 'Ana');
-  for (const look of [[], [1, 1, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 1, 0, 0], [0, 0, 0, 0, 0, 0, 0, 3]]) { enter(r, 'Martin Dimitrov', { look, key: key(`Martin${look.length}${look[7]}`) }); expect(a.c.last('player')!.p.look[7]).toBe(4); }
+  for (const look of [[], [1, 1, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 1, 0, 0], [0, 0, 0, 0, 0, 0, 0, 3]]) { enter(r, 'Martin Dimitrov', { look, key: key('Martin') }); expect(a.c.last('player')!.p.look[7]).toBe(4); }
   enter(r, 'Kiko', { look: [0, 0, 0, 0, 0, 0, 0, 4] }); expect(a.c.last('player')!.p.look[7]).toBe(0); // nobody else, even when asked for
   enter(r, 'Emil', { look: [0, 0, 0, 0, 0, 1, 0, 0] }); expect(a.c.last('player')!.p.look).toEqual([0, 0, 0, 0, 0, 1, 0, 0]);
 });

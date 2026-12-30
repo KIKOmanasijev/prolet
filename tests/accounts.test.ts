@@ -103,3 +103,12 @@ test('over the web: only from our own page, and with nothing but the code', asyn
   expect(await post({ do: 'code', mail: 'a@b.mk' })).toEqual([200, { ok: true }]); expect((await post({ do: 'login', mail: 'a@b.mk', code }))[1]).toMatchObject({ ok: true, fresh: true });
   expect((await (await fetch(`${at}/api/stats`)).json()).accounts).toBe(true); app.close();
 });
+
+test('every name is there only once, and an account keeps its own', async () => {
+  const o = office(), { room, enter } = town(o), names = () => room.players().map((p) => p.name);
+  const a = enter('g1', { name: 'Кико' }), b = enter('g2', { name: 'kiko' }), c = enter('g3', { name: 'Кико' });
+  expect(names()).toEqual(['Кико', 'kiko 2', 'Кико 3']); expect(b.c.last('note')!.text).toContain('kiko 2'); expect(a.c.last('note')).toBeUndefined();
+  expect(enter('g1', { name: 'Кико' }).me().name).toBe('Кико'); expect(enter('g2', { name: 'kiko 2' }).me().name).toBe('kiko 2'); void c; // the same people again
+  expect(enter('g4', { name: 'Александар Велики'.slice(0, 16) }).me().name).toBe('Александар Велик'); expect(enter('g5', { name: 'Александар Велик' }).me().name).toBe('Александар Вел 2');
+  await member(o, 'e@f.mk', { name: 'Елена' }); expect(enter('g6', { name: 'Елена' }).me().name).toBe('Елена 2'); // away, still theirs
+});

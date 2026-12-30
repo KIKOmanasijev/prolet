@@ -249,6 +249,7 @@ function onMessage(m: ServerMsg) {
       myId = m.id; lost = false;
       if (m.out && mySession()) { forget(); setTimeout(() => toast('Најави се повторно за да го вратиш профилот'), 3000); drawProfile(); }
       if (m.woke) { const p = m.players.find((q) => q.id === myId); if (p) { Object.assign(me, { x: p.x, y: p.y, dir: p.dir, moving: false }); if (p.table === null && blocked(world, p.x, p.y)) Object.assign(me, backTo(p)); others.delete(myId); setTimeout(() => toast('Добро утро! Продолжуваш таму каде што заспа'), 600); } }
+      { const mine = m.players.find((q) => q.id === myId)?.name; if (mine && mine !== me.name && me.name) { me.name = mine; save(); } } // somebody else had mine
       voice.ice = m.ice;
       if (m.radio && m.radio.at > tuned.at) tune(m.radio);
       const ids = new Set(m.players.map((p) => p.id));

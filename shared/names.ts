@@ -19,3 +19,11 @@ export function girlName(name: string) {
   const first = words(name)[0] ?? '';
   return WOMEN.has(first) || (first.length > 2 && first.endsWith('a') && !MEN.has(first));
 }
+
+/** The same for names that people would take for one another: "Кико", "kiko" and "Ki ko!". Digits count. */
+export const nameKey = (name: string) => [...name.normalize('NFKC').toLowerCase()].map((c) => LATIN[c] ?? c).join('').normalize('NFD').replace(/[^\p{L}\p{N}]/gu, '') || name.normalize('NFKC').toLowerCase().replace(/\s/g, '');
+/** This name, or with a number behind it when somebody has it already. `taken` holds nameKeys. */
+export function freeName(name: string, taken: Set<string>, most: number) {
+  if (!taken.has(nameKey(name))) return name;
+  for (let n = 2; ; n++) { const end = ` ${n}`; let base = ''; for (const c of name) { if (base.length + c.length + end.length > most) break; base += c; } const s = base.trimEnd() + end; if (!taken.has(nameKey(s))) return s; }
+}
