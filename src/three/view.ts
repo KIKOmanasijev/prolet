@@ -295,7 +295,7 @@ export class View3D {
 
   private labels(c: Ctx, s: Scene, width: number, height: number, dt: number) {
     c.clearRect(0, 0, width, height); this.turnOf = 0;
-    const p = new THREE.Vector3(), base = Math.max(1, Math.min(height / 430, width / (width < height ? 330 : 640))), at = (x: number, y: number, z: number): [number, number, number] | null => { p.set(x, y + heightAt(x, z), z).applyMatrix4(this.camera.matrixWorldInverse); const d = -p.z; if (d < 0.2) return null; p.applyMatrix4(this.camera.projectionMatrix); return [((p.x + 1) / 2) * width, ((1 - p.y) / 2) * height, d]; };
+    const p = new THREE.Vector3(), base = Math.max(1, (s.small ?? 0) * 1.5, Math.min(height / 430, width / (width < height ? 330 : 640))), at = (x: number, y: number, z: number): [number, number, number] | null => { p.set(x, y + heightAt(x, z), z).applyMatrix4(this.camera.matrixWorldInverse); const d = -p.z; if (d < 0.2) return null; p.applyMatrix4(this.camera.projectionMatrix); return [((p.x + 1) / 2) * width, ((1 - p.y) / 2) * height, d]; };
     const fade = (id: string, on: boolean) => { const v = this.hidden.get(id) ?? 0, n = v + ((on ? 1 : 0) - v) * (1 - Math.exp(-dt * 10)); this.hidden.set(id, n); return n; };
     const list: { d: number; draw: () => void }[] = [];
     for (const a of s.actors) {

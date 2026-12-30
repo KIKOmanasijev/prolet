@@ -83,7 +83,7 @@ async function loadSolid(anyway = false, tries = 0) {
     const { View3D } = await import('./three/view.js');
     const gl = $<HTMLCanvasElement>('#world');
     solid = await View3D.create(world, gl, { touch, night, anyway: anyway || navigator.webdriver }, building);
-    solid.dist = back; if (!navigator.webdriver) solid.onStruggle = () => flat('The 3D view is too much for this device, so here is the map. V tries it again.');
+    solid.dist = back; if (!navigator.webdriver) solid.onStruggle = () => flat('The 3D view is too much for this device, so here is the map. ' + (touch ? 'The eye button' : 'V') + ' tries it again.');
     gl.hidden = !wantSolid;
     solid.onLost = () => toast('The graphics card took a break: here is the map until it is back');
     if (me.seat !== null) faceTable(); else if (playing && !navigator.webdriver) solid.behind([0, -Math.PI / 2, Math.PI / 2, Math.PI][me.dir]);
@@ -295,7 +295,7 @@ function upsert(p: Player, quiet = false) {
       me.car = p.car ?? null; me.carSeat = p.carSeat ?? null;
       stopWalking();
       if (me.car === null) { Object.assign(me, { x: p.x, y: p.y, moving: false }); others.get(myId)?.body.place(p.x, p.y); }
-      else if (got) toast(me.carSeat !== 0 ? 'You are a passenger. E gets out.' : touch ? 'You drive: push the stick up to go, down to reverse, sideways to steer. The E button gets out.' : 'You drive: W gas, S brake and reverse, A and D steer, Space handbrake, E gets out.');
+      else if (got) toast(me.carSeat !== 0 ? `You are a passenger${touch ? '' : '. E gets out.'}` : touch ? 'You drive with your left thumb: up is gas, down is brake and reverse, sideways steers. Stop to get out.' : 'You drive: W gas, S brake and reverse, A and D steer, Space handbrake, E gets out.');
     }
     if (p.table !== me.table || p.seat !== me.seat) {
       const sat = p.table !== null && me.table === null;
@@ -402,7 +402,7 @@ function refresh() {
 /* ---------- tables and microphone ---------- */
 
 const sitButton = $('#sit');
-sitButton.addEventListener('click', () => { sitButton.blur(); if (near !== null) sit(near); });
+sitButton.addEventListener('click', () => { sitButton.blur(); tableAction(); });
 /** Sitting down takes the microphone along as it is. */
 function sit(table: number) {
   if (!playing || me.table !== null) return;
@@ -744,7 +744,7 @@ function fived(a: string, b: string, hit: boolean) {
   if (!p || !q) return;
   if (!hit) {
     asks.set(a, { to: b, at: now });
-    if (b === myId) { toast(`${p.name} wants a high five! ${touch ? 'Tap E.' : 'Press E.'}`); sound.effect('jingle', fx.jingle, 0.15); }
+    if (b === myId) { toast(`${p.name} wants a high five! ${touch ? 'Tap the green button.' : 'Press E.'}`); sound.effect('jingle', fx.jingle, 0.15); }
     else if (a === myId) toast(`Your hand is up for ${q.name}`);
     return;
   }
@@ -792,7 +792,7 @@ volume.addEventListener('change', save);
 volume.addEventListener('pointerup', () => volume.blur()); // keys walk and choose stations again
 drawVolume();
 function drawStations() {
-  $('#stations-now').textContent = !music ? 'Your radio is off. Press R to hear it.' : radio.state === 'silent' ? `${STATIONS[tuned.s].name} is not answering. Try another one?` : 'What shall we listen to?';
+  $('#stations-now').textContent = !music ? `Your radio is off. ${touch ? 'Tap the note at the top' : 'Press R'} to hear it.` : radio.state === 'silent' ? `${STATIONS[tuned.s].name} is not answering. Try another one?` : 'What shall we listen to?';
   stations.querySelectorAll('#stations-list .btn').forEach((b, i) => b.setAttribute('aria-pressed', String(i === tuned.s)));
 }
 function openStations() { stopWalking(); closePanels(); drawStations(); $('#stations-face').replaceChildren(face(BARTENDER)); stations.hidden = false; }
@@ -849,7 +849,7 @@ function pins(): Pin[] {
   return [{ name: `${me.name} (you)`, x: me.x, y: me.y, kind: 'me' as const, talking: others.get(myId)?.talking }, ...list.reverse()];
 }
 // Whatever is open at the bottom pushes the microphone and the chat up
-const sheets = ['#table-panel', '#menu', '#stations', '#voice'].map((s) => $(s));
+const sheets = ['#table-panel', '#menu', '#stations', '#voice', '#ask', '#bag'].map((s) => $(s));
 const measure = new ResizeObserver(() => {
   const under = Math.max(...sheets.map((s) => s.offsetHeight));
   $('#hud').style.setProperty('--under', `${under && under + 12}px`);
@@ -981,6 +981,7 @@ function hotbar() {
   icon('#talk', micIcon(me.mic));
   $('#talk').classList.toggle('on', me.mic); for (const s of ['#talk', '#s-mic']) $(s).classList.toggle('whisper', me.whisper);
   icon('#s-table', me.table === null ? tableIcon() : cup());
+  $('#s-table').hidden = touch && me.table === null; // the big button does it there
   icon('#s-chat', chatIcon);
   icon('#s-yell', yellIcon());
   icon('#s-bag', bagIcon());
@@ -1009,34 +1010,34 @@ function hotbar() {
 
 /* ---------- E: use whatever is closest ---------- */
 
-/** What E (or the E button) does here, and where its hint floats. Add new things to this list. */
-interface Use { label: string; tap: string; x: number; y: number; hint: boolean; run: () => void }
+/** What E does here, and where its hint floats; on touch screens a button says `tap`, or the label. Add new things to this list. */
+interface Use { label: string; /** null: no button for it now */ tap?: string | null; x: number; y: number; hint: boolean; run: () => void }
 let use: Use | null = null;
 function usable(): Use | null {
   if (me.car !== null) {
     const c = cars.get(me.car);
-    return { label: 'Get out', tap: 'Tap E to get out', x: me.x, y: me.y - 1.6, hint: !!c && c.v === 0, run: () => net.send({ t: 'alight' }) };
+    return { label: 'Get out', tap: me.carSeat === 0 && c?.v !== 0 ? null : undefined, x: me.x, y: me.y - 1.6, hint: !!c && c.v === 0, run: () => net.send({ t: 'alight' }) };
   }
   const five = askedMe();
-  if (five) return { label: `High five ${five.name}`, tap: `Tap E: high five ${five.name}`, x: five.body.x, y: five.body.y - 0.5, hint: true, run: () => highFive(five) };
-  if (me.table !== null) return { label: 'Leave table', tap: '', x: me.x, y: me.y, hint: false, run: stand };
+  if (five) return { label: `High five ${five.name}`, x: five.body.x, y: five.body.y - 0.5, hint: true, run: () => highFive(five) };
+  if (me.table !== null) return { label: 'Leave table', tap: null, x: me.x, y: me.y, hint: false, run: stand };
   const holding = !!others.get(myId)?.leash, far = Math.hypot(dog.x - me.x, dog.y - me.y);
   const canLeash = !holding && !dog.sad && far < 2.2 && ![...others.values()].some((p) => p.leash);
-  const serdzho: Use = { label: 'Take Serdzho on the leash', tap: 'Tap E to walk Serdzho', x: dog.x, y: dog.y - 1.2, hint: true, run: () => net.send({ t: 'leash', on: true }) };
+  const serdzho: Use = { label: 'Take Serdzho on the leash', tap: 'Walk Serdzho', x: dog.x, y: dog.y - 1.2, hint: true, run: () => net.send({ t: 'leash', on: true }) };
   // He is always around the tables, so there the closer of the two counts
   if (canLeash && near !== null) { const t = world.tables[near]; if (far < Math.hypot(t.x + t.w / 2 - me.x, t.y + 0.5 - me.y)) return serdzho; }
-  if (near !== null) { const t = world.tables[near]; return { label: 'Sit down', tap: '', x: t.x + t.w / 2, y: t.y, hint: true, run: () => sit(t.id) }; }
-  if (bar) return { label: 'Talk to the bartender', tap: 'Tap E to talk to the bartender', x: waiter.bartender.x, y: waiter.bartender.y - 0.4, hint: true, run: talkToBartender };
+  if (near !== null) { const t = world.tables[near]; return { label: 'Sit down', x: t.x + t.w / 2, y: t.y, hint: true, run: () => sit(t.id) }; }
+  if (bar) return { label: 'Talk to the bartender', x: waiter.bartender.x, y: waiter.bartender.y - 0.4, hint: true, run: talkToBartender };
   const stall = stallAt(me.x, me.y);
-  if (stall) return { label: `Buy: ${STALLS[stall.v].name}`, tap: 'Tap E to buy something', x: stall.x + 0.5, y: stall.y - 0.4, hint: true, run: () => shop(stall.v) };
-  if (atStation(me.x, me.y)) return { label: 'Get a coffee to go', tap: 'Tap E for a coffee to go', x: STATION.x, y: STATION.y - 0.6, hint: true, run: openKiosk };
+  if (stall) return { label: `Buy: ${STALLS[stall.v].name}`, x: stall.x + 0.5, y: stall.y - 0.4, hint: true, run: () => shop(stall.v) };
+  if (atStation(me.x, me.y)) return { label: 'Get a coffee to go', tap: 'Coffee to go', x: STATION.x, y: STATION.y - 0.6, hint: true, run: openKiosk };
   if (canLeash) return serdzho;
   const c = nearCar();
   if (c) {
     const free = !riders(c.id).some((p) => p.carSeat === 0);
-    return { label: free ? 'Drive' : 'Get in', tap: free ? 'Tap the car to drive' : 'Tap the car to get in', x: c.x, y: c.y - 1.4, hint: true, run: () => net.send({ t: 'board', c: c.id }) };
+    return { label: free ? 'Drive' : 'Get in', x: c.x, y: c.y - 1.4, hint: true, run: () => net.send({ t: 'board', c: c.id }) };
   }
-  if (holding) return { label: 'Let Serdzho go', tap: '', x: me.x, y: me.y, hint: false, run: () => net.send({ t: 'leash', on: false }) };
+  if (holding) return { label: 'Let Serdzho go', x: me.x, y: me.y, hint: false, run: () => net.send({ t: 'leash', on: false }) };
   return null;
 }
 function nearCar() {
@@ -1049,6 +1050,7 @@ function tableAction() {
   if (u) u.run(); else toast('Nothing to use here. Walk up to a table, the bar, a market stall or a car.');
 }
 async function invite() {
+  if (touch && navigator.share) { try { return await navigator.share({ title: document.title, url: location.origin }); } catch (e) { if ((e as DOMException).name === 'AbortError') return; } }
   try { await navigator.clipboard.writeText(location.origin); toast('Invite link copied'); } catch { toast(location.origin); }
 }
 const actions: [string, string, () => void][] = [
@@ -1346,8 +1348,6 @@ function frame(now: number) {
     const b = me.table === null && me.car === null && !mine?.busy && atBar(me.x, me.y), n = mine?.busy || b ? null : findNear();
     if (n !== near || b !== bar) { near = n; bar = b; if (!b) stations.hidden = true; drawHotbar(); }
     if (ask.open && Math.hypot(me.x - ask.spot.x, me.y - ask.spot.y) > 1.1) ask.close();
-    // On phones a button offers the chair; with a keyboard it is E
-    sitButton.hidden = !touch || near === null || me.table !== null || me.car !== null || !menu.hidden || busyPanel() || !chatForm.hidden;
     for (const p of others.values()) {
       if (p.id === myId) Object.assign(p, { x: me.x, y: me.y, dir: me.dir, moving: me.moving, mic: me.mic, table: me.table, car: me.car, carSeat: me.carSeat });
       else if (p.car != null) { const c = cars.get(p.car); if (c) { const at = carAt(c, now); p.x = at.x; p.y = at.y; p.track.reset(at.x, at.y, now); } /* heard from where the car is */ }
@@ -1408,6 +1408,10 @@ function frame(now: number) {
       if (wanted) drawMenu();
     }
     use = usable();
+    // On touch screens a button says and does what E does with a keyboard
+    const tap = touch && use && menu.hidden && !kiosk && !busyPanel() && !sheet && chatForm.hidden && atlasBox.hidden ? (use.tap === undefined ? use.label : use.tap) : null;
+    if (sitButton.hidden !== !tap) sitButton.hidden = !tap;
+    if (tap && sitButton.textContent !== tap) sitButton.textContent = tap;
     const beside = !!others.get(myId) && !!nearest(); if (beside === $('#s-five').hidden) $('#s-five').hidden = !beside;
     strum();
     if (togo && !atBar(me.x, me.y, 0.8)) { togo = false; waiter.bartender.forget(); }
@@ -1441,7 +1445,7 @@ function frame(now: number) {
     bursts: bursts = bursts.filter((b) => now - b.at < LASTS[b.kind]),
     actors, me: playing ? myId : null, camX, camY, time: now, night,
     ready: playing && waiter.bartender.ready !== null ? { drink: waiter.bartender.ready, ...READY } : null,
-    hint: !playing || !use || !use.hint || !menu.hidden || busyPanel() ? null : { x: use.x, y: use.y, label: touch ? use.tap : `[E] ${use.label}` },
+    small: touch ? dpr : undefined, hint: touch || !playing || !use || !use.hint || !menu.hidden || busyPanel() ? null : { x: use.x, y: use.y, label: `[E] ${use.label}` },
     cars: [...cars.values()].map((c) => {
       const at = carAt(c, now), in_ = playing ? riders(c.id) : [];
       return { id: c.id, x: at.x, y: at.y, a: at.a, color: c.color, names: in_.map((p) => p.name).join(', '), mine: c.id === me.car, talking: in_.some((p) => p.talking), lights: in_.some((p) => (p.id === myId ? me.carSeat : p.carSeat) === 0) };
@@ -1585,7 +1589,7 @@ function enter() {
   $('#join').hidden = true;
   $('#hud').hidden = false;
   drawHotbar();
-  info(touch ? 'Left thumb walks, right thumb looks around, two fingers zoom. Walk up to a table to sit down. The bag is at the top.' : 'Walk with WASD, drag the mouse to look around, hold Shift to run. E sits down, talks to the bartender and uses things, Q: your bag, H: high five, hold Tab: map. M: microphone on or off (its button chooses who hears you), N at a table: whisper, Enter: chat, L: laptop, V: map view, scroll: zoom.');
+  info(touch ? 'Left thumb walks, push further to run. Right thumb looks around, two fingers zoom. A green button shows what you can do where you stand.' : 'Walk with WASD, drag the mouse to look around, hold Shift to run. E sits down, talks to the bartender and uses things, Q: your bag, H: high five, hold Tab: map. M: microphone on or off (its button chooses who hears you), N at a table: whisper, Enter: chat, L: laptop, V: map view, scroll: zoom.');
   if (sorry) setTimeout(() => toast(sorry), 3500); // after what the microphone has to say
   if (!before) tally.add('visits', 1);
   net.start();
