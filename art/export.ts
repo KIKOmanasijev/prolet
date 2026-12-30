@@ -1,10 +1,12 @@
 /** Hands the town to Blender: npx tsx art/export.ts */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import clip from 'polygon-clipping';
-import { BUILDINGS, buildWorld, H, layGround, OX, OY, ROOF, T, W, type Pt } from '../shared/world.js';
+import { BUILDINGS, buildWorld, layGround, OX, OY, ROOF, T, type Pt, TOWN } from '../shared/world.js';
 import { SIGNS } from '../shared/town.js';
 import { lookOf, STEPS } from '../shared/looks.js';
 import { stripes } from '../shared/stripes.js';
+
+const { w: W, h: H } = TOWN;
 
 const S = 16, RISE = Math.tan((40 * Math.PI) / 180), TALL = (floors: number) => 3.4 + Math.min(floors - 1, 5) * 1.3; // flatter than real ones, or they would hide the street behind
 mkdirSync('.art', { recursive: true });

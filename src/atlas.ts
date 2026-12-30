@@ -2,7 +2,10 @@
 import type { Ctx } from './canvas.js';
 import { FONT, label } from './labels.js';
 import { H, OX, OY, ROOF, W } from '../shared/world.js';
-import type { Pic } from './art.js';
+import { pic, type Pic } from './art.js';
+import { SOUTH_PINS } from '../shared/south.js';
+import { TOWN } from '../shared/world.js';
+import { SOUTH_PIC as S } from './south2d.js';
 
 export interface Pin { name: string; x: number; y: number; kind: 'me' | 'player' | 'regular' | 'staff' | 'dog'; talking?: boolean }
 /** What stands where, from Prolet's corner. The first ones show from far away, the rest when there is room. */
@@ -12,7 +15,7 @@ const PLACES: [string, string, number, number][] = [
   ['Парк на кејот', 'Playground and shade', -30, -186], ['Бели мугри', 'Culture centre', -10, -125], ['Македонска Пошта', 'Post office', -70, -28], ['Аптека Зегин', 'Pharmacy', 109, 80], ['GSP Pro Audio', 'Sound and light', 61, -11], ['Аптека Галениум', 'Pharmacy', 56, -45], ['NLB Банка', 'Bank', -57, 5],
   ['Mr Black', 'Café bar', 3, 113], ['Два Другара', 'Restaurant', 61, 51], ['Буре', 'Café bar', -131, -145], ['Сетек', 'Appliances', -60, 37], ['Uni Konzum', 'Books', 64, 109], ['Др Ленче', 'Doctor', 81, 57], ['Aura Boutique', 'Clothes', 46, -91], ['Lollipop', 'Clothes for children', 62, -19], ['Ginger', 'Bar', -71, -96], ['Megasport', 'Sports shop', -58, 20], ['Pace Garden', 'Restaurant', -75, -125],
   ['Ловен Дом', 'Museum', 100, 25], ['Phyrmata Bazata', 'Museum', 93, -80], ['Полициска станица', 'Police', 102, 126], ['Спортски терени', 'Sports pitches', -120, 110], ['Крушарско Маало', 'Neighbourhood', -105, -60],
-  ['ул. Маршал Тито', 'Street', -47, -40], ['ул. Тодосија Паунов', 'Street', 58, 12], ['бул. Стево Теодосиевски', 'Boulevard', 10, 74],
+  ['ул. Маршал Тито', 'Street', -47, -40], ['ул. Тодосија Паунов', 'Street', 58, 12], ['бул. Стево Теодосиевски', 'Boulevard', 10, 74], ...SOUTH_PINS,
 ];
 const COLORS = { me: '#ffe57a', player: '#ffffff', regular: '#9fe3ff', staff: '#ffb3d1', dog: '#e8b98a' };
 
@@ -68,7 +71,8 @@ export class Atlas {
     this.fit();
     const c = this.canvas.getContext('2d') as Ctx, { width: w, height: h } = this.canvas, q = Math.min(2, devicePixelRatio || 1), k = this.k, [x0, y0] = this.spot(0, 0);
     c.imageSmoothingEnabled = true; c.fillStyle = '#12101f'; c.fillRect(0, 0, w, h);
-    c.drawImage(this.pic ?? rough, x0, y0, W * k, H * k);
+    c.fillStyle = '#619244'; c.fillRect(x0, y0, W * k, H * k); const south = pic('south'); if (south) c.drawImage(south, x0 + S.x * k, y0 + S.y * k, S.w * k, S.h * k);
+    c.drawImage(this.pic ?? rough, x0, y0, TOWN.w * k, TOWN.h * k);
     if (this.pic && roof) c.drawImage(roof, x0 + ROOF.x * k, y0 + ROOF.y * k, ROOF.w * k, ROOF.h * k);
     c.fillStyle = 'rgba(18,16,31,.18)'; c.fillRect(0, 0, w, h); // so that names stand out
     const taken: [number, number, number, number][] = [], hits = (r: [number, number, number, number]) => taken.some((t) => r[0] < t[2] && t[0] < r[2] && r[1] < t[3] && t[1] < r[3]);

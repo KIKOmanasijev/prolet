@@ -5,11 +5,14 @@ import { CROSSINGS, inside } from '../../shared/looks.js';
 import { stripes } from '../../shared/stripes.js';
 import { PARKINGS } from '../../shared/town.js';
 import { BAYS, ISLANDS, RING, ROUND } from '../../shared/walk.js';
-import { H, OX, OY, T, W, type Pt } from '../../shared/world.js';
+import { OX, OY, T, type Pt, TOWN } from '../../shared/world.js';
 import { simple } from './ground.js';
 import { bend } from './land.js';
 import { outline } from './lay.js';
 import { Shape } from './shape.js';
+
+/** Only the centre: ул. Тодосија Паунов behind it is made of sheets.ts and south.ts. */
+const { w: W, h: H } = TOWN;
 
 /** Kerbs, zebra crossings, parking bays. id: the ground with Z cells per metre. */
 export function makeRoads(id: Uint8Array, Z: number) {

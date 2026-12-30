@@ -29,7 +29,7 @@ export function centre(world: World, lit: Lit[]) {
   /* ---- terraces: wooden tables, wicker chairs, large square shades over every second table ---- */
   const looks = new Map(TERRACES.map((t) => [t.cafe, t])), chairs = new Map<string, { x: number; z: number; turn: number }[]>(), shades = new Map<string, { x: number; z: number; turn: number }[]>(), top = new Shape(); let n = 0;
   for (const t of world.tables) {
-    if (!t.cafe) continue;
+    if (!t.cafe || t.bench) continue;
     const look = looks.get(t.cafe)!, x = t.x + t.w / 2, z = t.y + 0.5; top.tint('#7a5a3e').box(t.x + 0.1, 0.72, t.y + 0.06, t.x + t.w - 0.1, 0.756, t.y + 0.94, 1.5); top.tint('#2a2c30'); for (const s of [-0.55, 0.55]) { top.box(x + s - 0.03, 0.02, z - 0.03, x + s + 0.03, 0.72, z + 0.03); top.box(x + s - 0.04, 0, z - 0.32, x + s + 0.04, 0.03, z + 0.32); }
     top.tint('#e9e6df').lathe(x, 0.756, z, [[0, 0], [0.05, 0], [0.055, 0.03], [0.04, 0.03], [0, 0.01]], 10);
     const list = chairs.get(look.chair) ?? []; for (const s of t.seats) list.push({ x: s.x, z: s.y, turn: [0, -Math.PI / 2, Math.PI / 2, Math.PI][s.dir] }); chairs.set(look.chair, list);

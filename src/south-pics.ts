@@ -1,0 +1,34 @@
+/** Signs, painted walls and fences along ул. Тодосија Паунов, drawn for both views. */
+type C = CanvasRenderingContext2D;
+/** Pictures for signs, fences and painted walls: name, width, height. */
+export const PICS: [string, number, number][] = [
+  ['bees', 512, 128], ['co2', 512, 128], ['bloom', 512, 128], ['lukoil', 176, 512], ['autowelt', 128, 512], ['mak', 192, 224], ['gym', 256, 256], ['gate', 768, 96], ['stokomak', 384, 128], ['tigar', 256, 96], ['keramika', 256, 192], ['orev', 256, 128], ['mesh', 128, 64], ['bars', 128, 64], ['logo', 128, 128], ['canopy', 512, 64], ['canopy2', 512, 64], ['banner', 1024, 64], ['welt', 32, 128],
+];
+export function paintPics(key: string, c: C, w: number, h: number) {
+  const r = (x: number, y: number, a: number, b: number, f: string) => { c.fillStyle = f; c.fillRect(x, y, a, b); }, o = (x: number, y: number, a: number, f: string) => { c.fillStyle = f; c.beginPath(); c.arc(x, y, a, 0, 7); c.fill(); };
+  const t = (s: string, x: number, y: number, size: number, f: string, wide = w * 0.94, face = '700') => { c.fillStyle = f; c.font = `${face} ${size}px Arial, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(s, x, y, wide); };
+  const flower = (x: number, y: number, a: number, f: string, heart: string) => { for (let i = 0; i < 7; i++) o(x + Math.cos(i * 0.9) * a * 0.62, y + Math.sin(i * 0.9) * a * 0.62, a * 0.42, f); o(x, y, a * 0.34, heart); };
+  if (key === 'bees') {
+    r(0, 0, w, h, '#a9cfe0'); r(0, 92, w, 40, '#6f9a4a'); for (let i = 0; i < 9; i++) { c.strokeStyle = '#3f6a2f'; c.lineWidth = 4; c.beginPath(); c.moveTo(26 + i * 58, 128); c.lineTo(26 + i * 58, 62 + (i % 3) * 14); c.stroke(); flower(26 + i * 58, 58 + (i % 3) * 14, 22, ['#d8504a', '#f0b83a', '#e88ab4', '#f4f0e6'][i % 4], '#5a3a24'); }
+    for (let i = 0; i < 5; i++) { const x = 60 + i * 100, y = 22 + (i % 2) * 14; c.fillStyle = 'rgba(255,255,255,.8)'; c.beginPath(); c.ellipse(x - 4, y - 9, 6, 11, -0.4, 0, 7); c.ellipse(x + 7, y - 9, 6, 11, 0.4, 0, 7); c.fill(); c.fillStyle = '#f0b52a'; c.beginPath(); c.ellipse(x, y, 16, 9, 0, 0, 7); c.fill(); for (const q of [-6, 1, 8]) r(x + q, y - 8, 3, 16, '#1f1a14'); }
+  } else if (key === 'co2') {
+    r(0, 0, w, h, '#e8b05a'); r(0, 60, w, 70, '#d8783a'); o(420, 54, 34, '#f4e2a0'); for (let i = 0; i < 22; i++) { const b = 26 + ((i * 37) % 52); r(i * 24, 128 - b, 21, b, ['#2f3a4a', '#3d4a5c', '#25303e'][i % 3]); for (let y = 128 - b + 6; y < 124; y += 11) for (const q of [4, 12]) if ((i * 7 + y) % 3) r(i * 24 + q, y, 4, 5, '#f0d48a'); } t('CO2 REVOLUTION', 210, 32, 40, '#22301f', 380, '900');
+  } else if (key === 'bloom') { r(0, 0, w, h, '#26302f'); for (let i = 0; i < 26; i++) flower((i * 83) % w, 16 + ((i * 47) % 100), 14 + (i % 4) * 5, ['#d86a7a', '#f0e6da', '#e0a23a', '#8a6ab0', '#d84a3a'][i % 5], '#f0d050'); for (let i = 0; i < 24; i++) { c.fillStyle = '#4a7a4a'; c.beginPath(); c.ellipse((i * 61) % w, 8 + ((i * 29) % 116), 15, 5, i, 0, 7); c.fill(); } }
+  else if (key === 'lukoil') { r(0, 0, w, h, '#f4f4f2'); r(0, 0, w, 150, '#d8232a'); c.fillStyle = '#fff'; c.beginPath(); c.moveTo(w / 2, 14); c.lineTo(w / 2 + 34, 48); c.lineTo(w / 2, 88); c.lineTo(w / 2 - 34, 48); c.closePath(); c.fill(); t('ЛУКОЙЛ', w / 2, 118, 34, '#fff'); ['ЕКТО 100', 'ЕКТО 95', 'ДИЗЕЛ', 'ГАС'].forEach((s, i) => { t(s, w / 2, 172 + i * 62, 17, '#33363a'); r(26, 183 + i * 62, w - 52, 34, '#17181a'); t('88.8', w / 2, 201 + i * 62, 29, '#f0564a'); }); r(0, 424, w, 88, '#d8232a'); t('МАРКЕТ', w / 2, 450, 28, '#fff'); t('КАФЕ', w / 2, 486, 28, '#fff'); }
+  else if (key === 'autowelt') { r(0, 0, w, h, '#141416'); o(w / 2, 66, 46, '#d8232a'); t('AW', w / 2, 68, 42, '#fff', 80, '900'); t('AUTO', w / 2, 146, 36, '#fff'); r(12, 170, w - 24, 42, '#d8232a'); t('WELT', w / 2, 192, 36, '#fff'); ['#c9ccd0', '#5f93bd', '#d8d8d6', '#b5442f', '#7fa05a', '#c9a13a'].forEach((f, i) => { o(36 + (i % 2) * 56, 256 + Math.floor(i / 2) * 66, 22, f); o(36 + (i % 2) * 56, 256 + Math.floor(i / 2) * 66, 14, '#232427'); }); }
+  else if (key === 'mak') { c.fillStyle = '#1f4f9a'; c.beginPath(); c.ellipse(w / 2, h / 2, w / 2 - 3, h / 2 - 3, 0, 0, 7); c.fill(); c.fillStyle = '#f08a24'; c.beginPath(); c.ellipse(w / 2, h / 2 - 26, 44, 56, 0, 0, 7); c.fill(); o(w / 2, h / 2 - 16, 28, '#f4f4f0'); t('МАКПЕТРОЛ', w / 2, 172, 24, '#fff', 150); }
+  else if (key === 'gym') { r(0, 0, w, h, '#121214'); c.strokeStyle = '#d8b04a'; c.lineWidth = 9; c.beginPath(); c.moveTo(40, 78); c.lineTo(216, 78); c.stroke(); for (const x of [46, 64, 192, 210]) r(x - 6, 78 - (x === 46 || x === 210 ? 28 : 42), 12, x === 46 || x === 210 ? 56 : 84, '#d8b04a'); t('PREMIUM', w / 2, 160, 48, '#f4f2ec'); t('GYM', w / 2, 212, 54, '#d8b04a'); }
+  else if (key === 'gate') { r(0, 0, w, h, '#f2f2ee'); c.strokeStyle = '#8a2a20'; c.lineWidth = 6; c.strokeRect(5, 5, w - 10, h - 10); t('СОУ „ГОШО ВИКЕНТИЕВ“ КОЧАНИ', w / 2, h / 2 + 3, 46, '#8a2a20'); }
+  else if (key === 'stokomak') { r(0, 0, w, h, '#c9ccce'); t('СТОКОМАК', w / 2, 56, 58, '#d8232a', 350, '900'); c.strokeStyle = '#2f8f3a'; c.lineWidth = 9; c.beginPath(); c.moveTo(30, 100); c.quadraticCurveTo(190, 84, 354, 104); c.stroke(); }
+  else if (key === 'tigar') { r(0, 0, w, h, '#f4f4f2'); r(0, 0, w, 18, '#d8232a'); r(0, h - 18, w, 18, '#d8232a'); t('TIGAR', w / 2, h / 2 + 2, 50, '#d8232a', 230, '900'); }
+  else if (key === 'keramika') { r(0, 0, w, h, '#f2c832'); t('КЕРАМИКА', w / 2, 56, 42, '#8a2a20'); t('КУЗЕ 2000', w / 2, 108, 36, '#25282d'); for (let i = 0; i < 6; i++) r(14 + i * 39, 146, 34, 34, ['#a8492f', '#d8c8a8', '#5f93bd'][i % 3]); }
+  else if (key === 'orev') { r(0, 0, w, h, '#2f7d3a'); t('ФАБРИКА ЗА', w / 2, 40, 34, '#fff'); t('ОРИЗ', w / 2, 88, 48, '#f4e6a0'); }
+  else if (key === 'mesh') { c.clearRect(0, 0, w, h); c.strokeStyle = '#8a6a55'; c.lineWidth = 2.6; for (let x = -h; x < w + h; x += 12.8) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x + h, h); c.moveTo(x, h); c.lineTo(x + h, 0); c.stroke(); } }
+  else if (key === 'bars') { c.clearRect(0, 0, w, h); for (let x = 5; x < w; x += 9) r(x, 0, 3, h, '#26282a'); r(0, 6, w, 5, '#26282a'); r(0, h - 9, w, 5, '#26282a'); }
+  else if (key === 'logo') { c.clearRect(0, 0, w, h); o(64, 64, 62, '#141416'); o(64, 64, 52, '#d8232a'); t('AW', 64, 67, 50, '#fff', 90, '900'); }
+  else if (key === 'canopy') { r(0, 0, w, h, '#f6f6f4'); r(0, 8, w, 38, '#d8232a'); t('ЛУКОЙЛ', w / 2, 28, 34, '#fff'); }
+  else if (key === 'canopy2') { r(0, 0, w, h, '#7f95aa'); r(0, 48, w, 8, '#f08a24'); t('МАКПЕТРОЛ', w / 2, 26, 32, '#fff'); }
+  else if (key === 'banner') { r(0, 0, w, h, '#f4f4f2'); for (const x of [150, 874]) { t('AUTO', x - 44, 34, 40, '#141416', 120); r(x + 14, 12, 108, 42, '#d8232a'); t('WELT', x + 68, 34, 38, '#fff', 100); } t('НАЈГОЛЕМ ИЗБОР', 512, 34, 42, '#141416', 460); }
+  else if (key === 'welt') { r(0, 0, w, h, '#f6f6f4'); o(16, 24, 12, '#d8232a'); r(8, 46, 16, 70, '#141416'); }
+}
+

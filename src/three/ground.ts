@@ -1,6 +1,7 @@
 /** The ground, the deep river channel with its walls, and the hills around the town. */
 import * as THREE from 'three';
-import { across, H, OX, OY, RIVER, ROADS, T, W } from '../../shared/world.js';
+import { across, OX, OY, RIVER, ROADS, T, TOWN } from '../../shared/world.js';
+import { UNDER } from '../../shared/steps.js';
 import { STREETS } from '../../shared/town.js';
 import { makeAround } from './around.js';
 import { breath, layers, surface } from './assets.js';
@@ -10,6 +11,7 @@ import { RING, ROUND } from '../../shared/walk.js';
 import { makeRoads } from './roads.js';
 import { Shape, type V3 } from './shape.js';
 
+const { w: W, h: H } = TOWN;
 export const DEPTH = 3.6;
 /** Where the river drops over a low step, metres south of Prolet. */
 const WEIRS = [-118, -34, 47];
@@ -55,18 +57,19 @@ export async function makeGround(quick: boolean, laid: Promise<Laid>) {
   const hole = new THREE.DataTexture(river, fw, fh, THREE.RedFormat); hole.minFilter = hole.magFilter = THREE.LinearFilter; hole.needsUpdate = true;
   tileMap.unpackAlignment = hole.unpackAlignment = 1;
   const kinds = Array.from({ length: 18 }, (_, t) => LOOK[t] ?? other);
-  const mat = new THREE.MeshStandardMaterial({ roughness: 1 });
+  /** The ground of a piece of the map: x, y, width, height in tiles, and how much of the river is in it. */
+  const paint_ = (tileMap: THREE.Texture, area: [number, number, number, number], hole: THREE.Texture) => { const mat = new THREE.MeshStandardMaterial({ roughness: 1 });
   mat.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, { tiles: { value: tileMap }, hole: { value: hole }, diffs: { value: diff }, nors: { value: nor }, look: { value: kinds.map(([l, m, , r]) => new THREE.Vector3(l, 1 / m, r)) }, tint: { value: kinds.map(([, , c]) => new THREE.Vector3(...c)) } });
+    Object.assign(s.uniforms, { area: { value: new THREE.Vector4(...area) }, tiles: { value: tileMap }, hole: { value: hole }, diffs: { value: diff }, nors: { value: nor }, look: { value: kinds.map(([l, m, , r]) => new THREE.Vector3(l, 1 / m, r)) }, tint: { value: kinds.map(([, , c]) => new THREE.Vector3(...c)) } });
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vAt, vSlope;').replace('#include <project_vertex>', '#include <project_vertex>\nvSlope = vec2(landHeight(vAt + vec2(3., 0.)) - landHeight(vAt - vec2(3., 0.)), landHeight(vAt + vec2(0., 3.)) - landHeight(vAt - vec2(0., 3.))) / 6.;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvAt = (modelMatrix * vec4(position, 1.)).xz;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
       precision highp sampler2DArray;
-      varying vec2 vAt, vSlope; uniform sampler2D tiles, hole; uniform sampler2DArray diffs, nors; uniform vec3 look[18]; uniform vec3 tint[18];
+      varying vec2 vAt, vSlope; uniform vec4 area; uniform sampler2D tiles, hole; uniform sampler2DArray diffs, nors; uniform vec3 look[18]; uniform vec3 tint[18];
       vec3 gN; float gR; ${NOISE}
-      int tileAt(ivec2 p){ return int(texelFetch(tiles, clamp(p, ivec2(0), ivec2(${w - 1}, ${h - 1})), 0).r * 255. + .5); }`)
+      int tileAt(ivec2 p){ return int(texelFetch(tiles, clamp(p, ivec2(0), ivec2(area.zw * ${S}.) - 1), 0).r * 255. + .5); }`)
       .replace('#include <map_fragment>', `
-      if (texture2D(hole, vAt / vec2(${W}., ${H}.)).r > .5) discard;
-      { vec2 g = vAt * ${S}. - .5; ivec2 c = ivec2(floor(g)); vec2 f = fract(g), dx = dFdx(vAt), dy = dFdy(vAt);
+      if (texture2D(hole, (vAt - area.xy) / area.zw).r > .5 || ${UNDER('vAt', OX, OY)}) discard;
+      { vec2 g = (vAt - area.xy) * ${S}. - .5; ivec2 c = ivec2(floor(g)); vec2 f = fract(g), dx = dFdx(vAt), dy = dFdy(vAt);
         int k[4]; k[0] = tileAt(c); k[1] = tileAt(c + ivec2(1,0)); k[2] = tileAt(c + ivec2(0,1)); k[3] = tileAt(c + ivec2(1,1));
         bool soft = k[0]==0 || k[1]==0 || k[2]==0 || k[3]==0; float ragged = (vnoise(vAt * 9.) - .5) * (soft ? .5 : .08); vec2 q = smoothstep(${quick ? '.2, .8' : '0., 1.'}, f + ragged);
         float wt[4]; wt[0] = (1.-q.x)*(1.-q.y); wt[1] = q.x*(1.-q.y); wt[2] = (1.-q.x)*q.y; wt[3] = q.x*q.y;
@@ -86,6 +89,7 @@ export async function makeGround(quick: boolean, laid: Promise<Laid>) {
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = gR;')
       .replace('#include <normal_fragment_maps>', 'normal = normalize((viewMatrix * vec4(normalize(normalize(vec3(gN.x, gN.z * 1.2, -gN.y)) + vec3(-vSlope.x, 0., -vSlope.y)), 0.)).xyz);');
   };
+  return mat; }, mat = paint_(tileMap, [0, 0, W, H], hole);
   const flat = new THREE.PlaneGeometry(W, H, W / 2, H / 2).rotateX(-Math.PI / 2).translate(W / 2, 0, H / 2), top = new THREE.Mesh(flat, mat);
   top.receiveShadow = true; group.add(top);
 
@@ -199,5 +203,5 @@ export async function makeGround(quick: boolean, laid: Promise<Laid>) {
   /* ---- beyond the map: meadows, then the hills around Kočani ---- */
   group.add(makeLand(), makeAround(quick), makeRoads(id, S));
 
-  return { group, bed: bed_, tick: (time: number) => { flow.value = (time / 9000) % 1000; } };
+  return { group, paint: paint_, bed: bed_, tick: (time: number) => { flow.value = (time / 9000) % 1000; } };
 }

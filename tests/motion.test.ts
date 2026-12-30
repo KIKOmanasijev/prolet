@@ -33,7 +33,7 @@ test('people walk to every chair around the furniture, sit down, and get up agai
     let n = 0;
     for (; n < 600 && m.down < 1; n++) { const [px, py] = [m.x, m.y]; m.update(dt, s); expect(Math.hypot(m.x - px, m.y - py)).toBeLessThan(0.16); seen.add(m.pose(0).anim); }
     expect(n, `${t.name} ${i}`).toBeLessThan(360);
-    expect([m.x, m.y, m.heading]).toEqual([s.x, s.y, [0, 6, 2, 4][s.dir]]);
+    expect([m.x, m.y]).toEqual([s.x, s.y]); expect(m.angle).toBeCloseTo(s.a ?? ([0, 6, 2, 4][s.dir] * Math.PI) / 4);
     expect(seen.has('lower') && (seen.has('walk') || Math.hypot(start.x - s.x, start.y - s.y) < 1)).toBe(true);
     const p = standPoint(world, t, i);
     m.stand();

@@ -1,6 +1,9 @@
 /** The slow part of the ground, without anything of three.js in it: runs in a worker (lay.worker.ts), or here when there is none. */
 import { ALLEY } from '../../shared/looks.js';
-import { H, layGround, OX, OY, T, W, type Pt } from '../../shared/world.js';
+import { layGround, OX, OY, T, type Pt, TOWN } from '../../shared/world.js';
+
+/** Only the centre: ул. Тодосија Паунов behind it is made of sheets.ts and south.ts. */
+const { w: W, h: H } = TOWN;
 
 /** The dark slabs on the square: one more kind of ground. */
 export const SLATE = 17;
@@ -46,6 +49,15 @@ export function outline(field: Float32Array, w: number, h: number) {
   for (const k of [...next.keys()]) if (!heads.has(k) && next.has(k)) lines.push(follow(k));
   while (next.size) lines.push(follow(next.keys().next().value!));
   return lines;
+}
+/** One sheet of the ground behind the centre: SHEET metres wide, with a RIM around it that its neighbours have, too. */
+export const SHEET = 128, RIM = 2;
+export interface Sheet { id: Uint8Array<ArrayBuffer>; /** the edge of the asphalt, in tiles of the map */ kerbs: [number, number][][] }
+export function laySheet(S: number, x: number, y: number): Sheet {
+  const n = SHEET + 2 * RIM, { tiles } = layGround(S, { x: x - RIM, y: y - RIM, w: n, h: n }), w = n * 2, raw = new Float32Array(w * w), field = new Float32Array(w * w), F = S / 2, row = n * S;
+  for (let j = 0; j < row; j++) for (let i = 0; i < row; i++) if (tiles[j * row + i] === T.Road) raw[Math.floor(j / F) * w + Math.floor(i / F)] += 1 / (F * F * 9);
+  for (let j = 1; j < w - 1; j++) for (let i = 1; i < w - 1; i++) { let s = 0; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) s += raw[(j + b) * w + i + a]; field[j * w + i] = s; }
+  return { id: tiles, kerbs: outline(field, w, w).filter((l) => l.length > 7).map((l) => l.map(([a, b]) => [(a + 0.5) / 2 + x - RIM, (b + 0.5) / 2 + y - RIM])) };
 }
 export interface Laid { /** what lies where, S x S per tile */ id: Uint8Array<ArrayBuffer>; /** how much of the river is in each half tile */ hole: Uint8Array<ArrayBuffer>; lines: [number, number][][]; /** bumps of the water */ waves: Uint8ClampedArray<ArrayBuffer> }
 export function lay(S: number): Laid {
