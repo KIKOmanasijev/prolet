@@ -157,7 +157,7 @@ dialog::backdrop { background: rgba(10, 8, 24, .45); }
 #sit[hidden] { display: none; }
 #mini { pointer-events: auto; cursor: pointer; }
 #atlas { position: fixed; inset: 0; z-index: 6; pointer-events: auto; padding: max(18px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right)) max(18px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left)); background: rgba(18, 16, 31, .72); display: grid; }
-#atlas[hidden] { display: none; } #atlas.held #atlas-bar { display: none; }
+#atlas[hidden] { display: none; } #atlas.held #atlas-bar { display: none; } @media (max-height: 520px) { #atlas:has(#atlas-go:not([hidden])) #atlas-bar { display: none; } }
 #atlas-map { width: 100%; height: 100%; min-width: 0; min-height: 0; display: block; border: 3px solid #8f9bea; box-shadow: 0 0 0 3px var(--ink); cursor: grab; touch-action: none; } #atlas-map:active { cursor: grabbing; }
 #atlas-bar { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(max(18px, env(safe-area-inset-bottom)) + 14px); display: flex; gap: 6px; } #atlas-bar .btn { min-height: 44px; min-width: 44px; white-space: nowrap; }
 @media (min-width: 721px) and (pointer: fine) { #atlas-people { display: none; } }
