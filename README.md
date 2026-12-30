@@ -18,6 +18,12 @@ npm run snapshot   # draws the town to snapshots/*.png
 
 Every push to `main` goes live by itself: our own server builds it (see below) and open pages reload when it suits the player.
 
+### Who works on what
+
+`node scripts/claim.mjs` shows it, `start "<topic>" <files>` claims a topic and the next version number, `done <id>` gives it back; Claude does this
+by itself (`CLAUDE.md`, and a hook in `.claude/settings.json` shows the claims when a session starts). The claims are public: `LOCK.md` on the branch
+`claims`, which is never deployed; do not merge or delete it. After 6 hours without `renew` a claim counts as abandoned, after 3 days it is dropped.
+
 ### Movement and graphics
 
 `src/gait.ts` is how people walk and run: stride, cadence, joint angles and foot contact from measurements of real people, at any speed.
