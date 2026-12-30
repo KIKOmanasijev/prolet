@@ -392,3 +392,15 @@ After two street pictures of June 2026.
 
 - **Seen:** Admiral (black, blue letters, blue door, stones with a white leaf, cypresses in boxes), the spruces, the leaning posts along the kerb, the cars side by side in front of the shops, the pale green top and the painted shutters. In ул. 22ри Октомври: cars with their noses to the Telekom building on the left, one behind the other on the right, the patched road, the worn crossing, the fence of white slabs, the signs, the pole full of cables.
 - **Guessed:** the depth of Admiral and its side to the roundabout, where exactly the holes and patches are, how far the rows of cars go. No plates, names or numbers were taken from the pictures.
+
+## InnoVerse and the south end of ул. Димитар Влахов (1.98.0)
+
+From street pictures of June 2026, looked at only, taken every ten metres from the lane at Mozzart Club to the edge of the map, (-234, -144) to (-272, -84). Places in `shared/innoverse.ts`, houses and boards in `shared/centre-looks.ts`, details in `src/three/innoverse.ts`.
+
+- **Where:** the map gives InnoVerse at ул. Димитар Влахов 41, beside Mozzart, and its silver sign hangs there on the pictures. At no. 80, on the other side at the edge of the map, there is a yellow house and no sign of it.
+- **Seen:** the order of the shops and their boards on both sides, colours, storeys, balconies; the door and the three posters of InnoVerse, the passage beside them, the yellow corner of the betting shop; Вања posters, sacks and tools of the agricultural shop, the motorbike, the flowers over the florist's windows, the cash machine, the avocado wall, the red barriers, the garden behind mesh with a rusty gate, the peach house behind an iron fence, the big dark tree, poles, tyres, posts along the kerb, the row of cars on the east side.
+- **Estimated:** widths of the shops (the outline of the InnoVerse house is only 12 m long, so its bays are a little narrower than in reality), depths, where exactly poles, posts, trees and cars stand (one to two metres), which houses the numbers on the pictures belong to, the place and size of the peach house and the shed (not in OpenStreetMap).
+- **From the map only:** the crossing at the northern end. **From the air only:** the dirt track behind the block; between the two buildings beside Mozzart Club no car fits through here, so the track starts at the car park by the playground instead.
+- **Guessed:** backs of the houses, insides of the shops, colours of the cars. The posters are our own simplified drawings without the person on one of them. The board of a dentist with a person's name was left out, as were plates and house numbers.
+- **Not walkable:** the street goes on for about 190 m to the roundabout in the west. The map ends at x -272; the first 50 m beyond it are only drawn.
+- The northern part, from the lane up to Браќа Ставреви, was not looked at again. The map view still has the old roofs and ground here until somebody with Blender runs art/export.ts and art/town.py.
