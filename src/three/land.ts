@@ -27,7 +27,10 @@ for (const s of Object.values(THREE.ShaderLib)) if (s.vertexShader.includes('#in
 swap('fog_fragment', 'float fogFactor = 1.0 - exp( - fogDensity * fogDensity * vFogDepth * vFogDepth );', 'float fogFactor = .8 * ( 1. - exp( - fogDensity * vFogDepth ) );');
 
 // What is out of sight is found out with the height, too
-{ const F = THREE.Frustum.prototype, old = F.intersectsSphere, s = new THREE.Sphere(); F.intersectsSphere = function (q) { if (q.radius > 1e4) return old.call(this, q); s.center.copy(q.center); s.center.y += heightAt(q.center.x, q.center.z); s.radius = q.radius + Math.min(30, q.radius * 0.2); return old.call(this, s); }; }
+let hilly = true;
+/** For pictures of something that does not stand in the town, like the sky for the light: three.js's own helpers stand at 0, 0, and the hill at that corner of the map must not lift them out of sight. */
+export function flat<R>(make: () => R): R { hilly = false; try { return make(); } finally { hilly = true; } }
+{ const F = THREE.Frustum.prototype, old = F.intersectsSphere, s = new THREE.Sphere(); F.intersectsSphere = function (q) { if (!hilly || q.radius > 1e4) return old.call(this, q); s.center.copy(q.center); s.center.y += heightAt(q.center.x, q.center.z); s.radius = q.radius + Math.min(30, q.radius * 0.2); return old.call(this, s); }; }
 
 /** Everything `make` adds to these shapes keeps its form and stands with its floor at this height, whatever the slope. */
 export function levelled(shapes: Shape[], floor: number, make: () => void) {

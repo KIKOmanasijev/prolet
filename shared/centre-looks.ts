@@ -1,0 +1,195 @@
+import type { Look } from './looks.js';
+
+/**
+ * The city centre north and west of the park, one description per building, by OpenStreetMap way id.
+ * "seen" = on Google Street View (June 2026) or a photo sphere (May 2017), looked at only; "above" = from the satellite view, the
+ * rest filled in; "guess" = typical for the town. Paving, steps, kiosks and what OSM does not have: .art/centre-notes.txt.
+ */
+const ORANGE = '#bd6440', MAROON = '#5a2a28', TILE = '#a8492f', FLAT = '#a19d94';
+
+/** Three brick towers over the cafés: orange brick fins, beige walls between, a dark red edge at the roof. Seen from every side but the west. */
+const TOWER: Look = { floors: 8, low: 3.4, tall: 2.85, bay: 3.1, wall: '#cfb68f', base: '#e4e2dc', plinth: '#8f8a80', trim: ORANGE, frame: '#efece5', front: [90, 270], up: ['BwBGwBwB', 'BwGBwGwB', 'GwBBwBwB'], ground: 'SSESSSES', side: '.sBwBs.', yard: 'BwBwBG', rail: 'solid', railing: '#c9b79a', pillars: ORANGE, roof: 'flat', tiles: '#8a4a3c', chimneys: 5, top: { back: 2.4, wall: ORANGE, up: 'wdw', roof: 'gable', tiles: '#7a3a30' }, shops: 'kcokcoxe', ac: 0.35 };
+/** The long block of the shopping centre: light grey-beige walls, dark red cladding on the two highest floors that step back. Seen. */
+const GTC: Look = { floors: 9, low: 4, tall: 2.85, bay: 3.2, wall: '#d3ccbd', base: '#eceae4', plinth: '#8f8a80', trim: MAROON, frame: '#efece5', front: [90, 270], up: ['BwGBwBwB', 'BwBBwGwB', 'GwBBwBwB', 'BwBGwBwG'], ground: 'SESSESSS', side: '.w.B.w.', yard: 'BwBwBG', rail: 'solid', railing: '#c9c0ae', roof: 'flat', tiles: '#a08f7c', chimneys: 6, top: { back: 1.8, wall: MAROON, up: 'WdWdW', roof: 'flat', tiles: '#6b3a34' }, shops: 'cecokpce', ac: 0.35 };
+/** Ochre apartments across from the mall: long white parapets with a slot, shops with a step below. Seen. */
+const OCHRE: Look = { floors: 5, low: 3.4, tall: 2.85, bay: 3.3, wall: '#c08a4a', base: '#8a8378', plinth: '#a8a49a', trim: '#e6e1d5', frame: '#f1efe9', front: [180, 120, 210], up: ['BwWBwW', 'BWwBwW'], ground: 'SESSES', side: '.w.', yard: 'wBwwBw', rail: 'solid', railing: '#e6e1d5', roof: 'flat', tiles: FLAT, chimneys: 6, shops: 'mpkbce', awning: '#e6dcc0', ac: 0.4 };
+/** The small pavilions with eight corners on the deck at Димитар Влахов: brown glass over a low brick wall, a dark tin rim. Seen. */
+const PAVILION = (wall: string, more: Partial<Look> = {}): Look => ({ floors: 1, low: 3, bay: 2.4, wall, plinth: '#a0522f', trim: '#4a4038', frame: '#5a3f30', front: [270, 0, 180, 90], up: '.', ground: 'SSES', side: 'S', roof: 'hip', tiles: '#5f5a55', rise: 0.8, chimneys: 0, shops: 'cxo', ac: 0.4, ...more });
+/** Houses on the slope in the west; from above and typical for the town unless a line says "seen". */
+const HOUSE = (wall: string, floors: number, tiles = TILE, more: Partial<Look> = {}): Look => ({ floors, low: 3, tall: 2.85, wall, plinth: '#8a8378', trim: '#e4dcca', frame: '#f0ede6', front: [90], up: 'wBw', ground: 'wDw', side: 'w.w', yard: 'w.w', rail: 'bars', railing: '#4e4f52', roof: 'hip', tiles, chimneys: 1, ac: 0.2, ...more });
+
+export const CENTRE_LOOKS: Record<string, Look> = {
+  /* ---- 1: the square with the rice fountain and the shopping centre ---- */
+  'w852198016': { ...TOWER },
+  'w852198017': { ...TOWER, shops: 'kkxocxek' },
+  'w852198018': { ...TOWER, shops: 'xokceoxc' },
+  'w852198019': { ...GTC },
+  'w852198020': { ...GTC, shops: 'eccpocko' },
+  'w852198021': { ...GTC, shops: 'kcokecxo' },
+  // Стоковната: white-grey corrugated steel over a dark glass ground floor set back under it, few windows upstairs. Seen from north, east and south
+  'w223163136': { floors: 2, low: 3.6, tall: 4.6, bay: 4, wall: '#d5d7d8', base: '#4a4745', plinth: '#8f8a80', trim: '#bfc2c4', frame: '#5b5e62', front: [0, 90], up: ['..W...s.'], ground: 'SESSESSE', side: 'S.SE', yard: 'SSES', roof: 'flat', tiles: '#dcdcd8', chimneys: 0, shops: 'cexcpccc', ac: 0.3 },
+  // Треска, an apartment house on its own: beige, loggias with ochre parapets to the west. Seen
+  'w37879855': { floors: 8, low: 3.2, tall: 2.85, bay: 3.2, wall: '#d9cdb8', base: '#cfc8ba', plinth: '#8f8a80', trim: '#e9e2d2', frame: '#efece5', front: [270, 90], up: ['LwBLwB'], ground: 'SSESSS', side: '.WWW.', yard: 'wBwB', rail: 'solid', railing: '#b98d5c', roof: 'flat', tiles: FLAT, chimneys: 4, top: { back: 2.5, wall: '#8a7f70', up: 'W.W', roof: 'flat', tiles: '#8d8474' }, shops: 'oecx', ac: 0.3 },
+  // A long low shop hall under the trees (Телекабел). Above
+  'w849623113': { floors: 1, low: 3.8, bay: 3.4, wall: '#e4e0d6', plinth: '#8f8a80', trim: '#c9c5ba', frame: '#e9e6de', front: [90, 180], up: '.', ground: 'SSES', side: 'S.', roof: 'flat', tiles: '#c9c5bb', shops: 'eoxc', ac: 0.4 },
+  /* ---- north of ул. Маршал Тито ---- */
+  'w874438249': { ...OCHRE, shops: 'kmcoec' }, 'w874438250': { ...OCHRE, shops: 'mpbcek' }, 'w874438251': { ...OCHRE, front: [120, 180], shops: 'cckock' },
+  // Along Маршал Тито with a tiled roof (Стопанска банка), and the wing to the yard; from above and a little of it seen across the river
+  'w874438252': { ...OCHRE, front: [60, 90], shops: 'ooecpc', roof: 'hip', tiles: '#a65a40', rise: 2.6 },
+  'w874438961': { ...OCHRE, floors: 4, wall: '#d8cbb0', front: [300, 0], up: 'wWBwWw', ground: 'wSwDwS', roof: 'hip', tiles: '#a65a40', rise: 2.6, shops: 'ooxc' },
+  // The bent house: cream, two floors of windows and a red tin mansard above. Seen
+  'w874438255': { floors: 2, low: 3.6, tall: 3, bay: 3.1, wall: '#e0d3b4', plinth: '#9a948a', trim: '#efece4', frame: '#f4f3ef', front: [270, 300], up: 'WwW', ground: 'WwDW', side: 'w.w', yard: 'wWw', roof: 'flat', tiles: '#8d8474', top: { back: 0.4, wall: '#a83430', up: '.w.w', roof: 'hip', tiles: '#a83430' }, shops: 'oox', ac: 0.35 },
+  // White, with one bay framed in bright green, balconies glazed in on top. Seen
+  'w874438256': { floors: 4, low: 3.4, tall: 2.95, bay: 3.2, wall: '#e9e9e6', plinth: '#77756f', trim: '#6da84a', frame: '#f4f4f2', front: [270, 180], up: ['wWWw', 'wWWw', 'CCCC'], ground: 'DWWW', side: 'w.B', yard: 'wBBw', rail: 'bars', railing: '#c9cac8', roof: 'flat', tiles: FLAT, chimneys: 2, shops: 'ok', ac: 0.5 },
+  'w863289759': HOUSE('#dccfae', 2), // guess
+  // Старата касарна, on the hill: roof from above, walls a guess
+  'w863360437': { floors: 4, low: 3.6, tall: 3.3, bay: 3.2, wall: '#e3d8bf', plinth: '#8f887a', trim: '#f0ebdf', frame: '#f0ede6', front: [180], up: 'www', ground: 'wwDww', side: 'w.w', roof: 'hip', tiles: '#a5503a', rise: 3, chimneys: 4 },
+  // The primary school Ристо Јуруков: dusty red hipped roofs from above, walls a guess
+  'w874434002': { floors: 2, low: 3.6, tall: 3.5, bay: 3.6, wall: '#e2d9c6', plinth: '#8f887a', trim: '#cbbfa8', frame: '#f0ede6', front: [270, 90], up: 'RRR', ground: 'RRDR', side: 'w.w', roof: 'hip', tiles: '#a2524a', rise: 3, chimneys: 1 },
+  'w874434003': { floors: 2, low: 3.6, tall: 3.5, bay: 3.6, wall: '#e2d9c6', plinth: '#8f887a', trim: '#cbbfa8', frame: '#f0ede6', front: [270, 90], up: 'RRR', ground: 'RRDR', side: 'w.w', roof: 'hip', tiles: '#a2524a', rise: 3, chimneys: 1 },
+
+  /* ---- 5: the pavilions on the deck, ул. Димитар Влахов ---- */
+  'w852198031': PAVILION('#8d8a86', { trim: '#5d5148', tiles: '#7f8f80', shops: 'cc' }), // ЛЕО, toys; green tin rim; seen
+  'w852198034': PAVILION('#2f2d33', { shops: 'c' }), 'w852198032': PAVILION('#2f2d33', { shops: 'c' }), // Natalija, black glass; seen
+  'w852198029': PAVILION('#d9c3b0', { shops: 'x' }), 'w852198030': PAVILION('#d9c3b0', { shops: 'xo' }), // pink-beige, dark door; seen in part
+  'w852198028': PAVILION('#6b4a3a'), 'w852198027': PAVILION('#6b4a3a', { shops: 'k' }), 'w852198026': PAVILION('#6b4a3a', { shops: 'ko' }), // seen
+  'w852198025': PAVILION('#6b4a3a', { shops: 'p' }), 'w852198024': PAVILION('#6b4a3a', { shops: 'po' }), 'w852198023': PAVILION('#6b4a3a', { shops: 'ox' }), // seen
+  // The big grey one over a round cellar wall, an insurance office. Seen
+  'w852198022': PAVILION('#8e9299', { low: 3.4, plinth: '#8e9299', trim: '#3a3b42', frame: '#4b4d52', ground: 'S.SW', tiles: '#5b585b', shops: 'o', rise: 1 }),
+
+  /* ---- both sides of ул. Димитар Влахов, further south ---- */
+  // Brown tiled house south of the car park of Треска; above
+  'w852053044': HOUSE('#ddd6c8', 2, '#96583f', { front: [0], up: 'wWw', ground: 'SSE', shops: 'cxo' }),
+  'w1046995306': { floors: 1, low: 3, wall: '#d8d2c6', plinth: '#8f8a80', frame: '#e9e6de', front: [0], up: '.', ground: 'SE', side: '.', roof: 'flat', tiles: '#c2523f', shops: 'x' }, // above
+  // Mozzart: black and yellow below, grey above, a green flat roof. Seen
+  'w1046921806': { floors: 2, low: 3.6, tall: 3, bay: 3.4, wall: '#c3c6c9', base: '#1d1c1f', plinth: '#8f8a80', trim: '#d9a520', frame: '#e8e8e6', front: [330, 270, 0], up: 'wWwB', ground: 'SSES', side: 'w.w', rail: 'bars', railing: '#8f9499', roof: 'flat', tiles: '#8c9878', shops: 'xx', ac: 0.5 },
+  // New apartments, blue-grey with a steep grey tin roof with windows in it. Seen
+  'w1046921807': { floors: 4, low: 3.5, tall: 2.95, bay: 3, wall: '#9aa5b8', base: '#8a94a6', plinth: '#6d7079', trim: '#dfe2e6', frame: '#f1f2f4', front: [300, 270], up: ['wBWBw'], ground: 'SSESS', side: '.w.', yard: 'BwwB', rail: 'bars', railing: '#5c626d', roof: 'flat', tiles: '#a9adb3', top: { back: 1, wall: '#b9bec6', up: 'WdW', roof: 'gable', tiles: '#a9adb3' }, shops: 'xoce', ac: 0.35 },
+  // Tan, a wide balcony with a glazed-in one above it. Seen
+  'w1046921808': HOUSE('#c9a981', 3, '#96583f', { low: 3.4, front: [315, 270], up: ['wBBw', 'wCCw'], ground: 'SDSS', rail: 'solid', railing: '#c9a981', shops: 'exc', yard: 'wBw' }),
+  'w1046921809': HOUSE('#dcdad4', 3, '#b9bcbe', { low: 3.4, front: [315, 270], up: 'BwwB', ground: 'SSES', roof: 'flat', shops: 'kcx' }), // roof from above
+  // The west side: a plain grey house, a two-storey shop house, then lilac, and the tall ones with galleries; seen
+  'w1046255777': HOUSE('#a9a7b0', 2, '#8a5a44', { up: 'w.', ground: '.w' }),
+  'w1046255776': HOUSE('#c6bfae', 2, '#9a5a42', { up: 'WB', ground: 'SDS', rail: 'solid', railing: '#a99f8c', awning: '#d9dad8', shops: 'cx' }),
+  'w1046255790': HOUSE('#cfc8b8', 2, '#8f5a42', { up: 'Bw' }), 'w1046255791': HOUSE('#a8593c', 3, '#8f5a42', { up: '..w', ground: '.w', side: '.' }), // raw brick gable
+  'w1046255789': HOUSE('#dcd6c8', 2), 'w1046255779': HOUSE('#d8cfbc', 2, '#9f5a40'),
+  'w1046255778': HOUSE('#c3b5c4', 3, '#a05a3e', { front: [120], up: 'BwB', ground: 'SDS', rail: 'bars', shops: 'oc' }),
+  'w1046255780': HOUSE('#d9cdb4', 2, '#a05a3e', { front: [120] }),
+  'w1046255782': HOUSE('#d9c9bb', 2, '#b0594a'), 'w1046255781': HOUSE('#d9c9bb', 2, '#b0594a'),
+  'w1046255783': HOUSE('#dfd6c4', 2, '#b23a34', { front: [130] }),
+  'w1046255784': HOUSE('#efeeea', 4, '#a4684a', { low: 3.4, front: [130], up: 'BBwB', ground: 'SDSS', railing: '#b03a32', shops: 'cxc', ac: 0.4 }),
+  'w1046255785': HOUSE('#c9c8c4', 5, '#a4684a', { low: 3.4, front: [130], up: ['WBwB', 'BWBw'], ground: 'SSES', railing: '#4a4038', shops: 'poc', ac: 0.4 }),
+  'w1046255786': HOUSE('#d9cdb4', 3, '#a4684a', { front: [130], ground: 'SDw', shops: 'c' }),
+
+  /* ---- 6: the houses on the slope and the school; roofs from above, walls a guess unless it says "seen" ---- */
+  ...Object.fromEntries(([
+    ['w1046255771', '#ddd2bb', 2], ['w1046255772', '#e6dfd0', 2, '#a5583e'], ['w1046255773', '#d6c4a4', 2], ['w1046255774', '#e9e5da', 2, '#9f5a40'], ['w1046255775', '#cbb596', 2],
+    ['w903947319', '#c9c2b2', 1], ['w903947318', '#d2c8b4', 1], ['w903947320', '#dcd6c8', 2], ['w903947321', '#e4dccb', 2, '#a5583e'], ['w903947322', '#cfae93', 1],
+    ['w915570155', '#dcd6c8', 2], ['w915570156', '#d8c8a8', 2], ['w915570157', '#e6e0d2', 2, '#9f5a40'], ['w915570158', '#cfc6b3', 2],
+    ['w1046995286', '#dcd2be', 2], ['w1046995297', '#e6dfd0', 2, '#a5583e'], ['w1051576227', '#d9c9a8', 2], ['w1046999776', '#d8cfbc', 1, '#9f5a40'], ['w1046999777', '#e4dccb', 2],
+    ['w1046999778', '#cfae93', 2], ['w1046999779', '#d9cdb4', 1, '#8f5a48'], ['w1046999780', '#c9b591', 1], ['w1046999781', '#e6e2d8', 1, '#a5583e'],
+    ['w1046995287', '#dcd6c8', 2, '#6b4a42'], ['w1046995288', '#d6c4a4', 1, '#9a968c'], ['w1046995289', '#e4dccb', 1, '#8f5a48'], ['w1046995290', '#d9c9a8', 1], ['w1046995291', '#dfd3bb', 2, '#a5583e'],
+    ['w1046995292', '#e9e5da', 2, '#a5583e'], ['w1046995299', '#cfc8b8', 1], ['w1046995300', '#cfc8b8', 1], ['w1046995301', '#ddc9ab', 2, '#a8674a'],
+    ['w1046998498', '#dcd2be', 2], ['w1046998499', '#d8c8a8', 2, '#a5583e'], ['w1046998500', '#e4dccb', 1], ['w1046998501', '#cfc6b3', 1, '#9f5a40'],
+    ['w1051576225', '#d9cdb4', 2], ['w1051576226', '#d6cfc0', 2, '#a03a34'], ['w902544039', '#dcd6c8', 2], ['w902303369', '#d8c8a8', 2], ['w902303368', '#e4dccb', 2],
+  ] as [string, string, number, string?][]).map(([id, wall, floors, tiles]) => [id, HOUSE(wall, floors, tiles)])),
+  'w1046995293': HOUSE('#dcd9d2', 2, '#cfcabd', { roof: 'flat', front: [180] }), // a flat pale concrete roof
+  // New apartments on the boulevard: white with grey-beige frames, orange-red loggias, shops under white awnings. Seen
+  'w849616410': { floors: 8, low: 3.8, tall: 2.9, bay: 3.2, wall: '#e8e8e6', base: '#d9d8d4', plinth: '#8f8a80', trim: '#a0958a', frame: '#f4f4f2', front: [180], up: ['wRLwtB', 'wRLwBw'], ground: 'SSESSS', side: 'BwB', yard: 'wBwB', rail: 'bars', railing: '#4a4c50', roof: 'flat', tiles: '#b9bab8', chimneys: 5, shops: 'eecexk', awning: '#f1f0ec', ac: 0.3 },
+  // Bare brick, three floors, flower boxes. Seen
+  'w902544037': HOUSE('#a8563e', 3, '#8f5a48', { front: [0], up: 'wBw', ground: 'wDw', rail: 'bars', roof: 'flat', trim: '#b9b2a6' }),
+  // The corner with the bookshop and Уни-Конзум: whitewashed, a band of windows upstairs, red tin awning; behind it the hall under a wide red roof. Seen from the north
+  'w183984199': { floors: 2, low: 3.2, tall: 3.2, bay: 3.6, wall: '#dcdad2', plinth: '#8f8a80', trim: '#b9b4a8', frame: '#8d8f90', front: [0], up: 'RRR', ground: 'SSES', side: 'w.', yard: 'w.w', roof: 'gable', tiles: '#a89a88', rise: 1.4, shops: 'ocmx', awning: '#8a3a34' },
+  'w183984204': { floors: 2, low: 3.6, tall: 4, bay: 4, wall: '#dcdad2', plinth: '#8f8a80', trim: '#b9b4a8', frame: '#8d8f90', front: [0], up: 'RRR', ground: '..D.', side: '.R.', yard: 'RR', roof: 'gable', tiles: '#b04a3c', rise: 2 },
+  'w1046914121': { floors: 1, low: 2.8, wall: '#7a5a3e', trim: '#5a4030', front: [0, 90, 180, 270], up: '.', ground: '.', roof: 'hip', tiles: '#7a4a38', rise: 1.4 }, // a gazebo; build it open
+  // The grammar school: long, three floors, a brown-grey roof with solar panels; roof from above, walls a guess
+  'w183984202': { floors: 3, low: 3.6, tall: 3.4, bay: 3.8, wall: '#e2d8c2', plinth: '#8f8a80', trim: '#cfc4ae', frame: '#eceae4', front: [90, 270], up: 'RRR', ground: 'RRDRR', side: '.w.', roof: 'gable', tiles: '#93806f', rise: 1.8, chimneys: 1 },
+
+  /* ---- 4: the houses along Кеј на Револуцијата that OSM lacks; outlines are in .art/centre-notes.txt ---- */
+  'quay-1': HOUSE('#d8c27e', 3, '#a65a40', { low: 3.4, front: [270], up: 'BBw', ground: 'SDSS', shops: 'oce', ac: 0.4 }), // seen
+  'quay-2': HOUSE('#e9e7e0', 3, '#a65a40', { low: 3.6, front: [270], up: 'BBw', ground: 'SDDSS', shops: 'kkk', railing: '#8f9499' }), // seen
+  'quay-3': HOUSE('#efeeea', 4, '#a65a40', { low: 3.4, front: [250], up: 'BBw', ground: 'SSg', shops: 'cx', rail: 'solid', railing: '#e2e0da' }), // seen
+  'quay-4': HOUSE('#bdb6a8', 2, '#a19d94', { low: 3.4, front: [240], base: '#8a5f42', up: 'BB', ground: '=SESES', roof: 'flat', shops: 'cc', railing: '#dcdcda', awning: '#e9e4d6' }), // Сарита; seen
+  'quay-5': HOUSE('#d2c4a4', 2, '#6b5a50', { low: 3.6, front: [240], up: '.w', ground: 'SES', roof: 'gable', shops: 'c' }), // Fashion-Iva; seen
+  'quay-6': HOUSE('#cdc3ae', 3, '#a65a40', { low: 3.4, front: [240], up: 'BwB', ground: 'SSES', shops: 'oxo' }), // the bank; listed
+  'quay-7': HOUSE('#b8b2a6', 3, '#9a968c', { low: 3.4, front: [240], up: 'BwBB', ground: 'SDSES', roof: 'flat', railing: '#a9b0b2', shops: 'xcoo', awning: '#ece3c8' }), // Emma Luxe, Метфил; seen
+  'quay-8': HOUSE('#cfcbc0', 1, '#a19d94', { low: 3.6, front: [240], up: '.', ground: 'SDSE', roof: 'flat', terrace: '#cfcbc0', shops: 'cxx' }), // green nets on the terrace; seen
+  'quay-9': HOUSE('#7a4038', 3, '#a05a42', { low: 3.4, front: [240], base: '#a39a8c', up: 'BwB', ground: 'SSES', rail: 'curly', railing: '#2f3033', shops: 'ccc', awning: '#e6dfcc' }), // seen
+  'quay-10': HOUSE('#d5cfc2', 3, '#b08a6a', { low: 3.4, front: [240], up: 'BwB', ground: 'SDSS', shops: 'cxo' }), // above
+  'quay-11': HOUSE('#d8c3ae', 3, '#a65a40', { low: 3.4, front: [240], base: '#cdb8a2', plinth: '#7d6a58', up: 'BBwB', ground: 'SEDS', rail: 'solid', railing: '#d8c3ae', shops: 'cxo' }), // Марко Текстил, Bruno; seen
+  'quay-12': HOUSE('#cfc4b0', 2, '#96583f', { low: 3.4, front: [240], up: 'BwB', ground: 'SESS', shops: 'cck' }), // seen in part
+};
+
+export const CENTRE_NAMES: { text: string; x: number; y: number; w: number; z: number; h?: number; bg: string; fg: string; script?: boolean }[] = [
+  // The mall, north side from west to east; seen
+  { text: 'ВЕГОЕП', x: -153, y: -291.7, w: 2, z: 2.4, h: 0.6, bg: '#f4f2ee', fg: '#c62a26' },
+  { text: 'ЗЛАТАР ФИЛЕ', x: -147, y: -291.7, w: 4, z: 3.5, h: 0.9, bg: '#2a2624', fg: '#f1efe9' },
+  { text: 'КОНТОПЛУС', x: -141.5, y: -291.7, w: 3.8, z: 3.5, h: 0.8, bg: '#1f2023', fg: '#f4f2ee' },
+  { text: 'view', x: -128, y: -285.1, w: 5, z: 6.8, h: 1.1, bg: '#c9cacb', fg: '#2b2c2f' },
+  { text: 'СУЗАН', x: -131, y: -285.1, w: 3, z: 3.4, h: 0.6, bg: '#3f8fd0', fg: '#f4f2ee', script: true },
+  { text: 'МАРКЕТ', x: -122.2, y: -278, w: 5, z: 4, h: 0.9, bg: '#d5d7d8', fg: '#c62a26' },
+  { text: 'Stark', x: -122.2, y: -263, w: 4, z: 1.2, h: 1.6, bg: '#f0c232', fg: '#2456a4', script: true },
+  { text: 'ЕДНО Е СКОПСКО', x: -161, y: -276, w: 8, z: 3.3, h: 0.6, bg: '#2f4a38', fg: '#f4f2ee' }, // on the awning of the café, seen in 2017
+  // The arcade at the car park; seen. on the front of the podium
+  { text: 'СПОРТИСИМО', x: -116, y: -243, w: 5, z: 3.1, h: 0.7, bg: '#ecebe6', fg: '#d5352c' },
+  { text: 'ИДЕАЛ', x: -146, y: -251, w: 4.5, z: 3.1, h: 0.7, bg: '#a9b6c0', fg: '#f4f2ee' }, // seen in 2017, listed today
+  // On the towers and their deck; seen
+  { text: 'ПИЦЕРИЈА ФИЛЕА', x: -177.5, y: -238, w: 4, z: 6.1, h: 1.5, bg: '#f2f0ea', fg: '#1f8a5a' },
+  { text: 'ЗЛАТНА КОПАЧКА', x: -198, y: -273.5, w: 4, z: 3.2, h: 0.7, bg: '#c62a26', fg: '#f4d24a' },
+  { text: 'ЕВРОМАРКЕТ', x: -193, y: -273.5, w: 4.4, z: 3.2, h: 0.8, bg: '#2f56a8', fg: '#f4f2ee' },
+  // Across the street; seen
+  { text: 'ДОМАШНА КУЈНА', x: -199, y: -302.4, w: 3, z: 2.9, h: 0.8, bg: '#c94a26', fg: '#f4f2ee', script: true },
+  { text: 'Lila', x: -194.5, y: -302.4, w: 3, z: 1, h: 0.9, bg: '#2456a4', fg: '#f0d23a' },
+  { text: 'МАРКЕТ РИЧ', x: -176.5, y: -302.4, w: 3, z: 3.1, h: 0.7, bg: '#1f2023', fg: '#f4f2ee' },
+  { text: 'ZEGIN АПТЕКА', x: -170, y: -302.4, w: 6.4, z: 3, h: 1.1, bg: '#1d2f6e', fg: '#f0d23a' },
+  { text: 'СТОПАНСКА БАНКА', x: -170, y: -348.2, w: 6, z: 3.2, h: 0.7, bg: '#f2f0ea', fg: '#2456a4' }, // listed
+  // Димитар Влахов; seen
+  { text: 'ЛЕО', x: -218.3, y: -289.6, w: 2.6, z: 3, h: 0.9, bg: '#8d8a86', fg: '#c2265e' },
+  { text: 'NATALIJA', x: -226.4, y: -273.5, w: 2.4, z: 1.2, h: 0.9, bg: '#2f2d33', fg: '#d9b45a' },
+  { text: 'АД ОСИГУРИТЕЛНА ПОЛИСА', x: -220, y: -152.3, w: 4, z: 1.6, h: 0.9, bg: '#f2f2f0', fg: '#3a3b42' },
+  { text: 'MOZZART CLUB', x: -221, y: -138, w: 7, z: 3, h: 0.7, bg: '#1d1c1f', fg: '#f0b81e' },
+  { text: 'ВАЊА', x: -233.2, y: -112.7, w: 3.6, z: 1.4, h: 1.2, bg: '#c2265e', fg: '#ffffff', script: true },
+  // The boulevard; seen
+  { text: 'ФИЛАДЕЛФИЈА', x: -205, y: 59.3, w: 5, z: 3.1, h: 0.7, bg: '#26304a', fg: '#f4f2ee' },
+  { text: 'KONČAR', x: -186, y: 59.3, w: 3, z: 3.1, h: 0.6, bg: '#22407a', fg: '#f4f2ee' },
+  { text: 'КНИЖАРНИЦА', x: -223, y: 81.5, w: 7, z: 3, h: 0.7, bg: '#f2f0ea', fg: '#26282c' },
+  { text: 'УНИ-КОНЗУМ', x: -238, y: 81.5, w: 5, z: 3.2, h: 0.8, bg: '#f2f0ea', fg: '#2f5fa8' },
+  { text: 'TREND', x: -156, y: -316.6, w: 5, z: 3.1, h: 0.8, bg: '#26282c', fg: '#f4f2ee' },
+];
+
+/** The cafés stand in one row under parasols, from the steps in the north to the trees in the south. */
+export const TERRACES: { cafe: string; area: [number, number][]; shade: 'parasol' | 'awning' | 'glass' | 'none'; cloth: string; chair: string; tables: number }[] = [
+  { cafe: 'Либеро', area: [[-177, -263], [-168, -263], [-168, -254], [-177, -254]], shade: 'parasol', cloth: '#ece6dc', chair: '#6f6a66', tables: 9 }, // seen: grey wicker, cream parasols
+  { cafe: 'Уни Пуб', area: [[-177, -253.5], [-168.5, -253.5], [-168.5, -245], [-177, -245]], shade: 'parasol', cloth: '#ece6dc', chair: '#2a2628', tables: 10 }, // seen
+  { cafe: 'Пикадили', area: [[-177, -244.5], [-168.5, -244.5], [-168.5, -237.5], [-177, -237.5]], shade: 'parasol', cloth: '#ece6dc', chair: '#4a3f42', tables: 9 }, // seen
+  { cafe: 'Меџик', area: [[-177, -237], [-166, -237], [-166, -229.5], [-177, -229.5]], shade: 'parasol', cloth: '#2f8a45', chair: '#b03028', tables: 8 }, // seen: green parasols, red and olive armchairs
+  { cafe: 'Класик', area: [[-177, -229], [-167, -229], [-167, -221], [-177, -221]], shade: 'awning', cloth: '#b7352e', chair: '#5a4636', tables: 8 }, // red awning seen
+  { cafe: 'Delikates', area: [[-166, -291], [-161.5, -291], [-161.5, -272], [-166, -272]], shade: 'parasol', cloth: '#2f8a45', chair: '#a8783e', tables: 9 }, // seen
+];
+
+export const CENTRE_TREES: [number, number, number][] = [
+  // The big maple on the steps by the fountain, birches and a spruce behind it; seen
+  [-156, -252.5, 2], [-153, -241, 1], [-159, -231, 1], [-154.5, -227, 0], [-155, -222, 11], [-160.5, -221, 1],
+  // The dense double row south of the square; above
+  [-161, -202, 0], [-156, -202, 0], [-161, -195, 0], [-156, -194, 0], [-161, -187, 0], [-156, -186, 0], [-161, -179.5, 0], [-156, -178, 0], [-159, -172, 0],
+  // The car park: young trees at the arcade, dark plums and ball trees towards the street; seen
+  [-107, -221, 3], [-107, -213, 3], [-109, -204, 3], [-107, -178, 1],
+  [-96, -232, 7], [-94, -224, 3], [-92, -214, 7], [-91, -207, 6], [-90, -201, 7], [-90, -194, 6], [-89, -189, 7], [-91, -178, 1], [-88, -173.5, 1], [-85, -171.5, 1],
+  // At the mall: catalpas, ball trees and plums
+  [-115, -279, 0], [-110, -266, 0], [-104, -254, 6], [-101, -245, 6], [-120, -290.5, 6], [-124, -290.5, 0], [-129, -290.5, 6], [-133.5, -290.5, 7],
+  // Lindens between the street and the river; seen
+  [-83, -233, 0], [-80, -213, 0], [-77, -203, 0], [-74, -190, 0], [-71, -176, 0], [-102, -274, 0], [-95, -259, 0], [-89, -246, 0],
+  // Along Димитар Влахов, old broad lindens between the parked cars; seen
+  [-227, -281, 0], [-227.5, -266, 0], [-226.5, -252, 0], [-229, -241, 0], [-229.5, -216, 0], [-229.5, -200.5, 0], [-230, -188, 0], [-230, -176, 0], [-229, -166, 0], [-191, -167, 0], [-184, -167, 0], [-250, -232, 10],
+  // Маршал Тито north of the crossing: plums and ball trees at the parked cars, lindens on the wall over the river; seen
+  [-164, -350, 7], [-158, -341, 0], [-155, -336, 7], [-148, -323, 7], [-143, -315, 7], [-143, -309, 0], [-143, -341, 0], [-137, -333, 0], [-132, -325, 0], [-126, -318, 0], [-121, -309, 0],
+  // The little park with the containers: two weeping birches and a round bush
+  [-151.5, -305.5, 1], [-147.5, -306, 1],
+  // The east bank north of the bridge: one huge ash, lindens and birches in the lawn
+  [-95.5, -314.5, 2], [-104, -334, 0], [-111, -346, 0], [-86, -318, 1], [-81, -319, 1], [-76, -327, 0], [-75, -339, 0], [-82, -350, 0], [-90, -345, 1], [-72, -356, 0],
+  // The second park along the quay: from the crossing to the playground small dark plums, then lindens, a catalpa, broad crowns in the south; seen in part
+  [-62, -261, 7], [-55.5, -251, 0], [-50, -235, 0], [-50, -223, 7], [-48, -215, 7], [-44, -207, 7], [-43, -199.5, 7], [-43, -231, 0], [-39, -227, 0], [-35.5, -220, 0], [-32, -211, 4], [-27, -200, 0],
+  [-34.5, -194, 0], [-22, -187, 2], [-29, -187, 0], [-21, -178, 2], [-34, -176, 0], [-32, -166, 0], [-14, -166, 0],
+  // The school yard; above
+  [-237, 99.5, 0], [-177, 103, 0], [-172, 97, 0], [-211.5, 120.5, 0], [-196.5, 127, 0], [-184, 124, 0], [-140, 146, 0],
+];

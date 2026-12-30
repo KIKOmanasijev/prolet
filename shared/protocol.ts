@@ -91,7 +91,7 @@ export type ServerMsg =
   | { t: 'reload' };
 
 /** Raise this whenever the map or the tables change. */
-export const MAP = 10;
+export const MAP = 11;
 
 /** Close code: the same player connected somewhere else. */
 export const REPLACED = 4001;

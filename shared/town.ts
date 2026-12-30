@@ -3,6 +3,7 @@
  * Metres relative to Prolet, x to the east and y to the south. Shops and bars that are missing
  * there stand where the zk.mk directory puts their address.
  */
+import { CENTRE } from './centre.js';
 import type { BuildingStyle, Pt } from './world.js';
 
 /** Style, tone, outline, and the OpenStreetMap way: looks.ts describes it under that name. */
@@ -82,6 +83,7 @@ export const OUTER: [BuildingStyle, number, Pt[], string?][] = [
   ['house', 0, [[1.3, -177.7], [-2.6, -184.4], [7.8, -190.4], [11.7, -183.7]], 'kej-7'],
   // The low optician between the two houses on ул. Маршал Тито
   ['shop', 0, [[-68.1, -117.4], [-69.3, -123.2], [-77.5, -121.6], [-76.3, -115.8]], 'optika'],
+  ...CENTRE,
 ];
 
 /** Streets further out: width and middle line. */

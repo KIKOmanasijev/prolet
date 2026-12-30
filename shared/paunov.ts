@@ -3,6 +3,7 @@
  * Outlines and lines: OpenStreetMap (© OpenStreetMap contributors, ODbL), metres from Prolet. What was seen, listed or
  * guessed about every house is in art/town-notes.md; looks.ts describes them under the same names.
  */
+import { OX, OY } from './size.js';
 import type { Pt, Prop } from './world.js';
 
 /** The middle of the northbound carriageway leaves (106, 96) in this direction; o: metres to its right, towards the shops. */
@@ -30,7 +31,7 @@ export const BEYOND: [string, Pt[]][] = [
   ['w849618791', [[178.1, 196.4], [165.5, 183.1], [157.4, 190.4], [170.7, 203.5]]],
 ];
 
-const at = (kind: 'tree' | 'bush', s: number, o: number, v: number): Prop => { const [x, y] = spot(s, o); return { kind, x: x + 144, y: y + 170.45, v }; };
+const at = (kind: 'tree' | 'bush', s: number, o: number, v: number): Prop => { const [x, y] = spot(s, o); return { kind, x: x + OX, y: y + OY + 0.45, v }; };
 /** Lindens and maples along the shops, maples in front of the police and behind the parked cars, shrubs in the bed. */
 export const GREEN: Prop[] = [
   ...[12, 20, 29, 37, 47, 56, 72, 82, 97, 106].map((s, i) => at('tree', s, 5.6, i % 3 === 1 ? 2 : i === 6 ? 3 : 0)),

@@ -41,4 +41,4 @@ export const TREES: [number, number, number][] = [
   [-13, 112, PLUM], [-11, 105, YOUNG], [-72, 63, PLUM], [-86, 63, PLUM], [-94, 63, LINDEN], [-106, 63, PLUM], [-116, 63, LINDEN], [-127, 63, BIRCH], [-134, 63, BIRCH],
 ];
 /** No other trees grow here: this part was looked at. */
-export const surveyed = (x: number, y: number) => x > -66 && x < 60 && y > -142 && y < 84;
+export const surveyed = (x: number, y: number) => (x > -66 && x < 60 && y > -142 && y < 84) || (x > -190 && x < -70 && y > -320 && y < -165);

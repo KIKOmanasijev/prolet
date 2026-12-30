@@ -28,7 +28,7 @@ test('every client builds the same town', () => {
 });
 test('every table can be walked to from the start', () => { for (const t of world.tables) expect(reach(t.x + 1, t.y, 1.5), t.name).toBe(true); });
 test('the bar is laid out like the drawing', () => {
-  const tall = world.tables.filter((t) => t.tall), smoke = world.tables.filter((t) => t.smoke), low = world.tables.filter((t) => !t.tall && !t.smoke);
+  const tall = world.tables.filter((t) => t.tall), smoke = world.tables.filter((t) => t.smoke), low = world.tables.filter((t) => !t.tall && !t.smoke && !t.cafe);
   expect([tall.length, smoke.length, low.length]).toEqual([6, 5, 6]);
   for (const t of smoke) expect(t.x + t.w).toBeLessThan(COUNTER.x0 + 1);
   for (const t of [...tall, ...low]) expect(t.x).toBeGreaterThan(COUNTER.x1);
@@ -73,4 +73,10 @@ test('standing up always ends on free ground near the chair', () => {
     expect(Math.hypot(p.x - s.x, p.y - s.y)).toBeLessThan(2.5);
     expect(reach(p.x, p.y, 0.5)).toBe(true);
   });
+});
+test('the cafés in the centre have tables one can walk to from Prolet, and their guests order for themselves', () => {
+  const out = world.tables.filter((t) => t.cafe), seen = new Uint8Array(W * H), todo = [idx(Math.floor(SPAWN.x), Math.floor(SPAWN.y))]; seen[todo[0]] = 1;
+  while (todo.length) { const k = todo.pop()!, x = k % W, y = Math.floor(k / W); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = x + a, Y = y + b, q = Y * W + X; if (X < 0 || Y < 0 || X >= W || Y >= H || seen[q] || blocked(world, X + 0.5, Y + 0.85)) continue; seen[q] = 1; todo.push(q); } }
+  expect(new Set(out.map((t) => t.cafe)).size).toBeGreaterThanOrEqual(5);
+  for (const t of out) expect(t.seats.some((s) => [[1, 0], [-1, 0], [0, 1], [0, -1], [0, 0]].some(([a, b]) => seen[idx(Math.floor(s.x) + a, Math.floor(s.y) + b)])), `${t.cafe} ${t.id}`).toBe(true);
 });

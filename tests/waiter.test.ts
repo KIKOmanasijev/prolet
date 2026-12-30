@@ -17,7 +17,7 @@ function scene() {
 const home = (w: Waiter) => !w.moving && Math.hypot(w.x - HOME.x, w.y - HOME.y) < 0.8;
 
 test('he serves every seat of every table, in the hall and in the smoking area', () => {
-  for (const t of world.tables) t.seats.forEach((_, i) => {
+  for (const t of world.tables.filter((t) => !t.cafe)) t.seats.forEach((_, i) => {
     const { w, sit, run } = scene(), g = sit('me', t.id, i);
     expect(run(() => w.asking('me')), t.name).toBeLessThan(11);
     expect(Math.hypot(w.x - g.x, w.y - g.y), `${t.name} ${i}`).toBeLessThan(2.2);
