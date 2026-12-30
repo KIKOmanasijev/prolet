@@ -10,7 +10,7 @@ import { BEYOND } from '../../shared/paunov.js';
 import { fenced, within } from '../../shared/solid.js';
 import { SOUTH_BUILDINGS } from '../../shared/south.js';
 import { rails, tall, type Rail } from '../../shared/tops.js';
-import { SHADES } from '../../shared/walk.js';
+import { beside, NEIGHBOUR, QUAY_TURN, RIVER_HOUSE, SHADES } from '../../shared/walk.js';
 import { BUILDINGS, COUNTER, OX, OY, type Pt, type World } from '../../shared/world.js';
 
 /** A box with round corners that stands at an angle. hard: it hides the player, so the camera stays in front of it; otherwise it only must not be inside. */
@@ -40,12 +40,12 @@ export class Boom {
     for (const r of [...rails.filter(stands), ...tall]) line(r.ax, r.ay, r.bx, r.by, r.half, r.top, r.half > 0.12);
     for (const p of world.footprints.shapes) this.put({ x: p.x, z: p.y, c: p.c, s: p.s, w: p.halfWidth, d: p.halfDepth, r: p.radius - player, from: 0, to: p.low === 'wall' ? 0.5 : p.low ? 0.9 : POST_TOP, hard: p.low === 'wall' });
     for (const p of world.props) {
-      if (p.kind === 'kiosk') { box(p.x, p.y - 1.45, 2.05, 1.55, 0, 2.5, true); box(p.x, p.y - 1.3, 2.35, 2, 2.45, 2.75, true); }
-      else if (p.kind === 'stall') { box(p.x, p.y - 1.05, 1.5, 0.95, 0, 2.3, true); box(p.x, p.y - 0.85, 1.75, 1.4, 2.28, 3.05, true); }
+      if (p.kind === 'stall') { box(p.x, p.y - 1.05, 1.5, 0.95, 0, 2.3, true); box(p.x, p.y - 0.85, 1.75, 1.4, 2.28, 3.05, true); }
       else if (p.kind === 'xmas') box(p.x, p.y - 0.45, 0, 0, 0, 5, false, 0.9);
       else if (p.kind === 'monument') box(p.x, p.y - 0.9, 0.95, 0.7, 0, 3.7, true);
       else if (p.kind === 'postbox') box(p.x, p.y - 0.45, 0.25, 0.18, 0, 1.5, false);
     }
+    for (const { at, e, s } of [RIVER_HOUSE, NEIGHBOUR]) { const [x, y] = beside(at, (e[0] + e[1]) / 2, (s[0] + s[1]) / 2); this.put({ x: x + OX, z: y + OY, c: Math.cos(QUAY_TURN), s: Math.sin(QUAY_TURN), w: (e[1] - e[0]) / 2, d: (s[1] - s[0]) / 2, r: 0, from: 0, to: 2.8, hard: true }); }
     for (const [x, y, w, d] of HUTS) box(x + OX, y + OY, w / 2, d / 2, 0, 2.8, true);
     for (const [x, y] of CONTAINERS) box(x + OX, y + OY, 0.7, 0.55, 0, 1.46, false);
     for (const [x, y] of SHADES) box(x + OX, y + OY, 0, 0, 2, 2.68, false, 1.95);
