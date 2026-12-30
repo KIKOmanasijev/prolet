@@ -2,7 +2,7 @@
 import { stature } from '../../shared/footprints.js';
 export { stature };
 import * as THREE from 'three';
-import { idx, inMap, OX, OY, rng, T, type Prop, type World } from '../../shared/world.js';
+import { idx, inMap, rng, T, type Prop, type World } from '../../shared/world.js';
 import { GREEN } from '../../shared/paunov.js';
 import { BALL, BIRCH, CHESTNUT, WILLOW } from '../../shared/trees.js';
 import { breath, drawn, surface } from './assets.js';
