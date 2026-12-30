@@ -188,7 +188,9 @@ export async function makeGround(quick: boolean, laid: Promise<Laid>) {
   await breath();
   /* ---- lines on the roads ---- */
   const paint = new Shape();
-  for (const [width, p] of [ROADS[0], ...ROADS.slice(2), ...STREETS]) if (width > 4) for (let i = 1, off = 0; i < p.length; i++) {
+  // None in the middle of the street along the park and the river: it is one-way
+  const oneWay = [ROADS[2], STREETS[1]];
+  for (const road of [ROADS[0], ...ROADS.slice(2), ...STREETS]) if (road[0] > 4 && !oneWay.includes(road)) for (const p of [road[1]]) for (let i = 1, off = 0; i < p.length; i++) {
     const [ax, ay] = p[i - 1], [bx, by] = p[i], l = Math.hypot(bx - ax, by - ay);
     for (; off < l; off += 5) {
       const a = off / l, b = Math.min(1, (off + 2) / l), x = ax + (bx - ax) * a + OX, z = ay + (by - ay) * a + OY, X = ax + (bx - ax) * b + OX, Z = ay + (by - ay) * b + OY, nx = ((by - ay) / l) * 0.06, nz = (-(bx - ax) / l) * 0.06;

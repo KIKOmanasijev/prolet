@@ -4,6 +4,13 @@
  */
 export interface Release { v: string; date: string; title: string; news: string[] }
 export const CHANGELOG: Release[] = [
+  { v: '1.67.0', date: '2026-12-30', title: 'A photographer in town', news: ['A photographer in a black shirt walks around with a camera in hand.', 'Their camera zooms, has black and white, golden and old film, and takes pictures you can keep.', 'With 3, 2, 1 above the head there is time to stand together. Say сирење!', 'The photographer earns money for everybody in the picture.'] },
+  { v: '1.66.0', date: '2026-12-30', title: 'Every car, a clean park and jail', news: [
+    'You can take over the cars that drive around town. Step in front of one, and press E when it stops.',
+    'New work: clean the park. Begin at a bin, pick up all the litter and throw it away for money and points.',
+    'Every second time the police catches you, you go to jail. The other times it is a fine.',
+    'The street along the park has no line in the middle any more: it is one-way.',
+  ] },
   { v: '1.62.0', date: '2026-12-30', title: 'A phone in your pocket', news: [
     'Call anybody in town: tap the green phone beside their name. They can answer or decline.',
     'On a call you hear each other from anywhere. Only people standing close hear you too.',

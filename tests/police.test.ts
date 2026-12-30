@@ -25,9 +25,9 @@ function town(xp = LEVELS[OFFICER - 1]) {
   return { room, enter };
 }
 const by = (c: { x: number; y: number }) => ({ x: c.x + 1.6, y: c.y });
-/** An officer on patrol, and somebody at the wheel of the next car. */
-function chase() {
-  const t = town(), cop = t.enter('Cop', by(PATROL)), fast = t.enter('Fast', by(OTHER));
+/** An officer on patrol, and somebody at the wheel of the next car, who was caught so many times before. */
+function chase(before = 1) {
+  const t = town(); t.room.purses.open('purse-Fast'.padEnd(24, 'x')).caught = before; const cop = t.enter('Cop', by(PATROL)), fast = t.enter('Fast', by(OTHER));
   cop.say({ t: 'board', c: PATROL.id }); fast.say({ t: 'board', c: OTHER.id });
   for (let i = 0; i < 4; i++) fast.say({ t: 'drive', c: OTHER.id, x: OTHER.x, y: OTHER.y + i * 0.1, a: 0, v: 18 });
   return { ...t, cop, fast };
@@ -68,6 +68,11 @@ test('who speeds is chased, caught, driven to the station and locked up for half
   clock += LAW.jail; room.tick(); expect(again.c.last('jail')!.left).toBe(0); again.say({ t: 'move', x: OTHER.x + 1.6, y: OTHER.y, d: 0, m: false }); expect(inJail(again.me().x, again.me().y)).toBe(false);
   // Then they have peace for a while
   again.say({ t: 'board', c: OTHER.id }); for (let i = 0; i < 6; i++) again.say({ t: 'drive', c: OTHER.id, x: OTHER.x, y: OTHER.y, a: 0, v: 18 }); expect(cop.job()!.text).not.toContain('speeding');
+});
+
+test('the first time it is a fine, the second time the cell, the third time a fine again', () => {
+  const q = chase(0); hold(q); expect(q.fast.me().car).toBe(OTHER.id); expect(q.fast.purse().coins).toBe(300 - LAW.fine); expect(q.fast.notes()).toContain('Next time you go to jail'); expect(q.cop.job()!.text).not.toContain('Fast');
+  const w = chase(1); hold(w); expect(w.fast.me().car).toBe(PATROL.id); const z = chase(2); hold(z); expect(z.fast.me().car).toBe(OTHER.id);
 });
 
 test('slow drivers are left alone, and one can get away', () => {

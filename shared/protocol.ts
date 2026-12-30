@@ -64,7 +64,7 @@ export type ClientMsg =
   | { t: 'hand'; hand: number }
   | { t: 'deed'; what: Deed; /** a rocket: how far away it bursts; the photographer's camera: where it points */ dx?: number; dy?: number }
   /** begin serving in Prolet, or do what the job asks for right here */
-  | { t: 'work'; k?: 'waiter' }
+  | { t: 'work'; k?: 'waiter' | 'clean' }
   | { t: 'quit' }
   /** the siren of the patrol car, from its driver */
   | { t: 'siren'; on: boolean }

@@ -3,9 +3,9 @@ import { Heat } from './patrol.js';
 import { STOP } from '../shared/heat.js';
 import { PATROL, TAXIS, TOP, type Car } from '../shared/cars.js';
 import { randomLook } from '../shared/look.js';
-import { atBar, BAR, blocked, idx, OX, OY, PARK_PATHS, T, type World } from '../shared/world.js';
+import { atBar, BAR, blocked, idx, OX, OY, PARK_PATHS, parkBins, T, type World } from '../shared/world.js';
 import { inJail, jailSpot } from '../shared/station.js';
-import { callPay, CRIMES, DRIVER, drinkName, FARE, fareOf, LAW, levelOf, NAMES, OFFICER, STOPS, TIP, WAGE, WAITER_XP, WALK, WARM, type Customer, type Job } from '../shared/jobs.js';
+import { callPay, CRIMES, DRIVER, drinkName, FARE, fareOf, JAILED, LAW, levelOf, LITTER, TIDY, NAMES, OFFICER, STOPS, TIP, WAGE, WAITER_XP, WALK, WARM, type Customer, type Job, type Litter } from '../shared/jobs.js';
 import { DRINKS } from '../shared/drinks.js';
 import type { Player, ServerMsg } from '../shared/protocol.js';
 import type { Kept } from './purse.js';
@@ -28,14 +28,15 @@ export class Jobs {
   readonly doing = new Map<string, Doing>();
   private guests = new Map<string, Customer & { until?: number }>();
   private calls: Call[] = [];
-  private rested = new Map<string, number>();
+  private rested = new Map<string, number>(); private cleaned = new Map<string, number>();
   private together = new Map<string, number>();
   /** how much everybody speeds, see patrol.ts */ readonly heat = new Heat(() => this.h.now());
   /** whom the police holds: in the car or in a cell, until when; and who is left alone after that */ private held = new Map<string, { in: 'car' | 'cell'; until: number; by: string }>(); private peace = new Map<string, number>();
   private n = 0; private beat = 0;
   /** where one stands at the bar */ private bar: { x: number; y: number }[] = [];
-  private walks: { x: number; y: number }[];
+  private walks: { x: number; y: number }[]; private bins: { x: number; y: number }[];
   constructor(private h: Host) {
+    this.bins = parkBins(h.world);
     for (let y = BAR.y0; y <= BAR.y1; y++) for (let x = BAR.x0; x <= BAR.x1; x++) if (atBar(x + 0.5, y + 0.5) && !blocked(h.world, x + 0.5, y + 0.5) && h.world.tiles[idx(x, y)] === T.Floor) this.bar.push({ x: x + 0.5, y: y + 0.5 });
     this.walks = PARK_PATHS.flatMap((p) => p.slice(1).flatMap((b, i) => { const a = p[i], l = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(l / 12)); return Array.from({ length: n + 1 }, (_, k) => ({ x: OX + a[0] + ((b[0] - a[0]) * k) / n, y: OY + a[1] + ((b[1] - a[1]) * k) / n })); })).filter((q) => !blocked(h.world, q.x, q.y));
   }
@@ -50,8 +51,8 @@ export class Jobs {
   /** What this person has to do, for their browser. */
   tell(id: string) {
     const d = this.doing.get(id); if (!d) return this.h.tell(id, { t: 'job', job: null });
-    const { k, text, x, y, r, act, drink, n } = d;
-    this.h.tell(id, { t: 'job', job: { k, text, x, y, r, act, drink, n, ...(d.until && { left: Math.max(0, d.until - this.h.now()), of: d.span ?? WARM }) } });
+    const { k, text, x, y, r, act, drink, n, litter } = d;
+    this.h.tell(id, { t: 'job', job: { k, text, x, y, r, act, drink, n, litter, ...(d.until && { left: Math.max(0, d.until - this.h.now()), of: d.span ?? WARM }) } });
   }
   private set(id: string, d: Doing) { const was = this.doing.get(id); this.doing.set(id, d); this.tell(id); if (was?.k !== d.k || was.drink !== d.drink || was.stage !== d.stage) this.h.changed(id); }
   /** What others can see of it. */
@@ -89,6 +90,7 @@ export class Jobs {
   }
   /** E at the place where something has to be done. */
   work(p: Player) {
+    if (this.doing.get(p.id)?.k === 'clean') return this.cleans(p);
     const d = this.doing.get(p.id), t = this.h.now(); if (!d || d.k !== 'waiter' || !d.who || p.table !== null || p.car != null) return;
     if (d.stage === 'bar' ? !atBar(p.x, p.y, 1) : Math.hypot(p.x - d.x, p.y - d.y) > d.r + 0.5) return;
     if (t < d.soon) return;
@@ -103,6 +105,36 @@ export class Jobs {
     g.drink = d.drink!; g.say = left ? 'Благодарам!' : 'Ладно е веќе…'; g.until = t + 40_000; this.show();
     this.h.pay(p.id, pay, left ? WAITER_XP : WAITER_XP / 2, left ? 'Served with a tip' : 'Served cold');
     this.nextGuest(p);
+  }
+
+  /* ---------- cleaning the park ---------- */
+  startClean(p: Player) {
+    if (this.doing.has(p.id) || p.table !== null || p.car != null || p.leash) return;
+    const { bins } = this, near = (q: { x: number; y: number }) => Math.hypot(q.x - p.x, q.y - p.y); if (!bins.some((b) => near(b) < TIDY.reach + 1)) return;
+    const t = this.h.now(), wait = (this.cleaned.get(p.id) ?? 0) - t;
+    if (wait > 0) return this.note(p.id, `The park is still clean. Come back in ${Math.ceil(wait / 60_000)} min.`);
+    const litter: Litter[] = [], free = this.walks.filter((q) => near(q) > 5 && near(q) < 75);
+    for (let i = 0; i < 300 && litter.length < TIDY.things && free.length; i++) {
+      // Beside the path, not in the middle of it
+      const q = this.pick(free), a = this.h.dice() * Math.PI * 2, x = Math.round((q.x + Math.cos(a) * 1.6) * 100) / 100, y = Math.round((q.y + Math.sin(a) * 1.6) * 100) / 100;
+      if (!blocked(this.h.world, x, y) && litter.every((o) => Math.hypot(o.x - x, o.y - y) > 7)) litter.push({ x, y, what: Math.floor(this.h.dice() * LITTER.length) % LITTER.length });
+    }
+    if (litter.length) this.sweep(p, { k: 'clean', stage: 'pick', text: '', x: 0, y: 0, r: TIDY.reach, since: t, soon: 0, litter, n: [0, litter.length] });
+  }
+  /** What lies closest is next; with nothing left, the closest bin. */
+  private sweep(p: Player, d: Doing) {
+    const next = (l: { x: number; y: number }[]) => [...l].sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0], t = this.h.now(), left = d.litter!;
+    if (left.length) { const { x, y } = next(left); return this.set(p.id, { ...d, x, y, text: 'Pick up the litter in the park', act: 'Pick it up', since: t, soon: t + 300 }); }
+    const { x, y } = next(this.bins); this.set(p.id, { ...d, stage: 'bin', x, y, n: undefined, litter: undefined, text: 'Throw it all in the bin', act: 'Throw it in the bin', since: t, soon: t + 300 });
+  }
+  private cleans(p: Player) {
+    const d = this.doing.get(p.id)!, t = this.h.now(), far = (q: { x: number; y: number }) => Math.hypot(q.x - p.x, q.y - p.y); if (p.table !== null || p.car != null || t < d.soon) return;
+    if (d.stage === 'bin') {
+      if (!this.bins.some((b) => far(b) < d.r + 0.5)) return;
+      this.cleaned.set(p.id, t + TIDY.rest); this.stop(p.id); return this.h.pay(p.id, TIDY.pay, TIDY.xp, 'The park is clean');
+    }
+    const one = [...d.litter!].sort((a, b) => far(a) - far(b))[0]; if (far(one) > d.r + 0.5) return;
+    this.sweep(p, { ...d, litter: d.litter!.filter((o) => o !== one), n: [d.n![0] + 1, d.n![1]] });
   }
 
   /* ---------- Serdzho ---------- */
@@ -233,8 +265,18 @@ export class Jobs {
       d.told = t; d.text = close ? `Stay close to ${d.name}! ${Math.round((d.hold / LAW.hold) * 100)}%` : `${d.name} is speeding! Stay close to catch them`; this.tell(id);
     }
   }
+  /** Whoever drove this car gets out and lets a player have it. */
+  lends(c: Car) { const g: Customer & { until?: number } = this.person({ ...this.curb(c.x, c.y), dir: 0, table: null, seat: null }); g.say = this.pick(['Ајде, вози ти!', 'Само внимавај со неа!', 'Врати ми ја цела!']); g.until = this.h.now() + 40_000; this.guests.set(g.id, g); this.show(); }
+  /** The police has them once more; true when it is the cell this time. Only a fine the first time, and every other time after that. */
+  caught(id: string) { const u = this.h.purse(id); if (!u) return true; u.caught = (u.caught ?? 0) + 1; return u.caught % JAILED === 0; }
+  /** Straight into the cell. */
+  jail(id: string) { this.stop(id, 'Your shift is over.'); this.lockUp(id, ''); }
   private arrest(id: string, d: Doing, p: Player) {
-    const t = this.h.now(), u = this.h.purse(p.id), from = { x: p.x, y: p.y }; this.heat.set(p.id, 0);
+    const t = this.h.now(), u = this.h.purse(p.id), from = { x: p.x, y: p.y }, cell = this.caught(p.id); this.heat.set(p.id, 0);
+    if (!cell) {
+      this.h.pay(p.id, -Math.min(u!.coins, LAW.fine), 0, 'Speeding fine'); this.peace.set(p.id, t + LAW.peace / 2); this.note(p.id, 'The police caught you: a fine this time. Next time you go to jail!');
+      this.h.pay(id, LAW.pay, LAW.xp, `Caught ${d.name}`); this.note(id, `${d.name} got a fine. The next time it is the cell.`); return this.nextCall(id);
+    }
     if (u) this.h.pay(p.id, -Math.min(u.coins, LAW.fine), 0, 'Speeding fine');
     if (!this.h.take(p.id, { car: d.car! })) { this.lockUp(p.id, id); this.h.pay(id, LAW.pay, LAW.xp, `Caught ${d.name}`); return this.nextCall(id); } // the car is full
     this.held.set(p.id, { in: 'car', until: t + LAW.ride, by: id }); this.note(p.id, 'You are under arrest for speeding.');
@@ -280,7 +322,7 @@ export class Jobs {
     if (t - this.beat < 60_000) return;
     this.beat = t;
     for (const [k, at] of this.together) if (t - at > 600_000) this.together.delete(k);
-    for (const [k, at] of this.rested) if (at < t) this.rested.delete(k);
+    for (const m of [this.rested, this.cleaned]) for (const [k, at] of m) if (at < t) m.delete(k);
     for (const [k, at] of this.peace) if (at < t) this.peace.delete(k);
     // Company counts: at a table, or on a drive
     const all = this.h.players();
