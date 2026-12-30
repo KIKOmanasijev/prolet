@@ -1,4 +1,5 @@
 import { drawBursts, type Burst } from './bursts.js';
+import type { Over } from '../shared/tops.js';
 import { heldThing } from './items.js';
 import { BAR, fromBar, H, OX, OY, ROOF, onBench, T, W, idx, inMap, type Prop, type World } from '../shared/world.js';
 import { groveItems } from './grove.js';
@@ -46,7 +47,7 @@ export interface Actor {
   /** a hand up for a high five: 0 waiting, up to 1 while clapping; or, for the joints in 3D, all of `act` */ raise?: number | Act;
   /** stands there with a cigarette; clock: seconds, for the smoke and the hand */ smoking?: boolean; clock?: number;
   /** doing something with somebody: what, for how many seconds, whether they asked or were asked, and the two hands in a game; see friends.ts */ act?: Act; /** a small picture over the head */ badge?: Canvas;
-  /** in a jump: how far through it (0 to 1), and how high the feet are */ leap?: number; air?: number; /** over something this high */ over?: number;
+  /** in a jump: how far through it (0 to 1), and how high the feet are */ leap?: number; air?: number; /** over this */ over?: Over;
 }
 /** Paper, a can, a bottle and a banana skin for the map view. */
 const INKS: Record<string, string> = { k: '#2a2430', w: '#f4f0e6', g: '#c9c4b8', r: '#d2382f', s: '#c8ccd2', b: '#3f8f4e', l: '#7fc98a', y: '#f2c62f', o: '#b98a1c' };

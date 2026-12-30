@@ -108,7 +108,7 @@ export type ClientMsg =
   /** at Serdzho */
   | { t: 'yell' }
   /** h: over something this high, in metres */
-  | { t: 'jump'; vault?: boolean; h?: number }
+  | { t: 'jump'; /** over something: see packOver in tops.ts */ over?: number[] }
   | { t: 'radio'; s: number }
   | { t: 'chat'; scope: Scope; text: string }
   | { t: 'sig'; to: string; data: Signal }
@@ -131,7 +131,7 @@ export type ServerMsg =
   /** somebody shouted at Serdzho; `line` picks the words from yell.ts */
   | { t: 'yell'; id: string; line: number }
   /** somebody close by jumps */
-  | { t: 'jump'; id: string; vault?: boolean; h?: number }
+  | { t: 'jump'; id: string; /** over something: see packOver in tops.ts */ over?: number[] }
   /** one asks another for a high five; `hit` when the other one had asked already */
   | { t: 'five'; from: string; to: string; hit: boolean }
   /** somebody talks to the bartender; `line` picks her answer from greet.ts */

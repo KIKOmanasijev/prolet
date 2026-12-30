@@ -41,6 +41,7 @@ import { Wrecks } from './wreck.js';
 import { cleanStation, MAD_CHANCE, type Mad, type Tuned } from '../shared/radio.js';
 import { inJail } from '../shared/station.js';
 import { YELL_PAUSE, YELLS } from '../shared/yell.js';
+import { packOver, readOver } from '../shared/tops.js';
 import { cleanText, LEAP, LEAP_SEEN, MAP, MAX_CHAT, MAX_NAME, MAX_PLAYERS, REPLACED, type Player, type ServerMsg, type Signal, type Step } from '../shared/protocol.js';
 
 export interface Conn { send(text: string): void; /** the same text for many people */ toMany?(text: string): void; sound(data: Uint8Array): void; close(code: number, reason: string): void }
@@ -57,7 +58,7 @@ export type BusMsg = { from: string } & (
   | { k: 'sig'; from_: string; to: string; data: Signal }
   | ({ k: 'radio'; by?: string; mad?: Mad | null } & Tuned)
   | { k: 'yell'; id: string; line: number }
-  | { k: 'jump'; id: string; vault?: boolean; h?: number }
+  | { k: 'jump'; id: string; over?: number[] }
   | { k: 'cars'; c: CarStep[] }
   | { k: 'paint'; c: number; color: number; whose: string | null }
   | { k: 'five'; a: string; b: string }
@@ -819,11 +820,11 @@ export class Room {
       }
       case 'jump': {
         if (p.table !== null || p.car != null || t - (l.climbed ?? -Infinity) < 400) return;
-        const h = typeof m.h === 'number' && m.h > 0.2 && m.h <= 2.6 ? Math.round(m.h * 100) / 100 : undefined, vault = m.vault === true;
-        if (h === undefined && t - (l.leapt ?? -Infinity) < LEAP - 200) return; // out of a jump one may still get hold of something
-        l.leapt = t; if (h !== undefined) l.climbed = t;
-        this.leaps(id, vault, h);
-        return this.emit({ k: 'jump', id, ...(vault && { vault }), ...(h !== undefined && { h }) });
+        const way = readOver(m.over), over = way && packOver(way);
+        if (!over && t - (l.leapt ?? -Infinity) < LEAP - 200) return; // out of a jump one may still get hold of something
+        l.leapt = t; if (over) l.climbed = t;
+        this.leaps(id, over);
+        return this.emit({ k: 'jump', id, ...(over && { over }) });
       }
       case 'radio': {
         const s = cleanStation(m.s);
@@ -1095,7 +1096,7 @@ export class Room {
         return;
       case 'radio': if (m.at > this.radio.at) this.tune({ s: m.s, at: m.at, by: m.by, mad: m.mad }); return;
       case 'yell': return this.yelled(m.id, m.line);
-      case 'jump': return this.leaps(m.id, m.vault, m.h);
+      case 'jump': return this.leaps(m.id, m.over);
       case 'five': return this.five(m.a, m.b);
       case 'say': return this.toAll({ t: 'say', id: m.id, what: m.what, line: m.line });
       case 'deed': return this.toAll({ t: 'deed', id: m.id, what: m.what, x: m.x, y: m.y, tx: m.tx, ty: m.ty, ...(m.who && { who: m.who }) });
@@ -1276,8 +1277,8 @@ export class Room {
   }
 
   /** Only people who can see it hear of it. */
-  private leaps(id: string, vault = false, h?: number) {
-    const p = this.find(id), text = JSON.stringify({ t: 'jump', id, ...(vault && { vault }), ...(h !== undefined && { h }) } satisfies ServerMsg);
+  private leaps(id: string, over?: number[]) {
+    const p = this.find(id), text = JSON.stringify({ t: 'jump', id, ...(over && { over }) } satisfies ServerMsg);
     if (p) for (const l of this.locals.values()) if (l.conn && l.p !== p && Math.hypot(l.p.x - p.x, l.p.y - p.y) < LEAP_SEEN) all(l.conn, text);
   }
   private yelled(id: string, line: number) { this.yelledAt = this.now(); this.toAll({ t: 'yell', id, line }); }
