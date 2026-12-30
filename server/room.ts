@@ -246,7 +246,10 @@ export class Room {
     for (const l of [...this.locals.values()]) {
       const p = l.p; if (p.car != null || p.table !== null || t - (l.hitAt ?? -Infinity) < 3000) continue;
       const c = fast.find((c) => Math.abs(c.x - p.x) < 3 && Math.abs(c.y - p.y) < 3 && inCar(c, p.x, p.y, 0.2)); if (!c) continue;
-      l.hitAt = t; this.hurt(l, runOver(Math.abs(c.v)), 'Те удри кола!');
+      l.hitAt = t;
+      // A knockout already moves the player to safety. Don't stagger at the respawn point.
+      if (this.hurt(l, runOver(Math.abs(c.v)), 'Те удри кола!')) continue;
+      this.toNear(p, { t: 'carHit', id: p.id, vx: round(Math.sin(c.a) * c.v), vy: round(-Math.cos(c.a) * c.v) });
     }
   }
   /** Cars that rolled on without a driver: where they ended, somebody may have to pay for it. */

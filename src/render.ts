@@ -29,6 +29,7 @@ const SHADE = [0.94, 0.44];
 
 export interface Act { k: Shown; t: number; side: 0 | 1; v?: [number, number] }
 export interface Actor {
+  reaction?: import('./car-hit.js').Stagger;
   id: string; name: string; outfit: Outfit; x: number; y: number;
   anim: AnimName; frame: number; heading: Heading; blink?: boolean;
   /** the same, but smooth, for the 3D view: radians, 0..1 of a stride, 0..1 into the chair */ angle?: number; phase?: number; down?: number; /** metres per second */ speed?: number;
@@ -299,7 +300,9 @@ export class Renderer {
   private lift(a: Actor) { return a.air ? a.air * RISE : a.seat && this.world.tables[a.seat.table].tall ? 0.27 * RISE : 0; }
 
   private actor(c: Ctx, a: Actor) {
-    const x = Math.round(a.x * TILE), y = Math.round((a.y - this.lift(a)) * TILE), [fx, fy] = footOf(a.outfit);
+    const r = a.reaction;
+    const x = Math.round((a.x + (r ? r.x * r.step * 0.22 : 0)) * TILE);
+    const y = Math.round((a.y + (r ? r.y * r.step * 0.22 - r.lift * 0.07 : 0) - this.lift(a)) * TILE), [fx, fy] = footOf(a.outfit);
     const hand = a.holds ? handAt(a.outfit, a.anim, a.heading, a.frame, a.holds.tray ? 1 : 0) : null;
     const held = () => {
       if (!hand || !a.holds) return;

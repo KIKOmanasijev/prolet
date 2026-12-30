@@ -39,7 +39,27 @@ test('crashes hurt, rest heals, and nobody is lost: they wake up at Prolet and p
 
 test('a car that hits somebody on foot hurts once, not every moment; one that rolls slowly does not', () => {
   const { enter, wait } = town(), a = enter('Ana'), b = enter('Bo'); onRoad(a, 10); b.go(w.x[at] + 0.3, w.y[at]); wait(0.5); expect(b.hp()).toBe(100 - runOver(10)); expect(b.c.last('health')!.why).toBe('Те удри кола!');
+  const hit = b.c.last('carHit')!;
+  expect(hit.id).toBe(b.me().id);
+  expect(hit.vx).toBeCloseTo(Math.sin(w.a[at]) * 10, 1);
+  expect(hit.vy).toBeCloseTo(-Math.cos(w.a[at]) * 10, 1);
   wait(1); expect(b.hp()).toBe(100 - runOver(10)); expect(a.hp()).toBe(100);
+  expect(b.c.got.filter(m => m.t === 'carHit')).toHaveLength(1);
+  expect(a.c.last('carHit')).toEqual(hit);
+});
+test('a slowly rolling car does not trigger a reaction and reversing flips the impact', () => {
+  for (const v of [2, -5]) {
+    const { enter, wait } = town(), driver = enter('Ana'), walker = enter('Bo'), far = enter('Petar');
+    onRoad(driver, v); walker.go(w.x[at], w.y[at]); far.go(w.x[at] + 90, w.y[at]); wait(0.5);
+    expect(far.c.last('carHit')).toBeUndefined();
+    const hit = walker.c.last('carHit');
+    if (v === 2) { expect(hit).toBeUndefined(); expect(walker.hp()).toBe(100); }
+    else {
+      expect(hit?.id).toBe(walker.me().id);
+      expect(hit?.vx).toBeCloseTo(Math.sin(w.a[at]) * v, 1);
+      expect(hit?.vy).toBeCloseTo(-Math.cos(w.a[at]) * v, 1);
+    }
+  }
 });
 
 test('a fight: blows hurt, the third in a row is a strong one, a jump dodges, and tables are peaceful', () => {

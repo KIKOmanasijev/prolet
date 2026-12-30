@@ -138,6 +138,7 @@ export type ServerMsg =
   /** how I am, see health.ts; `why`: what just hurt */
   | { t: 'health'; hp: number; full: number; why?: string }
   /** `id` strikes `to`, who is pushed this way; n: how much it hurt, 0: missed */
+  | { t: 'carHit'; id: string; vx: number; vy: number }
   | { t: 'punch'; id: string; to: string; n: number; strong: boolean; dx: number; dy: number }
   /** how close the police is to coming for me, 0 to 100 */
   | { t: 'heat'; n: number }
