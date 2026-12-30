@@ -19,7 +19,7 @@ import { DRINKS, NOTHING, TO_GO } from '../shared/drinks.js';
 import { cleanStation, STATIONS, type Tuned } from '../shared/radio.js';
 import { YELLS } from '../shared/yell.js';
 import { FLIGHT, GIFT, GUITAR, handsFull, cleanWear, indoors, ITEMS, STALLS, type Item, type ItemId } from '../shared/bag.js';
-import { INMATE, inStation, out, shut, spotAt } from '../shared/station.js';
+import { inStation, shut, spotAt } from '../shared/station.js';
 import { FIVE_REACH, FIVE_WAIT, SAY, type Say } from '../shared/greet.js';
 import { Ask } from './ask.js';
 import { Bag } from './bag.js';
@@ -742,8 +742,6 @@ function police(d: NonNullable<ReturnType<typeof spotAt>>): Use {
   ], me); });
 }
 let ticket = 41;
-/** Sits out his time in the first cell and looks through the bars: the game's own body and face, nobody's portrait. */
-const CUNATA = (() => { const [x, y] = out(INMATE.u, INMATE.v); return { id: 'cunata', name: 'Cunata', outfit: { look: [1, 3, 1, 6, 0, 0, 0, 0] as Look, fat: true }, x: x + OX, y: y + OY, heading: 3 as const, angle: Math.PI * 0.75 }; })();
 function takeaway() {
   ask.show(waiter.bartender.name, 'What shall I make you to go?', face(BARTENDER), DRINKS.slice(0, TO_GO).map((name, i) => ({ text: name, note: `${work.purse ? priceOf(i, work.purse.xp, work.purse.usual) : PRICES[i]} ден`, icon: thing(`menu${i}`), run: () => {
     togo = true;
@@ -1602,7 +1600,6 @@ function frame(now: number) {
     waiter.update(dt, now, [...[...others.values()].filter((p) => !cafeOf(p.table) && (p.table === null || p.body.down >= 1)).map((p) => ({ id: p.id, name: p.name, table: p.table, x: p.x, y: p.y, drink: p.drink })), ...regulars.list.filter((r) => !cafeOf(r.table) && (r.table === null || r.body.down >= 1)).map((r) => ({ id: r.id, name: r.name, table: r.table, x: r.body.x, y: r.body.y, drink: r.table === null ? null : r.drink, regular: true }))], myId);
     const staff = { seat: null, atTable: false, mic: false, talking: false, npc: true }, j = waiter.bartender;
     actors.push({ ...staff, id: 'waiter', name: waiter.name, outfit: WAITER, x: waiter.x, y: waiter.y, ...waiter.pose(now), heading: waiter.body.heading, phase: waiter.body.cycle, speed: waiter.body.speed, blink: blinking('waiter', clock), bubble: waiter.bubble, holds: waiter.carry === null ? null : { drink: waiter.carry, tray: true } });
-    actors.push({ ...staff, ...CUNATA, anim: 'idle', frame: Math.floor(now / 400) % 4, blink: blinking('cunata', clock) });
     actors.push({ ...staff, id: 'bartender', name: j.name, outfit: BARTENDER, x: j.x, y: j.y, ...j.pose(now, now), heading: j.heading, blink: blinking('bartender', clock), bubble: j.bubble, holds: j.holding === null ? null : { drink: j.holding, tray: false } });
     if (kiosk && !atStation(me.x, me.y, 1)) kiosk = false;
     const wanted = kiosk || (me.table !== null && (cafeOf(me.table) ? (me.drink === null || again) && !!mine && mine.down >= 1 : waiter.asking(myId)));

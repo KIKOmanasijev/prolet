@@ -156,11 +156,6 @@ export function makeStation(lit: Lit[]) {
   hang(duty, 4.2, 0.36, 17, 2.42, 5.54, 0);
   hang(text(['ЗАДРЖУВАЊЕ'], 512, 96, '#1c3f86'), 1.3, 0.24, 11.32, 2.45, 2.4, -Math.PI / 2); hang(text(['ДОКУМЕНТИ'], 512, 96, '#1c3f86'), 1.3, 0.24, 22.58, 2.45, 2.4, Math.PI / 2);
   hang(text(['ЗЕМЕТЕ', 'БРОЈ'], 256, 160, '#f2f1ec', '#1c3f86'), 0.42, 0.26, 23.32, 1.52, 3.75, -Math.PI / 2);
-  // Who sits in the first cell: the name, on a card at the bars and scratched into the wall over the bunk
-  const card = text(['CUNATA'], 512, 128, '#f2f1ec', '#22252b', 0.6); card.side = THREE.FrontSide;
-  hang(card, 0.62, 0.16, 1.3, 1.62, BARS - 0.05, 0);
-  const scratched = face(512, 128, (c) => { c.clearRect(0, 0, 512, 128); c.strokeStyle = '#4a4a4c'; c.lineWidth = 4; c.font = 'italic 700 92px "Comic Sans MS", "Marker Felt", cursive'; c.textAlign = 'center'; for (const d of [0, 2]) c.strokeText('Cunata', 256 + d, 94 + d); }); scratched.transparent = true; scratched.emissiveIntensity = 0;
-  hang(scratched, 1.5, 0.38, 2.1, 1.6, DEEP - 0.31, 0);
   // Outside there is no big sign: a badge high on the wall, black plates at the door, papers in the booth, two white globes
   const shield = face(256, 300, (c) => { const path = (k: number) => { c.beginPath(); const X = (v: number) => 128 + (v - 128) * k, Y = (v: number) => 146 + (v - 146) * k; c.moveTo(X(128), Y(8)); c.quadraticCurveTo(X(190), Y(44), X(244), Y(34)); c.quadraticCurveTo(X(256), Y(210), X(128), Y(292)); c.quadraticCurveTo(X(0), Y(210), X(12), Y(34)); c.quadraticCurveTo(X(66), Y(44), X(128), Y(8)); }; path(1); c.fillStyle = '#c9a03c'; c.fill(); path(0.92); c.fillStyle = '#1d2a55'; c.fill(); c.fillStyle = '#e8c766'; c.textAlign = 'center'; c.font = '700 34px Arial, sans-serif'; c.fillText('ПОЛИЦИЈА', 128, 88, 190); c.beginPath(); c.arc(128, 172, 44, 0, 7); c.fill(); c.fillStyle = '#b3322b'; c.beginPath(); c.arc(128, 172, 30, 0, 7); c.fill(); c.fillStyle = '#e8c766'; for (let i = 0; i < 8; i++) { c.save(); c.translate(128, 172); c.rotate((i * Math.PI) / 4); c.fillRect(-3, -30, 6, 60); c.restore(); } }); shield.transparent = true; shield.alphaTest = 0.5;
   hang(shield, 0.62, 0.73, 21.3, 4.75, -0.05, 0, group);

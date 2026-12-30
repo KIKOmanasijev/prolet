@@ -40,10 +40,7 @@ export const WALLS: Box[] = [
   [PORCHES[0][0], SUNK, PORCHES[0][1], SUNK + 0.15], [PORCHES[1][0], SUNK, SIDE_DOOR[0], SUNK + 0.15], [SIDE_DOOR[1], SUNK, PORCHES[1][1], SUNK + 0.15],
   ...ROOMS.flatMap((u): Box[] => [[u - 0.1, 0.3, u + 0.1, INNER[0]], [u - 0.1, INNER[1], u + 0.1, DEEP]]), [5.6, BARS, 5.8, DEEP],
 ];
-/** Where the big man in the first cell stands, at the bars. */
-export const INMATE = { u: 4.6, v: 6 };
 const FULL: Box[] = [
-  [INMATE.u - 0.4, INMATE.v - 0.4, INMATE.u + 0.4, INMATE.v + 0.35],
   ...WALLS, ...CHAIRS, ...BUNKS, DESK, TICKETS, BOOTH, [ROOMS[0], COUNTER_AT[0], ROOMS[1], COUNTER_AT[1]],
   [PORCHES[0][0], -0.35, PORCHES[0][1], SUNK], [STEPS[0] - 0.25, STEPS[1], STEPS[0], 0], [STEPS[2], STEPS[1], STEPS[2] + 0.2, 0], [RAMP[0] - 0.1, RAMP[1], RAMP[0], 0.1], [RAMP[2], RAMP[1], RAMP[2] + 0.1, 0.1],
   ...CELLS.flatMap(({ from, to, door }): Box[] => [[from, BARS - 0.05, door[0], BARS + 0.05], [door[1], BARS - 0.05, to, BARS + 0.05]]),
