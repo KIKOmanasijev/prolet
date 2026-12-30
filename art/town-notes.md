@@ -405,12 +405,13 @@ From street pictures of June 2026, looked at only, taken every ten metres from t
 - **Not walkable:** the street goes on for about 190 m to the roundabout in the west. The map ends at x -272; the first 50 m beyond it are only drawn.
 - The northern part, from the lane up to Браќа Ставреви, was not looked at again. The map view still has the old roofs and ground here until somebody with Blender runs art/export.ts and art/town.py.
 
-## Poles, signs and lamps off the roads (1.99.1)
+## Poles, signs and lamps off the roads (1.101.0)
 
 Everything solid between 0.3 and 2.1 m was measured against the ground, centre and south, and the hits were compared with street pictures (June 2026, looked at only). `tests/standing.test.ts` does this on every run; `MEANT` in it lists what stands on asphalt on purpose. Things less than half a metre from the kerb pass.
 
-- **Moved to where the pictures show them:** four signs at the two roundabouts, the red and white posts (now one row along the hatched lines, seven of them), the no entry sign at VMRO (turned to the traffic it is for), the zebra sign in the shopping street (to 23.5, -135).
-- **Moved to the nearest edge (not seen):** a zebra sign at (36.2, -101.4) and one at (-51.1, 42.5), the wire pole at (19.1, -128), the lamps at (48, -8.1) and (-94, -47).
-- **South:** lamps at (1338.2, 149.6) and (1832.2, 202.6), the Макпетрол sign, the yellow shelter, the board of the rice factory, and the ends of two fences that ran over a side street and a car park.
+- **Moved to where the pictures show them:** four signs at the two roundabouts, the red and white posts (now one row along the hatched lines, seven of them), the no entry sign at VMRO (turned to the traffic it is for), the zebra sign in the shopping street (to 23.5, -135), and the Макпетрол sign, on a strip between the road and the pumps.
+- **Half a metre back from the kerb:** the zebra signs at (36.2, -101.4) and (-51.1, 42.5), the wire pole at (19.1, -128).
+- **Moved to the nearest edge:** the lamps at (48, -8.1) and (-94, -47).
+- **South:** lamps at (1338.2, 149.6) and (1832.2, 202.6), the yellow shelter, the board of the rice factory, and the ends of two fences that ran over a side street and a car park.
 - **Removed:** one bin container at (-47.6, -6); it is not on the pictures and stood inside a sign.
 - **Not changed:** the zebra sign at (39.2, -120.9) was not found on the pictures. The pole of InnoVerse at (-251.6, -101.2) still stands on the asphalt.

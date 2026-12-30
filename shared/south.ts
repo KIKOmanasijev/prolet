@@ -98,7 +98,8 @@ const LOTS: [number, Pt[]][] = [
   [CONCRETE, [[646, 425], [716, 428], [700, 470], [650, 466]]], [ROAD, [[500, 402], [660, 421], [650, 432], [574, 424], [500, 412]]], // Жито Ориз
   [GRAVEL, [[215, 303], [262, 316], [262, 321], [214, 309]]], // the platform
 ];
-export const COURTS: [number, Pt[]][] = [[CONCRETE, [spot(142.6, -44.6), spot(148.7, -44.6), spot(148.7, -47.8), spot(142.6, -47.8)]], [COURT, [[1983, 147], [1984, 161], [2009, 161], [2009, 147]]], [COURT, [[1989, 75], [1987, 132], [2011, 133], [2013, 75]]], [COURT, [[777, 98.5], [788, 116], [797, 110], [799, 108.5], [787, 91]]]];
+export const COURTS: [number, Pt[]][] = [[CONCRETE, [spot(142.6, -44.6), spot(148.7, -44.6), spot(148.7, -47.8), spot(142.6, -47.8)]], [COURT, [[1983, 147], [1984, 161], [2009, 161], [2009, 147]]], [COURT, [[1989, 75], [1987, 132], [2011, 133], [2013, 75]]], [COURT, [[777, 98.5], [788, 116], [797, 110], [799, 108.5], [787, 91]]],
+  [PAVER, [[1256, 146.4], [1276, 149.1], [1275.8, 150.6], [1255.8, 147.9]]]]; // the strip with the sign of Макпетрол, between the road and the pumps
 /** Lawns one can walk on. */
 export const LAWNS: Pt[][] = [[[1979, 72], [2226, 66], [2236, 108], [2152, 160], [2098, 186], [2000, 211], [1978, 212]], [...beside(E2, -15), ...beside(E2, 15).reverse()], [[1905, 212], [2000, 214], [2040, 208], [2130, 178], [2136, 188], [2070, 230], [2000, 240], [1905, 230]], [...beside(F, -13), ...beside(F, 13).reverse()], [[700, 88], [752, 170], [778, 157], [828, 120], [850, 108], [800, 75]],
   // The grass on both sides of every street: nobody bumps into the end of a pavement
@@ -251,7 +252,7 @@ export const FLAGS: { x: number; y: number; c: string }[] = [
 ];
 /** Signs on posts of their own; what is on them is drawn in src/three/south.ts. */
 export const PYLONS: { id: 'lukoil' | 'stokomak' | 'gym' | 'mak' | 'autowelt' | 'gate' | 'tigar' | 'keramika' | 'shelter' | 'orev'; x: number; y: number; turn: number; half: number }[] = [
-  { id: 'lukoil', x: 893.5, y: 117.4, turn: 1.2, half: 1.1 }, { id: 'stokomak', x: 954.6, y: 112.6, turn: 1.45, half: 0.3 }, { id: 'gym', x: 969.5, y: 118, turn: 0.12, half: 1.4 }, { id: 'mak', x: 1291.4, y: 153, turn: 1.6, half: 0.4 }, { id: 'autowelt', x: 1350, y: 163.6, turn: 1.45, half: 0.8 },
+  { id: 'lukoil', x: 893.5, y: 117.4, turn: 1.2, half: 1.1 }, { id: 'stokomak', x: 954.6, y: 112.6, turn: 1.45, half: 0.3 }, { id: 'gym', x: 969.5, y: 118, turn: 0.12, half: 1.4 }, { id: 'mak', x: 1259.3, y: 147.6, turn: 1.6, half: 0.4 }, { id: 'autowelt', x: 1350, y: 163.6, turn: 1.45, half: 0.8 },
   { id: 'gate', x: 2135.2, y: 169.8, turn: 0.32, half: 0 }, { id: 'tigar', x: 1618.6, y: 174.4, turn: 0.12, half: 0.2 }, { id: 'keramika', x: 1658, y: 177, turn: 0.12, half: 0.3 }, { id: 'shelter', x: 2121.6, y: 198.7, turn: 0.45, half: 1.9 }, { id: 'orev', x: 650.4, y: 419.75, turn: 3.2, half: 1 },
 ];
 
