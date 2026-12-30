@@ -6,6 +6,7 @@ import { Careers } from './career.js';
 import { Law, OFFICER, type LawHost } from './law.js';
 import { owing } from '../shared/law.js';
 import { Firms } from './firms.js';
+import { Goods } from './goods.js';
 import { Standing } from './standing.js';
 import { Power } from './power.js';
 import { RULES } from '../shared/power.js';
@@ -170,6 +171,11 @@ export class Room {
     now: () => this.now(), dice: () => this.dice(), purses: () => this.purses, here: () => [...this.locals.values()].flatMap((l) => (l.conn ? [l.p] : [])), purse: (id) => this.locals.get(id)?.purse, pay: (id, den, xp, what) => { const l = this.locals.get(id); if (l) this.pay(l, den, xp, what); },
     tell: (id, m) => { const c = this.locals.get(id)?.conn; if (c) this.tell(c, m); }, work: (id, minutes, grade, why, boss) => { if (!this.careers.begin(id, 'shop')) this.careers.done(id, 'shop', minutes, grade, why, { boss }); }, also: (key) => this.homes.assets(key), kept: (...keys) => this.power.kept(...keys),
   });
+  /** What the places are made of, and the rice field. */
+  readonly goods: Goods = new Goods({
+    now: () => this.now(), purses: () => this.purses, here: () => [...this.locals.values()].flatMap((l) => (l.conn ? [l.p] : [])), purse: (id) => this.locals.get(id)?.purse, pay: (id, den, xp, what) => { const l = this.locals.get(id); if (l) this.pay(l, den, xp, what); },
+    tell: (id, m) => { const c = this.locals.get(id)?.conn; if (c) this.tell(c, m); }, all: (m) => this.toAll(m), firms: () => this.firms,
+  });
   /** Flats, houses and rooms: also the walls around them. */
   readonly homes: Homes = new Homes({
     blocked: (by, whom) => this.safety.blocked(by, whom),
@@ -293,7 +299,7 @@ export class Room {
     tell: (id, m) => { const c = this.locals.get(id)?.conn; if (c) this.tell(c, m); }, pay: (id, den, xp, what) => { const l = this.locals.get(id); if (l) this.pay(l, den, xp, what); }, held: (id) => this.held(id),
     eats: (id, food, tasty) => { const l = this.locals.get(id); if (!l) return; this.hurt(l, -MEAL_HEALS); this.feels(l, MEALS[food]); if (tasty) this.feels(l, [MEALS[food][EAT] * TASTY, 0, 0, 0]); }, served: (id) => { const l = this.locals.get(id); if (l) this.feels(l, [0, 0, 0, 5]); },
     where: (p) => this.homes.outside(p) ?? p, far: (p) => up(p.x), cooks: () => this.kitchen.chefs(), cook: (food, e) => this.kitchen.phoned(food, e), couriers: () => this.jobs.couriers(), both: (id) => this.shifts.mixed(id, 'kitchen', 'courier'),
-    carry: (id, q) => { const p = this.locals.get(id)?.p; if (!p || this.kitchen.working(id)) return false; this.kitchen.out(id); return this.jobs.brings(p, q); }, count: (what) => this.counted(`job:food-${what}`, 1),
+    sold: (food, by) => this.goods.sold(food, by), carry: (id, q) => { const p = this.locals.get(id)?.p; if (!p || this.kitchen.working(id)) return false; this.kitchen.out(id); return this.jobs.brings(p, q); }, count: (what) => this.counted(`job:food-${what}`, 1),
   });
   /** The evenings of the town, and photographers. */
   private events: Events = new Events({
@@ -307,7 +313,7 @@ export class Room {
   private trades: Trades = new Trades({
     now: () => this.now(), dice: () => this.dice(), here: () => [...this.locals.values()].flatMap((l) => (l.conn ? [l.p] : [])), mine: (id) => { const l = this.locals.get(id); return l?.conn ? l.p : undefined; }, purse: (id) => this.locals.get(id)?.purse, careers: this.careers, touch: () => this.purses.touch(),
     tell: (id, m) => { const c = this.locals.get(id)?.conn; if (c) this.tell(c, m); }, changed: (id) => { const l = this.locals.get(id); if (l) this.changed(l); }, busy: (id) => this.jobs.doing.has(id) || !!this.jobs.holds(id) || !!this.law.holds(id) || this.chairs.held(id) !== undefined || this.events.busy(id) || !!this.street.racing(id) || !!this.locals.get(id)?.p.cook,
-    hair: (id, [style, color, beard]) => { const l = this.locals.get(id); if (!l) return; const k = l.p.look; l.p.look = [k[0], style, color, k[3], k[4], beard, k[6], k[7]]; if (l.acc) { l.acc.look = l.p.look; this.accounts.touch(); } this.changed(l); },
+    paddy: () => this.goods.paddy, hair: (id, [style, color, beard]) => { const l = this.locals.get(id); if (!l) return; const k = l.p.look; l.p.look = [k[0], style, color, k[3], k[4], beard, k[6], k[7]]; if (l.acc) { l.acc.look = l.p.look; this.accounts.touch(); } this.changed(l); },
     damage: (id) => { const l = this.locals.get(id), c = l?.p.car == null || l.p.carSeat !== 0 ? undefined : this.cars[l.p.car], den = c && l?.purse ? Math.min(fixCosts(this.wrecks.of(c.id)), l.purse.coins) : 0; return c && den > 0 && Math.abs(c.v) <= 1 && atWorkshop(c.x, c.y) ? { car: c.id, color: c.color, den } : null; },
     mend: (id, car, most, by) => { const l = this.locals.get(id), m = this.locals.get(by); if (!l?.purse) return 0; const den = this.wrecks.serve(car, 'fix', Math.min(most, l.purse.coins)), cut = m ? Math.round(den * SHARE) : 0; if (!den) return 0; this.pay(l, -den, 0, 'Поправка'); if (m && cut) this.pay(m, this.law.earned(by, cut, 'mechanic'), 0, 'Од поправката'); this.earn(den - cut, 'repairs'); this.tellWear(); return den; },
   });
@@ -919,6 +925,7 @@ export class Room {
       case 'law': if (!/^(seen|tap|answer)$/.test(String(m.do))) { if (l.chatTokens < 1) return; l.chatTokens--; } return this.law.message(id, m);
       case 'firm': if (l.chatTokens < 1) return; l.chatTokens--; return this.firms.message(id, m);
       case 'side': if (l.chatTokens < 1) return; l.chatTokens--; return this.firms.side.message(id, m);
+      case 'goods': if (l.chatTokens < 1) return; l.chatTokens--; return this.goods.message(id, m);
       case 'standing': if (l.chatTokens < 1) return; l.chatTokens--; return this.standing.message(id, m);
       case 'power': if (l.chatTokens < 1) return; l.chatTokens--; return this.power.message(id, m);
       case 'home': if (l.chatTokens < 1) return; l.chatTokens--; return this.homes.message(id, m);
@@ -1217,7 +1224,7 @@ export class Room {
     // After a restart the town has forgotten whose car this is
     if (m.own === true && l.purse?.car !== undefined && p.car != null && p.carSeat === 0 && !isTraffic(p.car) && !this.owned.has(p.car) && this.carOf(id) === undefined) this.paint(p.car, l.purse.car, id);
     if (this.owned.size) this.tell(conn, { t: 'paint', c: [...this.owned].map(([c, who]) => [c, this.cars[c].color, who]) });
-    this.tellPurse(l); if (l.purse?.bag) this.tell(conn, { t: 'bag', items: l.purse.bag }); this.careers.came(id, m.again === true); this.firms.came(id); this.homes.came(id, indoors); this.standing.came(id, m.again === true); this.together.back(id); this.tabla.back(id); this.football.back(id); this.koleda.back(id); this.online.back(id); this.kitchen.back(id); this.trades.back(id); this.shifts.back(id); this.orders.back(id); this.calls.back(id); if (this.mails.of(id).length) this.tellMails(id); this.tell(conn, { t: 'guests', g: this.jobs.list() });
+    this.tellPurse(l); if (l.purse?.bag) this.tell(conn, { t: 'bag', items: l.purse.bag }); this.careers.came(id, m.again === true); this.firms.came(id); this.goods.came(id); this.homes.came(id, indoors); this.standing.came(id, m.again === true); this.together.back(id); this.tabla.back(id); this.football.back(id); this.koleda.back(id); this.online.back(id); this.kitchen.back(id); this.trades.back(id); this.shifts.back(id); this.orders.back(id); this.calls.back(id); if (this.mails.of(id).length) this.tellMails(id); this.tell(conn, { t: 'guests', g: this.jobs.list() });
     if (/^(taxi|police)$/.test(this.jobs.doing.get(id)?.k ?? '') && p.carSeat !== 0) this.jobs.stop(id); else this.jobs.tell(id);
     if (p.carSeat === 0) this.jobs.boarded(p);
     this.jobs.back(p); this.street.back(id); this.law.back(p); this.events.back(id); this.power.back(id, m.again === true);
@@ -1368,7 +1375,7 @@ export class Room {
     for (const id of this.nums.keys()) if (!this.find(id)) this.nums.delete(id);
     for (const l of this.locals.values()) if (l.conn?.bytes && (l.owed?.size || l.owedCars?.size)) this.tellNear(l, [], []);
     this.tellWear();
-    this.gags(); this.safety.tick(); this.accounts.tick(); this.jobs.tick(); this.law.tick(); this.chairs.tick(); this.together.tick(); this.firms.tick(); this.homes.tick(); this.standing.tick(); this.power.tick(); this.calls.tick(); this.mails.tick(); this.purses.tick(); this.chest.tick(); this.wardens(); this.heals(); this.asks(); this.strays();
+    this.gags(); this.safety.tick(); this.accounts.tick(); this.jobs.tick(); this.law.tick(); this.chairs.tick(); this.together.tick(); this.firms.tick(); this.goods.tick(); this.homes.tick(); this.standing.tick(); this.power.tick(); this.calls.tick(); this.mails.tick(); this.purses.tick(); this.chest.tick(); this.wardens(); this.heals(); this.asks(); this.strays();
     for (const l of this.locals.values()) { const n = Math.round(this.jobs.heat.read(l.p.id) / 5) * 5; if (l.conn && n !== (l.heat ?? 0)) { l.heat = n; this.tell(l.conn, { t: 'heat', n }); } }
     if (t - this.paidAt >= 60_000) { this.paidAt = t; for (const u of new Set([...this.locals.values()].map((l) => l.purse))) if (u && u.coins < POOR) { u.coins = Math.min(POOR, u.coins + POCKET); this.purses.touch(); for (const l of this.locals.values()) if (l.purse === u) { this.tellPurse(l); break; } } }
     for (const l of [...this.locals.values()]) if (!l.conn && t - l.goneAt > GRACE) this.remove(l);

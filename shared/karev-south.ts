@@ -4,6 +4,7 @@
  * (© OpenStreetMap contributors, ODbL), metres from Prolet. What was seen and what is a guess: art/town-notes.md.
  * south.ts takes everything from here into its own lists, as from karev.ts.
  */
+import { PADDY } from './field.js';
 import type { Look } from './looks.js';
 import type { PropKind, Pt } from './world.js';
 
@@ -44,7 +45,7 @@ export function layKarevSouth(pen: Pen, beside: Beside) {
   pen.poly([[-15.6, 149.8], [-0.7, 162.7], [-4.1, 205.9], [-4.4, 244.4], [-18.8, 243.5], [-27.6, 243.1], [-29.4, 203.2], [-23.6, 167], [-21.6, 160.1], [-17.8, 156.1]], ROAD); pen.line([[-33, 209], [-26, 209]], 6, ROAD);
   pen.poly([[-116, 219.4], [-131, 243], [-46, 260.4], [-46, 250], [-58.4, 248.4]], ROAD); pen.line([[-48, 255], [-40, 255]], 6, ROAD); pen.poly([[-89.6, 317.3], [-88.3, 341.1], [-61.3, 339.5], [-62.4, 315.9]], ROAD); pen.line([[-75, 316], [-75.6, 288]], 4, ROAD);
   pen.poly([[-52, 145.5], [-45.4, 149.5], [-38, 161], [-43.4, 195], [-62, 187.6], [-81, 180], [-74, 173.6], [-64, 162], [-59.6, 156.4]], ROAD); pen.poly([[-52.2, 146.7], [-46.4, 151.1], [-54.4, 152.7]], GRASS); pen.line([[-36.8, 165], [-45.8, 165.4]], 6, ROAD); pen.line([[-46, 188.3], [-40, 190.5]], 6, ROAD);
-  pen.line([[-5, 247], [4, 248.4], [20, 249]], 4, GRAVEL);
+  pen.line([[-5, 247], [4, 248.4], [20, 249]], 4, GRAVEL); pen.poly([[PADDY.x0, PADDY.y0], [PADDY.x1, PADDY.y0], [PADDY.x1, PADDY.y1], [PADDY.x0, PADDY.y1]], GRAVEL); // the rice field
   for (const p of LANES) pen.line(p, 5, ROAD);
   pen.line(beside(DOWN2, 0.7), 5, ROAD); pen.line(beside(UP2, 0.7), 5, ROAD); pen.line(ON, 9, ROAD);
   // The narrow bed between them, as far as the rails
@@ -146,7 +147,7 @@ export const karevSouthLamps = (along: Along): [number, number, number, number][
   ...Array.from({ length: 7 }, (_, i): [number, number, number, number] => { const q = along(DOWN2, 71 + i * 31, 4); return [q.x, q.y, Math.atan2(-q.ux, q.uy) , 1]; }),
   ...Array.from({ length: 4 }, (_, i): [number, number, number, number] => { const q = along(ON, 12 + i * 30, -5.4); return [q.x, q.y, Math.atan2(q.ux, -q.uy), 1]; }),
   ...Array.from({ length: 6 }, (_, i): [number, number, number, number] => { const q = along(LAZAR, 62 + i * 30, 3.3); return [q.x, q.y, Math.atan2(-q.ux, q.uy), 1]; }),
-  ...Array.from({ length: 6 }, (_, i): [number, number, number, number] => { const q = along(GINOVA, 40 + i * 33, 3.3); return [q.x, q.y, Math.atan2(-q.ux, q.uy), 1]; }),
+  ...Array.from({ length: 6 }, (_, i): [number, number, number, number] => { const q = along(GINOVA, 40 + i * 33, 3.3); return [q.x, q.y, Math.atan2(-q.ux, q.uy), 1]; }),  [-25.5, 258.4, -Math.PI / 2, 1], [-11.5, 258.4, -Math.PI / 2, 1], // over the rice field
 ];
 /** Cars in the car parks: x, y, heading. */
 export const KAREV_SOUTH_CARS: [number, number, number][] = [
@@ -155,7 +156,7 @@ export const KAREV_SOUTH_CARS: [number, number, number][] = [
 ];
 export const KAREV_SOUTH_CROSSINGS: [Pt[], number][] = [[DOWN2, 24], [UP2, 232], [DOWN2, 100], [UP2, 166]];
 export const KAREV_SOUTH_PLACES: [string, string, number, number, number, number][] = [
-  ['Макпетрол', 'Бензинска пумпа', -82, 143, -38, 192], ['Основен суд', 'Суд', -114, 192, -44, 248], ['ООУ „Никола Карев“', 'Основно училиште', -4, 156, 116, 244], ['Монопол', 'Фабрика', -8, 296, 138, 490],
+  ['Оризово поле', 'Заедничка нива и откуп', PADDY.x0 - 1.5, PADDY.y0 - 1.5, PADDY.x1 + 1.5, PADDY.y1 + 7], ['Макпетрол', 'Бензинска пумпа', -82, 143, -38, 192], ['Основен суд', 'Суд', -114, 192, -44, 248], ['ООУ „Никола Карев“', 'Основно училиште', -4, 156, 116, 244], ['Монопол', 'Фабрика', -8, 296, 138, 490],
   ['ул. Никола Карев', 'ул. Никола Карев', -46, 156, 0, 546], ['ул. Лазар Андонов', 'ул. Лазар Андонов', -272, 214, -150, 392], ['ул. Вера Которка', 'ул. Вера Которка', -160, 268, -46, 356], ['ул. Мирка Гинова', 'ул. Мирка Гинова', -272, 356, -24, 480],
 ];
-export const KAREV_SOUTH_PINS: [string, string, number, number][] = [['Макпетрол', 'Бензинска пумпа', -58, 172], ['Основен суд', 'Суд', -78, 221], ['ООУ „Никола Карев“', 'Основно училиште', 28, 204], ['Монопол', 'Фабрика', 60, 360]];
+export const KAREV_SOUTH_PINS: [string, string, number, number][] = [['Макпетрол', 'Бензинска пумпа', -58, 172], ['Основен суд', 'Суд', -78, 221], ['ООУ „Никола Карев“', 'Основно училиште', 28, 204], ['Оризово поле', 'Работа и откуп на стока', -18, 251], ['Монопол', 'Фабрика', 60, 360]];

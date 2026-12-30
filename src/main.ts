@@ -86,6 +86,7 @@ import { Shoot } from './shoot.js';
 import { DISHES, STOVE } from '../shared/kitchen.js';
 import { LawBox } from './law.js';
 import { Firms } from './firms.js';
+import { GoodsBox } from './goods.js';
 import { StreetBox } from './streetrace.js';
 import { Homes } from './homes.js';
 import { doorSpot, homeAt, inHome, ROOM } from '../shared/homes.js';
@@ -161,7 +162,7 @@ async function loadSolid(anyway = false, tries = 0) {
   try {
     const { View3D } = await import('./three/view.js');
     const gl = $<HTMLCanvasElement>('#world');
-    chairs3 = await import('./three/chairs.js'); (pitch3 = await import('./three/football.js')).stand(chairs3.looseChairs); (koleda3 = await import('./three/koleda.js')).stand(chairs3.looseChairs); (street3 = await import('./three/streetrace.js')).stand(chairs3.looseChairs); (signs3 = await import('./three/firmsigns.js')).stand(chairs3.looseChairs); signs3.signs(firms.list); (await import('./three/ponikvasign.js')).stand(chairs3.looseChairs); (homes3 = await import('./three/homes.js')).stand(chairs3.looseChairs); homes3.room(homes.room); (await import('./three/salon.js')).stand(chairs3.looseChairs);
+    chairs3 = await import('./three/chairs.js'); (pitch3 = await import('./three/football.js')).stand(chairs3.looseChairs); (koleda3 = await import('./three/koleda.js')).stand(chairs3.looseChairs); (street3 = await import('./three/streetrace.js')).stand(chairs3.looseChairs); (signs3 = await import('./three/firmsigns.js')).stand(chairs3.looseChairs); signs3.signs(firms.list); (await import('./three/ponikvasign.js')).stand(chairs3.looseChairs); (homes3 = await import('./three/homes.js')).stand(chairs3.looseChairs); homes3.room(homes.room); (await import('./three/salon.js')).stand(chairs3.looseChairs); (field3 = await import('./three/field.js')).stand(chairs3.looseChairs); field3.season(goods.field);
     solid = await View3D.create(world, gl, { touch, night, anyway: anyway || navigator.webdriver }, watch);
     solid.see(first, back); if (!navigator.webdriver) solid.onStruggle = () => flat('3D-приказот е претежок за овој уред, затоа еве ја мапата. ' + (touch ? '„Поглед“ во телефонот' : 'V') + ' пробува повторно.');
     gl.hidden = !wantSolid;
@@ -185,7 +186,7 @@ function toggleView() {
 /** Sitting down: look over your own shoulder at the table. */
 function faceTable() { if (solid && me.table !== null && !navigator.webdriver) solid.behind(facing(seatOf(me))); }
 /** Chairs that somebody carried to another table, or carries now. */
-const chairs = new Chairs(world); let chairs3: typeof import('./three/chairs.js') | null = null, pitch3: typeof import('./three/football.js') | null = null, koleda3: typeof import('./three/koleda.js') | null = null, street3: typeof import('./three/streetrace.js') | null = null, signs3: typeof import('./three/firmsigns.js') | null = null, homes3: typeof import('./three/homes.js') | null = null;
+const chairs = new Chairs(world); let chairs3: typeof import('./three/chairs.js') | null = null, pitch3: typeof import('./three/football.js') | null = null, koleda3: typeof import('./three/koleda.js') | null = null, street3: typeof import('./three/streetrace.js') | null = null, signs3: typeof import('./three/firmsigns.js') | null = null, homes3: typeof import('./three/homes.js') | null = null, field3: typeof import('./three/field.js') | null = null;
 const seatOf = (p: { x: number; y: number; dir: Dir; table: number | null; seat: number | null }): Seat => (p.table === null ? undefined : chairs.seat(p.table, p.seat ?? 0) ?? world.tables[p.table].seats[p.seat ?? 0]) ?? { x: p.x, y: p.y, dir: p.dir };
 
 /* ---------- state ---------- */
@@ -309,7 +310,7 @@ function onStatus(s: Status) {
 
 function onMessage(m: ServerMsg) {
   if (m.t === 'barred') { barredFor = m.left; return; }
-  if (safety.hear(m) || friends.hear(m) || career.take(m) || online.take(m) || trade.take(m) || kitchen.take(m) || shifts.take(m) || meals.take(m) || mountain.hear(m) || evening.take(m) || shoot.take(m) || law.take(m) || firms.take(m) || street.take(m) || homes.take(m)) return;
+  if (safety.hear(m) || friends.hear(m) || career.take(m) || online.take(m) || trade.take(m) || kitchen.take(m) || shifts.take(m) || meals.take(m) || mountain.hear(m) || evening.take(m) || shoot.take(m) || law.take(m) || firms.take(m) || goods.take(m) || street.take(m) || homes.take(m)) return;
   switch (m.t) {
     case 'welcome': {
       numbers.clear(); crossing = undefined; wear.clear(); carTunes.clear(); chairs.read(m.chairs ?? []);
@@ -1042,7 +1043,8 @@ const law: LawBox = new LawBox({
   put: (x, y) => { leaving = null; crossing = undefined; stopWalking(); Object.assign(me, { x, y, vx: 0, vy: 0, moving: false }); others.get(myId)?.body.place(x, y); }, park: () => { const b = [...bins].sort((p, q) => Math.hypot(p.x - me.x, p.y - me.y) - Math.hypot(q.x - me.x, q.y - me.y))[0]; guide('канта во паркот', b.x, b.y + 1); },
   sound: (what) => { sound.unlock(); if (what === 'coins') sound.effect('coins', fx.coins, 0.4); else if (what === 'gate') sound.effect('gate', fx.jingle, 0.3); else sound.effect('thump', fx.thump, 0.25); },
 });
-const firms: Firms = new Firms({ touch, me, people: () => awake().filter((p) => p.id !== myId).map((p) => ({ id: p.id, name: p.name })), purse: () => work.purse, send: (m) => net.send(m), toast, still: () => { stopWalking(); closePanels(); }, guide, signs: (l) => signs3?.signs(l), sound: (what) => { sound.unlock(); if (what === 'coins') sound.effect('coins', fx.coins, 0.4); else sound.effect('thump', fx.thump, 0.25); } });
+const goods: GoodsBox = new GoodsBox({ touch, me, purse: () => work.purse, send: (m) => net.send(m), here: () => asked(), still: () => { stopWalking(); closePanels(); }, guide, season: (s) => field3?.season(s), sale: () => firms.open() });
+const firms: Firms = new Firms({ goods: (id) => goods.strip(id), touch, me, people: () => awake().filter((p) => p.id !== myId).map((p) => ({ id: p.id, name: p.name })), purse: () => work.purse, send: (m) => net.send(m), toast, still: () => { stopWalking(); closePanels(); }, guide, signs: (l) => signs3?.signs(l), sound: (what) => { sound.unlock(); if (what === 'coins') sound.effect('coins', fx.coins, 0.4); else sound.effect('thump', fx.thump, 0.25); } });
 const street: StreetBox = new StreetBox($('#hud'), {
   touch, timing, me, send: (m) => net.send(m), toast, still: () => { stopWalking(); closePanels(); }, purse: () => work.purse, wheel: () => (me.car !== null && me.carSeat === 0 ? cars.get(me.car) ?? null : null), way: (x, y) => wayTo(x, y),
   grid: (car, x, y, a) => { const c = cars.get(car); if (!c) return; Object.assign(c, { x, y, a, v: 0 }); slide = rolling(); shove.x = shove.y = 0; me.x = x; me.y = y; lookedAt = -Infinity; }, go: (x, y, name) => (me.car === null ? guide(name, x, y) : work.point({ text: `Старт: ${name}`, x, y })),
@@ -1055,7 +1057,7 @@ const homes: Homes = new Homes({
   room: (r) => homes3?.room(r), free: (table, seat) => ![...others.values()].some((p) => p.table === table && p.seat === seat),
   sound: (what) => { sound.unlock(); if (what === 'coins') sound.effect('coins', fx.coins, 0.4); else if (what === 'ring') sound.effect('jingle', fx.jingle, 0.4); else sound.effect('thump', fx.thump, what === 'door' ? 0.35 : 0.15); },
 });
-renderer.under = (c, tile) => homes.under(c, tile);
+renderer.under = (c, tile) => { if (homes.under(c, tile)) return true; goods.under(c, tile); return false; };
 function openWork() {
   if (todo.open) return todo.close();
   stopWalking(); closePanels(); if (work.purse) todo.show(whatToDo);
@@ -1741,6 +1743,7 @@ function usable(): Use | null {
   const home = homes.use(); if (home?.door) return home; // also with a crowd at the door
   const thing = home ?? usableThing(), who = friends.before(!thing);
   if (who && (!thing || Math.hypot(who.x - me.x, who.y - me.y) < Math.hypot(thing.x - me.x, thing.y - me.y))) return { label: `Направи нешто со ${who.name}`, tap: who.name, x: who.x, y: who.y - 0.5, hint: !friends.wheel.open, run: () => friends.open(who.id) };
+  const shed = goods.use(); if (shed) return shed;
   const firm = firms.use(); if (firm && (!thing || Math.hypot(firm.x - me.x, firm.y - me.y) < Math.hypot(thing.x - me.x, thing.y - me.y))) return firm;
   return online.use() ?? thing ?? career.use() ?? law.use(me) ?? street.use();
 }

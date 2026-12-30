@@ -14,7 +14,7 @@ export interface Parcel extends Errand { x: number; y: number; place: string; fo
 export interface Counter {
   now(): number; dice(): number; mine(id: string): Player | undefined; here(): Player[]; purse(id: string): Kept | undefined; tell(id: string, m: ServerMsg): void; touch(): void; pay(id: string, den: number, xp: number, what: string): void;
   /** where one finds them: the front door of somebody who is at home */ where?(p: Player): { x: number; y: number }; /** too far for a courier: up on the mountain */ far?(p: Player): boolean;
-  /** may not order: locked up, or on the way there */ held(id: string): boolean; /** this does them good */ eats(id: string, food: number, tasty: boolean): void; /** a real person was served at the table */ served(id: string): void;
+  /** may not order: locked up, or on the way there */ held(id: string): boolean; /** this does them good */ eats(id: string, food: number, tasty: boolean): void; /** a real person was served at the table */ served(id: string): void; /** a real order was eaten and paid, see goods.ts */ sold?(food: number, by: Kept): void;
   /** who cooks here and may cook for real people */ cooks(): string[]; /** onto the board of the kitchen */ cook(food: number, e: Errand): void; /** couriers on duty who may bring it */ couriers(): string[];
   /** cooks well and delivers well */ both(id: string): boolean; /** out of the kitchen and on the way with it; false: not now */ carry(id: string, p: Parcel): boolean; count(what: string): void;
 }
@@ -83,7 +83,7 @@ export class Orders {
     if (!m.id) return this.drop(m); const p = this.h.mine(m.id), q = p && this.at(p); if (q && Math.hypot(q.x - m.x, q.y - m.y) <= CALLED.near) return this.eats(m);
     m.stage = 'door'; m.until = this.h.now() + CALLED.door; this.note(m.id, `Храната стигна и те чека ${m.place}`); this.tell(m.id);
   }
-  private eats(m: Meal) { if (m.u) delete m.u.meal; this.h.touch(); this.drop(m); this.note(m.id, m.tasty ? `${FOODS[m.food]}, топло и одлично. Пријатно!` : `${FOODS[m.food]} стигна. Пријатно!`); this.h.eats(m.id!, m.food, !!m.tasty); }
+  private eats(m: Meal) { if (m.u) { delete m.u.meal; this.h.sold?.(m.food, m.u); } this.h.touch(); this.drop(m); this.note(m.id, m.tasty ? `${FOODS[m.food]}, топло и одлично. Пријатно!` : `${FOODS[m.food]} стигна. Пријатно!`); this.h.eats(m.id!, m.food, !!m.tasty); }
   /** All of it goes back, once. */
   private back_(m: Meal, why: string) {
     const { u } = m; this.meals = this.meals.filter((q) => q !== m); if (u?.meal) { const n = u.meal; delete u.meal; this.h.touch(); if (m.id && this.h.purse(m.id) === u) this.h.pay(m.id, n, 0, 'Вратени пари'); else u.coins += n; } this.h.count('refund');

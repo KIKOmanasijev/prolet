@@ -22,6 +22,7 @@ import { EDGE, H, OX, OY, TOWN, W } from './size.js';
 import { FLOORS, gymBlocks } from './gym.js';
 import { LOWER } from './karev.js';
 import { CORNERS, hubBlocks, hubTables } from './greenhub.js';
+import { shedBlocks, shedPosts } from './field.js';
 import { firmBlocks, firmPosts } from './firms.js';
 import { homeTables, homeTiles, HOME, SLOTS } from './homes.js';
 import { LAWNS, laySouth, openSouth, SOUTH_BUILDINGS, SOUTH_PLACES, SOUTH_TREES, southSolid } from './south.js';
@@ -626,12 +627,12 @@ export function buildWorld(): World {
     ...([['Планинска куќарка', 'Топол чај покрај печка', HUT.x - 6, HUT.y - 6, HUT.x + 6, HUT.y + 6], ['Пониква', 'Паркинг, 1570 метри', Math.min(...LOT.map((p) => p[0])), Math.min(...LOT.map((p) => p[1])), -53, 134], ['Ски-патека Пониква', 'Лифт и санкање', -112, 176, Math.max(...MEADOW.map((p) => p[0])), 462], ['Пониква', 'Осоговски Планини', WALK.x0, WALK.y0, WALK.x1, WALK.y1]] as [string, string, number, number, number, number][])
       .map(([name, sub, a, b, c, d]) => ({ name, sub, x0: a + PX, y0: b + PY, x1: c + PX, y1: d + PY })),
   ];
-  for (const [x, y] of firmPosts()) post(x, y);
+  for (const [x, y] of [...firmPosts(), ...shedPosts()]) post(x, y);
   for (const [x, y, wall] of homeTiles()) { tiles[idx(x, y)] = wall ? T.Wall : T.Floor; solid[idx(x, y)] = Number(wall); }
   // Cars and map generation keep the original binary grid.
   const walking = solid.slice();
   for (let i = 0; i < solid.length; i++) if (solid[i] === reserved) { walking[i] = 0; solid[i] = 1; }
-  const footprints = new Footprints([...props, ...GREEN], tables, RICE_LAMPS, LEDGES, [...gymBlocks(), ...hubBlocks(), ...firmBlocks()]);
+  const footprints = new Footprints([...props, ...GREEN], tables, RICE_LAMPS, LEDGES, [...gymBlocks(), ...hubBlocks(), ...firmBlocks(), ...shedBlocks()]);
   tables.push(...hubTables(tables.length)); tables.push(prisonTable(tables.length)); tables.push(...mountainTables(tables.length)); tables.push(...homeTables(tables.length));
   return { tiles, solid, walking, footprints, buildings, props, tables, places };
 }

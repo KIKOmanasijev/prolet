@@ -20,6 +20,8 @@ import type { KitchenAsk, KitchenTold } from './kitchen.js';
 import type { EventAsk, EventTold } from './calendar.js';
 import type { ShootAsk, ShootTold } from './shoot.js';
 import type { LawAsk, LawTold } from './law.js';
+import type { FieldTold } from './field.js';
+import type { GoodsAsk, GoodsTold } from './goods.js';
 import type { FirmAsk, FirmsTold } from './firms.js';
 import type { SideAsk, SideTold } from './partners.js';
 import type { StandingAsk, StandingTold } from './standing.js';
@@ -171,6 +173,7 @@ export type ClientMsg =
   | StreetAsk
   | HomeAsk
   | TradeAsk
+  | GoodsAsk
   | { t: 'bye' };
 
 export type ServerMsg =
@@ -266,13 +269,15 @@ export type ServerMsg =
   | StreetTold
   | HomesTold
   | TradeTold
+  | GoodsTold
+  | FieldTold
   | { t: 'full'; what: 'table' | 'town' | 'car' }
   /** this page has another map than the server */
   | { t: 'reload' }
   | SafetyTold;
 
 /** Raise this whenever the map or the tables change. */
-export const MAP = 29;
+export const MAP = 30;
 
 /** A jump: how long it takes in ms, and how far away it is still told. */
 export const LEAP = 800, LEAP_SEEN = 70;

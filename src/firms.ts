@@ -10,7 +10,7 @@ import { gainOf, More, planOf, roadOf } from './firms-more.js';
 import { PowerPage } from './power.js';
 
 /** What this needs from the page. */
-export interface Page { touch: boolean; me: { x: number; y: number }; purse(): Purse | null; send(m: ClientMsg): void; /** everybody else in town */ people(): { id: string; name: string }[]; toast(text: string): void; /** stop walking, and close what is open */ still(): void; /** on the map, and a way there */ guide(name: string, x: number, y: number): void; /** the signs in town changed */ signs(list: FirmTold[]): void; sound(what: 'coins' | 'bad'): void }
+export interface Page { touch: boolean; me: { x: number; y: number }; purse(): Purse | null; send(m: ClientMsg): void; /** everybody else in town */ people(): { id: string; name: string }[]; toast(text: string): void; /** stop walking, and close what is open */ still(): void; /** on the map, and a way there */ guide(name: string, x: number, y: number): void; /** the signs in town changed */ signs(list: FirmTold[]): void; sound(what: 'coins' | 'bad'): void; /** goods for this place, in one card; see goods.ts */ goods?(id: string): Node[] }
 type Show = 'mine' | 'sale' | 'books' | 'price' | 'more' | 'task' | 'people' | 'deals' | 'shares' | 'work' | 'power';
 /** Pages of one place. */
 const OWN: Show[] = ['books', 'price', 'more', 'people', 'deals'];
@@ -109,6 +109,7 @@ export class Firms {
     const jobs: [string, string][] = [['Нарачај стока', 'Колку за утре?'], ['Реши нешто', 'Секогаш има нешто'], ['Поздрави гости', 'Тројца чекаат']], todo = make('div', 'todo');
     jobs.forEach(([name, note], i) => { const done = !!(b.done & (1 << i)), here = reaches(b.kind, b.spot, this.f.me.x, this.f.me.y), e = button('', () => (here ? this.ask({ do: 'round', id: b.id, v: i }) : this.walk(b)), `btn${done ? ' done' : ''}`); e.append(make('b', '', `${done ? '✓ ' : ''}${name}`), make('small', '', done ? 'Готово за денес' : note)); e.disabled = done; todo.append(e); });
     left.append(make('h3', '', 'Работа за денес'), todo); if (b.done !== 7 && !reaches(b.kind, b.spot, this.f.me.x, this.f.me.y)) left.append(button('Ова се прави на самото место. Покажи на мапа', () => this.walk(b), 'btn small'));
+    if (b.side.lead) left.append(...(this.f.goods?.(b.id) ?? []));
     left.append(...this.side.rival(b), ...this.graph(b), ...this.street(b));
     // Every product: what one brings, and all of them together
     const pick = make('div', 'row pick'), table = make('table'), most = Math.max(1, ...b.rows.map((r) => (r.price - r.cost) * (was ? r.was : r.sold))); for (const [id, name] of [['now', 'Денес'], ['was', 'Вчера']] as const) { const e = button(name, () => { this.when = id; this.draw(); }, 'btn small'); e.setAttribute('aria-pressed', String((id === 'was') === was)); e.disabled = id === 'was' && !b.was; pick.append(e); }
