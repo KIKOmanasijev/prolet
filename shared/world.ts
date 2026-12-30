@@ -3,6 +3,7 @@
  * Shapes come from OpenStreetMap (© OpenStreetMap contributors, ODbL) as metres
  * relative to Prolet, x to the east and y to the south.
  */
+import { Footprints } from './footprints.js';
 import { ALLEY, FOUNTAINS, inside, STEPS } from './looks.js';
 import { BED, BEYOND, GREEN, LANES, open as reached, POSTS, SIDES, spot } from './paunov.js';
 import { bumps, WING } from './station.js';
@@ -163,6 +164,8 @@ const BINS: Pt[] = [[36, -43], [23, -35], [10, -32], [12, -40], [8, -16], [-10, 
 export interface World {
   tiles: Uint8Array;
   solid: Uint8Array;
+  walking: Uint8Array;
+  footprints: Footprints;
   buildings: Building[];
   props: Prop[];
   tables: Table[];
@@ -359,6 +362,11 @@ export function buildWorld(): World {
   const solid = new Uint8Array(W * H);
   const props: Prop[] = [{ kind: 'fountain', x: OX + 1.5, y: OY - 77.5, v: 0 }];
   const each = (fn: (tx: number, ty: number) => void) => { for (let ty = 0; ty < TOWN.h; ty++) for (let tx = 0; tx < TOWN.w; tx++) fn(tx, ty); };
+  // Reserve tiles during placement. A real wall always takes priority over a post.
+  const reserved = 2;
+  const post = (x: number, y: number) => {
+    if (inMap(x, y)) solid[idx(x, y)] ||= reserved;
+  };
   const block = (x: number, y: number, w = 1, h = 1) => {
     for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) if (inMap(x + i, y + j)) solid[idx(x + i, y + j)] = 1;
   };
@@ -382,7 +390,7 @@ export function buildWorld(): World {
   // What stands along it, and the land beyond the edge of the town
   for (const s of POSTS) { const [x, y] = spot(s, 6.6); if (inMap(Math.floor(x + OX), Math.floor(y + OY))) block(Math.floor(x + OX), Math.floor(y + OY)); }
   for (const p of STANDS) block(Math.floor(p.x), Math.floor(p.y)); // the bus station, its taxi and the driver
-  for (const p of GREEN) if (p.kind === 'tree') block(Math.floor(p.x), Math.floor(p.y - 0.3));
+  for (const p of GREEN) if (p.kind === 'tree') post(Math.floor(p.x), Math.floor(p.y - 0.3));
   each((tx, ty) => { if (!reached(tx + 0.5 - OX, ty + 0.5 - OY) && !openSouth(tx + 0.5 - OX, ty + 0.5 - OY, tiles[idx(tx, ty)])) solid[idx(tx, ty)] = 1; });
   // East and south of the centre everything is closed but the street and what belongs to it
   for (let ty = 0; ty < H; ty++) for (let tx = ty < TOWN.h ? TOWN.w : 0; tx < W; tx++) { const k = ty * W + tx, t = tiles[k]; if (t === T.Grass || !openSouth(tx + 0.5 - OX, ty + 0.5 - OY, t)) solid[k] = 1; }
@@ -427,7 +435,8 @@ export function buildWorld(): World {
     const tx = OX + x, ty = OY + y;
     if (!inMap(tx, ty)) return;
     props.push({ kind, x: tx + 0.5, y: ty + 0.95, v });
-    if (solidW) block(tx - ((solidW - 1) >> 1), ty, solidW);
+    if (kind === 'lamp' || kind === 'tree' || kind === 'pine') post(tx, ty);
+    else if (solidW) block(tx - ((solidW - 1) >> 1), ty, solidW);
   };
 
   // The bar stands against the wall to the smoking area: a short leg towards the door, a long one along the round tables
@@ -457,7 +466,8 @@ export function buildWorld(): World {
   each((tx, ty) => { const x = tx + 0.5 - OX, y = ty + 0.5 - OY; if (inside(x, y, RICE) || (x > STAIRS[0][0] && x < STAIRS[1][0] && y > STAIRS[0][1] - 0.4 && y < STAIRS[1][1] + 0.4)) solid[idx(tx, ty)] = 1; });
   for (const [x, y] of TOWERS) for (const j of [-1, 0]) for (const i of [-1, 0]) at(x + i + 0.5, y + j + 0.5);
   for (const [x, y, w, d] of HUTS) for (let j = -d / 2; j < d / 2; j++) for (let i = -w / 2; i < w / 2; i++) at(x + i + 0.5, y + j + 0.5);
-  for (const [x, y] of [...CONTAINERS, ...RICE_LAMPS, GATEPOST]) at(x, y);
+  for (const [x, y] of [...CONTAINERS, GATEPOST]) at(x, y);
+  for (const [x, y] of RICE_LAMPS) post(Math.floor(x + OX), Math.floor(y + OY));
   // The small park: walls, fence, castle, slide, posts of the swings, tables
   for (const [a, b] of [...LEDGES, ...PICKETS]) { const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) * 3); for (let i = 0; i <= n; i++) at(a[0] + ((b[0] - a[0]) * i) / n, a[1] + ((b[1] - a[1]) * i) / n); }
   for (let y = HOUSE[1] - 1; y < LODGE[1] + 1; y++) for (const x of [-0.7, 0.3]) at(HOUSE[0] + ((LODGE[0] - HOUSE[0]) * (y - HOUSE[1])) / (LODGE[1] - HOUSE[1]) + x, y);
@@ -490,7 +500,7 @@ export function buildWorld(): World {
   }
   for (const [kind, x, y, v] of SOUTH_TREES) {
     const k = idx(Math.floor(x + OX), Math.floor(y + OY)), t = tiles[k]; if (t === T.Building || t === T.Road || (kind !== 'bush' && props.some((p) => Math.hypot(p.x - x - OX, p.y - y - OY) < 1.6))) continue;
-    props.push({ kind, x: OX + x, y: OY + y, v }); if (kind !== 'bush') block(Math.floor(x + OX), Math.floor(y + OY - 0.3));
+    props.push({ kind, x: OX + x, y: OY + y, v }); if (kind !== 'bush') post(Math.floor(x + OX), Math.floor(y + OY - 0.3));
   }
   for (let s = 7.5, i = 0; s < WALL.to; s += 1.9, i++) { const [x, y] = stair(s, WALL.o - 1.4); add('bush', Math.floor(x), Math.floor(y), i % 4); }
   for (const [x, y] of HEDGES) add('bush', Math.round(x), y, Math.round(x) % 4);
@@ -520,7 +530,7 @@ export function buildWorld(): World {
     // The lawn of the park is open: shrubs only here and there
     if (!big && inside(x - OX, y - OY, PARK) && v) continue;
     props.push({ kind: kind < 0.42 ? 'tree' : big ? 'pine' : 'bush', x: x + 0.5, y: y + 0.95, v });
-    if (big) block(x, y);
+    if (big) post(x, y);
   }
 
   const place = (name: string, sub: string, x0: number, y0: number, x1: number, y1: number): Place =>
@@ -578,7 +588,11 @@ export function buildWorld(): World {
     ...SOUTH_PLACES.map(([name, sub, x0, y0, x1, y1]) => place(name, sub, x0, y0, x1, y1)),
     place('Кочани', 'Центар', -OX, -OY, W - OX, H - OY),
   ];
-  return { tiles, solid, buildings, props, tables, places };
+  // Cars and map generation keep the original binary grid.
+  const walking = solid.slice();
+  for (let i = 0; i < solid.length; i++) if (solid[i] === reserved) { walking[i] = 0; solid[i] = 1; }
+  const footprints = new Footprints([...props, ...GREEN], tables, RICE_LAMPS);
+  return { tiles, solid, walking, footprints, buildings, props, tables, places };
 }
 
 const R = 0.28; // half width of a player's feet
@@ -586,9 +600,9 @@ const R = 0.28; // half width of a player's feet
 export function blocked(world: World, x: number, y: number) {
   for (const [dx, dy] of [[-R, -0.3], [R, -0.3], [-R, 0], [R, 0]]) {
     const tx = Math.floor(x + dx), ty = Math.floor(y + dy);
-    if (!inMap(tx, ty) || world.solid[idx(tx, ty)]) return true;
+    if (!inMap(tx, ty) || world.walking[idx(tx, ty)]) return true;
   }
-  return bumps(x, y - 0.15);
+  return bumps(x, y - 0.15) || !!world.footprints.contact(x, y);
 }
 
 /** Standing at the bar on any side, close enough to reach over to the radio; from the smoking area it is open too. */
