@@ -6,8 +6,8 @@ import { Atlas, type Pin } from './atlas.js';
 import { Ambient, around } from './ambient.js';
 import { atBar, atStation, blocked, buildWorld, COUNTER, fromBar, H, OX, OY, SPAWN, stallAt, STATION, W, type Dir } from '../shared/world.js';
 import { assist, drive, inCar, parkedCars, REACH, roll, type Car, type CarStep } from '../shared/cars.js';
-import { BODIES, cleanLook, HAIR_STYLES, isGirl, isPig, LOOK_SIZES, PIG, randomGirl, randomLook, type Look } from '../shared/look.js';
-import { girlName, pigName } from '../shared/names.js';
+import { BODIES, cleanLook, HAIR_STYLES, isGirl, isPig, LOOK_SIZES, randomGirl, randomLook, type Look } from '../shared/look.js';
+import { girlName, lookFor, pigName } from '../shared/names.js';
 import { ID_LEN, MAX_TARGETS, pack, packAll } from '../shared/audio.js';
 import { resume, Updater, VERSION } from './update.js';
 import { apart, loudness, mates as together, RANGE, townwide, WORTH } from '../shared/hearing.js';
@@ -154,7 +154,7 @@ const key = (() => {
 /* ---------- network and voice ---------- */
 
 const net = new Net(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/api/ws`,
-  () => ({ t: 'hello', map: MAP, v: 5, key, name: me.name, look: me.look, x: me.x, y: me.y, dir: me.dir, table: me.table, seat: me.seat, mic: me.mic, near: me.near, wear: me.wear, hand: me.hand, drink: me.drink, laptop: me.laptop, bank: me.bank, radio: tuned, car: me.car, carSeat: me.carSeat }), onMessage, onStatus, undefined, (data) => {
+  () => ({ t: 'hello', map: MAP, v: 5, key, name: me.name, look: lookFor(me.name, me.look), x: me.x, y: me.y, dir: me.dir, table: me.table, seat: me.seat, mic: me.mic, near: me.near, wear: me.wear, hand: me.hand, drink: me.drink, laptop: me.laptop, bank: me.bank, radio: tuned, car: me.car, carSeat: me.carSeat }), onMessage, onStatus, undefined, (data) => {
     const from = new TextDecoder().decode(data.subarray(0, ID_LEN));
     const p = others.get(from);
     if (p && loudness(me, p) >= WORTH / 2 && voice.state(from) !== 'connected') void sound.hear(from, data.subarray(ID_LEN));
@@ -571,7 +571,7 @@ function bankNews(p: Player) {
 
 const ask = new Ask();
 const isOn = (id: ItemId) => { const i = ITEMS[id] as Item; return id === 'laptop' ? me.laptop : id === 'bank' ? me.bank : i.wear ? !!(me.wear & i.wear) : !!i.hand && me.hand === i.hand; };
-const bag = new Bag(saved().bag, () => save(), useItem, isOn, () => { const before = gaps(), im = person({ look: me.look, wear: me.wear }, 'idle', 0, 0); if (gaps() !== before) nextArt(() => bag.draw()); return im; });
+const bag = new Bag(saved().bag, () => save(), useItem, isOn, () => { const before = gaps(), im = person({ look: lookFor(me.name, me.look), wear: me.wear }, 'idle', 0, 0); if (gaps() !== before) nextArt(() => bag.draw()); return im; });
 const busyPanel = () => !stations.hidden || !voiceMenu.hidden || ask.open || bag.open;
 function closePanels() { stations.hidden = voiceMenu.hidden = true; ask.close(); if (bag.open) { bag.show(false); drawHotbar(); } }
 function toggleBag() {
@@ -1335,7 +1335,7 @@ function frame(now: number) {
       const togo = p.table === null && p.drink !== null && p.drink >= 0 ? p.drink : null;
       const five = fiveOf(p, now);
       actors.push({
-        id: p.id, name: p.name, outfit: { look: p.look, wear: p.wear }, x: b.x + (five?.dx ?? 0), y: b.y + (five?.dy ?? 0), anim, frame, heading: five?.angle === undefined ? b.heading : (Math.round(five.angle / (Math.PI / 4)) + 8) % 8, angle: five?.angle ?? b.angle, hand: p.hand, raise: five?.raise, phase: b.cycle, speed: b.speed, down: b.down, blink: blinking(p.id, clock),
+        id: p.id, name: p.name, outfit: { look: lookFor(p.name, p.look), wear: p.wear }, x: b.x + (five?.dx ?? 0), y: b.y + (five?.dy ?? 0), anim, frame, heading: five?.angle === undefined ? b.heading : (Math.round(five.angle / (Math.PI / 4)) + 8) % 8, angle: five?.angle ?? b.angle, hand: p.hand, raise: five?.raise, phase: b.cycle, speed: b.speed, down: b.down, blink: blinking(p.id, clock),
         seat: b.seated && p.table !== null ? { table: p.table, dir: world.tables[p.table].seats[p.seat ?? 0].dir } : null,
         atTable: p.table !== null || p.mic, mic: p.mic, bank: p.bank, muted: muted.has(p.id), talking: p.talking, bubble: p.bubble,
         laptop: seated ? lid : null, cup: sip === null ? served : null, holds: sip !== null ? { drink: served!, tray: false } : togo !== null ? { drink: togo, tray: false } : null,
@@ -1495,19 +1495,19 @@ const rows = [7, 0, 1, 2, 3, 4, 5, 6].map((i) => {
   const button = (sym: string, step: number, name: string) => {
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'btn'; b.textContent = sym; b.setAttribute('aria-label', `${name} ${label.toLowerCase()}`);
-    b.addEventListener('click', () => { me.look[i] = (me.look[i] + step + LOOK_SIZES[i]) % LOOK_SIZES[i]; me.look = cleanLook(me.look); if (i === 7) bodyPicked = true; drawPreview(); });
+    b.addEventListener('click', () => { if (i === 7 && pigName(nameInput.value)) return; me.look[i] = (me.look[i] + step + LOOK_SIZES[i]) % LOOK_SIZES[i]; me.look = cleanLook(me.look); if (i === 7) bodyPicked = true; drawPreview(); });
     return b;
   };
   row.append(button('<', -1, 'Previous'), text, button('>', 1, 'Next'));
   $('#looks').append(row);
-  return () => { row.hidden = isPig(me.look) ? [0, 1, 2, 5, 6].includes(i) : i === 5 && isGirl(me.look); text.textContent = i === 7 ? BODIES[me.look[7]] : i === 1 ? HAIR_STYLES[me.look[1]] : i > 4 ? `${label}: ${me.look[i] ? 'yes' : 'no'}` : label; };
+  return () => { const look = lookFor(nameInput.value, me.look); row.hidden = isPig(look) ? [0, 1, 2, 5, 6].includes(i) : i === 5 && isGirl(look); text.textContent = i === 7 ? BODIES[look[7]] : i === 1 ? HAIR_STYLES[me.look[1]] : i > 4 ? `${label}: ${me.look[i] ? 'yes' : 'no'}` : label; };
 });
 let turn = 0;
 function drawPreview() {
   const c = $<HTMLCanvasElement>('#preview').getContext('2d')!, walking = turn % 64 > 23;
   c.fillStyle = '#6f9550'; c.fillRect(0, 0, 56, 64); c.fillStyle = '#5f8543'; c.fillRect(0, 50, 56, 14);
   c.fillStyle = 'rgba(18,14,34,.25)'; c.fillRect(19, 55, 18, 4);
-  c.drawImage(person({ look: me.look }, walking ? 'walk' : 'idle', walking ? Math.floor((turn % 64 - 24) / 5) % 8 : 0, walking ? turn % 8 : Math.floor(turn / 6) % 4), 4, 1);
+  c.drawImage(person({ look: lookFor(nameInput.value, me.look) }, walking ? 'walk' : 'idle', walking ? Math.floor((turn % 64 - 24) / 5) % 8 : 0, walking ? turn % 8 : Math.floor(turn / 6) % 4), 4, 1);
   for (const r of rows) r();
 }
 drawPreview();
@@ -1517,9 +1517,9 @@ $('#random').addEventListener('click', () => { me.look = randomLook(); byName = 
 /** The look from before the name changed the body, to go back to when it is typed on (Bojana, then Bojanko). */
 let byName: Look | null = null;
 function bodyFromName(typed = false) {
-  if (bodyPicked) return;
-  const want = pigName(nameInput.value) ? PIG : girlName(nameInput.value) ? 1 : 0, now = isGirl(me.look) ? 1 : me.look[7];
-  if (want === now || (!want && !typed)) return;
+  if (bodyPicked || pigName(nameInput.value)) return drawPreview();
+  const want = girlName(nameInput.value) ? 1 : 0, now = isGirl(me.look) ? 1 : me.look[7];
+  if (want === now || (!want && !typed)) return drawPreview();
   const [, hair, , , , beard] = (byName ??= [...me.look]);
   me.look[1] = hair; me.look[5] = beard; me.look[7] = want;
   if (want === 1) { me.look[7] = randomGirl(); if ([0, 2, 3].includes(hair)) me.look[1] = Math.random() < 0.6 ? 1 : 5; } // short, spiky, bald
