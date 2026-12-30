@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { HAIR_COLOR, isPig, PANTS, PIG_SKIN, SHIRT, SKIN } from '../../shared/look.js';
 import type { Actor } from '../render.js';
+import { coloured } from './cars.js';
 import { Shape } from './shape.js';
 
 const MAX = 400;
@@ -9,7 +10,7 @@ export class Crowd {
   readonly root = new THREE.Group();
   private parts: THREE.InstancedMesh[]; private pigs: THREE.InstancedMesh;
   constructor() {
-    const make = (draw: (s: Shape) => void) => { const s = new Shape(); draw(s); const o = new THREE.InstancedMesh(s.geometry(), new THREE.MeshStandardMaterial({ roughness: 0.9 }), MAX); o.count = 0; o.frustumCulled = false; o.receiveShadow = true; o.instanceMatrix.setUsage(THREE.DynamicDrawUsage); this.root.add(o); return o; };
+    const make = (draw: (s: Shape) => void) => { const s = new Shape(); draw(s); const o = new THREE.InstancedMesh(s.geometry(), new THREE.MeshStandardMaterial({ roughness: 0.9 }), MAX); o.count = 0; o.frustumCulled = false; o.receiveShadow = true; o.instanceMatrix.setUsage(THREE.DynamicDrawUsage); this.root.add(o); return coloured(o); };
     this.parts = [
       make((s) => { s.lathe(0, 0.88, 0, [[0.15, 0], [0.165, 0.12], [0.2, 0.42], [0.17, 0.54], [0.06, 0.6]], 8); for (const k of [-1, 1]) s.pipe([k * 0.2, 1.4, 0], [k * 0.26, 1.08, 0.02], 0.055, 0.045, 5); }),
       make((s) => { for (const k of [-1, 1]) s.pipe([k * 0.09, 0.02, 0], [k * 0.085, 0.92, 0], 0.06, 0.09, 6); }),

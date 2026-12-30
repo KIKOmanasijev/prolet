@@ -31,7 +31,7 @@ import { makeStation } from './station.js';
 import { drops, makeStreet } from './street.js';
 import { makeTown, type Lit } from './town.js';
 import { drink, table as things } from './things.js';
-import { cells, Meter, still } from './tune.js';
+import { cells, Meter, sorted, still } from './tune.js';
 
 type Ride = NonNullable<Scene['cars']>[number];
 
@@ -66,7 +66,7 @@ export class View3D {
     this.renderer = new THREE.WebGLRenderer({ canvas, context: gl, antialias: true });
     this.renderer.debug.checkShaderErrors = import.meta.env.DEV; // asking whether a program is fine makes the browser wait for it
     canvas.addEventListener('webglcontextlost', () => { this.lost = true; this.losses++; this.onLost(); });
-    canvas.addEventListener('webglcontextrestored', () => { if (this.losses > 3) return; this.envNight = -1; this.envMap = null; this.env = new THREE.PMREMGenerator(this.renderer); this.lost = false; });
+    canvas.addEventListener('webglcontextrestored', () => { if (this.losses > 3) return; this.envNight = -1; this.envMap = null; this.env = new THREE.PMREMGenerator(this.renderer); this.cars.reset(); this.lost = false; });
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping; this.renderer.toneMappingExposure = 0.78;
     this.renderer.shadowMap.enabled = this.q.shadow > 0; this.renderer.shadowMap.type = THREE.PCFShadowMap; this.renderer.shadowMap.autoUpdate = false;
     this.env = new THREE.PMREMGenerator(this.renderer); this.meter = new Meter(gl);
@@ -76,7 +76,7 @@ export class View3D {
   static async create(world: World, canvas: HTMLCanvasElement, o: { touch: boolean; night: number; anyway: boolean }, progress: (p: number) => void = () => {}) {
     const v = new View3D(world, canvas, o.touch, o.anyway), s = v.scene, quick = v.q.quick, steps = 8; let done = 0;
     const count = async <R>(p: Promise<R>) => { const r = await p; progress(++done / steps); await breath(); return r; };
-    setPrepare((x) => v.renderer.compileAsync(x, v.camera, s));
+    setPrepare((x) => { sorted(x); return v.renderer.compileAsync(x, v.camera, s); });
     const laid = laying(quick), sky = picture('sky.webp').catch(() => { const c = document.createElement('canvas'); c.width = c.height = 4; const g = c.getContext('2d')!; g.fillStyle = '#9db8d2'; g.fillRect(0, 0, 4, 4); return new THREE.CanvasTexture(c) as THREE.Texture; });
     await count(loadStamps());
     const town = await count(makeTown(v.lit, quick)), bar = await count(makeBar(world, v.lit)), ground = await count(makeGround(quick, laid)), street = await count(makeStreet(world, v.lit, quick)), station = makeStation(v.lit), park = await count(makePark(world, v.lit)), nature = await count(makeNature(world, quick, ground.bed)), picture_ = await count(sky);
@@ -107,9 +107,20 @@ export class View3D {
     s.traverse((o) => { if (!(o as THREE.Bone).isBone && !(o as THREE.Light).isLight && o !== v.onTables) { o.updateMatrix(); } });
     // The graphics card gets its programs ready beside the page
     v.surround(o.night); v.size(canvas.clientWidth || 800, canvas.clientHeight || 600);
+    const stand = v.standIn();
     await Promise.race([prepared(s), new Promise((ok) => setTimeout(ok, 8000))]);
+    try { v.renderer.shadowMap.needsUpdate = true; v.renderer.render(s, v.camera); } finally { s.remove(stand); }
     progress(1);
     return v;
+  }
+  /** Somebody tiny in front of the bar, for one picture while the page still loads. Shadows have programs of their own, which cannot be made beside the page: otherwise the game stops when the first person comes along. Its materials stay, and with them the programs. */
+  private standIn() {
+    const bone = new THREE.Bone(), g = new THREE.PlaneGeometry(0.01, 0.01), n = g.attributes.position.count, dot = new THREE.DataTexture(new Uint8Array(4).fill(255), 1, 1); dot.needsUpdate = true;
+    g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(new Uint16Array(n * 4), 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(Array.from({ length: n * 4 }, (_, i) => (i % 4 ? 0 : 1)), 4));
+    const like = [new THREE.MeshStandardMaterial({ map: dot }), new THREE.MeshStandardMaterial({ map: dot, side: THREE.DoubleSide, alphaTest: 0.35, alphaToCoverage: true })], people = new THREE.Group(); people.add(bone);
+    this.sun.target.position.set(OX + 14, 0, OY - 4); this.sun.position.copy(this.sun.target.position).addScaledVector(SUN, 60); this.camera.position.set(OX + 14, 2, OY - 14); this.camera.lookAt(this.sun.target.position);
+    for (const m of like) { const o = new THREE.SkinnedMesh(g, m); o.bind(new THREE.Skeleton([bone])); o.castShadow = o.receiveShadow = true; o.frustumCulled = false; people.add(o); }
+    people.position.copy(this.sun.target.position); this.scene.add(people); return people;
   }
 
   /** Solid enough to stop the camera: 0 free, otherwise how high. */
