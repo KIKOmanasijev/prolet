@@ -105,7 +105,7 @@ export const LOOKS: Record<string, Look> = {
   'row-7': HOUSE('#a5583e', 3, '=UUUUU', '=SSEDS', { low: 3.6, tall: 3.1, base: '#d9d5ca', trim: '#a29d92', railing: '#a29d92', shops: '=ttpxq', roof: 'flat', tiles: '#8f8b82', awning: '#2f6b46', chimneys: 0, ac: 0 }),
   'row-8': HOUSE('#dedad0', 3, '=BBBBB', '=SSVDS', { low: 3.4, trim: '#cfcabd', rail: 'glass', railing: '#3f8a58', shops: '=cgxxi', roof: 'flat', tiles: '#3f6a6a', awning: '#efece4', ac: 0.35 }),
   'row-9': HOUSE('#e6e4de', 3, ['=BBBBB', '=wBBwG'], '=SESPS', { low: 3.4, base: '#8d8f8f', trim: '#cfcdc6', rail: 'curly', railing: '#4a4d52', shops: '=uucxa', clad: '#8b8d8e', roof: 'flat', tiles: '#dcdcd8', ac: 0.35 }),
-  'row-10': { floors: 1, low: 3.5, wall: '#e4dfd2', plinth: '#8a8378', trim: '#d9d1bf', frame: '#efece5', front: [270, 225], up: '.', ground: '=ES', side: 'w.', roof: 'flat', tiles: '#b9b2a4', terrace: '#6b4630', shops: '=oc' },
+  'row-10': { floors: 1, low: 3.5, wall: '#e4dfd2', plinth: '#8a8378', trim: '#d9d1bf', frame: '#efece5', front: [270, 225], up: '.', ground: '=ESS.', side: 'w.', roof: 'flat', tiles: '#b9b2a4', terrace: '#6b4630', shops: '=occc' },
 
   // Across from the culture centre, from ул. АСНОМ north. Here the first letter of a wall is its northern end, too
   'kej-1': HOUSE('#c9b394', 3, '=BwBB', '=SSES', { low: 3.5, front: [240], trim: '#d6c4a6', rail: 'stone', railing: '#d3bf9e', roof: 'gable', rise: 3, tiles: '#96492f', shops: '=ccce', awning: '#f3f1ea', side: 'w.w', ac: 0.4 }),

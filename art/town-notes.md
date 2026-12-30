@@ -337,6 +337,7 @@ A round picture taken about 85 m over the river beside the culture centre. The s
 - **seen**: straight stairs uphill between the clothes shop and ФИЛИПОВ exchange, up to Ловен Дом; worn pale concrete, short landings, weeds in the joints; no handrail; on the left a sloping strip of concrete, then the wall of a garden level with the roof of the shop, green hanging over it, red bars further up; on the right the wall of the exchange office. The shop goes only a few metres back from the street.
 - **estimated**: 2.8 m wide; the direction, from the path in OpenStreetMap and two views; the shop is five metres deep instead of ten.
 - **guessed**: how many steps (36 in flights of 10, 12 and 14, fitted to the slope: a car hid the lowest ones and the upper ones run together), the height of the wall, the edge on the right.
+- **seen** later the same day: no gap between them, the side wall of the shop stands right at the sloping strip, with a wide white pillar at the street corner. So the corner of the shop at the street is moved to the strip.
 - `shared/steps.ts` says where, `src/three/steps.ts` draws it. The ground is cut away under the steps. People walk up, cars do not.
 
 ## ул. Тодосија Паунов as far as the high school, 30 December 2026 (street pictures of June 2026, a few of October 2025, and satellite pictures, looked at only)
