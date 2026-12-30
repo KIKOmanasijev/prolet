@@ -48,6 +48,7 @@ import { cells, LIT, Meter, sorted } from './tune.js';
 import { lean, SIGHT, tend, undone } from './lean.js';
 import { FarSun } from './farsun.js';
 import { Lens } from './lens.js';
+import { MIRRORED, Probe } from './probe.js';
 
 type Ride = NonNullable<Scene['cars']>[number];
 
@@ -74,7 +75,7 @@ export class View3D {
   /** Runs when it is too slow even with everything turned down. */ onStruggle = () => {};
   private station!: THREE.Object3D; private gates: (dt: number) => void = () => {}; private smoke!: THREE.Points; private smoker = new Smoker(); private siren = new SirenLight(); private shade = new Shade(); private touch!: Touch; private rain!: Rain; private grey = 0; private envGrey = 0; private trees: (x: number, z: number, fx: number, fz: number, wide: number) => void = () => {}; private indoors: THREE.Object3D[] = []; private meter: Meter; private cable = new THREE.Vector3();
 
-  private lasting: THREE.Object3D[] = []; private farsun: FarSun | null = null; private eyes: Lens | null = null; private dark = 0;
+  private lasting: THREE.Object3D[] = []; private farsun: FarSun | null = null; private eyes: Lens | null = null; private probe: Probe | null = null; private dark = 0;
   private q: Quality;
   private constructor(private world: World, private canvas: HTMLCanvasElement, touch: boolean, anyway: boolean) {
     // Which card it is decides how the canvas is made, so a small one asks first
@@ -86,10 +87,10 @@ export class View3D {
     this.renderer = new THREE.WebGLRenderer({ canvas, context: gl, antialias: true });
     this.renderer.debug.checkShaderErrors = import.meta.env.DEV; // asking whether a program is fine makes the browser wait for it
     canvas.addEventListener('webglcontextlost', () => { this.lost = true; this.losses++; this.onLost(); });
-    canvas.addEventListener('webglcontextrestored', () => { if (this.losses > 3) return; this.envNight = -1; this.envMap = null; this.env = new THREE.PMREMGenerator(this.renderer); this.cars.reset(); this.farsun?.again(); this.lost = false; });
+    canvas.addEventListener('webglcontextrestored', () => { if (this.losses > 3) return; this.envNight = -1; this.envMap = null; this.env = new THREE.PMREMGenerator(this.renderer); this.cars.reset(); this.farsun?.again(); this.probe?.again(this.env); this.lost = false; });
     this.renderer.toneMapping = THREE.CustomToneMapping; /* air.ts */ this.renderer.toneMappingExposure = 0.78;
     this.renderer.shadowMap.enabled = this.q.shadow > 0; this.renderer.shadowMap.type = THREE.PCFShadowMap; this.renderer.shadowMap.autoUpdate = false;
-    this.env = new THREE.PMREMGenerator(this.renderer); this.meter = new Meter(gl); if (fine) { this.eyes = new Lens(this.renderer); this.farsun = new FarSun(this.renderer); this.farsun.follow(this.sun, SUN); }
+    this.env = new THREE.PMREMGenerator(this.renderer); this.meter = new Meter(gl); if (fine) { this.farsun = new FarSun(this.renderer); this.farsun.follow(this.sun, SUN); this.eyes = new Lens(this.renderer, this.farsun.map); this.eyes.haze.sun.value.copy(SUN); this.probe = new Probe(this.renderer, this.env, this.scene, this.cars.root); }
   }
 
   /** The whole town is built before the first frame, with stamps for pictures; people, furniture and sharp pictures follow. night: 0 to 1. anyway: also without a graphics card. */
@@ -104,7 +105,7 @@ export class View3D {
     v.south = new South(quick, v.lit, ground.paint); s.add(v.south.group);
     v.flow = ground.tick; v.grow = nature.grow; v.trees = nature.look; cells(town); cells(street.group); cells(ground.group, 180); v.indoors = bar.group.children.filter((o) => (o as THREE.Group).isGroup); v.outdoor = street.lamps; v.indoor = [...bar.lamps, ...station.lamps]; v.station = station.group; v.lasting = [town, street.group, bar.group, station.group, park, nature.group]; v.gates = station.tick; v.doors = bar.tick;
     s.add(ground.group, town, bar.group, station.group, park, street.group, nature.group, v.onTables, v.cars.root, v.oil.mesh, v.litter.root, v.crowd.root, v.rope); v.rope.frustumCulled = false; v.rope.castShadow = true; v.rope.visible = false;
-    if (v.farsun) { for (const o of v.lasting) if (o !== nature.group) FarSun.cast(o); nature.wide(); }
+    if (v.farsun) { for (const o of v.lasting) if (o !== nature.group) FarSun.cast(o); nature.wide(); Probe.show(ground.group); }
     // Sky: the photo by day, stars by night
     picture_.wrapS = THREE.RepeatWrapping;
     v.sky = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { map: { value: picture_ }, night: { value: 0 }, turn: { value: 0.24 }, boost: { value: 1 }, grey: { value: 0 }, below: { value: 0 } },
@@ -119,11 +120,12 @@ export class View3D {
         }` });
     const dome = new THREE.Mesh(new THREE.SphereGeometry(900, 40, 24), v.sky); dome.frustumCulled = false; dome.renderOrder = 50; /* only where nothing else is */ s.add(dome);
     v.envScene.add(new THREE.Mesh(new THREE.SphereGeometry(50, 32, 20), v.sky));
-    s.fog = new THREE.FogExp2('#b9cbdb', 0.00095);
+    s.fog = new THREE.FogExp2('#b9cbdb', 0.00165);
     v.sun.castShadow = v.q.shadow > 0; v.sun.shadow.mapSize.setScalar(v.q.shadow || 16); const c = v.sun.shadow.camera, r = quick ? 18 : 27; c.left = c.bottom = -r; c.right = c.top = r; c.near = 1; c.far = 130; v.sun.shadow.bias = -0.0004; v.sun.shadow.normalBias = 0.035; v.sun.shadow.radius = 2.5;
     s.add(v.sun, v.sun.target, v.fill);
     wets(ground.group); wets(street.group); v.touch = new Touch(world, quick ? 160 : 420); v.rain = new Rain(quick ? 700 : 1800); s.add(v.touch.mesh, v.rain.mesh);
     for (let i = 0; i < v.q.lamps; i++) { const l = new THREE.PointLight('#ffcf9c', 0, 13, 1.7); v.lamps.push(l); s.add(l); }
+    if (v.probe) { for (const o of [v.sun, v.fill, ...v.lamps, dome]) o.layers.enable(MIRRORED); v.probe.still(town, street.group, bar.group, station.group); }
     // Smoke over the ashtrays
     const n = 9 * world.tables.filter((t) => t.smoke).length, g = new THREE.BufferGeometry(), at = new Float32Array(n * 3), id = new Float32Array(n * 2); world.tables.filter((t) => t.smoke).forEach((t, i) => { for (let k = 0; k < 9; k++) { at.set([t.x + t.w / 2 + 0.16, 0.8, t.y + 0.56], (i * 9 + k) * 3); id.set([k / 9 + i * 0.13, t.id], (i * 9 + k) * 2); } });
     g.setAttribute('position', new THREE.BufferAttribute(at, 3)); g.setAttribute('seed', new THREE.BufferAttribute(id, 2));
@@ -234,7 +236,7 @@ export class View3D {
     const k = this.inside; this.scene.environmentIntensity = (0.95 - 0.38 * k) * (0.35 + 0.65 * day) * (1 + 0.15 * g) + n * 0.9;
     this.sun.intensity = (4.7 * day + 0.4 * n) * (1 - 0.86 * g); this.sun.color.set(n > 0.5 ? '#8ea6d8' : '#ffe8c6').lerp(this._c.set('#ff9a54'), n > 0 && n < 1 ? 0.7 * (1 - Math.abs(n - 0.4)) : 0);
     this.fill.intensity = 0.3 + 0.75 * k + 0.12 * n; this.fill.color.set(k > 0.5 ? '#ffe9cd' : '#bfd5f4');
-    const fog = this.scene.fog as THREE.FogExp2; fog.density = 0.00095 * (1 + 2.2 * g); fog.color.set('#b7c9d9').lerp(this._c.set('#9aa5ae'), g).lerp(this._c.set('#0b101c'), n); drops.uniforms.light.value = 0.25 + 0.75 * day;
+    const fog = this.scene.fog as THREE.FogExp2; fog.density = 0.00165 * (1 + 1.6 * g + 3 * n * (1 - n)); fog.color.set('#b7c9d9').lerp(this._c.set('#9aa5ae'), g).lerp(this._c.set('#0b101c'), n); drops.uniforms.light.value = 0.25 + 0.75 * day;
     this.renderer.toneMappingExposure = 0.82 + 0.33 * k;
     // The nearest lamps really shine
     if (Math.hypot(this.lampsAt.x - x, this.lampsAt.z - z) > 0.12 || this.lampsAt.y !== n || Math.abs(this.lampsIn - k) > 0.02) {
@@ -325,7 +327,9 @@ export class View3D {
     // Whoever moves takes the shadows along in every picture, or falls into the old one; while all stand, every second or third will do
     if (this.shade.due([s.actors, s.cars ?? [], s.dog ? [{ id: 0, x: s.dog.x, y: s.dog.y }] : []], sx, sz, shade * 1.65 + 3 /* the light comes at a slant, so its square reaches further on the ground */, this.inside > 0.9 || s.night > 0.9 ? 3 : 2) || this.count < 5) this.renderer.shadowMap.needsUpdate = true;
     this.touch.update(s, x, z); this.rain.update(eye, time / 1000, this.inside > 0.5 ? 0 : AIR.value.y, 1 - 0.75 * s.night);
-    this.shines(); this.dark = s.night; this.meter.begin(); this.shoot(); this.meter.end();
+    this.shines(); this.dark = s.night;
+    if (this.eyes && this.farsun) { const h = this.eyes.haze, low = 4 * s.night * (1 - s.night); /* most at dawn and dusk */ h.much.value = (1 - s.night) * (1 - this.grey) * (1 - 0.75 * this.inside) * (2.3 + 1.5 * low); h.colour.value.copy(this.sun.color); h.into.value.copy(this.farsun.matrix); }
+    this.meter.begin(); this.shoot(); this.meter.end(); this.probe?.tend(x, z, s.night, this.grey);
     this.labels(c, s, width, height, dt); this.rest(s);
   }
 

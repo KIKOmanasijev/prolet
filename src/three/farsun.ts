@@ -56,6 +56,8 @@ export class FarSun {
   }
   /** Everything here that throws shadows throws wide ones, too. */
   static cast(root: THREE.Object3D) { root.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh && m.castShadow) m.layers.enable(WIDE); }); }
+  /** For whoever wants to know what lies in the sun: the map, and the way from the world into it. */
+  get map() { return deep; } get matrix() { return this.light.shadow.matrix; }
   /** The graphics card forgot everything. */
   again() { this.at.set(1e9, 0, 0); }
   /** sun: the light of the near shadows; to: from the ground to the sun. */

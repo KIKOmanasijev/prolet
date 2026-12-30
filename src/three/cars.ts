@@ -64,14 +64,14 @@ function whole(id: ModelId, fine: number) {
   out.setAttribute('feel', new THREE.BufferAttribute(feel, 2)); out.setIndex(index); const c = SPECS[id], front = c.front - c.len / 2; return hubs(out, [front, front + c.base], c.tyre, c.wid / 2 - 0.21);
 }
 /** Magenta in the picture is paint: it takes the colour of each car, `coat`, with all the light and shade painted over it. */
-/** Clear varnish over the colour, on the paint only; `plain`: without that layer, for cars further off and small graphics cards. */
+/** Clear varnish over the colour, on the paint only, and flakes in it that catch the light one by one from close by; `plain`: without that layer, for cars further off and small graphics cards. */
 function lacquer(map: THREE.Texture, plain: boolean) {
   const o = { map, vertexColors: true, side: THREE.DoubleSide, roughness: 1, metalness: 1 }, m = plain ? new THREE.MeshStandardMaterial(o) : new THREE.MeshPhysicalMaterial({ ...o, clearcoat: 1, clearcoatRoughness: 0.04 });
   m.onBeforeCompile = (q) => {
     q.vertexShader = q.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 feel; attribute vec3 coat; varying vec2 vFeel; varying vec3 vCoat, vBody;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvFeel = feel; vCoat = coat; vBody = position;');
     q.fragmentShader = q.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec2 vFeel; varying vec3 vCoat, vBody; ${NOISE}`)
-      .replace('#include <map_fragment>', '#include <map_fragment>\nfloat laid = max(0.0, min(diffuseColor.r, diffuseColor.b) - diffuseColor.g); diffuseColor.rgb = max(vec3(0.0), diffuseColor.rgb - laid * vec3(1.0, 0.0, 1.0)) + laid * vCoat; float dust = laid * smoothstep(.62, .2, vBody.y + .16 * vnoise(vBody.xz * 3.1 + vBody.y * 5.)) * .34; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.27, .24, .2), dust);')
-      .replace('#include <roughnessmap_fragment>', `float roughnessFactor = mix(vFeel.x${plain ? '' : ' + laid * .16'}, .75, dust * 1.6);`).replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vFeel.y + laid * 0.2;')
+      .replace('#include <map_fragment>', '#include <map_fragment>\nfloat laid = max(0.0, min(diffuseColor.r, diffuseColor.b) - diffuseColor.g); diffuseColor.rgb = max(vec3(0.0), diffuseColor.rgb - laid * vec3(1.0, 0.0, 1.0)) + laid * vCoat; float dust = laid * smoothstep(.5, .16, vBody.y + .16 * vnoise(vBody.xz * 3.1 + vBody.y * 5.)) * .3; float flake = h21(floor(vBody.xz * 420.) + floor(vBody.y * 420.) * 17.) * smoothstep(9., 2., length(vViewPosition)); diffuseColor.rgb *= 1. + laid * (flake * flake * flake * .9 - .12); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.27, .24, .2), dust);')
+      .replace('#include <roughnessmap_fragment>', `float roughnessFactor = mix(vFeel.x${plain ? ' - laid * .1' : ' + laid * .06'}, .75, dust * 1.6);`).replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vFeel.y + laid * .34;')
       .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>${plain ? '' : '\nmaterial.clearcoat *= laid * (1. - 1.8 * dust);'}`);
   };
   m.customProgramCacheKey = () => `lacquer${plain}`; return dented(turning(m));

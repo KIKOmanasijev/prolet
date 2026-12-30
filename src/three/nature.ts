@@ -175,7 +175,7 @@ export async function makeNature(world: World, quick: boolean, bed: (x: number, 
   // Both sides of a leaf card have the same light, or the crown looks like confetti
   const one = (m: THREE.Material, glow = 1) => { const old = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { old.call(m, s, r); s.fragmentShader = s.fragmentShader
     // Leaves right in front of the eye would hide everything: they thin out
-    .replace('#include <alphatest_fragment>', 'diffuseColor.a *= smoothstep(.5, 2.4, length(vViewPosition));\n#include <alphatest_fragment>').replace('#include <normal_fragment_begin>', 'vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;')
+    .replace('#include <alphatest_fragment>', 'diffuseColor.a *= smoothstep(.8, 3.5, length(vViewPosition));\n#include <alphatest_fragment>').replace('#include <normal_fragment_begin>', 'vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;')
     // The sun shines through a leaf that hangs before it
     .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
 #if NUM_DIR_LIGHTS > 0

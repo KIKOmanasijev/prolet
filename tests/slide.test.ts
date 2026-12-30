@@ -41,3 +41,6 @@ test('tables and the bar stop a body where they really end, and one slides aroun
 test('whoever stands up from a chair or an armchair stands free', () => {
   for (const t of world.tables) if (!t.bench) for (const s of t.seats) expect(stuck(world, s.x, s.y, [], 0.12), `${t.name} ${s.dir}`).toBe(false);
 });
+test('backwards it gathers speed evenly', () => {
+  const c = car(0), s = still(); let was = 0; for (let i = 0; i < 180; i++) { steerOn(c, s, 1 / 60, -1, 0.3, false, 0, false, undefined); expect(c.v).toBeLessThanOrEqual(was + 1e-9); was = c.v; } expect(c.v).toBeLessThan(-3.5);
+});

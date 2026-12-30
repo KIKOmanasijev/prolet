@@ -26,7 +26,7 @@ export function steerOn(c: Car, s: Slide, dt: number, gas: number, steer: number
   // The nose wants to go where the car goes, so it never ends up backwards by itself
   if (Math.abs(s.side) > 0.3) s.spin += slip * dt * (swing ? 2.6 : 5) * Math.min(1, c.v / 4);
   c.a = (c.a + s.spin * dt + 2 * Math.PI) % (2 * Math.PI);
-  if (slow) return;
+  if (slow || c.v < 0) { if (c.v < 0) { const left = Math.max(0, Math.abs(s.side) - DRY * dt); s.side = Math.sign(s.side) * left; } return; } // backwards it never slides
   // The way it was going, seen from the new heading
   const d = Math.atan2(Math.sin(c.a - from), Math.cos(c.a - from)), v = c.v, k = Math.cos(d), q = Math.sin(d);
   c.v = v * k + s.side * q; s.side = s.side * k - v * q;

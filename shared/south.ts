@@ -184,7 +184,7 @@ export const CANOPIES: Record<'lukoil' | 'makpetrol', { roof: Pt[]; posts: Pt[];
 /** The cars for sale at Autowelt: x, y, heading in degrees (0 north), then model and paint, chosen by row. */
 export const FOR_SALE: [number, number, number][] = [
   ...Array.from({ length: 19 }, (_, i): [number, number, number] => { const p = along(E2, 24 + i * 3.05, 14); return [p.x, p.y, 7]; }),
-  ...Array.from({ length: 16 }, (_, i): [number, number, number] => [1429 + i * 3.1, 192.6 + i * 0.38, 187]), ...Array.from({ length: 15 }, (_, i): [number, number, number] => [1458 + i * 3 - (i > 8 ? 27 : 0), 200.4 + (i > 8 ? 6.6 : 0) + (i % 9) * 0.3, 7]),
+  ...Array.from({ length: 16 }, (_, i): [number, number, number] => [1429 + i * 3.1, 192.6 + i * 0.38, 187]), ...Array.from({ length: 15 }, (_, i): [number, number, number] => [1458 + i * 3 - (i > 8 ? 27 : 0), 201.4 + (i > 8 ? 6.6 : 0) + (i % 9) * 0.3, 7]),
   ...Array.from({ length: 22 }, (_, i): [number, number, number] => { const p = along(E2, 16 + i * 3.6, -17.4); return [p.x, p.y, 187]; }), ...Array.from({ length: 13 }, (_, i): [number, number, number] => { const p = along(E2, 22 + i * 3.6, -27.6); return [p.x, p.y, 7]; }),
 ];
 const DEG = Math.PI / 180;
