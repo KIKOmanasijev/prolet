@@ -5,7 +5,7 @@ import { levelOf, POCKET, POOR, PRICES, priceOf, titleOf, usualOf } from '../sha
 import { STALLS, ITEMS, IDS } from '../shared/bag.js';
 import { cleanSay, FIVE_REACH, FIVE_WAIT, type Say } from '../shared/greet.js';
 import { atBar, atStation, blocked, buildWorld, H, SPAWN, stallAt, standPoint, W, type Dir } from '../shared/world.js';
-import { door, inCar, parkedCars, PATROL, REACH, SEATS, TOP, type Car, type CarStep } from '../shared/cars.js';
+import { door, engineOf, inCar, parkedCars, PATROL, REACH, SEATS, type Car, type CarStep } from '../shared/cars.js';
 import { CHASER, inTheWay, isTraffic, townCars } from '../shared/traffic.js';
 import { ASK_REACH, ASKERS, CLAMP, damage, GIFTS, HELPED, PARKING, zoneAt, type Income } from '../shared/streets.js';
 import { Patrol } from './patrol.js';
@@ -235,7 +235,7 @@ export class Room {
   private crashed(l: Local, m: { v: unknown; o?: unknown }) {
     const p = l.p, c = p.car == null || p.carSeat !== 0 ? undefined : this.cars[p.car], t = this.now();
     if (!c || typeof m.v !== 'number' || !Number.isFinite(m.v) || t - (l.crashAt ?? -Infinity) < 450) return;
-    const v = Math.min(TOP, Math.abs(m.v)); if (v < 1.5) return;
+    const v = Math.min(engineOf(c.color).top, Math.abs(m.v)); if (v < 1.5) return;
     l.crashAt = t;
     const o = Number.isInteger(m.o) ? this.cars[m.o as number] : undefined, near = o && o !== c && Math.hypot(o.x - c.x, o.y - c.y) < 7 ? o : undefined;
     let vx = 0, vy = 0;
@@ -430,8 +430,8 @@ export class Room {
         if (!l.fresh && Math.hypot(m.x - c.x, m.y - c.y) > 10) return; // no jumping across town
         if (!l.fresh) { const far = Math.hypot(m.x - c.x, m.y - c.y); this.counted('driven', far); l.drove = (l.drove ?? 0) + far; }
         l.fresh = false;
-        const v = c.v, before = c.at;
-        Object.assign(c, { x: round(m.x), y: round(m.y), a: Math.round(m.a * 1000) / 1000, v: round(Math.max(-TOP, Math.min(TOP, m.v))), at: Math.max(this.now(), c.at + 1) });
+        const v = c.v, before = c.at, { top } = engineOf(c.color);
+        Object.assign(c, { x: round(m.x), y: round(m.y), a: Math.round(m.a * 1000) / 1000, v: round(Math.max(-top, Math.min(top, m.v))), at: Math.max(this.now(), c.at + 1) });
         this.carMoved(c, true);
         this.jobs.drove(p, c, v, c.at - before); if (c.id !== PATROL.id) this.patrol.drove(id, c);
         return;
