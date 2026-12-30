@@ -1,3 +1,4 @@
+import { inHub } from '../shared/greenhub.js';
 import { blocked, type Dir, type Seat, type World } from '../shared/world.js';
 import { housed } from '../shared/solid.js';
 import { strideOf } from './gait.js';
@@ -19,8 +20,10 @@ export const height = (k: number) => { const u = (k - UPWARD) / (LANDS - UPWARD)
 type P = { x: number; y: number };
 
 /** Shortest way for feet between two spots; null when there is none nearby. */
+const gridOf = (p: P) => (inHub(p.x, p.y) ? 4 : 2);
 export function findPath(world: World, from: P, to: P, reach = 14, avoid: (x: number, y: number) => boolean = () => false): P[] | null {
-  const S = 2, x0 = Math.floor(from.x) - reach, y0 = Math.floor(from.y) - reach, n = reach * 2 * S + 1;
+  // Narrow gaps between the desks of Green Hub need a finer grid
+  const S = gridOf(from), x0 = Math.floor(from.x) - reach, y0 = Math.floor(from.y) - reach, n = reach * 2 * S + 1;
   const at = (i: number) => ({ x: x0 + (i % n) / S, y: y0 + Math.floor(i / n) / S }), cell = (p: P) => Math.round((p.y - y0) * S) * n + Math.round((p.x - x0) * S);
   if (Math.max(Math.abs(to.x - from.x), Math.abs(to.y - from.y)) >= reach - 1) return null;
   const start = cell(from), goal = cell(to), prev = new Int32Array(n * n).fill(-1), queue = [start];
@@ -102,11 +105,11 @@ export class Motion {
         const spot = { x: seat.x + s * d, y: seat.y + c * d };
         if (blocked(this.world, spot.x, spot.y)) continue;
         const route = findPath(this.world, this, spot);
-        if (route && route.length < 26) { this.path = route; return; }
+        if (route && route.length < 13 * gridOf(this)) { this.path = route; return; }
       }
     }
     const path = instantly ? null : findPath(this.world, this, seat);
-    if (path && path.length < 26) { path.pop(); this.path = path; return; }
+    if (path && path.length < 13 * gridOf(this)) { path.pop(); this.path = path; return; }
     this.path = []; this.x = seat.x; this.y = seat.y; this.down = 1; this.heading = eighth(seat); this.angle = facing(seat);
   }
   stand() { this.path = []; if (this.seat) this.chasing = true; }

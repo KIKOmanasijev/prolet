@@ -35,7 +35,7 @@ export const GLASS: Box[] = [[6.25, 6.97, 6.7, 7.03], [6.75, 7.1, 6.81, 8], [6.7
 export const COLUMNS: Box[] = [[4.55, 7, 4.9, 7.35], [2.75, 10.3, 3.1, 11], [2.35, 1.35, 2.6, 1.6]];
 export const COUNTER: Box = [1.9, 3, 4.9, 3.75], BACK: Box = [1.4, 4.1, 4.7, 4.5];
 const OUTER: Box[] = [[0, 0, S0, 0.2], [S0, -0.25, S1, 0.1], [S1, 0, WIDE, 0.12], [9.9, 0, WIDE + 0.05, DEEP], [-0.1, 0, 0.1, DEEP], [-0.1, 11, WIDE, DEEP], [7.8, LOGGIA, WIDE, LOGGIA + 0.12]];
-const THINGS: Box[] = [COUNTER, BACK, [6.95, 0.35, 7.6, 0.95], [6.4, 4.7, 6.7, 6.5], [0.9, 7.85, 1.75, 8.15], [7.2, 7.1, 9.1, 7.5]]; // the tree, the shelf with books, the planter, the stand below the screen
+const THINGS: Box[] = [COUNTER, BACK, [6.95, 0.35, 7.6, 0.95], [6.4, 4.7, 6.7, 6.5], [0.9, 7.85, 1.75, 8.15], [7.2, 7.1, 9, 7.4]]; // the tree, the shelf with books, the planter, the stand below the screen
 
 /* ---------- where one sits ---------- */
 export type DeskLook = 'cup' | 'low' | 'shelf' | 'sofa' | 'black' | 'green' | 'white' | 'grey' | 'long';
@@ -51,7 +51,7 @@ export const DESKS: Desk[] = [
   { name: 'Долга работна маса', look: 'green', box: [0.95, 8.2, 1.75, 10.3], top: 0.75, seats: [[0.62, 8.6, 2], [0.62, 9.25, 2], [0.62, 9.9, 2], [2.05, 8.9, 1], [2.05, 9.7, 1]] },
   { name: 'Жолтиот агол', look: 'white', box: [0.6, 6.3, 1.9, 6.95], top: 0.75, seats: [[1.25, 7.25, 0]] },
   { name: 'Работна маса кај столбот', look: 'grey', box: [3, 6.3, 4.2, 6.95], top: 0.75, seats: [[3.6, 7.25, 0]] },
-  { name: 'Соба за состаноци', look: 'long', box: [7.9, 8, 9.05, 10.4], top: 0.75, seats: [[7.6, 8.4, 2], [7.6, 9.2, 2], [7.6, 10, 2], [9.35, 8.4, 1], [9.35, 9.2, 1], [9.35, 10, 1]] },
+  { name: 'Соба за состаноци', look: 'long', box: [7.9, 8.3, 9.05, 10.5], top: 0.75, seats: [[7.6, 8.65, 2], [7.6, 9.4, 2], [7.6, 10.15, 2], [9.35, 8.65, 1], [9.35, 9.4, 1], [9.35, 10.15, 1]] },
 ];
 const FACES = [0, -Math.PI / 2, Math.PI / 2, Math.PI];
 /** The same as tables of the world; the first gets this number. */

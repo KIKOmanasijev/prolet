@@ -21,6 +21,7 @@ describe('Green Hub', () => {
   it('lets one walk from the door to every desk, the balcony and the toilet, and nowhere out', () => {
     expect(stuck(world, HALL[0] + OX, HALL[1] + OY)).toBe(false); const all = reach(HALL); expect(all.every(([u, v]) => inHub(...(out(u, v).map((n, i) => n + [OX, OY][i]) as [number, number])))).toBe(true);
     for (const d of DESKS) { const [a, b, c, e] = d.box; expect(all.some(([u, v]) => Math.hypot(Math.max(a - u, 0, u - c), Math.max(b - v, 0, v - e)) < 0.6), d.name).toBe(true); }
+    for (const d of DESKS) for (const [a, b] of d.seats) expect(all.some(([u, v]) => Math.hypot(u - a, v - b) < 0.45), `${d.name} ${a},${b}`).toBe(true);
     expect(all.some(([u, v]) => u > 9 && v < 1), 'balcony').toBe(true); expect(all.some(([u, v]) => { const [x, y] = out(u, v); return toiletAt(x, y)?.[0] === 'Green Hub'; }), 'toilet').toBe(true); expect(toiletAt(...TOILET)?.[0]).toBe('Green Hub');
   });
   it('is closed to the street except for its door', () => {

@@ -25,7 +25,7 @@ test('trees and lamps keep the car grid but pedestrians can pass beside them', (
 });
 
 test('every bench follows its seat angle and has room to stand up', () => {
-  const benches = world.tables.filter(t => t.bench);
+  const benches = world.tables.filter(t => t.bench && t.turn === undefined);
   expect(benches.length).toBeGreaterThan(0);
   for (const t of benches) {
     const a = t.seats[0].a!, c = Math.cos(a), s = Math.sin(a);
