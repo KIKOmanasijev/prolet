@@ -13,7 +13,7 @@ export type Moved = { table: number; x: number; y: number; a: number } | { by: s
 export type ChairStep = [number, number, number, number, number] | [number, string];
 
 /** Benches, booths and the seats around them stay where they are. */
-export const loose = (t: Table, seat: number) => !t.bench && !!t.seats[seat] && !onBench(t, t.seats[seat].dir);
+export const loose = (t: Table, seat: number) => !t.bench && t.turn === undefined && !!t.seats[seat] && !onBench(t, t.seats[seat].dir);
 const dirOf = (a: number): Dir => { const s = Math.sin(a), c = Math.cos(a); return Math.abs(s) > Math.abs(c) ? (s > 0 ? 2 : 1) : c > 0 ? 0 : 3; };
 
 export class Chairs {

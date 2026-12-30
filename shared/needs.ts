@@ -1,4 +1,5 @@
 /** What a body asks for. The server counts, browsers only show it. Each is 100 when all is well, and 0 when it cannot wait any longer. */
+import { TOILET } from './greenhub.js';
 export const NEEDS = ['Храна', 'Пијалак', 'Тоалет', 'Одмор'] as const;
 export const EAT = 0, SIP = 1, WC = 2, REST = 3;
 export type Needs = [number, number, number, number];
@@ -23,7 +24,7 @@ export const pace = (n: Needs | null) => (!n ? 1 : (n[REST] <= 0 ? 0.75 : 1) * (
 
 /** Toilets: the name, metres from Prolet, and how close one has to be. The cabin behind the bar of Prolet, and three on the way out of town. */
 export const TOILETS: [string, [number, number], number][] = [
-  ['Пролет', [18.5, 7.6], 1], ['Автобуска станица', [182.4, 234.5], 1.8], ['Лукоил', [931.2, 133.6], 2], ['Макпетрол', [1267.5, 160.4], 2],
+  ['Пролет', [18.5, 7.6], 1], ['Автобуска станица', [182.4, 234.5], 1.8], ['Лукоил', [931.2, 133.6], 2], ['Макпетрол', [1267.5, 160.4], 2], ['Green Hub', TOILET, 0.7],
 ];
 /** The toilet right here; x, y in metres from Prolet. */
 export const toiletAt = (x: number, y: number, more = 0) => TOILETS.find(([, [a, b], r]) => Math.hypot(a - x, b - y) <= r + more);

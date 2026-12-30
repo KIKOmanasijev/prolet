@@ -18,6 +18,7 @@ import { CENTRE_BENCHES, CENTRE_BINS, CENTRE_LAMPS, CENTRE_PARKINGS, CENTRE_PATH
 import { CENTRE_TREES, TERRACES } from './centre-looks.js';
 import { EDGE, H, OX, OY, TOWN, W } from './size.js';
 import { FLOORS, gymBlocks } from './gym.js';
+import { CORNERS, hubBlocks, hubTables } from './greenhub.js';
 import { LAWNS, laySouth, openSouth, SOUTH_BUILDINGS, SOUTH_PLACES, SOUTH_TREES, southSolid } from './south.js';
 import { FORECOURT, OUTER, PARKINGS, PITCHES, PROMENADES, SIGNS, STREETS, WALKS } from './town.js';
 
@@ -31,7 +32,7 @@ export type Pt = [number, number];
 export type Dir = 0 | 1 | 2 | 3; // down, left, right, up
 export interface Seat { x: number; y: number; dir: Dir; /** where it faces in radians, if not exactly that way: 0 south, π/2 east */ a?: number }
 /** tall: a high table for one drink each, with bar stools. smoke: in the smoking area. */
-export interface Table { id: number; name: string; x: number; y: number; w: number; /** how far it runs from north to south */ h: number; tall: boolean; smoke: boolean; look: TableLook; seats: Seat[]; /** stands outside, on the terrace of this café */ cafe?: string; /** a bench without a table: nobody serves there */ bench?: true }
+export interface Table { id: number; name: string; x: number; y: number; w: number; /** how far it runs from north to south */ h: number; tall: boolean; smoke: boolean; look: TableLook; seats: Seat[]; /** stands outside, on the terrace of this café */ cafe?: string; /** a bench without a table: nobody serves there */ bench?: true; /** stands at this angle in the rooms of Green Hub, see greenhub.ts: it has walls and pictures of its own */ turn?: number; /** how high its top is, if not as usual */ top?: number }
 /** booth: oak on steel between benches, high: the same but tall, round: tall on three legs, ledge: the shelf between the pillars */
 export type TableLook = 'plain' | 'booth' | 'high' | 'round' | 'ledge';
 export type PropKind =
@@ -346,7 +347,7 @@ function layPiece(S: number, W: number, H: number, OX: number, OY: number) {
   });
 
   for (const [, p] of [...BEYOND, ...SOUTH_BUILDINGS]) poly(p, T.Building);
-  poly(WING, T.Floor); for (const p of FLOORS) poly(p, T.Floor);
+  poly(WING, T.Floor); for (const p of FLOORS) poly(p, T.Floor); poly(CORNERS, T.Floor);
 
   // Prolet: the pavement in front, both rooms, walls and doors
   rect(-6, -11, 23, -5, T.Paver);
@@ -617,7 +618,8 @@ export function buildWorld(): World {
   // Cars and map generation keep the original binary grid.
   const walking = solid.slice();
   for (let i = 0; i < solid.length; i++) if (solid[i] === reserved) { walking[i] = 0; solid[i] = 1; }
-  const footprints = new Footprints([...props, ...GREEN], tables, RICE_LAMPS, LEDGES, gymBlocks());
+  const footprints = new Footprints([...props, ...GREEN], tables, RICE_LAMPS, LEDGES, [...gymBlocks(), ...hubBlocks()]);
+  tables.push(...hubTables(tables.length));
   return { tiles, solid, walking, footprints, buildings, props, tables, places };
 }
 

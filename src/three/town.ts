@@ -14,6 +14,7 @@ import { floorOf, levelled } from './land.js';
 import { maalo } from './maalo.js';
 import { paunov } from './paunov.js';
 import { front } from './front.js';
+import { makeHub } from './greenhub-inside.js';
 import { greenhub, greenSign } from './greenhub.js';
 import { innoverse } from './innoverse.js';
 import { steps } from './steps.js';
@@ -78,6 +79,6 @@ export async function makeTown(lit: Lit[], quick: boolean) {
   group.add(...done.meshes, names.mesh(board, false), back.mesh(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, metalness: 0.3, side: THREE.DoubleSide })));
   group.add(paunov(), maalo()); await breath(); group.add(walk(), corners(), front(), steps());
   const level = ([x, z]: Pt) => { const w = walls.find((q) => { const p = q.p(0, 0); return Math.hypot(p[0] - x, p[2] - z) < 0.1; }); return w ? floors.get(w)! : heightAt(x, z); };
-  group.add(innoverse(lit, level), greenSign(lit, level));
+  group.add(innoverse(lit, level), greenSign(lit, level), makeHub());
   return group;
 }

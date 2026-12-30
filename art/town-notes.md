@@ -432,6 +432,12 @@ From street pictures and the pictures the gym shows publicly, looked at only. Pl
 - **Seen from above**: brown roof with the ridge along the street, a pointed roof over the middle of the front.
 - **A guess**: the ground floor with its door, the western half of the front (mirrored), the back and the west side. Heights are measured in the picture: eaves about 9.2 m, ridge about 12.6 m.
 
+**Second floor (1.106.0)**, `shared/greenhub.ts` and `src/three/greenhub-inside.ts`: after a film from inside, December 2026.
+
+- **Seen:** the café in the round bay with white tables, the bar with its sage front, the words on the grey wall, the wall of leaves, the corridor with books and white doors, the dark glass with the logo, the desks and chairs, green, yellow and red walls, the meeting room, the balcony on the eastern corner with a sofa. The western corner is closed on this floor, unlike the first guess.
+- **A guess:** all sizes and how the rooms lie to each other. The staircase is not in the film: the door in the street leads straight up. The toilet is only its door.
+- **Moved:** the wires along the street hang on two iron arms here, so that they do not cross the round windows.
+
 ## Лукоил, the gym and what is around them (1.102.2)
 
 From street pictures of June 2026 (east of the gym also October 2025) and the satellite picture, looked at only. Both houses stand in ул. Тодосија Паунов, number 28 and 34. Places were measured on the satellite picture and moved by one to four metres so that they fit the two roundabouts of the game, which stay where they were.

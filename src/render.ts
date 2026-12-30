@@ -89,6 +89,8 @@ export class Renderer {
     const ids = new Chairs(world);
     for (const t of world.tables) {
       if (t.bench) continue;
+      // The desks of Green Hub: any size, so plain tops
+      if (t.turn !== undefined) { const lift = (t.top ?? 0.75) * RISE; for (const s of t.seats) this.still.push({ x: s.x, y: s.y - 0.01, draw: (c) => { c.fillStyle = '#2a2c30'; c.fillRect(Math.round((s.x - 0.2) * TILE), Math.round((s.y - 0.2 - 0.45 * RISE) * TILE), Math.round(0.4 * TILE), Math.round(0.4 * TILE)); } }); this.still.push({ x: t.x + t.w / 2, y: t.y + t.h - 0.5, draw: (c) => { c.fillStyle = '#4a4d50'; c.fillRect(Math.round(t.x * TILE), Math.round((t.y - lift + 0.1) * TILE), Math.round(t.w * TILE), Math.round((t.h + lift - 0.1) * TILE)); c.fillStyle = '#8d9793'; c.fillRect(Math.round(t.x * TILE), Math.round((t.y - lift) * TILE), Math.round(t.w * TILE), Math.round(t.h * TILE)); } }); continue; }
       const x = t.x + t.w / 2, z = t.y + t.h - 1;
       this.still.push({ x, y: z + 0.49, draw: (c) => this.put(c, t.look === 'ledge' ? 'long2' : t.h > 1 ? `long${t.tall ? 1 : 0}` : t.tall ? 'tall0' : `table${t.w}`, x, z + 0.5) });
       if (t.smoke) this.still.push({ x, y: t.y + 0.495, draw: (c) => this.put(c, 'ashtray0', x + 0.12, t.y + 0.62 - 0.75 * RISE) });

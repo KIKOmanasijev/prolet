@@ -1,5 +1,6 @@
 /** The way into Крушарско Маало: patched and cracked asphalt, the low fence of white slabs, the signs at the corner, the pole full of cables. */
 import * as THREE from 'three';
+import { BASE, out as hub } from '../../shared/greenhub.js';
 import { heightAt } from '../../shared/heights.js';
 import { KIOSK, MIDDLE, NOSES, POLES, SLABS } from '../../shared/maalo.js';
 import { OX, OY, type Pt } from '../../shared/world.js';
@@ -81,7 +82,10 @@ export function maalo() {
     plate(POLES.cables, E, -0.2, 0.2, 1.25, 1.75, 'papers', 0.22); plate(POLES.cables, E - 0.9, -0.19, 0.19, 1.05, 1.6, 'papers', 0.215); plate(POLES.cables, E + 0.9, -0.19, 0.19, 1.2, 1.7, 'papers', 0.215); });
   const top = (i: number, d: number): V3 => { const [x, z] = M(poles[i][0]); return [x + d, heightAt(x, z) + poles[i][1] - 0.4, z]; }, cable = (a: V3, b: V3, sag: number) => { const n = 8, W = (t: number): V3 => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - Math.sin(t * Math.PI) * sag, a[2] + (b[2] - a[2]) * t]; for (let i = 0; i < n; i++) wires.pipe(W(i / n), W((i + 1) / n), 0.014, 0.014, 4); }, wires = new Shape(); wires.tint('#1c1e20');
   levelled([wires], 0, () => {
-  for (let i = 1; i < poles.length; i++) for (let k = 0; k < 5; k++) cable(top(i - 1, (k - 2) * 0.24), top(i, (k - 2) * 0.24), 0.7 + (k % 3) * 0.28);
+  // In front of Green Hub two iron arms keep them away from its round windows
+  const arms = [10.35, -0.3].map((u) => M(hub(u, -1.45))), wall = [9.9, 0.1].map((u) => M(hub(u, 0)));
+  for (let i = 1; i < poles.length; i++) for (let k = 0; k < 5; k++) { const d = (k - 2) * 0.24, q = [top(i - 1, d), ...(i === 2 ? arms.map(([x, z], n): V3 => [x, BASE + 8.55 - Math.abs(k - 2) * 0.03, z + (wall[n][1] - z) * k * 0.09]) : []), top(i, d)]; for (let n = 1; n < q.length; n++) cable(q[n - 1], q[n], q.length > 2 ? 0.12 + (k % 3) * 0.08 : 0.7 + (k % 3) * 0.28); }
+  arms.forEach(([x, z], n) => wires.pipe([wall[n][0], BASE + 8.5, wall[n][1]], [x, BASE + 8.53, z], 0.03, 0.03, 6));
   { const [x, z] = M([-55, -36]), far: V3 = [x, heightAt(x, z) + 7.8, z]; for (let k = 0; k < 3; k++) cable(top(0, 0), [far[0] + k * 0.3, far[1] - k * 0.35, far[2]], 0.8 + k * 0.2); }
   });
 

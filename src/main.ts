@@ -51,6 +51,7 @@ import { YELLS } from '../shared/yell.js';
 import { CAMERA, FLIGHT, GIFT, JACKET, GUITAR, handsFull, cleanWear, indoors, ITEMS, STALLS, type Item, type ItemId } from '../shared/bag.js';
 import { DRIVER_AT, TAXI_AT } from '../shared/busstop.js';
 import { inStation, JAIL, shut, spotAt } from '../shared/station.js';
+import { DOOR, HALL, inHub } from '../shared/greenhub.js';
 import { GREENHUB_SEAT } from '../shared/maalo.js';
 import { COFFEE_AT } from '../shared/south.js';
 import { FIVE_REACH, FIVE_WAIT, SAY, type Say } from '../shared/greet.js';
@@ -1655,6 +1656,8 @@ function usableThing(): Use | null {
   // The bins of the park stand beside benches: there too the closer one counts
   const bin = work.job || !work.purse || holding ? undefined : bins.find((b) => Math.hypot(b.x - me.x, b.y - me.y) < TIDY.reach), seat = near === null ? null : world.tables[near];
   if (bin && (!seat || Math.hypot(bin.x - me.x, bin.y - me.y) < Math.hypot(seat.x + seat.w / 2 - me.x, seat.y + seat.h / 2 - me.y))) return { label: `Исчисти го паркот: ${TIDY.pay} ден`, tap: 'Исчисти го паркот', x: bin.x, y: bin.y - 1.2, hint: true, run: () => { asked(); net.send({ t: 'work', k: 'clean' }); } };
+  // Green Hub is on the second floor: the door in the street leads straight up, the one upstairs back down
+  for (const [from, to, label, name] of [[DOOR, HALL, 'Качи се во Green Hub', 'Green Hub, втор кат'], [HALL, DOOR, 'Излези на улица', 'пред Green Hub']] as const) if (!holding && Math.hypot(from[0] + OX - me.x, from[1] + OY - me.y) < 1 && inHub(me.x, me.y) === (from === HALL)) return { label, x: from[0] + OX, y: from[1] + OY - 0.8, hint: true, run: () => setOut({ x: to[0] + OX, y: to[1] + OY, name }) };
   const wc = toiletAt(me.x - OX, me.y - OY);
   if (wc && !holding) return { label: relief ? 'Само момент…' : 'Оди во тоалет', tap: relief ? null : 'Тоалет', x: wc[1][0] + OX, y: wc[1][1] + OY - 0.6, hint: true, run: relieve };
   const river = !holding && FISHING.find(({ at }) => Math.hypot(at[0] + OX - me.x, at[1] + OY - me.y) < FISH_REACH);

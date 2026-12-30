@@ -4,6 +4,7 @@
  * The map of closed squares (blocked() in world.ts) stays what everybody uses who looks for a way.
  */
 import { HALF } from './cars.js';
+import { HOUSE_ID } from './greenhub.js';
 import { BEYOND } from './paunov.js';
 import { SOUTH_BUILDINGS } from './south.js';
 import { bumps, STATION_ID } from './station.js';
@@ -25,7 +26,7 @@ function piecesOf(world: World) {
     const p = { x0: x0 + r, y0: y0 + r, x1: x1 - r, y1: y1 - r, r }; for (let y = Math.floor(y0); y < y1; y++) for (let x = Math.floor(x0); x < x1; x++) { const k = idx(x, y); (all!.get(k) ?? all!.set(k, []).get(k)!).push(p); }
   };
   for (const t of world.tables) {
-    if (!t.w || !t.h) continue; const [dx, dy] = t.cafe ? [0.1, 0.06] : t.look === 'booth' ? [0.04, 0.06] : t.look === 'high' ? [0.02, 0.02] : [0.03, 0.05];
+    if (!t.w || !t.h || t.turn !== undefined) continue; const [dx, dy] = t.cafe ? [0.1, 0.06] : t.look === 'booth' ? [0.04, 0.06] : t.look === 'high' ? [0.02, 0.02] : [0.03, 0.05];
     if (t.look === 'round') put(t.x + 0.03, t.y + 0.03, t.x + 0.97, t.y + 0.97, 0.47); else if (t.look === 'ledge') put(t.x - 0.16, t.y + 0.03, t.x + t.w + 0.16, t.y + 0.62); else put(t.x + dx, t.y + dy, t.x + t.w - dx, t.y + t.h - dy);
   }
   // The bar with everything behind it, and the shelves with beer
@@ -45,8 +46,8 @@ function kindOf(world: World, tx: number, ty: number) {
 export const fenced = (world: World, tx: number, ty: number) => kindOf(world, tx, ty) === 2;
 const hash = (x: number, y: number) => Math.floor(x / 4) + 65536 * Math.floor(y / 4);
 
-/** The true outlines of the houses. Their squares leave out a strip along every slanted wall. One can go into the police station and the gym, so those have walls of their own. */
-export const OUTLINES: Pt[][] = [...BUILDINGS.filter((b) => b[3] !== STATION_ID).map((b) => b[2]), ...[...BEYOND, ...SOUTH_BUILDINGS.filter((b) => b[0] !== 'premium')].map((b) => b[1])].map((p) => p.map(([x, y]): Pt => [x + OX, y + OY]));
+/** The true outlines of the houses. Their squares leave out a strip along every slanted wall. One can go into the police station, the gym and Green Hub, so those have walls of their own. */
+export const OUTLINES: Pt[][] = [...BUILDINGS.filter((b) => b[3] !== STATION_ID && b[3] !== HOUSE_ID).map((b) => b[2]), ...[...BEYOND, ...SOUTH_BUILDINGS.filter((b) => b[0] !== 'premium')].map((b) => b[1])].map((p) => p.map(([x, y]): Pt => [x + OX, y + OY]));
 export function within(x: number, y: number, p: Pt[]) {
   let r = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) { const [a, b] = p[i], [c, d] = p[j]; if (b > y !== d > y && x < ((c - a) * (y - b)) / (d - b) + a) r = !r; } return r;
 }

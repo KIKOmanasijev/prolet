@@ -49,7 +49,7 @@ export class Boom {
     for (const [x, y, w, d] of HUTS) box(x + OX, y + OY, w / 2, d / 2, 0, 2.8, true);
     for (const [x, y] of CONTAINERS) box(x + OX, y + OY, 0.7, 0.55, 0, 1.46, false);
     for (const [x, y] of SHADES) box(x + OX, y + OY, 0, 0, 2, 2.68, false, 1.95);
-    for (const t of world.tables) if (t.w && t.h && !t.bench) box(t.x + t.w / 2, t.y + t.h / 2, t.w / 2, t.h / 2, 0, t.tall ? 1.15 : 0.8, false);
+    for (const t of world.tables) if (t.w && t.h && !t.bench && t.turn === undefined) box(t.x + t.w / 2, t.y + t.h / 2, t.w / 2, t.h / 2, 0, t.tall ? 1.15 : 0.8, false);
     box((COUNTER.x0 + COUNTER.x1 + 1) / 2, (COUNTER.y0 + COUNTER.y1 + 1) / 2, 1.6, 3.3, 0, 1.15, false);
     for (const c of SHOWN) this.put(carBox(c));
   }

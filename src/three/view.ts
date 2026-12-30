@@ -4,6 +4,7 @@ import { drawBursts } from '../bursts.js';
 import { HIGH } from '../fireworks.js';
 import { held } from './carry.js';
 import * as THREE from 'three';
+import { inHub } from '../../shared/greenhub.js';
 import { inGym } from '../../shared/gym.js';
 import { inStation, out as stationAt, walled } from '../../shared/station.js';
 import { BAR, H, idx, inMap, OX, OY, T, W, type World } from '../../shared/world.js';
@@ -13,6 +14,7 @@ import type { Actor, Scene } from '../render.js';
 import { arrive, breath, go, loadStamps, modest, picture, prepared, setPrepare } from './assets.js';
 import { gpuName, isSoft, judge, type Quality } from './quality.js';
 import { CEILING, makeBar } from './bar.js';
+import { HUB_LAMPS } from './greenhub-inside.js';
 import { LAMPS } from './gym.js';
 import { Cars3D } from './cars.js';
 import { Oil } from './oil.js';
@@ -111,7 +113,7 @@ export class View3D {
     const town = await count(makeTown(v.lit, quick)), bar = await count(makeBar(world, v.lit)), ground = await count(makeGround(quick, laid)), street = await count(makeStreet(world, v.lit, quick)), station = makeStation(v.lit), park = await count(makePark(world, v.lit)), nature = await count(makeNature(world, quick, ground.bed)), picture_ = await count(sky);
     v.barriers = ground.barriers;
     v.south = new South(quick, v.lit, ground.paint); s.add(v.south.group);
-    v.flow = ground.tick; v.grow = nature.grow; v.trees = nature.look; cells(town); cells(street.group); cells(ground.group, 180); v.indoors = bar.group.children.filter((o) => (o as THREE.Group).isGroup); v.outdoor = street.lamps; v.indoor = [...bar.lamps, ...station.lamps, ...LAMPS]; v.station = station.group; v.lasting = [town, street.group, bar.group, station.group, park, nature.group]; v.trees_ = nature.group; v.gates = station.tick; v.doors = bar.tick;
+    v.flow = ground.tick; v.grow = nature.grow; v.trees = nature.look; cells(town); cells(street.group); cells(ground.group, 180); v.indoors = bar.group.children.filter((o) => (o as THREE.Group).isGroup); v.outdoor = street.lamps; v.indoor = [...bar.lamps, ...station.lamps, ...LAMPS, ...HUB_LAMPS]; v.station = station.group; v.lasting = [town, street.group, bar.group, station.group, park, nature.group]; v.trees_ = nature.group; v.gates = station.tick; v.doors = bar.tick;
     s.add(ground.group, town, bar.group, station.group, park, street.group, nature.group, v.onTables, v.cars.root, v.oil.mesh, v.litter.root, v.crowd.root, v.rope); v.rope.frustumCulled = false; v.rope.castShadow = true; v.rope.visible = false;
     if (v.farsun) { for (const o of v.lasting) if (o !== nature.group) FarSun.cast(o); nature.wide(); Probe.show(ground.group); }
     // Sky: the photo by day, stars by night
@@ -165,7 +167,7 @@ export class View3D {
   }
   private _part: Set<number> | null = null;
   private get partition() { return (this._part ??= new Set(this.world.props.filter((p) => p.kind === 'wall').map((p) => idx(Math.floor(p.x), Math.floor(p.y))))); }
-  private roofed(x: number, z: number) { return x > BAR.x0 && x < BAR.x1 + 1 && z > BAR.y0 && z < BAR.y1 + 1 || inStation(x, z) || inGym(x, z); }
+  private roofed(x: number, z: number) { return x > BAR.x0 && x < BAR.x1 + 1 && z > BAR.y0 && z < BAR.y1 + 1 || inStation(x, z) || inGym(x, z) || inHub(x, z); }
 
   /** Direction on the map for a push on the stick or keys: x to the right, y towards the viewer. */
   steer(dx: number, dy: number): [number, number] { const c = Math.cos(this.yaw), s = Math.sin(this.yaw); return [dx * c + dy * s, -dx * s + dy * c]; }
@@ -274,7 +276,7 @@ export class View3D {
     if (!me && !ride) { // the title screen drifts along the bar and over the river
       const t = time / 24000, x = OX + 6 + Math.sin(t) * 15, z = OY - 13.5 + Math.cos(t * 1.3) * 3.5; this.eye.set(x, heightAt(x, z) + 3.1 + Math.sin(t * 0.7) * 0.8, z); this.look.set(OX + 13 + Math.sin(t * 0.8) * 7, 1.7, OY + 0); cam.position.copy(this.eye); cam.lookAt(this.look); this.yaw = 0; this.inside += (0 - this.inside) * 0.05; return;
     }
-    const at = (ride ?? me)!, seated = !!me?.seat, h = ride ? 1.45 : me && seated ? 1.12 + this.lift(me) : me && isPig(me.outfit.look) ? 1.05 : 1.52, floor = rise(at.x, at.y), up = floor + (me?.air ?? 0) * 0.45, k = this.fresh ? 1 : 1 - Math.exp(-dt * 16);
+    const at = (ride ?? me)!, seated = !!me?.seat, h = ride ? 1.45 : me && seated ? 1.12 + this.lift(me) - rise(me.x, me.y) : me && isPig(me.outfit.look) ? 1.05 : 1.52, floor = rise(at.x, at.y), up = floor + (me?.air ?? 0) * 0.45, k = this.fresh ? 1 : 1 - Math.exp(-dt * 16);
     this.look.lerp(new THREE.Vector3(at.x, h + up + heightAt(at.x, at.y), at.y), ride ? 1 : k);
     // A little over the right shoulder
     const wide = this.angle(), f = this.lens > 1 ? (Math.atan(Math.tan((wide * Math.PI) / 360) / this.lens) * 360) / Math.PI : wide + 9 * this.feel.fast; if (Math.abs(cam.fov - f) > 0.01) { cam.fov += (f - cam.fov) * (1 - Math.exp(-dt * (this.lens > 1 ? 14 : 7))); cam.updateProjectionMatrix(); }
@@ -305,7 +307,7 @@ export class View3D {
   walk(ox: number, oy: number, x: number, y: number) { return this.roofed(x, y) || this.roofed(ox, oy) ? { x, y } : this.drawn.step(ox, oy, x, y, (a, b) => heightAt(a, b) + rise(a, b), (a, b) => !stuck(this.world, a, b)); }
   /** The camera may look through the open doors. */
   private door(x: number, y: number, z: number) { const a = x - OX, b = z - OY; return y < 2.35 && ((a > 14.1 && a < 15.9 && b < 0) || (a > 2.8 && a < 4.2 && b > 0.1 && b < 1.1)); }
-  private lift(a: Actor) { return a.air ? a.air + rise(a.x, a.y) : a.seat && this.world.tables[a.seat.table].tall ? STOOL : rise(a.x, a.y); }
+  private lift(a: Actor) { return a.air ? a.air + rise(a.x, a.y) : a.seat && this.world.tables[a.seat.table].tall ? STOOL + rise(a.x, a.y) : rise(a.x, a.y); }
 
   draw(c: Ctx, width: number, height: number, s: Scene) {
     try { this.paint(c, width, height, s); } catch (e) { console.error('3D', e); this.lost = true; this.losses = 9; this.onStruggle(); } // the map still works
@@ -384,8 +386,8 @@ export class View3D {
       if (a.holds) { const p = this.people.get(a.id); if (p?.root.visible) { const h = this.hand(p, a.holds.tray ? 1 : 0); if (!a.seat && !a.npc && !a.holds.tray) put(`${a.id}g`, things.togo, h.x, h.y - 0.05, h.z, p.root.rotation.y); else if (a.holds.tray) { put(`${a.id}t`, things.tray, h.x, h.y + 0.015, h.z); put(`${a.id}h${a.holds.drink}`, () => drink(a.holds!.drink), h.x, h.y + 0.03, h.z); } else put(`${a.id}h${a.holds.drink}`, () => drink(a.holds!.drink), h.x, h.y - 0.05, h.z, p.root.rotation.y); } }
       if (a.hand) { const p = this.people.get(a.id), code = a.hand; if (p?.root.visible) { const seed = a.id.charCodeAt(0) + a.id.charCodeAt(1), make = () => held(code, seed); if (code === GUITAR) { const r = p.root.rotation.y, up = (a.seat ? 0.78 : p instanceof Pig3D ? 0.9 : 1.03) + p.root.position.y, o = put(`${a.id}x${code}`, make, a.x + Math.sin(r) * 0.17, up, a.y + Math.cos(r) * 0.17, r); o.rotation.z = 0.24; } else { const h = this.hand(p, 0); put(`${a.id}x${code}`, make, h.x, h.y, h.z, p.root.rotation.y); } } }
       if (!a.seat) continue;
-      const t = this.world.tables[a.seat.table], d = a.seat.dir, top = t.tall ? 1.075 : 0.756, turn = (a.heading * Math.PI) / 4, fx = d === 1 ? -1 : d === 2 ? 1 : 0, fz = d === 0 ? 1 : d === 3 ? -1 : 0, rx = -fz, rz = fx; // forwards, and to their right
-      const ex = d === 2 ? t.x : d === 1 ? t.x + t.w : a.x, ez = d === 0 ? t.y + 0.04 : d === 3 ? t.y + t.h - 0.04 : a.y, at = (f: number, r: number): [number, number] => [ex + fx * f + rx * r, ez + fz * f + rz * r], in1 = t.tall ? 0.2 : 0.24;
+      const t = this.world.tables[a.seat.table], d = a.seat.dir, own = t.turn, top = (t.top ?? (t.tall ? 1.075 : 0.756)) + rise(a.x, a.y), turn = own === undefined ? (a.heading * Math.PI) / 4 : [0, -Math.PI / 2, Math.PI / 2, Math.PI][d] + own, fx = own !== undefined ? Math.sin(turn) : d === 1 ? -1 : d === 2 ? 1 : 0, fz = own !== undefined ? Math.cos(turn) : d === 0 ? 1 : d === 3 ? -1 : 0, rx = -fz, rz = fx; // forwards, and to their right
+      const ex = own !== undefined ? a.x + fx * 0.36 : d === 2 ? t.x : d === 1 ? t.x + t.w : a.x, ez = own !== undefined ? a.y + fz * 0.36 : d === 0 ? t.y + 0.04 : d === 3 ? t.y + t.h - 0.04 : a.y, at = (f: number, r: number): [number, number] => [ex + fx * f + rx * r, ez + fz * f + rz * r], in1 = t.tall ? 0.2 : 0.24;
       if (a.laptop) { const [x, z] = at(t.tall ? 0.22 : 0.23, 0), o = put(`${a.id}l`, () => things.laptop(), x, top, z, turn + Math.PI); things.lid(o, a.laptop === 'open'); }
       if (a.bank) { const [x, z] = at(t.tall ? 0.28 : 0.34, -0.3); put(`${a.id}b`, things.bank, x, top, z, turn + 0.3); }
       if (a.plate) { const [x, z] = at(t.tall ? 0.2 : 0.25, 0), { food: f, left } = a.plate; put(`${a.id}p${f}${left}`, () => food(f, left), x, top, z, turn); }
