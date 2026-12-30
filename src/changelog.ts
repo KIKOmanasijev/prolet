@@ -4,6 +4,7 @@
  */
 export interface Release { v: string; date: string; title: string; news: string[] }
 export const CHANGELOG: Release[] = [
+  { v: '1.45.0', date: '2026-12-30', title: 'Fists and the police', news: ['Your health grows with your level and your money, and every bump with a car costs a little of it.', 'Stand next to somebody and hit them: X, or the fist on a phone.', 'Every third hit in a row is a strong one, and a jump dodges it.', 'Speeding adds up: the red ring at the speedometer fills while you drive too fast, and empties slowly.', 'When it is nearly full a patrol car comes after you. Stop and pay the fine, or try to get away.'] },
   { v: '1.44.3', date: '2026-12-30', title: 'Steady shadows', news: ['People and cars no longer flicker while they move.'] },
   { v: '1.44.2', date: '2026-12-30', title: 'Mind the oil', news: ['The puddle of oil is now under every Alfa Romeo, where it drips from.'] },
   { v: '1.44.1', date: '2026-12-30', title: 'Mind the oil', news: ['Every Alfa Romeo in town has a puddle of oil in front of it.'] },

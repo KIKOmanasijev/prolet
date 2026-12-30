@@ -9,11 +9,12 @@ import { Pacer } from './pacer.js';
 import { Mine, showStats } from './stats.js';
 import { atBar, atStation, blocked, buildWorld, COUNTER, fromBar, H, OX, OY, SPAWN, stallAt, STATION, W, type Dir } from '../shared/world.js';
 import { assist, crashes, drive, inCar, nameOf, outline, PATROL, REACH, roll, STICKERS, TAXI, type Car, type CarStep } from '../shared/cars.js';
-import { isTraffic, townCars } from '../shared/traffic.js';
+import { isTraffic, CHASER, townCars } from '../shared/traffic.js';
 import { ASK_REACH, ASKERS, GIFTS, INCOME, PARKING, type Income, type Town } from '../shared/streets.js';
 import { Dash } from './dash.js';
 import { Health } from './health.js';
-import { STEP_OUT } from '../shared/health.js';
+import { Fight } from './fight.js';
+import { FIST, STEP_OUT } from '../shared/health.js';
 import { BODIES, cleanLook, HAIR_STYLES, isGirl, LOOK_SIZES, randomGirl, randomLook, type Look } from '../shared/look.js';
 import { girlName, lookFor } from '../shared/names.js';
 import { ID_LEN, MAX_TARGETS, pack, packAll } from '../shared/audio.js';
@@ -278,8 +279,10 @@ function onMessage(m: ServerMsg) {
     case 'parked': return parked(m.place);
     case 'thanks': { const g = work.guests.get(ASKERS[m.to]?.id); if (g) { g.say = ASKERS[m.to].thanks[m.line]; setTimeout(() => { g.say = ASKERS[m.to].say; }, 5000); } return; }
     case 'crash': return crashNear(m);
-    case 'health': { const less = health.set(m.hp); if (m.why && less > 0) { toast(m.why); if (me.car === null) jolt(Math.min(12, less * 0.4)); } return; }
+    case 'health': { const less = health.set(m.hp, m.full); if (m.why && less > 0) { toast(m.why); if (me.car === null) jolt(Math.min(12, less * 0.4)); } return; }
     case 'faint': return fainted(m.x, m.y);
+    case 'heat': dash.heat = m.n; return;
+    case 'punch': return struck(m);
     case 'note': toast(m.text); info(m.text); return;
     case 'round': for (const id of m.ids) { const p = others.get(id); if (p && p.drink !== null) waiter.served.set(id, p.drink); } return;
     case 'bought': return bought(m.id);
@@ -777,8 +780,9 @@ let wailed = 0;
 function sirens(now: number) {
   const on = [...others.values()].find((p) => p.siren), button = $('#s-siren'), mine = inPatrol();
   if (button.hidden === mine) button.hidden = !mine; button.classList.toggle('on', !!others.get(myId)?.siren);
-  if (!on || now < wailed) return;
-  const [l, s] = on.id === myId ? [0.55, 0] : from(on.body.x, on.body.y, 130); wailed = now + WAIL; sound.effect('siren', wail, l * 0.3, s);
+  const town = cars.get(CHASER), chasing = town && Math.abs(town.v) > 0.5 ? town : null;
+  if ((!on && !chasing) || now < wailed) return;
+  const [l, s] = on?.id === myId ? [0.55, 0] : from((on?.body ?? chasing!).x, (on?.body ?? chasing!).y, 130); wailed = now + WAIL; sound.effect('siren', wail, l * 0.3, s);
 }
 function takeaway() {
   ask.show(waiter.bartender.name, 'What shall I make you to go?', face(BARTENDER), DRINKS.slice(0, TO_GO).map((name, i) => ({ text: name, note: `${work.purse ? priceOf(i, work.purse.xp, work.purse.usual) : PRICES[i]} ден`, icon: thing(`menu${i}`), run: () => {
@@ -906,6 +910,8 @@ function fived(a: string, b: string, hit: boolean) {
 }
 /** How somebody stands while a hand is up: turned to the other one, and a step closer for the clap. */
 function fiveOf(p: Body, now: number): { raise: number; angle?: number; dx: number; dy: number } | null {
+  const blow = fight.of(p.id, now), foe = blow && others.get(blow.to);
+  if (blow && foe) { const x = foe.body.x - p.body.x, y = foe.body.y - p.body.y, d = Math.hypot(x, y) || 1, step = 0.35 * Math.sin(Math.PI * blow.k); return { raise: Math.max(0.001, blow.k), angle: Math.atan2(x, y), dx: (x / d) * step, dy: (y / d) * step }; }
   claps = claps.filter((c) => now - c.at < CLAP);
   const c = claps.find((q) => q.a === p.id || q.b === p.id), f = asks.get(p.id);
   if (f && now - f.at >= FIVE_WAIT) asks.delete(p.id);
@@ -914,6 +920,22 @@ function fiveOf(p: Body, now: number): { raise: number; angle?: number; dx: numb
   const x = other.body.x - p.body.x, y = other.body.y - p.body.y, d = Math.hypot(x, y), sits = p.table !== null, still = !p.moving && !sits, k = c ? Math.max(0.001, (now - c.at) / CLAP) : 0;
   const step = c && !sits && d > 0.95 ? ((d - 0.95) / (other.table !== null ? 1 : 2)) * Math.sin(Math.PI * Math.min(1, k * 1.25)) : 0;
   return { raise: k, angle: still && d > 0.05 ? Math.atan2(x, y) : undefined, dx: d ? (x / d) * step : 0, dy: d ? (y / d) * step : 0 };
+}
+
+/* ---------- fists ---------- */
+
+const fight = new Fight(strike);
+function strike() {
+  if (!playing || me.table !== null || me.car !== null || jailed || !fight.ready(performance.now())) return;
+  net.send({ t: 'move', x: me.x, y: me.y, d: me.dir, m: false }); net.send({ t: 'punch' });
+}
+function struck(m: { id: string; to: string; n: number; strong: boolean; dx: number; dy: number }) {
+  const p = others.get(m.id), q = others.get(m.to); if (!p || !q) return;
+  fight.add(m.id, m.to, performance.now());
+  const [loud, side] = m.id === myId || m.to === myId ? [1, 0] : from(q.body.x, q.body.y, 18);
+  if (m.n === 0) { sound.effect('whoosh', fx.whoosh, loud * 0.3, side); if (m.id === myId) toast('Missed!'); else if (m.to === myId) toast('You dodged it!'); return; }
+  sound.effect(m.strong ? 'crash' : 'bump', m.strong ? fx.crash : fx.bump, loud * (m.strong ? 0.45 : 0.7), side);
+  if (m.to === myId) { me.vx += m.dx; me.vy += m.dy; }
 }
 
 /* ---------- yelling at Serdzho ---------- */
@@ -1392,6 +1414,7 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'KeyF') toggleSiren();
   if (e.code === 'KeyQ') toggleBag();
   if (e.code === 'KeyH') highFive();
+  if (e.code === 'KeyX') strike();
   if (e.code === 'KeyB') toggleBank();
   if (e.code === 'KeyJ') openWork();
   if (e.code === 'KeyV') toggleView();
@@ -1714,6 +1737,7 @@ function frame(now: number) {
     if (sitButton.hidden !== !tap) sitButton.hidden = !tap;
     if (tap && sitButton.textContent !== tap) sitButton.textContent = tap;
     const beside = !!others.get(myId) && !!nearest(); if (beside === $('#s-five').hidden) $('#s-five').hidden = !beside;
+    fight.near(me.table === null && me.car === null && !jailed && [...others.values()].some((p) => p.id !== myId && p.table === null && p.car == null && Math.hypot(p.body.x - me.x, p.body.y - me.y) < FIST.reach));
     strum();
     if (togo && !atBar(me.x, me.y, 0.8)) { togo = false; waiter.bartender.forget(); }
   } else {
@@ -1750,7 +1774,7 @@ function frame(now: number) {
     goal: playing && work.job?.r ? { x: work.job.x, y: work.job.y } : null,
     cars: [HIS_TAXI, ...[...cars.values()].map((c) => {
       const at = carAt(c, now), in_ = playing && taken.has(c.id) ? riders(c.id) : [];
-      return { id: c.id, x: at.x, y: at.y, a: at.a, color: c.color, names: in_.map((p) => p.name).join(', '), mine: c.id === me.car, talking: in_.some((p) => p.talking), lights: isTraffic(c.id) || in_.some((p) => (p.id === myId ? me.carSeat : p.carSeat) === 0), siren: in_.some((p) => p.siren) };
+      return { id: c.id, x: at.x, y: at.y, a: at.a, color: c.color, names: in_.map((p) => p.name).join(', '), mine: c.id === me.car, talking: in_.some((p) => p.talking), lights: isTraffic(c.id) || in_.some((p) => (p.id === myId ? me.carSeat : p.carSeat) === 0), siren: in_.some((p) => p.siren) || (c.id === CHASER && Math.abs(c.v) > 0.5) };
     })],
   });
   view = renderer.view;
@@ -1892,7 +1916,7 @@ function enter() {
   $('#join').hidden = true;
   $('#hud').hidden = false;
   drawHotbar();
-  info(touch ? `${swapped ? 'Right' : 'Left'} thumb walks, the other one looks around. Pull the stick far up to keep running, two fingers zoom. A green button shows what you can do where you stand. Your money under the map opens the work. The microphone button also swaps the thumbs.` : 'Walk with WASD, drag the mouse to look around, hold Shift to run, Space jumps. E sits down, talks to the bartender and uses things, Q: your bag, J: money and work, H: high five, hold Tab: map. M: microphone on or off (its button chooses who hears you), N at a table: whisper, Enter: chat, L: laptop, V: map view, scroll: zoom.');
+  info(touch ? `${swapped ? 'Right' : 'Left'} thumb walks, the other one looks around. Pull the stick far up to keep running, two fingers zoom. A green button shows what you can do where you stand. Your money under the map opens the work. The microphone button also swaps the thumbs.` : 'Walk with WASD, drag the mouse to look around, hold Shift to run, Space jumps. E sits down, talks to the bartender and uses things, Q: your bag, J: money and work, H: high five, X: hit, hold Tab: map. M: microphone on or off (its button chooses who hears you), N at a table: whisper, Enter: chat, L: laptop, V: map view, scroll: zoom.');
   if (sorry) setTimeout(() => toast(sorry), 3500); // after what the microphone has to say
   if (!before) tally.add('visits', 1);
   net.start();
