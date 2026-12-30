@@ -1,6 +1,16 @@
 /** Sends the code for an account through Resend. RESEND_API_KEY and MAIL_FROM come from the environment of the server, never from here. */
 import { CODE_LASTS } from '../shared/account.js';
 
+/** Any other email, in plain text: reports and letters to whoever looks after the town. */
+export function poster(env = process.env): ((to: string, subject: string, text: string) => Promise<void>) | undefined {
+  const key = env.RESEND_API_KEY, from = env.MAIL_FROM;
+  if (!key || !from) return env.NODE_ENV === 'production' ? undefined : async (_, subject, text) => console.log(`email: ${subject}\n${text}`);
+  return async (to, subject, text) => {
+    const r = await fetch('https://api.resend.com/emails', { method: 'POST', signal: AbortSignal.timeout(10_000), headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' }, body: JSON.stringify({ from, to: to.split(',').map((s) => s.trim()).filter(Boolean), subject: subject.replace(/\s+/g, ' ').slice(0, 200), text }) });
+    if (!r.ok) throw new Error(`Resend answered ${r.status}`);
+  };
+}
+
 export function mailer(env = process.env): ((mail: string, code: string) => Promise<void>) | undefined {
   const key = env.RESEND_API_KEY, from = env.MAIL_FROM;
   if (!key || !from) return env.NODE_ENV === 'production' ? undefined : async (_, code) => console.log(`code for an account: ${code}`); // while developing nothing is sent

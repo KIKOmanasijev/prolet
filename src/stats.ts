@@ -1,4 +1,5 @@
 /** The numbers on the start page: the town's from the server, and my own, which stay in this browser. */
+import { SITE } from './site.js';
 import { DRINKS } from '../shared/drinks.js';
 import type { TownStats } from '../shared/stats.js';
 
@@ -50,7 +51,7 @@ export function showStats(box: HTMLElement, mine: Mine, showing: () => boolean) 
   draw(null);
   const look = async () => {
     if (!showing()) return;
-    if (!document.hidden) try { const r = await fetch('/api/stats', { cache: 'no-store' }); if (r.ok) draw(await r.json()); } catch { /* the town is fine without */ }
+    if (!document.hidden) try { const r = await fetch(`${SITE}/api/stats`, { cache: 'no-store' }); if (r.ok) draw(await r.json()); } catch { /* the town is fine without */ }
     setTimeout(() => void look(), 20_000);
   };
   void look();

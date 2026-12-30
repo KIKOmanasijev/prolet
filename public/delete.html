@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="mk">
+<head>
+<meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Бришење профил · Пролет</title>
+<link rel="icon" href="/cup.svg" /><link rel="stylesheet" href="/pages.css" />
+</head>
+<body><main>
+<nav><a href="/">Пролет</a><a href="/terms.html">Правила</a><a href="/privacy.html">Приватност</a><a href="/contact.html">Пиши ни</a><a href="/delete.html">Бришење профил</a></nav>
+<h1>Избриши го профилот во Пролет</h1>
+<p>Се бришат парите, нивото, колата, местата, говорната пошта, блокирањата и отпечатокот од адресата. Веднаш и засекогаш. Не ти треба апликацијата.</p>
+<p class="fine" lang="en">Delete your Prolet account: enter your email, then the code we send you. Everything is deleted at once and cannot be restored.</p>
+<form id="a"><label for="mail">Е-пошта на профилот</label><input id="mail" name="mail" type="email" autocomplete="email" maxlength="254" required /><p role="alert"></p><button>Прати ми код</button></form>
+<form id="b" hidden><label for="code">Кодот од 6 цифри</label><input id="code" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="7" required /><p role="alert"></p><button class="danger">Избриши засекогаш</button></form>
+<p id="done" role="status" hidden>Профилот е избришан.</p>
+<p class="fine">Гостите немаат профил: доволно е да ги избришеш податоците на страницата во прелистувачот, или апликацијата. Пријавите за тебе се бришат заедно со профилот; забраната останува додека не истече.</p>
+</main><script src="/pages.js"></script>
+<script>
+const a = document.getElementById('a'), b = document.getElementById('b'); let mail = '';
+onForm(a, async (d) => { mail = d.get('mail'); const m = await ask({ do: 'code', mail }); if (!m.ok && m.why !== 'wait') return WHY[m.why]; a.hidden = true; b.hidden = false; document.getElementById('code').focus(); });
+onForm(b, async (d) => { const m = await ask({ do: 'delete', mail, code: String(d.get('code')).replace(/\D/g, '') }); if (!m.ok) return WHY[m.why]; b.hidden = true; document.getElementById('done').hidden = false; });
+</script></body>
+</html>

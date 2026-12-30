@@ -1,4 +1,5 @@
 import { STATIONS } from '../shared/radio.js';
+import { APP } from './site.js';
 import { Stream } from './stream.js';
 
 /** Quiet music under the conversation, at full volume. */
@@ -22,6 +23,7 @@ export class Radio {
 
   /** The first call must come from a click, or the browser keeps it silent. */
   play(station = this.station) {
+    if (APP) return;
     const same = this.wanted && station === this.station && this.state !== 'silent';
     this.station = station; this.wanted = true;
     if (!same) { this.wait = 2000; this.tune(); }

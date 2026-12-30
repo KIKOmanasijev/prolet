@@ -4,7 +4,7 @@
  * No page needed: art/peugeot.ts makes the pictures of the map view from the same cars.
  */
 import type { ModelId } from '../../shared/cars.js';
-import { BADGES } from './badges.js';
+import { badgeOf } from './badges.js';
 import { Shape, type V3 } from './shape.js';
 import { onBack, onBonnet, onSide, SIDES } from './stickers.js';
 
@@ -236,7 +236,7 @@ export function paint(c: Ctx, id: ModelId) {
     c.restore();
   }
   rim(c, s); c.fillStyle = '#ffffff'; c.fillRect(1924, 2190, 124, 226);
-  const b = BADGES[s.badge]; for (const [i, y] of [[0, 1904], [1, 2036]] as const) { void i; c.save(); c.beginPath(); c.rect(1924, y, 124, 124); c.clip(); c.fillStyle = !b.round && i === 0 && /audi|renault/.test(s.badge) ? DARK : KEY; c.fillRect(1924, y, 124, 124); c.translate(1986, y + 62); c.scale(1.2, 1.2); if (!b.round) { c.shadowColor = 'rgba(0,0,0,.75)'; c.shadowBlur = 7; } b.draw(c); c.restore(); }
+  const b = badgeOf(s.badge); for (const [i, y] of [[0, 1904], [1, 2036]] as const) { void i; c.save(); c.beginPath(); c.rect(1924, y, 124, 124); c.clip(); c.fillStyle = !b.round && i === 0 && /audi|renault/.test(s.badge) ? DARK : KEY; c.fillRect(1924, y, 124, 124); c.translate(1986, y + 62); c.scale(1.2, 1.2); if (!b.round) { c.shadowColor = 'rgba(0,0,0,.75)'; c.shadowBlur = 7; } b.draw(c); c.restore(); }
 }
 function rim(c: Ctx, s: Spec) {
   const X = 1664, Y = ROW.top + 256, R = 250, wedge = (a0: number, a1: number, r0: number, r1: number, f: string) => { c.fillStyle = f; c.beginPath(); c.moveTo(Math.sin(-a0) * r0, -Math.cos(a0) * r0); c.lineTo(Math.sin(-a1) * r1, -Math.cos(a1) * r1); c.lineTo(Math.sin(a1) * r1, -Math.cos(a1) * r1); c.lineTo(Math.sin(a0) * r0, -Math.cos(a0) * r0); c.fill(); };
@@ -244,7 +244,7 @@ function rim(c: Ctx, s: Spec) {
   const metal = s.wheel === 'steel' ? '#8c9398' : '#b9bfc4'; c.fillStyle = '#383c40'; c.beginPath(); c.arc(0, 0, R * 0.62, 0, 7); c.fill();
   if (s.wheel === 'cover' || s.wheel === 'steel') { c.fillStyle = metal; c.beginPath(); c.arc(0, 0, R, 0, 7); c.fill(); const n = s.wheel === 'steel' ? 10 : 7; for (let k = 0; k < n; k++) { c.save(); c.rotate((k * Math.PI * 2) / n); c.fillStyle = '#1a1c1e'; if (s.wheel === 'steel') { c.beginPath(); c.ellipse(0, -R * 0.68, 22, 30, 0, 0, 7); c.fill(); } else wedge(0.14, 0.2, R * 0.5, R * 0.84, '#26292c'); c.restore(); } c.strokeStyle = 'rgba(0,0,0,.28)'; c.lineWidth = 8; c.beginPath(); c.arc(0, 0, R * 0.44, 0, 7); c.stroke(); }
   else { const n = { five: 5, seven: 7, ten: 10, star: 5 }[s.wheel]; for (let k = 0; k < n; k++) { c.save(); c.rotate((k * Math.PI * 2) / n); if (s.wheel === 'star') for (const a of [-0.17, 0.17]) { c.save(); c.rotate(a); wedge(0.25, 0.07, R * 0.2, R * 0.97, metal); c.restore(); } else { const w = { five: 0.23, seven: 0.15, ten: 0.09 }[s.wheel]; wedge(w * 2.3, w, R * 0.2, R * 0.97, metal); wedge(w, w * 0.45, R * 0.2, R * 0.93, 'rgba(255,255,255,.3)'); } c.restore(); } c.strokeStyle = metal; c.lineWidth = 20; c.beginPath(); c.arc(0, 0, R - 10, 0, 7); c.stroke(); }
-  c.fillStyle = '#5a6066'; for (let k = 0; k < 5; k++) { c.beginPath(); c.arc(Math.sin(k * 1.2566) * R * 0.25, -Math.cos(k * 1.2566) * R * 0.25, 9, 0, 7); c.fill(); } c.fillStyle = '#2a2d30'; c.beginPath(); c.arc(0, 0, 37, 0, 7); c.fill(); c.scale(0.66, 0.66); const b = BADGES[s.badge]; if (b.wide < 1.3) b.draw(c); else { c.scale(1, 1 / b.wide); b.draw(c); } c.restore();
+  c.fillStyle = '#5a6066'; for (let k = 0; k < 5; k++) { c.beginPath(); c.arc(Math.sin(k * 1.2566) * R * 0.25, -Math.cos(k * 1.2566) * R * 0.25, 9, 0, 7); c.fill(); } c.fillStyle = '#2a2d30'; c.beginPath(); c.arc(0, 0, 37, 0, 7); c.fill(); c.scale(0.66, 0.66); const b = badgeOf(s.badge); if (b.wide < 1.3) b.draw(c); else { c.scale(1, 1 / b.wide); b.draw(c); } c.restore();
 }
 
 /* ---------- the shape ---------- */
@@ -305,7 +305,7 @@ export function build(id: ModelId, fine = 1): Parts {
     if (s.rails) { metal.tint('#8f969b'); const a = g.W + 0.12, b = g.R - 0.1, q = (z: number): V3 => { const p = g.top(z, e * 0.93); return [p[0], p[1] + 0.05, z]; }; for (let i = 0; i < 6; i++) metal.pipe(q(mix(a, b, i / 6)), q(mix(a, b, (i + 1) / 6)), 0.016, 0.016, 6); for (const z of [a, b]) { const p = q(z); metal.pipe([p[0], p[1] - 0.06, z], p, 0.016, 0.016, 6); } }
   }
   if (near) {
-    const b = BADGES[s.badge], [yf, hf, yb, hb] = s.at;
+    const b = badgeOf(s.badge), [yf, hf, yb, hb] = s.at;
     for (const [y, h, e, cell] of [[yf, hf, -1, 1904], [yb, hb, 1, 2036]] as const) { const wide = (h * b.wide) / 2, on = (x: number, v: number): V3 => { const p = e < 0 ? g.nose(x / (g.wide(FC) * g.swell(v)), v) : g.tail(x / (g.wide(RC) * g.swell(v)), v); return [x, v, p[2] + e * 0.011]; };
       const uv = (p: V3): P2 => [1986 + ((e * p[0]) / wide) * (b.round ? 59 : 60), cell + 62 - ((p[1] - y) / (h / 2)) * (b.round ? 59 : 60)];
       if (b.round) net(skin, 20, 2, (i, j) => { const a = i * Math.PI * 2; return on(Math.cos(a) * wide * j, y + (Math.sin(a) * h * j) / 2); }, () => [0, 0, e], uv); else net(skin, 4, 2, (i, j) => on((i * 2 - 1) * wide, y + (j - 0.5) * h), () => [0, 0, e], uv); }

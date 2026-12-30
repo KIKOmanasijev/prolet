@@ -29,7 +29,7 @@ export interface Page {
   send(m: ClientMsg): void; /** my position, exactly, before the server checks it */ here(): void; /** puts me somewhere else at once */ stand(x: number, y: number, d: 0 | 1 | 2 | 3): void; /** stop walking and close what is open */ still(): void;
   toast(text: string): void; info(text: string): void; coins(): number; has(id: ItemId): number;
   sound(name: string, make: (rate: number) => Float32Array<ArrayBuffer>, x: number, y: number, loud: number, after?: number): void; burst(b: Burst): void;
-  five(id: string): void; muted(id: string): boolean; mute(id: string): void; /** choices only this one has: the waiter, somebody who asks for money */ special(id: string): Slice[]; /** a car, or anything else that comes and goes */ avoid(x: number, y: number): boolean;
+  five(id: string): void; /** see safety.ts */ safety: { has(id: string): boolean; block(id: string, on: boolean): void; report(id: string): void }; muted(id: string): boolean; mute(id: string): void; /** choices only this one has: the waiter, somebody who asks for money */ special(id: string): Slice[]; /** a car, or anything else that comes and goes */ avoid(x: number, y: number): boolean;
 }
 interface Doing { k: Shown; at: number; with?: string; side: 0 | 1; v?: [number, number]; said?: boolean; notes?: number }
 interface Question { n: number; from: string; what: Asked; text: string; until: number }
@@ -51,14 +51,11 @@ export class Friends {
   /** I walk over to somebody, and then do this */ private errand: { id: string; near: number; until: number; run: () => void } | null = null;
   /** who leads, when I walk along with somebody; and who walks along with me */ private lead: string | null = null; private along = new Set<string>();
   private way: { x: number; y: number }[] = []; private wayAt = 0; private looked = 0;
-  private blocked: Set<string>;
   constructor(hud: HTMLElement, private p: Page) {
     this.wheel = new Wheel(hud, p.touch); this.oro = new Oro(hud, p); this.gym = new Gym(hud, p); this.newyear = new NewYear(hud, p); this.tabla = new Tabla(hud, p); this.football = new Football(hud, p); this.koleda = new Koleda(hud, p);
     this.card.id = 'offer'; this.card.className = 'panel'; this.card.hidden = true; this.card.setAttribute('role', 'alertdialog'); hud.append(this.card);
     const b = this.button; b.id = 's-people'; b.className = 'slot'; b.hidden = true; b.setAttribute('aria-label', 'Направи нешто со некого'); b.append(Object.assign(document.createElement('kbd'), { textContent: 'G' }), Object.assign(document.createElement('canvas'), { width: 16, height: 16 }));
     b.querySelector('canvas')!.getContext('2d')!.drawImage(wheelIcon('people'), 0, 0); b.addEventListener('click', () => { b.blur(); this.key(); }); document.querySelector('#s-five')?.after(b);
-    let list: unknown = []; try { list = JSON.parse(sessionStorage.getItem('prolet-blocked') ?? '[]'); } catch { /* storage blocked */ }
-    this.blocked = new Set(Array.isArray(list) ? list.filter((x) => typeof x === 'string') : []);
   }
 
   /* ---------- who ---------- */
@@ -111,7 +108,7 @@ export class Friends {
   }
   private person(q: Player): Slice[] {
     const { p } = this, { me } = p, name = q.name, w = wheelIcon;
-    const things = GIVABLE.filter((id) => p.has(id) > 0), blocked = this.blocked.has(q.id), walks = this.lead === q.id || this.along.has(q.id), coins = p.coins();
+    const things = GIVABLE.filter((id) => p.has(id) > 0), blocked = p.safety.has(q.id), walks = this.lead === q.id || this.along.has(q.id), coins = p.coins();
     const poor = (den: number) => (coins < den ? `Имаш ${coins} ден` : null), bar = me.table === null && (atBar(me.x, me.y, 1) || atStation(me.x, me.y, 1.5));
     return [
       { icon: w('wave'), text: 'Поздрави', sub: () => [
@@ -126,7 +123,8 @@ export class Friends {
       { icon: w('drink'), text: 'Почасти пијалак', off: cannot('drink', bar ? { ...me, x: me.x, y: me.y } : me, q, { far: false }) ?? this.no('drink', q), sub: () => DRINKS.slice(0, me.table === null ? TO_GO : DRINKS.length).map((d, drink) => this.slice(thing(`menu${drink}`), d, 'drink', q, { drink, note: d })) },
       { icon: w('dots'), text: 'Повеќе', sub: () => [
         { icon: w('mute'), text: p.muted(q.id) ? 'Врати звук' : 'Исклучи звук', note: 'Само за тебе', run: () => p.mute(q.id) },
-        { icon: w('stop'), text: blocked ? 'Дозволи барања' : 'Забрани барања', note: blocked ? `${name} пак може да те покани` : `Без барања од ${name}, а нема да дознае`, run: () => this.block(q.id, !blocked) }] },
+        { icon: w('stop'), text: blocked ? 'Одблокирај' : 'Блокирај', note: blocked ? `${name} пак може да ти пишува` : 'Без глас, пораки, повици и покани. Нема да дознае', run: () => p.safety.block(q.id, !blocked) },
+        { icon: w('flag'), text: 'Пријави', note: 'Навреди, закани или нешто друго лошо', run: () => p.safety.report(q.id) }] },
     ];
   }
   /** Somebody who lives in every browser: the waiter, the regulars. */
@@ -146,13 +144,9 @@ export class Friends {
   }
   private say(id: string, text: string, ms = 2600) { const q = this.p.others.get(id), until = performance.now() + ms; if (q) { q.bubble = text; q.bubbleUntil = until; } else this.said.set(id, { text, until }); }
 
-  block(id: string, on: boolean) {
-    if (on) this.blocked.add(id); else this.blocked.delete(id); try { sessionStorage.setItem('prolet-blocked', JSON.stringify([...this.blocked])); } catch { /* storage blocked */ }
-    this.p.send({ t: 'block', id, on }); this.p.toast(on ? `Веќе нема да добиваш барања од ${this.p.others.get(id)?.name ?? 'тој играч'}` : `Пак ќе добиваш барања од ${this.p.others.get(id)?.name ?? 'тој играч'}`);
-  }
   /** Waits for something that is about to begin: not somebody who forgot the page. */
   get patient() { return this.newyear.waiting || this.koleda.singing; }
-  ignores(id: string) { return this.blocked.has(id); }
+  ignores(id: string) { return this.p.safety.has(id); }
 
   /* ---------- questions ---------- */
   private words(from: string, m: { what: Asked; item?: ItemId; drink?: number }) {
@@ -170,7 +164,7 @@ export class Friends {
     const a = this.p.others.get(q.from), who = document.createElement('div'), row = document.createElement('div'), left = document.createElement('i'), text = document.createElement('span'); who.className = 'who'; row.className = 'row'; text.textContent = q.text;
     try { if (a) { const im = portrait({ look: a.look, wear: a.wear }), cv = Object.assign(document.createElement('canvas'), { width: im.width, height: im.height }); cv.getContext('2d')!.drawImage(im, 0, 0); who.append(cv); } } catch { /* without a face */ }
     const make = (cls: string, key: string, label: string, run: () => void) => { const b = document.createElement('button'); b.type = 'button'; b.className = `btn ${cls}`; if (key) b.append(Object.assign(document.createElement('kbd'), { textContent: key })); b.append(label); b.addEventListener('click', () => { b.blur(); run(); }); return b; };
-    who.append(text); row.append(make('yes', 'E', 'Да', () => this.answer(true)), make('no', 'Z', 'Не', () => this.answer(false)), make('small never', '', 'Забрани барања', () => { this.answer(false); this.block(q.from, true); }));
+    who.append(text); row.append(make('yes', 'E', 'Да', () => this.answer(true)), make('no', 'Z', 'Не', () => this.answer(false)), make('small never', '', 'Блокирај', () => { this.answer(false); this.p.safety.block(q.from, true); }));
     left.style.animationDuration = `${Math.max(0, q.until - performance.now())}ms`; this.card.replaceChildren(who, row, left);
   }
 
@@ -178,7 +172,7 @@ export class Friends {
   hear(m: ServerMsg): boolean {
     const { p } = this, name = (id: string) => p.others.get(id)?.name ?? 'They';
     switch (m.t) {
-      case 'welcome': for (const id of this.blocked) p.send({ t: 'block', id, on: true }); this.asked = []; this.draw(); return false;
+      case 'welcome': this.asked = []; this.draw(); return false;
       case 'oro': this.oro.hear(m); return true;
       case 'koleda': this.koleda.hear(m); return true;
       case 'tabla': this.tabla.hear(m); return true;

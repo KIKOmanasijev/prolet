@@ -2,6 +2,7 @@
  * New versions without a refresh. Every deploy carries its own number in /version.json; when it changes, the page says so
  * and counts down, notes where I am, reloads and puts me back there. Whoever is typing, driving or talking gets a little longer.
  */
+import { APP } from './site.js';
 declare const __BUILD__: string;
 declare const __VERSION__: string;
 export const BUILD = typeof __BUILD__ === 'string' ? __BUILD__ : 'dev';
@@ -19,7 +20,12 @@ export function resume(now = Date.now()): Resume | null {
   } catch { return null; }
 }
 
+/** In the app a new version is fetched into it first, see native.ts. */
+let bridge: typeof import('./native.js') | undefined, ready: (() => Promise<void>) | undefined;
+export async function asApp(inTown: () => boolean) { bridge = await import('./native.js'); bridge.begin(inTown); }
+
 export class Updater {
+  /** the installed app is too old for the town */ store = false; private looking = false;
   private next: string | null = null;
   private since = 0;
   private quietSince = 0;
@@ -34,13 +40,25 @@ export class Updater {
   }
 
   private async look() {
-    if (this.next) return;
+    if (this.next || this.looking) return;
+    if (APP) return this.fetch();
     try {
       const r = await fetch(`/version.json?${Date.now()}`, { cache: 'no-store' }), v = r.ok ? (await r.json()).build : null;
       if (typeof v !== 'string' || v === BUILD || sessionStorage.getItem('prolet-tried') === v) return; // one try per version
       this.next = v; this.since = Date.now(); this.tick();
     } catch { /* offline, next time */ }
   }
+
+  /** The same for the app: true when the newer files are here. */
+  private async fetch() {
+    this.looking = true;
+    try {
+      const b = await bridge?.newest(); this.store = b === 'store'; if (!b || b === 'store' || b.build === BUILD || sessionStorage.getItem('prolet-tried') === b.build) return;
+      ready = await bridge!.fetched(b); this.next = b.build; this.since = Date.now(); this.tick();
+    } catch (e) { console.warn('update', e); /* next time */ } finally { this.looking = false; }
+  }
+  /** The town has moved on and this app has not: fetch the new version now. False: not possible, or not enough. */
+  async hurry() { while (this.looking) await new Promise((ok) => setTimeout(ok, 200)); if (!this.next) await this.fetch(); return !!this.next && this.go(this.next); }
 
   private tick() {
     if (!this.next || this.leaving) return;
@@ -58,7 +76,7 @@ export class Updater {
       sessionStorage.setItem(KEY, JSON.stringify({ at: Date.now(), me: this.note() }));
     } catch { return false; }
     this.leaving = true;
-    location.reload();
+    if (ready) void ready().catch(() => location.reload()); else location.reload();
     return true;
   }
 }

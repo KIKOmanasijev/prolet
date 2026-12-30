@@ -60,9 +60,11 @@ import { YELL_PAUSE, YELLS } from '../shared/yell.js';
 import { AWAY, type ChairStep } from '../shared/chairs.js';
 import { ChairKeeper } from './chairs.js';
 import { packOver, readOver } from '../shared/tops.js';
+import { decent, isReason, mild, MOST_BLOCKED } from '../shared/safety.js';
+import { Safety } from './safety.js';
 import { cleanText, LEAP, LEAP_SEEN, MAP, MAX_CHAT, MAX_NAME, MAX_PLAYERS, REPLACED, type Player, type ServerMsg, type Signal, type Step } from '../shared/protocol.js';
 
-export interface Conn { send(text: string): void; /** the same text for many people */ toMany?(text: string): void; sound(data: Uint8Array): void; /** steps, see wire.ts */ bytes?(data: Uint8Array): void; close(code: number, reason: string): void }
+export interface Conn { /** the address they come from; only its hash is ever kept */ ip?: string; send(text: string): void; /** the same text for many people */ toMany?(text: string): void; sound(data: Uint8Array): void; /** steps, see wire.ts */ bytes?(data: Uint8Array): void; close(code: number, reason: string): void }
 
 /** What server instances tell each other. */
 export type BusMsg = { from: string } & (
@@ -87,7 +89,7 @@ export type BusMsg = { from: string } & (
 );
 type Unsent = BusMsg extends infer M ? (M extends unknown ? Omit<M, 'from'> : never) : never;
 
-interface Local { /** the clock of who drives */ clock?: Beat; /** when they last did something themselves */ didAt?: number; /** steps far away they have not heard of yet, and when they heard of such the last time */ owed?: Map<string, Step>; owedCars?: Map<number, CarStep>; owedAt?: number; /** when they last took hold of a fence */ climbed?: number; /** when they had their car brought */ calledAt?: number; /** when they last ran into somebody */ bumpedAt?: number; /** what they were told last of what their body asks for; since when it cannot wait; when hunger last hurt; when they were last in there */ needs?: string; urgent?: number; starvedAt?: number; wcAt?: number; /** whose account this is */ acc?: Account; /** when they ordered their meal */ fedAt?: number; /** what they were told last: the most health, and how close the police is */ full?: number; heat?: number; /** their last blow, how many in a row, when they last fainted, and whom they beat when */ struckAt?: number; row?: number; faintAt?: number; beat?: Record<string, number>; /** when something last hurt them, a car last hit them, and it last got better; and when they last ate */ hurtAt?: number; hitAt?: number; betterAt?: number; ateAt?: number; /** got out of a car they drove for work */ duty?: boolean; /** how far they drove since they took the wheel */ drove?: number; /** when the last crash was, and the last one that cost something */ crashAt?: number; costAt?: number; /** when they last helped whom */ helped?: Record<number, number>; /** money and experience; pages from before that have none */ purse?: Kept; /** the last drink that was paid, to change one's mind */ paid?: { den: number; at: number; drink: number }; roundAt?: number; /** when they last jumped */ leapt?: number; /** the next drive may put the car anywhere: it was just taken */ fresh?: boolean; v: number; p: Player; conn: Conn | null; goneAt: number; tokens: number; chatTokens: number; at: number; soundTokens: number; soundAt: number; /** when they last ordered something */ drankAt?: number }
+interface Local { /** where a guest comes from, hashed; from the app */ net?: string; app?: boolean; /** the clock of who drives */ clock?: Beat; /** when they last did something themselves */ didAt?: number; /** steps far away they have not heard of yet, and when they heard of such the last time */ owed?: Map<string, Step>; owedCars?: Map<number, CarStep>; owedAt?: number; /** when they last took hold of a fence */ climbed?: number; /** when they had their car brought */ calledAt?: number; /** when they last ran into somebody */ bumpedAt?: number; /** what they were told last of what their body asks for; since when it cannot wait; when hunger last hurt; when they were last in there */ needs?: string; urgent?: number; starvedAt?: number; wcAt?: number; /** whose account this is */ acc?: Account; /** when they ordered their meal */ fedAt?: number; /** what they were told last: the most health, and how close the police is */ full?: number; heat?: number; /** their last blow, how many in a row, when they last fainted, and whom they beat when */ struckAt?: number; row?: number; faintAt?: number; beat?: Record<string, number>; /** when something last hurt them, a car last hit them, and it last got better; and when they last ate */ hurtAt?: number; hitAt?: number; betterAt?: number; ateAt?: number; /** got out of a car they drove for work */ duty?: boolean; /** how far they drove since they took the wheel */ drove?: number; /** when the last crash was, and the last one that cost something */ crashAt?: number; costAt?: number; /** when they last helped whom */ helped?: Record<number, number>; /** money and experience; pages from before that have none */ purse?: Kept; /** the last drink that was paid, to change one's mind */ paid?: { den: number; at: number; drink: number }; roundAt?: number; /** when they last jumped */ leapt?: number; /** the next drive may put the car anywhere: it was just taken */ fresh?: boolean; v: number; p: Player; conn: Conn | null; goneAt: number; tokens: number; chatTokens: number; at: number; soundTokens: number; soundAt: number; /** when they last ordered something */ drankAt?: number }
 
 const GRACE = 6_000; // a dropped connection may come back without anyone noticing
 const BEAT = 15_000;
@@ -230,7 +232,10 @@ export class Room {
     now: () => this.now(), players: () => this.players(), mine: (id) => { const l = this.locals.get(id); return l?.conn ? l.p : undefined; }, busy: (id) => !!this.jobs.holds(id) || this.chairs.held(id) !== undefined,
     changed: (id) => { const l = this.locals.get(id); if (l) this.changed(l); }, note: (id, text) => { const c = this.locals.get(id)?.conn; if (c) this.tell(c, { t: 'note', text }); }, feels: (id, by) => { const l = this.locals.get(id); if (l) this.feels(l, by); },
   });
+  /** Blocks, reports, and who has to be quiet. */
+  safety = new Safety();
   private together = new Together({
+    blocked: (by, whom) => this.safety.blocked(by, whom),
     now: () => this.now(), dice: () => this.dice(), who: (id) => { const l = typeof id === 'string' ? this.locals.get(id) : undefined; return l && { p: l.p, here: !!l.conn, purse: l.purse }; },
     tell: (id, m) => { const c = this.locals.get(id)?.conn; if (c) this.tell(c, m); },
     near: (p, m) => { const text = JSON.stringify(m); for (const l of this.locals.values()) if (l.conn && Math.hypot(l.p.x - p.x, l.p.y - p.y) < SEEN) all(l.conn, text); },
@@ -240,10 +245,11 @@ export class Room {
     drink: (id, drink) => { const l = this.locals.get(id); if (!l) return; l.p.drink = drink; if (l.p.table === null) l.p.hand = 0; this.ordered(l, drink); this.changed(l); if (l.p.table !== null) this.toAll({ t: 'round', ids: [id] }); },
   });
   private calls = new Calls({
+    apart: (a, b) => this.safety.apart(a, b),
     now: () => this.now(), name: (id) => { const l = this.locals.get(id); return l?.conn ? l.p.name : undefined; },
     tell: (id, m) => { const c = this.locals.get(id)?.conn; if (c) this.tell(c, m); },
     talks: (id, to) => { const l = this.locals.get(id); if (!l) return; l.p.call = to; this.changed(l); },
-    mail: (from, to) => { const p = this.locals.get(to)?.p ?? this.sleepers.get(to), l = this.locals.get(from); return p && l && l.v >= 7 && this.mails.offer(from, to) ? p.name : undefined; },
+    mail: (from, to) => { const p = this.locals.get(to)?.p ?? this.sleepers.get(to), l = this.locals.get(from); return p && l && l.v >= 7 && !this.safety.apart(from, to) && this.mails.offer(from, to) ? p.name : undefined; },
   });
   /** What was said when nobody picked up. */
   mails = new Mailbox();
@@ -672,6 +678,7 @@ export class Room {
         l.wcAt = t; return this.feels(l, [0, 0, 100, 0]);
       }
       case 'mic':
+        if (m.on === true && p.gag) { this.hint(l); return this.changed(l); }
         p.mic = m.on === true;
         return this.changed(l);
       case 'reach': {
@@ -854,6 +861,7 @@ export class Room {
         return this.toAll({ t: 'round', ids: cups.map((x) => x.q.id) });
       }
       case 'phone':
+        if (p.gag && (m.do === 'call' || m.do === 'answer' || m.do === 'leave')) { if (m.do !== 'leave') this.hint(l); return m.do === 'answer' ? this.calls.end(id) : undefined; }
         if (m.do === 'answer') return this.calls.answer(id);
         if (m.do === 'end') return this.calls.end(id);
         if (m.do === 'never') return this.mails.never(id);
@@ -876,7 +884,17 @@ export class Room {
       case 'reply': return this.together.reply(id, m);
       case 'pick': return this.together.pick(id, m);
       case 'part': return this.together.alone(id);
-      case 'block': return this.together.block(id, m);
+      case 'block': {
+        if (typeof m.id !== 'string' || m.id.length > 64 || m.id === id) return;
+        const q = this.find(m.id) ?? this.sleepers.get(m.id); this.safety.block(id, m.id, q?.name ?? '', m.on === true, MOST_BLOCKED); this.together.block(id, m);
+        if (m.on === true && p.call === m.id) this.calls.end(id);
+        if (l.acc) { l.acc.blocked = this.safety.blocksOf(id); this.accounts.touch(); this.tell(conn, { t: 'blocks', who: l.acc.blocked }); } return;
+      }
+      case 'report': {
+        const q = this.find(m.id) ?? this.sleepers.get(m.id as string); if (!q || q === p || !isReason(m.why)) return;
+        const o = this.locals.get(q.id), told = this.safety.report({ id, name: p.name, ...(l.net && { net: l.net }) }, { id: q.id, name: q.name, ...(o?.net && { net: o.net }) }, m.why, m.note);
+        this.tell(conn, { t: 'reported', ok: told !== false }); if (told === 'hushed') this.gags(); return;
+      }
       case 'say': {
         const what = cleanSay(m.what);
         if (!what || p.table !== null || !atBar(p.x, p.y, 1) || l.chatTokens < 1) return;
@@ -927,9 +945,11 @@ export class Room {
         return this.emit({ k: 'radio', ...news });
       }
       case 'chat': {
-        const text = cleanText(m.text, MAX_CHAT);
+        const said = cleanText(m.text, MAX_CHAT), text = mild(said);
         if (!text || l.chatTokens < 1) return;
         l.chatTokens--;
+        if (p.gag) return this.hint(l);
+        this.safety.heard(id, said);
         // Whoever whispers also writes only to their own table or car
         const own = m.scope === 'table', table = own ? p.table : null, car = own && table === null ? p.car ?? null : null;
         if (own && table === null && car === null) return;
@@ -938,7 +958,7 @@ export class Room {
       }
       case 'sig': {
         const other = this.find(m.to);
-        if (!other || !mayLink(p, other) || !(bound(p, other) || apart(p, other) < LINK || townwide(p, other)) || !validSignal(m.data)) return;
+        if (!other || this.safety.apart(id, other.id) || !mayLink(p, other) || !(bound(p, other) || apart(p, other) < LINK || townwide(p, other)) || !validSignal(m.data)) return;
         const target = this.locals.get(m.to);
         if (target) { if (target.conn) this.tell(target.conn, { t: 'sig', from: id, data: m.data }); }
         else this.emit({ k: 'sig', from_: id, to: m.to, data: m.data });
@@ -953,7 +973,7 @@ export class Room {
   /** Voice for people who should hear the speaker but have no direct connection. */
   sound(conn: Conn, data: Uint8Array) {
     const id = this.byConn.get(conn), l = id ? this.locals.get(id) : undefined;
-    if (!id || !l || l.conn !== conn || !l.p.mic) return;
+    if (!id || !l || l.conn !== conn || !l.p.mic || l.p.gag) return;
     const t = this.now();
     l.soundTokens = Math.min(40, l.soundTokens + (Math.max(0, t - l.soundAt) / 1000) * 25);
     l.soundAt = t;
@@ -967,7 +987,7 @@ export class Room {
     for (const to of m.to ? new Set(m.to) : this.players().map((q) => q.id)) {
       if (skip.has(to)) continue;
       const ear = this.find(to);
-      if (to === id || !ear || loudness(ear, l.p) < WORTH || !pass(ear)) continue;
+      if (to === id || !ear || loudness(ear, l.p) < WORTH || this.safety.apart(id, to) || !pass(ear)) continue;
       const near = this.locals.get(to);
       if (near) near.conn?.sound(packet); else far.push(to);
     }
@@ -1034,6 +1054,7 @@ export class Room {
     }
     // The key stays secret between one browser and the server; everyone else sees only the id.
     const guest = createHash('sha256').update(m.key).digest('base64url').slice(0, 12), acc = this.accounts.of(m.session), id = acc ? bodyOf(acc) : guest;
+    const net = acc ? undefined : this.safety.net(conn.ip ?? ''), away = this.safety.away(id, net); if (away) { this.tell(conn, { t: 'barred', left: away }); return conn.close(1008, 'barred'); }
     if (acc) { const g = this.locals.get(guest); if (g) { if (g.conn) { this.byConn.delete(g.conn); g.conn.close(REPLACED, 'replaced'); } this.remove(g); } this.mails.moved(guest, id); } // they were a guest until just now
     const old = this.locals.get(id), before = old?.p ?? this.remotes.get(id)?.p;
     if (!before && this.players().length >= this.limits.players) { this.tell(conn, { t: 'full', what: 'town' }); return conn.close(1013, 'full'); }
@@ -1043,7 +1064,7 @@ export class Room {
     const slept = this.sleepers.get(id), kept = acc?.place?.map === MAP ? acc.place : undefined, was = acc && m.wake === true ? old?.p ?? slept ?? kept : undefined;
     if (was) Object.assign(m, { x: was.x, y: was.y, dir: was.dir, table: was.table, seat: was.seat, drink: was.table === null ? null : was.drink, food: null, laptop: false, car: null, carSeat: null, whisper: false, wear: was.wear ?? 0, hand: 0 });
     this.sleepers.delete(id);
-    const asked = cleanText(m.name, MAX_NAME) || 'Гостин', name = this.ownName(asked, id, acc);
+    const typed = cleanText(m.name, MAX_NAME), asked = typed && decent(typed) ? typed : 'Гостин', name = this.ownName(asked, id, acc);
     const p: Player = {
       ...(acc && { verified: true }), id, name, look: lookFor(name, cleanLook(m.look)),
       x: SPAWN.x, y: SPAWN.y, dir: 0, moving: false, table: null, seat: null, mic: false, drink: null,
@@ -1070,7 +1091,10 @@ export class Room {
     p.hand = handsFull(p, cleanHand(m.hand)) ? 0 : cleanHand(m.hand);
     p.bank = m.bank === true && (!isOwner(p) || !!p.laptop) && !this.players().some((q) => q.id !== id && q.bank);
 
-    const l: Local = { ...(m.again === true && old?.didAt && { didAt: old.didAt }), fresh: p.carSeat === 0, v: Number(m.v) || 1, p, conn, goneAt: 0, tokens: 120, chatTokens: 5, at: this.now(), soundTokens: 40, soundAt: this.now() };
+    if (this.quietOne(id, net, m.app === true && !acc)) { p.gag = true; p.mic = false; }
+    if (acc?.blocked) this.safety.loadBlocks(id, acc.blocked);
+
+    const l: Local = { ...(net && { net }), ...(m.app === true && { app: true }), ...(m.again === true && old?.didAt && { didAt: old.didAt }), fresh: p.carSeat === 0, v: Number(m.v) || 1, p, conn, goneAt: 0, tokens: 120, chatTokens: 5, at: this.now(), soundTokens: 40, soundAt: this.now() };
     if (acc) { l.acc = acc; if (acc.name !== p.name || String(acc.look) !== String(p.look)) { acc.name = p.name; acc.look = p.look; this.accounts.touch(); } }
     if (acc || (typeof m.purse === 'string' && /^[\w-]{16,64}$/.test(m.purse))) { l.purse = acc ? this.purses.ofAccount(acc.id) : this.purses.open(m.purse, m.had); p.level = levelOf(l.purse.xp); if (l.purse.founder) p.founder = true; if (openBag(l.purse, m.bag, this.now())) this.purses.touch(); p.wear = wears(l.purse, p.wear); if (!holds(l.purse, p.hand)) p.hand = 0; }
     p.job = this.jobs.seen(id); p.call = this.calls.with(id);
@@ -1084,6 +1108,7 @@ export class Room {
     if (isObj(on) && s !== null && Number.isFinite(on.at) && on.at > this.radio.at && on.at <= this.now() + 5000) { this.tune({ s, at: on.at }, id); this.emit({ k: 'radio', ...this.radio }); }
     this.tell(conn, { t: 'welcome', id, ...(was && { woke: true }), ...(m.session !== undefined && !acc && { out: true }), players: [...this.players(), ...this.sleepers.values()], ice: this.ice(), radio: this.radio, cars: this.cars.map(step), chairs: this.chairs.steps() });
     if (conn.bytes && this.nums.size) this.tell(conn, { t: 'who', n: [...this.nums].map(([a, b]) => [b, a]) });
+    if (acc?.blocked) this.tell(conn, { t: 'blocks', who: acc.blocked });
     this.tell(conn, { t: 'town', town: this.chest.read() });
     { const w = this.wrecks.list(); if (w.length) this.tell(conn, { t: 'wear', w }); if (this.carRadios.size) this.tell(conn, { t: 'carRadio', c: [...this.carRadios] }); }
     if (name !== asked) this.tell(conn, { t: 'note', text: `Името „${asked}“ е зафатено. Сега се викаш „${name}“.` });
@@ -1097,6 +1122,26 @@ export class Room {
     this.jobs.back(p); this.law.back(p);
     this.changed(l);
     if (!before && m.again !== true) this.counted('visits', 1);
+  }
+  /** No voice and no messages: after reports, or a guest in the app, where whoever talks has an account. */
+  private quietOne(id: string, net: string | undefined, guest: boolean) { return guest || this.safety.quiet(id, net); }
+  private hint(l: Local) { if (l.conn) this.tell(l.conn, { t: 'note', text: this.safety.quiet(l.p.id, l.net) ? 'Поради пријави, некое време не можеш да зборуваш и пишуваш.' : 'За глас, повици и пораки ти треба профил. Направи го во телефонот.' }); }
+  /** Whoever has to be quiet from now on, may talk again, or has to leave. */
+  private gags() {
+    for (const l of [...this.locals.values()]) {
+      const { p } = l, away = this.safety.away(p.id, l.net);
+      if (away) { if (l.conn) { this.tell(l.conn, { t: 'barred', left: away }); this.byConn.delete(l.conn); l.conn.close(1008, 'barred'); l.conn = null; } this.remove(l); this.goHome(p.id); continue; }
+      const gag = this.quietOne(p.id, l.net, !!l.app && !l.acc); if (gag === !!p.gag) continue;
+      if (gag) { p.gag = true; p.mic = false; this.calls.end(p.id); this.hint(l); } else delete p.gag; this.changed(l);
+    }
+  }
+  /** Somebody deletes their account: the body, the money, places, messages, blocks and reports all go, and cannot come back. */
+  erase(acc: Account) {
+    const id = bodyOf(acc), l = this.locals.get(id);
+    if (l) { delete l.acc; l.purse = undefined; if (l.conn) { this.byConn.delete(l.conn); l.conn.close(REPLACED, 'deleted'); l.conn = null; } this.remove(l); }
+    this.goHome(id); if (acc.name && this.chest.unname(acc.name)) this.toAll({ t: 'town', town: this.chest.read() });
+    this.purses.eraseAccount(acc.id); this.mails.erase(id); this.safety.erase(id); this.accounts.remove(acc);
+    for (const a of this.accounts.list()) if (a.blocked?.some(([b]) => b === id)) { a.blocked = a.blocked.filter(([b]) => b !== id); this.accounts.touch(); }
   }
   /** Every name only once: the names of accounts are kept for them, also while they are away. The older account wins. */
   private ownName(name: string, id: string, acc: Account | null) {
@@ -1222,7 +1267,7 @@ export class Room {
     for (const id of this.nums.keys()) if (!this.find(id)) this.nums.delete(id);
     for (const l of this.locals.values()) if (l.conn?.bytes && (l.owed?.size || l.owedCars?.size)) this.tellNear(l, [], []);
     this.tellWear();
-    this.accounts.tick(); this.jobs.tick(); this.law.tick(); this.chairs.tick(); this.together.tick(); this.firms.tick(); this.calls.tick(); this.mails.tick(); this.purses.tick(); this.chest.tick(); this.wardens(); this.heals(); this.asks(); this.strays();
+    this.gags(); this.safety.tick(); this.accounts.tick(); this.jobs.tick(); this.law.tick(); this.chairs.tick(); this.together.tick(); this.firms.tick(); this.calls.tick(); this.mails.tick(); this.purses.tick(); this.chest.tick(); this.wardens(); this.heals(); this.asks(); this.strays();
     for (const l of this.locals.values()) { const n = Math.round(this.jobs.heat.read(l.p.id) / 5) * 5; if (l.conn && n !== (l.heat ?? 0)) { l.heat = n; this.tell(l.conn, { t: 'heat', n }); } }
     if (t - this.paidAt >= 60_000) { this.paidAt = t; for (const u of new Set([...this.locals.values()].map((l) => l.purse))) if (u && u.coins < POOR) { u.coins = Math.min(POOR, u.coins + POCKET); this.purses.touch(); for (const l of this.locals.values()) if (l.purse === u) { this.tellPurse(l); break; } } }
     for (const l of [...this.locals.values()]) if (!l.conn && t - l.goneAt > GRACE) this.remove(l);
@@ -1371,7 +1416,7 @@ export class Room {
     if (l.acc && l.p.car != null) this.alight(l.p); // nobody sleeps in a car that others need
     this.forget(l.p.id);
     this.jobs.left(l.p.id); this.law.left(l.p.id); this.firms.left(l.p.id); this.patrol.forget(l.p.id);
-    this.locals.delete(l.p.id); this.together.left(l.p.id); this.calls.left(l.p.id);
+    this.locals.delete(l.p.id); this.together.left(l.p.id); this.safety.left(l.p.id); this.calls.left(l.p.id);
     if (!this.sleep(l)) this.toAll({ t: 'left', id: l.p.id });
     this.emit({ k: 'left', id: l.p.id, since: l.p.since });
     this.ownerLeft(l.p);
@@ -1398,7 +1443,7 @@ export class Room {
   /** Without a table or a car the whole town hears it; otherwise only people sitting there. */
   private chat(id: string, name: string, table: number | null, text: string, car: number | null = null) {
     const own = table !== null || car !== null, msg: ServerMsg = { t: 'chat', id, name, scope: own ? 'table' : 'all', text };
-    for (const l of this.locals.values()) if (l.conn && (!own || (table !== null ? l.p.table === table : l.p.car === car))) this.tell(l.conn, msg);
+    for (const l of this.locals.values()) if (l.conn && !this.safety.apart(l.p.id, id) && (!own || (table !== null ? l.p.table === table : l.p.car === car))) this.tell(l.conn, msg);
   }
 
   private tell(conn: Conn, m: ServerMsg) { conn.send(JSON.stringify(m)); }

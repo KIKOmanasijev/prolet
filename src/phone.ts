@@ -18,7 +18,7 @@ export interface Pocket {
   tape: { greet(done: () => void): () => void; /** the microphone, for me; false: there is none */ listen(on: (pcm: Float32Array) => void): Promise<boolean>; quit(): void; play(pcm: Float32Array, done: () => void): () => void; send(m: PhoneAsk): void };
   /** a talk begins (with whom) or is over (null) */ talks(id: string | null): void;
   mic(): boolean; toggleMic(): void; /** I do not want to hear from this one */ quiet(id: string): boolean; /** not at all */ refuse(id: string): boolean;
-  radio: { on(): boolean; station(): string; toggle(): void };
+  /** null in the app: the stations did not agree to that */ radio: { on(): boolean; station(): string; toggle(): void } | null;
   view: { solid(): boolean; /** which one it is */ says(): string; toggle(): void };
   talk: { hold(): boolean; toggle(): void };
   sound(name: string, make: (rate: number) => Float32Array<ArrayBuffer>, loud: number): void; info(text: string): void;
@@ -54,6 +54,7 @@ const GLYPHS = {
   stop: 'M5.500 5.500h13v13h-13Z',
   bin: 'M9.500 3h5l1 1.500H20v2H4v-2h4.500ZM5.500 8h13l-1 13h-11Zm4 2.500.4 8h1.300l-.4-8Zm3.700 0-.4 8h1.300l.4-8Z',
   sent: 'm9.500 16.200-4.700-4.700L3 13.300 9.500 19.800 21.500 7.800 19.700 6Z',
+  shield: 'M12 2.500 20 5.500v6c0 5-3.500 8.500-8 10-4.500-1.500-8-5-8-10v-6Zm-1.200 13.700 6-6-1.500-1.500-4.500 4.500-2.200-2.200-1.500 1.500Z',
   back: 'M15.500 3.500 7 12l8.500 8.500 1.700-1.700-6.800-6.800 6.800-6.800Z',
 };
 export type Glyph = keyof typeof GLYPHS;
@@ -229,7 +230,7 @@ export class Phone {
   private draw(anyway = false) {
     if (!this.open) return;
     const c = this.call ?? this.ended, people = this.screen === 'calls' && !c ? this.at.contacts() : [];
-    const now = JSON.stringify([c && [c.id, 'is' in c ? c.is : c.why], this.screen, this.mode, this.missed, this.at.mic(), this.at.radio.on(), this.at.radio.station(), this.at.view.says(), this.at.talk.hold(), this.at.profile(), people, this.past.length, this.tape?.is, this.mails, this.playing]);
+    const now = JSON.stringify([c && [c.id, 'is' in c ? c.is : c.why], this.screen, this.mode, this.missed, this.at.mic(), this.at.radio?.on(), this.at.radio?.station(), this.at.view.says(), this.at.talk.hold(), this.at.profile(), people, this.past.length, this.tape?.is, this.mails, this.playing]);
     if (this.tape?.is === 'records') { const t = this.page.querySelector('.lasts'); if (t) put(t, this.spoken()); }
     if (this.call?.is === 'on') { const t = this.page.querySelector('.lasts'); if (t) put(t, lasted(performance.now() - this.call.since)); }
     if (now === this.last && !anyway) return; this.last = now;
@@ -268,7 +269,7 @@ export class Phone {
     i.addEventListener('input', () => { s.set(Number(i.value) / 100); show(); }); i.addEventListener('change', () => { s.done(); i.blur(); }); i.addEventListener('pointerup', () => i.blur()); return make('label', 'slide', make('span', '', s.name), out, i);
   }
   private toggle(name: string, more: string, on: boolean, run: () => void) { const b = this.tap(make('button', 'toggle', make('span', '', make('b', '', name), make('small', '', more)), make('i')), () => { run(); this.draw(true); }); b.setAttribute('role', 'switch'); b.setAttribute('aria-checked', String(on)); return b; }
-  private radio() { const r = this.at.radio; return [this.head('Радио'), make('div', 'disc', glyph('radio')), make('p', 'station', r.station()), make('p', 'none', 'Сите во градот ја слушаат истата станица. Ја менува шанкерот во Пролет.'), this.toggle('Радио', r.on() ? 'Се слуша' : 'Исклучено, само за тебе', r.on(), () => r.toggle()), this.slide(this.at.sliders[0])]; }
+  private radio() { const r = this.at.radio!; return [this.head('Радио'), make('div', 'disc', glyph('radio')), make('p', 'station', r.station()), make('p', 'none', 'Сите во градот ја слушаат истата станица. Ја менува шанкерот во Пролет.'), this.toggle('Радио', r.on() ? 'Се слуша' : 'Исклучено, само за тебе', r.on(), () => r.toggle()), this.slide(this.at.sliders[0])]; }
   private settings() {
     const modes = make('div', 'modes'); for (const [m, icon, name] of MODES) { const b = this.tap(make('button', '', glyph(icon), make('span', '', name)), () => this.setMode(m)); b.setAttribute('aria-pressed', String(m === this.mode)); modes.append(b); }
     return [this.head('Поставки'), make('h3', '', 'Кога некој ти се јавува'), modes, make('p', 'none', MODES.find(([m]) => m === this.mode)![3]), make('h3', '', 'Микрофон'), this.toggle(this.at.touch ? 'Држи за да зборуваш' : 'Држи K за да зборуваш', this.at.talk.hold() ? 'Те слушаат само додека држиш' : 'Исклучено: микрофонот останува вклучен додека не го исклучиш', this.at.talk.hold(), () => this.at.talk.toggle()), make('h3', '', 'Звук'), ...this.at.sliders.map((s) => this.slide(s)), make('h3', '', 'Слика'), this.toggle('Поглед', this.at.view.says(), this.at.view.solid(), () => this.at.view.toggle())];

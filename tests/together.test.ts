@@ -13,14 +13,15 @@ function town(...folk: [string, Kept | undefined][]) {
   let clock = 1_000_000; const got = new Map<string, ServerMsg[]>(), all = new Map<string, Folk>();
   folk.forEach(([id, k], i) => { all.set(id, { p: player(id, OX - 30 + i, OY - 6), here: true, purse: k }); got.set(id, []); });
   const seats = { free: 1 };
-  const t = new Together({
+  const blocks = new Set<string>(), t = new Together({
+    blocked: (by, whom) => blocks.has(`${by} ${whom}`),
     now: () => clock, dice: () => 0.5, who: (id) => all.get(id as string), tell: (id, m) => { got.get(id)?.push(m); },
     near: (_, m) => { for (const l of got.values()) l.push(m); },
     pay: (id, den, xp) => { const k = all.get(id)?.purse; if (k) { k.coins = Math.max(0, k.coins + den); k.xp += xp; } }, bag: () => {}, held: () => false,
     seat: (id, table) => { if (!seats.free) return false; seats.free--; all.get(id)!.p.table = table; return true; }, ride: (id, car) => { all.get(id)!.p.car = car; return true; }, drink: (id, d) => { all.get(id)!.p.drink = d; },
   });
   const of = <K extends ServerMsg['t']>(id: string, k: K) => got.get(id)!.filter((m) => m.t === k) as Extract<ServerMsg, { t: K }>[];
-  return { t, all, got, of, seats, wait: (ms: number) => { clock += ms; t.tick(); }, late: (ms: number) => { clock += ms; }, n: (id: string) => of(id, 'offer').at(-1)!.n, coins: () => [...all.values()].map((f) => f.purse?.coins) };
+  return { t, blocks, all, got, of, seats, wait: (ms: number) => { clock += ms; t.tick(); }, late: (ms: number) => { clock += ms; }, n: (id: string) => of(id, 'offer').at(-1)!.n, coins: () => [...all.values()].map((f) => f.purse?.coins) };
 }
 
 test('money goes from one to the other, once, and only what is there', () => {
@@ -87,10 +88,10 @@ test('ask, answer, time out', () => {
   for (const m of [{}, { n: 'x' }, { n: {}, yes: true }, { n: -1, yes: true }]) w.t.reply('bojan', m); for (const m of [{}, { what: 'kick', to: 'bojan' }, { what: 'toString', to: 'bojan' }, { what: 'hug' }]) w.t.act('ana', m);
 });
 test('blocked people get no answer, and nobody is told', () => {
-  const w = town(['ana', purse(100)], ['bojan', purse(0)]); w.t.block('bojan', { id: 'ana', on: true });
+  const w = town(['ana', purse(100)], ['bojan', purse(0)]); w.blocks.add('bojan ana'); w.t.block('bojan', { id: 'ana', on: true });
   w.t.act('ana', { what: 'hug', to: 'bojan' }); expect(w.of('ana', 'offer')).toHaveLength(1); expect(w.of('bojan', 'offer')).toHaveLength(0); w.t.reply('bojan', { n: w.n('ana'), yes: true }); w.wait(WAITS + 1); expect(w.of('ana', 'offered').at(-1)!.how).toBe('late');
   w.t.act('ana', { what: 'money', to: 'bojan', den: 10 }); w.t.act('ana', { what: 'wave', to: 'bojan' }); expect(w.coins()).toEqual([100, 0]); expect(w.of('bojan', 'act').at(-1)!.b).toBeUndefined();
-  w.t.block('bojan', { id: 'ana', on: false }); w.t.act('ana', { what: 'hug', to: 'bojan' }); expect(w.of('bojan', 'offer')).toHaveLength(1);
+  w.blocks.clear(); w.t.act('ana', { what: 'hug', to: 'bojan' }); expect(w.of('bojan', 'offer')).toHaveLength(1);
 });
 test('a coffee is paid when it is taken, and only once', () => {
   const w = town(['ana', purse(100)], ['bojan', purse(0)]); w.t.act('ana', { what: 'drink', to: 'bojan', drink: 0 }); expect(w.of('bojan', 'offer')).toHaveLength(0); // not out here

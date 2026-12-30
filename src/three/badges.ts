@@ -1,4 +1,5 @@
 /** The badges of the makers, each drawn into a square of 100 around the middle. */
+import { APP } from '../site.js';
 import { lion } from './peugeot.js';
 type C = CanvasRenderingContext2D;
 const M = '#d9dde1', D = '#101215';
@@ -7,7 +8,11 @@ const disc = (c: C, r: number, f: string) => { c.beginPath(); c.arc(0, 0, r, 0, 
 const lines = (c: C, p: number[][], w: number, s = M) => { c.strokeStyle = s; c.lineWidth = w; c.lineJoin = 'miter'; c.lineCap = 'butt'; for (const q of p) { c.beginPath(); for (let i = 0; i < q.length; i += 2) if (i) c.lineTo(q[i], q[i + 1]); else c.moveTo(q[i], q[i + 1]); c.stroke(); } };
 const word = (c: C, t: string, size: number, f: string, y = 0, wide = 90) => { c.fillStyle = f; c.font = `800 ${size}px Arial, "Helvetica Neue", sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(t, 0, y, wide); };
 /** wide: how much wider than high it is; round: the plate it sits on is a disc. */
-export const BADGES: Record<string, { wide: number; round: boolean; draw: (c: C) => void }> = {
+type Badge = { wide: number; round: boolean; draw: (c: C) => void };
+/** In the app every car carries the sign of the town: the makers did not give leave for theirs. */
+const OURS: Badge = { wide: 1, round: true, draw: (c) => { disc(c, 50, M); disc(c, 45, '#2f7d38'); lines(c, [[-24, 26, -24, -26, 24, -26, 24, 26]], 13, '#f4f4f0'); } };
+export const badgeOf = (id: string) => (APP ? OURS : BADGES[id]);
+const BADGES: Record<string, Badge> = {
   vw: { wide: 1, round: true, draw: (c) => { disc(c, 50, '#1d2f57'); ring(c, 0, 0, 45, 45, 7); lines(c, [[-15, -41, 0, -8, 15, -41], [-34, -28, -15, 36, 0, 3, 15, 36, 34, -28]], 8.5); } },
   audi: { wide: 2.9, round: false, draw: (c) => { c.scale(1 / 2.9, 1); for (const k of [-1.5, -0.5, 0.5, 1.5]) ring(c, k * 62, 0, 40, 40, 11, '#e4e8eb'); } },
   bmw: { wide: 1, round: true, draw: (c) => { disc(c, 50, M); disc(c, 47, '#15171a'); for (let k = 0; k < 4; k++) { c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, 29, (k * Math.PI) / 2, ((k + 1) * Math.PI) / 2); c.closePath(); c.fillStyle = k % 2 ? '#f4f6f8' : '#2a7fc9'; c.fill(); } c.rotate(0); ring(c, 0, 0, 29, 29, 2.5); c.fillStyle = '#fff'; c.font = '800 17px Arial, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; for (const [t, a] of [['B', -0.62], ['M', 0], ['W', 0.62]] as const) { c.save(); c.rotate(a); c.fillText(t, 0, -38); c.restore(); } } },

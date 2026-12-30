@@ -13,6 +13,7 @@ export interface Folk { p: Player; here: boolean; purse?: Kept }
 /** What this needs from the town. */
 export interface Host {
   now(): number; dice(): number; who(id: unknown): Folk | undefined;
+  /** the first one wants nothing from the second */ blocked?(by: string, whom: string): boolean;
   tell(id: string, m: ServerMsg): void; /** to everybody who can see this person */ near(p: Player, m: ServerMsg): void;
   /** money and experience come or go */ pay(id: string, den: number, xp: number, what: string): void;
   /** something in this purse's bag changed */ bag(k: Kept): void;
@@ -30,7 +31,6 @@ export class Together {
   private offers = new Map<number, Offer>();
   private duels = new Map<number, Duel>();
   /** who walks with whom: follower to leader */ private walks = new Map<string, string>();
-  private blocks = new Map<string, Set<string>>();
   /** who gave money last, when */ private gave = new Map<string, number>();
   /** after a no: how often, and when one may ask again */ private noes = new Map<string, { n: number; until: number }>();
   private friends = new Map<string, number>();
@@ -38,7 +38,7 @@ export class Together {
   constructor(private h: Host) {}
 
   private note(id: string, text: string) { this.h.tell(id, { t: 'note', text }); }
-  private blocked(by: string, whom: string) { return !!this.blocks.get(by)?.has(whom); }
+  private blocked(by: string, whom: string) { return this.h.blocked?.(by, whom) ?? false; }
   /** Doing something together counts a little, once in ten minutes for each pair. */
   private bond(a: string, b: string) { const k = pair(a, b), t = this.h.now(); if (t - (this.friends.get(k) ?? -Infinity) < FRIENDS) return; this.friends.set(k, t); for (const id of [a, b]) this.h.pay(id, 0, 3, 'Добро друштво'); }
 
@@ -148,9 +148,7 @@ export class Together {
   alone(id: string) { this.part(id); for (const [who, lead] of [...this.walks]) if (lead === id) this.part(who); }
   block(id: string, m: { id?: unknown; on?: unknown }) {
     if (typeof m.id !== 'string' || m.id.length > 64 || m.id === id) return;
-    let mine = this.blocks.get(id); if (!mine) this.blocks.set(id, (mine = new Set()));
-    if (m.on !== true) { mine.delete(m.id); return; }
-    if (mine.size >= 200) return; mine.add(m.id); for (const q of [...this.offers.values()]) if (q.from === m.id && q.to === id) this.end(q, 'no');
+    if (m.on !== true) return; for (const q of [...this.offers.values()]) if (q.from === m.id && q.to === id) this.end(q, 'no');
   }
   /** Back after a new connection: what they were asked is still there. */
   back(id: string) { for (const q of this.offers.values()) if (q.from === id || (q.to === id && !q.quiet)) this.show(q, id); }
@@ -158,7 +156,7 @@ export class Together {
     for (const q of [...this.offers.values()]) if (q.from === id || q.to === id) this.end(q, 'gone');
     for (const [n, d] of this.duels) if (d.a === id || d.b === id) { this.duels.delete(n); this.note(d.a === id ? d.b : d.a, 'Играта заврши: веќе нема никој'); }
     for (const [who, lead] of [...this.walks]) if (who === id || lead === id) this.part(who);
-    this.blocks.delete(id); this.gave.delete(id);
+    this.gave.delete(id);
   }
   /** Every second or so. */
   tick() {

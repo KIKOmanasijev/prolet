@@ -9,10 +9,16 @@ export type AccountAsk =
   | { do: 'code'; mail: string }
   /** `purse`: the secret of what this browser earned as a guest, which a new account takes over */
   | { do: 'login'; mail: string; code: string; purse?: string; name?: string; look?: Look }
-  | { do: 'out'; session: string };
+  | { do: 'out'; session: string }
+  /** the account and everything it has, for ever: from inside, or with a code from the page */
+  | { do: 'delete'; session?: string; mail?: string; code?: string }
+  /** a letter to whoever looks after the town; `mail` only for an answer */
+  | { do: 'contact'; mail?: string; text: string }
+  /** a report behind a link from an email, and what is decided about it */
+  | { do: 'moderate'; token: string; deed?: string };
 export type AccountTold =
-  | { ok: true; /** after the code */ session?: string; /** the account was just made */ fresh?: boolean; name?: string; look?: Look }
-  | { ok: false; why: 'mail' | 'wait' | 'code' | 'old' | 'many' | 'off' | 'send' };
+  | { ok: true; /** after the code */ session?: string; /** the account was just made */ fresh?: boolean; name?: string; look?: Look; /** what was reported, for the page of whoever decides */ report?: { name: string; why: string; note: string; lines: string[]; at: number; done?: string } }
+  | { ok: false; why: 'mail' | 'wait' | 'code' | 'old' | 'many' | 'off' | 'send' | 'none' };
 export const SESSION = /^[\w-]{43}$/;
 /** The address the way it is compared, or '' when it is none. */
 export function cleanMail(v: unknown) {

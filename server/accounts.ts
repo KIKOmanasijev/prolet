@@ -10,7 +10,7 @@ import { cleanText, MAX_NAME } from '../shared/protocol.js';
 
 /** Where somebody fell asleep. Only means something on the same map. */
 export interface Place { map: number; at: number; x: number; y: number; dir: number; table: number | null; seat: number | null; drink: number | null; wear: number }
-export interface Account { id: string; mail: string; name: string; look: Look; made: number; seen: number; sessions: { h: string; at: number }[]; place?: Place }
+export interface Account { id: string; mail: string; name: string; look: Look; made: number; seen: number; sessions: { h: string; at: number }[]; place?: Place; /** whom they blocked, and the name that one had */ blocked?: [string, string][] }
 interface Code { h: string; until: number; tries: number; sent: number[] }
 
 const SAVE = 20_000, HOUR = 3_600_000, KEEP = 180 * 86_400_000;
@@ -56,8 +56,8 @@ export class Accounts {
       console.warn('mail', (e as Error).message); this.codes.set(k, { h: '', until: 0, tries: 0, sent }); this.dirty = true; return { ok: false, why: 'send' };
     }
   }
-  /** `made`: runs for a new account, before anybody can use it. */
-  login(m: { mail?: unknown; code?: unknown; name?: unknown; look?: unknown }, ip: string, made: (a: Account) => void = () => {}): AccountTold {
+  /** Is this the code that was sent there? Works once. The key of the address, or what is wrong. */
+  private proves(m: { mail?: unknown; code?: unknown }, ip: string): { k: string } | Extract<AccountTold, { ok: false }> {
     if (!this.open) return { ok: false, why: 'off' };
     const mail = cleanMail(m.mail), t = this.now(); if (!mail) return { ok: false, why: 'mail' };
     if (!this.count(this.guesses, ip, GUESSES)) return { ok: false, why: 'many' };
@@ -66,7 +66,15 @@ export class Accounts {
     c.tries++; this.dirty = true;
     const a1 = Buffer.from(this.hash('code', `${k}${typeof m.code === 'string' ? m.code.replace(/\s/g, '').slice(0, 20) : ''}`)), b1 = Buffer.from(c.h);
     if (a1.length !== b1.length || !timingSafeEqual(a1, b1)) return { ok: false, why: c.tries >= TRIES ? 'old' : 'code' };
-    c.h = ''; c.until = 0; // works once
+    c.h = ''; c.until = 0; return { k };
+  }
+  /** Whose account a code opens, to delete it. Null: the address is right, but nobody has an account there. */
+  byCode(m: { mail?: unknown; code?: unknown }, ip: string): { a: Account | null } | Extract<AccountTold, { ok: false }> { const p = this.proves(m, ip); return 'k' in p ? { a: this.byMail.get(p.k) ?? null } : p; }
+  /** Gone for ever, with every session and code. */
+  remove(a: Account) { this.all.delete(a.id); this.byMail.delete(a.mail); this.codes.delete(a.mail); for (const s of a.sessions) this.bySession.delete(s.h); this.dirty = true; this.save(); }
+  /** `made`: runs for a new account, before anybody can use it. */
+  login(m: { mail?: unknown; code?: unknown; name?: unknown; look?: unknown }, ip: string, made: (a: Account) => void = () => {}): AccountTold {
+    const p = this.proves(m, ip); if (!('k' in p)) return p; const { k } = p, t = this.now();
     let a = this.byMail.get(k); const fresh = !a;
     if (!a) { a = { id: randomBytes(12).toString('base64url'), mail: k, name: cleanText(m.name, MAX_NAME), look: cleanLook(m.look), made: t, seen: t, sessions: [] }; made(a); this.add(a); }
     const session = randomBytes(32).toString('base64url'), h = this.hash('session', session);

@@ -90,6 +90,15 @@ export class Firms implements Extra {
     for (const all of [this.rich, this.taxed, this.mail] as Record<string, unknown>[]) if (from in all) { all[to] = all[from]; delete all[from]; } this.dirty = true;
   }
 
+  /** Its owner deleted their account. Partners keep the place and share what is free; without any it is for sale again. */
+  erased(key: string) {
+    for (const f of [...this.firms]) {
+      const mine = f.own.find(([k]) => k === key); if (!mine) continue; f.own = f.own.filter((o) => o !== mine);
+      if (!f.own.length) { this.gone(f, 0); continue; } f.own.sort((a, b) => b[1] - a[1])[0][1] += mine[1]; f.who = 'Гостин';
+    }
+    for (const all of [this.rich, this.taxed, this.mail] as Record<string, unknown>[]) delete all[key]; this.dirty = true;
+  }
+
   /* ---------- the hours that went by ---------- */
   /** Everything up to the last full hour. Twice does nothing. */
   settle() {

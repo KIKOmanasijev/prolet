@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="mk">
+<head>
+<meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Пиши ни · Пролет</title>
+<link rel="icon" href="/cup.svg" /><link rel="stylesheet" href="/pages.css" />
+</head>
+<body><main>
+<nav><a href="/">Пролет</a><a href="/terms.html">Правила</a><a href="/privacy.html">Приватност</a><a href="/contact.html">Пиши ни</a><a href="/delete.html">Бришење профил</a></nav>
+<h1>Пиши ни</h1>
+<p>Прашање, проблем, жалба на забрана или молба за твоите податоци.</p>
+<form id="f"><label for="mail">Твојата е-пошта</label><input id="mail" name="mail" type="email" autocomplete="email" maxlength="254" /><p class="fine">Само за да ти одговориме. Можеш и без неа.</p><label for="text">Порака</label><textarea id="text" name="text" rows="7" minlength="5" maxlength="2000" required></textarea><p role="alert"></p><button>Прати</button></form>
+<p id="done" role="status" hidden>Пораката е пратена. Фала ти!</p>
+<p class="fine" lang="en">Questions, appeals and data requests in English are welcome, too.</p>
+</main><script src="/pages.js"></script>
+<script>
+const f = document.getElementById('f');
+onForm(f, async (d) => { const m = await ask({ do: 'contact', mail: d.get('mail'), text: d.get('text') }); if (!m.ok) return m.why === 'many' ? 'Не може да се прати сега. Обиди се повторно за еден час.' : WHY[m.why]; f.hidden = true; document.getElementById('done').hidden = false; });
+</script></body>
+</html>

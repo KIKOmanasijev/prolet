@@ -27,7 +27,7 @@ const strange = (v: object) => Object.fromEntries(Object.entries(v).filter(([k])
 const careers = (v: Partial<Kept>) => { const work = cleanWork(v.work), now = cleanNow(v.now), wall = cleanText(v.wall, MAX_NAME); return { ...(work && { work }), ...(now && { now }), ...(Number.isInteger(v.since) && { since: v.since }), ...(v.founder && { founder: 1 as const }), ...(v.old && { old: 1 as const }), ...(count(v.pick, 3) && { pick: count(v.pick, 3) }), ...(wall && { wall }) }; };
 
 /** What else has to be written in the same moment as the money, or not at all: the places people own, see firms.ts. */
-export interface Extra { dirty: boolean; /** its key in the file */ name: string; save(): unknown; /** a purse nobody may tidy away */ owns(key: string): boolean; /** a guest became an account */ moved(from: string, to: string): void }
+export interface Extra { dirty: boolean; /** its key in the file */ name: string; save(): unknown; /** a purse nobody may tidy away */ owns(key: string): boolean; /** a guest became an account */ moved(from: string, to: string): void; /** an account was deleted */ erased(key: string): void }
 /** Entries that are not purses begin like this. */
 const ASIDE = 'town:';
 
@@ -73,6 +73,8 @@ export class Purses {
     if (typeof secret !== 'string' || !/^[\w-]{16,64}$/.test(secret)) return;
     const k = keyOf(secret), p = this.all.get(k); if (p) { this.all.delete(k); this.all.set(`${OWNED}${id}`, p); this.extra?.moved(k, `${OWNED}${id}`); this.dirty = true; this.save(); }
   }
+  /** An account was deleted: its money, its things and its places go, too. */
+  eraseAccount(id: string) { const k = `${OWNED}${id}`; this.all.delete(k); this.extra?.erased(k); this.dirty = true; return this.save(); }
   private at(k: string, had?: unknown): Kept {
     const today = Math.floor(this.now() / DAY);
     let p = this.all.get(k);

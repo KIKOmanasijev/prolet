@@ -57,6 +57,8 @@ export class Mailbox {
   drop(to: string, n: unknown) { const m = this.mine(to, n); if (!m) return false; this.away(m.n); this.save(); return true; }
   /** A guest has an account now, and takes their messages along. */
   moved(from: string, to: string) { let any = false; for (const m of this.all.values()) if (m.to === from) { m.to = to; any = true; } if (any) this.save(); }
+  /** Everything for this one and from this one. */
+  erase(id: string) { this.tapes.delete(id); this.often.delete(id); let any = false; for (const m of [...this.all.values()]) if (m.to === id || m.id === id) { this.away(m.n); any = true; } if (any) this.save(); }
   tick() {
     const t = this.now(); let any = false;
     for (const m of [...this.all.values()]) if (t - m.at >= KEEP) { this.away(m.n); any = true; }

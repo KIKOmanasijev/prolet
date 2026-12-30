@@ -18,7 +18,7 @@ const put = (e: HTMLElement, t: string) => { if (e.textContent !== t) e.textCont
 export class Board {
   private box = make('section', 'panel'); private list = make('ul'); private count = make('span'); private lines = new Map<string, Line>();
   private downAt: number | null = null; private drawn = 0;
-  constructor(private rows: () => Row[], private face: (id: string) => HTMLElement, private mute: (id: string) => void, private go: (id: string) => void, private call: (id: string) => void) {
+  constructor(private rows: () => Row[], private face: (id: string) => HTMLElement, private mute: (id: string) => void, private go: (id: string) => void, private call: (id: string) => void, private report: (id: string) => void) {
     this.box.id = 'board'; this.box.hidden = true; this.box.setAttribute('aria-label', 'Сите во градот');
     const head = make('header'), shut = make('button', 'btn small', 'Затвори'); shut.type = 'button'; shut.addEventListener('click', () => this.close());
     head.append(make('h2', '', 'Во градот'), this.count, shut); this.box.append(head, this.list); document.querySelector('#hud')!.append(this.box);
@@ -44,13 +44,13 @@ export class Board {
     who.append(name, doing); level.append(sign, lv, title); li.append(n, this.face(r.id), who, level, far, mic, does);
     const button = (text: string, run: () => void) => { const b = make('button', 'btn small', text); b.type = 'button'; b.addEventListener('click', () => { b.blur(); run(); this.draw(); }); does.append(b); return b; };
     const ring = r.me ? null : button('', () => this.call(r.id)); if (ring) { ring.classList.add('call'); ring.append(glyph('phone')); }
-    const mute = r.me ? null : button('Исклучи звук', () => this.mute(r.id)), go = r.me ? null : button('Оди таму', () => this.go(r.id));
+    const mute = r.me ? null : button('Исклучи звук', () => this.mute(r.id)), go = r.me ? null : button('Оди таму', () => this.go(r.id)), flag = r.me ? null : button('Пријави', () => this.report(r.id)); flag?.classList.add('flag');
     return { li, set: (q, k) => {
       put(n, String(k)); const called = q.me ? `${q.name} (ти)` : q.name; if (name.dataset.is !== `${called}${q.verified}`) { name.dataset.is = `${called}${q.verified}`; name.textContent = called; if (q.verified) name.append(tick()); } li.classList.toggle('asleep', !!q.asleep); if (ring) ring.hidden = !!q.asleep; if (mute) mute.hidden = !!q.asleep; put(doing, q.doing); put(lv, `Ниво ${q.level}`); badge(sign, q.level, q.founder); level.title = q.title; put(title, q.title); put(far, q.me ? '' : distance(q.far));
       put(mic, q.asleep ? '' : q.muted ? 'без звук' : q.mic === 'whisper' ? 'шепоти' : q.mic === 'off' ? 'без микрофон' : q.talking ? 'зборува' : 'со микрофон');
       li.classList.toggle('talking', q.talking && !q.muted); li.classList.toggle('muted', q.muted); li.classList.toggle('quiet', q.mic === 'off');
       if (ring) { const s = q.call ?? ''; if (ring.dataset.call !== s) { ring.dataset.call = s; ring.title = q.call === 'me' ? 'Прекини' : q.call ? 'На телефон' : 'Јави се'; } ring.setAttribute('aria-label', q.call === 'me' ? `Прекини со ${q.name}` : `Јави се: ${q.name}`); }
-      if (mute) { put(mute, q.muted ? 'Врати звук' : 'Исклучи звук'); mute.setAttribute('aria-pressed', String(q.muted)); mute.setAttribute('aria-label', `${q.muted ? 'Врати звук' : 'Исклучи звук'} ${q.name}`); go!.setAttribute('aria-label', `Оди кај ${q.name}`); }
+      if (mute) { put(mute, q.muted ? 'Врати звук' : 'Исклучи звук'); mute.setAttribute('aria-pressed', String(q.muted)); mute.setAttribute('aria-label', `${q.muted ? 'Врати звук' : 'Исклучи звук'} ${q.name}`); go!.setAttribute('aria-label', `Оди кај ${q.name}`); flag!.setAttribute('aria-label', `Пријави: ${q.name}`); }
     } };
   }
 }

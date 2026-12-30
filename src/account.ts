@@ -2,6 +2,7 @@
 import './account.css';
 import { CODE_WAIT, DIGITS, SESSION, type AccountAsk, type AccountTold } from '../shared/account.js';
 import type { Look } from '../shared/look.js';
+import { SITE } from './site.js';
 import { secret } from './work.js';
 
 const KEEP = 'prolet-account';
@@ -12,15 +13,15 @@ function keep(s: string | null) { session = s; try { if (s) localStorage.setItem
 /** The town no longer knows it, or I sign out: this browser is a guest again, who begins from nothing. */
 export function forget() {
   keep(null);
-  try { localStorage.removeItem('prolet-purse'); sessionStorage.removeItem('prolet-key'); const s = JSON.parse(localStorage.getItem('prolet') ?? '{}'); delete s.bag; localStorage.setItem('prolet', JSON.stringify(s)); } catch { /* fine */ }
+  try { localStorage.removeItem('prolet-purse'); localStorage.removeItem('prolet-blocked'); sessionStorage.removeItem('prolet-key'); const s = JSON.parse(localStorage.getItem('prolet') ?? '{}'); delete s.bag; localStorage.setItem('prolet', JSON.stringify(s)); } catch { /* fine */ }
 }
 
 const WHY: Record<Extract<AccountTold, { ok: false }>['why'], string> = {
   mail: 'Провери ја адресата: нешто не е во ред.', wait: 'Кодот е веќе пратен. Почекај една минута за нов.', code: 'Кодот не е точен. Обиди се пак.', old: 'Овој код веќе не важи. Побарај нов.',
-  many: 'Премногу обиди. Обиди се повторно за еден час.', off: 'Профилите моментално не работат. Влези како гостин.', send: 'Пораката не можеше да се прати. Обиди се повторно.',
+  many: 'Премногу обиди. Обиди се повторно за еден час.', off: 'Профилите моментално не работат. Влези како гостин.', send: 'Пораката не можеше да се прати. Обиди се повторно.', none: 'Нема таков профил.',
 };
 async function ask(m: AccountAsk): Promise<AccountTold> {
-  try { const r = await fetch('/api/account', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(m) }); return await r.json(); } catch { return { ok: false, why: 'send' }; }
+  try { const r = await fetch(`${SITE}/api/account`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(m) }); return await r.json(); } catch { return { ok: false, why: 'send' }; }
 }
 /** The sign of a verified account, beside a name. */
 export function tick() {
@@ -38,7 +39,7 @@ export class AccountBox {
     this.box.id = 'account'; this.box.setAttribute('aria-labelledby', 'account-title'); document.body.append(this.box);
     this.box.addEventListener('click', (e) => { if (e.target === this.box) this.box.close(); }); this.box.addEventListener('close', () => clearInterval(this.clock));
     this.box.addEventListener('keydown', (e) => e.stopPropagation());
-    void fetch('/api/stats', { cache: 'no-store' }).then((r) => r.json()).then((s) => { this.ready = !!s.accounts; this.changed(); }).catch(() => {});
+    void fetch(`${SITE}/api/stats`, { cache: 'no-store' }).then((r) => r.json()).then((s) => { this.ready = !!s.accounts; this.changed(); }).catch(() => {});
   }
   get open() { return this.box.open; }
   show() { this.home.before(); if (session) this.mine(); else this.address(); if (!this.box.open) this.box.showModal(); this.box.querySelector('input')?.focus(); }
@@ -69,6 +70,14 @@ export class AccountBox {
   }
   private mine() {
     const name = make('p', 'name', this.home.me().name); name.append(tick());
-    this.page('Твојот профил', 'Кога ќе излезеш, заспиваш на истото место. Кога ќе се вратиш, продолжуваш оттаму.', name, this.button('btn', 'Одјави се', () => void (async () => { const s = session; if (s) await ask({ do: 'out', session: s }); forget(); this.box.close(); this.home.left(); })()));
+    this.page('Твојот профил', 'Кога ќе излезеш, заспиваш на истото место. Кога ќе се вратиш, продолжуваш оттаму.', name, this.button('btn', 'Одјави се', () => void (async () => { const s = session; if (s) await ask({ do: 'out', session: s }); forget(); this.box.close(); this.home.left(); })()), this.button('link', 'Избриши го профилот', () => this.gone()));
+  }
+  /** Asks once more, then everything is deleted for ever. */
+  private gone() {
+    const say = make('p', 'wrong'), b = this.button('btn danger', 'Избриши засекогаш', () => void (async () => {
+      b.disabled = true; say.textContent = ''; const m = await ask({ do: 'delete', session: session! }); b.disabled = false; if (!m.ok && m.why !== 'none') { say.textContent = m.why === 'send' ? 'Нема врска. Обиди се повторно.' : WHY[m.why]; return; }
+      forget(); try { sessionStorage.setItem('prolet-said', 'Профилот е избришан.'); } catch { /* fine */ } this.box.close(); this.home.left();
+    })()); say.setAttribute('role', 'alert');
+    this.page('Да се избрише профилот?', 'Се бришат парите, нивото, колата, местата, говорната пошта и адресата. Веднаш и засекогаш: ова не може да се врати.', say, b, this.button('btn', 'Задржи го', () => this.mine()));
   }
 }

@@ -4,6 +4,7 @@ import { RINGS, type Over, type PhoneTold } from '../shared/calls.js';
 export interface Exchange {
   now(): number;
   /** the name of somebody whose browser is connected right now */ name(id: string): string | undefined;
+  /** one of them blocked the other: then nobody is there */ apart?(a: string, b: string): boolean;
   tell(id: string, m: PhoneTold): void;
   /** they talk with this one from now on, or with nobody */ talks(id: string, to: string | undefined): void;
   /** nobody picked up: may they leave a message? The name when they are not in town but asleep. */ mail(from: string, to: string): string | undefined;
@@ -23,7 +24,7 @@ export class Calls {
   }
   call(from: string, to: unknown) {
     if (typeof to !== 'string' || to === from || this.lines.has(from)) return;
-    const a = this.x.name(from), b = this.x.name(to); if (!a) return;
+    const a = this.x.name(from), b = this.x.apart?.(from, to) ? undefined : this.x.name(to); if (!a) return;
     if (!b || this.lines.has(to)) { const mail = this.x.mail(from, to); return this.x.tell(from, { t: 'phone', is: 'over', id: to, name: b ?? mail ?? '', why: b ? 'busy' : 'gone', ...(mail !== undefined && { mail: true }) }); }
     const l: Line = { from, to, names: { [from]: a, [to]: b }, at: this.x.now(), on: false };
     this.lines.set(from, l); this.lines.set(to, l); this.state(l, from); this.state(l, to);

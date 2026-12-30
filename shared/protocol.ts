@@ -1,3 +1,4 @@
+import type { SafetyAsk, SafetyTold } from './safety.js';
 import type { ChairStep } from './chairs.js';
 import type { Needs } from './needs.js';
 import type { Dir } from './world.js';
@@ -40,7 +41,7 @@ export interface Player {
   /** trains on this machine, since then: see gym.ts */ train?: [number, number];
   /** cooks in Prolet, see kitchen.ts */ cook?: 1;
   /** a prisoner, in an orange vest */ vest?: true;
-  /** has an account */ verified?: boolean; /** not here: asleep since then, where they left */ asleep?: number;
+  /** has an account */ verified?: boolean; /** has no voice and writes nothing: quiet for a while, or a guest in the app; see safety.ts */ gag?: true; /** not here: asleep since then, where they left */ asleep?: number;
   /** when this connection began; the newest connection for an id wins */ since: number;
 }
 /** id, x, y, direction, 1 while walking */
@@ -54,7 +55,8 @@ export type Signal =
   | { k: 'retry' };
 
 export type ClientMsg =
-  | { t: 'hello'; /** the car I drive is my own */ own?: boolean; /** the MAP this page was built with; positions only mean something on the same one */ map: number; /** 8: understands wire.ts, 2: understands `moves`, 3: keeps the microphone on when getting up */ v?: number; key: string; /** the secret of their purse, the same in every tab, and the money from before the server kept it */ purse?: string; had?: number; /** of an account, see account.ts */ session?: string; /** this page has no place of its own yet: go on where the account was */ wake?: boolean; /** the bag from before the server kept it */ bag?: Partial<Record<ItemId, number>>; name: string; look: Look; x: number; y: number; dir: Dir; table: number | null; seat: number | null; mic: boolean; near?: boolean; whisper?: boolean; /** not a new visit, only a new connection */ again?: boolean; drink: number | null; laptop?: boolean; bank?: boolean; wear?: number; hand?: number; /** what was playing before we reconnected */ radio?: Tuned; car?: number | null; carSeat?: number | null; /** the driver knows where it stood when this town has just started again */ carAt?: [number, number, number] }
+  | SafetyAsk
+  | { t: 'hello'; /** from the app in the stores */ app?: boolean; /** the car I drive is my own */ own?: boolean; /** the MAP this page was built with; positions only mean something on the same one */ map: number; /** 8: understands wire.ts, 2: understands `moves`, 3: keeps the microphone on when getting up */ v?: number; key: string; /** the secret of their purse, the same in every tab, and the money from before the server kept it */ purse?: string; had?: number; /** of an account, see account.ts */ session?: string; /** this page has no place of its own yet: go on where the account was */ wake?: boolean; /** the bag from before the server kept it */ bag?: Partial<Record<ItemId, number>>; name: string; look: Look; x: number; y: number; dir: Dir; table: number | null; seat: number | null; mic: boolean; near?: boolean; whisper?: boolean; /** not a new visit, only a new connection */ again?: boolean; drink: number | null; laptop?: boolean; bank?: boolean; wear?: number; hand?: number; /** what was playing before we reconnected */ radio?: Tuned; car?: number | null; carSeat?: number | null; /** the driver knows where it stood when this town has just started again */ carAt?: [number, number, number] }
   | { t: 'move'; x: number; y: number; d: Dir; m: boolean }
   | { t: 'sit'; table: number; mic: boolean }
   | { t: 'stand' }
@@ -231,7 +233,8 @@ export type ServerMsg =
   | FirmsTold
   | { t: 'full'; what: 'table' | 'town' | 'car' }
   /** this page has another map than the server */
-  | { t: 'reload' };
+  | { t: 'reload' }
+  | SafetyTold;
 
 /** Raise this whenever the map or the tables change. */
 export const MAP = 28;

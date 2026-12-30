@@ -1,7 +1,7 @@
 import { REPLACED, type ClientMsg, type ServerMsg } from '../shared/protocol.js';
 
 type Hello = Extract<ClientMsg, { t: 'hello' }>;
-export type Status = 'connecting' | 'online' | 'offline' | 'replaced' | 'full' | 'old';
+export type Status = 'connecting' | 'online' | 'offline' | 'replaced' | 'full' | 'old' | 'barred';
 
 /** Some hosts and proxies end a socket after five minutes, so we move to a fresh one before that. */
 const HANDOVER = 235_000;
@@ -55,6 +55,7 @@ export class Net {
       if (typeof e.data !== 'string') { if (ws === this.ws) this.onSound(new Uint8Array(e.data as ArrayBuffer)); return; }
       const m = JSON.parse(e.data as string) as ServerMsg;
       if (m.t === 'full' && m.what === 'town') { this.stop(); return this.onStatus('full'); }
+      if (m.t === 'barred') { this.stop(); this.onMessage(m); return this.onStatus('barred'); }
       if (m.t === 'reload') { this.stop(); return this.onStatus('old'); }
       if (m.t === 'welcome') {
         clearTimeout(giveUp);

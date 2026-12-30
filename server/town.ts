@@ -24,6 +24,8 @@ export class Chest {
   /** Somebody finished a race; true for a new best time of the town. */
   lap(race: number, ms: number, name: string) { const was = this.laps[race]; if (was && was.ms <= ms) return false; for (let i = 0; i < race; i++) this.laps[i] ??= null; this.laps[race] = { ms, name }; this.dirty = true; return true; }
   touch() { this.dirty = true; }
+  /** Who deleted their account keeps no name on a record. */
+  unname(name: string) { let any = false; for (const l of this.laps) if (l?.name === name) { l.name = 'Некој'; any = true; } if (any) { this.dirty = true; this.save(); } return any; }
   get treating() { return this.until > this.now(); }
   read(): Town { return { coins: this.coins, goal: GOAL, from: this.from, ...(this.laps.length && { laps: this.laps }), ...(this.treating && { treat: this.until - this.now() }) }; }
   tick() { if ((this.keep?.dirty || this.fires?.dirty) && this.now() - this.savedAt >= 3000) return this.save(); if (this.dirty && this.now() - this.savedAt >= SAVE) this.save(); }
