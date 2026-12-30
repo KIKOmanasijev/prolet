@@ -13,6 +13,7 @@ import type { PhoneAsk, PhoneTold } from './calls.js';
 import type { Customer, Job, JobKind, Purse } from './jobs.js';
 import type { TogetherAsk, TogetherTold } from './together.js';
 import type { CareerAsk, CareerTold } from './careers.js';
+import type { ActAsk, ActTold, FoodAsk, FoodTold } from './acts.js';
 import type { OnlineAsk, OnlineTold } from './online.js';
 import type { KitchenAsk, KitchenTold } from './kitchen.js';
 import type { EventAsk, EventTold } from './calendar.js';
@@ -48,6 +49,7 @@ export interface Player {
   /** cooks in Prolet, see kitchen.ts */ cook?: 1;
   /** behind this counter now, see trade.ts */ trade?: Craft;
   /** a prisoner, in an orange vest */ vest?: true;
+  /** the colour of their work clothes, see acts.ts */ apron?: number;
   /** has an account */ verified?: boolean; /** not here: asleep since then, where they left */ asleep?: number;
   /** when this connection began; the newest connection for an id wins */ since: number;
 }
@@ -151,6 +153,8 @@ export type ClientMsg =
   /** the wheel around somebody, see together.ts */
   | TogetherAsk
   | CareerAsk
+  | ActAsk
+  | FoodAsk
   | OnlineAsk
   | KitchenAsk
   | EventAsk
@@ -242,6 +246,8 @@ export type ServerMsg =
   | { t: 'round'; ids: string[] }
   | TogetherTold
   | CareerTold
+  | ActTold
+  | FoodTold
   | OnlineTold
   | KitchenTold
   | EventTold

@@ -49,7 +49,7 @@ export class Work {
   private hold() {
     const j = this.job, l = j?.hands ?? []; this.row.hidden = !l.length; if (!l.some((h) => h.who === this.aim)) this.aim = '';
     this.row.replaceChildren(...l.map((h) => {
-      const b = document.createElement('button'), what = h.cond !== undefined ? `${h.cake ? 'Торта' : 'Храна'}, ${h.cond} % цела` : h.drink !== undefined ? drinkName(h.drink) : '?'; b.type = 'button'; b.className = 'btn'; b.disabled = h.left === undefined; b.dataset.who = h.who;
+      const b = document.createElement('button'), what = h.cond !== undefined ? `${h.load ? 'Стока' : h.cake ? 'Торта' : 'Храна'}, ${h.cond} % цела` : h.drink !== undefined ? drinkName(h.drink) : '?'; b.type = 'button'; b.className = 'btn'; b.disabled = h.left === undefined; b.dataset.who = h.who;
       b.append(h.who, Object.assign(document.createElement('small'), { textContent: what }), document.createElement('i')); b.addEventListener('click', () => { b.blur(); this.aim = h.who; }); return b;
     }));
   }
