@@ -1,6 +1,6 @@
 /** Prolet's inside, from photos of the real one: the window room, bar, round tables, bottle shelves, dark room and WC. Metres from Prolet, x east, z south. */
 import * as THREE from 'three';
-import { Reflector } from 'three/addons/objects/Reflector.js';
+import { lookingGlass } from './lookingglass';
 import { OX as X, OY as Z, onBench, type Table, type World } from '../../shared/world.js';
 import { Chairs } from '../../shared/chairs.js';
 import { surface } from './assets.js';
@@ -249,7 +249,7 @@ export function furnish(world: World, C: number) {
     const near = (x: number, z: number) => Math.hypot(x - X - 16, z - Z - 9.5) < 1.45, want = near(cam.x, cam.z) || who.some((p) => near(p.x, p.y)) ? 1 : 0;
     if (open !== want) { open = want > open ? Math.min(1, open + dt * 3.2) : Math.max(0, open - dt * 1.8); leaf2.rotation.y = (open * open * (3 - 2 * open)) * 1.5; leaf2.updateMatrix(); leaf2.updateMatrixWorld(true); }
     const looks = sharp && cam.x > X + 16 && cam.x < X + 19 && cam.z > Z + 7.9 && cam.z < Z + 11;
-    if (looks && !real) { real = new Reflector(mirror.geometry, { textureWidth: 768, textureHeight: 560, color: 0x9a9a98, multisample: 2 }); real.rotation.copy(mirror.rotation); real.position.copy(mirror.position); real.updateMatrix(); g.add(real); real.updateMatrixWorld(true); }
+    if (looks && !real) { real = lookingGlass(mirror.geometry, 768, 560); real.rotation.copy(mirror.rotation); real.position.copy(mirror.position); real.updateMatrix(); g.add(real); real.updateMatrixWorld(true); }
     if (real) real.visible = looks; mirror.visible = !looks;
   };
 

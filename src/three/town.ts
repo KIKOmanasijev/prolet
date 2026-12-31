@@ -11,6 +11,7 @@ import { corners } from './corners.js';
 import { culture, mast } from './landmarks.js';
 import { heightAt } from '../../shared/heights.js';
 import { floorOf, levelled } from './land.js';
+import { ON_TERRACE } from '../../shared/centre.js';
 import { maalo } from './maalo.js';
 import { paunov } from './paunov.js';
 import { front } from './front.js';
@@ -67,7 +68,7 @@ async function houses(lit: Lit[], quick: boolean, these: Set<Pt[]>, own: Name[],
     if (id === STATION_ID) { // the wing along the street is in station.ts
       const rear = REAR.map(([x, y]): Pt => [x + OX, y + OY]); put(rear, () => b.house(rear, { ...lookOf(id, style, outline), ac: 0 })); continue;
     }
-    const p = outline.map(([x, y]): Pt => [x + OX, y + OY]); put(p, () => { if (id === CULTURE) culture(b, p); else if (id === GREENHUB) greenhub(b); else b.house(p, lookOf(id, style, outline)); });
+    const p = outline.map(([x, y]): Pt => [x + OX, y + OY]); put(p, () => { if (id === CULTURE) culture(b, p); else if (id === GREENHUB) greenhub(b); else b.house(p, lookOf(id, style, outline)); }, ON_TERRACE[id ?? ""]);
   }
   for (const [id, outline] of BEYOND) { if (!these.has(outline)) continue; // level with the pavement in front of them, with or without a sign
     const p = outline.map(([x, y]): Pt => [x + OX, y + OY]), look = lookOf(id, 'house', outline), off = (s: Side) => Math.abs(((s.heading - (look.front?.[0] ?? 225) + 540) % 360) - 180), w = sides(p).filter((s) => off(s) < 50).sort((a, b) => b.l - a.l)[0], h = (s: number) => { const q = w.p(s, 0, 0.4); return heightAt(q[0], q[2]); };
@@ -104,7 +105,7 @@ async function houses(lit: Lit[], quick: boolean, these: Set<Pt[]>, own: Name[],
   group.push(...done.meshes); if (!names.empty) group.push(names.mesh(board, false)); if (!back.empty) group.push(back.mesh(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, metalness: 0.3, side: THREE.DoubleSide })));
   if (!first) return group;
   group.push(paunov(), maalo()); await breath(); group.push(walk(), corners(), front(), steps());
-  const level = ([x, z]: Pt) => { const w = walls.find((q) => { const p = q.p(0, 0); return Math.hypot(p[0] - x, p[2] - z) < 0.1; }); if (w) return floors.get(w)!; const far = BUILDINGS.find((h) => h[2].some(([a, c]) => Math.hypot(a + OX - x, c + OY - z) < 0.1)); return far ? floorFor(far[2].map(([a, c]): Pt => [a + OX, c + OY])) : heightAt(x, z); };
+  const level = ([x, z]: Pt) => { const w = walls.find((q) => { const p = q.p(0, 0); return Math.hypot(p[0] - x, p[2] - z) < 0.1; }); if (w) return floors.get(w)!; const far = BUILDINGS.find((h) => h[2].some(([a, c]) => Math.hypot(a + OX - x, c + OY - z) < 0.1)); return far ? ON_TERRACE[far[3] ?? ""] ?? floorFor(far[2].map(([a, c]): Pt => [a + OX, c + OY])) : heightAt(x, z); };
   group.push(innoverse(lit, level), vlahov(), greenSign(lit, level), makeHub());
   return group;
 }
