@@ -5,4 +5,4 @@ Written by `scripts/claim.mjs` on `main`; do not edit by hand. This file is publ
 | Id | Who | Works on | Areas | Version | Since | Last sign of life |
 | --- | --- | --- | --- | --- | --- | --- |
 | c8dba5 | Daniel Trajcov | town appears sooner: fewer and cheaper graphics programs | src/three/ready.ts, src/three/pool.ts, src/three/view.ts, src/three/shade.ts, src/three/smoke.ts, src/three/exhaust.ts, src/three/farsun.ts | 1.110.0 | 2026-12-30T20:29:10Z | 2026-12-30T21:06:34Z |
-| ead3f6 | KIKOmanasijev | factories, seasons of the town, a new page after the highest levels, foundation and school | shared/legacy.ts, server/legacy.ts, src/legacy.ts, shared/seasons.ts | 1.149.0 | 2026-12-30T23:56:05Z | 2026-12-30T23:56:05Z |
+| ead3f6 | KIKOmanasijev | factories, seasons of the town, a new page after the highest levels, foundation and school | shared/legacy.ts, server/legacy.ts, src/legacy.ts, shared/seasons.ts | 1.151.0 | 2026-12-30T23:56:05Z | 2026-12-31T00:15:05Z |
