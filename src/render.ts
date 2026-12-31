@@ -37,7 +37,7 @@ const RISE = Math.tan((40 * Math.PI) / 180);
 /** How far a shadow moves right and up for each pixel of height. */
 const SHADE = [0.94, 0.44];
 
-export interface Act { k: Shown | 'oro' | 'spark' | /** football */ 'kick' | 'spin' | 'cut' | 'slide' | 'trip' | 'fall' | 'cheer' | /** on a sledge, v: leaning and how high; pulled by the lift */ 'sled' | 'tow' | /** v: which machine */ 'train' | /** at weddings: blowing, beating the тапан, throwing something up */ 'play' | 'drum' | 'toss'; /** in a circle: how far through a jump, 0 to 1 */ hop?: number; t: number; side: 0 | 1; v?: [number, number] }
+export interface Act { k: Shown | 'oro' | 'spark' | /** football */ 'kick' | 'spin' | 'cut' | 'slide' | 'trip' | 'fall' | 'cheer' | /** on a sledge, v: leaning and how high; pulled by the lift */ 'sled' | 'tow' | /** v: which machine */ 'train' | /** at weddings: blowing, beating the тапан, throwing something up */ 'play' | 'drum' | 'toss' | /** at a party in Пролет: t counts beats, v: which move */ 'groove'; /** in a circle: how far through a jump, 0 to 1 */ hop?: number; t: number; side: 0 | 1; v?: [number, number] }
 export interface Actor {
   /** on a moped, see moped.ts; x and y are their seat */ ride?: import('./moped.js').Astride;
   stumble?: import('./three/contact.js').Stumble;

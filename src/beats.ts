@@ -25,36 +25,36 @@ class Loop {
 }
 
 const minor = (n: number) => [n, n + 3, n + 7], major = (n: number) => [n, n + 4, n + 7];
-export interface Beat { name: string; /** seconds of the loop */ long: number; make(rate: number): Float32Array<ArrayBuffer> }
-const beat = (name: string, long: number, play: (l: Loop) => void): Beat => ({ name, long, make: (rate) => { const l = new Loop(rate, long); play(l); return l.done(); } });
+export interface Beat { name: string; /** seconds of the loop */ long: number; /** seconds between two steps of whoever dances to it */ step: number; make(rate: number): Float32Array<ArrayBuffer> }
+const beat = (name: string, long: number, step: number, play: (l: Loop) => void): Beat => ({ name, long, step, make: (rate) => { const l = new Loop(rate, long); play(l); return l.done(); } });
 const each = (n: number, run: (i: number) => void) => { for (let i = 0; i < n; i++) run(i); };
 
 /** The index goes over the line: append only. */
 export const BEATS: Beat[] = [
-  { name: 'Без музика', long: 1, make: (rate) => new Float32Array(rate) },
+  { name: 'Без музика', long: 1, step: 0.5, make: (rate) => new Float32Array(rate) },
   // Four slow bars, 72 to the minute
-  (() => { const q = 60 / 72, bar = q * 4; return beat('Бавна', bar * 4, (l) => [[45, minor(57)], [50, minor(62)], [43, major(55)], [48, major(60)]].forEach(([b, c], i) => {
+  (() => { const q = 60 / 72, bar = q * 4; return beat('Бавна', bar * 4, q, (l) => [[45, minor(57)], [50, minor(62)], [43, major(55)], [48, major(60)]].forEach(([b, c], i) => {
     const at = i * bar, low = b as number, ch = c as number[]; l.chord(at, bar, ch, 0.2, soft, 0.35, 0.12); l.note(at, q * 1.8, low, 0.42, round, 1.2); l.note(at + q * 2.5, q * 1.4, low + 7, 0.3, round, 1.4); l.kick(at, 0.6); l.kick(at + q * 2.5, 0.42); l.snare(at + q * 2, 0.24); each(8, (k) => { l.hat(at + k * q / 2, k % 2 ? 0.04 : 0.07); l.note(at + k * q / 2, q * 0.9, ch[[0, 1, 2, 1, 0, 2, 1, 2][k]] + 12, 0.085, soft, 3.2); });
   })); })(),
   // Four on the floor, 118 to the minute
-  (() => { const q = 60 / 118, bar = q * 4; return beat('Диско', bar * 4, (l) => [[40, minor(64)], [45, minor(57)], [38, major(62)], [47, minor(59)]].forEach(([b, c], i) => {
+  (() => { const q = 60 / 118, bar = q * 4; return beat('Диско', bar * 4, q, (l) => [[40, minor(64)], [45, minor(57)], [38, major(62)], [47, minor(59)]].forEach(([b, c], i) => {
     const at = i * bar, low = b as number; each(4, (k) => { l.kick(at + k * q, 0.75); l.hat(at + (k + 0.5) * q, 0.14, true); if (k % 2) { l.clap(at + k * q, 0.26); l.snare(at + k * q, 0.16); } l.chord(at + (k + 0.5) * q, q * 0.32, c as number[], 0.2, saw, 7); }); each(8, (k) => { l.note(at + k * q / 2, q * 0.42, low + (k % 2 ? 12 : 0), 0.4, round, 4); l.hat(at + k * q / 2, 0.05); });
   })); })(),
   // 7/8, three and two and two, as people dance it here
-  (() => { const e = 0.202, bar = e * 7; return beat('Оро 7/8', bar * 8, (l) => { each(8, (i) => {
+  (() => { const e = 0.202, bar = e * 7; return beat('Оро 7/8', bar * 8, bar / 2, (l) => { each(8, (i) => {
     const at = i * bar, c = [50, 50, 55, 50, 50, 48, 57, 50][i], up = i % 4 === 3; l.dum(at, 0.85); l.tek(at + e * 2, 0.16); l.dum(at + e * 3, 0.5); l.tek(at + e * 4, 0.24); l.dum(at + e * 5, up ? 0.7 : 0.45); l.tek(at + e * 6, 0.24); if (up) l.tek(at + e * 6.5, 0.2); l.tek(at + e, 0.1);
     for (const [k, n] of [[0, 0], [2, 7], [3, 12], [4, 7], [5, 12], [6, 7]]) l.note(at + k * e, e * 0.95, c + n, k === 0 || k === 3 || k === 5 ? 0.24 : 0.14, saw, 7, 0.003); l.note(at, e * 2.6, c - 12, 0.32, round, 2);
   }); l.chord(0, bar * 8, [50, 57], 0.05, saw, 0, 0.3); }); })(),
   // Loud, 132 to the minute
-  (() => { const q = 60 / 132, bar = q * 4; return beat('Рок', bar * 4, (l) => [40, 43, 45, 38].forEach((b, i) => {
+  (() => { const q = 60 / 132, bar = q * 4; return beat('Рок', bar * 4, q, (l) => [40, 43, 45, 38].forEach((b, i) => {
     const at = i * bar; for (const k of [0, 1.5, 2]) l.kick(at + k * q, 0.8); if (i === 3) l.kick(at + 3.5 * q, 0.7); for (const k of [1, 3]) l.snare(at + k * q, 0.42); each(8, (k) => { l.hat(at + k * q / 2, k % 2 ? 0.07 : 0.12, k === 7); const hold = k === 0 || k === 3 ? 0.9 : 0.42; l.chord(at + k * q / 2, q * hold, [b + 12, b + 19, b + 24], k === 0 || k === 3 ? 0.36 : 0.2, saw, 4, 0.003); l.note(at + k * q / 2, q * 0.45, b, 0.34, round, 3); });
   })); })(),
   // Sunny, 76 to the minute: the guitar only after the beat
-  (() => { const q = 60 / 76, bar = q * 4; return beat('Реге', bar * 4, (l) => [[43, major(67)], [40, minor(64)], [48, major(60)], [38, major(62)]].forEach(([b, c], i) => {
+  (() => { const q = 60 / 76, bar = q * 4; return beat('Реге', bar * 4, q, (l) => [[43, major(67)], [40, minor(64)], [48, major(60)], [38, major(62)]].forEach(([b, c], i) => {
     const at = i * bar, low = b as number; each(4, (k) => { l.chord(at + (k + 0.5) * q, q * 0.2, c as number[], 0.24, saw, 11, 0.003); l.hat(at + k * q, 0.05); l.hat(at + (k + 0.5) * q, 0.09); }); l.kick(at + q * 2, 0.75); l.snare(at + q * 2, 0.26); for (const [k, n, d] of [[0, 0, 0.9], [1.5, 7, 0.45], [2, 12, 0.4], [2.5, 7, 0.45], [3.25, 0, 0.6]]) l.note(at + k * q, q * d, low + n, 0.44, round, 1.8);
   })); })(),
   // One, two, three, 150 to the minute
-  (() => { const q = 60 / 150, bar = q * 3; return beat('Валцер', bar * 8, (l) => [[48, major(60)], [43, major(60)], [45, minor(57)], [40, minor(57)], [41, major(65)], [48, major(65)], [43, major(67)], [47, major(67)]].forEach(([b, c], i) => {
+  (() => { const q = 60 / 150, bar = q * 3; return beat('Валцер', bar * 8, q * 1.5, (l) => [[48, major(60)], [43, major(60)], [45, minor(57)], [40, minor(57)], [41, major(65)], [48, major(65)], [43, major(67)], [47, major(67)]].forEach(([b, c], i) => {
     const at = i * bar; l.note(at, q * 1.3, b as number, 0.45, round, 2); l.kick(at, 0.32); for (const k of [1, 2]) { l.chord(at + k * q, q * 0.55, c as number[], 0.19, soft, 5); l.hat(at + k * q, 0.06); }
   })); })(),
 ];
@@ -66,6 +66,8 @@ const room = (lasts: number, make: (t: number, n: () => number) => number, seed 
 export const claps = (rate: number) => { const d = new Float32Array(Math.round(rate * 1.1)), n = hiss(77); for (let k = 0; k < 13; k++) { const at = Math.floor((k * 0.074 + (n() + 1) * 0.02) * rate), v = 0.35 + 0.3 * Math.abs(n()), f = 26 + 14 * Math.abs(n()); for (let i = 0; i < rate * 0.07 && at + i < d.length; i++) d[at + i] += v * n() * Math.exp(-(i / rate) * f * 2.4); } return d; };
 /** Not unkind: more a „бууу“ from three friends in the last row. */
 export const boos = room(0.95, (t) => { const v = Math.min(1, t * 9) * Math.min(1, (0.95 - t) * 4); return v * 0.17 * [92, 111, 123].reduce((s, f, k) => { const g = f * (1 - t * 0.12) + Math.sin(t * 31 + k) * 1.5; return s + Math.sin(TAU * g * t) + 0.55 * Math.sin(TAU * g * 2 * t) + 0.3 * Math.sin(TAU * g * 3 * t); }, 0); });
+/** Three who had to laugh. */
+export const laughs = room(1.15, (t) => [[0, 205, 0.15], [0.06, 262, 0.145], [0.13, 168, 0.17]].reduce((s, [late, f, every]) => { const u = t - late, k = Math.floor(u / every), w = u - k * every; if (u < 0 || k > 5) return s; const g = f * (1 - k * 0.055), v = Math.sin(Math.min(1, w / 0.09) * Math.PI) * Math.exp(-k * 0.28); return s + 0.15 * v * (Math.sin(TAU * g * w) + 0.7 * Math.sin(TAU * g * 2 * w) + 0.8 * Math.sin(TAU * g * 4 * w) + 0.35 * Math.sin(TAU * g * 5 * w)); }, 0));
 export const petals = room(0.5, (t, n) => 0.16 * n() * Math.sin(Math.min(1, t * 2) * Math.PI) ** 2 + 0.16 * Math.sin(TAU * (880 + 420 * t) * t) * Math.exp(-t * 9));
 /** Ticks of the last seconds, the sound of right and wrong, and the trumpet for whoever won. */
 export const tick = room(0.05, (t) => 0.5 * Math.sin(TAU * 1250 * t) * Math.exp(-t * 90));

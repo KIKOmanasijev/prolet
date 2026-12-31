@@ -42,7 +42,7 @@ test('who pays what: half each, the richer one the rest, and never more than som
   for (const n of [20, 50, 100]) { const { each, band } = shared(n); expect(each * 2 + band).toBe(n); expect(band).toBeGreaterThan(0); }
 });
 test('Friday evening and midnight on New Year belong to others', () => {
-  const f = dayOf(Date.UTC(2027, 0, 8, 12)), at = (h: number) => momentOf(f, h), M = 60_000; expect(mayStart('wedding', at(20.4), at(20.4) + 10 * M, null)).toMatch(/Петок/); expect(mayStart('wedding', at(20), at(20) + 20 * M, null)).toBeNull(); expect(mayStart('wedding', at(23), at(23.2), null)).toBeNull(); expect(mayStart('quiz', at(21), at(22), null)).toBeNull();
+  const f = dayOf(Date.UTC(2027, 0, 8, 12)), at = (h: number) => momentOf(f, h), M = 60_000; expect(mayStart('wedding', at(20.4), at(20.4) + 10 * M, null)).toMatch(/Петок/); expect(mayStart('wedding', at(20), at(20) + 20 * M, null)).toBeNull(); expect(mayStart('wedding', at(23), at(23.2), null)).toBeNull(); expect(mayStart('quiz', at(21), at(22), null)).toMatch(/Петок/);
   expect(mayStart('quiz', at(18), at(19), { kind: 'wedding', until: at(18.5) })).toMatch(/свадба до 18:30/); const eve = Date.UTC(2026, 11, 31, 22, 45); expect(mayStart('wedding', eve, eve + 14 * M, null)).toMatch(/полноќ/);
 });
 test('a no is friendly and cannot be asked away; a yes makes an engagement that either can end', () => {

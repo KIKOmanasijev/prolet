@@ -257,7 +257,7 @@ export class Friends {
   }
   /** The map has no picture for a hug or a dance: a small picture over the heads, steps and turning do it there. */
   private flat(a: Actor, t: number) {
-    if (!a.act) return; const { k, v, side } = a.act; if (k === 'train' || k === 'spark' || k === 'sled' || k === 'tow') return;
+    if (!a.act) return; const { k, v, side } = a.act; if (k === 'train' || k === 'spark' || k === 'sled' || k === 'tow' || k === 'groove') return;
     a.badge = k === 'wave' ? handIcon() : k === 'rps' ? wheelIcon(t > 2100 && v ? (['rock', 'paper', 'scissors'] as const)[v[side]] : 'rock') : wheelIcon(k === 'hug' ? 'heart' : k === 'nice' ? 'say' : k === 'give' ? 'coin' : (k as Exclude<Shown, 'nice' | 'hug' | 'give' | 'rps'>));
     if (!a.seat && k === 'dance') { a.anim = 'walk'; a.frame = Math.floor(t / 130) % 8; } else if (!a.seat && a.outfit.apron && k !== 'rps') { a.anim = 'reach'; a.frame = Math.min(2, Math.floor(t / 130)); }
   }

@@ -94,6 +94,10 @@ import { Firms } from './firms.js';
 import { GoodsBox } from './goods.js';
 import { Ajvar } from './ajvar.js';
 import { QuizNight } from './quiz.js';
+import { Agenda } from './agenda.js';
+import { fanfare } from './beats.js';
+import { EVENTS } from '../shared/council.js';
+import { inBar } from '../shared/quiz.js';
 import { KIT } from '../shared/ajvar.js';
 import { priceNow } from '../shared/market.js';
 import { StreetBox } from './streetrace.js';
@@ -333,7 +337,7 @@ function onStatus(s: Status) {
 
 function onMessage(m: ServerMsg) {
   if (m.t === 'barred') { barredFor = m.left; return; }
-  if (safety.hear(m) || friends.hear(m) || career.take(m) || online.take(m) || trade.take(m) || kitchen.take(m) || shifts.take(m) || meals.take(m) || mountain.hear(m) || evening.take(m) || crews.take(m) || shoot.take(m) || law.take(m) || firms.take(m) || goods.take(m) || ajvar.take(m) || pub.take(m) || council.take(m) || street.take(m) || homes.take(m) || wedding.take(m)) return;
+  if (safety.hear(m) || friends.hear(m) || career.take(m) || online.take(m) || trade.take(m) || kitchen.take(m) || shifts.take(m) || meals.take(m) || mountain.hear(m) || evening.take(m) || crews.take(m) || shoot.take(m) || law.take(m) || firms.take(m) || goods.take(m) || ajvar.take(m) || pub.take(m) || agenda.take(m) || council.take(m) || street.take(m) || homes.take(m) || wedding.take(m)) return;
   switch (m.t) {
     case 'welcome': {
       numbers.clear(); crossing = undefined; wear.clear(); carTunes.clear(); chairs.read(m.chairs ?? []);
@@ -946,7 +950,7 @@ function talkToBartender() {
     work.job ? { text: 'Доста за денес', note: 'Престани со работа', run: () => net.send({ t: 'quit' }) } : { text: 'Има ли работа?', note: `Служи гости: ${payOf('waiter')} ден, а за одлично и повеќе`, run: () => { net.send({ t: 'move', x: me.x, y: me.y, d: me.dir, m: false }); net.send({ t: 'work', k: 'waiter' }); } },
     ...(work.job ? [] : [{ text: 'Достава', note: 'Носи храна низ градот: колку подалеку, толку повеќе', run: () => { asked(); net.send({ t: 'work', k: 'deliver' }); } }]),
     { text: 'За понеси', note: 'Нешто за носење', run: takeaway, stay: true },
-    { text: 'Квиз и караоке', note: 'Почни сега, или види кога е големата вечер', run: () => pub.menu(), stay: true },
+    { text: 'Што има вечерва?', note: 'Караоке, квиз, томбола, журка. Почни сега или најави', run: () => pub.menu(), stay: true },
     ...(APP ? [] : [{ text: 'Радио', note: 'Смени ја музиката', run: openStations }]),
   ], me);
 }
@@ -1101,12 +1105,17 @@ const ajvar: Ajvar = new Ajvar($('#hud'), {
   touch, world, me, id: () => myId, others, look: () => others.get(myId)?.body.angle ?? [0, -Math.PI / 2, Math.PI / 2, Math.PI][me.dir], free: () => !work.job && !kitchen.open && !trade.open && !others.get(myId)?.leash && chairs.held(myId) === undefined, has: (id) => bag.has.get(id) ?? 0, coins: () => bag.coins, owner: () => goods.supplies,
   send: (m) => net.send(m), here: () => asked(), still: () => { stopWalking(); closePanels(); if (sheet) showSheet(false); }, toast, guide, sound: (name, make, loud) => { sound.unlock(); sound.effect(name, make, loud); }, shows: (l) => market3?.stoves(l),
 });
+/** Events people plan in Пролет, and the calendar of the town. */
+const agenda: Agenda = new Agenda({
+  touch, playing: () => playing, calm: () => !me.call && !work.job && !kitchen.open && !trade.open && !ajvar.open && !street.racing && !mobile.open && !document.querySelector('dialog[open]') && !sheet, inside: () => inBar(me, 1), there: () => [...others.values()].filter((p) => p.id !== myId && !p.asleep && inBar(p, 1)).map((p) => ({ id: p.id, name: p.name })), coins: () => work.purse?.coins ?? 0,
+  send: (m) => net.send(m), go: () => { mobile.close(); pub.go(); }, still: () => { stopWalking(); closePanels(); if (sheet) showSheet(false); }, toast, special: () => { const e = council.now?.event; return e ? { day: e[1], name: EVENTS[e[0]].name, about: EVENTS[e[0]].about } : null; }, week: () => pub.champions(), ding: () => sound.effect('fanfare', fanfare, 0.25, 0),
+});
 /** Quiz and karaoke in Пролет. A singer's microphone opens in their own tap, and is afterwards as it was before. */
 let sang: { mic: boolean; want: boolean } | null = null;
 const pub: QuizNight = new QuizNight($('#hud'), {
   touch, world, me, id: () => myId, others, playing: () => playing, quiet: (id) => muted.has(id) || safety.has(id), free: () => !work.job && !kitchen.open && !trade.open && !ajvar.open && !others.get(myId)?.leash && chairs.held(myId) === undefined,
   send: (m) => net.send(m), here: () => { if (me.car === null) asked(); }, still: () => { stopWalking(); closePanels(); if (sheet) showSheet(false); }, toast, guide, asks: (title, text, choices) => ask.show(title, text, null, choices, me),
-  sound: (name, make, x, y, loud) => { const [l, s] = from(x, y, 26); sound.effect(name, make, Math.max(l, 0.35) * loud, s); }, ding: (name, make, loud, after) => { sound.effect(name, make, loud, 0, after); }, burst: (b) => { bursts.push(b); }, audio: () => sound.context, town: () => ambient.volume, shows: (b) => stage3?.show(b), ordered: () => { if (me.drink === null) waiter.known({ id: myId, name: me.name, table: me.table, x: me.x, y: me.y, drink: null }); }, looks: (a) => { if (!navigator.webdriver) solid?.behind(a); },
+  sound: (name, make, x, y, loud) => { const [l, s] = from(x, y, 26); sound.effect(name, make, Math.max(l, 0.35) * loud, s); }, ding: (name, make, loud, after) => { sound.effect(name, make, loud, 0, after); }, burst: (b) => { bursts.push(b); }, audio: () => sound.context, town: () => ambient.volume, shows: (b) => stage3?.show(b), agenda, put: (x, y, d) => { stage.put(x, y); me.dir = d; solid?.behind([0, -Math.PI / 2, Math.PI / 2, Math.PI][d]); }, stand: () => { if (me.car !== null) { toast('Прво излези од колата'); return false; } if (me.table !== null) { toast('Прво стани од столот'); return false; } return true; }, ordered: () => { if (me.drink === null) waiter.known({ id: myId, name: me.name, table: me.table, x: me.x, y: me.y, drink: null }); }, looks: (a) => { if (!navigator.webdriver) solid?.behind(a); },
   mic: {
     open: async () => { sound.unlock(); if (micBusy || (!me.mic && voiceless())) return false; const was = { mic: me.mic, want: wantMic }; if (!me.mic) { micBusy = true; const ok = await getMic(); micBusy = false; if (!ok) return false; toldNear = true; setMic(true); } sang = was; void sound.track?.applyConstraints({ echoCancellation: true, noiseSuppression: false, autoGainControl: true }).catch(() => {}); return true; },
     back: () => { if (!sang) return; const was = sang; sang = null; void sound.track?.applyConstraints({ echoCancellation: true, noiseSuppression: true, autoGainControl: true }).catch(() => {}); if (!was.mic && me.mic && !me.call) { setMic(false); wantMic = was.want; } },
@@ -1139,7 +1148,7 @@ function whatToDo(): Sheet | null {
         shoot.row(), ...trade.rows(),
       ],
       fun: [
-        pub.row(), wedding.row(), ajvar.row(),
+        agenda.row(), wedding.row(), ajvar.row(),
         { icon: 'fish', name: 'Риболов', about: 'Фати риба и продај ја', run: () => { const f = byWay([...FISHING], (q) => ({ x: q.at[0] + OX, y: q.at[1] + OY })); guide('место за риболов', f.at[0] + OX, f.at[1] + OY); } },
         { icon: 'flag', name: 'Трки', about: 'Со кола, против часовникот', tag: `до ${MEDALS[0].den} ден`, run: openRaces },
         { icon: 'moon', name: 'Ноќни трки', about: street.meets ? 'Влог, полиција, голема награда' : 'Од 20 до 4 часот', tag: street.meets ? 'вечерва' : undefined, from: CLASSES[0][0], run: () => street.open() },
@@ -1551,13 +1560,13 @@ const mobile: Phone = new Phone({
   parent: $('#hud'), button: $('#s-phone'), touch,
   apps: [
     { name: 'Телефон', icon: 'phone', look: ['#4fdc72', '#1fa347'], run: () => mobile.show('calls') },
+    { name: 'Настани', icon: 'dates', look: ['#ff7a9a', '#a3265a'], run: away(() => agenda.open()), on: () => pub.on || agenda.on, news: () => agenda.news },
     { name: 'Луѓе', icon: 'people', look: ['#5cb2ff', '#1f6fe0'], run: away(() => board.show()) },
     { name: 'Мапа', icon: 'map', look: ['#ffb14a', '#e8622c'], run: away(() => { stopWalking(); openAtlas(); }) },
     { name: 'Кариера', icon: 'work', look: ['#ffd45c', '#d99a12'], run: away(() => career.open()) },
     { name: 'Сметки', icon: 'bill', look: ['#7fd6a0', '#2f8f5b'], run: away(() => law.bills()) },
     { name: 'Мои места', icon: 'shop', look: ['#ff8a6a', '#c2402f'], run: away(() => firms.open()) },
     { name: 'Општина', icon: 'hall', look: ['#8fa8ff', '#3b52b8'], run: away(() => council.open()), on: () => council.calls },
-    { name: 'Квиз', icon: 'mic', look: ['#ff7a9a', '#a3265a'], run: away(() => pub.menu()), on: () => pub.on },
     { name: 'Нарачај', icon: 'food', look: ['#ffb36b', '#d9541e'], run: away(() => meals.open()) },
     { name: 'Дома', icon: 'home', look: ['#ffc46b', '#b5634a'], run: away(() => homes.open()) },
     ...(APP ? [] : [{ name: 'Радио', icon: 'radio', look: ['#ff5f8f', '#c9307a'], run: () => mobile.show('radio'), on: () => music } satisfies PhoneApp]),
@@ -2503,7 +2512,7 @@ function frame(now: number) {
   const w = canvas.width, h = canvas.height, taken = new Set([...others.values()].map((p) => (p.id === myId ? me.car : p.car)));
   const picture = deep() ?? renderer; renderer.rough = wantSolid && !solid && patience > 0;
   if (picture === renderer) camY += (lift * h * 0.17) / renderer.scale / TILE;
-  if (playing) { { evening.dress(actors, now, shoot.row_); crews.dress(actors, now); shoot.dress(actors, now); trade.dress(actors, now); ajvar.dress(actors, now); wedding.dress(actors, now, picture === renderer); pub.dress(actors); }
+  if (playing) { { evening.dress(actors, now, shoot.row_); crews.dress(actors, now); shoot.dress(actors, now); trade.dress(actors, now); ajvar.dress(actors, now); wedding.dress(actors, now, picture === renderer); pub.dress(actors, picture === renderer); }
   if (playing) friends.dress(actors, now, picture === renderer); mountain.dress(actors, now, dt, picture === renderer); }
   const stray = strayChairs(); if (picture === solid) chairs3?.placeChairs(stray, chairsAt ? Math.min(0.1, (now - chairsAt) / 1000) : 0); if (picture === solid) { pitch3?.roll(friends.football.shown, night); koleda3?.burn(friends.koleda.shown, me.x, me.y, now, night); signs3?.light(night); projects3?.light(night); homes3?.light(night); street3?.lights(street.lights ?? wedding.lights, now, night); wedding3?.show(playing ? wedding.decor() : null); market3?.burn(me.x, me.y, now, night); stage3?.glow(me.x, me.y, now, calm.matches); if (solid) { if (solid.tv && !friends.football.tv) solid.behind([0, -Math.PI / 2, Math.PI / 2, Math.PI][me.dir]); solid.tv = friends.football.tv; } } chairsAt = now;
   const twoWheels = new Map<number, SceneCar>();
@@ -2579,7 +2588,7 @@ function leaveLocally() {
   stations.hidden = true;
   dropMic();
   Object.assign(me, { table: null, seat: null, mic: false, drink: null, food: null, laptop: false, bank: false, car: null, carSeat: null });
-  kiosk = false; pub.reset(); me.sings = me.tunes = undefined; friends.reset(); mountain.reset(); finder.offer(false); evening.reset(); wedding.reset(); crews.reset(); shoot.reset(); trade.reset(); ajvar.reset();
+  kiosk = false; pub.reset(); agenda.reset(); me.sings = me.tunes = undefined; friends.reset(); mountain.reset(); finder.offer(false); evening.reset(); wedding.reset(); crews.reset(); shoot.reset(); trade.reset(); ajvar.reset();
   bankUse = null; $('#s-bank').hidden = true;
   dogNear = false; $('#s-yell').hidden = $('#s-siren').hidden = true; jailed = 0; shut.delete(JAIL); law.reset(); street.reset(); homes.reset(); meals.reset();
   menu.hidden = true;

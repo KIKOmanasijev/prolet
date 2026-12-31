@@ -6,7 +6,8 @@ import { existsSync } from 'node:fs';
 import { FLOWERS } from '../shared/bag.js';
 import type { Car } from '../shared/cars.js';
 import { dayOf, momentOf } from '../shared/clock.js';
-import { mayStart, type Evening } from '../shared/evening.js';
+import type { WedTold } from '../shared/agenda.js';
+import { mayStart, nextFree, refusal, type Booked, type Evening } from '../shared/evening.js';
 import { cleanLook, isGirl, type Look } from '../shared/look.js';
 import { BAR } from '../shared/oro.js';
 import { cleanText, MAX_NAME, type Player, type ServerMsg } from '../shared/protocol.js';
@@ -25,7 +26,7 @@ export interface WeddingHost {
   tell(id: string, m: ServerMsg): void; all(m: ServerMsg): void; near(p: { x: number; y: number }, m: ServerMsg): void; changed(id: string): void; pay(id: string, den: number, xp: number, what: string): void;
   blocked(by: string, whom: string): boolean; /** why they cannot come away now */ busy(id: string): string | undefined; /** stops everything and puts them there on their feet */ put(id: string, x: number, y: number, d: 0 | 1 | 2 | 3): void;
   car(n: number): Car | undefined; /** into this car; 0 drives */ ride(id: string, car: number, seat: number): boolean; /** a car close to this spot, facing this way: their own one, or one of the town */ lend(id: string | null, x: number, y: number, a: number): { car: number; own: boolean } | null; tow(car: number): void;
-  /** into the circle */ dance(id: string): void; /** something else that has Prolet now */ evening(): Evening | null;
+  /** into the circle */ dance(id: string): void; /** something else that has Prolet now */ evening(): Evening | null; /** and what people planned there for later */ booked(): Booked[];
 }
 interface Pair { id: number; key: [string, string]; name: [string, string]; /** what each wears: 1 veil, 2 bow tie */ dress: [number, number]; plan?: Plan; set?: { size: Size; at: number; parts: [number, number] }; /** both said yes: the money is spent, only the party is left */ said?: true; /** nobody begins again before */ rest?: number }
 type Guest = Face & { key: string };
@@ -107,6 +108,8 @@ export class Weddings implements Extra {
   get evening(): Evening | null { const r = this.run; return r && r.k !== 'waits' ? { kind: 'wedding', until: this.ends(r) } : null; }
   /** The next wedding that would be in the way of something between these two moments. */
   between(from: number, until: number): Evening | null { const e = this.evening; if (e && e.until > from) return e; const p = this.pairs.find((q) => q.set && q.set.at < until && q.set.at + lengthOf(q.set.size) > from); return p ? { kind: 'wedding', until: p.set!.at + lengthOf(p.set!.size) } : null; }
+  /** All that have a time, for the calendar and for whoever else wants the place. The town was told of each. */
+  list(): WedTold[] { return this.pairs.flatMap((p) => (p.set ? [{ names: p.name, from: p.set.at, until: this.run?.pair === p && this.run.k !== 'waits' ? this.ends(this.run) : p.set.at + lengthOf(p.set.size) }] : [])); }
   private ends(r: Run) { const i = PHASES.indexOf(r.k); return r.until + PHASES.slice(i + 1).reduce((s, k) => s + (k === 'waits' ? 0 : LONG[k][r.pair.set!.size]), 0) * 1000; }
   honks(car: number | null | undefined) { return car != null && !!this.run && (this.run.k === 'gather' || this.run.k === 'drive') && this.run.line.includes(car); }
   /** The circle in front of Prolet is only there while they dance. */ get dancing() { return this.run?.k === 'oro'; }
@@ -152,7 +155,7 @@ export class Weddings implements Extra {
   private when(when: number) { const t = this.h.now(); return when === 0 ? t + SOON : when === 10 ? t + 600_000 : momentOf(dayOf(t), when / 60); }
   /** Why Prolet is not free then, or null. */
   private clash(p: Pair, size: Size, at: number): string | null {
-    const end = at + lengthOf(size), no = mayStart('wedding', at, end, this.h.evening()); if (no) return no; const o = this.pairs.find((q) => q !== p && q.set && at < q.set.at + lengthOf(q.set.size) + SOON && end + SOON > q.set.at);
+    const end = at + lengthOf(size), t = this.h.now(), on = this.h.evening(), all = this.h.booked(), no = mayStart('wedding', at, end, on, all); if (no) return refusal(no, nextFree('wedding', Math.max(at, t), lengthOf(size) + SOON, on, [...all, ...this.list().map((w) => ({ kind: 'wedding' as const, from: w.from, until: w.until }))], (q) => dayOf(q) === dayOf(t)), t); const o = this.pairs.find((q) => q !== p && q.set && at < q.set.at + lengthOf(q.set.size) + SOON && end + SOON > q.set.at);
     return o ? `Во ${this.hour(o.set!.at)} веќе има свадба во Пролет` : this.run && this.run.pair !== p && this.ends(this.run) + SOON > at ? `Сега има свадба до ${this.hour(this.ends(this.run))}` : null;
   }
   private coins(key: string) { return this.h.purses().get(key)?.coins ?? 0; }
@@ -186,7 +189,7 @@ export class Weddings implements Extra {
     const t = this.h.now(); if (!this.on || t - this.looked < 200) return; this.looked = t; for (const [to, a] of [...this.asks]) if (t > a.until || !this.h.mine(a.from) || !this.h.mine(to)) this.refuse(a.from, to, 'Одговор нема. Можеби друг пат.', false);
     if (t - this.slow > 5000) { this.slow = t; this.daily(t); for (const [id, until] of [...this.lucky]) if (t > until) { this.lucky.delete(id); this.shows(id); } }
     const r = this.run; if (r) return this.goes(r, t);
-    const p = this.pairs.find((q) => q.set && q.set.at - SOON <= t); if (!p) return;
+    const p = this.pairs.find((q) => q.set && q.set.at - SOON <= t); if (!p) return; const on = this.h.evening(); if (on && on.until > p.set!.at) { p.set!.at = on.until + SOON; this.dirty = true; return; } // only when the server was away: never two at once
     this.run = { pair: p, k: 'waits', from: t, until: p.set!.at, line: [], lent: new Set(), said: [false, false], sum: 0, hot: 0, given: new Map(), guests: new Map(), throws: 0, taps: new Map(), at: 0 }; this.tellAll();
   }
   private go(k: Phase) {

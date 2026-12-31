@@ -59,6 +59,14 @@ export function together(p: Pose, act: Act): Pose {
       return { ...still, hip: 0.79 + bob + air, sway: 0.03 * (right ? 1 : -1) * s(Math.PI * k), list: 0.03 * (right ? 1 : -1) * s(Math.PI * k), lean: 0.02, nod: -0.05 * hop, turn: going ? 0.3 : 0,
         feet: [[0.11, 0.02 + (right ? cross : 0), (right ? up : 0) + air, right ? up * 2 : 0], [0.11, 0.02 + (right ? 0 : cross * 2.4), (right ? 0 : up) + air, right ? 0 : up * 2]], arms: [hand(act.v?.[0] ?? 0), act.v?.[1] && !act.v[0] ? { to: [0.24, 0.02, 0.98 + air], palm: 0.4 } : hand(0)], grip: 0.5 };
     }
+    case 'groove': {
+      // Down on the beat, up between: a step from side to side, hands in the air, a jump, or a turn with open arms
+      const k = act.v?.[0] ?? 0, beat = s(t * Math.PI), dip = Math.abs(beat), l = beat > 0 ? 1 : -1, lift = (up: number) => Math.max(0, up) * 0.09, side_ = 0.06 * beat;
+      if (k === 1) return { ...still, hip: 0.78 + 0.03 * dip, sway: side_, list: 0.05 * beat, nod: -0.12, feet: [[0.13, 0.03, lift(-beat) * 0.5, 0], [0.13, 0, lift(beat) * 0.5, 0]], arms: [{ to: [0.28 + 0.08 * beat, 0.12, 1.86 + 0.06 * dip], palm: 0 }, { to: [0.28 - 0.08 * beat, 0.12, 1.86 + 0.06 * dip], palm: 0 }], grip: 0.1 };
+      if (k === 2) { const up = Math.max(0, s(t * TAU)) * 0.16; return { ...still, hip: 0.78 + up, nod: -0.05, feet: [[0.12, 0.03, up, up * 2], [0.12, 0, up, up * 2]], arms: [{ to: [0.4, 0.2, 1.3 + up * 2], palm: 0.2 }, { to: [0.4, 0.2, 1.3 + up * 2], palm: 0.2 }], grip: 0.6 }; }
+      if (k === 3) return { ...still, hip: 0.8 - 0.02 * dip, list: 0.06, nod: -0.05, feet: [[0.12, 0.06 * beat, lift(-beat), 0], [0.12, -0.06 * beat, lift(beat), 0]], arms: [{ to: [0.58, 0.08, 1.38 + 0.05 * beat], palm: 0.2 }, { to: [0.58, 0.08, 1.38 - 0.05 * beat], palm: 0.2 }], grip: 0.1 };
+      return { ...still, hip: 0.79 - 0.03 * dip, sway: side_ * 1.4, list: 0.05 * beat, turn: 0.18 * beat, nod: 0.05 * dip, feet: [[0.12 + (l < 0 ? 0.07 * dip : 0), 0.02, lift(-beat), lift(-beat) * 2], [0.12 + (l > 0 ? 0.07 * dip : 0), 0.02, lift(beat), lift(beat) * 2]], arms: [{ to: [0.24, 0.3 + 0.1 * beat, 1.12 + 0.05 * beat], palm: 0.4 }, { to: [0.24, 0.3 - 0.1 * beat, 1.12 - 0.05 * beat], palm: 0.4 }], grip: 0.8 };
+    }
     case 'dance': {
       // One hand in each of theirs; steps from side to side, the same side for both as seen from outside
       const w = t * TAU * 0.98, m = side ? -1 : 1, beat = s(w) * m, a = 0.1 * s(w), hand = (q: number): [number, number, number] => [0.33, 0.45, 1.2 + a * q], lift = (up: number) => Math.max(0, up) * 0.075;
