@@ -49,9 +49,10 @@ test('with the aid on, the car goes around a lamp by itself and stops softly at 
   expect(steerBy(80, 200, Math.PI / 2, 4).hit).toBeLessThan(5);
 });
 
-test('one Peugeot of the police at the station and one GT at Ginger, and every car has its pictures for the map view', () => {
-  const at = (color: number) => { const l = cars.filter((c) => c.color === color); expect(l).toHaveLength(1); return [l[0].x - OX, l[0].y - OY]; };
-  const [gx, gy] = at(GT); expect(PATROL.color).toBe(POLICE); expect(cars.filter((c) => c.color === POLICE)).toHaveLength(1);
+test('one Peugeot of the police at the station and GTs at Ginger and the peach house, and every car has its pictures for the map view', () => {
+  const gts = cars.filter(c => c.color === GT);
+  expect(gts).toHaveLength(2);
+  const gx = gts[0].x - OX, gy = gts[0].y - OY; expect(PATROL.color).toBe(POLICE); expect(cars.filter((c) => c.color === POLICE)).toHaveLength(1);
   const [u, v] = into(PATROL.x - OX, PATROL.y - OY); expect(u).toBeGreaterThan(0); expect(u).toBeLessThan(FRONT); expect(v).toBeLessThan(0); expect(v).toBeGreaterThan(-12); expect(Math.hypot(gx + 64.3, gy + 95.4)).toBeLessThan(4);
   for (const c of cars) for (let h = 0; h < 16; h++) expect(things, `car ${c.id}`).toHaveProperty(autoOf(c.color, (h * Math.PI) / 8));
 });

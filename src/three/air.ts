@@ -11,8 +11,8 @@ export const AIR = { value: new THREE.Vector4() };
 AIR.value.clone = () => AIR.value;
 const chunk = THREE.ShaderChunk as Record<string, string>;
 for (const n of ['standard', 'physical'] as const) (THREE.ShaderLib[n].uniforms as Record<string, unknown>).air = AIR;
-chunk.lights_physical_pars_fragment = `#ifdef WETS
-uniform vec4 air;
+chunk.lights_physical_pars_fragment = `uniform vec4 air;
+#ifdef WETS
 float airHash(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float airNoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(airHash(i), airHash(i + vec2(1,0)), f.x), mix(airHash(i + vec2(0,1)), airHash(i + vec2(1,1)), f.x), f.y); }
 #endif
@@ -35,11 +35,42 @@ if (air.x > 0.) { float airUp = dot(nonPerturbedNormal, viewMatrix[1].xyz);
 #endif
 ${chunk.lights_physical_fragment}`;
 
+// A diffuse visibility approximation for the bar, independent of time and of the camera.
+// The shopfront admits a wide band of sky, the high back windows a narrower one.
+chunk.lights_fragment_end += `
+#ifdef STANDARD
+{
+  vec3 room = cameraPosition - (vec4(vViewPosition, 0.) * viewMatrix).xyz - vec3(${ROOF.x}.0,0.,${ROOF.y}.0);
+  if (room.x > 0. && room.x < 29. && room.z > 0. && room.z < 24. && room.y < 3.35) {
+    float depth = smoothstep(.1,11.,room.z);
+    float roof = smoothstep(0.,2.,min(room.x,29.-room.x)) * smoothstep(0.,3.,room.z) * (1. - smoothstep(21.,24.,room.z));
+    float windowLight = exp(-.35 * abs(room.z-5.5)) + .38 * exp(-.55 * abs(room.z-21.));
+    float access = mix(1., .32 + .48 * windowLight + .2 * (1. - depth), roof);
+    reflectedLight.indirectDiffuse *= vec3(access) + vec3(.08,.032,.008) * (1. - access);
+    reflectedLight.indirectSpecular *= mix(access, 1., .42);
+    // Window tables stay lit from across the park, beyond the nearest real point lights.
+    float inside = smoothstep(4.8,6.,room.z);
+    float fixtures = .53 + .47 * cos((room.x-1.3)*2.8) * cos((room.z-9.4)*2.4);
+    float spill = mix(.24 * smoothstep(0.,4.8,room.z), .19 + fixtures * 1.32, inside);
+    reflectedLight.indirectDiffuse += diffuseColor.rgb * vec3(1.,.49,.165) * roof * air.w * spill * (1. - .6*smoothstep(2.5,3.35,room.y));
+    reflectedLight.indirectSpecular += vec3(.075,.043,.016) * air.w * inside * roof;
+  }
+}
+#endif
+`;
+
 /** The picture as a good lens sees it: bright parts roll off softly, shadows keep a little blue, light a little gold. */
 chunk.tonemapping_pars_fragment = chunk.tonemapping_pars_fragment.replace('vec3 CustomToneMapping( vec3 color ) { return color; }', `vec3 CustomToneMapping( vec3 color ) {
   color *= toneMappingExposure / .6; const mat3 inM = mat3( vec3( 0.59719, 0.07600, 0.02840 ), vec3( 0.35458, 0.90834, 0.13383 ), vec3( 0.04823, 0.01566, 0.83777 ) ), outM = mat3( vec3( 1.60475, -0.10208, -0.00327 ), vec3( -0.53108, 1.10813, -0.07276 ), vec3( -0.07367, -0.00605, 1.07602 ) );
-  color /= 1. + .09 * max(color.r, max(color.g, color.b)); color = clamp(outM * RRTAndODTFit(inM * color), 0., 1.);
-  float l = dot(color, vec3(.2126, .7152, .0722)); color = mix(vec3(l), color, 1.03); return clamp(color * mix(vec3(.95, 1., 1.09), vec3(1.025, 1., .955), smoothstep(.02, .55, l)), 0., 1.); }`);
+  // Leave headroom for sunlit render and car paint. Keep black at zero
+  // while lifting the toe slightly, before the single display transfer.
+  color = max(color, vec3(0.));
+  color /= 1. + .10 * max(color.r, max(color.g, color.b));
+  color = clamp(outM * RRTAndODTFit(inM * color), 0., 1.);
+  color += .075 * color * (1. - color) * (1. - color);
+  float l = dot(color, vec3(.2126, .7152, .0722)); color = mix(vec3(l), color, .965);
+  vec3 tint = mix(vec3(.977, 1., 1.04), vec3(1.014, 1., .978), smoothstep(.03, .55, l));
+  return clamp(color * mix(tint, vec3(1.), smoothstep(.65, .96, l)), 0., 1.); }`);
 
 /** These surfaces lie under the open sky and get wet. Before their first picture. */
 export function wets(root: THREE.Object3D) { root.traverse((o) => { const m = (o as THREE.Mesh).material; for (const q of Array.isArray(m) ? m : m ? [m] : []) if ((q as THREE.MeshStandardMaterial).isMeshStandardMaterial && !q.transparent && !(q.alphaTest > 0)) (q as THREE.MeshStandardMaterial).defines = { ...(q as THREE.MeshStandardMaterial).defines, WETS: '' }; }); }
@@ -51,7 +82,7 @@ export class Rain {
     const at = new Float32Array(n * 6), end = new Float32Array(n * 2); for (let i = 0; i < n; i++) { const p = [Math.random(), Math.random(), Math.random()]; at.set([...p, ...p], i * 6); end.set([0, 1], i * 2); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(at, 3)); g.setAttribute('end', new THREE.BufferAttribute(end, 1));
     this.mesh = new THREE.LineSegments(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: this.u, vertexShader: `${LANDED}attribute float end; uniform vec3 eye; uniform float time, much; varying float a;
-      void main(){ vec3 box = vec3(22., 11., 22.), p = position * box; p.y -= time * (9. + 3. * fract(position.x * 91.7)); p.x += time * .9; p = mod(p - eye, box) - box * .5; float far = length(p.xz); p += eye; a = (1. - end * .8) * .34 * smoothstep(11., 6., far) * smoothstep(.4, 1.6, far) * step(fract(position.z * 57.3), much) * (1. - ${roofed('p.xz')}); p.y += end * .32; p.x -= end * .03; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); }`,
+      void main(){ vec3 box = vec3(22., 11., 22.), p = position * box; p.y -= time * (9. + 3. * fract(position.x * 91.7)); p.x += time * .9; p = mod(p - eye, box) - box * .5; float far = length(p.xz); p += eye; a = (1. - end * .8) * .22 * smoothstep(11., 6., far) * smoothstep(.4, 1.6, far) * step(fract(position.z * 57.3), much) * (1. - ${roofed('p.xz')}); p.y += end * .19; p.x -= end * .03; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); }`,
       fragmentShader: 'uniform float light; varying float a; void main(){ gl_FragColor = vec4(vec3(.74, .8, .86) * light, a); }' }));
     this.mesh.frustumCulled = false; this.mesh.visible = false;
   }

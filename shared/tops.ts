@@ -3,7 +3,8 @@ import { LAWN } from './centre.js';
 import { LEDGES, PICKETS } from './grove.js';
 import { BED, spot } from './paunov.js';
 import { OX, OY } from './size.js';
-import { BEDS, part, SOUTH_FENCES, type FenceKind } from './south.js';
+import { MAK } from './paunov-east.js';
+import { BEDS, MAK_EXTENSION, PAINTED, PEACH_FENCE, part, SOUTH_FENCES, type FenceKind } from './south.js';
 import { FENCES, FRONT } from './walk.js';
 import type { Pt } from './world.js';
 
@@ -18,7 +19,7 @@ export function readOver(m: unknown): Over | undefined {
   if (!Array.isArray(m) || m.length !== 6 || !m.every((v) => typeof v === 'number' && v >= 0 && v <= 6)) return;
   const [top, enter, hold, leave, exit, distance] = m as number[]; return top > 0.2 && top <= REACH + 0.1 && enter <= exit && hold <= leave && leave <= distance && exit <= distance ? { top, enter, hold, leave, exit, distance } : undefined;
 }
-const SOUTH: Record<FenceKind, number> = { parapet: 0.98, mesh: 1.68, pipe: 0.97, rail: 0.97, iron: 1.75, white: 1.28, wall: 1.05, glass: 1.5, wood: 1.75, mural: 2.4, frames: 1.1, posters: 2.2, low: 0.4 };
+const SOUTH: Record<FenceKind, number> = { parapet: 0.98, mesh: 1.68, pipe: 0.97, rail: 0.97, iron: 1.75, white: 1.28, wall: 1.05, glass: 1.5, wood: 1.75, mural: 2.4, tools: 3.25, frames: 1.1, posters: 2.2, low: 0.4 };
 const TOWN: Record<(typeof FENCES)[number][0], number> = { gate: 2, wall: 1.7, slabs: 0.5, bars: 1.05, pickets: 1.02, stones: 0.6, iron: 1.7 };
 
 /** tall: too high to get over. */
@@ -36,8 +37,11 @@ const cell = (x: number, y: number) => Math.floor(x / 4) + 65536 * Math.floor(y 
   for (const [a, b, planter] of FRONT.panels) add([a, FRONT.z], [b, FRONT.z], 1.05, planter ? 0.3 : 0.06);
   add([FRONT.x1, FRONT.side[0]], [FRONT.x1, FRONT.side[1]], 1.05);
   add(spot(BED.from, BED.mid), spot(BED.to, BED.mid), 0.7, BED.half);
-  // The painted wall gets higher and higher to the east: only its beginning is low enough
-  for (const [kind, p] of SOUTH_FENCES) run(p, kind === 'mural' ? (s) => SOUTH.mural + Math.min(1.5, (s / 4) * 0.06) : SOUTH[kind], kind === 'parapet' || kind === 'wall' || kind === 'mural' || kind === 'posters' ? 0.16 : 0.08);
+  for (const [kind, p] of SOUTH_FENCES) {
+    if (p === PEACH_FENCE) { run(p,1.62,.08); continue; }
+    if (p === MAK_EXTENSION || p === PAINTED) { run(p, MAK.height + .9, .175); continue; }
+    run(p, SOUTH[kind], kind === 'parapet' || kind === 'wall' || kind === 'posters' ? .16 : .08);
+  }
   for (const [p, a, b] of BEDS) run(part(p, a, b), 0.7, 0.36);
 }
 /** The fence or wall this square of the map is closed for, if that is all there is: the nearest one within reach of it. */

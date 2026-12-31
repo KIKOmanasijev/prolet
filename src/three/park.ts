@@ -17,6 +17,21 @@ export async function makePark(world: World, lit: Lit[]) {
   /** A window in the line of a wall, whichever way that runs: dark glass, a frame, n wings. */
   const pane = (ax: number, az: number, bx: number, bz: number, y0: number, y1: number, frame: string, n = 2) => {
     const at = (t: number): [number, number] => [X + ax + (bx - ax) * t, Z + az + (bz - az) * t], bar = (a: number, b: number, lo: number, hi: number) => plain.beam(...at(a), ...at(b), 0.14, lo, hi), e = 0.07 / Math.hypot(bx - ax, bz - az);
+    // The glazed face stands proud of the slab. A deep sill and the shadow of the drip break the plaster.
+    if (az === bz && az === -1.2) {
+      box(plain, '#b3afa6', ax-.12,y0-.085,az-.225,bx+.12,y0-.045,az+.06);
+      box(plain, '#787572', ax-.095,y0-.098,az-.21,bx+.095,y0-.085,az-.14);
+      box(plain, '#b9b8b4', ax-.08,y1+.04,az-.12,bx+.08,y1+.15,az+.02);
+      // Keep the cloth on the outside of the opaque backing, recessed from the frame.
+      for (const sign of [-1,1]) {
+        const edge = sign > 0 ? ax+.066 : bx-.066;
+        const width = Math.min(.32, (bx-ax)*.2);
+        for (let k=0;k<7;k++) {
+          const l = edge + sign*width*k/7, r = edge + sign*width*(k+1)/7;
+          box(plain, k%2 ? '#555457' : '#777475', Math.min(l,r),y0+.045,az-.038-.006*(k%2),Math.max(l,r),y1-.045,az-.031);
+        }
+      }
+    }
     dark.tint('#26323b').beam(...at(0), ...at(1), 0.06, y0, y1); plain.tint(frame); bar(-e, 1 + e, y0 - 0.07, y0 + 0.05); bar(-e, 1 + e, y1 - 0.05, y1 + 0.07); for (let i = 0; i <= n; i++) bar(i / n - e, i / n + e, y0, y1);
   };
   /** An air conditioner on a wall that looks north. */
@@ -31,6 +46,15 @@ export async function makePark(world: World, lit: Lit[]) {
   const N = -1.2, W = '#ffffff';
   box(wall, W, 3.4, 3.4, N, 22.7, 6.2, 13.1); box(wall, W, 3.1, 6.2, N - 0.45, 22.7, 7.15, 13.4); box(plain, '#85888c', 3.05, 7.15, N - 0.5, 22.75, 7.2, 13.45);
   pane(18.6, N, 20.2, N, 4.4, 5.7, '#8e9297'); pane(11.4, N, 12.6, N, 4.6, 5.7, '#8e9297', 1); pane(6.6, N, 8.6, N, 3.55, 5.75, '#8e9297'); for (const z of [2, 6, 10]) pane(3.4, z, 3.4, z + 1.5, 4.4, 5.7, '#8e9297'); for (const x of [6, 11, 17]) pane(x, 13.1, x + 1.5, 13.1, 4.4, 5.7, '#8e9297');
+  for (const [x,y] of [[4.4,5.1],[9.4,3.62]]) {
+    for (let j=0;j<12;j++) {
+      const dy = (j-5.5)*.036, span = Math.sqrt(.228**2-dy**2);
+      box(plain,'#a6a6a2',x+.33-span,y+.3+dy,N-.385,x+.33+span,y+.3+dy+.009,N-.377);
+    }
+    for (const dx of [.1,.7]) box(steel,'#6e706d',x+dx,y-.04,N-.38,x+dx+.03,y,N);
+    steel.tint('#99958f').pipe([X+x+.8,y+.16,Z+N-.13],[X+x+.99,y+.16,Z+N-.13],.025,.025,6);
+    steel.pipe([X+x+.99,y+.16,Z+N-.13],[X+x+.99,3.44,Z+N-.13],.025,.025,6);
+  }
   cooler(4.4, 5.1, N); cooler(9.4, 3.62, N); cooler(-1.2, 0.1, -2.55, 1.25);
   box(plain, '#cfcdc8', 4, 3.36, N - 1, 11, 3.48, N); steel.tint('#a9acb0'); for (const y of [3.6, 4.45]) { steel.pipe([X + 4, y, Z + N - 0.96], [X + 11, y, Z + N - 0.96], 0.018, 0.018, 5); for (const x of [4, 11]) steel.pipe([X + x, y, Z + N - 0.96], [X + x, y, Z + N], 0.018, 0.018, 5); } for (let x = 4; x <= 11.01; x += 0.14) steel.pipe([X + x, 3.48, Z + N - 0.96], [X + x, 4.45, Z + N - 0.96], 0.008, 0.008, 4);
 
