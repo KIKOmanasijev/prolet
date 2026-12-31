@@ -48,7 +48,7 @@ export class Bag {
     c.imageSmoothingEnabled = false; c.clearRect(0, 0, me.width, me.height); c.drawImage(im, (me.width - im.width) >> 1, me.height - im.height);
     $('#bag-coins').textContent = `${this.coins} ден`;
     const items = this.list(), grid = $('#bag-grid'), held = document.activeElement?.parentElement === grid ? [...grid.children].indexOf(document.activeElement!) : -1;
-    grid.replaceChildren(...Array.from({ length: SLOTS }, (_, i) => {
+    grid.replaceChildren(...Array.from({ length: Math.max(SLOTS, Math.ceil(items.length / 6) * 6) }, (_, i) => {
       const id = items[i];
       if (!id) return Object.assign(document.createElement('div'), { className: 'slot empty' });
       const b = document.createElement('button'), cv = document.createElement('canvas'), pic = itemIcon(id), n = this.has.get(id)!, item = ITEMS[id] as Item;

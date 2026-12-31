@@ -19,7 +19,9 @@ export const SPARKLER = 12;
 export const WOOD = 13;
 /** Boxes with a warm lunch from Blagica Kitchen. */
 export const STEW = 14, RICE = 15, GRILL = 16;
-export const isFood = (hand: number) => (hand >= WINE && hand <= FLOSS) || (hand >= STEW && hand <= GRILL);
+/** From the green market, see market.ts. */
+export const APPLE = 17, MANDARIN = 18, GRAPES = 19, TOMATO = 20, CHEESE = 21, HONEY = 22, GEVREK = 23, AJVAR = 24, FLOWERS = 25;
+export const isFood = (hand: number) => (hand >= WINE && hand <= FLOSS) || (hand >= STEW && hand <= AJVAR);
 /** Things done once, which everybody around sees. */
 export const DEEDS = ['photo', 'treat', 'firework', 'eat', 'gift', /** a picture in three seconds */ 'timer'] as const;
 export type Deed = (typeof DEEDS)[number];
@@ -27,7 +29,7 @@ export type Deed = (typeof DEEDS)[number];
 export const FLIGHT = 28;
 
 export const cleanWear = (v: unknown) => (Number.isInteger(v) ? (v as number) & (JACKET | SANTA | SHADES) : 0);
-export const cleanHand = (v: unknown) => (Number.isInteger(v) && (((v as number) >= UMBRELLA && (v as number) <= GIFT) || isFood(v as number)) ? (v as number) : 0);
+export const cleanHand = (v: unknown) => (Number.isInteger(v) && (((v as number) >= UMBRELLA && (v as number) <= GIFT) || v === FLOWERS || isFood(v as number)) ? (v as number) : 0);
 export const indoors = (x: number, y: number) => x >= BAR.x0 && x <= BAR.x1 + 1 && y >= BAR.y0 && y <= BAR.y1 + 1 || inStation(x, y) || inGym(x, y) || inHub(x, y);
 
 interface Hands { table: number | null; car?: number | null; leash?: boolean; laptop?: boolean }
@@ -63,15 +65,38 @@ export const ITEMS = {
   stew: { name: 'Гулаш', about: 'Гулаш за носење', hand: STEW, n: true },
   rice: { name: 'Пилешко со ориз', about: 'Пилешко со ориз за носење', hand: RICE, n: true },
   grill: { name: 'Скара со салата', about: 'Скара за носење', hand: GRILL, n: true },
+  apple: { name: 'Јаболко', about: 'Од Осоговските села', hand: APPLE, n: true },
+  mandarin: { name: 'Мандарина', about: 'Слатка и без семки', hand: MANDARIN, n: true },
+  grapes: { name: 'Грозје', about: 'Цел грозд', hand: GRAPES, n: true },
+  tomato: { name: 'Домат', about: 'Домашен, мириса на градина', hand: TOMATO, n: true },
+  cheese: { name: 'Сирење', about: 'Бело, парче за појадок', hand: CHEESE, n: true },
+  honey: { name: 'Мед', about: 'Планински, со лажичка', hand: HONEY, n: true },
+  gevrek: { name: 'Ѓеврек', about: 'Со сусам, уште топол', hand: GEVREK, n: true },
+  ajvar: { name: 'Ајвар', about: 'Тегла домашен ајвар. Се јаде, се подарува и се продава', hand: AJVAR, n: true },
+  flowers: { name: 'Цвеќе', about: 'Букет за некого', hand: FLOWERS, n: true },
+  peppers: { name: 'Гајба пиперки', about: 'За ајвар: црвени, десет кила', n: true },
+  aubergine: { name: 'Модар патлиџан', about: 'За ајвар', n: true },
+  oil: { name: 'Масло', about: 'За ајвар', n: true },
+  salt: { name: 'Сол', about: 'За ајвар', n: true },
+  jars: { name: 'Празни тегли', about: 'За ајвар', n: true },
   gift: { name: 'Подарок', about: 'Кој знае што има внатре', hand: GIFT, n: true },
 } satisfies Record<string, Item>;
 export type ItemId = keyof typeof ITEMS;
 export const IDS = Object.keys(ITEMS) as ItemId[];
-/** What the stalls of the Christmas market sell, in denars, and the counter of Blagica Kitchen; the index is the kind of stall. */
+/** What the stalls of the Christmas market sell, in denars, the counter of Blagica Kitchen, and the green market; the index is the kind of stall. */
 export const STALLS: { name: string; sells: [ItemId, number][] }[] = [
   { name: 'Греено вино', sells: [['wine', 80], ['cocoa', 70]] },
   { name: 'Слатки', sells: [['donut', 40], ['ginger', 50], ['treat', 30]] },
   { name: 'Подароци', sells: [['santa', 200], ['shades', 180], ['gift', 150], ['rocket', 60]] },
   { name: 'Костени', sells: [['chestnuts', 100], ['floss', 60]] },
   { name: 'Blagica Kitchen', sells: [['stew', 140], ['rice', 150], ['grill', 160]] },
+  // The green market, see market.ts: from here on by its order
+  { name: 'Зеленчук', sells: [['peppers', 180], ['aubergine', 40], ['tomato', 25]] },
+  { name: 'Овошје', sells: [['apple', 20], ['mandarin', 20], ['grapes', 40]] },
+  { name: 'Сирење и мед', sells: [['cheese', 90], ['honey', 120]] },
+  { name: 'За зимница', sells: [['oil', 60], ['salt', 20], ['jars', 60]] },
+  { name: 'Печива', sells: [['gevrek', 25], ['donut', 40]] },
+  { name: 'Цвеќе', sells: [['flowers', 60]] },
+  { name: 'Сè по малку', sells: [['shades', 180], ['gift', 150], ['rocket', 60], ['treat', 30]] },
+  { name: 'Откуп на ајвар', sells: [['ajvar', 190]] },
 ];

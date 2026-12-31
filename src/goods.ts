@@ -103,6 +103,8 @@ export class GoodsBox {
     out.push(make('h3', '', 'Мојата стока за продажба')); if (lvl < FROM_STORE.sell) out.push(small(`Од ниво ${FROM_STORE.sell}`, 'lock')); else { const l = m.shelves.map((s, w) => ({ s, w })).filter(({ s }) => s.n >= 0.05 || s.ask); if (!l.length) out.push(small('Прво наполни ги полиците.')); for (const { s, w } of l) { const b = button(s.ask ? '✓ Се нуди' : 'Понуди', () => this.ask({ do: 'ask', v: w }), 'btn small'); b.setAttribute('aria-pressed', String(!!s.ask)); out.push(make('div', 'line shelf', make('span', '', `${WARES[w].icon} ${WARES[w].name}: ${much(s.n, w)}`), b)); } if (l.length) out.push(small('Цената сама ја следи онаа на градот. Твоето место и понатаму зема од истите полици.')); } return out;
   }
 
+  /** Runs a place that uses goods. */
+  get supplies() { return !!this.now?.at; }
   /** On the flat map: the field with its strips, and the shed. `tile`: pixels to a metre. */
   under(c: CanvasRenderingContext2D, tile: number) {
     const { me } = this.f; if (Math.hypot(me.x - PADDY.x0 - OX, me.y - PADDY.y0 - OY) > 70) return; const { s, n } = this.field, UNDONE = ['#6d5238', '#6f8a48', '#5c8a34', '#d9ab3a'], DONE = ['#6f8a48', '#5f9f8a', '#6fae3f', '#b89a5c'], w = (PADDY.x1 - PADDY.x0) / STRIPS; c.save(); c.scale(tile, tile); c.translate(OX, OY);

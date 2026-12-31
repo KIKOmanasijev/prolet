@@ -11,8 +11,8 @@ export const FALLS: Needs = [3, 4, 3, 2.5], SEAT = 30;
 export const MEALS: Needs[] = [[60, 0, -12, 0], [80, 0, -15, 0], [90, 0, -15, 0]];
 /** And a drink, by the index in DRINKS: coffee wakes up. */
 export const SIPS: Needs[] = [[0, 30, -12, 15], [0, 15, -8, 25], [0, 20, -10, 25], [5, 30, -12, 15], [0, 45, -15, 5], [10, 50, -15, 5], [0, 60, -15, 0], [5, 40, -28, -5]];
-/** And what one eats out of the bag, by its number in the hand, see bag.ts: wine, cocoa, doughnut, gingerbread, chestnuts, candy floss; and the lunches to go. */
-export const BITES: Record<number, Needs> = { 3: [0, 25, -14, 0], 4: [10, 30, -10, 5], 5: [25, 0, 0, 0], 6: [18, 0, 0, 0], 7: [30, -5, 0, 0], 8: [10, -5, 0, 0], 14: [80, 0, -15, 0], 15: [90, 0, -15, 0], 16: [90, -5, -15, 0] };
+/** And what one eats out of the bag, by its number in the hand, see bag.ts: wine, cocoa, doughnut, gingerbread, chestnuts, candy floss; the lunches to go; and what the green market sells, ајвар last. */
+export const BITES: Record<number, Needs> = { 3: [0, 25, -14, 0], 4: [10, 30, -10, 5], 5: [25, 0, 0, 0], 6: [18, 0, 0, 0], 7: [30, -5, 0, 0], 8: [10, -5, 0, 0], 14: [80, 0, -15, 0], 15: [90, 0, -15, 0], 16: [90, -5, -15, 0], 17: [15, 8, 0, 0], 18: [12, 12, -2, 0], 19: [20, 12, -4, 0], 20: [14, 12, -4, 0], 21: [45, -10, 0, 0], 22: [20, 0, 0, 10], 23: [35, -5, 0, 0], 24: [60, -5, 0, 0] };
 /** Whoever is starving or parched loses this much health every so many ms, down to this part of it, and nothing heals by itself. */
 export const STARVES = { n: 1, every: 12_000, floor: 0.4 };
 /** With the toilet at 0 somebody has this long; then it is too late, and the laundry costs so many denars at most. */

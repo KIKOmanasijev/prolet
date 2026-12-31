@@ -91,6 +91,9 @@ import { DISHES, STOVE } from '../shared/kitchen.js';
 import { LawBox } from './law.js';
 import { Firms } from './firms.js';
 import { GoodsBox } from './goods.js';
+import { Ajvar } from './ajvar.js';
+import { KIT } from '../shared/ajvar.js';
+import { priceNow } from '../shared/market.js';
 import { StreetBox } from './streetrace.js';
 import { Homes } from './homes.js';
 import { doorSpot, homeAt, inHome, ROOM } from '../shared/homes.js';
@@ -172,7 +175,7 @@ async function loadSolid(anyway = false, tries = 0) {
   try {
     const { View3D } = await import('./three/view.js');
     const gl = $<HTMLCanvasElement>('#world');
-    chairs3 = await import('./three/chairs.js'); (pitch3 = await import('./three/football.js')).stand(chairs3.looseChairs); (koleda3 = await import('./three/koleda.js')).stand(chairs3.looseChairs); (street3 = await import('./three/streetrace.js')).stand(chairs3.looseChairs); (signs3 = await import('./three/firmsigns.js')).stand(chairs3.looseChairs); signs3.signs(firms.list); (await import('./three/ponikvasign.js')).stand(chairs3.looseChairs); (projects3 = await import('./three/projects.js')).stand(chairs3.looseChairs); projects3.show(council.now); (homes3 = await import('./three/homes.js')).stand(chairs3.looseChairs); homes3.room(homes.room); (await import('./three/salon.js')).stand(chairs3.looseChairs); (field3 = await import('./three/field.js')).stand(chairs3.looseChairs); field3.season(goods.field);
+    chairs3 = await import('./three/chairs.js'); (pitch3 = await import('./three/football.js')).stand(chairs3.looseChairs); (koleda3 = await import('./three/koleda.js')).stand(chairs3.looseChairs); (street3 = await import('./three/streetrace.js')).stand(chairs3.looseChairs); (signs3 = await import('./three/firmsigns.js')).stand(chairs3.looseChairs); signs3.signs(firms.list); (await import('./three/ponikvasign.js')).stand(chairs3.looseChairs); (projects3 = await import('./three/projects.js')).stand(chairs3.looseChairs); projects3.show(council.now); (homes3 = await import('./three/homes.js')).stand(chairs3.looseChairs); homes3.room(homes.room); (await import('./three/salon.js')).stand(chairs3.looseChairs); (field3 = await import('./three/field.js')).stand(chairs3.looseChairs); field3.season(goods.field); (market3 = await import('./three/market.js')).stand(chairs3.looseChairs); market3.stoves([...ajvar.pots.values()]);
     solid = await View3D.create(world, gl, { touch, night, anyway: anyway || navigator.webdriver, wish, found: lately(), at: { x: me.x, y: me.y } }, watch); solid.onLevel = (l) => { found = { l, at: Date.now() }; save(); };
     solid.see(first, back); if (!navigator.webdriver) solid.onStruggle = () => flat('3D-приказот е претежок за овој уред, затоа еве ја мапата. ' + (touch ? '„Поглед“ во телефонот' : 'V') + ' пробува повторно.');
     gl.hidden = !wantSolid;
@@ -196,7 +199,7 @@ function toggleView() {
 /** Sitting down: look over your own shoulder at the table. */
 function faceTable() { if (solid && me.table !== null && !navigator.webdriver) solid.behind(facing(seatOf(me))); }
 /** Chairs that somebody carried to another table, or carries now. */
-const chairs = new Chairs(world); let chairs3: typeof import('./three/chairs.js') | null = null, pitch3: typeof import('./three/football.js') | null = null, koleda3: typeof import('./three/koleda.js') | null = null, street3: typeof import('./three/streetrace.js') | null = null, signs3: typeof import('./three/firmsigns.js') | null = null, homes3: typeof import('./three/homes.js') | null = null, field3: typeof import('./three/field.js') | null = null, projects3: typeof import('./three/projects.js') | null = null;
+const chairs = new Chairs(world); let chairs3: typeof import('./three/chairs.js') | null = null, pitch3: typeof import('./three/football.js') | null = null, koleda3: typeof import('./three/koleda.js') | null = null, street3: typeof import('./three/streetrace.js') | null = null, signs3: typeof import('./three/firmsigns.js') | null = null, homes3: typeof import('./three/homes.js') | null = null, field3: typeof import('./three/field.js') | null = null, market3: typeof import('./three/market.js') | null = null, projects3: typeof import('./three/projects.js') | null = null;
 const seatOf = (p: { x: number; y: number; dir: Dir; table: number | null; seat: number | null }): Seat => (p.table === null ? undefined : chairs.seat(p.table, p.seat ?? 0) ?? world.tables[p.table].seats[p.seat ?? 0]) ?? { x: p.x, y: p.y, dir: p.dir };
 
 /* ---------- state ---------- */
@@ -325,7 +328,7 @@ function onStatus(s: Status) {
 
 function onMessage(m: ServerMsg) {
   if (m.t === 'barred') { barredFor = m.left; return; }
-  if (safety.hear(m) || friends.hear(m) || career.take(m) || online.take(m) || trade.take(m) || kitchen.take(m) || shifts.take(m) || meals.take(m) || mountain.hear(m) || evening.take(m) || crews.take(m) || shoot.take(m) || law.take(m) || firms.take(m) || goods.take(m) || council.take(m) || street.take(m) || homes.take(m)) return;
+  if (safety.hear(m) || friends.hear(m) || career.take(m) || online.take(m) || trade.take(m) || kitchen.take(m) || shifts.take(m) || meals.take(m) || mountain.hear(m) || evening.take(m) || crews.take(m) || shoot.take(m) || law.take(m) || firms.take(m) || goods.take(m) || ajvar.take(m) || council.take(m) || street.take(m) || homes.take(m)) return;
   switch (m.t) {
     case 'welcome': {
       numbers.clear(); crossing = undefined; wear.clear(); carTunes.clear(); chairs.read(m.chairs ?? []);
@@ -840,15 +843,16 @@ function useItem(id: ItemId) {
   if (it.wear) return net.send({ t: 'wear', wear: me.wear ^ it.wear });
   if (it.hand) {
     if (me.hand === it.hand) {
-      if (!it.n) return net.send({ t: 'hand', hand: 0 });
+      if (!it.n || id === 'flowers') return net.send({ t: 'hand', hand: 0 });
       const what = it.hand === GIFT ? 'gift' : 'eat'; spending.set(what, id);
       return net.send({ t: 'deed', what });
     }
     const why = handsFull({ table: me.table, car: me.car, leash: !!others.get(myId)?.leash, laptop: me.laptop }, it.hand);
     if (why) return toast(why);
-    if (it.n) toast(it.hand === GIFT ? 'Употреби го уште еднаш за да го отвориш' : 'Употреби го уште еднаш за да го земеш');
+    if (it.n && id !== 'flowers') toast(it.hand === GIFT ? 'Употреби го уште еднаш за да го отвориш' : 'Употреби го уште еднаш за да го земеш');
     return net.send({ t: 'hand', hand: it.hand });
   }
+  if (KIT.some((k) => k === id)) { closePanels(); return ajvar.starts(); }
   if (it.deed === 'treat') { if (Math.hypot(dog.x - me.x, dog.y - me.y) > 4) return toast('Серџо е предалеку за да го намириса'); spending.set('treat', id); return net.send({ t: 'deed', what: 'treat' }); }
   if (it.deed === 'photo' && (press() || shoot.lens)) { closePanels(); return finder.toggle(); }
   if (it.deed === 'photo') { closePanels(); return net.send({ t: 'deed', what: 'photo' }); }
@@ -1082,7 +1086,12 @@ const homes: Homes = new Homes({
   room: (r) => homes3?.room(r), free: (table, seat) => ![...others.values()].some((p) => p.table === table && p.seat === seat),
   sound: (what) => { sound.unlock(); if (what === 'coins') sound.effect('coins', fx.coins, 0.4); else if (what === 'ring') sound.effect('jingle', fx.jingle, 0.4); else sound.effect('thump', fx.thump, what === 'door' ? 0.35 : 0.15); },
 });
-renderer.under = (c, tile) => { if (homes.under(c, tile)) return true; goods.under(c, tile); return false; };
+/** The green market, and whoever makes ајвар somewhere. */
+const ajvar: Ajvar = new Ajvar($('#hud'), {
+  touch, world, me, id: () => myId, others, look: () => others.get(myId)?.body.angle ?? [0, -Math.PI / 2, Math.PI / 2, Math.PI][me.dir], free: () => !work.job && !kitchen.open && !trade.open && !others.get(myId)?.leash && chairs.held(myId) === undefined, has: (id) => bag.has.get(id) ?? 0, coins: () => bag.coins, owner: () => goods.supplies,
+  send: (m) => net.send(m), here: () => asked(), still: () => { stopWalking(); closePanels(); if (sheet) showSheet(false); }, toast, guide, sound: (name, make, loud) => { sound.unlock(); sound.effect(name, make, loud); }, shows: (l) => market3?.stoves(l),
+});
+renderer.under = (c, tile) => { if (homes.under(c, tile)) return true; goods.under(c, tile); ajvar.under(c, tile); return false; };
 /** The mayor, the vote, what the town builds, and its chest. */
 const council: Council = new Council({ purse: () => work.purse, town: () => town, send: (m) => net.send(m), still: () => { stopWalking(); closePanels(); }, guide, stands: (m) => projects3?.show(m), coins: () => { sound.unlock(); sound.effect('coins', fx.coins, 0.4); } });
 function openWork() {
@@ -1109,6 +1118,7 @@ function whatToDo(): Sheet | null {
         shoot.row(), ...trade.rows(),
       ],
       fun: [
+        ajvar.row(),
         { icon: 'fish', name: 'Риболов', about: 'Фати риба и продај ја', run: () => { const f = byWay([...FISHING], (q) => ({ x: q.at[0] + OX, y: q.at[1] + OY })); guide('место за риболов', f.at[0] + OX, f.at[1] + OY); } },
         { icon: 'flag', name: 'Трки', about: 'Со кола, против часовникот', tag: `до ${MEDALS[0].den} ден`, run: openRaces },
         { icon: 'moon', name: 'Ноќни трки', about: street.meets ? 'Влог, полиција, голема награда' : 'Од 20 до 4 часот', tag: street.meets ? 'вечерва' : undefined, from: CLASSES[0][0], run: () => street.open() },
@@ -1211,13 +1221,13 @@ function said(id: string, what: Say, line: number) {
 }
 function shop(v: number) {
   if (ask.open) return ask.close();
-  const stall = STALLS[v], purse = () => `Имаш ${bag.coins} ден.`;
+  const stall = STALLS[v], clock = Date.now();
   stopWalking(); closePanels();
-  ask.show(stall.name, purse(), null, stall.sells.map(([id, price]) => ({ text: ITEMS[id].name, note: `${price} ден`, icon: itemIcon(id), stay: true, run: () => {
+  ask.show(stall.name, `Имаш ${bag.coins} ден.${ajvar.says(v)}`, null, [...stall.sells.map(([id, usual]) => [id, priceNow(id, usual, clock)] as const).map(([id, price]) => ({ text: ITEMS[id].name, note: `${price} ден`, icon: itemIcon(id), stay: true, run: () => {
     const why = bag.cannot(id, price);
     if (why) return ask.say(why);
     sound.unlock(); net.send({ t: 'move', x: me.x, y: me.y, d: me.dir, m: false }); net.send({ t: 'buy', id });
-  } })), me);
+  } })), ...ajvar.more(v)], me);
 }
 
 /* ---------- the wheel around somebody, see friends.ts ---------- */
@@ -1761,7 +1771,7 @@ function usable(): Use | null {
   if (five) return { label: `Дај пет: ${five.name}`, x: five.body.x, y: five.body.y - 0.5, hint: true, run: () => highFive(five) };
   if (me.table !== null) return { label: onBench() ? 'Стани' : 'Стани од маса', tap: null, x: me.x, y: me.y, hint: false, run: stand };
   if (work.job?.act && Math.hypot(work.job.x - me.x, work.job.y - me.y) <= work.job.r) { const j = work.job; return { label: serving ? 'Само момент…' : j.act!, tap: serving ? null : undefined, x: j.x, y: j.y - 0.6, hint: true, run: doJob }; }
-  const stove = kitchen.use() ?? trade.use(); if (stove) return stove; const lens = shoot.use(); if (lens) return lens;
+  const stove = kitchen.use() ?? trade.use() ?? ajvar.use(); if (stove) return stove; const lens = shoot.use(); if (lens) return lens;
   const carried = chairs.held(myId); if (carried !== undefined) return putting(carried);
   const rite = friends.koleda.use() ?? mountain.use(); if (rite) return rite;
   // Somebody right in front of me counts more than a thing, unless the thing is closer; without a thing, anybody close will do
@@ -1770,7 +1780,7 @@ function usable(): Use | null {
   if (who && (!thing || Math.hypot(who.x - me.x, who.y - me.y) < Math.hypot(thing.x - me.x, thing.y - me.y))) return { label: `Направи нешто со ${who.name}`, tap: who.name, x: who.x, y: who.y - 0.5, hint: !friends.wheel.open, run: () => friends.open(who.id) };
   const shed = goods.use(); if (shed) return shed;
   const firm = firms.use(); if (firm && (!thing || Math.hypot(firm.x - me.x, firm.y - me.y) < Math.hypot(thing.x - me.x, thing.y - me.y))) return firm;
-  return online.use() ?? thing ?? career.use() ?? law.use(me) ?? street.use();
+  return online.use() ?? thing ?? career.use() ?? law.use(me) ?? street.use() ?? ajvar.begins();
 }
 /** A chair in the hands: to the closest table with room for it, or back where it was. */
 function putting(id: number): Use {
@@ -2265,7 +2275,7 @@ function walk(dt: number, now: number, body?: Motion) {
   if (me.car !== null) return ride(dt, now); if (mountain.rides && me.table === null) return sled(dt, now, body);
   const v = deep(); if (runOn && (!v || me.table !== null)) runOn = false;
   let [dx, dy] = walkInput(v); if (now - (fell.get(myId) ?? -1e9) < FALL.down) dx = dy = 0; // still on the ground
-  const led = friends.steer(dx, dy, now); if (led) [dx, dy] = led;
+  ajvar.keep(); const led = friends.steer(dx, dy, now); if (led) [dx, dy] = led;
   const len = Math.hypot(dx, dy), free = me.table === null && !body?.busy;
   // Pushing the stick all the way runs, like Shift
   const speed = !free || len < 0.05 ? 0 : chairs.held(myId) !== undefined ? GO * 0.8 * (stick ? Math.min(1, len * 1.3) : 1) : held.has('Shift') || runOn || led?.[2] || (stick && len > 0.92) ? RUN : GO * (stick ? Math.min(1, len * 1.3) : 1), climb = speed ? legs(slope(me.x, me.y, dx, dy)) : 1; // uphill takes longer
@@ -2468,9 +2478,9 @@ function frame(now: number) {
   const w = canvas.width, h = canvas.height, taken = new Set([...others.values()].map((p) => (p.id === myId ? me.car : p.car)));
   const picture = deep() ?? renderer; renderer.rough = wantSolid && !solid && patience > 0;
   if (picture === renderer) camY += (lift * h * 0.17) / renderer.scale / TILE;
-  if (playing) { { evening.dress(actors, now, shoot.row_); crews.dress(actors, now); shoot.dress(actors, now); trade.dress(actors, now); }
+  if (playing) { { evening.dress(actors, now, shoot.row_); crews.dress(actors, now); shoot.dress(actors, now); trade.dress(actors, now); ajvar.dress(actors, now); }
   if (playing) friends.dress(actors, now, picture === renderer); mountain.dress(actors, now, dt, picture === renderer); }
-  const stray = strayChairs(); if (picture === solid) chairs3?.placeChairs(stray, chairsAt ? Math.min(0.1, (now - chairsAt) / 1000) : 0); if (picture === solid) { pitch3?.roll(friends.football.shown, night); koleda3?.burn(friends.koleda.shown, me.x, me.y, now, night); signs3?.light(night); projects3?.light(night); homes3?.light(night); street3?.lights(street.lights, now, night); if (solid) { if (solid.tv && !friends.football.tv) solid.behind([0, -Math.PI / 2, Math.PI / 2, Math.PI][me.dir]); solid.tv = friends.football.tv; } } chairsAt = now;
+  const stray = strayChairs(); if (picture === solid) chairs3?.placeChairs(stray, chairsAt ? Math.min(0.1, (now - chairsAt) / 1000) : 0); if (picture === solid) { pitch3?.roll(friends.football.shown, night); koleda3?.burn(friends.koleda.shown, me.x, me.y, now, night); signs3?.light(night); projects3?.light(night); homes3?.light(night); street3?.lights(street.lights, now, night); market3?.burn(me.x, me.y, now, night); if (solid) { if (solid.tv && !friends.football.tv) solid.behind([0, -Math.PI / 2, Math.PI / 2, Math.PI][me.dir]); solid.tv = friends.football.tv; } } chairsAt = now;
   const twoWheels = new Map<number, SceneCar>();
   for (const c of cars.values()) if (isMoped(c.color)) {
     const at = carAt(c, now), on = (astride.get(c.id) ?? []).sort((a, b) => (a.carSeat ?? 0) - (b.carSeat ?? 0)), drives = on.some((p) => (p.id === myId ? me.carSeat : p.carSeat) === 0);
@@ -2544,7 +2554,7 @@ function leaveLocally() {
   stations.hidden = true;
   dropMic();
   Object.assign(me, { table: null, seat: null, mic: false, drink: null, food: null, laptop: false, bank: false, car: null, carSeat: null });
-  kiosk = false; friends.reset(); mountain.reset(); finder.offer(false); evening.reset(); crews.reset(); shoot.reset(); trade.reset();
+  kiosk = false; friends.reset(); mountain.reset(); finder.offer(false); evening.reset(); crews.reset(); shoot.reset(); trade.reset(); ajvar.reset();
   bankUse = null; $('#s-bank').hidden = true;
   dogNear = false; $('#s-yell').hidden = $('#s-siren').hidden = true; jailed = 0; shut.delete(JAIL); law.reset(); street.reset(); homes.reset(); meals.reset();
   menu.hidden = true;

@@ -116,6 +116,8 @@ export type ClientMsg =
   | { t: 'sparkler' }
   /** Коледе: pick up wood, throw it in the fire, begin to sing at a door, and how well it went; see koleda.ts */
   | { t: 'koleda'; do: 'take' | 'feed' | 'sing' | 'sung'; hits?: number }
+  /** making ајвар, and selling the jars; see ajvar.ts */
+  | ({ t: 'ajvar' } & import('./ajvar.js').AjvarAsk)
   /** to Пониква and back, and the sledges there; see ponikva.ts */
   | import('./ponikva.js').PonikvaAsk
   /** at my table: open a board or join the one there, play against the house, a whole turn, give up; see tabla.ts */
@@ -236,6 +238,8 @@ export type ServerMsg =
   | { t: 'oro'; id: string; name?: string; n?: number }
   /** the fires of Коледе, wood and doors, see koleda.ts */
   | ({ t: 'koleda' } & import('./koleda.js').News)
+  /** the stoves of whoever makes ајвар, see ajvar.ts */
+  | ({ t: 'ajvar' } & import('./ajvar.js').AjvarTold)
   | import('./ponikva.js').PonikvaTold
   /** the board on my table, or that there is none */
   | { t: 'tabla'; g: import('./tabla.js').Seen | null }
@@ -295,7 +299,7 @@ export type ServerMsg =
   | SafetyTold;
 
 /** Raise this whenever the map or the tables change. */
-export const MAP = 32;
+export const MAP = 33;
 
 /** A jump: how long it takes in ms, and how far away it is still told. */
 export const LEAP = 800, LEAP_SEEN = 70;

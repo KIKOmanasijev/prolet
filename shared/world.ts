@@ -24,6 +24,7 @@ import { FLOORS, gymBlocks, inKitchen, KITCHEN, out as gymOut } from './gym.js';
 import { LOWER } from './karev.js';
 import { CORNERS, hubBlocks, hubTables } from './greenhub.js';
 import { shedBlocks, shedPosts } from './field.js';
+import { marketBlocks, marketPosts, marketStallAt } from './market.js';
 import { firmBlocks, firmPosts } from './firms.js';
 import { homeTables, homeTiles, HOME, SLOTS } from './homes.js';
 import { LAWNS, laySouth, openSouth, SOUTH_BUILDINGS, SOUTH_PLACES, SOUTH_TREES, southSolid } from './south.js';
@@ -632,12 +633,12 @@ export function buildWorld(): World {
     ...([['Планинска куќарка', 'Топол чај покрај печка', HUT.x - 6, HUT.y - 6, HUT.x + 6, HUT.y + 6], ['Пониква', 'Паркинг, 1570 метри', Math.min(...LOT.map((p) => p[0])), Math.min(...LOT.map((p) => p[1])), -53, 134], ['Ски-патека Пониква', 'Лифт и санкање', -112, 176, Math.max(...MEADOW.map((p) => p[0])), 462], ['Пониква', 'Осоговски Планини', WALK.x0, WALK.y0, WALK.x1, WALK.y1]] as [string, string, number, number, number, number][])
       .map(([name, sub, a, b, c, d]) => ({ name, sub, x0: a + PX, y0: b + PY, x1: c + PX, y1: d + PY })),
   ];
-  for (const [x, y] of [...firmPosts(), ...shedPosts()]) post(x, y);
+  for (const [x, y] of [...firmPosts(), ...shedPosts(), ...marketPosts()]) post(x, y);
   for (const [x, y, wall] of homeTiles()) { tiles[idx(x, y)] = wall ? T.Wall : T.Floor; solid[idx(x, y)] = Number(wall); }
   // Cars and map generation keep the original binary grid.
   const walking = solid.slice();
   for (let i = 0; i < solid.length; i++) if (solid[i] === reserved) { walking[i] = 0; solid[i] = 1; }
-  const footprints = new Footprints([...props, ...GREEN], tables, RICE_LAMPS, LEDGES, [...gymBlocks(), ...hubBlocks(), ...firmBlocks(), ...shedBlocks()]);
+  const footprints = new Footprints([...props, ...GREEN], tables, RICE_LAMPS, LEDGES, [...gymBlocks(), ...hubBlocks(), ...firmBlocks(), ...shedBlocks(), ...marketBlocks()]);
   tables.push(...hubTables(tables.length)); tables.push(prisonTable(tables.length)); tables.push(...mountainTables(tables.length)); tables.push(...homeTables(tables.length));
   return { tiles, solid, walking, footprints, buildings, props, tables, places };
 }
@@ -659,9 +660,10 @@ export function atBar(x: number, y: number, slack = 0) {
   if (x > COUNTER.x0 - 2 - slack && x <= COUNTER.x0 && y > COUNTER.y0 + 1.8 && y < COUNTER.y1 + 1) return true;
   return x > COUNTER.x0 - r && x < COUNTER.x1 + 1 + r && y > COUNTER.y0 - r && y < COUNTER.y1 + 1 + r + 0.2;
 }
-/** The kind of market stall one stands at, see STALLS in bag.ts, or null. The last kind is the counter of Blagica Kitchen. */
+/** The kind of market stall one stands at, see STALLS in bag.ts, or null: around the fountain, in Blagica Kitchen, or on the green market. */
 export function stallAt(x: number, y: number) {
   if (inKitchen(x, y)) { const [a, b] = gymOut(15.6, KITCHEN.counter); return { x: OX + a - 0.5, y: OY + b, v: 4 }; }
+  const green = marketStallAt(x, y); if (green) return { x: green.x + OX - 0.5, y: green.y + OY - 0.4, v: green.v };
   let best: { x: number; y: number; v: number } | null = null, d = 2.5;
   for (const [a, b, v] of MARKET) { const e = Math.hypot(OX + a + 0.5 - x, OY + b + 1 - y); if (e < d) { d = e; best = { x: OX + a, y: OY + b, v }; } }
   return best;

@@ -1,6 +1,6 @@
 /** What people hold and wear from their bags. */
 import * as THREE from 'three';
-import { CAMERA, CHESTNUTS, COCOA, DONUT, FLOSS, GIFT, GRILL, RICE, ROD, GINGER, GUITAR, SPARKLER, STEW, UMBRELLA, WINE, WOOD } from '../../shared/bag.js';
+import { AJVAR, APPLE, CAMERA, CHEESE, CHESTNUTS, FLOWERS, GEVREK, GRAPES, HONEY, MANDARIN, TOMATO, COCOA, DONUT, FLOSS, GIFT, GRILL, RICE, ROD, GINGER, GUITAR, SPARKLER, STEW, UMBRELLA, WINE, WOOD } from '../../shared/bag.js';
 import { sparkle } from './fireworks.js';
 import { Shape } from './shape.js';
 
@@ -58,6 +58,19 @@ export function held(hand: number, seed: number): THREE.Object3D {
       s.tint('#e8eef4').pipe([0, 0.95, 1.9], [0, -0.4, 4.4], 0.0035, 0.0035, 4); s.pipe([0, -0.4, 4.4], [0, -2.9, 6.6], 0.0035, 0.0035, 4);
     } else if (hand === WOOD) { // three pieces under the arm
       for (const [x, y, r, c, a] of [[0, 0, 0.032, '#7a5434', 0.02], [0.055, 0.02, 0.028, '#93683f', -0.03], [0.02, 0.058, 0.03, '#6a482c', 0.04]] as const) { s.tint(c).pipe([x - a, y, -0.36], [x + a, y + 0.01, 0.4], r, r * 0.86, 9); for (const z of [-0.36, 0.4]) s.tint('#d6b483').pipe([x + (z > 0 ? a : -a), y + (z > 0 ? 0.01 : 0), z - 0.002], [x + (z > 0 ? a : -a), y + (z > 0 ? 0.01 : 0), z + 0.002], r * 0.86, r * 0.86, 9, true); }
+    } else if (hand === APPLE || hand === MANDARIN || hand === TOMATO) {
+      s.tint(hand === APPLE ? '#b8262a' : hand === MANDARIN ? '#ee8420' : '#cf2a2c'); ball(s, 0, 0.045, 0, hand === MANDARIN ? 0.033 : 0.039, hand === APPLE ? 0.95 : 0.84, 16); s.tint('#4a6b2c').pipe([0, 0.076, 0], [0.006, hand === APPLE ? 0.105 : 0.088, 0], 0.003, 0.002, 5); s.tint('#4f8f3a'); for (let i = 0; i < (hand === TOMATO ? 5 : 1); i++) { const a = i * 1.257; s.tri([0, 0.081, 0], [Math.cos(a) * 0.028 - Math.sin(a) * 0.006, 0.079, Math.sin(a) * 0.028 + Math.cos(a) * 0.006], [Math.cos(a) * 0.028 + Math.sin(a) * 0.006, 0.079, Math.sin(a) * 0.028 - Math.cos(a) * 0.006]); }
+      g.add(s.mesh(glossy)); return g;
+    } else if (hand === GRAPES) {
+      s.tint('#5a7a3a').pipe([0, 0.02, 0], [0, 0.07, 0], 0.004, 0.003, 5); for (let i = 0; i < 26; i++) { const t = i / 26, a = i * 2.4, r = 0.036 * (1 - t) + 0.004; s.tint(i % 3 ? '#5b2f78' : '#6f4090'); ball(s, Math.cos(a) * r, 0.03 - t * 0.12, Math.sin(a) * r, 0.0115, 1, 8); } g.add(s.mesh(glossy)); return g;
+    } else if (hand === CHEESE) {
+      s.tint('#fbf7ec').box(-0.05, 0, -0.035, 0.05, 0.045, 0.035); s.tint('#d9cfb6'); for (const [x, y] of [[-0.03, 0.012], [0.01, 0.028], [0.034, 0.014]]) s.pipe([x, y, 0.0352], [x, y, 0.0355], 0.004, 0.004, 7, true); s.tint('#e8edf2').box(-0.058, -0.004, -0.043, 0.058, 0, 0.043);
+    } else if (hand === GEVREK) {
+      const t = new THREE.Mesh(new THREE.TorusGeometry(0.056, 0.015, 9, 26), new THREE.MeshStandardMaterial({ color: '#b87333', roughness: 0.65 })); t.position.y = 0.06; g.add(t); s.tint('#f3dfb2'); for (let i = 0; i < 40; i++) { const a = i * 2.4, r = 0.056 + (((i * 7) % 5) - 2) * 0.004, x = Math.cos(a) * r, y = 0.06 + Math.sin(a) * r; s.box(x - 0.0022, y - 0.0022, 0.0135, x + 0.0022, y + 0.0022, 0.0165); }
+    } else if (hand === HONEY || hand === AJVAR) { // a jar with a lid and a paper label
+      const full = hand === HONEY ? '#d18d16' : '#b3301a'; s.tint(full).lathe(0, -0.05, 0, [[0, 0], [0.036, 0], [0.039, 0.006], [0.039, 0.088], [0.032, 0.1]], 22); s.tint(hand === HONEY ? '#e3b94a' : '#d4d8dd').lathe(0, 0.05, 0, [[0.034, 0], [0.035, 0.018], [0, 0.0185]], 22); s.tint('#fbf4e2').lathe(0, -0.028, 0, [[0.0396, 0], [0.0396, 0.042]], 22); s.tint(full).lathe(0, -0.016, 0, [[0.0399, 0], [0.0399, 0.017]], 22); g.add(s.mesh(glossy)); return g;
+    } else if (hand === FLOWERS) {
+      s.tint('#c9b2e0').pipe([0, -0.1, 0], [0, 0.08, 0], 0.016, 0.07, 14); for (let i = 0; i < 11; i++) { const a = i * 2.4, r = i ? 0.028 + (i % 3) * 0.02 : 0, x = Math.cos(a) * r, z = Math.sin(a) * r, y = 0.16 - r * 0.7; s.tint('#4b8a3c').pipe([x * 0.4, 0, z * 0.4], [x, y, z], 0.0028, 0.0024, 4); s.tint(['#e0487e', '#ffd23a', '#f4f1f8', '#e8622e'][i % 4]).lathe(x, y - 0.006, z, [[0, 0], [0.022, 0.012], [0.019, 0.024], [0.006, 0.018]], 9); s.tint('#f6c02c').lathe(x, y + 0.008, z, [[0.007, 0], [0, 0.007]], 6); }
     } else if (hand === SPARKLER) {
       s.tint('#8d9197').pipe([0, -0.07, 0], [0, 0.17, 0], 0.0022, 0.0022, 5, true); s.tint('#4a4a4e').pipe([0, 0.17, 0], [0, 0.31, 0], 0.0045, 0.0045, 6, true); g.add(sparkle(0.31));
     } else if (hand === STEW || hand === RICE || hand === GRILL) { // an open white box, its lid leans back

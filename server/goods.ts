@@ -104,6 +104,10 @@ export class Goods implements Extra {
   /** Somebody real ate what was ordered by phone: one of the kitchens cooked it. Nobody earns from their own order. */
   sold(food: number, by: Kept) { if (!this.on) return; const l = this.kitchens().filter(([k]) => this.h.purses().get(k) !== by); if (!l.length) return; const [key, s] = l[Math.floor(hash(Math.floor(this.h.now() / 1000), food) * l.length) % l.length], den = Math.floor((FOOD_PRICES[food] ?? 0) * REAL_PART); s.till += den; this.dirty = true; const id = this.f.idOf(this.h.purses().get(key)); if (id) this.f.note(id, `Вистинска нарачка од твојата кујна! Тебе ти остануваат ${den} ден.`); }
 
+  /** Jars of ајвар that still fit on the shelves of a place of their own, `kilos` of greens each; and puts them there. */
+  fits(id: string, kilos: number) { const key = this.f.key(id); return !this.on || key === undefined || !this.places(key).length ? 0 : Math.floor(this.room(key, this.stores[key], 5) / kilos + 1e-6); }
+  shelve(id: string, n: number) { const key = this.f.key(id); if (key === undefined) return; this.put(this.store(key, this.h.here().find((p) => p.id === id)?.name ?? ''), 5, n, this.f.today(), 0); this.tell(id); }
+
   /* ---------- people ---------- */
   private visits(id: string) { const u = this.h.purse(id), key = this.f.key(id), s = key === undefined ? undefined : this.stores[key], day = this.f.today(); if (!u || !s) return; const name = cleanText(this.h.here().find((p) => p.id === id)?.name, MAX_NAME); if (s.v !== day || (name && s.w !== name)) { s.v = day; s.w = name || s.w; this.dirty = true; } const den = Math.floor(s.till); if (den > 0) { s.till -= den; this.dirty = true; this.h.pay(id, den, 0, 'Стока за твоето место'); } }
   came(id: string) { if (!this.on) return; this.h.tell(id, this.paddy.seen()); this.visits(id); this.tell(id); }
