@@ -156,7 +156,7 @@ export const WEST_CARS: [number, number, number][] = [
 
 /** x, y, kind as in the other lists of trees; ten and more are conifers. */
 export const WEST_TREES: [number, number, number][] = [
-  [-275, -74, 1], [-281.5, -60.5, 2], ...[126, 129, 150, 154, 158].map((t, i): [number, number, number] => [...along(t, 7.5 + (i % 2) * 2), i % 4]), [-309, -4, 0], [-304, 4, 2], [-299, -8, 1], [-292, 2, 0],
+  [-275, -74, 1], [-281.5, -60.5, 2], ...[126, 129, 153.4, 156, 159.5].map((t, i): [number, number, number] => [...along(t, 7.5 + (i % 2) * 2), i % 4]), [-309, -4, 0], [-304, 4, 2], [-299, -8, 1], [-292, 2, 0],
   [-329, -1, 0], [-330, 8, 1], [-332.5, 17, 2], [-334.5, 25, 0], [-336, 34, 1], [-337, 41, 2], // the big ones in front of the long block
   [-305, 63, 0], [-311, 63.3, 0], [-283, 61.5, 1], [-312, 84, 2], [-307, 97, 0], [-281, 92, 1], [-275, 96, 2], [-299, 119, 0],
   [-360, 74.5, 11], [-352, 88, 11], [-343.5, 119, 0], [-330, 111, 1], [-345, 118, 2],
@@ -164,14 +164,20 @@ export const WEST_TREES: [number, number, number][] = [
 export const WEST_LAMPS: Pt[] = [[-290.6, -54.6], [-330, 50.5], [-318.5, 65.4], [-296, 63], [-272, 63.8], [-342.8, 92], [-332.3, 104], [-343, 128], [-305, 76.4]].map(([x, y]) => [x - 0.5, y - 0.5]);
 /** Concrete poles down the eastern kerb, in the order of their wires. */
 export const WEST_POLES: Pt[] = [along(98.5, 4.4), along(123.5, 4.6), along(149, 4.4), along(171, 4.4), along(200.5, 4.4), [-329.3, 58.5]];
+/** Where Дедо Мраз stands in the winter, across the street from the photo shop, and which way he looks: at the street. */
+export const CLAUS_AT = { at: along(145, 4.5), looks: headingAt(145) + Math.PI / 2 };
 /** Greengrocers: their tables under an awning. Middle, length, which way they look in degrees (270 west), stripes. */
 export const STALLS: [number, number, number, number, string, string][] = [[...along(178, 8), 7, 289, '#2f7a45', '#f0efe8'], [...along(210, 7.4), 6, 285, '#8fa3b5', '#dfe5ea'], [-326.6, 48, 5, 278, '#2f7a45', '#f0efe8'], [-343, 47.8, 5, 180, '#2f7a45', '#3a8a50']];
 /** Garden fences: the picket fence in the west, the stone wall and the low cream one in the east. */
-export const PICKET: [Pt, Pt] = [along(124, -5), along(137, -5)], STONES: [Pt, Pt] = [along(147, 5.2), along(166, 5.2)], CREAM: [Pt, Pt] = [along(124.5, 5.8), along(133.5, 5.8)];
+export const PICKET: [Pt, Pt] = [along(124, -5), along(137, -5)], STONES: [Pt, Pt] = [along(150.2, 5.2), along(166, 5.2)], CREAM: [Pt, Pt] = [along(124.5, 5.8), along(133.5, 5.8)];
 const every = ([a, b]: [Pt, Pt], step = 0.5) => { const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / step); return Array.from({ length: n + 1 }, (_, k): Pt => [a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n]); };
+/** A long red bench in front of the butcher's, its back to the houses. */
+export const WEST_BENCH: [number, number, number] = [...along(168, -5.4), Math.PI / 2 - 0.325];
+/** The brick shed that falls apart at the northern end of the stone wall: from, to along the street, and how far from its middle. */
+export const SHED = { t: [146.4, 150], o: [5.2, 8.2] };
 /** Road signs: place, which way they look in degrees (0 north), and what they show. */
 export const WEST_SIGNS: [number, number, number, ('yield' | 'zebra' | 'round' | 'right')[]][] = [
   [-331.7, 62.6, 5, ['yield', 'round']], [-324, 65.4, 80, ['yield', 'zebra']], [-353.4, 71, 215, ['yield', 'round']], [-332.2, 88, 180, ['yield', 'round']], [-322.8, 79.8, 285, ['zebra']], [-341.5, 58, 20, ['right']], [-350, 65.6, 225, ['right']],
 ];
-export const WEST_SOLID: Pt[] = [...HEDGE.slice(1).flatMap((p, i) => every([HEDGE[i], p])), ...every(PICKET), ...every(STONES), ...every(CREAM), ...WEST_POLES, ...WEST_SIGNS.map(([x, y]): Pt => [x, y]), [WEST_RING.x, WEST_RING.y],
+export const WEST_SOLID: Pt[] = [...HEDGE.slice(1).flatMap((p, i) => every([HEDGE[i], p])), ...every(PICKET), ...every(STONES), ...every(CREAM), ...[SHED.o[0], SHED.o[1]].flatMap((o) => every([along(SHED.t[0], o), along(SHED.t[1], o)])), ...SHED.t.flatMap((t) => every([along(t, SHED.o[0]), along(t, SHED.o[1])])), ...WEST_POLES, ...WEST_SIGNS.map(([x, y]): Pt => [x, y]), [WEST_RING.x, WEST_RING.y],
   ...STALLS.flatMap(([x, y, l, a]) => { const c = Math.cos((a * Math.PI) / 180) * l / 2, s = Math.sin((a * Math.PI) / 180) * l / 2; return every([[x - c, y - s], [x + c, y + s]]); })];

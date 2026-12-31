@@ -480,3 +480,8 @@ Streets and outlines from OpenStreetMap, checked against the satellite picture; 
 - **Guessed:** backs of all houses, everything in the side streets, all houses north of ул. Милан Зечар, the shrubs in pots on the roundabout (taken from the one at Маршал Тито), the arrows and round signs at the western arms.
 - **Ends:** in the south at y 130 like the rest of the western centre, in the west at x -368. Beyond both the ground is only scenery.
 - The map view shows stand-ins made with art/west.ts until somebody with Blender runs art/export.ts and art/town.py.
+
+### ул. Димитар Влахов again, after street pictures and what people who live there say (1.162.0)
+- **Level:** the street is flat, the satellites put it across the foot of the hill. Set in `WAYS` (`shared/heights.ts`): 3.5 m at its northern corner, 2.8 m at the roundabout; the lanes to the west climb from there.
+- **Seen:** Фото Луна right north of the hardware shop, ladders and a hydrant between them, posters on the side of the hardware shop; across the street a brick shed that falls apart, the wall and what grows over it; Месарница ИЛЕ, ДИВА and Славеј in the long block with its red walls behind white balconies, grey posts, bench and bin; the pharmacy, the greengrocers and the red parasol at the corner of ул. 22ри Октомври.
+- **Made up:** Дедо Мраз, the signpost to Green Hub, what is on the posters (no brands).

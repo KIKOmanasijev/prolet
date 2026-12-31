@@ -19,6 +19,9 @@ import { OX, OY } from './world.js';
  * Measured on the pictures of June 2026 (art/town-notes.md): Тодосија Паунов is level, ул. АСНОМ starts right at the crossing.
  */
 export const WAYS: [[number, number, number][], number, number, 'less'?][] = [
+  // ул. Димитар Влахов is level from InnoVerse to its roundabout; the satellites laid it across the foot of the hill. North of it the lane goes up to ул. Браќа Ставреви
+  [[[-234, -230, 5.2], [-236, -294, 7.2]], 9, 45], [[[-234, -144, 3.5], [-234, -230, 5.2]], 9, 90],
+  [[[-234, -144, 3.5], [-247, -113, 3.4], [-284, -70, 3.3], [-304.9, -36.1, 3.2], [-315.6, -6.1, 3.1], [-333.2, 45, 3], [-337, 76, 2.8]], 16, 100],
   // South of the boulevard and behind the police station the satellites took blocks and trees for a hill of two metres: it is flat
   [[[-20, 112, -1.7], [50, 112, -1.15], [80, 122, -0.85], [130, 170, -0.45], [168, 208, -0.6]], 24, 18],
   [[[-137, 132.5, -1.75], [-120, 132.5, -1.75]], 15, 9], // the football pitch of the schools is level

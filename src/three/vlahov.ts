@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { heightAt } from '../../shared/heights.js';
 import { along, INNO_POLES } from '../../shared/innoverse.js';
-import { CREAM, HEDGE, MEDIAN, PICKET, STALLS, STONES, WEST_CROSSINGS, WEST_POLES, WEST_SIGNS } from '../../shared/vlahov.js';
+import { CREAM, HEDGE, MEDIAN, PICKET, SHED, STALLS, STONES, WEST_CROSSINGS, WEST_POLES, WEST_SIGNS } from '../../shared/vlahov.js';
 import { OX, OY, type Pt } from '../../shared/world.js';
 import { drawn } from './assets.js';
 import { Side } from './facade.js';
@@ -25,8 +25,35 @@ const plates = () => drawn(512, 128, (c) => {
   disc(448, 60, '#f2f1ec'); disc(448, 57, '#1f57b4'); c.fillStyle = '#f6f5f0'; c.fillRect(414, 57, 40, 14); tri('#f6f5f0', 450, 38, 486, 64, 450, 90);
 });
 
+/** Posters on the side of the hardware shop: tools on strong colours, no brands. */
+const POSTERS = 5, posters = () => drawn(640, 200, (c) => {
+  const word = ['АЛАТ', 'ДУПЧАЛКИ', 'КОСИЛКИ', 'КЛУЧЕВИ', 'РАБОТНА ОБЛЕКА'], back = ['#5a3f36', '#2c2d31', '#3f8a3a', '#a3242a', '#d0562a'];
+  for (let i = 0; i < POSTERS; i++) {
+    c.save(); c.translate(i * 128, 0); c.fillStyle = back[i]; c.fillRect(0, 0, 128, 200); c.fillStyle = 'rgba(255,255,255,.13)'; c.beginPath(); c.moveTo(0, 120); c.lineTo(128, 60); c.lineTo(128, 130); c.lineTo(0, 190); c.fill();
+    c.fillStyle = i === 2 ? '#f08a24' : '#f4f1ea'; c.font = "800 26px 'Rubik Variable', Arial, sans-serif"; c.textAlign = 'center'; c.fillText(word[i], 64, 34, 116); c.lineWidth = 9; c.lineCap = 'round'; c.strokeStyle = i === 1 ? '#f08a24' : '#dfe2e4'; c.fillStyle = '#f0702a'; const line = (...p: number[]) => { c.beginPath(); c.moveTo(p[0], p[1]); for (let k = 2; k < p.length; k += 2) c.lineTo(p[k], p[k + 1]); c.stroke(); };
+    if (i === 0) { line(30, 160, 92, 80); c.fillRect(72, 62, 42, 26); } if (i === 1) { c.fillRect(30, 80, 62, 28); c.fillRect(70, 100, 20, 48); c.fillRect(60, 144, 42, 20); line(30, 94, 10, 94); }
+    if (i === 2) { c.fillRect(26, 128, 62, 26); c.fillStyle = '#1c1d20'; for (const x of [34, 82]) { c.beginPath(); c.arc(x, 158, 13, 0, 7); c.fill(); } c.strokeStyle = '#1c1d20'; c.lineWidth = 5; line(82, 128, 112, 74); }
+    if (i === 3) for (const x of [36, 64, 92]) { line(x, 88, x, 160); c.beginPath(); c.arc(x, 80, 10, 0.6, 5.6); c.stroke(); }
+    if (i === 4) { c.fillStyle = '#e8c39c'; c.beginPath(); c.arc(64, 74, 14, 0, 7); c.fill(); c.fillStyle = '#c23028'; c.fillRect(47, 52, 34, 14); c.fillStyle = '#3a3d44'; c.fillRect(42, 90, 44, 54); c.fillRect(44, 144, 17, 46); c.fillRect(67, 144, 17, 46); c.fillStyle = '#e8a02a'; c.fillRect(42, 108, 44, 6); }
+    c.restore();
+  }
+});
+
+const guide = () => drawn(512, 128, (c) => { c.fillStyle = '#1f6a45'; c.fillRect(0, 0, 512, 128); c.strokeStyle = '#f2f5ee'; c.lineWidth = 5; c.strokeRect(6, 6, 500, 116); c.fillStyle = '#f2f5ee'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = "800 54px 'Rubik Variable', Arial, sans-serif"; c.fillText('GREEN HUB', 306, 46, 360); c.font = "600 30px 'Rubik Variable', Arial, sans-serif"; c.fillText('ул. 22ри Октомври', 306, 93, 360); c.lineWidth = 13; c.lineCap = 'round'; c.beginPath(); c.moveTo(96, 64); c.lineTo(32, 64); c.moveTo(56, 40); c.lineTo(32, 64); c.lineTo(56, 88); c.stroke(); });
+/** The butcher's: the oval over the door, and the pictures in both windows. */
+const butcher = () => drawn(1024, 256, (c) => {
+  c.clearRect(0, 0, 1024, 256); const word = (t: string, x: number, y: number, size: number, f: string, wide: number) => { c.fillStyle = f; c.font = `800 ${size}px 'Rubik Variable', Arial, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(t, x, y, wide); };
+  c.fillStyle = '#2f5a3a'; c.beginPath(); c.ellipse(256, 128, 254, 124, 0, 0, 7); c.fill(); c.fillStyle = '#f4f1ea'; c.beginPath(); c.ellipse(256, 128, 242, 112, 0, 0, 7); c.fill(); word('СВЕЖО МЕСО ОД СОПСТВЕНА ФАРМА', 256, 74, 25, '#2f5a3a', 380); word('ИЛЕ', 256, 146, 112, '#c8202a', 300);
+  for (const x0 of [512, 768]) {
+    c.fillStyle = '#f1eeea'; c.fillRect(x0, 0, 256, 256); c.strokeStyle = '#2a2526'; c.lineWidth = 5; c.beginPath(); c.arc(x0 + 128, 66, 46, Math.PI, 0); c.stroke(); word('МЕСАРНИЦА', x0 + 128, 48, 15, '#2a2526', 80); c.fillStyle = '#c8202a'; c.fillRect(x0 + 62, 72, 132, 40); word('ИЛЕ', x0 + 128, 93, 34, '#f6f3ee', 110);
+    let s = x0; const r = () => { s = (s * 16807) % 2147483647; return s / 2147483647; }; c.save(); c.beginPath(); c.rect(x0, 140, 256, 116); c.clip(); c.fillStyle = '#7d1f22'; c.fillRect(x0, 140, 256, 116);
+    for (let k = 0; k < 34; k++) { const x = x0 + r() * 256, y = 146 + (k / 34) * 112, a = (r() - 0.5) * 0.8, l = 26 + r() * 22; c.save(); c.translate(x, y); c.rotate(a); c.fillStyle = '#e9c9bd'; c.beginPath(); c.ellipse(0, 0, l, 13, 0, 0, 7); c.fill(); c.fillStyle = ['#b5343a', '#a32a30', '#c4474a'][k % 3]; c.beginPath(); c.ellipse(1, 2, l - 4, 9.5, 0, 0, 7); c.fill(); c.strokeStyle = 'rgba(240,205,195,.7)'; c.lineWidth = 2; for (let q = -1; q < 2; q++) { c.beginPath(); c.moveTo(q * 12 - 5, -4); c.lineTo(q * 12 + 5, 7); c.stroke(); } c.restore(); }
+    c.restore();
+  }
+});
+
 export function vlahov() {
-  const g = new THREE.Group(), hard = new Shape(), iron = new Shape(), leaf = new Shape(), signs = new Shape(), paint = new Shape(), wires = new Shape(), all = [hard, iron, leaf, signs];
+  const g = new THREE.Group(), hard = new Shape(), iron = new Shape(), leaf = new Shape(), signs = new Shape(), paint = new Shape(), wires = new Shape(), prints = new Shape(), meat = new Shape(), way = new Shape(), all = [hard, iron, leaf, signs, prints, meat, way];
   const stand = (p: Pt, make: (x: number, z: number) => void) => { const [x, z] = M(p); levelled(all, heightAt(x, z), () => make(x, z)); };
   /** Points along a line, at most `step` metres apart. */
   const walk = (line: Pt[], step: number): Pt[] => line.slice(1).flatMap((q, i) => { const p = line[i], n = Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1]) / step); return Array.from({ length: n + (i === line.length - 2 ? 1 : 0) }, (_, k): Pt => [p[0] + ((q[0] - p[0]) * k) / n, p[1] + ((q[1] - p[1]) * k) / n]); });
@@ -42,6 +69,34 @@ export function vlahov() {
   pairs(walk(STONES, 0.6), (a, b, i) => { hard.tint(['#99917f', '#8a8272', '#a69e8c', '#7f786a'][(i * 7) % 4]).beam(a[0], a[1], b[0], b[1], 0.32, -0.3, 0.86); if (i % 5 === 1) hard.tint('#cfc8b6').box(a[0] - 0.2, -0.3, a[1] - 0.2, a[0] + 0.2, 1.25, a[1] + 0.2); });
   { const r = dice(31); for (const [x, z] of walk(STONES, 0.4).map(M)) for (let k = 0; k < 16; k++) tuft(r, x + (r() - 0.3) * 0.7, 0.75 + r() * 0.75, z + (r() - 0.5) * 0.6, ['#3f6a34', '#4f7d3c', '#35592d'], 0.13); }
   pairs(walk(CREAM, 1.5), (a, b) => { hard.tint('#e2d8bc').beam(a[0], a[1], b[0], b[1], 0.24, -0.3, 0.6); hard.tint('#b8ae98').beam(a[0], a[1], b[0], b[1], 0.32, 0.6, 0.66); });
+  // Over the southern half of the wall fig and ailanthus hang down to the pavement
+  { const r = dice(37); for (const [x, z] of walk([along(156, 5.9), along(166, 5.9)], 0.5).map(M)) { const top = 1.5 + r() * 0.9; for (let k = 0; k < 130; k++) { const h = r(), w = 1.15 - h * 0.5; tuft(r, x + (r() - 0.5) * w, 0.7 + h * top, z + (r() - 0.5) * w, ['#2f5a2b', '#3f6f34', '#4f8238', '#5d9040'], 0.1); } } }
+  // The shed: plaster that came off brick, dark posts, a tin roof that leans to the south
+  stand(along(148, 6.7), () => {
+    const c = [[0, 0], [1, 0], [1, 1], [0, 1]].map(([a, b]) => M(along(SHED.t[a], SHED.o[b]))), high = [3.3, 2.35, 2.35, 3.3], r = dice(61);
+    for (let k = 0; k < 4; k++) {
+      const [a, b] = [c[k], c[(k + 1) % 4]], l = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.round(l / 0.27);
+      for (let i = 0; i < n; i++) for (let y = 0; y < 34; y++) { const t = (i + (y % 2 ? 0.5 : 0)) / n, e = Math.min(1, t + 1 / n), h = y * 0.1, top = high[k] + (high[(k + 1) % 4] - high[k]) * t; if (h > top - 0.1 || (k === 0 && t > 0.42 && t < 0.62 && h > 0.5 && h < 1.3 - Math.abs(t - 0.52) * 5)) continue; const bare = t > 0.5 + Math.sin(h * 4 + k) * 0.12 + Math.sin(h * 1.7 + k * 2) * 0.12; hard.tint(bare ? ['#9a5a40', '#87492f', '#a8694c', '#7c4a38'][Math.floor(r() * 4)] : ['#b9b0a0', '#b6ad9d'][y % 2]).beam(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[0] + (b[0] - a[0]) * e, a[1] + (b[1] - a[1]) * e, bare ? 0.2 + r() * 0.02 : 0.24, h, h + (bare ? 0.09 : 0.1)); }
+      iron.tint('#4a3a2e').pipe([a[0], -0.2, a[1]], [a[0], high[k], a[1]], 0.08, 0.07, 5);
+    }
+    const o = (t: number, d: number, y: number): V3 => { const [x, z] = M(along(t, d)); return [x, y, z]; }, [t0, t1] = SHED.t, [o0, o1] = SHED.o; for (const d of [0, -0.05]) leaf.tint(d ? '#4b4138' : '#9ba1a4').quad(o(t0 - 0.35, o0 - 0.4, 3.52 + d), o(t1 + 0.35, o0 - 0.4, 2.38 + d), o(t1 + 0.35, o1 + 0.3, 2.38 + d), o(t0 - 0.35, o1 + 0.3, 3.52 + d));
+  });
+  // A wheelbarrow at the kerb, put up on its nose
+  stand(along(153.5, 2.7), (x, z) => { iron.tint('#17181a').pipe([x - 0.05, 0.19, z - 0.3], [x + 0.05, 0.19, z - 0.3], 0.19, 0.19, 14, true); for (const s of [-0.27, 0.27]) { iron.tint('#17181a').pipe([x + s * 0.3, 0.19, z - 0.3], [x + s, 0.75, z - 0.05], 0.018, 0.018, 6); iron.pipe([x + s, 0.75, z - 0.05], [x + s, 1.25, z - 0.35], 0.018, 0.018, 6); iron.tint('#1f8f94').pipe([x + s, 1.17, z - 0.3], [x + s, 1.3, z - 0.38], 0.026, 0.026, 6, true); } hard.tint('#178a90'); const P = (u: number, y: number, d: number): V3 => [x + u, y, z + d]; hard.quad(P(-0.2, 0.08, 0.12), P(0.2, 0.08, 0.12), P(0.31, 0.95, 0.2), P(-0.31, 0.95, 0.2)); hard.quad(P(0.2, 0.08, 0.12), P(-0.2, 0.08, 0.12), P(-0.31, 0.95, 0.2), P(0.31, 0.95, 0.2)); for (const s of [-1, 1]) { hard.quad(P(s * 0.2, 0.08, 0.12), P(s * 0.31, 0.95, 0.2), P(s * 0.31, 0.9, -0.08), P(s * 0.2, 0.2, -0.02)); hard.quad(P(s * 0.31, 0.95, 0.2), P(s * 0.2, 0.08, 0.12), P(s * 0.2, 0.2, -0.02), P(s * 0.31, 0.9, -0.08)); } });
+  // Дедо Мраз has a sack and presents beside him
+  stand(along(143.9, 4.9), (x, z) => { hard.tint('#8a5a34').lathe(x, 0, z, [[0.02, 0], [0.3, 0.02], [0.36, 0.28], [0.28, 0.6], [0.1, 0.78], [0.17, 0.9], [0.02, 0.86]], 16); iron.tint('#d8b04a').lathe(x, 0.75, z, [[0.09, 0], [0.13, 0.03], [0.09, 0.06]], 12); for (const [dx, dz, s, c, b] of [[0.35, 0.42, 0.19, '#2f7a45', '#f4e6b0'], [-0.12, 0.55, 0.15, '#c22a2e', '#f4f1ea'], [0.32, 0.45, 0.12, '#2f5fa8', '#f0c040']] as const) { const y = s === 0.12 ? 0.38 : 0; hard.tint(c).box(x + dx - s, y, z + dz - s, x + dx + s, y + s * 2, z + dz + s); hard.tint(b).box(x + dx - 0.03, y, z + dz - s - 0.006, x + dx + 0.03, y + s * 2 + 0.008, z + dz + s + 0.006); hard.box(x + dx - s - 0.006, y, z + dz - 0.03, x + dx + s + 0.006, y + s * 2 + 0.006, z + dz + 0.03); } });
+  // The side of the hardware shop: posters over a foot of yellow stones
+  stand([-322.9, -14.25], () => { const w = new Side(M([-328.5, -16.3]), M([-317.3, -12.2])), r = dice(71); for (let i = 0; i < POSTERS; i++) { const s = 0.7 + i * 2.1, u = i / POSTERS; prints.quad(w.p(s, 0.95, 0.03), w.p(s + 2, 0.95, 0.03), w.p(s + 2, 3.05, 0.03), w.p(s, 3.05, 0.03), [u + 0.001, 0.004, u + 1 / POSTERS - 0.001, 0.996]); } for (let s = 0; s < w.l - 0.3; s += 0.38) for (let y = 0; y < 3; y++) { hard.tint(['#b99a62', '#cdb88a', '#a5814e', '#8f6f4a'][Math.floor(r() * 4)]); w.box(hard, s, y * 0.3 - 0.05, s + 0.33, y * 0.3 + 0.22, 0, 0.04 + r() * 0.03); } });
+  // Месарница ИЛЕ in the long block
+  stand([-331.8, 6.5], () => { const w = new Side(M([-333, 10.9]), M([-332.5, -6])), put = (s0: number, y0: number, s1: number, y1: number, o: number, u0: number, u1: number) => meat.quad(w.p(s0, y0, o), w.p(s1, y0, o), w.p(s1, y1, o), w.p(s0, y1, o), [u0 + 0.001, 0.004, u1 - 0.001, 0.996]); put(0.32, 0.5, 3.08, 2.6, 0.03, 0.5, 0.75); put(4.85, 0.5, 6.45, 2.6, 0.03, 0.75, 1); put(2.3, 2.52, 5.1, 3.24, 0.3, 0, 0.5); iron.tint('#54585b'); for (const s of [2.9, 4.5]) iron.pipe(w.p(s, 2.9, 0), w.p(s, 2.9, 0.28), 0.03, 0.03, 5); });
+  // The square in front: grey posts along the kerb that lean a little, a bin with red boards; the red parasol at the corner of 22ри Октомври
+  for (let t = 168; t < 204; t += 2.3) stand(along(t, -3.05), (x, z) => { const [a, b] = M(along(t, -3.2)); iron.tint('#5b6068').pipe([x, 0, z], [a, 0.85, b], 0.06, 0.05, 8, true); });
+  stand(along(166.2, -5.6), (x, z) => { iron.tint('#5b6068').box(x - 0.27, 0, z - 0.27, x + 0.27, 0.95, z + 0.27); hard.tint('#a3402c'); for (let k = 0; k < 4; k++) hard.box(x - 0.29, 0.12 + k * 0.2, z - 0.24, x + 0.29, 0.26 + k * 0.2, z + 0.24); });
+  stand(along(187.5, 7), (x, z) => { iron.tint('#d8dadc').pipe([x, 0, z], [x, 2.75, z], 0.03, 0.03, 8); hard.tint('#8f8d88').box(x - 0.3, 0, z - 0.3, x + 0.3, 0.12, z + 0.3); const q: Pt[] = [[-1.5, -1.5], [1.5, -1.5], [1.5, 1.5], [-1.5, 1.5]]; leaf.tint('#c8322c'); q.forEach(([a, b], i) => { const [d, e] = q[(i + 1) % 4]; leaf.tri([x + a, 2.2, z + b], [x + d, 2.2, z + e], [x, 2.8, z]); leaf.quad([x + a, 2.02, z + b], [x + d, 2.02, z + e], [x + d, 2.2, z + e], [x + a, 2.2, z + b]); }); for (const [dx, dz, c] of [[-0.75, 0.3, '#5c8a3a'], [0.75, -0.2, '#c98a4a']] as const) { hard.tint('#2f5fa8').box(x + dx - 0.3, 0, z + dz - 0.22, x + dx + 0.3, 0.62, z + dz + 0.22); for (let k = 0; k < 6; k++) leaf.tint(c).lathe(x + dx - 0.18 + (k % 3) * 0.18, 0.58, z + dz - 0.09 + Math.floor(k / 3) * 0.18, [[0.02, 0], [0.1, 0.07], [0.08, 0.15], [0.01, 0.18]], 8); } });
+  // A signpost at that corner; not there in the real town, it shows the way to Green Hub
+  stand([-321.2, 29.6], (x, z) => { iron.tint('#8f959b').pipe([x, 0, z], [x, 2.9, z], 0.035, 0.035, 7, true); const a = 0.5, ux = Math.cos(a), uz = -Math.sin(a), P = (u: number, y: number, o: number): V3 => [x + ux * u + uz * o, y, z + uz * u - ux * o]; way.quad(P(2.05, 2.3, 0.05), P(-0.15, 2.3, 0.05), P(-0.15, 2.85, 0.05), P(2.05, 2.85, 0.05)); iron.tint('#2b5a40').quad(P(-0.15, 2.3, 0.04), P(2.05, 2.3, 0.04), P(2.05, 2.85, 0.04), P(-0.15, 2.85, 0.04)); });
+  // Aluminium ladders and a hydrant between the two shops
+  stand([-313.6, -21.4], () => { const w = new Side(M([-317.3, -12.2]), M([-314, -21.1])); iron.tint('#c3c8cb'); for (let k = 0; k < 4; k++) { const s = w.l - 0.45 - k * 0.12, h = 3.1 - k * 0.35, o = 0.42 + k * 0.09; for (const d of [0, 0.36]) iron.pipe(w.p(s - d, 0, o + 0.12), w.p(s - d, h, o - 0.22), 0.022, 0.022, 4); for (let y = 0.3; y < h; y += 0.3) iron.pipe(w.p(s, y, o + 0.12 - (y / h) * 0.34), w.p(s - 0.36, y, o + 0.12 - (y / h) * 0.34), 0.014, 0.014, 4); } const q = w.p(w.l + 0.35, 0, 0.4); hard.tint('#b5472c').lathe(q[0], 0, q[2], [[0.11, 0], [0.09, 0.05], [0.08, 0.42], [0.11, 0.45], [0.09, 0.56], [0.03, 0.62], [0.03, 0.67], [0.01, 0.68]], 12); });
   // Two cypresses in pots at the door of no. 88
   for (const t of [138, 141.6]) stand(along(t, 5.4), (x, z) => { hard.tint('#a5583e').lathe(x, 0, z, [[0.2, 0], [0.27, 0.42], [0.22, 0.44]], 12); leaf.tint('#35572f').lathe(x, 0.4, z, [[0.08, 0], [0.24, 0.3], [0.17, 1], [0.01, 1.6]], 9); });
 
@@ -86,9 +141,9 @@ export function vlahov() {
   for (const [x, y, deg, wide] of [[-335.9, 64.6, 188, 5], [-326.2, 70, 264, 3.8], [-347.8, 73.6, 135, 3.8], [-335.1, 87.6, 0, 3]]) { const a = (deg * Math.PI) / 180, dx = -Math.cos(a), dy = -Math.sin(a), n = Math.round(wide / 0.7); for (let k = 0; k < n; k++) { const o = (k - (n - 1) / 2) * 0.7; bar(x + dx * (o - 0.22), y + dy * (o - 0.22), x + dx * (o + 0.22), y + dy * (o + 0.22), 0.35); } }
   { const t0: Pt = [-326.4, 82.3], t1: Pt = [-321.4, 79.2]; for (let k = 0; k < 4; k++) { const x = t0[0] + ((t1[0] - t0[0]) * k) / 4, y = t0[1] + ((t1[1] - t0[1]) * k) / 4; bar(x, y, x + 0.9, y - 1.3 + k * 0.15, 0.22); } }
 
-  bend(paint, 2); bend(hard, 3); bend(iron, 3); bend(leaf, 3); bend(signs);
+  bend(paint, 2); bend(hard, 3); bend(iron, 3); bend(leaf, 3); bend(signs); bend(prints); bend(meat); bend(way);
   const plain = (roughness: number, metalness = 0, more: THREE.MeshStandardMaterialParameters = {}) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness, metalness, ...more });
-  g.add(hard.mesh(plain(0.9)), iron.mesh(plain(0.5, 0.3)), leaf.mesh(plain(0.95, 0, { side: THREE.DoubleSide })), wires.mesh(plain(0.6), false), signs.mesh(new THREE.MeshStandardMaterial({ map: plates(), alphaTest: 0.5, roughness: 0.4 }), false),
+  g.add(hard.mesh(plain(0.9)), iron.mesh(plain(0.5, 0.3)), leaf.mesh(plain(0.95, 0, { side: THREE.DoubleSide })), wires.mesh(plain(0.6), false), way.mesh(new THREE.MeshStandardMaterial({ map: guide(), roughness: 0.5, side: THREE.DoubleSide }), false), meat.mesh(new THREE.MeshStandardMaterial({ map: butcher(), alphaTest: 0.5, roughness: 0.55, side: THREE.DoubleSide }), false), prints.mesh(new THREE.MeshStandardMaterial({ map: posters(), roughness: 0.75 }), false), signs.mesh(new THREE.MeshStandardMaterial({ map: plates(), alphaTest: 0.5, roughness: 0.4 }), false),
     paint.mesh(new THREE.MeshStandardMaterial({ color: '#dcdad0', roughness: 0.8, transparent: true, opacity: 0.8, side: THREE.DoubleSide, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 }), false));
   return g;
 }
