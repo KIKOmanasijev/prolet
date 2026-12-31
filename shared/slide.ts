@@ -4,6 +4,7 @@
  * and hardly at all with the handbrake pulled. Steering against the slide catches it, as in a real car.
  */
 import { crashes, drive, type Car } from './cars.js';
+import { isMoped } from './moped.js';
 import type { World } from './world.js';
 
 /** side: how fast it slides to its right, in m/s; spin: how fast the tail swings round, in rad/s. */
@@ -16,7 +17,7 @@ type Fit = Parameters<typeof drive>[7];
 
 /** One step at the wheel, instead of drive(). wet: 0 to 1. */
 export function steerOn(c: Car, s: Slide, dt: number, gas: number, steer: number, hand: boolean, grade: number, boost: boolean, fit: Fit, wet = 0) {
-  const from = c.a, swing = hand && c.v > 4 && (Math.abs(steer) > 0.2 || Math.abs(s.side) > 1);
+  const from = c.a, swing = hand && !isMoped(c.color) && c.v > 4 && (Math.abs(steer) > 0.2 || Math.abs(s.side) > 1);
   // The handbrake holds only the back wheels: straight ahead it stops the car, in a bend the tail comes round
   drive(c, dt, swing ? 0 : gas, steer, hand && !swing, grade, boost, fit);
   if (swing) c.v = Math.max(0, c.v - 4.5 * (c.v / Math.hypot(c.v, s.side)) * dt);
@@ -37,6 +38,6 @@ export function steerOn(c: Car, s: Slide, dt: number, gas: number, steer: number
 /** The way to the side, before roll() takes the car forward. Returns how hard its flank hit something, in m/s. */
 export function slip(world: World, cars: Iterable<Car>, c: Car, s: Slide, dt: number): number {
   if (!s.side) return 0; const list = [...cars], go = s.side * dt, x = c.x + Math.cos(c.a) * go, y = c.y + Math.sin(c.a) * go;
-  if (!crashes(world, list, c.id, x, y, c.a)) { c.x = x; c.y = y; return 0; }
+  if (!crashes(world, list, c.id, x, y, c.a, c.color)) { c.x = x; c.y = y; return 0; }
   const hit = Math.abs(s.side); s.side *= hit > 2 ? -0.2 : 0; s.spin = 0; return hit;
 }

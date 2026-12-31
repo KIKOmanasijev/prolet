@@ -84,6 +84,12 @@ export function engine(rate: number): Sound {
   for (let i = 0; i < n; i++) { const t = i / rate; let v = 0; for (let h = 1; h <= 9; h++) v += Math.sin(2 * Math.PI * 32 * h * t + h * h) * [0, 0.5, 1, 0.35, 0.7, 0.2, 0.3, 0.12, 0.2, 0.06][h]; low += (rnd() - low) * 0.05; out[i] = Math.tanh(v * 0.5) + low * 0.25 * Math.sin((Math.PI * i) / n) ; }
   return level(out, 0.16);
 }
+/** One second of a moped: a small two-stroke that rattles more than it roars. */
+export function putter(rate: number): Sound {
+  const n = rate, out = new Float32Array(n), rnd = noiseOf(78); let a = 0;
+  for (let i = 0; i < n; i++) { const t = i / rate, k = (t * 46) % 1; a += (rnd() - a) * 0.35; const pop = Math.exp(-k * 7) * Math.sin(2 * Math.PI * 184 * (k / 46)) * (0.85 + 0.15 * Math.sin(2 * Math.PI * 23 * t)); out[i] = Math.tanh(pop * 1.7 + 0.3 * Math.sin(2 * Math.PI * 92 * t) + 0.16 * Math.sin(2 * Math.PI * 276 * t)) + a * 0.3 * Math.exp(-k * 5) * Math.sin((Math.PI * i) / n); }
+  return level(out, 0.16);
+}
 /** A cup put down on its saucer, or a spoon against it. */
 export function clink(rate: number, kind: number): Sound {
   const out = new Float32Array(Math.floor(rate * 0.5)), tones = [[2350, 3870, 5640], [2780, 4510, 6900], [1930, 3260, 5120], [3340, 5230, 7480]][kind % 4], hits = kind % 2 ? [0, 0.085, 0.16] : [0, 0.045];
@@ -130,9 +136,9 @@ export function footOn(world: World, x: number, y: number): Ground {
   const t = world.tiles[Math.floor(y) * W + Math.floor(x)]; return t === T.Grass || t === T.Bank ? 'grass' : 'hard';
 }
 
-export interface Around { /** right at the water one hears the single splashes too */ ripple: number; /** where the water is from here, a step of length 1 or less */ bankX: number; bankY: number; cafe: number; wind: number; river: number; fountain: number; market: number; birds: number; engine: number; /** tyres that slide, 0 to 1 */ tyres: number; /** how fast the engine turns, 1 at rest */ turns: number }
+export interface Around { /** right at the water one hears the single splashes too */ ripple: number; /** where the water is from here, a step of length 1 or less */ bankX: number; bankY: number; cafe: number; wind: number; river: number; fountain: number; market: number; birds: number; engine: number; /** the same for a moped */ moped: number; /** tyres that slide, 0 to 1 */ tyres: number; /** how fast the engine turns, 1 at rest */ turns: number }
 /** How loud everything is at this spot, each 0 to 1. */
-export function around(x: number, y: number, night: number, car: number | null, top = TOP): Around {
+export function around(x: number, y: number, night: number, car: number | null, top = TOP, moped = false): Around {
   const px = Math.max(BAR.x0 - x, 0, x - BAR.x1 - 1), py = Math.max(BAR.y0 - y, 0, y - BAR.y1 - 1), out = Math.hypot(px, py), inside = out === 0 || inHome(x, y), near = (d: number, r: number) => Math.max(0, 1 - d / r) ** 2, open = (inside ? 0.12 : 1) * (car === null ? 1 : 0.45);
   const [west, east] = across(RIVER, Math.max(-OY, Math.min(RIVER_END, Math.min(H, y) - OY))), rx = x - OX, bank = Number.isFinite(west) ? Math.max(west - rx, 0, rx - east) : 99;
   // Water carries far over the flat banks, but the houses swallow it after two rows
@@ -140,11 +146,11 @@ export function around(x: number, y: number, night: number, car: number | null, 
   const square = Math.hypot(x - OX - 1.5, y - OY + 77.5);
   return {
     cafe: out === 0 ? 1 : 0.3 * near(out, 9) * open, wind: open, river: river * open, ripple: near(bank, 9) * open, bankX: side * Math.min(1, bank / 5), bankY: 0, fountain: near(square, 24) * open, market: near(square, 26) * open,
-    birds: (1 - night) * open * (y - OY < -3 && rx > -40 && rx < 52 ? 1 : 0.35), engine: car === null ? 0 : 1, tyres: 0, turns: car === null ? 1 : 0.8 + revs(car, top) * 1.5 + Math.abs(car) * 0.02,
+    birds: (1 - night) * open * (y - OY < -3 && rx > -40 && rx < 52 ? 1 : 0.35), engine: car === null || moped ? 0 : 1, moped: car !== null && moped ? 1 : 0, tyres: 0, turns: car === null ? 1 : 0.8 + revs(car, top) * 1.5 + Math.abs(car) * 0.02,
   };
 }
 
-const LOUD = { cafe: 0.42, wind: 0.1, river: 0.95, ripple: 0.5, fountain: 0.8, market: 0.3, birds: 0.4, engine: 0.16, tyres: 0.3 };
+const LOUD = { cafe: 0.42, wind: 0.1, river: 0.95, ripple: 0.5, fountain: 0.8, market: 0.3, birds: 0.4, engine: 0.16, moped: 0.13, tyres: 0.3 };
 type Layer = keyof typeof LOUD;
 export class Ambient {
   /** 0 to 1, only for this player */
@@ -182,11 +188,11 @@ export class Ambient {
     if (l) return l;
     const from: Partial<Record<Layer, keyof typeof RECORDED>> = { cafe: 'cafe', market: 'cafe', river: 'river', ripple: 'river', fountain: 'fountain', birds: 'birds' }, tape = from[name] && this.tape(ctx, from[name]!);
     if (from[name] && !tape) return undefined;
-    const make: Partial<Record<Layer, (r: number) => Sound>> = { cafe: murmur, market: murmur, wind, river: (r) => water(r, false), ripple: (r) => water(r, true), fountain: (r) => water(r, true), engine, tyres: squeal };
+    const make: Partial<Record<Layer, (r: number) => Sound>> = { cafe: murmur, market: murmur, wind, river: (r) => water(r, false), ripple: (r) => water(r, true), fountain: (r) => water(r, true), engine, moped: putter, tyres: squeal };
     const src = ctx.createBufferSource(), gain = ctx.createGain(), soft = ctx.createBiquadFilter(), pan = ctx.createStereoPanner();
     if (tape && tape !== 'lost') src.buffer = tape; else if (make[name]) src.buffer = this.buffer(ctx, name === 'market' ? 'cafe' : name, make[name]!);
     src.loop = true; gain.gain.value = 0;
-    soft.type = name === 'ripple' ? 'highpass' : 'lowpass'; soft.frequency.value = { cafe: 5200, market: 2600, wind: 900, river: 2600, ripple: 1500, fountain: 9000, birds: 9000, engine: 700, tyres: 3200 }[name];
+    soft.type = name === 'ripple' ? 'highpass' : 'lowpass'; soft.frequency.value = { cafe: 5200, market: 2600, wind: 900, river: 2600, ripple: 1500, fountain: 9000, birds: 9000, engine: 700, moped: 1500, tyres: 3200 }[name];
     if (name === 'ripple') src.playbackRate.value = 1.22;
     src.connect(soft).connect(gain).connect(pan).connect(this.out!); src.start(0, src.buffer ? Math.random() * src.buffer.duration : 0);
     l = { gain, src, soft, pan }; this.layers.set(name, l);
@@ -219,7 +225,7 @@ export class Ambient {
       if (!l) continue; // still on its way
       l.gain.gain.setTargetAtTime(v, t, name === 'tyres' ? 0.05 : 0.5);
       if (name === 'river' || name === 'ripple') { l.pan.pan.setTargetAtTime(side(a.bankX, a.bankY) * 0.75, t, 0.25); if (name === 'river') l.soft.frequency.setTargetAtTime(700 + 9500 * a.river ** 1.3, t, 0.4); } // far water is only a rush
-      if (name === 'engine') l.src.playbackRate.setTargetAtTime(a.turns, t, 0.15);
+      if (name === 'engine' || name === 'moped') l.src.playbackRate.setTargetAtTime(a.turns, t, 0.15);
     }
     if (built) return;
     const due = (k: keyof typeof this.next, from: number, to: number) => { if (t < this.next[k]) return false; const first = this.next[k] === 0; this.next[k] = t + from + Math.random() * (to - from); return !first; }, pick = Math.floor(Math.random() * 6);

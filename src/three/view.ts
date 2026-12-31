@@ -51,6 +51,7 @@ import { drops, makeStreet } from './street.js';
 import { South } from './south.js';
 import { makeTown, type Lit } from './town.js';
 import { SHOWN } from '../../shared/cars.js';
+import { isMoped } from '../../shared/moped.js';
 /** The cars in the yard of Autowelt: only to look at. */
 const FOR_SALE = SHOWN.map((c) => ({ ...c, names: '', mine: false, talking: false, lights: false }));
 import { drink as poured, table as things } from './things.js';
@@ -254,7 +255,7 @@ export class View3D {
   calm = false; /** shapes that still wait for simpler versions */ get undone() { return undone(); } private seenAt = new THREE.Matrix4(); private restless = 0;
   private rest(s: Scene) {
     const e = this.camera.matrixWorld.elements, o = this.seenAt.elements, eye = this.camera.position, close = (x: number, y: number, d: number) => Math.hypot(x - eye.x, y - eye.z) < d;
-    if (e.some((v, i) => Math.abs(v - o[i]) > 0.0015) || s.actors.some((a) => !/^(idle|sit|talk|type|sip|work)$/.test(a.anim) && close(a.x, a.y, 11)) || s.bursts?.length || (s.dog && /walk|trot|slink|bark/.test(s.dog.anim) && close(s.dog.x, s.dog.y, 11)) || s.cars?.some((c) => c.mine || (c.siren && close(c.x, c.y, 90)) || (c.names && close(c.x, c.y, 45))) || s.actors.some((a) => a.raise !== undefined || a.leap !== undefined || a.hand === GUITAR) || this.lens) this.restless = s.time;
+    if (e.some((v, i) => Math.abs(v - o[i]) > 0.0015) || s.actors.some((a) => !/^(idle|sit|talk|type|sip|work)$/.test(a.anim) && close(a.x, a.y, 11)) || s.bursts?.length || (s.dog && /walk|trot|slink|bark/.test(s.dog.anim) && close(s.dog.x, s.dog.y, 11)) || s.cars?.some((c) => c.mine || (c.siren && close(c.x, c.y, 90)) || (c.names && close(c.x, c.y, 45))) || s.actors.some((a) => (a.ride && close(a.x, a.y, 45)) || a.raise !== undefined || a.leap !== undefined || a.hand === GUITAR) || this.lens) this.restless = s.time;
     this.seenAt.copy(this.camera.matrixWorld); const calm = s.time - this.restless > 700; if (calm !== this.calm) { this.calm = calm; this.slow = this.frames = 0; } // another speed is measured anew
   }
 
@@ -312,7 +313,7 @@ export class View3D {
     // A little over the right shoulder
     const wide = this.angle(), f = this.lens > 1 ? (Math.atan(Math.tan((wide * Math.PI) / 360) / this.lens) * 360) / Math.PI : wide + (ride && this.phone && cam.aspect > 1 ? PHONE.wide : 0) + 9 * (ride ? this.car.fast : this.feel.fast); if (Math.abs(cam.fov - f) > 0.01) { cam.fov += (f - cam.fov) * (1 - Math.exp(-dt * (this.lens > 1 ? 14 : 7))); cam.updateProjectionMatrix(); }
     if (!ride) this.car.reset(); const back = ride ? (this.first ? (this.car.on ? 1 : 0) : this.car.back) : 0, tall = cam.aspect < 1 ? REAR.upright : 0, pitch = this.pitch + (Math.max(REAR.pitch, this.pitch) - this.pitch) * back;
-    const usual = this.lens ? 0 : ride ? 3.6 + this.dist * 0.95 + tall + (this.phone ? PHONE.far : 0) + this.car.fast * 1.2 : seated ? Math.min(this.dist, 5) : this.dist, want = usual + (REAR.far + tall - usual) * back, cp = Math.cos(pitch), dir = new THREE.Vector3(Math.sin(this.yaw) * cp, Math.sin(pitch), Math.cos(this.yaw) * cp), side = ride || this.lens ? 0 : Math.min(0.38, want * 0.1), o = this.look.clone().add(new THREE.Vector3(Math.cos(this.yaw) * side, 0.12, -Math.sin(this.yaw) * side));
+    const usual = this.lens ? 0 : ride ? (isMoped(ride.color) ? 2.1 : 3.6) + this.dist * 0.95 + tall + (this.phone ? PHONE.far : 0) + this.car.fast * 1.2 : seated ? Math.min(this.dist, 5) : this.dist, want = usual + (REAR.far + tall - usual) * back, cp = Math.cos(pitch), dir = new THREE.Vector3(Math.sin(this.yaw) * cp, Math.sin(pitch), Math.cos(this.yaw) * cp), side = ride || this.lens ? 0 : Math.min(0.38, want * 0.1), o = this.look.clone().add(new THREE.Vector3(Math.cos(this.yaw) * side, 0.12, -Math.sin(this.yaw) * side));
     // What stands around: from the head outwards, so that nothing the head is already beside pushes the camera into it
     const eye = this.look, boom = this.boom, up0 = eye.y - heightAt(eye.x, eye.z); boom.around(eye.x, up0, eye.z, o.x + dir.x * want, o.z + dir.z * want, s.cars);
     if (this.high(o.x, o.z) > o.y - heightAt(o.x, o.z) || boom.hits(o.x, o.y - heightAt(o.x, o.z), o.z, true)) o.copy(this.look);
@@ -320,8 +321,8 @@ export class View3D {
     if (aside > 0.01 && drawn.free(eye, o.clone().sub(eye).divideScalar(aside), aside + 0.15) < aside + 0.15) o.copy(eye);
     const under = this.roofed(at.x, at.y); let free = want;
     if (this.own && !this.lens) { // from the eyes; the cars have no inside, so there from above the bonnet
-      const x = at.x + (ride ? Math.sin(ride.a) * 0.78 : -Math.sin(this.yaw) * 0.16), z = at.y - (ride ? Math.cos(ride.a) * 0.78 : Math.cos(this.yaw) * 0.16);
-      cam.position.set(x, ride ? heightAt(x, z) + rise(x, z) + 1.45 : this.look.y + 0.2, z); cam.lookAt(cam.position.clone().addScaledVector(dir, -4)); this.near = 0.35; this.fresh = false;
+      const nose = ride && isMoped(ride.color) ? -0.02 : 0.78, x = at.x + (ride ? Math.sin(ride.a) * nose : -Math.sin(this.yaw) * 0.16), z = at.y - (ride ? Math.cos(ride.a) * nose : Math.cos(this.yaw) * 0.16);
+      cam.position.set(x, ride ? heightAt(x, z) + rise(x, z) + (nose < 0 ? 1.6 : 1.45) : this.look.y + 0.2, z); cam.lookAt(cam.position.clone().addScaledVector(dir, -4)); this.near = 0.35; this.fresh = false;
       this.inside += ((under ? 1 : 0) - this.inside) * (1 - Math.exp(-dt * 3)); return;
     }
     for (let d = 0.1; d <= want + 0.25; d += 0.08) {
@@ -339,7 +340,7 @@ export class View3D {
   walk(ox: number, oy: number, x: number, y: number) { return this.roofed(x, y) || this.roofed(ox, oy) ? { x, y } : this.drawn.step(ox, oy, x, y, (a, b) => heightAt(a, b) + rise(a, b), (a, b) => !stuck(this.world, a, b)); }
   /** The camera may look through the open doors. */
   private door(x: number, y: number, z: number) { const a = x - OX, b = z - OY; return y < 2.35 && ((a > 14.1 && a < 15.9 && b < 0) || (a > 2.8 && a < 4.2 && b > 0.1 && b < 1.1)); }
-  private lift(a: Actor) { return a.air ? a.air + rise(a.x, a.y) : a.seat && this.world.tables[a.seat.table].tall ? STOOL + rise(a.x, a.y) : rise(a.x, a.y); }
+  private lift(a: Actor) { return a.ride ? rise(a.x, a.y) + (isPig(a.outfit.look) ? 0.62 : 0) : a.air ? a.air + rise(a.x, a.y) : a.seat && this.world.tables[a.seat.table].tall ? STOOL + rise(a.x, a.y) : rise(a.x, a.y); }
 
   draw(c: Ctx, width: number, height: number, s: Scene) {
     try { this.paint(c, width, height, s); } catch (e) { console.error('3D', e); this.lost = true; this.losses = 9; this.onStruggle(); } // the map still works
@@ -376,7 +377,7 @@ export class View3D {
       const old = this.was.get(a.id); if (old) { if (p?.ready) { this.scene.remove(old.root); this.was.delete(a.id); } else p = old; }
       if (!p?.ready || (i >= most && !me)) { if (!hide && !own) back.push(a); return; }
       seen.add(a.id); p.used = time; const d = Math.hypot(a.x - eye.x, a.y - eye.z), cast = shade > 0 && Math.hypot(a.x - sx, a.y - sz) < shade + 3;
-      p.root.visible = !hide; if (me && p instanceof Person) p.headless(own); p.update(own && !a.seat && a.raise === undefined && !a.over && !a.stumble && !a.reaction ? { ...a, angle: this.yaw - Math.PI } : a, dt, time, this.lift(a), p.every(d)); p.detail(d < 13, cast, d);
+      p.root.visible = !hide; if (me && p instanceof Person) p.headless(own); p.update(own && !a.seat && !a.ride && a.raise === undefined && !a.over && !a.stumble && !a.reaction ? { ...a, angle: this.yaw - Math.PI } : a, dt, time, this.lift(a), p.every(d)); p.detail(d < 13, cast, d);
     });
     this.crowd.draw(back, this.lifts);
     for (const [id, p] of this.people) if (!seen.has(id)) { p.root.visible = false; if (time - p.used > 20_000) { this.scene.remove(p.root); this.people.delete(id); } }

@@ -26,7 +26,7 @@ export class Ponikva {
     if (!home && !snowy(h.now())) return h.note(id, SEASON_OFF);
     const why = h.busy(id); if (why) return h.note(id, why);
     if (by === 'car') {
-      if (p.car == null || p.carSeat !== 0 || !tripAt('car', p.x, p.y)) return; const c = h.cars()[p.car]; if (!c || Math.abs(c.v) > 2.5) return; if (!h.mayLeave(c.id)) return h.note(id, 'Со оваа кола не може на Пониква');
+      if (p.car == null || p.carSeat !== 0 || !tripAt('car', p.x, p.y)) return; const c = h.cars()[p.car]; if (!c || Math.abs(c.v) > 2.5) return; if (!h.mayLeave(c.id)) return h.note(id, 'Со ова возило не може на Пониква');
       const free = (x: number, y: number) => !h.cars().some((o) => o.id !== c.id && Math.hypot(o.x - x, o.y - y) < 2.7), all = h.here().filter((q) => q.car === c.id);
       let to: [number, number, number] | undefined; if (home) for (let i = 0; i < 5 && !to; i++) { const y = TOWN_END.y + 2 + i * 6; if (free(TOWN_END.x, y)) to = [TOWN_END.x, y, Math.PI]; } else { const b = BAYS.find(([x, y]) => free(x + PX, y + PY)); if (b) to = [b[0] + PX, b[1] + PY, b[2]]; }
       if (!to) return h.note(id, home ? 'Патот во градот е зафатен. Почекај малку' : 'Паркингот на Пониква е полн. Дојди со автобус!');

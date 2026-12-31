@@ -6,7 +6,7 @@ import type { ModelId } from './cars.js';
 
 export type Class = 'slow' | 'medium' | 'fast';
 /** top: metres per second forward on the level; pull: m/s² from a standstill, it fades towards the top. */
-export interface Engine { class: Class; top: number; pull: number }
+export interface Engine { class: Class; top: number; pull: number; /** what the speedometer calls it, if not by its class */ name?: string }
 export const ENGINES: Record<Class, Engine> = {
   slow: { class: 'slow', top: 19, pull: 5.5 }, // 68 km/h
   medium: { class: 'medium', top: 25, pull: 6.5 }, // 90 km/h

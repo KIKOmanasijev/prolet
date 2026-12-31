@@ -12,7 +12,7 @@ import { SOUTH_PIC } from './south2d.js';
 import { readSteps, STEPS } from '../shared/wire.js';
 import { weather } from '../shared/weather.js';
 import { slip, SQUEALS, steerOn, still as rolling } from '../shared/slide.js';
-import { assist, crashes, engineOf, inCar, nameOf, outline, PATROL, REACH, roll, STICKERS, TAXI, type Car, type CarStep, SHOWN } from '../shared/cars.js';
+import { assist, crashes, engineOf, inCar, nameOf, outline, PATROL, sizeOf, REACH, roll, STICKERS, TAXI, type Car, type CarStep, SHOWN } from '../shared/cars.js';
 import { isTraffic, CHASER, townCars } from '../shared/traffic.js';
 import { ASK_REACH, ASKERS, GIFTS, PARKING, type Town } from '../shared/streets.js';
 import { Board } from './board.js';
@@ -93,6 +93,8 @@ import { StreetBox } from './streetrace.js';
 import { Homes } from './homes.js';
 import { doorSpot, homeAt, inHome, ROOM } from '../shared/homes.js';
 import { secret, Work } from './work.js';
+import { falls, FALL, isMoped, MOPED_LEVEL, MOPED_PRICE, WORK_MOPED } from '../shared/moped.js';
+import { beep, hornIcon, Mopeds, type SceneCar } from './moped.js';
 import { sirenIcon, WAIL, wail } from './siren.js';
 import { LASTS, type Burst } from './bursts.js';
 import * as fx from './effects.js';
@@ -112,7 +114,7 @@ import { beats as beatsOf, HAND_OVER, jumpHeight, lasts, planVault, vaultPoint, 
 import { blinking, facing, GO, hash, LANDS, Motion, RUN, sipping, Track } from './motion.js';
 import type { View3D } from './three/view.js';
 import { nextSight, type Sight } from './sight.js';
-import { nightAt, Renderer, TILE, type Actor } from './render.js';
+import { nightAt, Renderer, TILE, type Act, type Actor } from './render.js';
 import { bankIcon, brakeIcon, cup, jumpIcon, micIcon, person, portrait, sign, tableIcon, thing, yellIcon, type Outfit } from './sprites.js';
 import { Net, type Status } from './net.js';
 import { READY, Waiter } from './waiter.js';
@@ -210,6 +212,10 @@ let again = false; // asked for the menu once more on a terrace
 const timing = new Timing();
 type CarView = Car & { glide: Glide };
 const cars = new Map<number, CarView>(townCars().map((c) => [c.id, { ...c, glide: new Glide(timing, isTraffic(c.id) ? 125 : 75) }]));
+/** The mopeds as they are drawn, and when somebody fell off one. */
+const mopeds = new Mopeds(), fell = new Map<string, number>();
+/** The car I drive is mine, or the moped. */
+const ownRide = (): boolean | 'moped' => me.car !== null && ownedBy.get(me.car) === myId && (isMoped(cars.get(me.car)?.color) ? 'moped' : true);
 /** Dents and petrol of the cars that are not as they stood there first, and what plays in them. */
 const wear = new Map<number, Wear>(), carTunes = new Map<number, number>(), wearOf = (id: number) => wear.get(id) ?? fresh(id);
 const carRadio = new Radio(() => sound.context, () => {}); let quietAt = 0;
@@ -264,7 +270,7 @@ const awake = () => [...others.values()].filter((p) => !p.asleep);
 
 const numbers = new Map<number, string>(); // see wire.ts
 const net = new Net(SOCKET,
-  () => ({ t: 'hello', ...(APP && { app: true }), map: MAP, v: 8, key, purse: secret, ...(mySession() && { session: mySession()!, wake: lost }), had: bag.coins, bag: bag.keep().items, name: me.name, look: lookFor(me.name, me.look), x: me.x, y: me.y, dir: me.dir, table: me.table, seat: me.seat, mic: me.mic, near: me.near, whisper: me.whisper, again: !!myId || !!before, own: me.car !== null && me.carSeat === 0 && (ownedBy.has(me.car) ? ownedBy.get(me.car) === myId : !myId && !!before?.own), wear: me.wear, hand: me.hand, drink: me.drink, food: me.food, laptop: me.laptop, bank: me.bank, radio: tuned, car: me.car, carSeat: me.carSeat, carAt: carSpot() ?? undefined }), onMessage, onStatus, undefined, (data) => {
+  () => ({ t: 'hello', ...(APP && { app: true }), map: MAP, v: 8, key, purse: secret, ...(mySession() && { session: mySession()!, wake: lost }), had: bag.coins, bag: bag.keep().items, name: me.name, look: lookFor(me.name, me.look), x: me.x, y: me.y, dir: me.dir, table: me.table, seat: me.seat, mic: me.mic, near: me.near, whisper: me.whisper, again: !!myId || !!before, own: me.car !== null && me.carSeat === 0 && (ownedBy.has(me.car) ? ownRide() : (!myId && before?.own) || false), wear: me.wear, hand: me.hand, drink: me.drink, food: me.food, laptop: me.laptop, bank: me.bank, radio: tuned, car: me.car, carSeat: me.carSeat, carAt: carSpot() ?? undefined }), onMessage, onStatus, undefined, (data) => {
     if (data[0] === STEPS) { const m = readSteps(data); for (const [n, x, y, d, on] of m.people) { const id = numbers.get(n); if (id) stepped(id, x, y, d, on === 1); } carSteps(m.cars); return; }
     const from = new TextDecoder().decode(data.subarray(0, ID_LEN));
     const p = others.get(from);
@@ -283,7 +289,7 @@ const updater = new Updater(
     const now = performance.now();
     return !typing() && !busyPanel() && !friends.wheel.open && !mobile.open && !mobile.call && !me.moving && $('#blocker').hidden && ![...others.values()].some((p) => p.mic && (p.id === myId ? sound.talking('me', now) : loudness(me, p) > 0.1 && sound.talking(p.id, now)));
   },
-  () => ({ name: me.name, look: me.look, carAt: carSpot(), map: MAP, x: me.x, y: me.y, dir: me.dir, table: me.table, seat: me.seat, drink: me.drink, food: me.food, laptop: me.laptop, bank: me.bank, wear: me.wear, hand: me.hand, whisper: me.whisper, wantMic, car: me.car, carSeat: me.carSeat, own: me.car !== null && ownedBy.get(me.car) === myId }),
+  () => ({ name: me.name, look: me.look, carAt: carSpot(), map: MAP, x: me.x, y: me.y, dir: me.dir, table: me.table, seat: me.seat, drink: me.drink, food: me.food, laptop: me.laptop, bank: me.bank, wear: me.wear, hand: me.hand, whisper: me.whisper, wantMic, car: me.car, carSeat: me.carSeat, own: ownRide() }),
   (left) => {
     if (!playing) return;
     const n = $('#update'); n.hidden = false;
@@ -383,6 +389,8 @@ function onMessage(m: ServerMsg) {
     case 'parked': return parked(m.place, m.den);
     case 'thanks': { const g = work.guests.get(ASKERS[m.to]?.id); if (g) { g.say = ASKERS[m.to].thanks[m.line]; setTimeout(() => { g.say = ASKERS[m.to].say; }, 5000); } return; }
     case 'crash': return crashNear(m);
+    case 'horn': { const p = others.get(m.id), c = p?.car == null ? undefined : cars.get(p.car); if (c) { const at = carAt(c, performance.now()), [l, s] = from(at.x, at.y, 60); sound.effect('beep', beep, l * 0.4, s); } return; }
+    case 'fell': { const t = performance.now(); fell.set(m.id, t); mopeds.fell(m.c, t); if (m.id === myId) { stopWalking(); me.vx = me.vy = 0; } return; }
     case 'carHit': {
       const target = others.get(m.id);
       if (target && !calm.matches && !target.asleep && target.car == null && target.table === null) {
@@ -445,6 +453,7 @@ function upsert(p: Player, quiet = false) {
       me.car = p.car ?? null; me.carSeat = p.carSeat ?? null;
       stopWalking();
       if (me.car === null) { Object.assign(me, { x: p.x, y: p.y, moving: false }); others.get(myId)?.body.place(p.x, p.y); }
+      else if (got && onMoped()) toast(me.carSeat !== 0 ? `Седиш одзади. Држи се!${touch ? '' : ' Со E слегуваш.'}` : touch ? 'На мопед си: левиот палец нагоре е гас, надолу е кочница, а лево-десно вртиш. Синото копче е свирката.' : 'На мопед си: W е гас, S е кочница, A и D вртат, F е свирката, а со E слегуваш.');
       else if (got) toast(me.carSeat !== 0 ? `Патник си${touch ? '' : '. Со E излегуваш.'}` : touch ? 'Возиш со левиот палец: нагоре е гас, најгоре е побрзо од ограничувањето, надолу е кочница и назад, а лево-десно вртиш.' : 'Возиш: W е гас, држи Shift за побрзо од ограничувањето, S е кочница и назад, A и D вртат, Space е рачна, а со E излегуваш.');
     }
     if (p.table !== me.table || p.seat !== me.seat) {
@@ -964,11 +973,14 @@ function locked(left: number, x: number, y: number) {
   toast(`Зад решетки поради брзо возење. На слобода си за ${Math.ceil(left / 1000)} секунди.`);
 }
 const inPatrol = () => me.car === PATROL.id && me.carSeat === 0;
-function toggleSiren() { if (inPatrol()) net.send({ t: 'siren', on: !others.get(myId)?.siren }); }
+let honked = 0;
+/** The key and the button of the siren are the horn on a moped. */
+const onMoped = () => me.car !== null && isMoped(cars.get(me.car)?.color), riding = () => me.carSeat === 0 && onMoped();
+function toggleSiren() { if (riding()) { const t = performance.now(); if (t - honked < 450) return; honked = t; sound.unlock(); sound.effect('beep', beep, 0.3, 0); net.send({ t: 'horn' }); return; } if (inPatrol()) net.send({ t: 'siren', on: !others.get(myId)?.siren }); }
 /** One round of the wail after the other, louder the closer the patrol car is. */
-let wailed = 0;
+let wailed = 0, horned = false;
 function sirens(now: number) {
-  const on = [...others.values()].find((p) => p.siren), button = $('#s-siren'), mine = inPatrol();
+  const on = [...others.values()].find((p) => p.siren), button = $('#s-siren'), horn = riding(), mine = inPatrol() || horn; if (horn !== horned) { horned = horn; icon('#s-siren', horn ? hornIcon() : sirenIcon()); button.setAttribute('aria-label', horn ? 'Свирка' : 'Сирена'); }
   if (button.hidden === mine) button.hidden = !mine; button.classList.toggle('on', !!others.get(myId)?.siren);
   const town = cars.get(CHASER), chasing = town && Math.abs(town.v) > 0.5 ? town : null;
   if ((!on && !chasing) || now < wailed) return;
@@ -1132,17 +1144,19 @@ function openTasks() {
 /** Whose each car is, by its number. */
 const ownedBy = new Map<number, string>();
 function openGarage() {
-  if (ask.open) return ask.close(); stopWalking(); closePanels(); const mine = work.purse?.car, lot = SHOWN[0], had = [...ownedBy].find(([, who]) => who === myId)?.[0], c = had === undefined ? undefined : cars.get(had);
-  ask.show('Гаража', mine === undefined ? 'Уште немаш своја кола. Избери една на плацот на Аутовелт.' : `Твоја кола: ${nameOf(mine)}. Само ти можеш да ја возиш, а другите можат да се возат со тебе.`, null, [
+  if (ask.open) return ask.close(); stopWalking(); closePanels(); const mine = work.purse?.car, small = work.purse?.moped, lot = SHOWN[0], where = (moped: boolean) => { const id = [...ownedBy].find(([n, who]) => who === myId && isMoped(cars.get(n)?.color) === moped)?.[0]; return id === undefined ? undefined : cars.get(id); }, c = where(false), m = where(true);
+  ask.show('Гаража', mine === undefined ? (small === undefined ? 'Уште немаш свое возило. Избери кола или мопед на плацот на Аутовелт.' : 'Имаш свој мопед. За кола, на плацот на Аутовелт има избор.') : `Твоја кола: ${nameOf(mine)}. Само ти можеш да ја возиш, а другите можат да се возат со тебе.`, null, [
     ...(mine === undefined ? [] : [{ text: 'Викни ја', note: 'Ќе те чека на најблиската улица', run: () => { asked(); net.send({ t: 'car', do: 'call' }); } }]),
     ...(c ? [{ text: 'Каде е?', note: 'Покажи ја на мапата', run: () => guide('твојата кола', c.x, c.y) }] : []),
-    { text: 'Аутовелт', note: mine === undefined ? 'Купи кола, од 1200 ден' : 'Замени ја за друга', run: () => guide('Аутовелт', lot.x, lot.y + 4) },
+    ...(small === undefined ? [] : [{ text: 'Викни го мопедот', note: 'Доаѓа сам на најблиската улица', run: () => { asked(); net.send({ t: 'car', do: 'call', moped: true }); } }]),
+    ...(m ? [{ text: 'Каде е мопедот?', note: 'Покажи го на мапата', run: () => guide('твојот мопед', m.x, m.y) }] : []),
+    { text: 'Аутовелт', note: mine === undefined ? `Кола од 1200 ден, мопед за ${MOPED_PRICE} ден` : small === undefined ? `Замени ја за друга, или земи и мопед за ${MOPED_PRICE} ден` : 'Замени ги за други', run: () => guide('Аутовелт', lot.x, lot.y + 4) },
   ], me);
 }
 function buyCar(n: number) {
-  if (ask.open) return ask.close(); stopWalking(); closePanels(); const c = SHOWN[n], old = work.purse?.car, back = tradeIn(old), price = Math.max(0, costOf(c.color) - back), have = work.purse?.coins ?? 0, name = nameOf(c.color);
-  ask.show(`${name} · ${costOf(c.color)} ден`, `${engineOf(c.color).class === 'fast' ? 'Брза кола' : 'Сигурна кола за секој ден'}, до ${Math.round(engineOf(c.color).top * 3.6)} km/h.${old === undefined ? '' : ` За твојата ${nameOf(old)} добиваш ${back} ден.`}`, null, [
-    { text: `Купи за ${price} ден`, note: have < price ? `Имаш ${have} ден. Уште малку работа!` : 'Твоја е, засекогаш', run: () => { asked(); net.send({ t: 'car', do: 'buy', n }); } },
+  if (ask.open) return ask.close(); stopWalking(); closePanels(); const c = SHOWN[n], moped = isMoped(c.color), old = moped ? work.purse?.moped : work.purse?.car, back = tradeIn(old), price = Math.max(0, costOf(c.color) - back), have = work.purse?.coins ?? 0, name = nameOf(c.color);
+  ask.show(`${name} · ${costOf(c.color)} ден`, moped ? `Лесен за паркинг, до ${Math.round(engineOf(c.color).top * 3.6)} km/h, за двајца. Имаш ли кола, и таа останува твоја.${old === undefined ? '' : ` За стариот мопед добиваш ${back} ден.`}` : `${engineOf(c.color).class === 'fast' ? 'Брза кола' : 'Сигурна кола за секој ден'}, до ${Math.round(engineOf(c.color).top * 3.6)} km/h.${old === undefined ? '' : ` За твојата ${nameOf(old)} добиваш ${back} ден.`}`, null, [
+    { text: `Купи за ${price} ден`, note: moped && work.shown < MOPED_LEVEL ? `Од ниво ${MOPED_LEVEL}` : have < price ? `Имаш ${have} ден. Уште малку работа!` : moped ? 'Твој е, засекогаш' : 'Твоја е, засекогаш', run: () => { asked(); net.send({ t: 'car', do: 'buy', n }); } },
     { text: 'Само гледам', note: 'Затвори', run: () => {} },
   ], me);
 }
@@ -1696,7 +1710,7 @@ function hotbar() {
   icon('#s-table', me.table === null ? tableIcon() : cup());
   $('#s-table').hidden = me.table === null && (touch || !use); // on a phone the big button does it
   icon('#s-chat', chatIcon);
-  icon('#s-yell', yellIcon()); icon('#s-siren', sirenIcon());
+  icon('#s-yell', yellIcon()); icon('#s-siren', horned ? hornIcon() : sirenIcon());
   icon('#s-five', handIcon()); icon('#s-chair', wheelIcon('chair')); $('#s-chair').classList.toggle('on', chairs.held(myId) !== undefined);
   icon('#s-laptop', thing(me.laptop ? 'laptop3' : 'lapshut3'));
   $('#s-laptop').hidden = me.table === null;
@@ -1726,7 +1740,7 @@ function usable(): Use | null {
     const race = me.carSeat === 0 ? street.use() : null; if (race) return race;
     const c = cars.get(me.car);
     const fast = Math.abs(c?.v ?? 0) > STEP_OUT;
-    return { label: fast ? 'Скокни надвор' : 'Излези', x: me.x, y: me.y - 1.6, hint: !!c && !fast && !street.racing, ...(street.racing && { tap: null }), run: () => net.send({ t: 'alight' }) };
+    return { label: onMoped() ? (fast ? 'Скокни' : 'Слези') : fast ? 'Скокни надвор' : 'Излези', x: me.x, y: me.y - 1.6, hint: !!c && !fast && !street.racing, ...(street.racing && { tap: null }), run: () => net.send({ t: 'alight' }) };
   }
   if (jailed) return { label: `Зад решетки: ${Math.max(0, Math.ceil((jailed - performance.now()) / 1000))} с`, x: me.x, y: me.y - 1.2, hint: true, run: () => toast('Вратата е заклучена. Почекај да ти истече времето.') };
   if (friends.football.on) return null;
@@ -1807,6 +1821,7 @@ function usableThing(): Use | null {
   const c = nearCar();
   if (c) {
     const free = !riders(c.id).some((p) => p.carSeat === 0);
+    if (isMoped(c.color)) { const at = { x: c.x, y: c.y - 1, hint: true, run: () => net.send({ t: 'board', c: c.id }) }; return free ? (ownedBy.get(c.id) === myId ? { label: 'Вози го твојот мопед', tap: 'Твојот мопед', ...at } : { label: c.color === WORK_MOPED && work.job?.k !== 'deliver' ? 'Мопед за курири' : 'Качи се на мопедот', ...at }) : { label: 'Качи се одзади', ...at }; }
     if (ownedBy.get(c.id) === myId && free) return { label: `Вози ја твојата ${nameOf(c.color)}`, tap: 'Твојата кола', x: c.x, y: c.y - 1.4, hint: true, run: () => net.send({ t: 'board', c: c.id }) };
     return { label: isTraffic(c.id) && free ? `Преземи: ${nameOf(c.color)}` : c.color === TAXI ? (free ? 'Вози го таксито' : 'Влези во таксито') : `${free ? 'Вози' : 'Влези'}: ${nameOf(c.color)} · ${engineOf(c.color).class}`, x: c.x, y: c.y - 1.4, hint: true, run: () => net.send({ t: 'board', c: c.id }) };
   }
@@ -1830,7 +1845,7 @@ async function invite() {
 const actions: [string, string, () => void][] = [
   ['#s-mic', 'Микрофон', () => void toggleMic()], ['#s-table', 'Користи', () => { if (phone.matches && me.table !== null) showSheet(!sheet); else tableAction(); }],
   ['#s-chat', 'Пораки', () => (chatForm.hidden ? openChat() : closeChat())], ['#s-phone', 'Телефон', togglePhone],
-  ['#s-laptop', 'Лаптоп', toggleLaptop], ['#s-bank', 'Пауербанк', toggleBank], ['#s-yell', 'Викни му на Серџо', yell], ['#s-siren', 'Сирена', toggleSiren], ['#s-five', 'Дај пет', () => highFive()], ['#s-chair', 'Стол', chairKey],
+  ['#s-laptop', 'Лаптоп', toggleLaptop], ['#s-bank', 'Пауербанк', toggleBank], ['#s-yell', 'Викни му на Серџо', yell], ['#s-siren', 'Сирена или свирка', toggleSiren], ['#s-five', 'Дај пет', () => highFive()], ['#s-chair', 'Стол', chairKey],
 ];
 for (const [sel, name, run] of actions) {
   const b = $(sel);
@@ -1870,6 +1885,7 @@ function drawMini() {
   if (x < TOWN.w * MINI && y < TOWN.h * MINI) mc.drawImage(small(), -x, -y, TOWN.w * MINI, TOWN.h * MINI);
   mc.drawImage(cup(), Math.round((OX + 9) * MINI - x - 6), Math.round((OY + 5) * MINI - y - 6));
   const dot = (px: number, py: number, color: string) => { const a = Math.round(px * MINI - x), b = Math.round(py * MINI - y); mc.fillStyle = '#12101f'; mc.fillRect(a - 3, b - 3, 6, 6); mc.fillStyle = color; mc.fillRect(a - 2, b - 2, 4, 4); };
+  for (const c of cars.values()) if (isMoped(c.color) && !astride.has(c.id) && (ownedBy.get(c.id) === myId || (c.color === WORK_MOPED && work.job?.k === 'deliver'))) dot(c.x, c.y, c.color === WORK_MOPED ? '#ff8a3c' : '#8dff9a');
   for (const p of awake()) if (p.id !== myId && onMap(p)) dot(...onMap(p)!, '#ffffff');
   for (const r of regulars.list) dot(r.body.x, r.body.y, '#9fe3ff');
   if (work.job?.r) { const e = 5, a = Math.max(e, Math.min(w - e, work.job.x * MINI - x)), b = Math.max(e, Math.min(h - e, work.job.y * MINI - y)); mc.fillStyle = '#12101f'; mc.fillRect(a - 5, b - 5, 10, 10); mc.fillStyle = Math.floor(performance.now() / 400) % 2 ? '#ff9d3c' : '#ffe57a'; mc.fillRect(a - 3, b - 3, 6, 6); }
@@ -2094,7 +2110,7 @@ function behindCar(a: number, dt: number, now: number, drives?: { v: number; gas
   if (me.carSeat !== 0) for (const k of held) if (TURNS[k]) { v.turn(TURNS[k] * dt * 2.1, 0); lookedAt = now; }
   if (gaze && gaze.far > 5) lookedAt = now; // a finger that rests still holds the look
   // Standing, the look stays where it was put; the first time behind the wheel it swings behind the car
-  if (drives) return v.drive(a, drives.v, drives.gas, wheelAt, now - lookedAt < (touch ? 900 : 1200) || (lookedAt > satAt && Math.abs(drives.v) < 0.5), dt);
+  if (drives) return v.drive(a, onMoped() ? Math.max(0, drives.v) : drives.v, drives.gas, wheelAt, now - lookedAt < (touch ? 900 : 1200) || (lookedAt > satAt && Math.abs(drives.v) < 0.5), dt);
   if (now - lookedAt > 1500) v.chase(a, dt);
 }
 let carSentAt = 0, carSentV = 0, wheelAt = 0, dazed = 0;
@@ -2132,7 +2148,7 @@ function jolt(v: number, far = 0, side = 0) {
 function crashNear(m: { x: number; y: number; v: number; o?: number; vx: number; vy: number }) {
   const mine = me.car !== null && me.car === m.o, far = mine ? 0 : Math.hypot(m.x - me.x, m.y - me.y);
   jolt(m.v, far, sideOf(m.x, m.y));
-  if (mine && me.carSeat === 0) { shove.x = m.vx; shove.y = m.vy; toast('Некој те удри со кола!'); }
+  if (mine && me.carSeat === 0) { shove.x = m.vx; shove.y = m.vy; toast(falls(m.v * 0.6) && onMoped() ? 'Те соборија од мопедот!' : 'Некој те удри со кола!'); }
 }
 let slide = rolling(), slideOf = -1, /** when I took the wheel */ satAt = 0;
 /** At the wheel: the car moves here and the server is told; as a passenger: ride along. */
@@ -2157,11 +2173,11 @@ function ride(dt: number, now: number) {
   if (hit > 2.5) {
     slide = rolling();
     // Thrown back a little, and it takes a moment to find the pedal again
-    const dir = Math.sign(v), fx = Math.sin(c.a) * dir, fy = -Math.cos(c.a) * dir, nose = outline(c.x + fx * 0.8, c.y + fy * 0.8, c.a), o = [...cars.values()].find((q) => q !== c && Math.hypot(q.x - c.x, q.y - c.y) < 7 && (nose.some(([x, y]) => inCar(q, x, y)) || outline(q.x, q.y, q.a).some(([x, y]) => inCar({ x: c.x + fx * 0.8, y: c.y + fy * 0.8, a: c.a }, x, y))));
+    const dir = Math.sign(v), fx = Math.sin(c.a) * dir, fy = -Math.cos(c.a) * dir, nose = outline(c.x + fx * 0.8, c.y + fy * 0.8, c.a, 0, sizeOf(c.color)), o = [...cars.values()].find((q) => q !== c && Math.hypot(q.x - c.x, q.y - c.y) < 7 && (nose.some(([x, y]) => inCar(q, x, y)) || outline(q.x, q.y, q.a, 0, sizeOf(q.color)).some(([x, y]) => inCar({ x: c.x + fx * 0.8, y: c.y + fy * 0.8, a: c.a, color: c.color }, x, y))));
     c.v = -dir * Math.min(4, hit * 0.22); if (hit > 5) dazed = now + 420;
     net.send({ t: 'crash', v: dir * hit, ...(o && { o: o.id }) }); jolt(hit);
   }
-  if (Math.abs(shove.x) + Math.abs(shove.y) > 0.3) { const x = c.x + shove.x * dt, y = c.y + shove.y * dt; if (crashes(world, cars.values(), c.id, x, y, c.a)) shove.x = shove.y = 0; else { c.x = x; c.y = y; if (c.v === 0) carSentV = 1; } const k = Math.exp(-dt * 4); shove.x *= k; shove.y *= k; }
+  if (Math.abs(shove.x) + Math.abs(shove.y) > 0.3) { const x = c.x + shove.x * dt, y = c.y + shove.y * dt; if (crashes(world, cars.values(), c.id, x, y, c.a, c.color)) shove.x = shove.y = 0; else { c.x = x; c.y = y; if (c.v === 0) carSentV = 1; } const k = Math.exp(-dt * 4); shove.x *= k; shove.y *= k; }
   tally.add('driven', Math.hypot(c.x - me.x, c.y - me.y));
   me.x = c.x; me.y = c.y;
   behindCar(c.a, dt, now, { v: c.v, gas });
@@ -2177,7 +2193,7 @@ function pumps(c: Car) {
   const s = Math.abs(c.v) < 0.3 ? stationAt(c.x, c.y) : undefined; if (!s) { if (!stationAt(c.x, c.y)) asksAtPump = true; return; } if (!asksAtPump || busyPanel()) return;
   const w = wearOf(c.id), fuel = c.id === PATROL.id ? 0 : fuelCosts(w), mend = fixCosts(w); if (fuel < 2 && !mend) return;
   asksAtPump = false; const serve = (what: 'fuel' | 'fix') => { net.send({ t: 'service', what }); setTimeout(() => { asksAtPump = true; }, 600); };
-  ask.show(s.name, mend > 60 ? 'Леле, што се случи со колата? Ќе ја средиме.' : 'Добар ден! Што да биде?', null, [...(fuel >= 2 ? [{ text: 'Наполни резервоар', note: `${fuel} ден`, run: () => serve('fuel') }] : []), ...(mend ? [{ text: 'Поправи ја колата', note: `${mend} ден`, run: () => serve('fix') }, ...trade.fixers(mend)] : []), { text: 'Ништо, фала', run: () => {} }], me);
+  ask.show(s.name, mend > 60 ? (onMoped() ? 'Леле, што се случи со мопедот? Ќе го средиме.' : 'Леле, што се случи со колата? Ќе ја средиме.') : 'Добар ден! Што да биде?', null, [...(fuel >= 2 ? [{ text: 'Наполни резервоар', note: `${fuel} ден`, run: () => serve('fuel') }] : []), ...(mend ? [{ text: onMoped() ? 'Поправи го мопедот' : 'Поправи ја колата', note: `${mend} ден`, run: () => serve('fix') }, ...(onMoped() ? [] : trade.fixers(mend))] : []), { text: 'Ништо, фала', run: () => {} }], me);
 }
 /** The next station of the radio in this car; after the last one it is off. */
 function carDial() {
@@ -2236,7 +2252,7 @@ function walk(dt: number, now: number, body?: Motion) {
   if (crossing && (me.car !== null || me.table !== null || me.x !== crossing.x || me.y !== crossing.y)) crossing = undefined;
   if (me.car !== null) return ride(dt, now); if (mountain.rides && me.table === null) return sled(dt, now, body);
   const v = deep(); if (runOn && (!v || me.table !== null)) runOn = false;
-  let [dx, dy] = walkInput(v);
+  let [dx, dy] = walkInput(v); if (now - (fell.get(myId) ?? -1e9) < FALL.down) dx = dy = 0; // still on the ground
   const led = friends.steer(dx, dy, now); if (led) [dx, dy] = led;
   const len = Math.hypot(dx, dy), free = me.table === null && !body?.busy;
   // Pushing the stick all the way runs, like Shift
@@ -2320,6 +2336,7 @@ function frame(now: number) {
   let camX = me.x, camY = me.y;
   lift += ((!menu.hidden || busyPanel() || sheet ? 1 : 0) - lift) * (1 - Math.exp(-dt * 6));
 
+  astride.clear();
   if (playing) {
     const mine = others.get(myId)?.body, clock = Date.now();
     travel(now); walk(dt, now, mine);
@@ -2345,7 +2362,7 @@ function frame(now: number) {
       else if (plate?.left && (clock + hash(p.id)) % 5200 < 3600) { anim = 'type'; frame = Math.floor(clock / 230) % 4; } // knife and fork
       else if (seated && lid === 'open') { anim = 'type'; const t = (clock + hash(p.id)) % 7000; frame = t < 5000 ? Math.floor(t / 125) % 4 : 0; } // stops to think now and then
       if (p.car != null || p.table !== null || p.asleep || calm.matches) p.carHit = undefined;
-      if (p.car != null) continue; // inside, behind the glass
+      if (p.car != null) { const c = cars.get(p.car); if (isMoped(c?.color)) (astride.get(p.car) ?? astride.set(p.car, []).get(p.car)!).push(p); continue; } // inside, behind the glass
       const reaction = p.carHit && stagger(p.carHit, now);
       if (p.carHit && !reaction) p.carHit = undefined;
       const togo = p.table === null && p.drink !== null && p.drink >= 0 ? p.drink : null;
@@ -2353,7 +2370,7 @@ function frame(now: number) {
       if (p.id === myId && (reaction || leap || p.asleep || b.seated)) impact.cancel();
       actors.push({
         stumble: p.id === myId ? impact.stumble(now) : undefined, recoil: p.id === myId ? impact.recoil(now) : 0,
-        reaction, id: p.id, name: p.name, level: p.id === myId ? work.shown : p.level ?? 1, founder: p.founder, turn: p.shine?.t, outfit: { look: lookFor(p.name, p.look), wear: up(b.x) && !inHut(b.x, b.y) ? (p.wear ?? 0) | JACKET : p.wear, ...(p.cook ? { apron: '#f1eee6' } : p.trade ? { apron: APRONS[p.trade] } : p.job?.k === 'waiter' && { apron: '#33323c' }), ...((p.cook || p.job || p.trade) && p.apron !== undefined && { apron: CLOTHES.colours[p.apron] }), ...(p.vest && { apron: '#f07818' }) }, x: b.x + (five?.dx ?? 0), y: b.y + (five?.dy ?? 0), anim, frame, heading: five?.angle === undefined ? b.heading : (Math.round(five.angle / (Math.PI / 4)) + 8) % 8, angle: five?.angle ?? b.angle, hand: chairs.held(p.id) !== undefined ? CHAIR : p.hand || (isPress(lookFor(p.name, p.look)) && !seated && p.table === null && !p.leash && togo === null && !p.job?.drink || p.job?.k === 'photo' && p.table === null ? CAMERA : p.hand), aims: now < (p.aimUntil ?? 0) || (p.id === myId && finder.open), raise: five?.raise, leap: leap?.leap, air: leap?.air, over: leap?.over, phase: b.cycle, speed: b.speed, down: b.down, blink: !!p.asleep || blinking(p.id, clock), verified: p.verified, asleep: !!p.asleep,
+        reaction, id: p.id, name: p.name, level: p.id === myId ? work.shown : p.level ?? 1, founder: p.founder, turn: p.shine?.t, outfit: { look: lookFor(p.name, p.look), wear: up(b.x) && !inHut(b.x, b.y) ? (p.wear ?? 0) | JACKET : p.wear, ...(p.cook ? { apron: '#f1eee6' } : p.trade ? { apron: APRONS[p.trade] } : p.job?.k === 'waiter' && { apron: '#33323c' }), ...((p.cook || p.job || p.trade) && p.apron !== undefined && { apron: CLOTHES.colours[p.apron] }), ...(p.vest && { apron: '#f07818' }) }, x: b.x + (five?.dx ?? 0), y: b.y + (five?.dy ?? 0), anim, frame, heading: five?.angle === undefined ? b.heading : (Math.round(five.angle / (Math.PI / 4)) + 8) % 8, angle: five?.angle ?? b.angle, hand: chairs.held(p.id) !== undefined ? CHAIR : p.hand || (isPress(lookFor(p.name, p.look)) && !seated && p.table === null && !p.leash && togo === null && !p.job?.drink || p.job?.k === 'photo' && p.table === null ? CAMERA : p.hand), aims: now < (p.aimUntil ?? 0) || (p.id === myId && finder.open), raise: five?.raise ?? tumble(p.id, now), leap: leap?.leap, air: leap?.air, over: leap?.over, phase: b.cycle, speed: b.speed, down: b.down, blink: !!p.asleep || blinking(p.id, clock), verified: p.verified, asleep: !!p.asleep,
         seat: b.seated && p.table !== null ? { table: p.table, dir: seatOf(p).dir } : null,
         atTable: p.asleep ? p.table !== null && !world.tables[p.table].bench : p.table !== null || p.mic, mic: p.mic, bank: p.bank, muted: muted.has(p.id), talking: p.talking, bubble: p.bubble,
         plate, laptop: seated ? lid : null, cup: sip === null ? served : null, holds: sip !== null ? { drink: served!, tray: false } : p.job?.drink !== undefined ? { drink: p.job.drink, tray: true } : togo !== null ? { drink: togo, tray: false } : null,
@@ -2426,7 +2443,7 @@ function frame(now: number) {
       const talking = [...others.values()].some((p) => p.talking && (p.id === myId || loudness(me, p) > 0.1));
       radio.mix(me.car !== null && carTunes.has(me.car) ? 99 : fromBar(me.x, me.y), talking); carMusic(talking, now);
       const tyres = me.car === null || me.carSeat !== 0 ? 0 : Math.min(1, Math.max(0, (Math.abs(slide.side) - SQUEALS * 0.7) / 4));
-      ambient.mix({ ...around(me.x, me.y, night, me.car === null ? null : cars.get(me.car)?.v ?? 0, engineOf(cars.get(me.car ?? -1)?.color ?? 0).top), tyres }, talking, (x, y) => sideOf(me.x + x, me.y + y, 1));
+      ambient.mix({ ...around(me.x, me.y, night, me.car === null ? null : cars.get(me.car)?.v ?? 0, engineOf(cars.get(me.car ?? -1)?.color ?? 0).top, onMoped()), tyres }, talking, (x, y) => sideOf(me.x + x, me.y + y, 1));
       if (++beats % 3 === 0) syncVoice(); else setLevels(sound.known());
       for (const li of document.querySelectorAll<HTMLElement>('#table-panel li')) li.classList.toggle('talking', !!others.get(li.dataset.id === 'me' ? myId : li.dataset.id!)?.talking);
       const p = world.places.find((q) => me.x >= q.x0 && me.x < q.x1 && me.y >= q.y0 && me.y < q.y1);
@@ -2441,6 +2458,12 @@ function frame(now: number) {
   if (playing) { { evening.dress(actors, now, shoot.row_); shoot.dress(actors, now); trade.dress(actors, now); }
   if (playing) friends.dress(actors, now, picture === renderer); mountain.dress(actors, now, dt, picture === renderer); }
   const stray = strayChairs(); if (picture === solid) chairs3?.placeChairs(stray, chairsAt ? Math.min(0.1, (now - chairsAt) / 1000) : 0); if (picture === solid) { pitch3?.roll(friends.football.shown, night); koleda3?.burn(friends.koleda.shown, me.x, me.y, now, night); signs3?.light(night); projects3?.light(night); homes3?.light(night); street3?.lights(street.lights, now, night); if (solid) { if (solid.tv && !friends.football.tv) solid.behind([0, -Math.PI / 2, Math.PI / 2, Math.PI][me.dir]); solid.tv = friends.football.tv; } } chairsAt = now;
+  const twoWheels = new Map<number, SceneCar>();
+  for (const c of cars.values()) if (isMoped(c.color)) {
+    const at = carAt(c, now), on = (astride.get(c.id) ?? []).sort((a, b) => (a.carSeat ?? 0) - (b.carSeat ?? 0)), drives = on.some((p) => (p.id === myId ? me.carSeat : p.carSeat) === 0);
+    const shown = mopeds.show({ id: c.id, x: at.x, y: at.y, a: at.a, color: c.color, mine: c.id === me.car, lights: drives, box: on.length === 1 && on[0].job?.k === 'deliver' }, on.map((p) => ({ id: p.id, name: p.name, level: p.id === myId ? work.shown : p.level ?? 1, founder: p.founder, turn: p.shine?.t, verified: p.verified, outfit: { look: lookFor(p.name, p.look), wear: p.wear }, mic: p.mic, atTable: p.mic, muted: muted.has(p.id), talking: p.talking, bubble: p.bubble })), now);
+    twoWheels.set(c.id, { ...shown.car, ...(wear.has(c.id) && { broken: broken(wear.get(c.id)!) }) }); actors.push(...shown.actors);
+  }
   picture.draw(ctx, w, h, {
     dog: playing ? { x: dog.x, y: dog.y, heading: dog.heading, bubble: dog.bubble, hint: dogNear && !touch && !dog.leashed ? '[Y] Yell' : undefined, ...dog.pose(now), phase: dog.phase } : null,
     leash: playing && dog.leashed ? (() => { const w = [...others.values()].find((p) => p.leash); return w ? { x: w.body.x, y: w.body.y, dx: dog.x, dy: dog.y } : null; })() : null,
@@ -2450,6 +2473,7 @@ function frame(now: number) {
     small: touch ? dpr : undefined, hint: touch || finder.open || !playing || !use || !use.hint || !menu.hidden || busyPanel() ? null : { x: use.x, y: use.y, label: `[E] ${use.label}` },
     chairs: stray, litter: playing ? work.job?.litter : undefined, goal: playing ? street.goal ?? (work.job?.r ? { x: work.job.x, y: work.job.y } : null) : null,
     cars: [HIS_TAXI, ...[...cars.values()].map((c) => {
+      const small = twoWheels.get(c.id); if (small) return small;
       const at = carAt(c, now), in_ = playing && taken.has(c.id) ? riders(c.id) : [];
       return { id: c.id, x: at.x, y: at.y, a: at.a, color: c.color, names: c.id === CHASER ? (playing && onDuty(at) ? OFFICER_NAME : '') : in_.map((p) => p.name).join(', '), mine: c.id === me.car, steer: c.id === me.car && me.carSeat === 0 ? wheelAt : undefined, talking: in_.some((p) => p.talking), ...(wear.has(c.id) && { dents: wear.get(c.id)!.d, broken: broken(wear.get(c.id)!) }), lights: isTraffic(c.id) || in_.some((p) => (p.id === myId ? me.carSeat : p.carSeat) === 0), siren: in_.some((p) => p.siren) || (c.id === CHASER && Math.abs(c.v) > 0.5) };
     }), ...(playing ? street.cars(now) : [])],
@@ -2457,6 +2481,11 @@ function frame(now: number) {
   view = renderer.view; if (playing && picture === renderer) { friends.koleda.paint(ctx, dpr, now); street.paint(ctx, dpr, now, (x, _, y) => { const k = (TILE * renderer.scale) / dpr; return [(x - view[0]) * k, (y - view[1]) * k]; }); friends.football.paint(ctx, dpr); firms.paint(ctx, (x, h, y) => { const k = (TILE * renderer.scale) / dpr; return [(x - view[0]) * k, (y - h * 0.9 - view[1]) * k]; }, dpr); { const k = TILE * renderer.scale; council.paint(ctx, (x, y) => [(x - view[0]) * k, (y - view[1]) * k], k, dpr); } }
   if (snapping) { snapping = false; develop(picture === renderer); }
 }
+
+/** Who sits on which moped in this picture. */
+const astride = new Map<number, Body[]>();
+/** On the ground after a fall, and up again. */
+function tumble(id: string, now: number): Act | undefined { const at = fell.get(id); if (at === undefined) return; const t = (now - at) / FALL.down; if (t >= 1) { fell.delete(id); return; } return { k: 'fall', t: Math.max(0.12, t), side: 0 }; }
 
 /** Whoever sleeps close by snores; two of them at most, or nobody hears the others. */
 const snored = new Map<string, number>();

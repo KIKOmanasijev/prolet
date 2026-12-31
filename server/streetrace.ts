@@ -68,7 +68,7 @@ export class StreetRaces {
   /** Why they cannot take part right now, or null. */
   private no(id: string, u: Kept): string | null {
     const c = this.h.wheel(id); if (levelOf(u.xp) < CLASSES[0][0]) return `Ова е од ниво ${CLASSES[0][0]}.`; if (!isNight(this.h.now())) return 'Се вози само од 20 до 4 часот.';
-    const busy = this.h.busy(id); if (busy) return busy; if (!c || c.id === PATROL.id) return 'Дојди со брза кола.'; return engineOf(c.color).class === 'fast' ? null : 'Со оваа кола не. Треба брза, како БМВ или Алфа.';
+    const busy = this.h.busy(id); if (busy) return busy; if (!c || c.id === PATROL.id) return 'Дојди со брза кола.'; return engineOf(c.color).class === 'fast' ? null : 'Со ова возило не. Треба брза, како БМВ или Алфа.';
   }
   private page(id: string, u: Kept, p: Player, want: unknown) {
     const { h } = this, t = h.now(), k = this.of(u), all = this.name(k) >= NAME.choose, close = ROUTES.findIndex((r) => Math.hypot(r.gates[0][0] - p.x, r.gates[0][1] - p.y) < NEAR_START), i = all ? (ROUTES[want as number] ? (want as number) : close >= 0 ? close : venue(t)) : venue(t), r = ROUTES[i], next = h.next(id);

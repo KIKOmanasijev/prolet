@@ -166,7 +166,7 @@ export class Firms implements Extra {
   gone(f: Firm, part: number) { this.side.ended(f); this.firms = this.firms.filter((o) => o !== f); this.dirty = true; return Math.max(0, Math.floor(valueOf(f.kind, f.ups) * part + f.till + f.now.r - f.got - f.owe)); }
 
   /* ---------- wealth ---------- */
-  worth(key: string, u: Kept) { let s = u.coins + tradeIn(u.car) - (u.bills ?? []).reduce((a, b) => a + b.den, 0) + (this.h.also?.(key) ?? 0); for (const f of this.firms) for (const [k, n] of f.own) if (k === key) s += (n / 10) * (TIERS[f.kind].price * (0.6 + 0.3 * f.rep) + (upCost(f.kind) / 2) * f.ups - f.owe) + (f.cut?.[key]?.t ?? 0); return s + this.held(key); }
+  worth(key: string, u: Kept) { let s = u.coins + tradeIn(u.car) + tradeIn(u.moped) - (u.bills ?? []).reduce((a, b) => a + b.den, 0) + (this.h.also?.(key) ?? 0); for (const f of this.firms) for (const [k, n] of f.own) if (k === key) s += (n / 10) * (TIERS[f.kind].price * (0.6 + 0.3 * f.rep) + (upCost(f.kind) / 2) * f.ups - f.owe) + (f.cut?.[key]?.t ?? 0); return s + this.held(key); }
   held(key: string) { return this.side.held(key) + (this.store?.held(key) ?? 0); }
   /** Somebody real drank something in Prolet: a part of that is for its owners. */
   sold(den: number) { if (!den || !this.on) return; const f = this.firms.find((o) => o.kind === 3 && o.spot === 0); if (!f || this.shut(f, this.today())) return; this.settle(); const left = den * PROLET.part; f.now.t += den; f.now.g += den - left; f.now.r += left; this.dirty = true; }

@@ -8,17 +8,17 @@ import { bestOf, honourText, type Honour } from './seasons.js';
 
 /* ---------- what somebody has ---------- */
 /** What is known of one person. Everything may be missing: purses are older than this. */
-export interface Person { coins: number; xp: number; car?: number; bills?: { den: number }[]; work?: { r: number[]; s?: number[]; t: number[]; on?: number[] }; laps?: number[]; served?: Record<string, number>; given?: [number, number][]; perk?: number[]; /** homes of theirs at market value, and what is left of the loans */ home?: [value: number, loan: number]; /** lies in offers, contracts and goods */ held?: number; /** see legacy.ts and seasons.ts */ legacy?: { turn: number }; season?: { won?: Honour[] } }
+export interface Person { coins: number; xp: number; car?: number; moped?: number; bills?: { den: number }[]; work?: { r: number[]; s?: number[]; t: number[]; on?: number[] }; laps?: number[]; served?: Record<string, number>; given?: [number, number][]; perk?: number[]; /** homes of theirs at market value, and what is left of the loans */ home?: [value: number, loan: number]; /** lies in offers, contracts and goods */ held?: number; /** see legacy.ts and seasons.ts */ legacy?: { turn: number }; season?: { won?: Honour[] } }
 /** A place of theirs. `share`: 1 is all of it; `till`: lies there and can be taken. */
 export interface Place { kind: number; rep: number; ups: number; share: number; till: number; owe: number }
 /** Kept by index: never reorder, only add at the end. */
-export const HAVE = ['Во џеб', 'Мои места', 'Кола', 'Алатки', 'Сметки за плаќање', 'Домови', 'Кредит', 'Договори и стока'];
+export const HAVE = ['Во џеб', 'Мои места', 'Возила', 'Алатки', 'Сметки за плаќање', 'Домови', 'Кредит', 'Договори и стока'];
 /** Den by HAVE; what is owed is below zero. */
 export function belongings(u: Person, places: Place[]): number[] {
   const firms = places.reduce((s, f) => s + f.share * ((TIERS[f.kind]?.price ?? 0) * (0.6 + 0.3 * f.rep) + (upCost(f.kind) / 2) * f.ups + f.till), 0);
   const tools = (u.work?.t ?? []).reduce((s, n) => s + TOOLS.slice(0, n).reduce((a, t) => a + t.price / 2, 0), 0);
   const owed = (u.bills ?? []).reduce((s, b) => s + b.den, 0) + places.reduce((s, f) => s + f.share * f.owe, 0);
-  return [u.coins, firms, tradeIn(u.car), tools, -owed, u.home?.[0] ?? 0, -(u.home?.[1] ?? 0), u.held ?? 0].map((n) => Math.round(n) || 0);
+  return [u.coins, firms, tradeIn(u.car) + tradeIn(u.moped), tools, -owed, u.home?.[0] ?? 0, -(u.home?.[1] ?? 0), u.held ?? 0].map((n) => Math.round(n) || 0);
 }
 export const worthOf = (u: Person, places: Place[]) => belongings(u, places).reduce((a, b) => a + b, 0);
 

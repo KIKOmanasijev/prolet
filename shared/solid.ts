@@ -3,7 +3,7 @@
  * round to walk around, and a car is a box that stands at any angle. Whoever walks into something at a slant slides along it.
  * The map of closed squares (blocked() in world.ts) stays what everybody uses who looks for a way.
  */
-import { HALF } from './cars.js';
+import { sizeOf } from './cars.js';
 import { HOUSE_ID } from './greenhub.js';
 import { BEYOND } from './paunov.js';
 import { SOUTH_BUILDINGS } from './south.js';
@@ -13,7 +13,7 @@ import { apart, near, railAt } from './tops.js';
 import { BUILDINGS, idx, inMap, OX, OY, T, type Pt, type World } from './world.js';
 
 export const BODY_R = 0.28;
-type Box = { x: number; y: number; a: number };
+type Box = { x: number; y: number; a: number; color?: number };
 /** Out of it: how deep, and which way. */
 interface Push { deep: number; x: number; y: number }
 
@@ -101,7 +101,7 @@ function worst(world: World, x: number, y: number, cars: Iterable<Box>, houses =
   if (up(x)) { const p = touching(x, y, r); if (p) take(p.deep, p.x, p.y); } else { const c = world.footprints.contact(x, y); if (c) { const dx = c.x - x, dy = c.y - y, d = Math.hypot(dx, dy); if (d) take(d, dx / d, dy / d); } }
   if (houses) { const h = outOf(x, y, r); if (h) take(h.deep, h.x, h.y); }
   for (const c of cars) {
-    if (Math.abs(c.x - x) > 3.2 || Math.abs(c.y - y) > 3.2) continue; const s = Math.sin(c.a), k = Math.cos(c.a), dx = x - c.x, dy = y - c.y, along = dx * s - dy * k, side = dx * k + dy * s, round = 0.25, l = HALF.l - round, w = HALF.w - round, R = r + round;
+    if (Math.abs(c.x - x) > 3.2 || Math.abs(c.y - y) > 3.2) continue; const s = Math.sin(c.a), k = Math.cos(c.a), dx = x - c.x, dy = y - c.y, along = dx * s - dy * k, side = dx * k + dy * s, round = 0.25, half = sizeOf(c.color), l = half.l - round, w = half.w - round, R = r + round;
     const u = along - Math.max(-l, Math.min(l, along)), v = side - Math.max(-w, Math.min(w, side)), d = Math.hypot(u, v); let nu: number, nv: number, deep: number;
     if (d > 1e-6) { deep = R - d; nu = u / d; nv = v / d; } else { const a = l - Math.abs(along), b = w - Math.abs(side); if (a < b) { nu = along < 0 ? -1 : 1; nv = 0; deep = a + R; } else { nu = 0; nv = side < 0 ? -1 : 1; deep = b + R; } }
     take(deep, nu * s + nv * k, -nu * k + nv * s);
@@ -124,4 +124,4 @@ export function glide(world: World, x: number, y: number, dx: number, dy: number
   return { x, y };
 }
 /** How far a spot is inside a car, without the body around it. */
-function worst0(c: Box, x: number, y: number) { const dx = x - c.x, dy = y - c.y; return Math.min(HALF.l - Math.abs(dx * Math.sin(c.a) - dy * Math.cos(c.a)), HALF.w - Math.abs(dx * Math.cos(c.a) + dy * Math.sin(c.a))); }
+function worst0(c: Box, x: number, y: number) { const dx = x - c.x, dy = y - c.y, half = sizeOf(c.color); return Math.min(half.l - Math.abs(dx * Math.sin(c.a) - dy * Math.cos(c.a)), half.w - Math.abs(dx * Math.cos(c.a) + dy * Math.sin(c.a))); }

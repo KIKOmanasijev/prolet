@@ -2,6 +2,7 @@
 import { Heat } from './patrol.js';
 import { STOP } from '../shared/heat.js';
 import { PATROL, TAXIS, TOP, type Car } from '../shared/cars.js';
+import { isMoped } from '../shared/moped.js';
 import { randomLook } from '../shared/look.js';
 import { atBar, BAR, blocked, idx, OX, OY, PARK_PATHS, parkBins, T, type World } from '../shared/world.js';
 import { inJail, jailSpot } from '../shared/station.js';
@@ -338,6 +339,7 @@ export class Jobs {
 
   /* ---------- races ---------- */
   startRace(p: Player, n: number) {
+    if (p.car != null && isMoped(this.h.car(p.car)?.color)) return this.note(p.id, 'Оваа трка е за коли. Со мопед ќе стигнеш, ама утре.');
     const race = RACES[n]; if (!race) return;
     if (p.car == null || p.carSeat !== 0) return this.note(p.id, 'Прво седни зад волан.'); if (this.doing.has(p.id)) return this.note(p.id, 'Прво заврши ја работата, или откажи ја.');
     this.set(p.id, { k: 'race', stage: 'line', race: n, at: 0, text: `${race.name}: оди на стартот. Времето тргнува кога ќе поминеш`, x: race.gates[0][0], y: race.gates[0][1], r: GATE, since: this.h.now(), soon: 0, car: p.car });

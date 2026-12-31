@@ -1,5 +1,6 @@
 /** Where things touch the ground hardly any light gets in: a soft dark spot under every car, person, tree and bench, and along the walls. All of them are drawn at once. */
 import * as THREE from 'three';
+import { isMoped, MOPED } from '../../shared/moped.js';
 import { lookOf } from '../../shared/cars.js';
 import { rise } from '../../shared/heights.js';
 import { BEYOND } from '../../shared/paunov.js';
@@ -47,8 +48,8 @@ export class Touch {
       list.sort((a, b) => a[0] - b[0]); for (const [, q] of list.slice(0, Math.round(this.max * 0.7))) this.put(q); this.still = this.n; for (const t of [this.a, this.b, this.c]) { t.clearUpdateRanges(); t.needsUpdate = true; }
     } else for (const t of [this.a, this.b, this.c]) { t.clearUpdateRanges(); t.addUpdateRange(this.still * t.itemSize, (this.max - this.still) * t.itemSize); t.needsUpdate = true; }
     this.n = this.still;
-    for (const c of s.cars ?? []) { if (Math.hypot(c.x - x, c.y - z) > REACH * 1.4) continue; const l = lookOf(c.color), m = l && SPECS[l.model]; this.put([c.x, c.y, -c.a, (m?.wid ?? 1.8) / 2 + 0.16, (m?.len ?? 4.3) / 2 + 0.12, 0.42, 0.5, 0.88, 0]); }
-    for (const a of s.actors) { if (a.seat || Math.hypot(a.x - x, a.y - z) > 26) continue; const up = Math.max(0, a.air ?? 0); this.put([a.x, a.y, a.angle ?? 0, 0.3, 0.27, 0.27, 0.24, 0.62 * Math.max(0, 1 - up * 1.6), rise(a.x, a.y)]); }
+    for (const c of s.cars ?? []) { if (Math.hypot(c.x - x, c.y - z) > REACH * 1.4) continue; if (isMoped(c.color)) { this.put([c.x, c.y, -c.a, 0.3, MOPED.long / 2, 0.26, 0.3, 0.72, 0]); continue; } const l = lookOf(c.color), m = l && SPECS[l.model]; this.put([c.x, c.y, -c.a, (m?.wid ?? 1.8) / 2 + 0.16, (m?.len ?? 4.3) / 2 + 0.12, 0.42, 0.5, 0.88, 0]); }
+    for (const a of s.actors) { if (a.seat || a.ride || Math.hypot(a.x - x, a.y - z) > 26) continue; const up = Math.max(0, a.air ?? 0); this.put([a.x, a.y, a.angle ?? 0, 0.3, 0.27, 0.27, 0.24, 0.62 * Math.max(0, 1 - up * 1.6), rise(a.x, a.y)]); }
     if (s.dog) this.put([s.dog.x, s.dog.y, s.dog.heading, 0.2, 0.42, 0.18, 0.3, 0.55, rise(s.dog.x, s.dog.y)]);
     this.g.instanceCount = this.n;
   }
