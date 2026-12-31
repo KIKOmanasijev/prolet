@@ -11,6 +11,7 @@ import { DOWN2, KAREV_SOUTH_CABINS, KAREV_SOUTH_CROSSINGS, KAREV_SOUTH_HOUSES, K
 import { KAREV_CABINS, KAREV_CROSSINGS, KAREV_HOUSES, KAREV_LAWNS, KAREV_PINS, KAREV_PLACES, karevFences, karevLamps, karevTrees, layKarev, openKarev } from './karev.js';
 import { E1, EAST, MAK, makLocal, PEACH, APPROACH, TRACK, ORCHARD } from './paunov-east.js';
 import { MARKET_LOT } from './market.js';
+import { MEND_HOUSES } from './mends.js';
 import { inSeam, laySeams, openSeam, SEAM_CARS, SEAM_HOUSES, SEAM_LAMP_POSTS, SEAM_LAWNS, SEAM_PINS, SEAM_PLACES, SEAM_PLANTS, seamFences } from './seams.js';
 import { FIELD_CABINS, FIELD_CARS, FIELD_FENCES, FIELD_HOUSES, FIELD_LAWNS, FIELD_PINS, FIELD_PLACES, FIELD_ROAD, FIELD_TREES, fieldSolid, inFields, layFields } from './fields.js';
 import { inWest, layWest, layWestMouths, RAIL_WEST, WEST_CABINS, WEST_CANOPIES, WEST_CARS, WEST_HOUSES, WEST_LAMP_POSTS, WEST_LAWNS, WEST_PINS, WEST_PLACES, WEST_TREES, westFences, westLines, westSolid } from './west.js';
@@ -261,7 +262,7 @@ const SEEN: [string, Pt[]][] = [
 ];
 /** Нова Трговија is one long roof, but the supermarket at its end has a front of its own, behind the passage to the buses. */
 const ROW_ID = 'w849618793', ROW: [string, Pt[]][] = [[ROW_ID, [[169.9, 204.8], [188.85, 224.02], [196.37, 216.62], [178.7, 196.9]]], ['zhito', [[191.1, 226.3], [189.3, 243.9], [202.4, 245.9], [204.4, 225.6], [198.5, 219]]]];
-export const SOUTH_BUILDINGS: [string, Pt[]][] = [...SURVEYED.filter(([id]) => id !== ROW_ID), ...ROW, ...SEEN, ...KAREV_HOUSES, ...KAREV_SOUTH_HOUSES, ...NORTH_HOUSES, ...EAST_HOUSES, ...WEST_HOUSES, ...SEAM_HOUSES, ...FIELD_HOUSES];
+export const SOUTH_BUILDINGS: [string, Pt[]][] = [...SURVEYED.filter(([id]) => id !== ROW_ID), ...ROW, ...SEEN, ...KAREV_HOUSES, ...KAREV_SOUTH_HOUSES, ...NORTH_HOUSES, ...EAST_HOUSES, ...WEST_HOUSES, ...SEAM_HOUSES, ...FIELD_HOUSES, ...MEND_HOUSES];
 /** Roofs on posts: one walks and drives below them. Outline, then where the posts stand. */
 export const CANOPIES: Record<'lukoil' | 'makpetrol' | 'mak-karev' | 'mak-west' | 'lukoil-west', { roof: Pt[]; posts: Pt[]; pumps: Pt[] }> = {
   lukoil: { roof: [[910.9, 123.5], [922.1, 123.1], [921.7, 143.7], [910.4, 144.2]], posts: [126.6, 133.6, 140.6].flatMap((y): Pt[] => [[913.4, y], [919.2, y - 0.2]]), pumps: [126.5, 133.5, 140.5].map((y): Pt => [916.3, y]) },

@@ -26,6 +26,7 @@ import { LOWER } from './karev.js';
 import { UPPER } from './north-data.js';
 import { layEastMouths } from './east.js';
 import { layWestMouths } from './west.js';
+import { MEND_LANES, MENDS } from './mends.js';
 import { layNorth } from './north.js';
 import { CORNERS, hubBlocks, hubTables } from './greenhub.js';
 import { shedBlocks, shedPosts } from './field.js';
@@ -302,10 +303,10 @@ function layPiece(S: number, W: number, H: number, OX: number, OY: number) {
   // River: a deep channel with a narrow stream in the grass at the bottom, and a promenade on top of both walls
   QUAYS.forEach((p, i) => line(p, 6.4, i ? T.Plaza : T.Concrete));
   line(NORTH.west, 6.4, T.Concrete); line(NORTH.east, 5, T.Plaza);
-  poly(RIVER, T.Bank);
+  poly(RIVER, T.Bank); let row = NaN, west = 0, east = 0; // the edges change only from row to row
   near(RIVER, 0, (tx, ty, x, y) => {
     if (tiles[idx(tx, ty)] !== T.Bank || y > 120) return; // further south: karev.ts
-    const [west, east] = across(RIVER, y);
+    if (y !== row) { row = y; [west, east] = across(RIVER, y); }
     if (Math.abs(x - (west + east) / 2 - Math.sin(y / 13) * 2.4) < 2.7 + 0.5 * Math.sin(y / 6)) tiles[idx(tx, ty)] = T.Water;
   });
 
@@ -360,6 +361,10 @@ function layPiece(S: number, W: number, H: number, OX: number, OY: number) {
     layNorth({ poly, line }, besideOf); layEastMouths({ poly, line }); layWestMouths({ line }); if (some) for (let j = top; j < end; j++) tiles.set(keep.subarray((j - top) * wide, (j - top + 1) * wide), idx(left, j));
   }
   line([[-235, 70], ...TO_RING], 4.4, T.Road); line([[-235, 75], ...FROM_RING.slice().reverse()], 4.4, T.Road); // the boulevard goes on past the pavement of the side street
+
+  // What was missing between all these: only where there is still grass, so nothing that is drawn changes
+  for (const [w, t, p] of MENDS) line(p, w, t as T, T.Grass);
+  for (const [w, p] of MEND_LANES) { line(p, w, T.Road, T.Grass); line(p, w, T.Road, T.Concrete); }
 
   // Buildings
   const buildings: Building[] = BUILDINGS.map(([style, tone, p]) => {
@@ -431,6 +436,8 @@ export function buildWorld(): World {
   for (const p of STANDS) block(Math.floor(p.x), Math.floor(p.y)); // the bus station, its taxi and the driver
   for (const p of GREEN) if (p.kind === 'tree') post(Math.floor(p.x), Math.floor(p.y - 0.3));
   each((tx, ty) => { if (!reached(tx + 0.5 - OX, ty + 0.5 - OY) && !openSouth(tx + 0.5 - OX, ty + 0.5 - OY, tiles[idx(tx, ty)])) solid[idx(tx, ty)] = 1; });
+  // The mended ways are open where they are laid
+  for (const [w, t, p] of MENDS) for (let i = 1; i < p.length; i++) { const [a, b] = p[i - 1], [c, d] = p[i], l = Math.hypot(c - a, d - b) || 1; for (let s = 0; s <= l; s += 0.5) for (let o = -w / 2; o <= w / 2; o += 0.5) { const x = Math.floor(a + ((c - a) * s - (d - b) * o) / l + OX), y = Math.floor(b + ((d - b) * s + (c - a) * o) / l + OY); if (inMap(x, y) && (tiles[idx(x, y)] === t || tiles[idx(x, y)] === T.Road)) solid[idx(x, y)] = 0; } }
   // North, east and south of the centre everything is closed but the street and what belongs to it
   const drawn = (tx: number, ty: number) => ty >= TOWN.y && ty < TOWN.y + TOWN.h && tx >= TOWN.x && tx < TOWN.x + TOWN.w;
   for (let ty = 0; ty < H; ty++) for (let tx = 0; tx < W; tx++) { if (drawn(tx, ty)) { tx = TOWN.x + TOWN.w - 1; continue; } const k = ty * W + tx, t = tiles[k]; if (t === T.Grass || !openSouth(tx + 0.5 - OX, ty + 0.5 - OY, t)) solid[k] = 1; }
@@ -548,9 +555,13 @@ export function buildWorld(): World {
     }
     if (best) add(v >= CEDAR ? 'pine' : 'tree', best[0], best[1], v >= CEDAR ? v - CEDAR : v, 1);
   }
+  // Thousands of plants: each asks only what stands in the squares around it
+  const beds = new Map<number, Prop[]>(), bed = (x: number, y: number) => Math.floor(y / 4) * 2048 + Math.floor(x / 4), sow = (p: Prop) => { const k = bed(p.x, p.y), l = beds.get(k); if (l) l.push(p); else beds.set(k, [p]); };
+  const crowd = (x: number, y: number, r: number) => { for (let j = -4; j <= 4; j += 4) for (let i = -4; i <= 4; i += 4) if (beds.get(bed(x + i, y + j))?.some((p) => Math.hypot(p.x - x, p.y - y) < r)) return true; return false; };
+  for (const p of props) sow(p);
   for (const [kind, x, y, v] of SOUTH_TREES) {
-    const k = idx(Math.floor(x + OX), Math.floor(y + OY)), t = tiles[k]; if (t === T.Building || t === T.Road || (kind !== 'bush' && props.some((p) => Math.abs(p.x - x - OX) < 1.6 && Math.hypot(p.x - x - OX, p.y - y - OY) < 1.6))) continue;
-    props.push({ kind, x: OX + x, y: OY + y, v }); if (kind !== 'bush') post(Math.floor(x + OX), Math.floor(y + OY - 0.3));
+    const k = idx(Math.floor(x + OX), Math.floor(y + OY)), t = tiles[k]; if (t === T.Building || t === T.Road || (kind !== 'bush' && crowd(x + OX, y + OY, 1.6))) continue;
+    const p: Prop = { kind, x: OX + x, y: OY + y, v }; props.push(p); sow(p); if (kind !== 'bush') post(Math.floor(x + OX), Math.floor(y + OY - 0.3));
   }
   for (let s = 7.5, i = 0; s < WALL.to; s += 1.9, i++) { const [x, y] = stair(s, WALL.o - 1.4); add('bush', Math.floor(x), Math.floor(y), i % 4); }
   for (const [x, y] of INNO_BUSHES) props.push({ kind: 'bush', x: x + OX, y: y + OY, v: Math.abs(Math.round(x)) % 4 });
