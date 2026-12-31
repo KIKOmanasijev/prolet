@@ -8,6 +8,8 @@ const ball = (r: Rect, x: number, y: number, w: number, h: number, c: string) =>
 const guitar = (r: Rect) => { ball(r, 1, 8, 7, 6, '#c47a35'); ball(r, 4, 6, 5, 5, '#c47a35'); r(4, 9, 2, 2, '#3a2010'); for (let i = 0; i < 6; i++) r(7 + i, 7 - i, 2, 2, '#5a3620'); r(12, 0, 2, 3, '#2c1b12'); r(2, 9, 1, 3, '#e6a45c'); };
 const umbrella = (r: Rect) => { r(5, 0, 4, 1, '#d8434e'); r(3, 1, 8, 2, '#d8434e'); r(1, 3, 12, 2, '#d8434e'); r(0, 5, 14, 2, '#b4303c'); r(5, 1, 3, 6, '#f0757c'); r(7, 7, 1, 6, '#c9ccd8'); r(5, 12, 1, 2, '#7a4a2a'); r(5, 13, 3, 1, '#7a4a2a'); };
 const mug = (r: Rect, c: string, inside: string) => { r(2, 4, 8, 9, c); r(10, 6, 2, 1, c); r(11, 7, 1, 3, c); r(10, 10, 2, 1, c); r(3, 4, 6, 2, inside); r(3, 7, 1, 5, '#ffffff55'); r(4, 0, 1, 2, '#ffffffaa'); r(6, 1, 1, 2, '#ffffffaa'); };
+/** An open box: what is in it, and what lies on top. */
+const lunch = (r: Rect, c: string, top: string) => { r(1, 1, 12, 5, '#f1f1ec'); r(2, 2, 10, 3, '#dcdcd4'); r(0, 6, 14, 3, c); for (const x of [2, 6, 10]) r(x, 6 + (x % 4 ? 1 : 0), 2, 1, top); r(0, 8, 14, 1, '#ffffff'); r(1, 9, 12, 4, '#e4e4dc'); };
 const DRAW: Record<ItemId, (r: Rect) => void> = {
   laptop: (r) => { r(2, 2, 10, 7, '#a9adb3'); r(3, 3, 8, 5, '#16202e'); r(4, 4, 4, 1, '#7fd1ff'); r(4, 6, 6, 1, '#c3e88d'); r(0, 9, 14, 2, '#c9ccd8'); },
   bank: (r) => { r(3, 0, 6, 1, '#c9ccd8'); r(2, 1, 8, 12, '#3a4152'); r(6, 3, 2, 3, '#ffe57a'); r(4, 6, 4, 1, '#ffe57a'); r(4, 7, 2, 3, '#ffe57a'); },
@@ -23,6 +25,7 @@ const DRAW: Record<ItemId, (r: Rect) => void> = {
   ginger: (r) => { ball(r, 4, 0, 6, 5, '#b06a30'); r(1, 5, 12, 3, '#b06a30'); r(4, 7, 6, 4, '#b06a30'); r(3, 10, 3, 4, '#b06a30'); r(8, 10, 3, 4, '#b06a30'); r(5, 2, 1, 1, '#fff'); r(8, 2, 1, 1, '#fff'); r(6, 3, 2, 1, '#fff'); r(6, 6, 2, 1, '#ff5f52'); r(6, 8, 2, 1, '#6ff08a'); },
   chestnuts: (r) => { r(2, 5, 10, 2, '#e9e4d8'); r(3, 7, 8, 3, '#e9e4d8'); r(4, 10, 6, 3, '#cfc7b4'); ball(r, 2, 2, 4, 4, '#6b3a1c'); ball(r, 5, 1, 4, 4, '#7d4522'); ball(r, 8, 2, 4, 4, '#6b3a1c'); r(6, 2, 1, 1, '#d9a066'); },
   floss: (r) => { ball(r, 2, 0, 10, 8, '#f9a8d0'); ball(r, 4, 1, 5, 4, '#ffd0e8'); r(6, 8, 2, 6, '#f1ead8'); },
+  stew: (r) => lunch(r, '#a8441e', '#d8743a'), rice: (r) => lunch(r, '#f0e2b0', '#c98a3a'), grill: (r) => lunch(r, '#7a4326', '#5f9a3a'),
   gift: (r) => { r(1, 5, 12, 9, '#3f8f4a'); r(0, 4, 14, 3, '#4eae5b'); r(6, 4, 2, 10, '#ffe57a'); r(3, 1, 3, 3, '#ffe57a'); r(8, 1, 3, 3, '#ffe57a'); },
 };
 export const itemIcon = (id: ItemId) => once(id, () => outlined(sprite(14, 14, DRAW[id])));

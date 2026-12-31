@@ -1,6 +1,6 @@
 /** What people hold and wear from their bags. */
 import * as THREE from 'three';
-import { CAMERA, CHESTNUTS, COCOA, DONUT, FLOSS, GIFT, ROD, GINGER, GUITAR, SPARKLER, UMBRELLA, WINE, WOOD } from '../../shared/bag.js';
+import { CAMERA, CHESTNUTS, COCOA, DONUT, FLOSS, GIFT, GRILL, RICE, ROD, GINGER, GUITAR, SPARKLER, STEW, UMBRELLA, WINE, WOOD } from '../../shared/bag.js';
 import { sparkle } from './fireworks.js';
 import { Shape } from './shape.js';
 
@@ -60,6 +60,9 @@ export function held(hand: number, seed: number): THREE.Object3D {
       for (const [x, y, r, c, a] of [[0, 0, 0.032, '#7a5434', 0.02], [0.055, 0.02, 0.028, '#93683f', -0.03], [0.02, 0.058, 0.03, '#6a482c', 0.04]] as const) { s.tint(c).pipe([x - a, y, -0.36], [x + a, y + 0.01, 0.4], r, r * 0.86, 9); for (const z of [-0.36, 0.4]) s.tint('#d6b483').pipe([x + (z > 0 ? a : -a), y + (z > 0 ? 0.01 : 0), z - 0.002], [x + (z > 0 ? a : -a), y + (z > 0 ? 0.01 : 0), z + 0.002], r * 0.86, r * 0.86, 9, true); }
     } else if (hand === SPARKLER) {
       s.tint('#8d9197').pipe([0, -0.07, 0], [0, 0.17, 0], 0.0022, 0.0022, 5, true); s.tint('#4a4a4e').pipe([0, 0.17, 0], [0, 0.31, 0], 0.0045, 0.0045, 6, true); g.add(sparkle(0.31));
+    } else if (hand === STEW || hand === RICE || hand === GRILL) { // an open white box, its lid leans back
+      const [c, top] = hand === STEW ? ['#a8441e', '#d8743a'] : hand === RICE ? ['#efe0ae', '#b9742e'] : ['#7a4326', '#5f9a3a'];
+      s.tint('#eeeee8').box(-0.09, 0.02, -0.065, 0.09, 0.065, 0.065); s.box(-0.09, 0.065, -0.075, 0.09, 0.17, -0.068); s.tint(c).box(-0.082, 0.065, -0.058, 0.082, 0.072, 0.058); for (let i = 0; i < 9; i++) { s.tint(i % 3 ? top : c); ball(s, -0.06 + (i % 5) * 0.03, 0.074, -0.035 + ((i * 7) % 4) * 0.024, 0.014, 0.7, 7); }
     } else if (hand === GIFT) {
       s.tint('#2f7a42').box(-0.09, 0.02, -0.07, 0.09, 0.14, 0.07); s.tint('#e8c24a').box(-0.093, 0.018, -0.012, 0.093, 0.143, 0.012); s.box(-0.012, 0.018, -0.073, 0.012, 0.143, 0.073);
       for (const q of [-1, 1]) for (let k = 0; k < 6; k++) { const P = (t: number): [number, number, number] => [q * (0.032 - Math.cos(t) * 0.032), 0.145 + Math.sin(t) * 0.022, 0]; s.pipe(P((k / 6) * Math.PI), P(((k + 1) / 6) * Math.PI), 0.006, 0.006, 5); }

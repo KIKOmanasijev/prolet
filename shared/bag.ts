@@ -17,7 +17,9 @@ export const ROD = 11;
 export const SPARKLER = 12;
 /** An armful for the fire; only the server gives it, see koleda.ts. */
 export const WOOD = 13;
-export const isFood = (hand: number) => hand >= WINE && hand <= FLOSS;
+/** Boxes with a warm lunch from Blagica Kitchen. */
+export const STEW = 14, RICE = 15, GRILL = 16;
+export const isFood = (hand: number) => (hand >= WINE && hand <= FLOSS) || (hand >= STEW && hand <= GRILL);
 /** Things done once, which everybody around sees. */
 export const DEEDS = ['photo', 'treat', 'firework', 'eat', 'gift', /** a picture in three seconds */ 'timer'] as const;
 export type Deed = (typeof DEEDS)[number];
@@ -25,7 +27,7 @@ export type Deed = (typeof DEEDS)[number];
 export const FLIGHT = 28;
 
 export const cleanWear = (v: unknown) => (Number.isInteger(v) ? (v as number) & (JACKET | SANTA | SHADES) : 0);
-export const cleanHand = (v: unknown) => (Number.isInteger(v) && (v as number) >= UMBRELLA && (v as number) <= GIFT ? (v as number) : 0);
+export const cleanHand = (v: unknown) => (Number.isInteger(v) && (((v as number) >= UMBRELLA && (v as number) <= GIFT) || isFood(v as number)) ? (v as number) : 0);
 export const indoors = (x: number, y: number) => x >= BAR.x0 && x <= BAR.x1 + 1 && y >= BAR.y0 && y <= BAR.y1 + 1 || inStation(x, y) || inGym(x, y) || inHub(x, y);
 
 interface Hands { table: number | null; car?: number | null; leash?: boolean; laptop?: boolean }
@@ -58,14 +60,18 @@ export const ITEMS = {
   ginger: { name: 'Медењак', about: 'Медењак', hand: GINGER, n: true },
   chestnuts: { name: 'Печени костени', about: 'Печени костени', hand: CHESTNUTS, n: true },
   floss: { name: 'Шеќерна волна', about: 'Шеќерна волна', hand: FLOSS, n: true },
+  stew: { name: 'Гулаш', about: 'Гулаш за носење', hand: STEW, n: true },
+  rice: { name: 'Пилешко со ориз', about: 'Пилешко со ориз за носење', hand: RICE, n: true },
+  grill: { name: 'Скара со салата', about: 'Скара за носење', hand: GRILL, n: true },
   gift: { name: 'Подарок', about: 'Кој знае што има внатре', hand: GIFT, n: true },
 } satisfies Record<string, Item>;
 export type ItemId = keyof typeof ITEMS;
 export const IDS = Object.keys(ITEMS) as ItemId[];
-/** What the stalls of the Christmas market sell, in denars; the index is the kind of stall. */
+/** What the stalls of the Christmas market sell, in denars, and the counter of Blagica Kitchen; the index is the kind of stall. */
 export const STALLS: { name: string; sells: [ItemId, number][] }[] = [
   { name: 'Греено вино', sells: [['wine', 80], ['cocoa', 70]] },
   { name: 'Слатки', sells: [['donut', 40], ['ginger', 50], ['treat', 30]] },
   { name: 'Подароци', sells: [['santa', 200], ['shades', 180], ['gift', 150], ['rocket', 60]] },
   { name: 'Костени', sells: [['chestnuts', 100], ['floss', 60]] },
+  { name: 'Blagica Kitchen', sells: [['stew', 140], ['rice', 150], ['grill', 160]] },
 ];
