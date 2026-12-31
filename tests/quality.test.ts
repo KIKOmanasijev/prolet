@@ -9,6 +9,12 @@ it('old phones start light, others in the middle, computers with everything', ()
   expect(level('Apple GPU', 4, 8, true)).toBe('middle'); expect(level('Adreno (TM) 740', 8, 8, true)).toBe('middle');
   expect(level('Apple M2', 8, 8, false)).toBe('high'); expect(level('Google SwiftShader', 8, 8, false)).toBe('light');
 });
+it('graphics inside the processor of a laptop are not a real card', () => {
+  const quick = (gpu: string) => judge(`ANGLE (${gpu} Direct3D11 vs_5_0 ps_5_0, D3D11)`, 12, 32, false).quick;
+  for (const g of ['Intel, Intel(R) Graphics (0x00007D45)', 'Intel, Intel(R) Iris(R) Xe Graphics (0x000046A6)', 'Intel, Intel(R) UHD Graphics 620', 'Intel, Intel(R) Arc(TM) Graphics', 'AMD, AMD Radeon(TM) Graphics', 'AMD, AMD Radeon(TM) Vega 8 Graphics', 'AMD, AMD Radeon 780M Graphics']) expect(quick(g), g).toBe(true);
+  expect(judge('Intel(R) Graphics', 12, 32, false).laptop).toBe(true); expect(judge('Apple M2', 8, 8, false).laptop).toBe(false);
+  for (const g of ['NVIDIA, NVIDIA GeForce RTX 3060', 'AMD, AMD Radeon RX 6600', 'Intel, Intel(R) Arc(TM) A750 Graphics', 'Intel, Intel(R) Arc(TM) B580 Graphics', 'Apple, Apple M2']) expect(quick(g), g).toBe(false);
+});
 it('every level asks for less than the next', () => {
   for (let i = 1; i < LEVELS.length; i++) { const a = LOOKS[LEVELS[i - 1]], b = LOOKS[LEVELS[i]]; expect(a.far).toBeLessThan(b.far); expect(a.pixels).toBeLessThan(b.pixels); expect(a.folk).toBeLessThan(b.folk); expect(a.rough).toBeGreaterThan(b.rough); }
 });

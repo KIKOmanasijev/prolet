@@ -13,7 +13,7 @@ import type { Ctx } from '../canvas.js';
 import { bubble, label, nameTag } from '../labels.js';
 import type { Actor, Scene } from '../render.js';
 import { arrive, breath, go, loadStamps, modest, picture, prepared, setPrepare } from './assets.js';
-import { gpuName, isSoft, judge, LEVELS, LOOKS, Pacer, sharpen, starts, strongPhone, type Level, type Quality, type Wish } from './quality.js';
+import { gpuName, isSoft, judge, LAPTOP, LEVELS, LOOKS, Pacer, sharpen, starts, strongPhone, type Level, type Quality, type Wish } from './quality.js';
 import { Far } from './far.js';
 import { CEILING, makeBar } from './bar.js';
 import { HUB_LAMPS } from './greenhub-inside.js';
@@ -62,6 +62,7 @@ import { DISH } from '../../shared/food.js';
 const drink = (what: number) => (what >= DISH ? food(what - DISH, 3) : poured(what));
 import { cells, LIT, Meter, sorted } from './tune.js';
 import { lean, SIGHT, tend, undone } from './lean.js';
+import { Still, middle } from './still.js';
 import { FarSun } from './farsun.js';
 import { DriveCam, LEVEL, PHONE, REAR } from '../../shared/drivecam.js';
 import { Guides } from './guides.js';
@@ -95,7 +96,7 @@ export class View3D {
   /** Runs when it is too slow even with everything turned down. */ onStruggle = () => {};
   private station!: THREE.Object3D; private gates: (dt: number) => void = () => {}; private smoke!: THREE.Points; private smoker = new Smoker(); private siren = new SirenLight(); private shells = new Shells(); private shade = new Shade(); private touch!: Touch; private rain!: Rain; private grey = 0; private envGrey = 0; private trees: (x: number, z: number, fx: number, fz: number, wide: number) => void = () => {}; private indoors: THREE.Object3D[] = []; private meter: Meter; private cable = new THREE.Vector3();
 
-  private lasting: THREE.Object3D[] = []; private farsun: FarSun | null = null; private eyes: Lens | null = null; private probe: Probe | null = null; private dark = 0;
+  private lasting: THREE.Object3D[] = []; private farsun: FarSun | null = null; private still: Still | null = null; private eyes: Lens | null = null; private probe: Probe | null = null; private dark = 0;
   private q: Quality;
   private constructor(private world: World, private canvas: HTMLCanvasElement, private phone: boolean, anyway: boolean, wish: Wish = 'auto', found?: Level) {
     const touch = phone;
@@ -110,7 +111,7 @@ export class View3D {
     this.renderer = new THREE.WebGLRenderer({ canvas, context: gl, antialias: true });
     this.renderer.debug.checkShaderErrors = import.meta.env.DEV; // asking whether a program is fine makes the browser wait for it
     canvas.addEventListener('webglcontextlost', () => { this.lost = true; this.losses++; this.onLost(); });
-    canvas.addEventListener('webglcontextrestored', () => { if (this.losses > 3) return; this.envNight = -1; this.envMap = null; this.env = new THREE.PMREMGenerator(this.renderer); this.cars.reset(); this.farsun?.again(); this.probe?.again(this.env); this.lost = false; });
+    canvas.addEventListener('webglcontextrestored', () => { if (this.losses > 3) return; this.envNight = -1; this.envMap = null; this.env = new THREE.PMREMGenerator(this.renderer); this.cars.reset(); this.farsun?.again(); this.still?.lost(); this.meter = new Meter(gl); this.probe?.again(this.env); this.lost = false; });
     this.renderer.toneMapping = THREE.CustomToneMapping; /* air.ts */ this.renderer.toneMappingExposure = 0.78;
     this.renderer.shadowMap.enabled = this.q.shadow > 0; this.renderer.shadowMap.type = THREE.PCFShadowMap; this.renderer.shadowMap.autoUpdate = false;
     this.env = new THREE.PMREMGenerator(this.renderer); this.meter = new Meter(gl); if (fine) { this.farsun = new FarSun(this.renderer); this.farsun.follow(this.sun, SUN); this.eyes = new Lens(this.renderer, this.farsun.map); this.eyes.haze.sun.value.copy(SUN); this.probe = new Probe(this.renderer, this.env, this.scene, this.cars.root); }
@@ -128,6 +129,7 @@ export class View3D {
     v.south = new South(quick, v.lit, ground.paint); s.add(v.south.group);
     v.flow = ground.tick; v.grow = nature.grow; v.trees = nature.look; cells(town); cells(street.group); cells(ground.group, 180); v.indoors = bar.group.children.filter((o) => (o as THREE.Group).isGroup); v.outdoor = street.lamps; v.indoor = [...bar.lamps, ...station.lamps, ...LAMPS, ...HUB_LAMPS, ...HOME_LAMPS]; v.station = station.group; v.lasting = [town, street.group, bar.group, station.group, park, nature.group]; v.trees_ = nature.group; v.gates = station.tick; v.doors = bar.tick;
     s.add(ground.group, town, bar.group, station.group, park, street.group, nature.group, v.onTables, v.cars.root, v.oil.mesh, v.litter.root, v.crowd.root, v.rope); v.rope.frustumCulled = false; v.rope.castShadow = true; v.rope.visible = false;
+    if (!v.phone) v.still = new Still(v.renderer, v.sun, [ground.group, town, bar.group, station.group, park, street.group, nature.group, v.south.group]);
     if (v.farsun) { for (const o of v.lasting) if (o !== nature.group) FarSun.cast(o); nature.wide(); Probe.show(ground.group); }
     v.valley = [ground.group, town, bar.group, station.group, park, street.group, nature.group, v.south.group, v.oil.mesh, v.litter.root];
     // Sky: the photo by day, stars by night
@@ -187,7 +189,7 @@ export class View3D {
       for await (const g of rest(slow)) {
         await picture(); cells(g); if (this.farsun) FarSun.cast(g); g.traverse((o) => o.updateMatrix()); g.updateMatrixWorld(true); this.probe?.still(g); await picture();
         for (const l of this.lit) l.material.emissiveIntensity = l.day + (l.night - l.day) * this.envNight;
-        await prepared(g); const all = [...g.children]; for (const o of all) o.visible = false; g.visible = !this.aloft; this.scene.add(g); this.valley.push(g); this.lasting.push(g); this.far.add(g, 1);
+        await prepared(g); const all = [...g.children]; for (const o of all) o.visible = false; g.visible = !this.aloft; this.scene.add(g); this.valley.push(g); this.still?.add(g); this.lasting.push(g); this.far.add(g, 1);
         for (let i = 0; i < all.length; i += 2) { for (const o of all.slice(i, i + 2)) o.visible = true; await picture(); } lean(g); this.farsun?.again(); from = performance.now();
       }
     } catch (e) { console.warn('houses', e); }
@@ -271,11 +273,13 @@ export class View3D {
   wish(w: Wish, found?: Level) { this.auto = w === 'auto'; this.take(w === 'auto' ? found ?? this.born : w); }
   private born: Level = 'high';
   private take(l: Level) { this.level = l; this.pacer.again(); this.slow = this.frames = this.tired = this.bad = 0; this.sun.shadow.intensity = LOOKS[l].shade ? 1 : 0; this.renderer.shadowMap.needsUpdate = true; this.wide = [0, 0]; }
+  /** What is drawn on this level. */
+  private get shows() { return this.level === 'high' && this.auto && this.q.laptop ? LAPTOP : LOOKS[this.level]; }
   get says() { return this.level; }
   private wide = [0, 0];
   private size(w: number, h: number) {
     const css = this.canvas; if (this.count % 15 === 0 || !this.wide[0]) this.wide = [css.clientWidth || w, css.clientHeight || h];
-    const [W0, H0] = this.wide, L = LOOKS[this.level], dpr = Math.min(this.q.dpr, L.dpr, window.devicePixelRatio || 1, Math.sqrt(Math.min(this.q.pixels, L.pixels) / (W0 * H0))) * this.quality, a = Math.round(W0 * dpr), b = Math.round(H0 * dpr);
+    const [W0, H0] = this.wide, L = this.shows, dpr = Math.min(this.q.dpr, L.dpr, window.devicePixelRatio || 1, Math.sqrt(Math.min(this.q.pixels, L.pixels) / (W0 * H0))) * this.quality, a = Math.round(W0 * dpr), b = Math.round(H0 * dpr);
     if (this.eyes) { // drawn with fewer pixels than the page has, and sharpened up to them
       const full = Math.min(this.q.dpr, window.devicePixelRatio || 1), k = Math.min(full, L.dpr, Math.sqrt(Math.min(this.q.pixels, L.pixels) / (W0 * H0))) * this.quality, A = Math.round(W0 * full), B = Math.round(H0 * full);
       this.eyes.size(Math.round(W0 * k), Math.round(H0 * k)); if (css.width !== A || css.height !== B) { this.renderer.setPixelRatio(1); this.renderer.setSize(A, B, false); this.shape(W0 / H0); } return;
@@ -291,8 +295,8 @@ export class View3D {
     const mean = this.slow / this.frames, late = mean > (this.calm || !document.hasFocus() ? 44 : 27), gpu = this.meter.ms; this.frames = 0; this.slow = 0;
     this.pacer.step(mean, late, gpu);
     // Too slow five times in a row: a level lower, before the shadows or the whole picture go
-    this.tired = this.auto && this.phone && mean > (this.calm ? 50 : 38) && this.count > 700 /* while everything still arrives it says nothing */ ? this.tired + 1 : 0;
-    if (this.tired >= 5 && this.level !== 'light') { this.take(LEVELS[LEVELS.indexOf(this.level) - 1]); this.onLevel(this.level); return; }
+    this.tired = this.auto && (this.phone || ((this.quality <= 0.55 || this.pacer.futile) && document.hasFocus())) && mean > (this.calm ? 50 : 38) && this.count > 700 /* while everything still arrives it says nothing */ ? this.tired + 1 : 0;
+    if (this.tired >= 5 && this.level !== 'light' && (this.phone || this.level !== 'middle')) { this.take(LEVELS[LEVELS.indexOf(this.level) - 1]); this.onLevel(this.level); return; }
     this.bad = mean > 50 && (this.quality <= 0.55 || this.pacer.futile) && this.count > 100 ? this.bad + 1 : 0; if (this.bad < 3) return;
     this.bad = 0; if (this.sun.castShadow && this.level !== 'light') this.sun.castShadow = false; else if (mean > 80) this.onStruggle();
   }
@@ -321,7 +325,7 @@ export class View3D {
     const k = this.inside; this.scene.environmentIntensity = (0.95 - 0.38 * k) * (0.35 + 0.65 * day) * (1 + 0.15 * g) + n * 0.9;
     this.sun.intensity = (4.7 * day + 0.4 * n) * (1 - 0.86 * g); this.sun.color.set(n > 0.5 ? '#8ea6d8' : '#ffe8c6').lerp(this._c.set('#ff9a54'), n > 0 && n < 1 ? 0.7 * (1 - Math.abs(n - 0.4)) : 0);
     this.fill.intensity = 0.3 + 0.75 * k + 0.12 * n; this.fill.color.set(k > 0.5 ? '#ffe9cd' : '#bfd5f4');
-    const fog = this.scene.fog as THREE.FogExp2; fog.density = 0.00165 * (1 + 1.6 * g + 3 * n * (1 - n)) + (this.aloft || LOOKS[this.level].far === Infinity ? 0 : 0.75 / LOOKS[this.level].far); /* what is left out fades into the mist */ fog.color.set('#b7c9d9').lerp(this._c.set('#9aa5ae'), g).lerp(this._c.set('#0b101c'), n); drops.uniforms.light.value = 0.25 + 0.75 * day;
+    const fog = this.scene.fog as THREE.FogExp2; fog.density = 0.00165 * (1 + 1.6 * g + 3 * n * (1 - n)) + (this.aloft || this.shows.far === Infinity ? 0 : 0.75 / this.shows.far); /* what is left out fades into the mist */ fog.color.set('#b7c9d9').lerp(this._c.set('#9aa5ae'), g).lerp(this._c.set('#0b101c'), n); drops.uniforms.light.value = 0.25 + 0.75 * day;
     this.renderer.toneMappingExposure = 0.82 + 0.33 * k;
     // The nearest lamps really shine
     if (Math.hypot(this.lampsAt.x - x, this.lampsAt.z - z) > 0.12 || this.lampsAt.y !== n || Math.abs(this.lampsIn - k) > 0.02) {
@@ -333,7 +337,7 @@ export class View3D {
       this.lamps.forEach((l, i) => { const q = want[i]; if (!q || q.i < 0.3) { l.intensity = 0; return; } l.position.copy(q.p); l.position.y += heightAt(q.p.x, q.p.z); const edge = want[this.lamps.length]?.d ?? 26; l.intensity = q.i * Math.min(1, (edge - q.d) / 2.5 + 0.15); });
     }
     // Shadows only around the player, in whole texels so they do not shimmer
-    const r = this.sun.shadow.camera.right, tex = (2 * r) / this.sun.shadow.mapSize.x, f = 0.35 * r, cx = Math.round((x - Math.sin(this.yaw) * f) / tex) * tex, cz = Math.round((z - Math.cos(this.yaw) * f) / tex) * tex;
+    const r = this.sun.shadow.camera.right, tex = (2 * r) / this.sun.shadow.mapSize.x, f = 0.35 * r, cx_ = Math.round((x - Math.sin(this.yaw) * f) / tex) * tex, cz_ = Math.round((z - Math.cos(this.yaw) * f) / tex) * tex, t = this.sun.target.position, [cx, cz] = this.still ? middle(t.x, t.z, cx_, cz_) : [cx_, cz_];
     const up = Math.round(heightAt(cx, cz) / tex) * tex; this.sun.target.position.set(cx, up, cz); this.sun.position.set(cx, up, cz).addScaledVector(SUN, 60);
   }
 
@@ -412,7 +416,7 @@ export class View3D {
     const dt = Math.min(0.1, (s.time - this.last) / 1000 || 0.016), time = s.time; this.pace(time - this.last); this.last = time;
     if (++this.count === 12) void this.further();
     if (this.count === 3) { go(); for (const o of this.lasting) lean(o); void Dog3D.make(this.q.quick).then(async (d) => { await prepared(d.root); this.dog = d; this.scene.add(d.root); }); }
-    arrive(); tend(); this.size(width, height); SIGHT.pixel = (2 * Math.tan((this.camera.fov * Math.PI) / 360)) / (this.eyes?.height || this.canvas.height); SIGHT.pixel *= LOOKS[this.level].rough; SIGHT.eye.copy(this.camera.position);
+    arrive(); tend(); this.size(width, height); SIGHT.pixel = (2 * Math.tan((this.camera.fov * Math.PI) / 360)) / (this.eyes?.height || this.canvas.height); SIGHT.pixel *= this.shows.rough; SIGHT.eye.copy(this.camera.position);
     const me = s.actors.find((a) => a.id === s.me), ride = s.me ? s.cars?.find((q) => q.mine) : undefined, x = ride?.x ?? me?.x ?? s.camX, z = ride?.y ?? me?.y ?? s.camY;
     this.gaze(me, !!ride, dt, time); this.place(s, me, ride, dt, time); if (this.car.back && !this.guides.mesh.parent) this.scene.add(this.guides.mesh); this.guides.update(ride?.steer === undefined ? undefined : { x: ride.x, y: ride.y, a: ride.a, steer: ride.steer }, this.car.back); this.camera.updateMatrixWorld(); this.shift(aloft(x)); this.view.setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(this.camera.projectionMatrix, this.camera.matrixWorldInverse)); this.doors(s.actors, this.camera.position, dt, !this.q.quick); if (!this.aloft) this.south?.update(x, z, time); this.cars.update(x > SHOWN[0].x - 400 ? [...(s.cars ?? []), ...FOR_SALE] : this.aloft ? [...(s.cars ?? []), ...LEFT] : s.cars ?? [], dt, s.night, x, z, this.inSight); this.oil.update(s.cars ?? [], dt); this.litter.update(s.litter); this.siren.update(s.cars ?? [], time); this.light(s, x, z); if (!this.aloft) { this.grow(x, z); this.flow(time); } wind.value = time / 1000; drops.uniforms.time.value = time / 1000;
 
@@ -425,7 +429,7 @@ export class View3D {
       near.push({ a, d: a.id === s.me ? -1 : this.people.get(a.id)?.root.visible ? d * 0.85 : d }); // no changing back and forth at the edge
     }
     near.sort((a, b) => a.d - b.d);
-    const most = Math.round((this.q.quick ? 14 : 34) * LOOKS[this.level].folk * Math.max(0.5, this.quality)); let made = 0;
+    const most = Math.round((this.q.quick ? 14 : 34) * this.shows.folk * Math.max(0.5, this.quality)); let made = 0;
     near.forEach(({ a }, i) => {
       let p = this.people.get(a.id); const me = a.id === s.me, own = me && this.own && !this.lens && !this.tv, hide = me && this.near < 0.75 && !(own && !isPig(a.outfit.look));
       if ((!p || !p.same(a.outfit)) && (i < most || me) && (made < 3 || me) && (isPig(a.outfit.look) ? pigReady(this.q.quick) : dressed(a.outfit))) {
@@ -456,7 +460,7 @@ export class View3D {
     if (this.aloft) this.mountain?.update({ eye, time, now: Date.now(), night: s.night, big: (this.eyes?.height || this.canvas.height) / (2 * Math.tan((this.camera.fov * Math.PI) / 360)), snow: this.inside > 0.5 ? 0 : snowfall(Date.now()), actors: s.actors, sleds: s.sleds ?? [] });
     this.shines(); this.dark = s.night;
     if (this.eyes && this.farsun) { const h = this.eyes.haze, low = 4 * s.night * (1 - s.night); /* most at dawn and dusk */ h.much.value = (1 - s.night) * (1 - this.grey) * (1 - 0.75 * this.inside) * (2.3 + 1.5 * low); h.colour.value.copy(this.sun.color); h.into.value.copy(this.farsun.matrix); }
-    this.far.look(this.camera.position, this.aloft ? Infinity : LOOKS[this.level].far); if (!LOOKS[this.level].shade && this.count > 5) this.renderer.shadowMap.needsUpdate = false;
+    this.far.look(this.camera.position, this.aloft ? Infinity : this.shows.far); if (!this.shows.shade && this.count > 5) this.renderer.shadowMap.needsUpdate = false;
     this.meter.begin(); this.shoot(); this.meter.end(); if (!this.aloft) this.probe?.tend(x, z, s.night, this.grey);
     this.labels(c, s, width, height, dt); this.rest(s);
   }

@@ -1,5 +1,6 @@
 /** How much this device can take. Looks at the graphics card first, then at the rest. */
 export interface Quality {
+  /** a computer whose graphics are a part of the processor */ laptop: boolean;
   /** fewer, smaller things: phones and small computers */ quick: boolean;
   /** hardly a graphics card at all */ weak: boolean;
   /** lamps that really shine at once */ lamps: number;
@@ -14,6 +15,8 @@ export const LOOKS: Record<Level, Look> = {
   middle: { far: 170, pixels: 1.5e6, dpr: 1.5, shade: true, rough: 1.5, folk: 0.8 },
   high: { far: Infinity, pixels: 9e6, dpr: 9, shade: true, rough: 1, folk: 1 }, // as much as the device is judged to take
 };
+/** Everything for a laptop without a graphics card of its own: what is far away is simpler, and the last houses are left out. Whoever asks for `high` gets all of it. */
+export const LAPTOP: Look = { ...LOOKS.high, far: 170, rough: 1.6, folk: 0.75 };
 export const LEVELS: Level[] = ['light', 'middle', 'high'];
 /** The level a device starts with, before it has shown what it can do. */
 export const starts = (q: Quality, gpu: string, cores: number, memory: number, touch: boolean, strong = false): Level => (q.weak || (touch && !strong && (cores <= 4 && memory <= 4 && !/apple/i.test(gpu) || memory <= 3 || SMALL.test(gpu))) ? 'light' : touch && !strong ? 'middle' : 'high');
@@ -42,9 +45,12 @@ const SOFT = /swiftshader|llvmpipe|softpipe|software|basic render/i;
 const SMALL = /(intel.*(hd|uhd) graphics|gma |mali-(4|t\d|g[357]\d\b)|adreno.*\b[2-5]\d\d\b|adreno.*\b61\d\b|powervr|videocore|geforce (gt |[6-9]\d\d\d|3\d0m)|radeon (hd|r[2-5]\b))/i;
 
 export function judge(gpu: string, cores: number, memory: number, touch: boolean): Quality {
-  const weak = SOFT.test(gpu) || (cores <= 2 && memory <= 2), quick = weak || touch || cores <= 4 || memory <= 4 || SMALL.test(gpu);
-  return { quick, weak, lamps: weak ? 2 : quick ? 4 : 7, shadow: weak ? 0 : quick ? 1024 : 2048, pixels: weak ? 0.5e6 : quick ? 1.6e6 : 2.8e6, dpr: weak ? 1 : quick ? 1.4 : 2 };
+  const weak = SOFT.test(gpu) || (cores <= 2 && memory <= 2), quick = weak || touch || cores <= 4 || memory <= 4 || SMALL.test(gpu) || BUILT_IN.test(gpu);
+  return { laptop: !weak && !touch && BUILT_IN.test(gpu), quick, weak, lamps: weak ? 2 : quick ? 4 : 7, shadow: weak ? 0 : quick ? 1024 : 2048, pixels: weak ? 0.5e6 : quick ? 1.6e6 : 2.8e6, dpr: weak ? 1 : quick ? 1.4 : 2 };
 }
+/** Graphics that are a part of the processor and share its memory: laptops. New ones, too, have trouble with everything a real card draws. The big Intel Arc cards have a letter before their number. */
+const BUILT_IN = /intel(?!.*arc.*\b[ab]\d{3})|radeon(\(tm\))? (\d{3}m |vega \d+ )?graphics/i;
+
 export const isSoft = (gpu: string) => SOFT.test(gpu);
 /** The name of the graphics card, or '' when the browser keeps it to itself. */
 export function gpuName(gl: WebGLRenderingContext | WebGL2RenderingContext) {
