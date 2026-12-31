@@ -146,6 +146,11 @@ export const granite = () => tiling(drawn(512, 512, (c) => { const r = dice(41);
 /** The round plate on the WC door: a bird with a hat. */
 export const plate = () => drawn(128, 128, (c) => { c.fillStyle = '#d9cf9c'; c.beginPath(); c.arc(64, 64, 63, 0, 7); c.fill(); c.fillStyle = '#22201c'; c.beginPath(); c.ellipse(62, 74, 26, 17, 0.35, 0, 7); c.fill(); c.beginPath(); c.arc(80, 54, 12, 0, 7); c.fill(); c.fillRect(64, 40, 34, 5); c.fillRect(72, 26, 18, 16); c.beginPath(); c.moveTo(90, 52); c.lineTo(106, 58); c.lineTo(90, 60); c.fill(); c.fillRect(58, 88, 4, 18); c.fillRect(68, 88, 4, 18); });
 /** Oiled oak: long quiet grain without joints; 1.6 m along the boards. */
+export const contact = () => drawn(64,64,c=>{
+  const g = c.createRadialGradient(32,32,8,32,32,32);
+  g.addColorStop(0,'rgba(27,14,8,.82)'); g.addColorStop(.4,'rgba(27,14,8,.52)'); g.addColorStop(1,'rgba(27,14,8,0)');
+  c.fillStyle=g; c.fillRect(0,0,64,64);
+});
 export const oak = () => { const S = 1024, grain = (c: C, base: string, a: number) => { const r = dice(31); c.fillStyle = base; c.fillRect(0, 0, S, S);
   for (let k = 0; k < 420; k++) { const y = r() * S, d = r() < 0.6, w = 0.6 + r() * 3.2, h = (r() - 0.5) * 16; c.strokeStyle = d ? `rgba(92,58,26,${a * (0.3 + r() * 0.7)})` : `rgba(255,226,176,${a * (0.3 + r() * 0.7)})`; c.lineWidth = w; for (const o of [-S, 0, S]) { c.beginPath(); c.moveTo(0, y + o); c.bezierCurveTo(S * 0.3, y + o + h, S * 0.7, y + o - h, S, y + o); c.stroke(); } }
   for (let k = 0; k < 9; k++) { const x = 120 + r() * 780, y = r() * S; for (let q = 1; q < 9; q++) { c.strokeStyle = `rgba(92,58,26,${a * 0.55})`; c.lineWidth = 1.6; c.beginPath(); c.ellipse(x, y, q * 15, q * 3.4, 0, 0, 7); c.stroke(); } }

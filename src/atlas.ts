@@ -78,7 +78,7 @@ export class Atlas {
     const c = this.canvas.getContext('2d') as Ctx, { width: w, height: h } = this.canvas, q = Math.min(2, devicePixelRatio || 1), k = this.k, [x0, y0] = this.spot(0, 0);
     c.imageSmoothingEnabled = true; c.fillStyle = '#12101f'; c.fillRect(0, 0, w, h);
     if (this.high) { const [a, b] = this.spot(AREA.x, AREA.y); c.drawImage(map2d(), a, b, AREA.w * k, AREA.h * k); } else {
-    c.fillStyle = '#619244'; c.fillRect(x0, y0, W * k, H * k); const south = pic('south'); if (south) c.drawImage(south, x0 + S.x * k, y0 + S.y * k, S.w * k, S.h * k); const north = pic('north'); if (north) c.drawImage(north, x0 + N.x * k, y0 + N.y * k, N.w * k, N.h * k);
+    c.fillStyle = '#619244'; c.fillRect(x0, y0, W * k, H * k); const south = pic('south'); if (south) c.drawImage(south, x0 + S.x * k, y0 + S.y * k, south.width / S.k * k, S.h * k); const north = pic('north'); if (north) c.drawImage(north, x0 + N.x * k, y0 + N.y * k, N.w * k, N.h * k);
     c.drawImage(this.pic ?? rough, x0, y0 + TOWN.y * k, TOWN.w * k, TOWN.h * k);
     if (this.pic && roof) c.drawImage(roof, x0 + ROOF.x * k, y0 + ROOF.y * k, ROOF.w * k, ROOF.h * k); }
     c.fillStyle = 'rgba(18,16,31,.18)'; c.fillRect(0, 0, w, h); // so that names stand out

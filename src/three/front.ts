@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { FRONT } from '../../shared/walk.js';
 import { OX, OY } from '../../shared/world.js';
-import { drawn } from './assets.js';
+import { drawn, surface } from './assets.js';
 import { Shape, type V3 } from './shape.js';
 
 const GREEN = '#6b7d70', DARK = '#5c6d61', TOP = 1.12;
@@ -14,7 +14,12 @@ export function front() {
   const frame = (ax: number, az: number, bx: number, bz: number) => {
     const l = Math.hypot(bx - ax, bz - az), P = (t: number, y: number): V3 => [ax + (bx - ax) * t, y, az + (bz - az) * t];
     steel.tint(GREEN); for (const t of [0, 1]) steel.box(P(t, 0)[0] - 0.03, 0.05, P(t, 0)[2] - 0.03, P(t, 0)[0] + 0.03, TOP, P(t, 0)[2] + 0.03);
-    steel.beam(ax, az, bx, bz, 0.05, 0.1, 0.16); steel.beam(ax, az, bx, bz, 0.05, TOP - 0.06, TOP);
+    for (const [x,,z] of [P(0,0),P(1,0)]) {
+      steel.tint(DARK).box(x-.065,.013,z-.065,x+.065,.051,z+.065);
+      steel.tint('#9d9c93');
+      for (const s of [-1,1]) steel.pipe([x+s*.047,.051,z+.043],[x+s*.047,.06,z+.043],.01,.009,6,true);
+    }
+    steel.tint(GREEN).beam(ax, az, bx, bz, 0.05, 0.1, 0.16); steel.beam(ax, az, bx, bz, 0.05, TOP - 0.06, TOP);
     wood.tint('#6a5647').beam(ax, az, bx, bz, 0.2, TOP, TOP + 0.045, 1.5);
     net.quad(P(0, 0.16), P(1, 0.16), P(1, TOP - 0.06), P(0, TOP - 0.06), [0, 0, l / 0.6, 0.9 / 0.6]);
   };
@@ -25,6 +30,8 @@ export function front() {
     const x0 = a + OX + 0.12, x1 = b + OX - 0.12, z0 = Z - 0.55, z1 = Z - 0.06, e = 0.04;
     steel.tint(DARK).box(x0, 0.12, z0, x1, 0.62, z0 + e); steel.box(x0, 0.12, z1 - e, x1, 0.62, z1); steel.box(x0, 0.12, z0, x0 + e, 0.62, z1); steel.box(x1 - e, 0.12, z0, x1, 0.62, z1); steel.box(x0, 0.1, z0, x1, 0.13, z1);
     steel.tint('#23262a'); for (const x of [x0 + 0.12, x1 - 0.12]) for (const z of [z0 + 0.08, z1 - 0.08]) steel.pipe([x - 0.02, 0.055, z], [x + 0.02, 0.055, z], 0.055, 0.055, 8, true);
+    steel.tint(GREEN);
+    for (const z of [z0,z1]) steel.beam(x0-.012,z,x1+.012,z,.055,.603,.632);
     soil.tint('#3a2c22').box(x0 + e, 0.5, z0 + e, x1 - e, 0.56, z1 - e);
     for (let x = x0 + 0.14, k = 0; x < x1 - 0.1; x += 0.13, k++) { const z = (z0 + z1) / 2 + Math.sin(k * 2.7) * 0.12, h = 0.2 + ((k * 7) % 5) * 0.06; soil.tint(['#6d6a45', '#7d5a3c', '#4f6a3c', '#8a7a55'][k % 4]); for (let i = 0; i < 4; i++) { const t = i * 1.6 + k; soil.pipe([x, 0.55, z], [x + Math.cos(t) * 0.1, 0.55 + h, z + Math.sin(t) * 0.1], 0.012, 0.004, 4); } }
   }
@@ -55,7 +62,7 @@ export function front() {
     g.add(edge.mesh(new THREE.MeshStandardMaterial({ map: beer, roughness: 0.8 }), false)); }
 
   const flat = (o: THREE.MeshStandardMaterialParameters) => new THREE.MeshStandardMaterial({ roughness: 0.6, ...o });
-  g.add(steel.mesh(flat({ vertexColors: true, metalness: 0.2 })), wood.mesh(flat({ vertexColors: true, roughness: 0.8 })), soil.mesh(flat({ vertexColors: true, roughness: 0.95 })), cover.mesh(flat({ vertexColors: true, roughness: 0.35, side: THREE.DoubleSide })));
+  g.add(steel.mesh(flat({ vertexColors: true, metalness: 0.2 })), wood.mesh(flat({ ...surface('wood_planks'), color: new THREE.Color(2.2,2.2,2.2), vertexColors: true, roughness: .56 })), soil.mesh(flat({ vertexColors: true, roughness: 0.95 })), cover.mesh(flat({ vertexColors: true, roughness: 0.35, side: THREE.DoubleSide })));
   g.add(net.mesh(flat({ map: wire, alphaTest: 0.35, side: THREE.DoubleSide })), floor.mesh(flat({ map: tiles, roughness: 0.55, polygonOffset: true, polygonOffsetFactor: -2 }), false), strip.mesh(flat({ map: words, polygonOffset: true, polygonOffsetFactor: -3 }), false));
   g.add(out.mesh(flat({ map: granite, roughness: 0.8, polygonOffset: true, polygonOffsetFactor: -1 }), false));
   return g;

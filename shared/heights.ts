@@ -2,6 +2,7 @@
  * How high the ground is, in metres above the floor of Prolet. The town rises to the east and north: ул. АСНОМ beside
  * Тошо Комерц climbs seven metres in thirty. Real terrain from art/heights.ts, made level around Prolet itself.
  */
+import { MAK, makLocal } from './paunov-east.js';
 import { GRID, HEIGHTS } from './heights-data.js';
 import { dug } from './pit.js';
 import { DEEP, FLOOR, FRONT, into, rise as indoors } from './station.js';
@@ -47,7 +48,7 @@ export const WAYS: [[number, number, number][], number, number, 'less'?][] = [
   [[[908, 131, 6.6], [945, 131, 6.5]], 17, 10], [[[970, 126, 5.6], [1004, 126, 5.6]], 6, 9], [[[971, 134, 5.35], [1004, 134, 5.35]], 5, 9], [[[973, 152, 5.3], [1004, 152, 5.3]], 13.5, 7], [[[1035, 140, 6], [1075, 145, 6.3]], 12, 12], [[[1225, 152, 5.3], [1282, 158, 5.2]], 12, 12],
   [[[1416, 137, 5.2], [1500, 140, 1.8]], 12, 12],
   [[[2000, 130, 7.4], [2130, 125, 8.8], [2205, 85, 8.8]], 24, 26],
-  [[[150, 143, 0], [200, 197, 0.6], [249, 254, 1.2], [318, 287, 1.9], [409, 306, 2.3], [488, 324, 2.6], [557, 328, 3.5], [623, 285, 5.8], [689, 239, 7.2], [770, 182, 7.7], [855, 121, 6.7], [911, 95, 6.5], [995, 104.5, 6.4], [1086, 117, 7], [1165, 127, 6.6], [1246, 138, 5.9], [1325, 149, 6.2], [1396, 159, 5.4], [1436, 163, 3.8], [1475, 168, 2], [1515, 172, 0.8], [1555, 177, 0], [1595, 182, -0.3], [1634, 187, 0.1], [1714, 196, 1.7], [1781, 204, 3.3], [1860, 214, 5.2], [1912, 221, 5.9], [1985, 226, 6.3], [2061, 213, 7.1], [2135, 183, 8], [2204, 143, 7.8], [2352, 56, 7.7]], 14, 20],
+  [[[150, 143, 0], [200, 197, 0.6], [249, 254, 1.2], [318, 287, 1.9], [409, 306, 2.3], [488, 324, 2.6], [557, 328, 3.5], [623, 285, 5.8], [689, 239, 7.2], [770, 182, 7.7], [855, 121, 6.7], [911, 95, 6.5], [995, 104.5, 6.4], [1086, 117, 7], [1165, 127, 6.6], [1246, 138, 5.9], [1325, 149, 6.2], [1396, 159, 5.4], [1436, 163, 3.8], [1475, 168, 2], [1515, 172, 0.8], [1555, 177, 0], [1595, 182, -0.3], [1634, 187, 0.1], [1714, 196, 1.7], [1781, 204, 3.3], [1860, 214, 5.2], [1912, 221, 5.9], [1985, 226, 6.3], [2061, 213, 7.1], [2135, 183, 8], [2204, 143, 7.8], [2348, 57, 7.7], [2383.3, 34.6, 7.7], [2408, 14, 7.7]], 14, 20],
 ];
 
 /** The table the game reads: a spot every CELL metres, in map coordinates. The 3D view gives the same one to the graphics card. */
@@ -69,6 +70,13 @@ export const ground = (() => {
       let near = 1e18, up = 0;
       for (let k = 1; k < p.length; k++) { const A = p[k - 1], B = p[k], ex = B[0] - A[0], ey = B[1] - A[1], t = Math.max(0, Math.min(1, ((x - A[0]) * ex + (y - A[1]) * ey) / (ex * ex + ey * ey))), dx = A[0] + ex * t - x, dy = A[1] + ey * t - y, d = dx * dx + dy * dy; if (d < near) { near = d; up = A[2] + (B[2] - A[2]) * t; } }
       const t = Math.max(0, Math.min(1, 1 - (Math.sqrt(near) - half) / fade)); h += (less ? -up : up - h) * t * t * (3 - 2 * t);
+    }
+    // Surveyed raised frontage. Leave a whole grid cell between changed vertices
+    // and the wall, both endpoints and the road. Shared by physics and GPU terrain.
+    if (x > 1200 && x < 1390 && y > 88 && y < 151) {
+      const { s, across } = makLocal(x,y);
+      const edge = Math.min(s-MAK.from, 376-s, MAK.wall-across, across+37);
+      h += 1.65 * Math.max(0,Math.min(1,(edge-5)/4));
     }
     if (x > 260) { out[j * SIDE + i] = h; continue; } // far from Prolet and the station
     const d = Math.hypot(Math.max(-6 - x, 0, x - 33), Math.max(-11 - y, 0, y - 15)), s = Math.max(0, Math.min(1, (d - 6) / 22));
