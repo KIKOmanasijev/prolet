@@ -12,6 +12,7 @@ import * as P from './pose.js';
 import { Carriage } from './carriage.js';
 import { santa, shades, type Fit } from './carry.js';
 import { borrowed, skirt, socks } from './wear.js';
+import { astride, helmet } from './moped.js';
 import { leanMoving } from './lean.js';
 
 type Body = 'man' | 'tee' | 'woman';
@@ -152,7 +153,8 @@ export const bodyOf = (o: Outfit): Body => (isGirl(o.look) ? 'woman' : o.apron |
 const skirted = (o: Outfit) => isGirl(o.look) && !o.apron && o.look[7] >= SKIRT;
 /** What this person has on, by the names in the models. */
 function parts(o: Outfit): string[] {
-  const has = o.wear ?? 0, girl = isGirl(o.look), own = PARTS[o.look[1]] ?? [], hat = has & SANTA ? 'beanie' : own[1], long = own[0] === 'hair1' || own[0] === 'hair5';
+  const has = o.wear ?? 0; if (o.helmet) return [o.look[6] || has & SHADES ? 'glasses' : '', o.apron ? 'apron' : ''].filter(Boolean); // no hair fits under it
+  const girl = isGirl(o.look), own = PARTS[o.look[1]] ?? [], hat = has & SANTA ? 'beanie' : own[1], long = own[0] === 'hair1' || own[0] === 'hair5';
   // Under a hat hair lies flat, or hangs out of it
   const under = own[0] && hat ? (long ? own[0] : !girl ? 'hair4' : own[1] === 'beanie' ? 'hair1' : 'hair5') : own[0];
   return [under, hat, o.look[6] || has & SHADES ? 'glasses' : '', o.apron ? 'apron' : ''].filter(Boolean);
@@ -190,6 +192,7 @@ export class Person {
       if (name === 'glasses' && has & SHADES) this.top.add(shades(this.fit(m)));
     });
     for (const d of drop) d.removeFromParent();
+    if (outfit.helmet) this.top.add(helmet(outfit.helmet));
     const add = (m: THREE.Mesh, name: string) => { m.name = name; m.material = material(name, body, outfit)!; m.castShadow = m.receiveShadow = true; m.frustumCulled = false; this.casts.push(m); };
     // Hair that this body does not have by itself comes from another one
     for (const n of wear) if (n.startsWith('hair') && !model.getObjectByName(n)) add(borrowed(n, body, bodies[body], bodies[LONG.includes(n) ? 'woman' : 'tee'], model), n);
@@ -229,21 +232,21 @@ export class Person {
     dt += this.owed; this.owed = 0;
     const t = time / 1000 + a.x * 0 + (a.id.charCodeAt(0) % 7), k = this.pose(a, t), aim = a.angle ?? (a.heading * Math.PI) / 4;
     let d = (aim - this.angle) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2;
-    this.angle += this.fresh ? d : d * (1 - Math.exp(-dt * 13));
-    this.root.rotation.y = this.angle; this.root.position.set(a.x, 0, a.y);
+    this.angle += this.fresh || a.ride ? d : d * (1 - Math.exp(-dt * 13));
+    this.root.rotation.set(0, this.angle, a.ride?.lean ?? 0); this.root.position.set(a.x, 0, a.y);
     // Poses melt into each other. After a fifth of a second a step is exactly the step, or feet would slide
     const steps = !a.over && (a.anim === 'walk' || a.anim === 'run' || a.anim === 'traywalk'); if (a.anim !== this.doing) { this.doing = a.anim; this.left = steps ? 0.2 : 0; }
     const q = this.fresh ? 1 : steps ? (this.left > dt ? dt / this.left : 1) : 1 - Math.exp(-dt * (a.over ? 22 : typeof a.raise === 'object' && QUICK.has(a.raise.k) ? 30 : 9)); this.left = Math.max(0, this.left - dt);
     this.now = this.now ? blend(this.now, k, q) : k; this.fresh = false;
     if (lift) this.root.position.y = lift;
-    const recoil = a.recoil ?? 0, held = this.carriage.move(this.now, a, this.angle, aim, dt);
+    const recoil = a.recoil ?? 0, held = a.ride ? this.now : this.carriage.move(this.now, a, this.angle, aim, dt);
     const pose = a.reaction && !a.seat ? bracePose(held, a.reaction, this.angle, !!a.air)
       : a.stumble && !a.seat ? stumblePose(held, a.stumble, this.angle) : held;
     this.rig.apply(recoil && !a.seat ? { ...pose, lean: (pose.lean ?? 0) - 0.17 * recoil, nod: (pose.nod ?? 0) + 0.12 * recoil, hip: pose.hip - 0.045 * recoil } : pose);
     this.top.position.copy(this.rig.head); this.top.quaternion.copy(this.rig.facing);
     void this.mouth;
   }
-  private pose(a: Actor, t: number): P.Pose { if (a.asleep) return P.sleep(t, a.seat ? (a.atTable ? 'table' : 'bench') : 'ground'); if (a.smoking) return P.smoke(a.clock ?? t); if (a.aims && a.hand === CAMERA) return P.aim(this.move(a, t)); const p = this.move(a, t); if (a.leap !== undefined && !a.seat) return a.over ? P.climb(p, a.leap, a.over) : P.leap(p, a.leap, a.speed ?? 0); if (a.raise !== undefined) return P.raise(p, a.raise, t); if (a.hand && !/^(run|lower|sip)$/.test(a.anim)) return P.hold(p, a.hand, a.hand === 2 ? Date.now() / 1000 : t); return a.holds && !a.holds.tray && !a.npc && !a.seat && /^(idle|walk)$/.test(a.anim) ? P.carry(p) : p; }
+  private pose(a: Actor, t: number): P.Pose { if (a.ride) return astride(a.ride, t); if (a.asleep) return P.sleep(t, a.seat ? (a.atTable ? 'table' : 'bench') : 'ground'); if (a.smoking) return P.smoke(a.clock ?? t); if (a.aims && a.hand === CAMERA) return P.aim(this.move(a, t)); const p = this.move(a, t); if (a.leap !== undefined && !a.seat) return a.over ? P.climb(p, a.leap, a.over) : P.leap(p, a.leap, a.speed ?? 0); if (a.raise !== undefined) return P.raise(p, a.raise, t); if (a.hand && !/^(run|lower|sip)$/.test(a.anim)) return P.hold(p, a.hand, a.hand === 2 ? Date.now() / 1000 : t); return a.holds && !a.holds.tray && !a.npc && !a.seat && /^(idle|walk)$/.test(a.anim) ? P.carry(p) : p; }
   private stride(a: Actor, phase: number) { return P.stride(phase, a.speed ?? (a.anim === 'run' ? 7 : 2.2), a.anim === 'run', this.rig.legs, this.rig.tall); }
   private move(a: Actor, t: number): P.Pose {
     const f = a.frame / 8, phase = a.phase ?? f;

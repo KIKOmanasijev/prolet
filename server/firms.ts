@@ -25,6 +25,7 @@ export interface FirmHost {
   now(): number; dice(): number; purses(): Purses; /** everybody whose browser is connected */ here(): Player[]; purse(id: string): Kept | undefined;
   /** the one way money moves for somebody who is here */ pay(id: string, den: number, xp: number, what: string): void; tell(id: string, m: ServerMsg): void;
   /** the part of the profit the town takes now, and what it took on a day */ tax?(): number; taxed?(den: number): void; /** a piece of work of so many minutes is done */ work(id: string, minutes: number, grade: 0 | 1 | 2 | 3, why: string, /** what an employer adds, at most so much, and what that was */ boss?: { v: number; most: number; paid(den: number): void }): void; /** what else somebody owns, less what they owe for it */ also?(key: string): number; /** both sides kept a contract */ kept?(...keys: string[]): void;
+  /** the chief of the staff and the strong shift, see crews.ts: what they add, and a shift that is done */ crew?: { adds(f: Firm, key: string): number; shift(f: Firm, key: string, name: string, minutes: number, grade: 0 | 1 | 2 | 3): void };
 }
 /** Counted together since five in the morning: served at normal prices, takings, goods, fixed costs, upkeep, posters, tax, manager, what is left; and of `s`: with a manager, times the quality of the goods. */
 interface Sum { s: number; t: number; g: number; f: number; k: number; a: number; x: number; m: number; r: number; n: number; z: number; /** of each thing */ u: number[] }
@@ -166,7 +167,7 @@ export class Firms implements Extra {
   gone(f: Firm, part: number) { this.side.ended(f); this.firms = this.firms.filter((o) => o !== f); this.dirty = true; return Math.max(0, Math.floor(valueOf(f.kind, f.ups) * part + f.till + f.now.r - f.got - f.owe)); }
 
   /* ---------- wealth ---------- */
-  worth(key: string, u: Kept) { let s = u.coins + tradeIn(u.car) - (u.bills ?? []).reduce((a, b) => a + b.den, 0) + (this.h.also?.(key) ?? 0); for (const f of this.firms) for (const [k, n] of f.own) if (k === key) s += (n / 10) * (TIERS[f.kind].price * (0.6 + 0.3 * f.rep) + (upCost(f.kind) / 2) * f.ups - f.owe) + (f.cut?.[key]?.t ?? 0); return s + this.held(key); }
+  worth(key: string, u: Kept) { let s = u.coins + tradeIn(u.car) + tradeIn(u.moped) - (u.bills ?? []).reduce((a, b) => a + b.den, 0) + (this.h.also?.(key) ?? 0); for (const f of this.firms) for (const [k, n] of f.own) if (k === key) s += (n / 10) * (TIERS[f.kind].price * (0.6 + 0.3 * f.rep) + (upCost(f.kind) / 2) * f.ups - f.owe) + (f.cut?.[key]?.t ?? 0); return s + this.held(key); }
   held(key: string) { return this.side.held(key) + (this.store?.held(key) ?? 0); }
   /** Somebody real drank something in Prolet: a part of that is for its owners. */
   sold(den: number) { if (!den || !this.on) return; const f = this.firms.find((o) => o.kind === 3 && o.spot === 0); if (!f || this.shut(f, this.today())) return; this.settle(); const left = den * PROLET.part; f.now.t += den; f.now.g += den - left; f.now.r += left; this.dirty = true; }

@@ -45,6 +45,7 @@ export interface CareerHost {
   /** in the middle of a piece of work? */ working?(id: string): boolean; /** slept well at home: so much more today */ rested?(id: string): number; /** what they keep of a pay */ earned?(id: string, den: number, c: CareerId): number;
   /** whom they did it for, see standing.ts */ served?(id: string, who: { name?: string; id?: string }): void;
   /** for the season: minutes that counted, times how good it was, and den of the town; work beside a newcomer */ season?(id: string, c: CareerId, points: number, den: number): void; taught?(id: string, to: string, minutes: number): void;
+  /** is there room, see duty.ts: null, or why not. `loose`: only this one piece */ room?(id: string, c: CareerId, loose: boolean): string | null; /** a piece is done, for the crew there */ crew?(id: string, c: CareerId, credit: number, grade: Grade, fair: boolean): void;
   /** what this piece brings more, because of what is on in town */ extra?(id: string, c: CareerId, grade: Grade, neutral: boolean): number; /** an exam begins; how it ended */ exam?(id: string, c: number, to: number): void; examined?(id: string, c: number, passed: boolean): void; /** only sums, never who */ count(what: string, n: number): void;
 }
 /** Only until the next start. */
@@ -81,9 +82,10 @@ export class Careers {
   wait(id: string, min: number) { const u = this.h.purse(id); return u ? Math.max(0, min - this.memory(u).bank) * 60_000 : 0; }
 
   /** May they do this now? null, or why not. The first work somebody does becomes their career; anything else is a helping hand that pays, but does not grow. */
-  begin(id: string, c: CareerId): string | null {
+  begin(id: string, c: CareerId, loose = false): string | null {
     const u = this.h.purse(id), k = CAREERS.indexOf(c); if (!u) return null; const w = this.work(u), left = this.shut(u, k); this.day(u); this.memory(u); // the clock runs from here
     if (left) return `Уште си на одмор од оваа работа. Врати се за ${inWords(left)}.`;
+    const full = this.h.room?.(id, c, loose); if (full) return full;
     if (w.on.includes(k)) return null;
     // Nothing learned yet in the old one: whoever only tries things out need not press anything
     const last = w.on.at(-1); if (w.on.length < this.slots(u)) w.on.push(k); else if (w.on.length === 1 && w.r[last!] <= 1 && w.s[last!] < 100) w.on = [k];
@@ -119,7 +121,7 @@ export class Careers {
       if (grade > (e.most ?? 1) || opt.pass === false || opt.unpaid) { m.exam = undefined; w.s[k] = Math.max(0, w.s[k] - 100); told.exam = 'failed'; }
       else if (--e.left > 0) told.exam = e.left; else { m.exam = undefined; w.r[k] = rank + 1; told.up = rank + 1; }
     }
-    if (told.up || told.exam === 'failed') h.examined?.(id, k, !!told.up);
+    h.crew?.(id, c, opt.unpaid ? 0 : credit, grade, neutral); if (told.up || told.exam === 'failed') h.examined?.(id, k, !!told.up);
     if (opt.who && grade < 3 && !opt.unpaid) h.served?.(id, opt.who);
     if (p.den && h.earned) told.den = p.den = Math.max(0, Math.round(h.earned(id, p.den, c)));
     h.touch(); h.pay(id, p.den, xp, ''); h.tell(id, told);

@@ -1,6 +1,7 @@
 /** The kitchen of Prolet: who cooks what, and when it came off the heat. The clock here decides, with a little patience for slow lines. */
 import type { Grade } from '../shared/careers.js';
 import { ashes, atStove, cooked, DISHES, dishOf, LAG, LAGMOST, OFFER, opened, PASS, REAL, saying, slipped, slips, STOVE, TWO, turned, verdict, WAITS, type Pan, type Verdict } from '../shared/kitchen.js';
+import { HALL } from '../shared/crews.js';
 import { NAMES } from '../shared/jobs.js';
 import type { Player, ServerMsg } from '../shared/protocol.js';
 import { BAR } from '../shared/world.js';
@@ -15,7 +16,7 @@ export interface Pantry {
 interface Pot { dish: number; who: string; /** a real person, and what they ordered */ guest?: { id: string; food: number; /** by phone, see orders.ts */ errand?: Errand }; things: number[]; slips: number; t0?: number; /** the first side is done, or it was turned in the middle */ side?: 1; /** the worst so far, and why */ worst: Grade; /** how well it was turned in the middle */ mid?: Grade; is?: Verdict; early?: boolean; offAt?: number }
 interface Cook { n: number; /** how much of what the dishes are worth this round pays: the clock gives no more */ share: number; pots: (Pot | null)[]; next: Pot[]; /** the next ones come then */ until?: number; of: number; at: number; tokens: number; tokensAt: number; /** the way there and back, in ms */ rtt: number; asked?: number; gone?: number }
 
-const MOST = 6, IDLE = 120_000, GONE = 20_000, BREATH = 2600, REST = 12_000, /** ms to put one dish together and serve it */ HANDS = 7000, /** ms after the last moment, for a press that is still on its way */ LATE = 700;
+const MOST = HALL, IDLE = 120_000, GONE = 20_000, BREATH = 2600, REST = 12_000, /** ms to put one dish together and serve it */ HANDS = 7000, /** ms after the last moment, for a press that is still on its way */ LATE = 700;
 
 export class Kitchen {
   private cooks = new Map<string, Cook>(); private offers = new Map<string, { name: string; food: number; at: number; errand?: Errand }>(); private calls = 0;
@@ -30,10 +31,14 @@ export class Kitchen {
   phoned(food: number, errand: Errand) { this.offers.set(`phone ${++this.calls}`, { name: errand.name, food, at: this.h.now(), errand }); }
   /** Who cooks here and may cook for real people. */
   chefs() { return [...this.cooks.keys()].filter((id) => this.rank(id) >= REAL); }
+  cooking(id: string) { return this.cooks.has(id); }
   /** Between two rounds. */
   rests(id: string) { return this.cooks.get(id)?.until !== undefined; }
   /** Out of the kitchen, unless something is on the heat. */
   out(id: string) { if (this.working(id)) return false; this.leave(id); return true; }
+
+  /** Out of it, whatever is on the heat, and nobody's fault. */
+  drop(id: string) { const c = this.cooks.get(id); if (!c) return; for (let i = 0; i < c.pots.length; i++) { c.pots[i]?.guest?.errand?.lost(); c.pots[i] = null; } this.leave(id); }
 
   /* ---------- what people ask for ---------- */
   message(id: string, m: { do?: unknown; n?: unknown; i?: unknown; s?: unknown; o?: unknown }) {

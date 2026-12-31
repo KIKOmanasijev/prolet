@@ -21,6 +21,7 @@ import type { EventAsk, EventTold } from './calendar.js';
 import type { ShootAsk, ShootTold } from './shoot.js';
 import type { LawAsk, LawTold } from './law.js';
 import type { FieldTold } from './field.js';
+import type { CrewAsk, CrewTold } from './crews.js';
 import type { GoodsAsk, GoodsTold } from './goods.js';
 import type { FirmAsk, FirmsTold } from './firms.js';
 import type { SideAsk, SideTold } from './partners.js';
@@ -56,6 +57,7 @@ export interface Player {
   /** at Пониква: 1 pulls a sledge, 2 rides it, 3 is on the lift, 4 sits behind `on`; see ponikva.ts */ sled?: import('./ponikva.js').Sled; on?: string;
   /** cooks in Prolet, see kitchen.ts */ cook?: 1;
   /** behind this counter now, see trade.ts */ trade?: Craft;
+  /** chief of a shift, see crews.ts */ chief?: true;
   /** a prisoner, in an orange vest */ vest?: true;
   /** the colour of their work clothes, see acts.ts */ apron?: number;
   /** has an account */ verified?: boolean; /** has no voice and writes nothing: quiet for a while, or a guest in the app; see safety.ts */ gag?: true; /** not here: asleep since then, where they left */ asleep?: number;
@@ -73,7 +75,7 @@ export type Signal =
 
 export type ClientMsg =
   | SafetyAsk
-  | { t: 'hello'; /** from the app in the stores */ app?: boolean; /** the car I drive is my own */ own?: boolean; /** the MAP this page was built with; positions only mean something on the same one */ map: number; /** 8: understands wire.ts, 2: understands `moves`, 3: keeps the microphone on when getting up */ v?: number; key: string; /** the secret of their purse, the same in every tab, and the money from before the server kept it */ purse?: string; had?: number; /** of an account, see account.ts */ session?: string; /** this page has no place of its own yet: go on where the account was */ wake?: boolean; /** the bag from before the server kept it */ bag?: Partial<Record<ItemId, number>>; name: string; look: Look; x: number; y: number; dir: Dir; table: number | null; seat: number | null; mic: boolean; near?: boolean; whisper?: boolean; /** not a new visit, only a new connection */ again?: boolean; drink: number | null; laptop?: boolean; bank?: boolean; wear?: number; hand?: number; /** what was playing before we reconnected */ radio?: Tuned; car?: number | null; carSeat?: number | null; /** the driver knows where it stood when this town has just started again */ carAt?: [number, number, number] }
+  | { t: 'hello'; /** from the app in the stores */ app?: boolean; /** the car, or the moped, I drive is my own */ own?: boolean | 'moped'; /** the MAP this page was built with; positions only mean something on the same one */ map: number; /** 8: understands wire.ts, 2: understands `moves`, 3: keeps the microphone on when getting up */ v?: number; key: string; /** the secret of their purse, the same in every tab, and the money from before the server kept it */ purse?: string; had?: number; /** of an account, see account.ts */ session?: string; /** this page has no place of its own yet: go on where the account was */ wake?: boolean; /** the bag from before the server kept it */ bag?: Partial<Record<ItemId, number>>; name: string; look: Look; x: number; y: number; dir: Dir; table: number | null; seat: number | null; mic: boolean; near?: boolean; whisper?: boolean; /** not a new visit, only a new connection */ again?: boolean; drink: number | null; laptop?: boolean; bank?: boolean; wear?: number; hand?: number; /** what was playing before we reconnected */ radio?: Tuned; car?: number | null; carSeat?: number | null; /** the driver knows where it stood when this town has just started again */ carAt?: [number, number, number] }
   | { t: 'move'; x: number; y: number; d: Dir; m: boolean }
   | { t: 'sit'; table: number; mic: boolean }
   | { t: 'stand' }
@@ -126,7 +128,9 @@ export type ClientMsg =
   | { t: 'race'; n: number }
   /** buy the car with this place in SHOWN, or have my own brought here, see garage.ts */
   | { t: 'car'; do: 'buy'; n: number }
-  | { t: 'car'; do: 'call' }
+  | { t: 'car'; do: 'call'; /** not the car but the moped */ moped?: true }
+  /** the horn of the moped I drive */
+  | { t: 'horn' }
   | { t: 'quit' }
   /** the siren of the patrol car, from its driver */
   | { t: 'siren'; on: boolean }
@@ -180,6 +184,7 @@ export type ClientMsg =
   | HomeAsk
   | TradeAsk
   | GoodsAsk
+  | CrewAsk
   | { t: 'bye' };
 
 export type ServerMsg =
@@ -220,6 +225,9 @@ export type ServerMsg =
   | { t: 'town'; town: Town }
   /** a crash close by; `o`: the car that was hit, which goes this way when I drive it */
   | { t: 'crash'; id: string; x: number; y: number; v: number; o?: number; vx: number; vy: number }
+  /** somebody fell off a moped, or blew its horn */
+  | { t: 'fell'; id: string; c: number }
+  | { t: 'horn'; id: string }
   /** how I am, see health.ts; `why`: what just hurt */
   | { t: 'health'; hp: number; full: number; why?: string }
   | { t: 'fish'; is: 'cast' | 'bite' | 'early' | 'late' | 'off' }
@@ -279,6 +287,7 @@ export type ServerMsg =
   | HomesTold
   | TradeTold
   | GoodsTold
+  | CrewTold
   | FieldTold
   | { t: 'full'; what: 'table' | 'town' | 'car' }
   /** this page has another map than the server */

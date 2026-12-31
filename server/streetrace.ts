@@ -23,7 +23,7 @@ export interface StreetHost {
   next(id: string): { hours: number; cool?: number }; sentence(id: string, why: string, fine: number): void; sentenceAway(u: Kept, why: string, fine: number): void;
   /** the town's own patrol car */ send(id: string): boolean; gap(id: string): number | undefined; waits(on: boolean): void; off(id: string, ms: number): void;
   /** players on duty who have time */ officers(): Player[]; hunt(officer: string, id: string, ms: number): boolean; /** the chase of this officer after this one, while it lasts */ hunter(officer: string, id: string): { hold?: number; until?: number } | undefined; free(officer: string): void;
-  count(what: string, n?: number): void;
+  count(what: string, n?: number): void; /** may this one bet? Not in the app: the stores count it as gambling */ bets(id: string): boolean;
 }
 interface Chase { /** an officer who is a player */ by?: string; /** officers were asked, until then */ asked?: number; from: number; hold: number; gone: number; hide: number; /** nobody counts until then */ free: number; stood: number; told: number }
 interface Driver { id: string; u: Kept; name: string; car: number; stake: number; gate: number; /** the next one not sooner */ soon: number; s: number; crashes: number; /** where on the way it is decided whether somebody noticed */ look: number; looked?: true; at?: number; /** why they are not in it any more */ out?: string; chase?: Chase; pushed: number; heard: number; v: number; /** the line is down since; they went by themselves */ lost?: number; bye?: true; /** what they get once the police is gone */ won?: { den: number; place: number; pot: number }; settled?: true }
@@ -68,7 +68,7 @@ export class StreetRaces {
   /** Why they cannot take part right now, or null. */
   private no(id: string, u: Kept): string | null {
     const c = this.h.wheel(id); if (levelOf(u.xp) < CLASSES[0][0]) return `Ова е од ниво ${CLASSES[0][0]}.`; if (!isNight(this.h.now())) return 'Се вози само од 20 до 4 часот.';
-    const busy = this.h.busy(id); if (busy) return busy; if (!c || c.id === PATROL.id) return 'Дојди со брза кола.'; return engineOf(c.color).class === 'fast' ? null : 'Со оваа кола не. Треба брза, како БМВ или Алфа.';
+    const busy = this.h.busy(id); if (busy) return busy; if (!c || c.id === PATROL.id) return 'Дојди со брза кола.'; return engineOf(c.color).class === 'fast' ? null : 'Со ова возило не. Треба брза, како БМВ или Алфа.';
   }
   private page(id: string, u: Kept, p: Player, want: unknown) {
     const { h } = this, t = h.now(), k = this.of(u), all = this.name(k) >= NAME.choose, close = ROUTES.findIndex((r) => Math.hypot(r.gates[0][0] - p.x, r.gates[0][1] - p.y) < NEAR_START), i = all ? (ROUTES[want as number] ? (want as number) : close >= 0 ? close : venue(t)) : venue(t), r = ROUTES[i], next = h.next(id);
@@ -95,10 +95,10 @@ export class StreetRaces {
   private waiting(r: Race) {
     if (r.phase !== 'wait') return; const [x, y] = ROUTES[r.i].gates[0], left = Math.max(0, r.at - this.h.now()), m = { t: 'race2' as const, is: 'wait' as const, i: r.i, c: r.c, left, names: r.drivers.map((d) => d.name) };
     for (const d of r.drivers) this.h.tell(d.id, { ...m, mine: true, ...(r.trial && { trial: true as const }) }); if (r.trial) return;
-    for (const p of this.h.here()) { const u = this.h.purse(p.id); if (!u || levelOf(u.xp) < CLASSES[0][0] || Math.hypot(p.x - x, p.y - y) > BET.near || r.drivers.some((d) => d.id === p.id || d.u === u)) continue; const b = r.bets.find((q) => q.u === u); this.h.tell(p.id, { ...m, mine: false, offers: this.offers(r), ...(b && { bet: r.drivers.find((d) => d.id === b.on)?.name ?? '' }) }); }
+    for (const p of this.h.here()) { const u = this.h.purse(p.id); if (!u || levelOf(u.xp) < CLASSES[0][0] || Math.hypot(p.x - x, p.y - y) > BET.near || r.drivers.some((d) => d.id === p.id || d.u === u)) continue; const b = r.bets.find((q) => q.u === u); this.h.tell(p.id, { ...m, mine: false, ...(this.h.bets(p.id) && { offers: this.offers(r) }), ...(b && { bet: r.drivers.find((d) => d.id === b.on)?.name ?? '' }) }); }
   }
   private bets(id: string, u: Kept, p: Player, on: unknown, den: unknown) {
-    const { h } = this, t = h.now(), r = this.races.find((q) => q.phase === 'wait' && !q.trial && q.drivers.some((d) => d.id === on)), k = this.of(u); if (!r || !BETS.includes(den as number) || levelOf(u.xp) < CLASSES[0][0]) return; const [x, y] = ROUTES[r.i].gates[0], night = nightOf(t), n = k.bets?.[0] === night ? k.bets[1] : 0;
+    const { h } = this, t = h.now(), r = this.races.find((q) => q.phase === 'wait' && !q.trial && q.drivers.some((d) => d.id === on)), k = this.of(u); if (!r || !h.bets(id) || !BETS.includes(den as number) || levelOf(u.xp) < CLASSES[0][0]) return; const [x, y] = ROUTES[r.i].gates[0], night = nightOf(t), n = k.bets?.[0] === night ? k.bets[1] : 0;
     if (h.wheel(id)) return h.note(id, 'Кој вози, не се обложува.'); if (Math.hypot(p.x - x, p.y - y) > BET.near || r.drivers.some((d) => d.u === u) || k.stake) return; if (n >= BET.night) return h.note(id, `Најмногу ${BET.night} облози вечерва.`); if (u.coins < (den as number)) return h.note(id, `Имаш ${u.coins} ден.`);
     const o = this.offers(r).find((q) => q.id === on)!; k.bets = [night, n + 1]; k.stake = { den: den as number, at: t }; h.pay(id, -(den as number), 0, `Облог: ${o.name}`); r.bets.push({ u, id, on: o.id, den: den as number, odds: o.odds }); h.touch(); this.waiting(r);
   }

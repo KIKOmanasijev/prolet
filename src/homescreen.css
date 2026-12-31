@@ -6,3 +6,13 @@
 #home-how ol { margin: 0; padding-left: 26px; text-align: left; display: grid; gap: 10px; line-height: 1.5; } #home-how [hidden] { display: none; }
 #home-how li i { display: inline-block; vertical-align: -6px; width: 26px; height: 26px; margin: 0 2px; border-radius: 6px; background: #2f6fd8; } #home-how li svg { display: block; width: 20px; height: 20px; margin: 3px; fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 #home-open { justify-self: center; }
+/* The film: what to do now above it, the steps below */
+#home-how figure { margin: 0; display: grid; gap: 8px; justify-items: center; } #home-how figcaption { font-size: 20px; line-height: 1.25; font-weight: 700; color: #ffd84d; text-align: center; min-height: 1.3em; display: grid; align-items: center; }
+#home-how video { width: auto; height: auto; max-width: 100%; max-height: max(180px, calc(100dvh - 430px)); aspect-ratio: 480 / 560; border-radius: 14px; background: #151a36; }
+#home-how .dots { display: flex; gap: 2px; } #home-how .dots button { width: 44px; height: 44px; padding: 0; border: 8px solid transparent; border-radius: 50%; background: #2c3470; background-clip: padding-box; color: #fff; font: inherit; font-size: 15px; line-height: 1; } #home-how .dots button[aria-current] { background-color: #ffd84d; color: #14183a; }
+#home-how .other { font-size: 15px; } #home-how .other i { display: inline-block; vertical-align: -5px; width: 22px; height: 22px; border-radius: 6px; background: #2f6fd8; } #home-how .other svg { display: block; width: 18px; height: 18px; margin: 2px; fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+/* Held on its side: the film on the left, everything else beside it */
+@media (max-height: 500px) and (min-width: 560px) {
+  #home-how:has(figure:not([hidden])) { width: min(700px, calc(100vw - 24px)); } #home-how figure { grid-template-columns: auto minmax(0, 1fr); column-gap: 16px; justify-items: start; } #home-how figcaption { text-align: left; align-self: end; grid-column: 2; }
+  #home-how video { grid-column: 1; grid-row: 1 / span 3; max-height: calc(100dvh - 60px); } #home-how .dots, #home-how .other { grid-column: 2; } #home-how .dots { flex-wrap: wrap; } #home-how:has(figure:not([hidden])) .head img { width: 40px; height: 40px; }
+}

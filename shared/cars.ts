@@ -8,6 +8,7 @@ import { INNO_CARS } from './innoverse.js';
 import { MAALO_CARS } from './maalo.js';
 import { ROWS, spot } from './paunov.js';
 import { BOOST, CLASSES, CRUISE, ENGINES, PATROL_ENGINE, type Engine } from './speeds.js';
+import { isMoped, MOPED, MOPED_BACK, MOPED_BEND, MOPED_ENGINE, MOPED_HALF, MOPED_NAME, MOPED_PAINTS, mopedColor, mopedSeats } from './moped.js';
 import { noCars } from './steps.js';
 import { bay, SLANT, STILL } from './walk.js';
 import { ADMIRAL_CARS, FOR_SALE, SOUTH_CARS } from './south.js';
@@ -18,6 +19,9 @@ import { blocked, H, idx, inMap, OX, OY, T, W, type PropKind, type World } from 
 export const SEATS = 5;
 /** Half the length and half the width of a car. */
 export const HALF = { l: 2.1, w: 0.95 };
+/** The same for this one: a moped is much smaller. */
+export const sizeOf = (color?: number) => (isMoped(color) ? MOPED_HALF : HALF);
+export const seatsOf = (color: number) => (isMoped(color) ? mopedSeats(color) : SEATS);
 export const TOP = ENGINES.medium.top; // metres per second forward; every car has its own, see engineOf
 export const BACK = 4.5; // in reverse
 /** How far from a car's middle somebody can still get in. */
@@ -43,11 +47,11 @@ export const PAINTS = ['#b4b9bd', '#eceeed', '#15171a', '#565c62', '#1f3358', '#
 const YELLOW = '#f2b10f', BLUE = '#1b4a96', FIRST = 10;
 /** One number for a model in a paint. */
 export const colorOf = (model: ModelId, paint: number) => FIRST + MODEL_IDS.indexOf(model) * PAINTS.length + paint;
-/** Which model it is and its paint; null for the Peugeots 408. */
-export const lookOf = (color: number): { model: ModelId; paint: string } | null => (color === TAXI ? { model: 'octavia', paint: YELLOW } : color === STICKERS ? { model: 'eclass', paint: BLUE } : color === COUPE ? { model: 'e92', paint: PAINTS[1] } : color < FIRST ? null : { model: MODEL_IDS[Math.floor((color - FIRST) / PAINTS.length)] ?? 'golf', paint: PAINTS[(color - FIRST) % PAINTS.length] });
-export const nameOf = (color: number) => { const l = lookOf(color); return color === TAXI ? 'taxi' : l ? MODELS[l.model] : color === POLICE ? 'полициска кола' : 'Peugeot 408 GT'; };
+/** Which model it is and its paint; null for the Peugeots 408 and the mopeds. */
+export const lookOf = (color: number): { model: ModelId; paint: string } | null => (color === TAXI ? { model: 'octavia', paint: YELLOW } : color === STICKERS ? { model: 'eclass', paint: BLUE } : color === COUPE ? { model: 'e92', paint: PAINTS[1] } : color < FIRST || isMoped(color) ? null : { model: MODEL_IDS[Math.floor((color - FIRST) / PAINTS.length)] ?? 'golf', paint: PAINTS[(color - FIRST) % PAINTS.length] });
+export const nameOf = (color: number) => { const l = lookOf(color); return isMoped(color) ? MOPED_NAME : color === TAXI ? 'taxi' : l ? MODELS[l.model] : color === POLICE ? 'полициска кола' : 'Peugeot 408 GT'; };
 /** What a car can do: how fast it gets and how it pulls away. */
-export const engineOf = (color: number): Engine => { const l = lookOf(color); return color === POLICE ? PATROL_ENGINE : ENGINES[l ? CLASSES[l.model] : 'medium']; };
+export const engineOf = (color: number): Engine => { const l = lookOf(color); return isMoped(color) ? MOPED_ENGINE : color === POLICE ? PATROL_ENGINE : ENGINES[l ? CLASSES[l.model] : 'medium']; };
 /** The more often here, the more often in town. */
 const MIX: ModelId[] = ['golf', 'astra', 'passat', 'p206', 'a4', 'golf2', 'octavia', 'clio', 'bmw3', 'punto', 'golf', 'cclass', 'focus', 'yugo', 'astra', 'c3', 'passat', 'yaris', 'a4', 'duster', 'golf', 'bmw3', 'octavia'], COATS = [0, 1, 2, 3, 0, 4, 5, 2, 1, 6, 3, 0, 4, 7];
 /** x, y relative to Prolet, heading, colour. Along Никола Карев, then the cars that stood around town. */
@@ -92,22 +96,26 @@ export const parkedCars = (): Car[] => all.map((c, id) => ({ id, v: 0, at: 0, ..
 /** The cars for sale at Autowelt. Nobody drives them: they are not in the room, only in the picture, and solid. */
 export const SHOWN: Car[] = FOR_SALE.map(([x, y, deg], i) => ({ id: 100_000 + i, x: OX + x, y: OY + y, a: (deg * Math.PI) / 180, v: 0, at: 0, color: colorOf((['a4', 'golf', 'cclass', 'passat', 'bmw3', 'octavia', 'duster', 'f11', 'astra', 'giulia', 'focus', 'e92', 'golf', 'a4', 'p407'] as const)[(i * 7) % 15], [2, 0, 3, 1, 4, 2, 5, 3, 0, 1][(i * 3 + Math.floor(i / 10)) % 10]) }));
 
+// The mopeds there, one in each paint, in the gaps between the cars of the first row
+SHOWN.push(...MOPED_PAINTS.map((_, i): Car => { const a = SHOWN[i * 2], b = SHOWN[i * 2 + 1]; return { ...a, id: 100_000 + FOR_SALE.length + i, x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, color: mopedColor(i) }; }));
+
 /** The patrol car's number, and where it belongs. */
 export const PATROL = parkedCars().find((c) => c.color === POLICE)!;
 /** Which of the pictures of the map view a car has. */
 export const autoOf = (color: number, a: number) => { const l = lookOf(color); return `auto${(l ? 8 + MODEL_IDS.indexOf(l.model) : color - 1) * 16 + facing(a)}`; };
 
 /** Points along a car's edge, for bumping into walls. */
-export function outline(x: number, y: number, a: number, grow = 0) {
-  const fx = Math.sin(a), fy = -Math.cos(a), sx = Math.cos(a), sy = Math.sin(a), l = HALF.l + grow, w = HALF.w + grow, pts: [number, number][] = [];
+export function outline(x: number, y: number, a: number, grow = 0, half = HALF) {
+  const fx = Math.sin(a), fy = -Math.cos(a), sx = Math.cos(a), sy = Math.sin(a), l = half.l + grow, w = half.w + grow, pts: [number, number][] = [];
   for (const i of [-1, -0.5, 0, 0.5, 1]) for (const j of [-1, 1]) pts.push([x + fx * l * i + sx * w * j, y + fy * l * i + sy * w * j]);
   pts.push([x + fx * l, y + fy * l], [x - fx * l, y - fy * l]);
   return pts;
 }
 /** Is a spot inside this car (with some room around it)? */
-export function inCar(c: { x: number; y: number; a: number }, x: number, y: number, grow = 0) {
+export function inCar(c: { x: number; y: number; a: number; color?: number }, x: number, y: number, grow = 0) {
+  const half = sizeOf(c.color);
   const dx = x - c.x, dy = y - c.y, along = dx * Math.sin(c.a) - dy * Math.cos(c.a), side = dx * Math.cos(c.a) + dy * Math.sin(c.a);
-  return Math.abs(along) <= HALF.l + grow && Math.abs(side) <= HALF.w + grow;
+  return Math.abs(along) <= half.l + grow && Math.abs(side) <= half.w + grow;
 }
 /** Thin things: only the post itself is in the way of a car, not the whole square metre. Radius in metres. */
 const POSTS: Partial<Record<PropKind, number>> = { tree: 0.24, pine: 0.24, lamp: 0.12, bin: 0.25, sign: 0.15, postbox: 0.3, plant: 0.25, xmas: 0.5 };
@@ -128,27 +136,30 @@ function obstacles(world: World): Obstacles {
   known.set(world, o);
   return o;
 }
+const colorIn = (cars: Iterable<Car>, id: number) => { for (const c of cars) if (c.id === id) return c.color; return undefined; };
 /** Would a car standing here hit a wall, a tree, or another car? */
-export function crashes(world: World, cars: Iterable<Car>, me: number, x: number, y: number, a: number) {
-  if (up(x)) { if (outline(x, y, a, -0.06).some(([px, py]) => touching(px, py, 0.05)) || touching(x, y, 0.8)) return true; } else {
+export function crashes(world: World, cars: Iterable<Car>, me: number, x: number, y: number, a: number, /** mine, when I am not among them */ color = colorIn(cars, me)) {
+  const half = sizeOf(color);
+  if (up(x)) { if (outline(x, y, a, -0.06, half).some(([px, py]) => touching(px, py, 0.05)) || touching(x, y, half.w - 0.15)) return true; } else {
   const o = obstacles(world);
-  for (const [px, py] of outline(x, y, a, -0.06)) {
+  if (half !== HALF && blocked(world, x, y)) return true; // where a rider could not stand either
+  for (const [px, py] of outline(x, y, a, -0.06, half)) {
     const tx = Math.floor(px), ty = Math.floor(py);
     if (!inMap(tx, ty) || o.solid[idx(tx, ty)]) return true;
   }
   for (let ty = Math.max(0, Math.floor(y) - 3); ty <= Math.min(H - 1, Math.floor(y) + 3); ty++) for (let tx = Math.max(0, Math.floor(x) - 3); tx <= Math.min(W - 1, Math.floor(x) + 3); tx++) {
-    for (const [px, py, r] of o.posts.get(idx(tx, ty)) ?? []) if (inCar({ x, y, a }, px, py, r - 0.06)) return true;
+    for (const [px, py, r] of o.posts.get(idx(tx, ty)) ?? []) if (inCar({ x, y, a, color }, px, py, r - 0.06)) return true;
   } }
   for (const c of cars) {
     if (c.id === me || Math.hypot(c.x - x, c.y - y) > HALF.l * 2 + 0.5) continue;
-    if (outline(x, y, a).some(([px, py]) => inCar(c, px, py, -0.06)) || outline(c.x, c.y, c.a).some(([px, py]) => inCar({ x, y, a }, px, py, -0.06))) return true;
+    if (outline(x, y, a, 0, half).some(([px, py]) => inCar(c, px, py, -0.06)) || outline(c.x, c.y, c.a, 0, sizeOf(c.color)).some(([px, py]) => inCar({ x, y, a, color }, px, py, -0.06))) return true;
   }
   return false;
 }
 /** A free spot beside a car to get out at. */
 export function door(world: World, c: Car, cars: Iterable<Car>, seat: number, free: (x: number, y: number) => boolean = () => true) {
   const fx = Math.sin(c.a), fy = -Math.cos(c.a), sx = Math.cos(c.a), sy = Math.sin(c.a), side = seat % 2 ? 1 : -1, list = [...cars];
-  const tries: [number, number][] = [[side * 1.6, 0.4], [-side * 1.6, 0.4], [side * 1.6, -0.8], [-side * 1.6, -0.8], [0, -3], [0, 3], [side * 2.4, 0], [-side * 2.4, 0]];
+  const tries: [number, number][] = [...(isMoped(c.color) ? [[side * 0.8, 0], [-side * 0.8, 0]] as [number, number][] : []), [side * 1.6, 0.4], [-side * 1.6, 0.4], [side * 1.6, -0.8], [-side * 1.6, -0.8], [0, -3], [0, 3], [side * 2.4, 0], [-side * 2.4, 0]];
   for (const [s, f] of tries) {
     const x = c.x + sx * s + fx * f, y = c.y + sy * s + fy * f;
     if (!blocked(world, x, y) && !list.some((o) => inCar(o, x, y, 0.2)) && free(x, y)) return { x, y };
@@ -157,29 +168,30 @@ export function door(world: World, c: Car, cars: Iterable<Car>, seat: number, fr
 }
 /** One step of driving. gas: -1 to 1, steer: -1 left to 1 right, grade: how steep it climbs ahead, see heights.ts; boost: past the speed limit, too. */
 export function drive(c: Car, dt: number, gas: number, steer: number, brake: boolean, grade = 0, boost = true, fit: { pull: number; top: number; drift: number; /** better than usual, by this factor */ brake?: number; grip?: number } = { pull: 1, top: Infinity, drift: 0 }) {
+  const small = isMoped(c.color), back = small ? MOPED_BACK : BACK, base = small ? MOPED.base : 2.6;
   const v = c.v, { top, pull: strong } = engineOf(c.color), pull = v > 5 ? strong * fit.pull : strong; // in first gear even a wreck climbs
   let acc = 0;
   if (brake) acc = -Math.sign(v) * Math.min(Math.abs(v) / dt, 16);
   else if (gas > 0) acc = v < -0.2 ? 12 : pull * (boost ? BOOST.more : 1) * gas * (1 - Math.max(0, v) / top);
-  else if (gas < 0) acc = v > 0.2 ? -12 * (fit.brake ?? 1) : 4 * gas * (1 - Math.max(0, -v) / BACK);
+  else if (gas < 0) acc = v > 0.2 ? -12 * (fit.brake ?? 1) : 4 * gas * (1 - Math.max(0, -v) / back);
   else acc = -Math.sign(v) * Math.min(Math.abs(v) / dt, 2.2); // rolling to a stop
   // Uphill it is slower and downhill faster; standing, the handbrake holds it
   if (grade && !brake && (gas || Math.abs(v) > 0.4)) acc -= 9.81 * grade * 1.4;
-  c.v = Math.max(-BACK, Math.min(top, v + acc * dt));
+  c.v = Math.max(-back, Math.min(top, v + acc * dt));
   if (gas > 0 && !boost) c.v = Math.min(c.v, Math.max(CRUISE, v - BOOST.back * dt)); // after a boost it eases back to the limit
   if (c.v > fit.top) c.v = Math.min(c.v, Math.max(fit.top, v - 3 * dt)); // an empty tank or a broken engine: it gets slower and slower
   if (Math.abs(c.v) < 0.03 && !gas) c.v = 0;
   if (c.v > 1) steer += fit.drift;
   // Turning tighter when slow, like a real car with a wheelbase of 2.6 m
-  const lock = Math.min(0.62, Math.atan((2.6 * 9) / Math.max(1, c.v * c.v))); // and never so sharp that it would tip over
-  c.a += (c.v / 2.6) * Math.tan(steer * lock) * dt;
+  const lock = Math.min(0.62, Math.atan((base * (small ? MOPED_BEND : 9)) / Math.max(1, c.v * c.v))); // and never so sharp that it would tip over
+  c.a += (c.v / base) * Math.tan(steer * lock) * dt;
   c.a = ((c.a % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
 }
 /** Helps the driver: a little steering around what is right ahead, and soft brakes when there is no way past, unless they keep their foot on the gas. Returns the wheel to use. */
 export function assist(world: World, cars: Iterable<Car>, c: Car, dt: number, steer: number, brakes = true): number {
   if (c.v < 2) return steer; // slow, or in reverse: exactly as told
   const list = [...cars], far = 1 + c.v * 0.6 + Math.max(0, c.v - 10) ** 2 / 14;
-  const room = (a: number) => { for (let d = Math.min(1, far); d <= far; d += 0.8) if (crashes(world, list, c.id, c.x + Math.sin(a) * d, c.y - Math.cos(a) * d, a)) return d - 0.8; return far; };
+  const room = (a: number) => { for (let d = Math.min(1, far); d <= far; d += 0.8) if (crashes(world, list, c.id, c.x + Math.sin(a) * d, c.y - Math.cos(a) * d, a, c.color)) return d - 0.8; return far; };
   const free = room(c.a + steer * 0.15);
   if (free >= far) return steer;
   // Something thin far ahead is missed on both sides by a wide turn: then a smaller one tells which side is closer
@@ -192,7 +204,7 @@ export function assist(world: World, cars: Iterable<Car>, c: Car, dt: number, st
 }
 /** Rolls the car on. It slides along whatever it touches at an angle, and only stops when the way ahead is shut. Returns how hard it hit, in m/s. */
 export function roll(world: World, cars: Iterable<Car>, c: Car, dt: number, before: number): number {
-  const list = [...cars], go = c.v * dt, fits = (x: number, y: number, a: number) => !crashes(world, list, c.id, x, y, a);
+  const list = [...cars], go = c.v * dt, fits = (x: number, y: number, a: number) => !crashes(world, list, c.id, x, y, a, c.color);
   const ahead = (a: number): [number, number] => [c.x + Math.sin(a) * go, c.y - Math.cos(a) * go];
   const put = (x: number, y: number, a: number) => { c.x = x; c.y = y; c.a = (a + 2 * Math.PI) % (2 * Math.PI); return 0; };
   const [nx, ny] = ahead(c.a);

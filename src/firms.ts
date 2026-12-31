@@ -12,7 +12,7 @@ import { gainOf, More, planOf, roadOf } from './firms-more.js';
 import { PowerPage } from './power.js';
 
 /** What this needs from the page. */
-export interface Page { touch: boolean; me: { x: number; y: number }; purse(): Purse | null; send(m: ClientMsg): void; /** everybody else in town */ people(): { id: string; name: string }[]; toast(text: string): void; /** stop walking, and close what is open */ still(): void; /** on the map, and a way there */ guide(name: string, x: number, y: number): void; /** the signs in town changed */ signs(list: FirmTold[]): void; sound(what: 'coins' | 'bad'): void; /** goods for this place, in one card; see goods.ts */ goods?(id: string): Node[] }
+export interface Page { /** the crew of this place, see crews.ts */ crew?(id: string): void; touch: boolean; me: { x: number; y: number }; purse(): Purse | null; send(m: ClientMsg): void; /** everybody else in town */ people(): { id: string; name: string }[]; toast(text: string): void; /** stop walking, and close what is open */ still(): void; /** on the map, and a way there */ guide(name: string, x: number, y: number): void; /** the signs in town changed */ signs(list: FirmTold[]): void; sound(what: 'coins' | 'bad'): void; /** goods for this place, in one card; see goods.ts */ goods?(id: string): Node[] }
 type Show = 'mine' | 'sale' | 'books' | 'price' | 'more' | 'task' | 'people' | 'deals' | 'shares' | 'work' | 'power';
 /** Pages of one place. */
 const OWN: Show[] = ['books', 'price', 'more', 'people', 'deals'];

@@ -11,6 +11,8 @@ export class Trades {
   constructor(h: Guild) { this.barber = new Barber(h); this.mechanic = new Mechanic(h); this.seller = new Seller(h); this.field = new Field(h); }
   private get all() { return [this.barber, this.mechanic, this.seller, this.field]; }
   private of(c: Craft) { return this[c]; }
+  /** Behind which counter? */
+  at(id: string): Craft | undefined { return this.all.find((b) => b.on(id))?.craft; }
   on(id: string) { return this.all.some((b) => b.on(id)); }
   working(id: string) { return this.all.some((b) => b.working(id)); }
   message(id: string, m: { c?: unknown; do?: unknown; n?: unknown; i?: unknown; s?: unknown; o?: unknown }) {

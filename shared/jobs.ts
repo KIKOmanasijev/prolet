@@ -41,7 +41,7 @@ export interface Job {
 export interface Hand { who: string; x: number; y: number; drink?: number; act?: string; left?: number; of?: number; cond?: number; cake?: true; /** goods for a shop */ load?: true }
 /** Somebody who waits for a waiter or a taxi. */
 export interface Customer { id: string; name: string; look: Look; x: number; y: number; dir: 0 | 1 | 2 | 3; table: number | null; seat: number | null; drink: number | null; say?: string }
-export interface Purse { coins: number; xp: number; /** points of the pages before this one, and how many pages, see legacy.ts */ base?: number; turn?: number; usual: number | null; /** what I owe the town */ bills?: Bill[]; /** the colour of my own car, see garage.ts */ car?: number; /** my best time in each race, 0 for none */ laps?: number[]; /** the heaviest fish so far, kg */ fish?: number; /** steps of my car for night races */ gear?: number; /** what just came or went, and why */ got?: { den: number; xp: number; what: string } }
+export interface Purse { coins: number; xp: number; /** points of the pages before this one, and how many pages, see legacy.ts */ base?: number; turn?: number; usual: number | null; /** what I owe the town */ bills?: Bill[]; /** the colour of my own car, see garage.ts */ car?: number; /** and of my own moped */ moped?: number; /** my best time in each race, 0 for none */ laps?: number[]; /** the heaviest fish so far, kg */ fish?: number; /** steps of my car for night races */ gear?: number; /** what just came or went, and why */ got?: { den: number; xp: number; what: string } }
 
 // What work pays is in careers.ts: worth in minutes, times the wage of the rank, times how good it was
 /** How long a drink stays warm. */
@@ -50,8 +50,9 @@ export const WARM = 45_000;
 export const WALK = { stops: 5, rest: 180_000 };
 /** Cleaning the park: how many things lie around, how close, and how long it stays clean afterwards. */
 export const TIDY = { things: 7, reach: 2, rest: 120_000 };
-/** Food from the bar to somebody in town: how close, and how long it stays warm: so many ms, and so many metres a second. */
-export const PARCEL = { near: 5, first: 20_000, slow: 4.5 };
+/** Food from the bar to somebody in town: how close, and how long it stays warm: so many ms, and so many metres a second of the real way on foot. A walk is 3.4: whoever only walks, and takes a wrong turn, is still in time; whoever runs or rides is great. */
+export const PARCEL = { near: 5, first: 25_000, slow: 2.7 };
+export const warmFor = (way: number) => PARCEL.first + (way / PARCEL.slow) * 1000;
 /** Every so many times the police catches somebody, it is the cell instead of only a fine. */
 export const JAILED = 2;
 /** A ride costs this at least and at most, every bump takes something off. */

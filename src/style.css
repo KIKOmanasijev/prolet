@@ -5,14 +5,17 @@
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: #2f7d38; overscroll-behavior: none; }
+/* From the home screen of an iPhone held upright, or turned while it loads, every height but 100vh lacks the bar with the clock, and a green strip stayed below. With contain everything fixed is measured by the body. */
+@media (display-mode: standalone), (display-mode: fullscreen) { html, body { height: 100vh; } body { contain: layout; } #world, #game { height: 100vh !important; } #join { padding-top: calc(12px + env(safe-area-inset-top)) !important; } }
 canvas { image-rendering: pixelated; }
 #world { position: fixed; inset: 0; width: 100vw; height: 100dvh; image-rendering: auto; } #world[hidden] { display: none; }
 /* The bar while the town is being built. Its shine is a transform, so it keeps moving while the page is busy. */
 #loading { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; padding: 10px 16px calc(14px + env(safe-area-inset-bottom)); background: rgba(22,16,28,.94); border-top: var(--px) solid var(--edge); color: var(--gold); font-size: 20px; pointer-events: none; }
+#loading .wait, #loading .aside { display: none; }
 #loading p { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
 #loading .track { position: relative; height: 22px; overflow: hidden; background: var(--ink); border: var(--px) solid var(--edge); }
-#loading i { position: absolute; inset: 0; overflow: hidden; background: var(--gold); transform: scaleX(.03); transform-origin: left; transition: transform .6s ease-out; }
-#loading i::after { content: ''; position: absolute; inset: 0; width: 30%; background: linear-gradient(90deg, transparent, rgba(255,255,255,.55), transparent); animation: shine 1.4s linear infinite; }
+#loading .track i { position: absolute; inset: 0; overflow: hidden; background: var(--gold); transform: scaleX(.03); transform-origin: left; transition: transform .6s ease-out; }
+#loading .track i::after { content: ''; position: absolute; inset: 0; width: 30%; background: linear-gradient(90deg, transparent, rgba(255,255,255,.55), transparent); animation: shine 1.4s linear infinite; }
 @keyframes shine { from { transform: translateX(-100%); } to { transform: translateX(340%); } }
 body:has(#loading:not([hidden])) #join { padding-bottom: 90px; }
 body:has(#hud:not([hidden])) #loading { left: 50%; right: auto; bottom: auto; top: 57%; width: min(520px, 92vw); transform: translateX(-50%); border: var(--px) solid var(--edge); padding-bottom: 14px; }
@@ -225,6 +228,19 @@ body:has(#atlas:not([hidden])) #toast { display: none; }
   .in-town #turn { display: grid; align-content: center; justify-items: center; gap: 16px; position: fixed; inset: 0; z-index: 8; padding: 24px; background: #12101f; text-align: center; font-size: 19px; line-height: 1.35; } #turn b { font-size: 26px; color: var(--gold); } #turn p { max-width: 300px; }
   #turn .phone { width: 58px; height: 100px; border: 5px solid #c9d2ff; box-shadow: 0 0 0 3px var(--ink); animation: tip 2.4s ease-in-out infinite; }
 }
+/* A phone is too busy to play while the town is being built: one clear screen that says so, instead of a game that does not answer */
+@media (pointer: coarse) {
+  html:has(.in-town), .in-town { background: #12101f; }
+  body.in-town:has(#hud:not([hidden])) #loading { inset: 0 0 -100px; width: auto; transform: none; border: 0; padding: 24px 24px 124px; background: #12101f; display: grid; align-content: center; justify-items: center; gap: 14px; pointer-events: auto; text-align: center; }
+  .in-town #loading .wait { display: grid; justify-items: center; gap: 6px; font-size: 18px; color: #fff; } .in-town #loading .wait b { font-size: 28px; color: var(--gold); } .in-town #loading .wait img { border-radius: 19px; animation: sip 1.8s ease-in-out infinite; }
+  .in-town #loading p { width: min(420px, 100%); margin: 0; justify-content: center; } .in-town #loading p span { display: none; } .in-town #loading p b { font-size: 24px; } .in-town #loading .track { width: min(420px, 100%); }
+  .in-town:has(#loading:not([hidden])) #turn { display: none !important; }
+}
+@media (pointer: coarse) and (orientation: portrait) and (max-width: 600px) {
+  .in-town #loading .aside { display: grid; justify-items: center; gap: 26px; margin-top: 34px; font-size: 18px; color: #c9d2ff; max-width: 280px; } #loading .phone { width: 34px; height: 60px; border: 4px solid #c9d2ff; border-radius: 6px; animation: tip 2.4s ease-in-out infinite; }
+}
+@media (pointer: coarse) and (max-height: 330px) { .in-town #loading .wait img { width: 52px; height: 52px; border-radius: 12px; } }
+@keyframes sip { 50% { transform: translateY(-6px); } }
 @keyframes tip { 0%, 25% { transform: none; } 60%, 100% { transform: rotate(-90deg); } }
 /* What can be done here: above the jump button, under the same thumb */
 @media (min-width: 560px) and (pointer: coarse) {

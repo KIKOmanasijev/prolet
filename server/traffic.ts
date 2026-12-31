@@ -43,7 +43,7 @@ export class Traffic {
     const end = (hit: number, o?: Car) => { this.slides.delete(id); c.v = 0; this.ends.push({ car: c, by: s.by!, v: hit, o, vx: s.vx, vy: s.vy }); };
     for (let i = 0; i < n; i++) {
       const x = c.x + (s.vx * dt) / n, y = c.y + (s.vy * dt) / n;
-      if (crashes(this.world, this.cars, id, x, y, c.a)) return end(v, this.cars.find((o) => o.id !== id && Math.hypot(o.x - x, o.y - y) < 6 && crashes(this.world, [o], id, x, y, c.a) && !crashes(this.world, [], id, x, y, c.a)));
+      if (crashes(this.world, this.cars, id, x, y, c.a)) return end(v, this.cars.find((o) => o.id !== id && Math.hypot(o.x - x, o.y - y) < 6 && crashes(this.world, [o], id, x, y, c.a, c.color) && !crashes(this.world, [], id, x, y, c.a, c.color)));
       c.x = x; c.y = y;
     }
     s.vx *= k; s.vy *= k; c.v = left * s.dir!; if (left < 0.3) end(0);

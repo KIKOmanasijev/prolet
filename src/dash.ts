@@ -55,7 +55,7 @@ export class Dash {
     this.kmh.textContent = String(n); this.kmh.classList.toggle('fast', n > LIMIT); this.sign.classList.toggle('on', n > LIMIT);
     { const r = 20, to = (Math.min(99.9, this.heat) / 100) * 360, a = (to * Math.PI) / 180; this.hot.setAttribute('d', this.heat < 5 ? '' : `M42 ${176 - r}A${r} ${r} 0 ${to > 180 ? 1 : 0} 1 ${(42 + Math.sin(a) * r).toFixed(1)} ${(176 - Math.cos(a) * r).toFixed(1)}`); }
     this.gear.textContent = v === 0 ? 'N' : gear ? String(gear) : 'R';
-    this.kind.textContent = { slow: 'бавна', medium: 'средна', fast: 'брза' }[car.class]; this.kind.setAttribute('class', `kind ${car.class}-car`);
-    this.park.classList.toggle('on', speed < 15 && zoneAt(x, y) !== null);
+    this.kind.textContent = car.name ?? { slow: 'бавна', medium: 'средна', fast: 'брза' }[car.class]; this.kind.setAttribute('class', `kind ${car.class}-car`);
+    this.park.classList.toggle('on', speed < 15 && !car.name && zoneAt(x, y) !== null);
   }
 }

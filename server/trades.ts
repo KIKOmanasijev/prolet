@@ -1,6 +1,7 @@
 /** Behind a counter: what the barber, the mechanic and the shop assistant have in common. Customers come one after the other, nobody is faster than the clock, and whoever walks away in the middle did poor work. */
 import { tradeOf, CAREERS, type Grade } from '../shared/careers.js';
 import { LAG, LAGMOST } from '../shared/kitchen.js';
+import { HALL } from '../shared/crews.js';
 import { NAMES } from '../shared/jobs.js';
 import { levelOf } from '../shared/levels.js';
 import type { Player, ServerMsg } from '../shared/protocol.js';
@@ -22,7 +23,7 @@ export interface Desk<T> {
   at: number; tokens: number; tokensAt: number; /** the way there and back, in ms */ rtt: number; asked?: number; gone?: number;
 }
 type Press = { do?: unknown; n?: unknown; i?: unknown; s?: unknown; o?: unknown };
-const MOST = 6, IDLE = 180_000, GONE = 20_000, BREATH = 2400, REST = 12_000;
+const MOST = HALL, IDLE = 180_000, GONE = 20_000, BREATH = 2400, REST = 12_000;
 
 export abstract class Bench<C extends Craft> {
   protected desks = new Map<string, Desk<TaskOf[C]>>(); readonly shop: Shop; /** in words: they waited too long; nobody waits any more */ protected bored = 'му здодеа да чека'; protected gone = 'Муштериите си отидоа. Дојди пак кога ќе сакаш!';

@@ -3,6 +3,7 @@
  * planVault looks at the whole way first, also at where the feet come down; everything after that follows from how high the thing is,
  * so everybody else sees the same from one number.
  */
+import { isMoped } from '../shared/moped.js';
 import { bumps } from '../shared/station.js';
 import { inCar } from '../shared/cars.js';
 import type { Shape } from '../shared/footprints.js';
@@ -12,7 +13,7 @@ import { idx, inMap, T, type World } from '../shared/world.js';
 import { height } from './motion.js';
 
 type Point = { x: number; y: number };
-type Parked = { id: number; x: number; y: number; a: number; v?: number };
+type Parked = { id: number; x: number; y: number; a: number; v?: number; color?: number };
 /** Everything the others need to know to show it; metres from the start, in this order: the body is at the thing, where the hands go first, and later on something wide, the body is past it, the feet are down. */
 export type { Over };
 export interface Vault extends Over { start: Point; end: Point; dx: number; dy: number; /** a bench somebody may sit down on meanwhile */ table?: number; /** this car must not drive off */ car?: number }
@@ -52,7 +53,7 @@ function stands(world: World, x: number, y: number, cars: Parked[]): { top: numb
   if (bumps(x, y - 0.15)) return false;
   const shape = world.footprints.contact(x, y)?.obstacle; if (shape && (!shape.low || world.footprints.contact(x, y, shape))) return false;
   const car = cars.find((c) => Math.abs(c.x - x) < 4 && Math.abs(c.y - y) < 4 && inCar(c, x, y, 0.3));
-  if (car) { if (Math.abs(car.v ?? 0) > 0.4 || any || shape) return false; const along = Math.abs((x - car.x) * Math.sin(car.a) - (y - car.y) * Math.cos(car.a)); return { top: along > 0.95 ? 1 : 1.45, car }; } // the bonnet is lower than the roof
+  if (car) { if (isMoped(car.color) || Math.abs(car.v ?? 0) > 0.4 || any || shape) return false; const along = Math.abs((x - car.x) * Math.sin(car.a) - (y - car.y) * Math.cos(car.a)); return { top: along > 0.95 ? 1 : 1.45, car }; } // the bonnet is lower than the roof
   if (shape) return { top: Math.max(shape.low === 'bench' ? 0.88 : 0.5, rail && any ? rail.top : 0), shape, rail: any ? rail : undefined };
   return any ? { top: rail!.top, rail } : null;
 }

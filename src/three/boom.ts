@@ -3,6 +3,7 @@
  * stalls and tables. The map of squares in view.ts knows only whole square metres, and nothing of what is smaller than a house.
  * Heights are above the ground at the spot.
  */
+import { isMoped } from '../../shared/moped.js';
 import { HALF, SHOWN } from '../../shared/cars.js';
 import { CONTAINERS, HUTS } from '../../shared/centre.js';
 import { player } from '../../shared/footprints.js';
@@ -51,7 +52,7 @@ export class Boom {
     for (const [x, y] of SHADES) box(x + OX, y + OY, 0, 0, 2, 2.68, false, 1.95);
     for (const t of world.tables) if (t.w && t.h && !t.bench && t.turn === undefined) box(t.x + t.w / 2, t.y + t.h / 2, t.w / 2, t.h / 2, 0, t.tall ? 1.15 : 0.8, false);
     box((COUNTER.x0 + COUNTER.x1 + 1) / 2, (COUNTER.y0 + COUNTER.y1 + 1) / 2, 1.6, 3.3, 0, 1.15, false);
-    for (const c of SHOWN) this.put(carBox(c));
+    for (const c of SHOWN) if (!isMoped(c.color)) this.put(carBox(c)); // over a moped one looks
   }
 
   private put(t: Thing) {
@@ -60,7 +61,7 @@ export class Boom {
   }
 
   /** Looks up what stands between a head at x, z, h metres up, and where the camera wants to be. Whatever the head touches gets less room, whatever it is in none. */
-  around(x: number, h: number, z: number, tx: number, tz: number, cars: Iterable<{ x: number; y: number; a: number; mine?: boolean }> = []) {
+  around(x: number, h: number, z: number, tx: number, tz: number, cars: Iterable<{ x: number; y: number; a: number; color?: number; mine?: boolean }> = []) {
     const seen = new Set<Thing>(), inside = new Map<Pt[], boolean>(), pad = 0.5, dx = tx - x, dz = tz - z, l2 = dx * dx + dz * dz || 1; this.now.length = 0;
     const take = (t: Thing) => {
       if (seen.has(t)) return; seen.add(t);
@@ -69,7 +70,7 @@ export class Boom {
       const g = gap(t, x, z), room = h > t.from - ROOM && h < t.to + ROOM ? Math.min(ROOM, g - 0.02) : ROOM; if (room > 0) this.now.push({ t, room });
     };
     for (let i = Math.floor((Math.min(x, tx) - pad) / CELL); i <= Math.floor((Math.max(x, tx) + pad) / CELL); i++) for (let j = Math.floor((Math.min(z, tz) - pad) / CELL); j <= Math.floor((Math.max(z, tz) + pad) / CELL); j++) for (const t of this.grid.get(i + 65536 * j) ?? []) take(t);
-    for (const c of cars) if (!c.mine && Math.abs(c.x - x) < 16 && Math.abs(c.y - z) < 16) take(carBox(c));
+    for (const c of cars) if (!c.mine && !isMoped(c.color) && Math.abs(c.x - x) < 16 && Math.abs(c.y - z) < 16) take(carBox(c));
   }
 
   /** Would the camera be in one of them here? hard: only those one cannot look past. */

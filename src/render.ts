@@ -7,7 +7,9 @@ import { heldThing } from './items.js';
 import { stove } from './stove.js';
 import { BAR, fromBar, H, OX, OY, ROOF, onBench, T, W, idx, inMap, type Prop, type World } from '../shared/world.js';
 import { groveItems } from './grove.js';
-import { autoOf, HALF, lookOf, SHOWN, STICKERS, TAXI } from '../shared/cars.js';
+import { autoOf, HALF, lookOf, SHOWN, sizeOf, STICKERS, TAXI } from '../shared/cars.js';
+import { isMoped } from '../shared/moped.js';
+import { mopedItems, SEAT_UP } from './moped.js';
 import { southPiece } from './south2d.js';
 import { CANOPIES, SOUTH_LAMPS } from '../shared/south.js';
 import { flash } from './siren.js';
@@ -21,7 +23,7 @@ import { DISH } from '../shared/food.js';
 import { dish } from './dish.js';
 import { sprite, type Canvas, type Ctx } from './canvas.js';
 import { bubble, label, nameTag } from './labels.js';
-import { auto, bankThing, dogSprite, footOf, handAt, person, silhouette, thing, type AnimName, type DogAnim, type Heading, type Outfit } from './sprites.js';
+import { auto, bankThing, helmet2d, dogSprite, footOf, handAt, person, silhouette, thing, type AnimName, type DogAnim, type Heading, type Outfit } from './sprites.js';
 import { THINGS } from './art.js';
 
 /** The cars in the yard of Autowelt: only to look at. */
@@ -36,6 +38,7 @@ const SHADE = [0.94, 0.44];
 
 export interface Act { k: Shown | 'oro' | 'spark' | /** football */ 'kick' | 'spin' | 'cut' | 'slide' | 'trip' | 'fall' | 'cheer' | /** on a sledge, v: leaning and how high; pulled by the lift */ 'sled' | 'tow' | /** v: which machine */ 'train'; /** in a circle: how far through a jump, 0 to 1 */ hop?: number; t: number; side: 0 | 1; v?: [number, number] }
 export interface Actor {
+  /** on a moped, see moped.ts; x and y are their seat */ ride?: import('./moped.js').Astride;
   stumble?: import('./three/contact.js').Stumble;
   recoil?: number;
   reaction?: import('./car-hit.js').Stagger;
@@ -48,7 +51,7 @@ export interface Actor {
   /** drink on the table in front of them */ cup?: number | null; /** a plate, with so many thirds left */ plate?: { food: number; left: number } | null;
   /** on the table in front of them */ laptop?: 'open' | 'half' | null;
   /** has Emil's power bank */ bank?: boolean;
-  /** drink in a hand, on a tray for the waiter */ holds?: { drink: number; tray: boolean } | null; npc?: boolean; /** what they reached in town */ level?: number; founder?: boolean; /** pages begun after the first */ turn?: number;
+  /** drink in a hand, on a tray for the waiter */ holds?: { drink: number; tray: boolean } | null; npc?: boolean; /** what they reached in town */ level?: number; founder?: boolean; /** chief of a shift, see crews.ts */ chief?: boolean; /** pages begun after the first */ turn?: number;
   /** from the bag, see bag.ts */ hand?: number; /** the camera is up at the eye */ aims?: boolean;
   /** a hand up for a high five: 0 waiting, up to 1 while clapping; or, for the joints in 3D, all of `act` */ raise?: number | Act;
   /** stands there with a cigarette; clock: seconds, for the smoke and the hand */ smoking?: boolean; clock?: number;
@@ -71,7 +74,7 @@ export interface Scene {
   /** a leash from a hand to Serdzho's collar */
   leash?: { x: number; y: number; dx: number; dy: number } | null;
   /** who sits inside is in `names`; `lights` while somebody is at the wheel */
-  cars?: { id: number; x: number; y: number; a: number; color: number; names: string; mine: boolean; talking: boolean; lights: boolean; /** the patrol car's siren is on */ siren?: boolean; /** how far we turn the wheel, -1 to 1 */ steer?: number; /** where it was hit: front, back, left, right, 0 to 1; and how much of it is broken */ dents?: readonly [number, number, number, number]; broken?: number }[];
+  cars?: { id: number; x: number; y: number; a: number; color: number; names: string; mine: boolean; talking: boolean; lights: boolean; /** the patrol car's siren is on */ siren?: boolean; /** how far we turn the wheel, -1 to 1 */ steer?: number; /** a moped: how it leans and so on */ moped?: import('./moped.js').MopedLook; /** where it was hit: front, back, left, right, 0 to 1; and how much of it is broken */ dents?: readonly [number, number, number, number]; broken?: number }[];
 }
 
 type Item = { chair?: number; x: number; y: number; draw: (c: Ctx, s: Scene) => void };
@@ -204,7 +207,7 @@ export class Renderer {
     }
     for (const a of s.actors) {
       if (a.x < x0 || a.x > x1 || a.y < y0 || a.y > y1) continue;
-      if (!a.seat) this.castShadow(c, cx, cy, a.x, a.y, silhouette(a.outfit, a.anim, a.heading, a.frame), ...footOf(a.outfit), 8, s.night);
+      if (!a.seat && !a.ride) this.castShadow(c, cx, cy, a.x, a.y, silhouette(a.outfit, a.anim, a.heading, a.frame), ...footOf(a.outfit), 8, s.night);
       items.push({ x: a.x, y: a.seat && a.seat.dir !== 0 && a.seat.dir !== 3 ? a.y + 0.005 : a.y, draw: () => this.actor(c, a) });
       if (!a.seat || (a.cup == null && !a.plate && !a.laptop && !a.bank)) continue;
       const t = this.world.tables[a.seat.table], d = a.seat.dir, seat = a.seat, top = (t.tall ? 1.05 : 0.75) * RISE, z = t.y + t.h - 1;
@@ -241,7 +244,7 @@ export class Renderer {
     for (const car of x1 > SHOWN[0].x - 60 ? [...(s.cars ?? []), ...FOR_SALE] : s.cars ?? []) {
       if (this.rough && !have('autos')) break;
       if (car.x < x0 - 2 || car.x > x1 + 2 || car.y < y0 - 2 || car.y > y1 + 3) continue;
-      this.carShadow(c, car.x, car.y, car.a, s.night);
+      this.carShadow(c, car.x, car.y, car.a, s.night, sizeOf(car.color)); if (isMoped(car.color)) { items.push(...mopedItems(car, TILE, RISE)); continue; }
       // Sorted by the corner nearest the bottom of the screen
       const low = car.y + (Math.abs(Math.cos(car.a)) * HALF.l + Math.abs(Math.sin(car.a)) * HALF.w) * 0.55;
       items.push({ x: car.x, y: low, draw: () => {
@@ -294,8 +297,8 @@ export class Renderer {
   }
 
   /** A car's shadow: its footprint, pushed away from the sun. */
-  private carShadow(c: Ctx, x: number, y: number, a: number, night: number) {
-    const fx = Math.sin(a), fy = -Math.cos(a), sx = Math.cos(a), sy = Math.sin(a), l = HALF.l * 0.98, w = HALF.w * 1.05, ox = 0.32, oy = -0.1;
+  private carShadow(c: Ctx, x: number, y: number, a: number, night: number, half = HALF) {
+    const fx = Math.sin(a), fy = -Math.cos(a), sx = Math.cos(a), sy = Math.sin(a), l = half.l * 0.98, w = half.w * 1.05, ox = 0.32, oy = -0.1;
     c.fillStyle = `rgba(18,14,34,${0.3 * (1 - night * 0.7)})`;
     c.beginPath();
     for (const [i, j] of [[1, 1], [1, -1], [-1, -1], [-1, 1]]) c.lineTo((x + fx * l * i + sx * w * j + ox) * TILE, (y + fy * l * i + sy * w * j + oy) * TILE);
@@ -319,7 +322,7 @@ export class Renderer {
   }
 
   /** A bar stool is higher than a chair. */
-  private lift(a: Actor) { return a.air ? a.air * RISE : a.seat && this.world.tables[a.seat.table].tall ? 0.27 * RISE : 0; }
+  private lift(a: Actor) { return a.ride ? (SEAT_UP - 0.46) * RISE : a.air ? a.air * RISE : a.seat && this.world.tables[a.seat.table].tall ? 0.27 * RISE : 0; }
 
   private actor(c: Ctx, a: Actor) {
     const r = a.reaction, h = a.stumble;
@@ -335,7 +338,7 @@ export class Renderer {
     };
     if (hand?.behind) held();
     c.drawImage(person(a.outfit, a.anim, a.heading, a.frame, { blink: a.blink, open: a.talking && a.frame % 2 === 0 }), x - fx, y - fy);
-    if (hand && !hand.behind) held();
+    if (hand && !hand.behind) held(); if (a.outfit.helmet) helmet2d(c, a.outfit, a.heading, x, y);
     if (a.smoking) {
       const q = handAt(a.outfit, a.anim, a.heading, a.frame, 0), X = x + q.x, Y = y + q.y; c.fillStyle = '#f4f2ea'; c.fillRect(X, Y, 4, 1); c.fillStyle = '#ff6a1c'; c.fillRect(X + 4, Y, 1, 1);
       for (let i = 0; i < 9; i++) { const k = (performance.now() / 3200 + i / 9) % 1, size = 1 + Math.round(k * 4); c.fillStyle = `rgba(222,222,230,${0.4 * (1 - k)})`; c.fillRect(Math.round(X + 5 + Math.sin(k * 7) * k * 6) - (size >> 1), Math.round(Y - 1 - k * 40), size, size); }

@@ -43,7 +43,7 @@ const INSIDE = new Set(['move', 'chat', 'say', 'sit', 'stand', 'order', 'tabla',
 /** The town's own officer. */
 export const OFFICER = 'Полицаец Трајче';
 const MINUTE = 60_000, HOUR = 60 * MINUTE, world = buildWorld();
-const worthOf = (u: Kept) => u.coins + (u.car === undefined ? 0 : costOf(u.car) / 2);
+const worthOf = (u: Kept) => u.coins + (u.car === undefined ? 0 : costOf(u.car) / 2) + (u.moped === undefined ? 0 : costOf(u.moped) / 2);
 
 export class Law {
   private mem = new WeakMap<Kept, Memory>(); private vouches = new Map<string, { from: string; at: number }>(); /** who was told what about warrants */ private duty = new Map<string, string>(); /** once a day for each pair */ private pairs = new Set<string>();

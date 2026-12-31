@@ -76,6 +76,8 @@ Cars (`shared/cars.ts`): the driver's browser moves the car, the server passes i
 E uses whatever is closest: a table, the bar, a car, the coffee kiosk, Serdzho's leash; add new things to `usable()` in `src/main.ts`.
 `scripts/drive-e2e.ts <url>` checks all of that in Chrome, on a freshly started town. The camera at the wheel is `shared/drivecam.ts`: in reverse it rises behind the car, also from your own eyes, and `src/three/guides.ts` draws where the car goes.
 
+Mopeds (`shared/moped.ts`) are cars with a colour of their own: size, seats, engine and bends follow from it. Those for couriers are in `server/mopeds.ts`, one's own is `moped` in the purse, beside `car`. `Mopeds.show()` in `src/moped.ts` gives the picture of one with its riders for both views, also for people who are not players. `TOWN=3121 npx tsx scripts/moped-e2e.ts <url>` rides one in Chrome.
+
 The number in the bottom right corner is `version` from `package.json` and the commit; raise it with every change.
 
 Emil's Anker 90W power bank (`shared/bank.ts`): there is one, and it is in town while somebody named Emil is. Anyone beside him or

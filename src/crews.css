@@ -1,0 +1,10 @@
+/* Crews: a line under each work, the page of a crew, and the strip when a spot is free */
+#career .crew-line { display: flex; align-items: center; justify-content: space-between; gap: 8px; } #career .crew-line .full { color: var(--gold); } #career .crew-line .btn { margin: 0; flex: none; }
+#career .crew-name { margin: 0; font-size: 22px; } #career .crew-strong { color: var(--gold); font-weight: 600; }
+#career .crew-mate { display: grid; gap: 4px; padding: 6px 0; border-top: 1px solid rgba(255, 255, 255, .1); } #career .crew-mate b { overflow-wrap: anywhere; }
+#career .crew-fold { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; width: 100%; padding: 8px; box-sizing: border-box; border-radius: 10px; background: rgba(0, 0, 0, .28); } #career .crew-fold small { width: 100%; } #career .crew-fold select { min-height: 44px; font: inherit; }
+#career .card .bad { background: #a83a34; } #career .card [aria-pressed='true'] { background: #3d8f4a; --edge: #8fdc85; }
+#career .crew-book { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; } #career .crew-book li { display: grid; grid-template-columns: 82px minmax(0, 1fr); gap: 8px; font-size: 15px; } #career .crew-book span { overflow-wrap: anywhere; }
+#crew-spot { position: absolute; z-index: 5; left: 50%; bottom: 150px; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; padding: 8px 14px; max-width: calc(100vw - 20px); box-sizing: border-box; pointer-events: auto; background: #1b2040; font-size: 17px; white-space: nowrap; } #crew-spot[hidden] { display: none; } #crew-spot b { color: var(--gold); font-variant-numeric: tabular-nums; } #crew-spot .btn { margin: 0; min-height: 44px; } #crew-spot .go { background: #3d8f4a; --edge: #8fdc85; }
+@media (max-height: 460px) { #crew-spot { bottom: auto; top: calc(6px + env(safe-area-inset-top)); font-size: 15px; } }
+@media (max-width: 480px) { #crew-spot { flex-wrap: wrap; justify-content: center; white-space: normal; } }

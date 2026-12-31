@@ -2,11 +2,14 @@
 import { Heat } from './patrol.js';
 import { STOP } from '../shared/heat.js';
 import { PATROL, TAXIS, TOP, type Car } from '../shared/cars.js';
+import { isMoped } from '../shared/moped.js';
 import { randomLook } from '../shared/look.js';
+import { DETOUR, wayTo } from './ways.js';
 import { atBar, BAR, blocked, idx, OX, OY, PARK_PATHS, parkBins, T, type World } from '../shared/world.js';
 import { inJail, jailSpot } from '../shared/station.js';
-import { callPay, CRIMES, DRIVER, drinkName, FARE, fareOf, JAILED, LAW, levelOf, LITTER, TIDY, NAMES, OFFICER, PARCEL, STOPS, WALK, WARM, type Customer, type Hand, type Job, type Litter } from '../shared/jobs.js';
+import { callPay, CRIMES, DRIVER, drinkName, FARE, fareOf, JAILED, LAW, levelOf, LITTER, TIDY, NAMES, OFFICER, PARCEL, STOPS, WALK, WARM, warmFor, type Customer, type Hand, type Job, type Litter } from '../shared/jobs.js';
 import { CAKE, delivered, dents, driven, PACE, patrolled, quick, served, SHAKEN, SMOOTH, WORTH, type CareerId, type Exam, type Grade } from '../shared/careers.js';
+import { HALL } from '../shared/crews.js';
 import { FISHING } from '../shared/fish.js';
 import { MIX, type Twist } from '../shared/acts.js';
 import type { Careers } from './career.js';
@@ -131,7 +134,7 @@ export class Jobs {
   /* ---------- waiter ---------- */
   startWaiter(p: Player) {
     if (this.doing.has(p.id) || p.table !== null || p.car != null || p.leash || !atBar(p.x, p.y, 1)) return;
-    if ([...this.doing.values()].filter((d) => d.k === 'waiter').length >= 6) return this.note(p.id, 'Веќе служат шестмина. Обиди се подоцна!');
+    if ([...this.doing.values()].filter((d) => d.k === 'waiter').length >= HALL) return this.note(p.id, 'Салата е полна со келнери. Обиди се подоцна!');
     const no = this.h.careers.begin(p.id, 'prolet'); if (no) return this.note(p.id, no);
     this.nextGuest(p);
   }
@@ -287,11 +290,11 @@ export class Jobs {
     return { who, place: q.place, metres: 0, from: 0, until: 0, span: 0, cond: 100, cake: false, food: FOODS[q.food].toLowerCase(), real: q, ...(more && { more }) };
   }
   /** Whoever cooked it brings it, too. */
-  brings(p: Player, q: Parcel) { if (this.doing.has(p.id) || p.table !== null || p.car != null || p.leash || this.h.careers.begin(p.id, 'courier')) return false; q.took(p.id); this.load(p, { ...this.toBack(), hands: [this.called(q, MIX.bonus)] }); return true; }
+  brings(p: Player, q: Parcel) { if (this.doing.has(p.id) || p.table !== null || p.car != null || p.leash || this.h.careers.begin(p.id, 'courier', true)) return false; q.took(p.id); this.load(p, { ...this.toBack(), hands: [this.called(q, MIX.bonus)] }); return true; }
   /** Into their hands, and the clock runs. */
   private load(p: Player, d: Doing) {
-    const t = this.h.now(), l = d.hands!, apart = l.reduce((s, o, i) => s + (i ? Math.hypot(o.who.x - l[i - 1].who.x, o.who.y - l[i - 1].who.y) : 0), 0); this.h.careers.fair.begin(p.id);
-    for (const o of l) { o.metres = Math.hypot(o.who.x - p.x, o.who.y - p.y); o.from = t; o.span = (PARCEL.first + ((o.metres + apart) / PARCEL.slow) * 1000) * (d.twist === 'express' ? 0.6 : 1); o.until = t + o.span; if (!o.real?.id) this.guests.set(o.who.id, o.who); } this.show();
+    const t = this.h.now(), l = d.hands!, apart = l.reduce((s, o, i) => s + (i ? Math.hypot(o.who.x - l[i - 1].who.x, o.who.y - l[i - 1].who.y) * DETOUR : 0), 0), bar = this.bar[Math.floor(this.bar.length / 2)]; this.h.careers.fair.begin(p.id);
+    for (const o of l) { o.metres = Math.hypot(o.who.x - p.x, o.who.y - p.y); o.from = t; o.span = warmFor(wayTo(this.h.world, bar, o.who) + apart) * (d.twist === 'express' ? 0.6 : 1); o.until = t + o.span; if (!o.real?.id) this.guests.set(o.who.id, o.who); } this.show();
     this.goals(p, { ...d, stage: 'bring', wait: undefined, next: undefined, span: undefined, soon: t });
   }
   private toBack(): Doing { const b = this.bar[Math.floor(this.bar.length / 2)], t = this.h.now(); return { k: 'deliver', stage: 'back', text: 'Врати се во Пролет по следната нарачка', x: b.x, y: b.y, r: 1.8, act: 'Земи ја следната нарачка', since: t, soon: t }; }
@@ -338,6 +341,7 @@ export class Jobs {
 
   /* ---------- races ---------- */
   startRace(p: Player, n: number) {
+    if (p.car != null && isMoped(this.h.car(p.car)?.color)) return this.note(p.id, 'Оваа трка е за коли. Со мопед ќе стигнеш, ама утре.');
     const race = RACES[n]; if (!race) return;
     if (p.car == null || p.carSeat !== 0) return this.note(p.id, 'Прво седни зад волан.'); if (this.doing.has(p.id)) return this.note(p.id, 'Прво заврши ја работата, или откажи ја.');
     this.set(p.id, { k: 'race', stage: 'line', race: n, at: 0, text: `${race.name}: оди на стартот. Времето тргнува кога ќе поминеш`, x: race.gates[0][0], y: race.gates[0][1], r: GATE, since: this.h.now(), soon: 0, car: p.car });

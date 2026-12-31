@@ -16,6 +16,10 @@ function tickAt(c: Ctx, x: number, y: number, r: number) {
   c.beginPath(); c.arc(x, y, r + Math.max(1, r * 0.25), 0, Math.PI * 2); c.fillStyle = '#16101c'; c.fill(); c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fillStyle = '#2f8fff'; c.fill();
   c.beginPath(); c.moveTo(x - r * 0.45, y + r * 0.02); c.lineTo(x - r * 0.1, y + r * 0.38); c.lineTo(x + r * 0.48, y - r * 0.32); c.strokeStyle = '#fff'; c.lineWidth = Math.max(1, r * 0.3); c.lineCap = 'round'; c.lineJoin = 'round'; c.stroke();
 }
+/** The sign of the chief of a shift. */
+function starAt(c: Ctx, x: number, y: number, r: number) {
+  c.beginPath(); for (let i = 0; i < 10; i++) { const a = (i * Math.PI) / 5 - Math.PI / 2, d = i % 2 ? r * 0.46 : r; c.lineTo(x + Math.cos(a) * d, y + Math.sin(a) * d); } c.closePath(); c.lineJoin = 'round'; c.lineWidth = Math.max(2, r * 0.55); c.strokeStyle = '#16101c'; c.stroke(); c.fillStyle = '#ffd45c'; c.fill();
+}
 /** Who sleeps is not here: a pale name, what that means, and z's that rise. */
 function asleep(c: Ctx, a: Actor, x: number, y: number, size: number, k: number, time: number) {
   const top = y - size * 1.05, all = c.globalAlpha; label(c, a.name, x, top, size, '#c9d0ea'); const half = c.measureText(a.name).width / 2;
@@ -30,6 +34,7 @@ export function nameTag(c: Ctx, a: Actor, x: number, y: number, size: number, k:
   label(c, a.name, x, y, size, mine ? '#ffe57a' : a.npc ? '#9fe3ff' : '#ffffff');
   const half0 = c.measureText(a.name).width / 2; let end = half0;
   if (a.verified) { tickAt(c, x + end + 5.5 * k, y - size * 0.34, 3.4 * k); end += 8.5 * k; }
+  if (a.chief) { starAt(c, x + end + 6.5 * k, y - size * 0.36, 4.6 * k); end += 11 * k; }
   if (a.atTable) { const im = a.muted ? mutedIcon() : micIcon(a.mic); c.drawImage(im, Math.round(x + end + 2 * k), Math.round(y - 6.5 * k), im.width * k * 0.75, im.height * k * 0.75); }
   if (a.bank) { const im = bankIcon(), h = 9 * k, w = (im.width / im.height) * h; c.drawImage(im, Math.round(x + end + (a.atTable ? 11 : 2) * k), Math.round(y - 7.5 * k), w, h); }
   if (a.raise === 0) { const im = handIcon(), h = 15 * k, w = (im.width / im.height) * h; c.drawImage(im, Math.round(x - w / 2 + Math.sin(time / 130) * 1.5 * k), Math.round(y - (a.bubble ? 34 : 24) * k), w, h); }

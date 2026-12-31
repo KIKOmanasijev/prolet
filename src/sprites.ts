@@ -34,13 +34,14 @@ export type AnimName = 'idle' | 'walk' | 'run' | 'sit' | 'sip' | 'talk' | 'type'
 export type Heading = number;
 export const HEADING: Record<Dir, Heading> = { 0: 0, 1: 6, 2: 2, 3: 4 };
 /** the waiter and the bartender wear an apron and have their own moves. */
-export interface Outfit { look: Look; /** a big belly, only in 3D */ fat?: boolean; /** cargo trousers in camouflage */ camo?: boolean; apron?: string; /** clothes from the bag, see bag.ts */ wear?: number }
+export interface Outfit { look: Look; /** a big belly, only in 3D */ fat?: boolean; /** cargo trousers in camouflage */ camo?: boolean; apron?: string; /** clothes from the bag, see bag.ts */ wear?: number; /** on a moped: its colour */ helmet?: string }
 
 const ramps = new Map<string, Rgb[]>();
 const R = (hex: string) => { let r = ramps.get(hex); if (!r) ramps.set(hex, (r = ramp(hex))); return r; };
 
 export function cell(set: 'guest' | 'staff', anim: AnimName, heading: Heading, frame: number) {
-  const a = PEOPLE[set].anims[anim];
+  // Not every move is drawn with an apron: whoever runs in one walks quickly, everything else is standing
+  const { anims } = PEOPLE[set] as { anims: Partial<Record<AnimName, { at: number; frames: number; heads: number[] }>> }, a = anims[anim] ?? (anim === 'run' ? anims.walk : undefined) ?? anims.idle!;
   let h = a.heads.indexOf(heading);
   if (h < 0) h = a.heads.reduce((best, q, i) => (Math.min((q - heading + 8) % 8, (heading - q + 8) % 8) < Math.min((a.heads[best] - heading + 8) % 8, (heading - a.heads[best] + 8) % 8) ? i : best), 0);
   return a.at + h * a.frames + (frame % a.frames);
@@ -97,6 +98,14 @@ export function person(o: Outfit, anim: AnimName, heading: Heading, frame: numbe
     rim(px, PERSON_W, PERSON_H, 0.48);
     return sprite(PERSON_W, PERSON_H, (_, c) => { const im = c.createImageData(PERSON_W, PERSON_H); im.data.set(px); c.putImageData(im, 0, 0); });
   });
+}
+
+/** A helmet on the head of somebody who sits at x, y in the map view. */
+export function helmet2d(c: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D, o: Outfit, heading: Heading, x: number, y: number) {
+  const [dx, dy] = isPig(o.look) ? [0, -30] : [0, -41], face = [0, 1, 1, 1, 0, -1, -1, -1][heading], front = heading !== 4 && heading !== 3 && heading !== 5; x += dx; y += dy;
+  c.fillStyle = '#120e22'; c.beginPath(); c.ellipse(x, y, 7.6, 7.2, 0, Math.PI, Math.PI * 2); c.lineTo(x + 7.6, y + 3); c.lineTo(x - 7.6, y + 3); c.fill();
+  c.fillStyle = o.helmet!; c.beginPath(); c.ellipse(x, y, 6.6, 6.2, 0, Math.PI, Math.PI * 2); c.lineTo(x + 6.6, y + 2); c.lineTo(x - 6.6, y + 2); c.fill(); c.fillStyle = 'rgba(255,255,255,.35)'; c.fillRect(x - 3, y - 5, 3, 1.5);
+  if (front) { c.fillStyle = '#11161b'; c.fillRect(x - 4 + face * 3.4, y + 0.5, face ? 6.5 : 8, 2.5); }
 }
 
 /** Black outline of a body, laid on the ground as its shadow. */
