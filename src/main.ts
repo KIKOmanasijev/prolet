@@ -1911,11 +1911,11 @@ for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) $('#jump'
 $('#jump').addEventListener('contextmenu', (e) => e.preventDefault());
 /** The whole screen, on its side. iPhones allow neither, so there the page asks to be turned, see #turn. */
 async function wide() {
-  if (!touch) return;
+  if (!touch || APP) return; // the app has the whole screen already, and iOS closes an app whose page asks for more
   try { if (!document.fullscreenElement) await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); } catch { /* not on this phone */ }
   try { await (screen.orientation as ScreenOrientation & { lock?: (to: string) => Promise<void> }).lock?.('landscape'); } catch { /* not on this phone */ }
 }
-$('#turn-full').hidden = !document.fullscreenEnabled;
+$('#turn-full').hidden = APP || !document.fullscreenEnabled;
 homescreen($('#join-form'), $('#turn-full'));
 $('#turn-full').addEventListener('click', () => { $('#turn-full').blur(); void wide(); });
 const typing = () => document.activeElement instanceof HTMLInputElement;
