@@ -91,12 +91,16 @@ export function southPiece(i: number, j: number, frame: number): Pic | null {
   at = frame; made.set(key, cv); if (made.size > 16) { const [old] = made.keys(); made.delete(old); } return cv;
 }
 /** The part of the map in south.webp: x, y, width, height in tiles, pixels per tile. */
-export const SOUTH_PIC = { x: TOWN.x, y: 820, w: W - TOWN.x, h: 764, k: 2 };
+/** How much of the map lies north of the first sheets. */
+const UP = TOWN.y - 690;
+export const SOUTH_PIC = { x: TOWN.x, y: UP + 820, w: W - TOWN.x, h: 764, k: 2 };
 /** The same for the streets north of the centre, north.webp. */
-export const NORTH_PIC = { x: TOWN.x, y: 0, w: 768, h: 700, k: 2 };
+export const NORTH_PIC = { x: TOWN.x, y: UP, w: 768, h: 700, k: 2 };
 /** And for the hills in the east, east.webp. */
-export const EAST_PIC = { x: TOWN.x + 768, y: 0, w: W - TOWN.x - 768, h: 820, k: 1.5 };
+export const EAST_PIC = { x: TOWN.x + 768, y: UP, w: W - TOWN.x - 768, h: 820, k: 1.5 };
 /** Everything west of the centre, west.webp, and the fields in the south, down.webp. */
-export const WEST_PIC = { x: 0, y: 0, w: TOWN.x, h: H, k: 1.5 }, DOWN_PIC = { x: TOWN.x, y: 1584, w: W - TOWN.x, h: H - 1584, k: 1 };
+export const WEST_PIC = { x: 0, y: UP, w: TOWN.x, h: H - UP, k: 1.5 }, DOWN_PIC = { x: TOWN.x, y: UP + 1584, w: W - TOWN.x, h: H - UP - 1584, k: 1 };
+/** The hills in the north, hills.webp, and in them the valley with the river up to Бавчалк, upper.webp. */
+export const HILLS_PIC = { x: 0, y: 0, w: W, h: UP, k: 0.75 }, UPPER_PIC = { x: OX - 860, y: 0, w: 1040, h: UP, k: 1.75 };
 /** All of them, in the order they are painted. */
-export const MAPS = [['south', SOUTH_PIC], ['north', NORTH_PIC], ['east', EAST_PIC], ['west', WEST_PIC], ['down', DOWN_PIC]] as const;
+export const MAPS = [['south', SOUTH_PIC], ['north', NORTH_PIC], ['east', EAST_PIC], ['west', WEST_PIC], ['down', DOWN_PIC], ['hills', HILLS_PIC], ['upper', UPPER_PIC]] as const;

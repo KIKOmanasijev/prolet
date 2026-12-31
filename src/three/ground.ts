@@ -188,7 +188,7 @@ export async function makeGround(quick: boolean, laid: Promise<Laid>) {
       if (len < 0.01 || (az < N + 0.8 && bz < N + 0.8 && !south.includes(p)) || (az > N + H - 0.8 && bz > N + H - 0.8 && !south.includes(p))) continue;
       const u: [number, number, number, number] = [run / m, -DEPTH / m, (run + len) / m, 0]; run += len;
       // The river is on the right hand, so the face looks that way
-      const bridge = len > 2.5 && Math.abs(bx - ax) > Math.abs(bz - az) * 1.2, face = bridge ? under : walls;
+      const bridge = !south.includes(p) && len > 2.5 && Math.abs(bx - ax) > Math.abs(bz - az) * 1.2, face = bridge ? under : walls;
       face.quad([ax, -DEPTH - 0.6, az], [bx, -DEPTH - 0.6, bz], [bx, 0.02, bz], [ax, 0.02, az], u);
       face.quad([bx, -DEPTH - 0.6, bz], [ax, -DEPTH - 0.6, az], [ax, 0.02, az], [bx, 0.02, bz], u);
       if (south.includes(p) && bridged((ax + bx) / 2 - OX, (az + bz) / 2 - OY)) continue; // one walks across here

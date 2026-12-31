@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { eastmarks } from './east.js';
 import { fieldmarks } from './fields.js';
+import { uppermarks } from './upper.js';
 import { westmarks } from './west.js';
 import { northmarks } from './north.js';
 import { heightAt } from '../../shared/heights.js';
@@ -24,7 +25,7 @@ export function landmarks(k: Kit, mine: (p: Pt) => boolean): Set<string> {
   const lid = (s: Kit['hard'], p: Pt[], y: number, down = false) => { const v = p.map(([x, z]) => new THREE.Vector2(x, z)); for (const t of THREE.ShapeUtils.triangulateShape(v, [])) { const [a, b, c] = t.map((i): V3 => [p[i][0], y, p[i][1]]), up = (b[0] - a[0]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[0] - a[0]) < 0; if (up !== down) s.tri(a, b, c); else s.tri(a, c, b); } };
   const band = (s: Kit['hard'], p: Pt[], y0: number, y1: number) => { for (const w of sides(p)) w.rect(s, 0, y0, w.l, y1, 0); };
 
-  northmarks(k, mine, done); eastmarks(k, mine); westmarks(k, mine); fieldmarks(k, mine);
+  northmarks(k, mine, done); eastmarks(k, mine); westmarks(k, mine); fieldmarks(k, mine); uppermarks(k, mine);
   /* ---- petrol stations: a roof on posts, pumps below it ---- */
   for (const [id, { roof, posts, pumps }] of Object.entries(CANOPIES)) if (mine(middle(roof))) {
     const p = roof.map(M), luk = id.startsWith('lukoil'), white = id === 'mak-karev', y = luk ? 5 : 4.6, tall = luk ? 1.05 : 0.9;

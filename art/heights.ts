@@ -21,9 +21,9 @@ const px = (z: number, X: number, Y: number) => { const t = tiles.get(`${z}/${X 
 function height(x: number, y: number, z: number) { const [u, v] = at(x, y, z), i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j; return (px(z, i, j) * (1 - a) + px(z, i + 1, j) * a) * (1 - b) + (px(z, i, j + 1) * (1 - a) + px(z, i + 1, j + 1) * a) * b; }
 const pack = (n: number[]) => Buffer.from(new Int16Array(n.map(Math.round)).buffer).toString('base64');
 
-await area(15, 1900, 2560, 1300, 1500); // under the whole map and a little beyond
+await area(15, 1900, 2560, 2420, 1500); // under the whole map and a little beyond
 await area(13, 9400);
-const bar = height(9, 4, 15), N = 270, M = 164, STEP = 16, X0 = -16 - 576 - 1280, Y0 = -20 - 576 - 640, near: number[] = [];
+const bar = height(9, 4, 15), N = 270, M = 232, STEP = 16, X0 = -16 - 576 - 1280, Y0 = -20 - 576 - 1728, near: number[] = [];
 for (let j = 0; j < M; j++) for (let i = 0; i < N; i++) { let s = 0, n = 0; for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) { const w = Math.exp(-(a * a + b * b) / 4); s += w * height(X0 + i * STEP + a * 4, Y0 + j * STEP + b * 4, 15); n += w; } near.push((s / n - bar) * 100); }
 writeFileSync('shared/heights-data.ts', `/** Made by art/heights.ts: centimetres above the floor of Prolet, ${N} by ${M} spots ${STEP} metres apart, from the north-west. */\nexport const GRID = { n: ${N}, m: ${M}, step: ${STEP}, x: ${X0}, y: ${Y0} };\nexport const HEIGHTS = '${pack(near)}';\n`);
 const RINGS = 44, SPOKES = 180, far: number[] = [];

@@ -302,9 +302,10 @@ function layPiece(S: number, W: number, H: number, OX: number, OY: number) {
   QUAYS.forEach((p, i) => line(p, 6.4, i ? T.Plaza : T.Concrete));
   line(NORTH.west, 6.4, T.Concrete); line(NORTH.east, 5, T.Plaza);
   poly(RIVER, T.Bank);
+  let row = NaN, west = 0, east = 0; // the edges change only from row to row
   near(RIVER, 0, (tx, ty, x, y) => {
-    if (tiles[idx(tx, ty)] !== T.Bank || y > 120) return; // further south: karev.ts
-    const [west, east] = across(RIVER, y);
+    if (tiles[idx(tx, ty)] !== T.Bank || y > 120 || y < -1056) return; // further south: karev.ts; further north: north.ts
+    if (y !== row) { row = y; [west, east] = across(RIVER, y); }
     if (Math.abs(x - (west + east) / 2 - Math.sin(y / 13) * 2.4) < 2.7 + 0.5 * Math.sin(y / 6)) tiles[idx(tx, ty)] = T.Water;
   });
 
@@ -432,7 +433,7 @@ export function buildWorld(): World {
   each((tx, ty) => { if (!reached(tx + 0.5 - OX, ty + 0.5 - OY) && !openSouth(tx + 0.5 - OX, ty + 0.5 - OY, tiles[idx(tx, ty)])) solid[idx(tx, ty)] = 1; });
   // North, east and south of the centre everything is closed but the street and what belongs to it
   const drawn = (tx: number, ty: number) => ty >= TOWN.y && ty < TOWN.y + TOWN.h && tx >= TOWN.x && tx < TOWN.x + TOWN.w;
-  for (let ty = 0; ty < H; ty++) for (let tx = 0; tx < W; tx++) { if (drawn(tx, ty)) { tx = TOWN.x + TOWN.w - 1; continue; } const k = ty * W + tx, t = tiles[k]; if (t === T.Grass || !openSouth(tx + 0.5 - OX, ty + 0.5 - OY, t)) solid[k] = 1; }
+  for (let ty = 0; ty < H; ty++) for (let tx = 0; tx < W; tx++) { const k = ty * W + tx, t = tiles[k]; if (t === T.Grass && tx < TOWN.x) { solid[k] = 1; continue; } if (drawn(tx, ty)) { tx = TOWN.x + TOWN.w - 1; continue; } if (t === T.Grass || !openSouth(tx + 0.5 - OX, ty + 0.5 - OY, t)) solid[k] = 1; }
   for (const p of LAWNS) filled(p, (tx, ty) => { const k = idx(tx, ty); if (!drawn(tx, ty) && tiles[k] === T.Grass) solid[k] = 0; });
   for (const [, , p] of BUILDINGS) if (p.some(([x, y]) => y < -TY || x < -TX)) near2(p, (tx, ty) => { if (tiles[idx(tx, ty)] === T.Building) solid[idx(tx, ty)] = 1; });
   for (const [, p] of SOUTH_BUILDINGS) near2(p, (tx, ty) => { if (tiles[idx(tx, ty)] === T.Building) solid[idx(tx, ty)] = 1; });
@@ -547,9 +548,13 @@ export function buildWorld(): World {
     }
     if (best) add(v >= CEDAR ? 'pine' : 'tree', best[0], best[1], v >= CEDAR ? v - CEDAR : v, 1);
   }
+  // Thousands of plants: each asks only what stands in the squares around it
+  const beds = new Map<number, Prop[]>(), bed = (x: number, y: number) => Math.floor(y / 4) * 2048 + Math.floor(x / 4), sow = (p: Prop) => { const k = bed(p.x, p.y), l = beds.get(k); if (l) l.push(p); else beds.set(k, [p]); };
+  const crowd = (x: number, y: number, r: number) => { for (let j = -4; j <= 4; j += 4) for (let i = -4; i <= 4; i += 4) if (beds.get(bed(x + i, y + j))?.some((p) => Math.hypot(p.x - x, p.y - y) < r)) return true; return false; };
+  for (const p of props) sow(p);
   for (const [kind, x, y, v] of SOUTH_TREES) {
-    const k = idx(Math.floor(x + OX), Math.floor(y + OY)), t = tiles[k]; if (t === T.Building || t === T.Road || (kind !== 'bush' && props.some((p) => Math.abs(p.x - x - OX) < 1.6 && Math.hypot(p.x - x - OX, p.y - y - OY) < 1.6))) continue;
-    props.push({ kind, x: OX + x, y: OY + y, v }); if (kind !== 'bush') post(Math.floor(x + OX), Math.floor(y + OY - 0.3));
+    const k = idx(Math.floor(x + OX), Math.floor(y + OY)), t = tiles[k]; if (t === T.Building || t === T.Road || (kind !== 'bush' && crowd(x + OX, y + OY, 1.6))) continue;
+    const p: Prop = { kind, x: OX + x, y: OY + y, v }; props.push(p); sow(p); if (kind !== 'bush') post(Math.floor(x + OX), Math.floor(y + OY - 0.3));
   }
   for (let s = 7.5, i = 0; s < WALL.to; s += 1.9, i++) { const [x, y] = stair(s, WALL.o - 1.4); add('bush', Math.floor(x), Math.floor(y), i % 4); }
   for (const [x, y] of INNO_BUSHES) props.push({ kind: 'bush', x: x + OX, y: y + OY, v: Math.abs(Math.round(x)) % 4 });

@@ -5,6 +5,7 @@
  * south.ts takes everything from here into its own lists, as from karev.ts.
  */
 import type { Look } from './looks.js';
+import { CROSSINGS, layUpper } from './upper.js';
 import { NORTH_PLAN, NORTH_STREETS, UPPER, YARD_TREES } from './north-data.js';
 import type { PropKind, Pt } from './world.js';
 
@@ -36,6 +37,7 @@ const WALK_E: Pt[] = [[-124.7, -360.5], [-145.8, -399.5], [-166.3, -428.7], [-17
 export const BRIDGES: [Pt[], number][] = [
   [[[-152.4, -621.8], [-127.8, -621.8]], 13.4], [[[-166.5, -385.5], [-145.8, -399.5]], 2.8], [[[-189.3, -522.1], [-169.3, -514.2]], 2.8], [[[-225.6, -779.3], [-202.3, -770.8]], 2.8], [[[-205.2, -820.6], [-181, -814.8]], 4.6], [[[-190.4, -985], [-171, -985]], 2.6],
   [[[-317.2, 541.9], [-295.4, 550.5]], 7], // ул. Лазар Андонов, south of the town
+  ...CROSSINGS,
 ];
 const FOOTWAYS: Pt[][] = [[[-181, -814.8], [-175.3, -813.9], [-155.8, -804.5]], [[-179.1, -806.3], [-191.3, -784.6], [-202.3, -770.8], [-194.9, -765.9], [-184.6, -752.6], [-181.1, -743.7], [-181.6, -733.5], [-186, -725]], [[-171, -985], [-164.1, -986.2]], [[-113.8, -618.4], [-51.7, -615]], [[-108.2, -356.2], [-96.9, -358.2], [-72.3, -360.8]]];
 
@@ -54,18 +56,19 @@ export function layNorth(pen: Pen, beside: Beside) {
   pen.poly([[-179, -842], [-177.5, -826], [-165.6, -826], [-165.6, -842]], SAND); // the playground at the market
   for (const p of FOOTWAYS) pen.line(p, 2.4, CONCRETE);
   // The channel, its stream, and what crosses it
-  pen.poly([...UPPER.west, ...[...UPPER.east].reverse()], BANK); pen.line(UPPER.west.map(([x, y], i): Pt => [(x + UPPER.east[Math.min(i, UPPER.east.length - 1)][0]) / 2, y]), 0.2, BANK); pen.line(stream(), 5, WATER);
+  pen.poly([...UPPER.west, ...[...UPPER.east].reverse()], BANK); pen.line(stream(), 5, WATER);
   for (const [p, w] of BRIDGES) pen.line(p, w, CONCRETE);
   // Asphalt
   for (const [w, p] of NORTH_STREETS) pen.line(p, w, ROAD);
   pen.line(TITO, 8.2, ROAD); pen.line(KEJ, 7, ROAD); pen.line([[-156, -623.6], [-120, -623.6]], 7.4, ROAD);
   pen.poly([[-114, -628.6], [-57, -627.4], [-66.5, -643.4], [-111, -644.4]], PAVER); pen.line([[-90, -622], [-90, -632]], 6, ROAD); // the square: a car park of grey setts
   pen.poly([[-124.9, -912.3], [-124.1, -880.8], [-92.3, -881.6], [-93.1, -913.1]], COURT); pen.poly([[-251, -800], [-251, -826], [-216, -819], [-222, -808]], ROAD);
+  layUpper(pen);
 }
 /** The middle of the channel, from row to row. */
 function stream(): Pt[] {
   const at = (p: Pt[], y: number) => { for (let i = 1; i < p.length; i++) { const [a, b] = [p[i - 1], p[i]]; if (a[1] >= y && b[1] <= y) return a[0] + ((b[0] - a[0]) * (a[1] - y)) / (a[1] - b[1]); } return p[p.length - 1][0]; };
-  const out: Pt[] = []; for (let y = -371; y > -1046; y -= 6) out.push([(at(UPPER.west, y) + at(UPPER.east, y)) / 2 + Math.sin(y / 13) * 1.6, y]); return out;
+  const out: Pt[] = []; for (let y = -371; y > -2118; y -= 6) out.push([(at(UPPER.west, y) + at(UPPER.east, y)) / 2 + Math.sin(y / 13) * 1.6, y]); return out;
 }
 
 /** The grass there: everything between the houses. The river is closed by its walls. */
@@ -76,7 +79,7 @@ export const NORTH_LAWNS: Pt[][] = [[[-367, -1038], [149, -1038], [149, -350], [
 type Fence = 'iron' | 'pipe' | 'mesh' | 'low' | 'white' | 'wall' | 'rail' | 'wood';
 export const northFences = (beside: Beside): [Fence, Pt[]][] => [
   // The rails of the bridges
-  ...BRIDGES.flatMap(([p, w]): [Fence, Pt[]][] => [['pipe', beside(p, w / 2 - 0.15)], ['pipe', beside(p, 0.15 - w / 2)]]),
+  ...BRIDGES.slice(0, 7).flatMap(([p, w]): [Fence, Pt[]][] => [['pipe', beside(p, w / 2 - 0.15)], ['pipe', beside(p, 0.15 - w / 2)]]),
   // The town hall, the school, the kindergarten, the market behind its bent iron fence with its openings
   ['iron', [[-86, -663], [-86.6, -692]]], ['iron', [[-130, -664.4], [-117, -664.2]]], ['iron', [[-104, -663.8], [-86, -663]]],
   ['mesh', [[-155.4, -878], [-157.2, -914]]], ['mesh', [[-124, -880], [-91, -880.8]]], ['mesh', [[-91.6, -882], [-92.4, -911]]],

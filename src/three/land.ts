@@ -70,7 +70,7 @@ export function makeLand() {
   // Its squares are too large for the step at Autowelt, so there it goes along the bottom
   const low = (x: number, z: number) => { const [s, o] = pitInto(x, z); if (s < -65 || s > 157 || o < -10 || o > 110) return 0; const h = heightAt(x, z); let l = h; for (let i = -C; i <= C; i += 2) for (let j = -C; j <= C; j += 2) l = Math.min(l, heightAt(x + i, z + j)); return l - h; };
   const meadow = new THREE.MeshStandardMaterial({ map: texture('t/leafy_grass.webp'), color: new THREE.Color(0.6, 0.85, 0.42), roughness: 1 });
-  const LOW = [OX - 552, N + H - 4, 480, 1126], wet = riverMask(LOW[0], LOW[1], LOW[2], LOW[3]), HIGH = [OX - 250, 0, 180, N + 4], wetUp = riverMask(HIGH[0], HIGH[1], HIGH[2], HIGH[3]);
+  const LOW = [OX - 552, N + H - 4, 480, 1126], wet = riverMask(LOW[0], LOW[1], LOW[2], LOW[3]), HIGH = [OX - 345, 0, 280, N + 4], wetUp = riverMask(HIGH[0], HIGH[1], HIGH[2], HIGH[3]);
   meadow.onBeforeCompile = (s) => { // not under the map, where it would fill the river, nor in the river further south
     s.uniforms.wet = { value: wet }; s.uniforms.wetUp = { value: wetUp };
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vAt;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvAt = position.xz;');
