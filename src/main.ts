@@ -93,6 +93,7 @@ import { LawBox } from './law.js';
 import { Firms } from './firms.js';
 import { GoodsBox } from './goods.js';
 import { Ajvar } from './ajvar.js';
+import { QuizNight } from './quiz.js';
 import { KIT } from '../shared/ajvar.js';
 import { priceNow } from '../shared/market.js';
 import { StreetBox } from './streetrace.js';
@@ -176,7 +177,7 @@ async function loadSolid(anyway = false, tries = 0) {
   try {
     const { View3D } = await import('./three/view.js');
     const gl = $<HTMLCanvasElement>('#world');
-    chairs3 = await import('./three/chairs.js'); (pitch3 = await import('./three/football.js')).stand(chairs3.looseChairs); (koleda3 = await import('./three/koleda.js')).stand(chairs3.looseChairs); (street3 = await import('./three/streetrace.js')).stand(chairs3.looseChairs); (signs3 = await import('./three/firmsigns.js')).stand(chairs3.looseChairs); signs3.signs(firms.list); (await import('./three/ponikvasign.js')).stand(chairs3.looseChairs); (projects3 = await import('./three/projects.js')).stand(chairs3.looseChairs); projects3.show(council.now); (homes3 = await import('./three/homes.js')).stand(chairs3.looseChairs); homes3.room(homes.room); (await import('./three/salon.js')).stand(chairs3.looseChairs); (field3 = await import('./three/field.js')).stand(chairs3.looseChairs); field3.season(goods.field); (market3 = await import('./three/market.js')).stand(chairs3.looseChairs); market3.stoves([...ajvar.pots.values()]);
+    chairs3 = await import('./three/chairs.js'); (pitch3 = await import('./three/football.js')).stand(chairs3.looseChairs); (koleda3 = await import('./three/koleda.js')).stand(chairs3.looseChairs); (street3 = await import('./three/streetrace.js')).stand(chairs3.looseChairs); (signs3 = await import('./three/firmsigns.js')).stand(chairs3.looseChairs); signs3.signs(firms.list); (await import('./three/ponikvasign.js')).stand(chairs3.looseChairs); (projects3 = await import('./three/projects.js')).stand(chairs3.looseChairs); projects3.show(council.now); (homes3 = await import('./three/homes.js')).stand(chairs3.looseChairs); homes3.room(homes.room); (await import('./three/salon.js')).stand(chairs3.looseChairs); (field3 = await import('./three/field.js')).stand(chairs3.looseChairs); field3.season(goods.field); (market3 = await import('./three/market.js')).stand(chairs3.looseChairs); market3.stoves([...ajvar.pots.values()]); (stage3 = await import('./three/stage.js')).stand(chairs3.looseChairs); pub.hangs(true);
     solid = await View3D.create(world, gl, { touch, night, anyway: anyway || navigator.webdriver, wish, found: lately(), at: { x: me.x, y: me.y } }, watch); solid.onLevel = (l) => { found = { l, at: Date.now() }; save(); };
     solid.see(first, back); if (!navigator.webdriver) solid.onStruggle = () => flat('3D-приказот е претежок за овој уред, затоа еве ја мапата. ' + (touch ? '„Поглед“ во телефонот' : 'V') + ' пробува повторно.');
     gl.hidden = !wantSolid;
@@ -200,7 +201,7 @@ function toggleView() {
 /** Sitting down: look over your own shoulder at the table. */
 function faceTable() { if (solid && me.table !== null && !navigator.webdriver) solid.behind(facing(seatOf(me))); }
 /** Chairs that somebody carried to another table, or carries now. */
-const chairs = new Chairs(world); let chairs3: typeof import('./three/chairs.js') | null = null, pitch3: typeof import('./three/football.js') | null = null, koleda3: typeof import('./three/koleda.js') | null = null, street3: typeof import('./three/streetrace.js') | null = null, signs3: typeof import('./three/firmsigns.js') | null = null, homes3: typeof import('./three/homes.js') | null = null, field3: typeof import('./three/field.js') | null = null, market3: typeof import('./three/market.js') | null = null, projects3: typeof import('./three/projects.js') | null = null;
+const chairs = new Chairs(world); let chairs3: typeof import('./three/chairs.js') | null = null, pitch3: typeof import('./three/football.js') | null = null, koleda3: typeof import('./three/koleda.js') | null = null, street3: typeof import('./three/streetrace.js') | null = null, signs3: typeof import('./three/firmsigns.js') | null = null, homes3: typeof import('./three/homes.js') | null = null, field3: typeof import('./three/field.js') | null = null, market3: typeof import('./three/market.js') | null = null, projects3: typeof import('./three/projects.js') | null = null, stage3: typeof import('./three/stage.js') | null = null;
 const seatOf = (p: { x: number; y: number; dir: Dir; table: number | null; seat: number | null }): Seat => (p.table === null ? undefined : chairs.seat(p.table, p.seat ?? 0) ?? world.tables[p.table].seats[p.seat ?? 0]) ?? { x: p.x, y: p.y, dir: p.dir };
 
 /* ---------- state ---------- */
@@ -208,7 +209,7 @@ const seatOf = (p: { x: number; y: number; dir: Dir; table: number | null; seat:
 interface Body extends Player { carHit?: CarHit; /** when a fist or a car hit them */ hitAt?: number; track: Track; body: Motion; talking: boolean; bubble?: string; bubbleUntil: number; /** the photographer has the camera at the eye */ aimUntil?: number; /** when the laptop was last opened or closed */ lidAt: number; yellUntil: number; /** when the last jump began, and whether the feet are off the ground */ leapt: number; /** over something this high */ over?: Over; up?: boolean }
 const others = new Map<string, Body>(); // everyone, including me once welcomed
 let myId = '';
-const me = { name: '', look: randomLook() as Look, x: SPAWN.x, y: SPAWN.y, dir: 0 as Dir, moving: false, vx: 0, vy: 0, table: null as number | null, seat: null as number | null, mic: false, near: true, whisper: false, wear: 0, hand: 0, drink: null as number | null, food: null as number | null, laptop: false, bank: false, car: null as number | null, carSeat: null as number | null, call: null as string | null };
+const me = { name: '', look: randomLook() as Look, x: SPAWN.x, y: SPAWN.y, dir: 0 as Dir, moving: false, vx: 0, vy: 0, table: null as number | null, seat: null as number | null, mic: false, near: true, whisper: false, wear: 0, hand: 0, drink: null as number | null, food: null as number | null, laptop: false, bank: false, car: null as number | null, carSeat: null as number | null, call: null as string | null, /** has the microphone in Пролет, or listens to it from elsewhere */ sings: undefined as true | undefined, tunes: undefined as true | undefined };
 const waiter = new Waiter(world);
 /** What I did here, only for my own start page. */
 const tally = new Mine();
@@ -329,7 +330,7 @@ function onStatus(s: Status) {
 
 function onMessage(m: ServerMsg) {
   if (m.t === 'barred') { barredFor = m.left; return; }
-  if (safety.hear(m) || friends.hear(m) || career.take(m) || online.take(m) || trade.take(m) || kitchen.take(m) || shifts.take(m) || meals.take(m) || mountain.hear(m) || evening.take(m) || crews.take(m) || shoot.take(m) || law.take(m) || firms.take(m) || goods.take(m) || ajvar.take(m) || council.take(m) || street.take(m) || homes.take(m)) return;
+  if (safety.hear(m) || friends.hear(m) || career.take(m) || online.take(m) || trade.take(m) || kitchen.take(m) || shifts.take(m) || meals.take(m) || mountain.hear(m) || evening.take(m) || crews.take(m) || shoot.take(m) || law.take(m) || firms.take(m) || goods.take(m) || ajvar.take(m) || pub.take(m) || council.take(m) || street.take(m) || homes.take(m)) return;
   switch (m.t) {
     case 'welcome': {
       numbers.clear(); crossing = undefined; wear.clear(); carTunes.clear(); chairs.read(m.chairs ?? []);
@@ -454,7 +455,7 @@ function upsert(p: Player, quiet = false) {
   if (p.id === myId) {
     me.drink = p.drink ?? null; me.food = p.food ?? null;
     me.laptop = !!p.laptop;
-    me.bank = !!p.bank;
+    me.bank = !!p.bank; if (me.sings !== p.sings || me.tunes !== p.tunes) { me.sings = p.sings; me.tunes = p.tunes; refreshSoon(); }
     if (me.whisper !== !!p.whisper) { me.whisper = !!p.whisper; if (!me.whisper && p.table === null && p.car == null) info('Веќе не шепотиш'); }
     if (me.wear !== (p.wear ?? 0)) { me.wear = p.wear ?? 0; save(); }
     me.hand = p.hand ?? 0;
@@ -528,20 +529,20 @@ function syncVoice() {
     // Nothing of a whisper leaves the table, not even over an open line; the others still reach whoever whispers through the server
     if (p.whisper || !mayLink(me, p)) { linger.delete(p.id); if (!p.whisper && loudness(me, p) > 0) heard.push(p.id); continue; }
     const d = apart(me, p), had = (linger.get(p.id) ?? 0) > now;
-    if (!townwide(me, p) && d > RANGE + (had ? 3 : 0)) { linger.delete(p.id); continue; }
+    if (!townwide(me, p) && !p.sings && !me.sings && d > RANGE + (had ? 3 : 0)) { linger.delete(p.id); continue; }
     heard.push(p.id);
     if (me.mic || p.mic) linger.set(p.id, now + LINGER); // push to talk should not start over every time
     else if (!had) continue;
     near.push(p);
   }
-  near.sort((a, b) => apart(me, a) - apart(me, b));
+  near.sort((a, b) => Number(!!b.sings) - Number(!!a.sings) || apart(me, a) - apart(me, b)); // whoever has the microphone in Пролет first
   const ids = [...table, ...near.slice(0, MAX_NEAR).map((p) => p.id)];
   voice.sync(ids);
   sound.keep(heard); // the rest of them reach me through the server
   setLevels(heard);
 }
 function setLevels(ids: Iterable<string>) {
-  for (const id of ids) { const p = others.get(id); if (p && id !== myId) sound.level(id, loudness(me, p)); }
+  for (const id of ids) { const p = others.get(id); if (p && id !== myId) sound.level(id, loudness(me, p) * pub.hush_(id)); }
 }
 let refreshing = 0;
 function refreshSoon() { refreshing ||= window.setTimeout(refresh, 120); }
@@ -611,7 +612,7 @@ function toggleMute(id: string) {
 function applyMic() { if (sound.track) sound.track.enabled = me.mic; voice.setMic(sound.track); }
 function dropMic() { voice.setMic(null); sound.closeMic(); }
 
-const audience = () => (me.call ? `${others.get(me.call)?.name ?? 'Соговорникот'} и луѓето до тебе` : me.whisper ? (me.table !== null ? 'само твојата маса' : 'само во колата') : me.near ? 'луѓето околу тебе' : 'сите во градот');
+const audience = () => (me.sings ? 'сите во Пролет' : me.call ? `${others.get(me.call)?.name ?? 'Соговорникот'} и луѓето до тебе` : me.whisper ? (me.table !== null ? 'само твојата маса' : 'само во колата') : me.near ? 'луѓето околу тебе' : 'сите во градот');
 /** Blocking and reporting. */
 const safety: Safety = new Safety({ send: (m) => net.send(m), name: (id) => others.get(id)?.name ?? 'Играч', toast: (t) => toast(t), before: () => { stopWalking(); held.clear(); closePanels(); }, changed: () => refresh() });
 /** The microphone button: who I talk with, and the microphone itself. */
@@ -942,6 +943,7 @@ function talkToBartender() {
     work.job ? { text: 'Доста за денес', note: 'Престани со работа', run: () => net.send({ t: 'quit' }) } : { text: 'Има ли работа?', note: `Служи гости: ${payOf('waiter')} ден, а за одлично и повеќе`, run: () => { net.send({ t: 'move', x: me.x, y: me.y, d: me.dir, m: false }); net.send({ t: 'work', k: 'waiter' }); } },
     ...(work.job ? [] : [{ text: 'Достава', note: 'Носи храна низ градот: колку подалеку, толку повеќе', run: () => { asked(); net.send({ t: 'work', k: 'deliver' }); } }]),
     { text: 'За понеси', note: 'Нешто за носење', run: takeaway, stay: true },
+    { text: 'Квиз и караоке', note: 'Почни сега, или види кога е големата вечер', run: () => pub.menu(), stay: true },
     ...(APP ? [] : [{ text: 'Радио', note: 'Смени ја музиката', run: openStations }]),
   ], me);
 }
@@ -1094,7 +1096,18 @@ const ajvar: Ajvar = new Ajvar($('#hud'), {
   touch, world, me, id: () => myId, others, look: () => others.get(myId)?.body.angle ?? [0, -Math.PI / 2, Math.PI / 2, Math.PI][me.dir], free: () => !work.job && !kitchen.open && !trade.open && !others.get(myId)?.leash && chairs.held(myId) === undefined, has: (id) => bag.has.get(id) ?? 0, coins: () => bag.coins, owner: () => goods.supplies,
   send: (m) => net.send(m), here: () => asked(), still: () => { stopWalking(); closePanels(); if (sheet) showSheet(false); }, toast, guide, sound: (name, make, loud) => { sound.unlock(); sound.effect(name, make, loud); }, shows: (l) => market3?.stoves(l),
 });
-renderer.under = (c, tile) => { if (homes.under(c, tile)) return true; goods.under(c, tile); ajvar.under(c, tile); return false; };
+/** Quiz and karaoke in Пролет. A singer's microphone opens in their own tap, and is afterwards as it was before. */
+let sang: { mic: boolean; want: boolean } | null = null;
+const pub: QuizNight = new QuizNight($('#hud'), {
+  touch, world, me, id: () => myId, others, playing: () => playing, quiet: (id) => muted.has(id) || safety.has(id), free: () => !work.job && !kitchen.open && !trade.open && !ajvar.open && !others.get(myId)?.leash && chairs.held(myId) === undefined,
+  send: (m) => net.send(m), here: () => { if (me.car === null) asked(); }, still: () => { stopWalking(); closePanels(); if (sheet) showSheet(false); }, toast, guide, asks: (title, text, choices) => ask.show(title, text, null, choices, me),
+  sound: (name, make, x, y, loud) => { const [l, s] = from(x, y, 26); sound.effect(name, make, Math.max(l, 0.35) * loud, s); }, ding: (name, make, loud, after) => { sound.effect(name, make, loud, 0, after); }, burst: (b) => { bursts.push(b); }, audio: () => sound.context, town: () => ambient.volume, shows: (b) => stage3?.show(b), ordered: () => { if (me.drink === null) waiter.known({ id: myId, name: me.name, table: me.table, x: me.x, y: me.y, drink: null }); }, looks: (a) => { if (!navigator.webdriver) solid?.behind(a); },
+  mic: {
+    open: async () => { sound.unlock(); if (micBusy || (!me.mic && voiceless())) return false; const was = { mic: me.mic, want: wantMic }; if (!me.mic) { micBusy = true; const ok = await getMic(); micBusy = false; if (!ok) return false; toldNear = true; setMic(true); } sang = was; void sound.track?.applyConstraints({ echoCancellation: true, noiseSuppression: false, autoGainControl: true }).catch(() => {}); return true; },
+    back: () => { if (!sang) return; const was = sang; sang = null; void sound.track?.applyConstraints({ echoCancellation: true, noiseSuppression: true, autoGainControl: true }).catch(() => {}); if (!was.mic && me.mic && !me.call) { setMic(false); wantMic = was.want; } },
+  },
+});
+renderer.under = (c, tile) => { if (homes.under(c, tile)) return true; goods.under(c, tile); ajvar.under(c, tile); pub.under(c, tile); return false; };
 /** The mayor, the vote, what the town builds, and its chest. */
 const council: Council = new Council({ purse: () => work.purse, town: () => town, send: (m) => net.send(m), still: () => { stopWalking(); closePanels(); }, guide, stands: (m) => projects3?.show(m), coins: () => { sound.unlock(); sound.effect('coins', fx.coins, 0.4); } });
 function openWork() {
@@ -1121,7 +1134,7 @@ function whatToDo(): Sheet | null {
         shoot.row(), ...trade.rows(),
       ],
       fun: [
-        ajvar.row(),
+        pub.row(), ajvar.row(),
         { icon: 'fish', name: 'Риболов', about: 'Фати риба и продај ја', run: () => { const f = byWay([...FISHING], (q) => ({ x: q.at[0] + OX, y: q.at[1] + OY })); guide('место за риболов', f.at[0] + OX, f.at[1] + OY); } },
         { icon: 'flag', name: 'Трки', about: 'Со кола, против часовникот', tag: `до ${MEDALS[0].den} ден`, run: openRaces },
         { icon: 'moon', name: 'Ноќни трки', about: street.meets ? 'Влог, полиција, голема награда' : 'Од 20 до 4 часот', tag: street.meets ? 'вечерва' : undefined, from: CLASSES[0][0], run: () => street.open() },
@@ -1538,6 +1551,7 @@ const mobile: Phone = new Phone({
     { name: 'Сметки', icon: 'bill', look: ['#7fd6a0', '#2f8f5b'], run: away(() => law.bills()) },
     { name: 'Мои места', icon: 'shop', look: ['#ff8a6a', '#c2402f'], run: away(() => firms.open()) },
     { name: 'Општина', icon: 'hall', look: ['#8fa8ff', '#3b52b8'], run: away(() => council.open()), on: () => council.calls },
+    { name: 'Квиз', icon: 'mic', look: ['#ff7a9a', '#a3265a'], run: away(() => pub.menu()), on: () => pub.on },
     { name: 'Нарачај', icon: 'food', look: ['#ffb36b', '#d9541e'], run: away(() => meals.open()) },
     { name: 'Дома', icon: 'home', look: ['#ffc46b', '#b5634a'], run: away(() => homes.open()) },
     ...(APP ? [] : [{ name: 'Радио', icon: 'radio', look: ['#ff5f8f', '#c9307a'], run: () => mobile.show('radio'), on: () => music } satisfies PhoneApp]),
@@ -1774,7 +1788,7 @@ function usable(): Use | null {
   if (five) return { label: `Дај пет: ${five.name}`, x: five.body.x, y: five.body.y - 0.5, hint: true, run: () => highFive(five) };
   if (me.table !== null) return { label: onBench() ? 'Стани' : 'Стани од маса', tap: null, x: me.x, y: me.y, hint: false, run: stand };
   if (work.job?.act && Math.hypot(work.job.x - me.x, work.job.y - me.y) <= work.job.r) { const j = work.job; return { label: serving ? 'Само момент…' : j.act!, tap: serving ? null : undefined, x: j.x, y: j.y - 0.6, hint: true, run: doJob }; }
-  const stove = kitchen.use() ?? trade.use() ?? ajvar.use(); if (stove) return stove; const lens = shoot.use(); if (lens) return lens;
+  const stove = kitchen.use() ?? trade.use() ?? ajvar.use() ?? pub.use(); if (stove) return stove; const lens = shoot.use(); if (lens) return lens;
   const carried = chairs.held(myId); if (carried !== undefined) return putting(carried);
   const rite = friends.koleda.use() ?? mountain.use(); if (rite) return rite;
   // Somebody right in front of me counts more than a thing, unless the thing is closer; without a thing, anybody close will do
@@ -2441,7 +2455,7 @@ function frame(now: number) {
     actors.push({ ...staff, ...GOKA, anim: 'sit', frame: Math.floor(now / 400) % 4, blink: blinking('goka', clock) });
     actors.push({ ...staff, id: 'bartender', name: j.name, outfit: BARTENDER, x: j.x, y: j.y, ...j.pose(now, now), heading: j.heading, blink: blinking('bartender', clock), bubble: j.bubble, holds: j.holding === null ? null : { drink: j.holding, tray: false } });
     if (kiosk && !atStation(me.x, me.y, 1)) kiosk = false;
-    const wanted = kiosk || (me.table !== null && !onBench() && (cafeOf(me.table) ? !homes.inside && (me.drink === null || again) && !!mine && mine.down >= 1 : waiter.asking(myId)));
+    const wanted = kiosk || (me.table !== null && !onBench() && (cafeOf(me.table) ? !homes.inside && (me.drink === null || again) && !!mine && mine.down >= 1 : waiter.asking(myId) && !pub.asked));
     if (menu.hidden === wanted) {
       menu.hidden = !wanted;
       if (wanted && sheet) showSheet(false);
@@ -2466,9 +2480,9 @@ function frame(now: number) {
   if (now - slowAt > 150) {
     slowAt = now;
     if (playing) {
-      drawMini();
+      drawMini(); pub.update(now);
       const talking = [...others.values()].some((p) => p.talking && (p.id === myId || loudness(me, p) > 0.1));
-      radio.mix(me.car !== null && carTunes.has(me.car) ? 99 : fromBar(me.x, me.y), talking); carMusic(talking, now);
+      radio.mix(pub.song || (me.car !== null && carTunes.has(me.car)) ? 99 : fromBar(me.x, me.y), talking); carMusic(talking, now);
       const tyres = me.car === null || me.carSeat !== 0 ? 0 : Math.min(1, Math.max(0, (Math.abs(slide.side) - SQUEALS * 0.7) / 4));
       ambient.mix({ ...around(me.x, me.y, night, me.car === null ? null : cars.get(me.car)?.v ?? 0, engineOf(cars.get(me.car ?? -1)?.color ?? 0).top, onMoped()), tyres }, talking, (x, y) => sideOf(me.x + x, me.y + y, 1));
       if (++beats % 3 === 0) syncVoice(); else setLevels(sound.known());
@@ -2482,9 +2496,9 @@ function frame(now: number) {
   const w = canvas.width, h = canvas.height, taken = new Set([...others.values()].map((p) => (p.id === myId ? me.car : p.car)));
   const picture = deep() ?? renderer; renderer.rough = wantSolid && !solid && patience > 0;
   if (picture === renderer) camY += (lift * h * 0.17) / renderer.scale / TILE;
-  if (playing) { { evening.dress(actors, now, shoot.row_); crews.dress(actors, now); shoot.dress(actors, now); trade.dress(actors, now); ajvar.dress(actors, now); }
+  if (playing) { { evening.dress(actors, now, shoot.row_); crews.dress(actors, now); shoot.dress(actors, now); trade.dress(actors, now); ajvar.dress(actors, now); pub.dress(actors); }
   if (playing) friends.dress(actors, now, picture === renderer); mountain.dress(actors, now, dt, picture === renderer); }
-  const stray = strayChairs(); if (picture === solid) chairs3?.placeChairs(stray, chairsAt ? Math.min(0.1, (now - chairsAt) / 1000) : 0); if (picture === solid) { pitch3?.roll(friends.football.shown, night); koleda3?.burn(friends.koleda.shown, me.x, me.y, now, night); signs3?.light(night); projects3?.light(night); homes3?.light(night); street3?.lights(street.lights, now, night); market3?.burn(me.x, me.y, now, night); if (solid) { if (solid.tv && !friends.football.tv) solid.behind([0, -Math.PI / 2, Math.PI / 2, Math.PI][me.dir]); solid.tv = friends.football.tv; } } chairsAt = now;
+  const stray = strayChairs(); if (picture === solid) chairs3?.placeChairs(stray, chairsAt ? Math.min(0.1, (now - chairsAt) / 1000) : 0); if (picture === solid) { pitch3?.roll(friends.football.shown, night); koleda3?.burn(friends.koleda.shown, me.x, me.y, now, night); signs3?.light(night); projects3?.light(night); homes3?.light(night); street3?.lights(street.lights, now, night); market3?.burn(me.x, me.y, now, night); stage3?.glow(me.x, me.y, now, calm.matches); if (solid) { if (solid.tv && !friends.football.tv) solid.behind([0, -Math.PI / 2, Math.PI / 2, Math.PI][me.dir]); solid.tv = friends.football.tv; } } chairsAt = now;
   const twoWheels = new Map<number, SceneCar>();
   for (const c of cars.values()) if (isMoped(c.color)) {
     const at = carAt(c, now), on = (astride.get(c.id) ?? []).sort((a, b) => (a.carSeat ?? 0) - (b.carSeat ?? 0)), drives = on.some((p) => (p.id === myId ? me.carSeat : p.carSeat) === 0);
@@ -2558,7 +2572,7 @@ function leaveLocally() {
   stations.hidden = true;
   dropMic();
   Object.assign(me, { table: null, seat: null, mic: false, drink: null, food: null, laptop: false, bank: false, car: null, carSeat: null });
-  kiosk = false; friends.reset(); mountain.reset(); finder.offer(false); evening.reset(); crews.reset(); shoot.reset(); trade.reset(); ajvar.reset();
+  kiosk = false; pub.reset(); me.sings = me.tunes = undefined; friends.reset(); mountain.reset(); finder.offer(false); evening.reset(); crews.reset(); shoot.reset(); trade.reset(); ajvar.reset();
   bankUse = null; $('#s-bank').hidden = true;
   dogNear = false; $('#s-yell').hidden = $('#s-siren').hidden = true; jailed = 0; shut.delete(JAIL); law.reset(); street.reset(); homes.reset(); meals.reset();
   menu.hidden = true;

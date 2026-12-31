@@ -20,6 +20,11 @@ function tickAt(c: Ctx, x: number, y: number, r: number) {
 function starAt(c: Ctx, x: number, y: number, r: number) {
   c.beginPath(); for (let i = 0; i < 10; i++) { const a = (i * Math.PI) / 5 - Math.PI / 2, d = i % 2 ? r * 0.46 : r; c.lineTo(x + Math.cos(a) * d, y + Math.sin(a) * d); } c.closePath(); c.lineJoin = 'round'; c.lineWidth = Math.max(2, r * 0.55); c.strokeStyle = '#16101c'; c.stroke(); c.fillStyle = '#ffd45c'; c.fill();
 }
+/** The cup from last Friday in Пролет: gold for the quiz, with a red note for the best voice. */
+function cupAt(c: Ctx, x: number, y: number, r: number, k: 1 | 2) {
+  c.lineJoin = 'round'; const shape = () => { c.beginPath(); c.moveTo(x - r * 0.7, y - r); c.lineTo(x + r * 0.7, y - r); c.quadraticCurveTo(x + r * 0.62, y + r * 0.25, x + r * 0.16, y + r * 0.35); c.lineTo(x + r * 0.16, y + r * 0.7); c.lineTo(x + r * 0.55, y + r); c.lineTo(x - r * 0.55, y + r); c.lineTo(x - r * 0.16, y + r * 0.7); c.lineTo(x - r * 0.16, y + r * 0.35); c.quadraticCurveTo(x - r * 0.62, y + r * 0.25, x - r * 0.7, y - r); c.closePath(); }, ears = (w: number, s: string) => { c.lineWidth = w; c.strokeStyle = s; for (const d of [-1, 1]) { c.beginPath(); c.arc(x + d * r * 0.68, y - r * 0.5, r * 0.34, 0, Math.PI * 2); c.stroke(); } };
+  ears(r * 0.7, '#16101c'); shape(); c.lineWidth = r * 0.5; c.strokeStyle = '#16101c'; c.stroke(); ears(r * 0.2, '#ffc93a'); shape(); c.fillStyle = '#ffc93a'; c.fill(); if (k === 2) { c.fillStyle = '#d2382f'; c.beginPath(); c.arc(x, y - r * 0.4, r * 0.3, 0, Math.PI * 2); c.fill(); }
+}
 /** Who sleeps is not here: a pale name, what that means, and z's that rise. */
 function asleep(c: Ctx, a: Actor, x: number, y: number, size: number, k: number, time: number) {
   const top = y - size * 1.05, all = c.globalAlpha; label(c, a.name, x, top, size, '#c9d0ea'); const half = c.measureText(a.name).width / 2;
@@ -35,6 +40,7 @@ export function nameTag(c: Ctx, a: Actor, x: number, y: number, size: number, k:
   const half0 = c.measureText(a.name).width / 2; let end = half0;
   if (a.verified) { tickAt(c, x + end + 5.5 * k, y - size * 0.34, 3.4 * k); end += 8.5 * k; }
   if (a.chief) { starAt(c, x + end + 6.5 * k, y - size * 0.36, 4.6 * k); end += 11 * k; }
+  if (a.trophy) { cupAt(c, x + end + 7 * k, y - size * 0.36, 4.4 * k, a.trophy); end += 13 * k; }
   if (a.atTable) { const im = a.muted ? mutedIcon() : micIcon(a.mic); c.drawImage(im, Math.round(x + end + 2 * k), Math.round(y - 6.5 * k), im.width * k * 0.75, im.height * k * 0.75); }
   if (a.bank) { const im = bankIcon(), h = 9 * k, w = (im.width / im.height) * h; c.drawImage(im, Math.round(x + end + (a.atTable ? 11 : 2) * k), Math.round(y - 7.5 * k), w, h); }
   if (a.raise === 0) { const im = handIcon(), h = 15 * k, w = (im.width / im.height) * h; c.drawImage(im, Math.round(x - w / 2 + Math.sin(time / 130) * 1.5 * k), Math.round(y - (a.bubble ? 34 : 24) * k), w, h); }

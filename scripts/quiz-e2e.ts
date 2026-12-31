@@ -1,0 +1,43 @@
+/** Three people in Chrome: a quiz between two tables in Пролет, then karaoke that the third one hears from the park: npx tsx scripts/quiz-e2e.ts <url> [3d|map] [phone|tall|wide] [friday|song]. SHIFT: ms the clock of the town is ahead, for a Friday evening on any day. */
+import { mkdirSync } from 'node:fs';
+import { chromium } from 'playwright-core';
+import { MAP } from '../shared/protocol.js';
+import { MIC } from '../shared/quiz.js';
+import { OX, OY } from '../shared/world.js';
+const [url, view = '3d', size = '', what = ''] = process.argv.slice(2), when = what === 'friday', song = what === 'song', tall = size === 'tall', phone = size === 'phone' || tall, SHIFT = Number(process.env.SHIFT ?? 0); mkdirSync('snapshots', { recursive: true });
+let bad = 0; const check = (ok: boolean, what: string) => { if (!ok) bad++; console.log(ok ? 'ok  ' : 'FAIL', what); };
+const browser = await chromium.launch({ channel: 'chrome', args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--mute-audio', '--autoplay-policy=no-user-gesture-required', '--use-angle=metal', '--enable-gpu'] });
+const NAMES = ['Ana', 'Bojan', 'Cveta'], told: string[][] = [[], [], []], relayed = [0, 0, 0];
+async function enter(who: number, x: number, y: number, dir = 3) {
+  const small = phone && who === 0, context = await browser.newContext({ permissions: ['microphone'], viewport: small ? (tall ? { width: 390, height: 780 } : { width: 740, height: 360 }) : { width: 1280, height: 720 }, hasTouch: small, isMobile: small, deviceScaleFactor: small ? 2 : 1 }), page = await context.newPage(), name = NAMES[who]; page.setDefaultTimeout(30_000);
+  page.on('pageerror', (e) => check(false, e.message)); page.on('console', (m) => { if (m.type() === 'error' && /shader|3D|WebGL/i.test(m.text())) check(false, m.text()); }); page.on('websocket', (w) => w.on('framereceived', (f) => { if (typeof f.payload === 'string' && f.payload.includes('"stage"')) told[who].push(f.payload); else if (typeof f.payload !== 'string') relayed[who]++; }));
+  await page.addInitScript(`{ const now = Date.now.bind(Date); Date.now = () => now() + ${SHIFT}; window.lines = []; const R = window.RTCPeerConnection; window.RTCPeerConnection = class extends R { constructor(...a) { super(...a); window.lines.push(this); } }; if (!localStorage.getItem('prolet')) localStorage.setItem('prolet', JSON.stringify({ name: '${name}', view: '${who === 0 ? view : 'map'}', music: false, picked: true, bag: { coins: 1000, items: {} } })); if (!sessionStorage.getItem('once')) { sessionStorage.setItem('once', '1'); sessionStorage.setItem('prolet-resume', JSON.stringify({ at: Date.now(), me: { name: '${name}', look: [1, ${who}, ${who}, ${who * 2}, 1, 1, 0], map: ${MAP}, x: ${x}, y: ${y}, dir: ${dir} } })); } }`);
+  await page.goto(url); await page.waitForSelector('#hud:not([hidden])'); if (view === '3d' && who === 0) await page.waitForSelector('#world:not([hidden])', { timeout: 90_000 }); await page.waitForTimeout(2000); return page;
+}
+type Page = Awaited<ReturnType<typeof enter>>;
+const shot = (p: Page, n: string) => p.screenshot({ path: `snapshots/quiz-${view}${size ? `-${size}` : ''}${when ? '-friday' : ''}-${n}.png` }), use = (p: Page) => (phone && p === ana ? p.tap('#sit') : p.keyboard.press('KeyE')), press = async (p: Page, sel: string, text?: string) => { const b = p.locator(sel, text ? { hasText: text } : {}).first(); if (phone && p === ana) await b.tap(); else await b.click(); }, says = (p: Page, text: string, timeout = 30_000) => p.waitForFunction((t) => (globalThis as any).document.querySelector('#pub:not([hidden])')?.textContent?.includes(t), text, { timeout }).then(() => true, () => false);
+const voices = (p: Page) => p.evaluate(`Promise.all(window.lines.map((l) => l.getStats().then((s) => { let n = 0; s.forEach((r) => { if (r.type === 'inbound-rtp' && r.kind === 'audio') n += r.packetsReceived; }); return n; }, () => 0))).then((l) => l.reduce((a, b) => a + b, 0))`) as Promise<number>;
+
+process.on('uncaughtException', async (e) => { console.log('FAIL', e.message.slice(0, 300)); if (ana) await shot(ana, 'x-stuck').catch(() => {}); process.exit(1); });
+process.on('unhandledRejection', (e) => { throw e; });
+let ana: Page = null!; ana = await enter(0, MIC.x - 0.1, MIC.y, 1); const bojan = await enter(1, OX + 9, OY + 0.5, 2), cveta = await enter(2, OX + 2, OY - 26); await shot(ana, '1-corner');
+if (when) {
+  check(await says(cveta, 'Вечерва во Пролет', 60_000), 'the town hears of it'); await shot(cveta, 'f1-call'); await press(cveta, '#pub button', 'Дојди'); await cveta.waitForTimeout(800); check(await says(ana, 'Големиот квиз', 420_000), 'the tables sign up by themselves'); await shot(ana, 'f2-doors'); await press(ana, '#pub button', 'Играј'); await press(bojan, '#pub button', 'Играј'); await press(cveta, '#pub button', 'Играј'); await ana.waitForTimeout(900); await shot(ana, 'f3-tables');
+} else if (!song) {
+  await use(ana); await ana.waitForSelector('#ask:not([hidden])'); await shot(ana, '2-menu'); await press(ana, '#ask-list button', 'Почни квиз'); check(await says(ana, 'Играш со'), 'Ana has a table'); check(await says(bojan, 'Квиз почнува'), 'Bojan is asked'); await shot(bojan, '3-asked'); await press(bojan, '#pub button', 'Играј'); check(await says(bojan, 'Играш со'), 'Bojan plays'); await ana.waitForTimeout(700); await shot(ana, '4-join'); await press(ana, '#pub button', 'Почни веднаш');
+}
+const rounds = when ? 15 : song ? 0 : 8;
+for (let n = 1; n <= rounds; n++) {
+  const ok = await says(ana, ` · ${n} од ${rounds}`, 240_000); if (!ok) { check(false, `question ${n}`); break; } await ana.waitForSelector('#pub .answer:not([disabled])'); if (n === 1) { check(!told.flat().some((t) => /"ph":"ask"/.test(t) && /"right"/.test(t)), 'no answer before the time is up'); await shot(ana, '5-question'); }
+  await press(ana, `#pub .answer >> nth=${n % 4}`); if (n === 1) { await ana.waitForTimeout(500); await shot(ana, '6-picked'); } if (n !== 3) await bojan.keyboard.press(`Digit${1 + (n % 3)}`); if (when) await cveta.keyboard.press('Digit1');
+  await ana.waitForSelector('#pub .answer.right', { timeout: 30_000 }); if (n < 3) { await ana.waitForTimeout(400); await shot(ana, `7-answer${n}`); }
+}
+if (rounds) { await ana.waitForSelector('#pub[data-kind="end"]', { timeout: 60_000 }); await ana.waitForTimeout(700); await shot(ana, '8-end'); await shot(bojan, '8-end-b'); check(/Победи|победник/.test((await ana.textContent('#pub'))!), 'somebody won'); console.log('    ', await ana.textContent('#pub'), '|', await bojan.textContent('#pub .about')); }
+if (when) { check(await says(ana, 'Микрофонот е слободен', 60_000), 'karaoke follows by itself'); await press(ana, '#pub button', 'Сакам да пеам'); }
+else { if (!song) { await ana.waitForTimeout(27_000); await ana.close(); ana = await enter(0, MIC.x - 0.1, MIC.y, 1); } await use(ana); await ana.waitForSelector('#ask:not([hidden])'); await press(ana, '#ask-list button', 'Почни караоке'); }
+check(await says(ana, 'Ти си на ред'), 'her turn'); check(/mute/.test((await ana.getAttribute('#s-mic', 'class'))!), 'her microphone is still off'); await press(ana, '#pub .beats button', 'Диско'); await ana.waitForTimeout(400); await shot(ana, '9-turn'); await press(ana, '#pub button', 'Вклучи микрофон');
+check(await says(ana, 'Те слушаат сите'), 'she sings'); check(await says(bojan, 'Пее: Ana'), 'Bojan listens'); await ana.waitForTimeout(900); await shot(ana, '10-sings'); await shot(bojan, '10-hears');
+check(await says(cveta, 'Ana пее') || !!when, 'the town can listen'); if (!when) { await shot(cveta, '11-far'); const before = await voices(cveta) + relayed[2]; await press(cveta, '#pub button', 'Слушај'); await cveta.waitForTimeout(5000); const after = await voices(cveta) + relayed[2]; check(after > before + 30, `Cveta hears her from the park (${before} to ${after})`); await shot(cveta, '12-tuned'); }
+for (const b of ['.clap', '.flower', '.flower', '.boo', '.flower']) { await press(bojan, `#pub ${b}`); await ana.waitForTimeout(150); } await shot(ana, '13-flowers'); await ana.waitForTimeout(1500); await shot(ana, '14-stage'); await shot(bojan, '14-hears');
+await press(ana, '#pub button', 'Заврши'); check(await says(bojan, 'Колку ѕвезди'), 'stars'); await ana.waitForTimeout(500); check(/mute/.test((await ana.getAttribute('#s-mic', 'class'))!), 'her microphone is off again'); await shot(bojan, '15-stars'); await press(bojan, '#pub .stars button >> nth=4'); await press(cveta, '#pub .stars button >> nth=3'); check(await says(ana, 'Ana: 4.5 од 5'), 'and the result'); await shot(ana, '16-result');
+console.log(bad ? `PROBLEMS: ${bad}` : 'PASS'); await browser.close(); process.exit(bad ? 1 : 0);

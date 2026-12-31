@@ -57,7 +57,7 @@ export interface Actor {
   /** from the bag, see bag.ts */ hand?: number; /** the camera is up at the eye */ aims?: boolean;
   /** a hand up for a high five: 0 waiting, up to 1 while clapping; or, for the joints in 3D, all of `act` */ raise?: number | Act;
   /** stands there with a cigarette; clock: seconds, for the smoke and the hand */ smoking?: boolean; clock?: number;
-  /** doing something with somebody: what, for how many seconds, whether they asked or were asked, and the two hands in a game; see friends.ts */ act?: Act; /** a small picture over the head */ badge?: Canvas;
+  /** doing something with somebody: what, for how many seconds, whether they asked or were asked, and the two hands in a game; see friends.ts */ act?: Act; /** a small picture over the head */ badge?: Canvas; /** won last Friday in Пролет: 1 the quiz, 2 the karaoke */ trophy?: 1 | 2;
   /** in a jump: how far through it (0 to 1), and how high the feet are */ leap?: number; air?: number; /** over this */ over?: Over;
 }
 /** Paper, a can, a bottle and a banana skin for the map view. */

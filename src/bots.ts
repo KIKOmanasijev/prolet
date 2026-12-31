@@ -4,6 +4,7 @@
  * sees Tomica at the same table at about the same time. A real guest always gets the chair first.
  */
 import { BAR, T, idx, type Table, type World } from '../shared/world.js';
+import { MIC } from '../shared/quiz.js';
 import type { Look } from '../shared/look.js';
 import { hash, Motion } from './motion.js';
 
@@ -36,10 +37,10 @@ export class Regulars {
   private said = new Map<string, number>();
 
   constructor(private world: World, clock = Date.now()) {
-    // Free floor inside Prolet, away from walls and furniture
+    // Free floor inside Prolet, away from walls, furniture and the microphone
     for (let y = BAR.y0; y <= BAR.y1; y++) for (let x = BAR.x0; x <= BAR.x1; x++) {
       if (world.tiles[idx(x, y)] !== T.Floor) continue;
-      if ([[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].every(([i, j]) => world.tiles[idx(x + i, y + j)] === T.Floor && !world.solid[idx(x + i, y + j)])) this.floor.push({ x: x + 0.5, y: y + 0.6 });
+      if ([[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].every(([i, j]) => world.tiles[idx(x + i, y + j)] === T.Floor && !world.solid[idx(x + i, y + j)]) && Math.hypot(x + 0.5 - MIC.x, y + 0.6 - MIC.y) > 1.6) this.floor.push({ x: x + 0.5, y: y + 0.6 });
     }
     this.home = world.tables.filter((t) => !t.cafe);
     this.list = PEOPLE.map(([name, look], i) => {

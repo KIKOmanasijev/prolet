@@ -74,7 +74,7 @@ export class Stage {
       case 'begin': if (this.quiz?.has(id) && !this.quiz.big) this.quiz.begin(); return;
       case 'pick': this.quiz?.pick(id, m.i); return;
       case 'quit': this.quiz?.quit(id); this.sent.delete(id); return;
-      case 'go': if (inBar(p)) return; if (this.moves(p)) this.comes(p); return;
+      case 'go': { const t = h.now(), b = nextBig(t); if (inBar(p) || (!this.quiz && !this.kara && t < b.call)) return; if (this.moves(p)) this.comes(p); return; } // only while something is on or about to be
       case 'list': if (!this.kara) return; if (p.gag) return no('Во моментов немаш глас, па не можеш да пееш.'); this.kara.add(id, p.name); return;
       case 'unlist': this.kara?.drop(id); return;
       case 'sing': if (!this.kara) return; if (p.gag) return no('Во моментов немаш глас.'); if (!inBar(p) && !this.moves(p)) return; this.kara.sing(id, m.i); return;
@@ -116,7 +116,7 @@ export class Stage {
   private get hall() {
     const { h } = this; return {
       now: () => h.now(), mine: (id: string) => h.mine(id), ears: () => this.ears(), pay: (id: string, den: number, xp: number, what: string) => h.pay(id, den, xp, what), small: (id: string) => this.small(id), tell: (id: string, text: string) => h.tell(id, { t: 'note', text }),
-      up: (id: string) => { const p = h.mine(id); if (!p) return false; if (quizTable(p.table)) this.back_.set(id, p.table); h.put(id, MIC.x, MIC.y, 3); p.sings = true; delete p.tunes; h.changed(id); return true; },
+      up: (id: string) => { const p = h.mine(id); if (!p) return false; if (quizTable(p.table)) this.back_.set(id, p.table); h.put(id, MIC.x, MIC.y, 1); p.sings = true; delete p.tunes; h.changed(id); return true; },
       down: (id: string) => { const p = h.mine(id), t = this.back_.get(id); this.back_.delete(id); if (!p) return; delete p.sings; h.changed(id); if (t !== undefined && p.table === null && p.car == null && inBar(p)) h.seat(id, t); },
     };
   }
