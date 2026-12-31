@@ -24,9 +24,9 @@ export const CENTRE_LOOKS: Record<string, Look> = {
   'w852198016': { ...TOWER },
   'w852198017': { ...TOWER, shops: 'kkxocxek' },
   'w852198018': { ...TOWER, shops: 'xokceoxc' },
-  'w852198019': { ...GTC },
-  'w852198020': { ...GTC, shops: 'eccpocko' },
-  'w852198021': { ...GTC, shops: 'kcokecxo' },
+  'w852198019': { ...GTC, shops: '=ccecxok' }, // from north to south
+  'w852198020': { ...GTC, shops: '=ockkkpo' },
+  'w852198021': { ...GTC, shops: '=cbcxokkk' },
   // Стоковната: white-grey corrugated steel over a dark glass ground floor set back under it, few windows upstairs. Seen from north, east and south
   'w223163136': { floors: 2, low: 3.6, tall: 4.6, bay: 4, wall: '#d5d7d8', base: '#4a4745', plinth: '#8f8a80', trim: '#bfc2c4', frame: '#5b5e62', front: [0, 90], up: ['..W...s.'], ground: 'SESSESSE', side: 'S.SE', yard: 'SSES', roof: 'flat', tiles: '#dcdcd8', chimneys: 0, shops: 'cexcpccc', ac: 0.3 },
   // Треска, an apartment house on its own: beige, loggias with ochre parapets to the west. Seen
@@ -197,8 +197,24 @@ export const CENTRE_NAMES: { text: string; x: number; y: number; w: number; z: n
   { text: 'Stark', x: -122.2, y: -263, w: 4, z: 1.2, h: 1.6, bg: '#f0c232', fg: '#2456a4', script: true },
   { text: 'ЕДНО Е СКОПСКО', x: -161, y: -276, w: 8, z: 3.3, h: 0.6, bg: '#2f4a38', fg: '#f4f2ee' }, // on the awning of the café, seen in 2017
   // The arcade at the car park; seen. on the front of the podium
-  { text: 'СПОРТИСИМО', x: -116, y: -243, w: 5, z: 3.1, h: 0.7, bg: '#ecebe6', fg: '#d5352c' },
-  { text: 'ИДЕАЛ', x: -146, y: -251, w: 4.5, z: 3.1, h: 0.7, bg: '#a9b6c0', fg: '#f4f2ee' }, // seen in 2017, listed today
+  { text: 'smikki', x: -116, y: -239.5, w: 3, z: 3.1, h: 0.75, bg: '#1d1e20', fg: '#f4f2ee' },
+  { text: 'ЗЛАТАРА ТИНА', x: -116, y: -236.2, w: 2.4, z: 2.95, h: 0.45, bg: '#eef0ee', fg: '#5a5d62' },
+  { text: 'МАКЕДОНИЈА ОСИГУРУВАЊЕ', x: -116, y: -232.7, w: 3.2, z: 3.1, h: 0.8, bg: '#f7f8f8', fg: '#1f4f9c' },
+  { text: 'Lumière', x: -116, y: -226, w: 2.6, z: 3.1, h: 0.75, bg: '#1d1e20', fg: '#f4f2ee', script: true },
+  { text: 'VERONA', x: -116, y: -222.2, w: 2, z: 3.05, h: 0.6, bg: '#e6e8e6', fg: '#3c3f44' },
+  { text: 'bd intima', x: -116, y: -216.8, w: 3.6, z: 3.1, h: 0.7, bg: '#1d1e20', fg: '#f4f2ee' },
+  { text: 'ЗЛАТАР БОНЕ', x: -116, y: -198.4, w: 2.2, z: 3.15, h: 0.65, bg: '#a52a2a', fg: '#f4e6c8' },
+  { text: 'КОМИСИОН ШИШКО', x: -116, y: -194.6, w: 3.6, z: 3.2, h: 1.1, bg: '#c8402c', fg: '#f4d24a' },
+  { text: 'ЛИТЕРА', x: -116, y: -186.9, w: 2.6, z: 3.05, h: 0.5, bg: '#ecebe6', fg: '#2a2b2e' },
+  // On the side of the square: listed on the map of 2027, no street picture; the colours are guessed
+  { text: 'SARA FASHION', x: -145.5, y: -240.4, w: 3, z: 3.2, h: 0.55, bg: '#f2f0ea', fg: '#3a3436' },
+  { text: 'JAPAN BOUTIQUE', x: -145.5, y: -218.4, w: 3, z: 3.2, h: 0.55, bg: '#2a2628', fg: '#f1efe9' },
+  { text: 'PUBLIC', x: -145.5, y: -214.6, w: 2.8, z: 3.2, h: 0.6, bg: '#3a2f28', fg: '#ecdcc0' },
+  { text: 'STORY CAFE', x: -145.5, y: -208.2, w: 3, z: 3.2, h: 0.6, bg: '#20302c', fg: '#ecdcc0' },
+  { text: 'АЗМАН', x: -145.5, y: -194.8, w: 2.8, z: 3.2, h: 0.6, bg: '#b8342a', fg: '#f4f2ee' },
+  // The grill south of the car park; seen
+  { text: 'СКАРА КАЈ СТОЛЕ', x: -111.3, y: -150.6, w: 6.4, z: 2.95, h: 0.8, bg: '#c9beb0', fg: '#c62a26' },
+  { text: 'ИДЕАЛ', x: -146, y: -254, w: 4.5, z: 3.1, h: 0.7, bg: '#a9b6c0', fg: '#f4f2ee' }, // seen in 2017, listed today
   // On the towers and their deck; seen
   { text: 'ПИЦЕРИЈА ФИЛЕА', x: -177.5, y: -238, w: 4, z: 6.1, h: 1.5, bg: '#f2f0ea', fg: '#1f8a5a' },
   { text: 'ЗЛАТНА КОПАЧКА', x: -198, y: -273.5, w: 4, z: 3.2, h: 0.7, bg: '#c62a26', fg: '#f4d24a' },

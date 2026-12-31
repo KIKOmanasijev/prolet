@@ -573,3 +573,13 @@ Compared shop by shop with the street pictures of June 2026, the north side from
 - **New:** Антеп (baklava) and Кидс beside Албион, Tobako, Ак-Тим in the terracotta house beside Дани, Аполонија.
 - **Paved now** (`PAVES` in `shared/mends.ts`): the block of flats between ул. Скопска and ул. Пере Тошев, seen from above and in one street picture; the shop fronts at Аполонија, Авто Поинт and Веди Метал.
 - **Not found again:** the barber shop at (425, 288); its house shows a garden to the street in 2026. The next round looks at it.
+
+## The arcade at the car park in the centre (1.176.8)
+Street pictures of June 2026 from three spots on ул. Маршал Тито; each shop was placed by its bearing from the camera, and signs seen from two spots agree to about one metre.
+
+- **Seen**, from north to south: smikki, Златара Тина, Македонија Осигурување, a shop for evening dresses, Lumière, Verona, bd intima, (trees), Златар Боне, Комисион Шишко, Luxe Room, Литера. Спортисимо is not there any more.
+- **The covered way** (`PASSAGE` in `shared/centre.ts`): the pictures look right through it to the square, y about -245 to -251. It was a closed wall before. Its height and posts are estimated.
+- **Seen south of it**: the grill Кај Столе (`w1046995303`), one floor under a red tin roof, and the white shop next to it (`w852053043`).
+- **Listed only**, on the side of the square, colours guessed: Sara Fashion, Japan Boutique, Public, Story Cafe, Азман. The cafés at the south end of the arcade have no name in the game yet.
+- **Not in the game**: the car park lies lower than the arcade towards the south, with a second row of shops under it (a motorcycle shop, a travel agency, an exchange, a phone shop). Here everything is level.
+- Measuring on the satellite view: the side panel covers the map, so its middle is the middle of the whole window. Check the scale with the fountain first.

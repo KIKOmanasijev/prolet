@@ -60,8 +60,11 @@ const HOUSE = (wall: string, floors: number, up: string | string[], ground: stri
 
 export const LOOKS: Record<string, Look> = {
   ...CENTRE_LOOKS,
+  // The grill south of the car park, one floor under a red tin roof, and the white shop beside it: seen
+  'w1046995303': { floors: 1, low: 3, bay: 3.2, wall: '#e2dbcd', plinth: '#8f8a80', trim: '#c9c4b8', frame: '#6a4a38', front: [8], up: '.', ground: 'SSES', side: 'w.', yard: '.', roof: 'hip', tiles: '#a8402f', rise: 1.3, chimneys: 1, shops: 'kk', awning: '#e8e2d4', ac: 0.4 },
+  'w852053043': { floors: 1, low: 3.1, bay: 3, wall: '#eeede8', plinth: '#a5a199', trim: '#f4f2ee', frame: '#e9e6de', front: [17], up: '.', ground: 'SES', side: 'S', yard: '.', roof: 'flat', tiles: '#b9bbb8', chimneys: 0, shops: 'gc', ac: 0.4 },
   // The arcade under the shopping centre and the storeys over the cafés: seen, not in OpenStreetMap
-  'gtc-podium': { floors: 1, low: 4, bay: 3.3, wall: '#eceae4', plinth: '#8f8a80', trim: '#f4f2ee', frame: '#5b5e62', front: [90, 0, 180, 270], up: '.', ground: 'SSES', side: 'SES', yard: 'SES', roof: 'flat', tiles: '#b5afa2', terrace: '#f2f0ea', shops: 'cexoc', ac: 0.3 },
+  'gtc-podium': { floors: 1, low: 4, bay: 3.3, wall: '#eceae4', plinth: '#8f8a80', trim: '#f4f2ee', frame: '#5b5e62', front: [90, 0, 180, 270], up: '.', ground: 'SSES', side: 'SES', yard: 'SES', roof: 'flat', tiles: '#b5afa2', terrace: '#f2f0ea', shops: '=kkkooctjcccccccxccojh', ac: 0.3 }, // from south to north, one letter a bay
   'gtc-wing': { floors: 1, low: 4, bay: 3.3, wall: '#eceae4', plinth: '#8f8a80', trim: '#f4f2ee', frame: '#5b5e62', front: [270, 0, 180, 90], up: '.', ground: 'SSES', side: 'SES', yard: 'SES', roof: 'flat', tiles: '#b5afa2', terrace: '#f2f0ea', shops: 'cexoc', ac: 0.3 },
   'towers-annex': { floors: 2, low: 3.1, tall: 2.9, bay: 3.2, wall: '#f2f0ea', base: '#4a3a30', plinth: '#8f8a80', trim: '#8a3a34', frame: '#f2f0ea', front: [90], up: 'WWWW', ground: 'SSESSS', side: 'WW', yard: '.', roof: 'flat', tiles: '#7a3a34', shops: 'kkkkkk', ac: 0.2 },
   /* ---- around Prolet ---- */

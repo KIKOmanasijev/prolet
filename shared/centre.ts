@@ -96,7 +96,7 @@ export const CENTRE: [BuildingStyle, number, Pt[], string][] = [
   ['house', 0, [[-259.2, 126.5], [-259.1, 137.3], [-271.5, 137.5], [-271.7, 128.7], [-273.7, 128.7], [-273.7, 126.7]], 'w902303368'],
   // Not in OpenStreetMap, seen from the street and from above: the ground floor that runs around the grey blocks, the two storeys in front of the towers
   // The shops along the car park stand on its level, those on the terrace one floor higher
-  ['shop', 0, [[-119.9, -257], [-116, -257], [-116, -172.5], [-119.9, -172.5]], 'gtc-podium'], ['shop', 0, [[-146, -257], [-119.9, -257], [-119.9, -245], [-146, -245]], 'gtc-wing'],
+  ['shop', 0, [[-119.9, -241.2], [-116, -241.2], [-116, -172.5], [-119.9, -172.5]], 'gtc-podium'], ['shop', 0, [[-146, -257], [-116, -257], [-116, -251], [-146, -251]], 'gtc-wing'],
   ['shop', 1, [[-185.5, -272], [-177.5, -272], [-177.5, -205], [-185.5, -205]], 'towers-annex'],
   // The closed row of shop houses on the quay across the river: missing in OpenStreetMap, outlines by eye from above, about three metres
   ['house', 0, [[-64, -352], [-49, -352], [-49, -332], [-64, -332]], 'quay-1'], ['house', 1, [[-65, -332], [-51, -332], [-51, -321], [-65, -321]], 'quay-2'],
@@ -226,6 +226,9 @@ export const CENTRE_LAMPS: Pt[] = [
 export const RICE_LAMPS: Pt[] = [[-169.5, -249.5], [-158, -253], [-158, -232], [-157, -222], [-164, -212], [-150, -212], [-164, -196], [-150, -196], [-163, -180], [-150, -180]];
 /** The broad stairs from the pavement up to the terrace: two corners. */
 export const STAIRS: [Pt, Pt] = [[-116, -255.5], [-107.5, -250.5]];
+/** The covered way from the car park to the square, between the arcade and the wing: its flat roof, and the posts at its mouth. */
+export const PASSAGE: [Pt, Pt][] = [[[-146, -251], [-116, -244.6]]];
+export const PASSAGE_POSTS: Pt[] = [[-116.5, -250.5], [-116.5, -244.5], [-145.5, -250.5]];
 /** Kiosks: middle, width, depth, colour of the walls and of the roof. */
 export const HUTS: [number, number, number, number, string, string][] = [[-97.5, -224.5, 3, 3, '#a8642c', '#8a9096'], [-190, -288, 6, 4, '#4a4046', '#5a3f4a']];
 export const CONTAINERS: [number, number, string][] = [[-150, -300.6, '#2f7a45'], [-148.4, -300.6, '#44474c'], [-146.8, -300.6, '#2f5f9e'], [-145.2, -300.6, '#d8b02c']];

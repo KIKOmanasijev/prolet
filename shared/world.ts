@@ -17,7 +17,7 @@ import { BAYS, BILLBOARD, FENCES, FRONT, GATEPOST, ISLANDS, PERGOLA, beside, BIS
 import { LENGTH, spot as stair, WALL } from './steps.js';
 import { CEDAR, surveyed, TREES } from './trees.js';
 import { BARS, BOARDS, CLEAR, GROVE, GROVE_BENCHES, GROVE_BINS, GROVE_LAMPS, GROVE_TREES, HOUSE, LEDGES, LODGE, PICKETS, PLAY, SEESAW, SLIDE, SQUARES, STROLL } from './grove.js';
-import { CENTRE_BENCHES, CENTRE_BINS, CENTRE_LAMPS, CENTRE_PARKINGS, CENTRE_PATHS, CENTRE_QUAYS, CENTRE_STREETS, CENTRE_WALKS, CONTAINERS, HUTS, LAWN, NORTH, PAVED, PLAYGROUNDS, RICE, RICE_LAMPS, STAIRS, TOWERS, TOWER_LAWN, ZONE } from './centre.js';
+import { CENTRE_BENCHES, CENTRE_BINS, CENTRE_LAMPS, CENTRE_PARKINGS, CENTRE_PATHS, CENTRE_QUAYS, CENTRE_STREETS, CENTRE_WALKS, CONTAINERS, HUTS, LAWN, NORTH, PASSAGE_POSTS, PAVED, PLAYGROUNDS, RICE, RICE_LAMPS, STAIRS, TOWERS, TOWER_LAWN, ZONE } from './centre.js';
 import { CENTRE_TREES, TERRACES } from './centre-looks.js';
 import { wireSquares } from './football.js';
 import { EDGE, H, OX, OY, TOWN, TX, TY, W } from './size.js';
@@ -522,6 +522,7 @@ export function buildWorld(): World {
   // The fountain of the centre is a pool, not jets: nobody walks through it
   filled(RICE, (tx, ty) => { solid[idx(tx, ty)] = 1; });
   each((tx, ty) => { const x = tx + 0.5 - OX, y = ty + 0.5 - OY; if ((x > STAIRS[0][0] && x < STAIRS[1][0] && y > STAIRS[0][1] - 0.4 && y < STAIRS[1][1] + 0.4)) solid[idx(tx, ty)] = 1; });
+  for (const [x, y] of PASSAGE_POSTS) at(x, y);
   for (const [x, y] of TOWERS) for (const j of [-1, 0]) for (const i of [-1, 0]) at(x + i + 0.5, y + j + 0.5);
   for (const [x, y, w, d] of HUTS) for (let j = -d / 2; j < d / 2; j++) for (let i = -w / 2; i < w / 2; i++) at(x + i + 0.5, y + j + 0.5);
   for (const [x, y] of [...CONTAINERS, GATEPOST, ...MAALO_SOLID, ...INNO_SOLID, ...WEST_SOLID, STONE, ...TAPS]) at(x, y);

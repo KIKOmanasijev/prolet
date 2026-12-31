@@ -31,3 +31,7 @@ it('every measured crossing is painted on asphalt, and none twice', () => {
 it('what is paved from wall to wall has no grass left in it', () => {
   for (const p of PAVES) { const xs = p.map((q) => q[0]), ys = p.map((q) => q[1]); let n = 0, grass = 0; for (let y = Math.min(...ys); y < Math.max(...ys); y++) for (let x = Math.min(...xs); x < Math.max(...xs); x++) if (inside(x, y, p)) { n++; if (world.tiles[Math.floor(y + OY) * W + Math.floor(x + OX)] === T.Grass) grass++; } expect(grass / n, `${p[0]}`).toBeLessThan(0.06); }
 });
+
+it('the covered way leads from the car park to the square', () => {
+  for (let x = -148; x < -112; x += 0.5) expect(world.solid[Math.floor(-248 + OY) * W + Math.floor(x + OX)], `x ${x}`).toBeFalsy();
+});

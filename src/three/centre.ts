@@ -2,9 +2,10 @@
 import { Chairs } from '../../shared/chairs.js';
 import { keepCopies, looseChairs } from './chairs.js';
 import * as THREE from 'three';
-import { CONTAINERS, HUTS, LAWN, RICE_LAMPS, RUBBER, STAIRS, SWINGS, TOWERS } from '../../shared/centre.js';
+import { CONTAINERS, HUTS, LAWN, PASSAGE, PASSAGE_POSTS, RICE_LAMPS, RUBBER, STAIRS, SWINGS, TOWERS } from '../../shared/centre.js';
 import { TERRACES } from '../../shared/centre-looks.js';
 import { OX, OY, type World } from '../../shared/world.js';
+import { heightAt } from '../../shared/heights.js';
 import { bend } from './land.js';
 import { many, Shape, type V3 } from './shape.js';
 import type { Lit } from './town.js';
@@ -52,6 +53,12 @@ export function centre(world: World, lit: Lit[]) {
   { const [[x0, y0], [x1, y1]] = STAIRS, a = x1 + OX, b = x0 + OX, z0 = y0 + OY, z1 = y1 + OY, K = 20, w = (a - b) / K; for (let k = 0; k < K; k++) solid.tint(k % 2 ? '#8a6a55' : '#94735c').box(a - (k + 1) * w, 0, z0, a - k * w, ((k + 1) / K) * 4, z1, 1, 'uens');
     const PAINT = ['#f2f0ea', '#e88a2c', '#f0c232', '#2f7fc0', '#f2f0ea', '#e8562c']; for (const z of [z0 - 0.12, z1 + 0.12]) for (let k = 0; k < K; k++) solid.tint(PAINT[(k * 7 + (z > z0 ? 2 : 0)) % PAINT.length]).box(a - (k + 1) * w, 0, z - 0.12, a - k * w, ((k + 1) / K) * 4 + 0.95, z + 0.12, 1); }
 
+  /* ---- the covered way to the car park: a flat roof between the walls, posts at its mouths ---- */
+  // Level like the roofs beside it, so it is not bent over the ground with the rest
+  const roof = new Shape(), top0 = Math.max(...PASSAGE.flat().map(([x, y]) => heightAt(x + OX, y + OY))) + 3.7;
+  for (const [[x0, y0], [x1, y1]] of PASSAGE) roof.tint('#d9d6cd').box(x0 + OX, top0, y0 + OY, x1 + OX, top0 + 0.4, y1 + OY, 1, 'udew');
+  for (const [x, y] of PASSAGE_POSTS) roof.tint('#3c3f44').box(x + OX - 0.2, heightAt(x + OX, y + OY) - 0.1, y + OY - 0.2, x + OX + 0.2, top0, y + OY + 0.2, 1, 'nsew');
+
   /* ---- kiosks with a pitched roof, waste containers, the low fence of the small lawn ---- */
   for (const [x, y, w, d, wall, roof] of HUTS) { const X = x + OX, Z = y + OY; solid.tint(wall).box(X - w / 2, 0, Z - d / 2, X + w / 2, 2.5, Z + d / 2, 1.5); solid.tint('#23262a').box(X - w / 2 + 0.3, 1, Z + d / 2, X + w / 2 - 0.3, 2.05, Z + d / 2 + 0.03); const L = (sx: number, sz: number): V3 => [X + sx * (w / 2 + 0.35), 2.48, Z + sz * (d / 2 + 0.45)], t: V3 = [X, 3.4, Z]; cloth.tint(roof).tri(L(-1, 1), L(1, 1), t); cloth.tri(L(1, 1), L(1, -1), t); cloth.tri(L(1, -1), L(-1, -1), t); cloth.tri(L(-1, -1), L(-1, 1), t); }
   CONTAINERS.forEach(([x, y, c]) => { const X = x + OX, Z = y + OY; solid.tint(c).box(X - 0.62, 0.15, Z - 0.5, X + 0.62, 1.15, Z + 0.5); solid.tint('#2a2c30').box(X - 0.66, 1.15, Z - 0.54, X + 0.66, 1.25, Z + 0.54); for (const s of [-0.5, 0.5]) solid.box(X + s - 0.06, 0, Z - 0.4, X + s + 0.06, 0.16, Z + 0.4); });
@@ -67,6 +74,6 @@ export function centre(world: World, lit: Lit[]) {
 
   for (const q of [solid, steel, cloth]) bend(q);
   const shiny = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.22, metalness: 0.9 });
-  g.add(many(lamp.mesh(shiny), at), many(disc.mesh(amber, false), at, false), steel.mesh(shiny), solid.mesh(hard), cloth.mesh(soft), gold.mesh(shiny)); if (n) g.add(top.mesh(hard));
+  g.add(many(lamp.mesh(shiny), at), many(disc.mesh(amber, false), at, false), steel.mesh(shiny), solid.mesh(hard), roof.mesh(hard), cloth.mesh(soft), gold.mesh(shiny)); if (n) g.add(top.mesh(hard));
   return { group: g, lights };
 }
