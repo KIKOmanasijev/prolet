@@ -7,7 +7,8 @@ import { legs, slope } from '../shared/heights.js';
 import { Ambient, around, footOn } from './ambient.js';
 import { Pacer } from './pacer.js';
 import { Mine, showStats } from './stats.js';
-import { atBar, atStation, blocked, buildWorld, COUNTER, fromBar, H, OX, OY, parkBins, SPAWN, stallAt, STATION, TOWN, W, type Dir, type Seat, type Table } from '../shared/world.js';
+import { Bits } from '../shared/grid.js';
+import { atBar, atStation, blocked, buildWorld, compact, COUNTER, fromBar, H, OX, OY, parkBins, SPAWN, stallAt, STATION, TOWN, W, type Dir, type Seat, type Table } from '../shared/world.js';
 import { MAPS } from './south2d.js';
 import { readSteps, STEPS } from '../shared/wire.js';
 import { weather } from '../shared/weather.js';
@@ -141,7 +142,7 @@ import { Dog } from './dog.js';
 import { Regulars } from './bots.js';
 
 const $ = <E extends HTMLElement>(sel: string) => document.querySelector(sel) as E;
-const world = buildWorld();
+const world = compact(buildWorld());
 $<HTMLCanvasElement>('#logo').getContext('2d')!.drawImage(sign(), 0, 0);
 // Pictures arrive while you already walk around. When one is gone, a new version is online: get that page, unless somebody is playing
 setArt(fromWeb, () => { if (!playing && !typing()) (window as unknown as { again?: () => void }).again?.(); });
@@ -272,7 +273,7 @@ function saved() { try { return JSON.parse(localStorage.getItem('prolet') ?? '{}
   if (typeof s.around === 'number' && s.around >= 0 && s.around <= 1 && (s.heard || s.around !== 0.6)) ambient.volume = s.around; // 0.6 was the loud start before 1.86.1, when hardly anybody could change it
   if (s.view === 'map') wantSolid = false; first = s.view === 'first';
   if (s.back > 1 && s.back < 10) back = s.back;
-  if (['light', 'middle', 'high'].includes(s.wish)) wish = s.wish; if (['light', 'middle'].includes(s.found?.l) && s.found.at > Date.UTC(2026, 11, 31, 14) /* what was found before was too low */) found = { l: s.found.l, at: s.found.at };
+  if (['light', 'middle', 'high'].includes(s.wish)) wish = s.wish; if (['light', 'middle'].includes(s.found?.l) && s.found.at > Date.UTC(2026, 11, 31, 22) /* what was found before was too low */) found = { l: s.found.l, at: s.found.at };
   if (Number.isInteger(s.closer) && Math.abs(s.closer) < 10) renderer.zoom = s.closer;
 }
 function save() {
@@ -1468,18 +1469,19 @@ function closeAtlas() { atlasBox.hidden = true; atlas.flag = null; $('#atlas-go'
 /* ---------- fast travel: hold a spot on the map ---------- */
 
 /** Every square metre one can walk to from Prolet's door, found once. */
-let walkable: Uint8Array | null = null;
+let walkable: Bits | null = null;
 function reachable() {
   if (walkable) return walkable;
-  const seen = walkable = new Uint8Array(W * H), queue = [Math.floor(SPAWN.y) * W + Math.floor(SPAWN.x)]; seen[queue[0]] = 1;
-  for (let i = 0; i < queue.length; i++) { const c = queue[i], x = c % W, y = Math.floor(c / W); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + a, ny = y + b, k = ny * W + nx; if (nx < 1 || ny < 1 || nx >= W - 1 || ny >= H - 1 || seen[k] || blocked(world, nx + 0.5, ny + 0.5)) continue; seen[k] = 1; queue.push(k); } }
+  // Ring after ring: only the outermost one is remembered, the whole town as a list is too much for a phone
+  const seen = walkable = Bits.empty(W * H); let ring = [Math.floor(SPAWN.y) * W + Math.floor(SPAWN.x)], next: number[] = []; seen.set(ring[0]);
+  for (; ring.length; ring = next, next = []) for (const c of ring) { const x = c % W, y = Math.floor(c / W); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + a, ny = y + b, k = ny * W + nx; if (nx < 1 || ny < 1 || nx >= W - 1 || ny >= H - 1 || seen.get(k) || blocked(world, nx + 0.5, ny + 0.5)) continue; seen.set(k); next.push(k); } }
   return seen;
 }
 /** The closest free ground to a spot on the map. */
 function ground(x: number, y: number) {
   if (up(x)) { let to: { x: number; y: number } | null = null, near = 30; for (let j = -30; j <= 30; j++) for (let i = -30; i <= 30; i++) { const a = x + i, b = y + j, d = Math.hypot(i, j); if (d < near && !blocked(world, a, b) && ![...cars.values()].some((c) => inCar(c, a, b, 0.4))) { near = d; to = { x: a, y: b }; } } return to; }
   const ok = reachable(); let best: { x: number; y: number } | null = null, near = 40;
-  for (let j = -40; j <= 40; j++) for (let i = -40; i <= 40; i++) { const a = Math.floor(x) + i, b = Math.floor(y) + j, d = Math.hypot(a + 0.5 - x, b + 0.5 - y); if (d >= near || a < 0 || b < 0 || a >= W || b >= H || !ok[b * W + a] || jammed(world, a + 0.5, b + 0.5) || [...cars.values()].some((c) => inCar(c, a + 0.5, b + 0.5, 0.4))) continue; near = d; best = { x: a + 0.5, y: b + 0.5 }; }
+  for (let j = -40; j <= 40; j++) for (let i = -40; i <= 40; i++) { const a = Math.floor(x) + i, b = Math.floor(y) + j, d = Math.hypot(a + 0.5 - x, b + 0.5 - y); if (d >= near || a < 0 || b < 0 || a >= W || b >= H || !ok.get(b * W + a) || jammed(world, a + 0.5, b + 0.5) || [...cars.values()].some((c) => inCar(c, a + 0.5, b + 0.5, 0.4))) continue; near = d; best = { x: a + 0.5, y: b + 0.5 }; }
   return best;
 }
 let going: { x: number; y: number; name: string } | null = null;

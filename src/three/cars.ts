@@ -1,5 +1,6 @@
 /** The cars of the town. Anyone can drive them, so they are placed anew in every picture. */
 import * as THREE from 'three';
+import { shedAll, slim } from './slim.js';
 import { rng } from '../../shared/world.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { Scene } from '../render.js';
@@ -175,7 +176,7 @@ export class Cars3D {
   reset() { for (const l of this.own) for (const o of l ?? []) o.removeFromParent(); this.own = OWNED.map(() => null); for (const m of this.made.values()) { m.near.removeFromParent(); m.middle.removeFromParent(); } this.made.clear(); this.age++; }
   private age = 0;
   /** Shown only once the graphics card can draw it: until then the picture would stop, for up to a second. */
-  private ready(own: THREE.Group, then: () => void) { this.busy = true; const age = this.age; void prepared(own).then(() => { if (age === this.age) { this.root.add(own); then(); } this.busy = false; }); }
+  private ready(own: THREE.Group, then: () => void) { this.busy = true; const age = this.age; slim(own); shedAll(own); void prepared(own).then(() => { if (age === this.age) { this.root.add(own); then(); } this.busy = false; }); }
 
   /** A model of the town, made when one of them comes near. */
   private make(id: ModelId) {

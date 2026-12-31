@@ -43,6 +43,26 @@ function kerbstone(q: Shape, x: number, z: number, endX: number, endZ: number) {
   }
 }
 
+/** Outside of the function that uses it: a material keeps everything alive that is around it. */
+function stones() {
+  // Keep wear pinned to the stone, including on lifted streets.
+  const blocks = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .91 });
+  blocks.onBeforeCompile = shader => {
+    shader.vertexShader = 'varying vec3 blockAt;\n' + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nblockAt = vec3(uv,position.y);');
+    shader.fragmentShader = NOISE + '\nvarying vec3 blockAt;\n' + shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+      float footprint = length(fwidth(blockAt.xy));
+      float stoneMottle = vnoise(blockAt.xy * 7.);
+      float grit = (vnoise(blockAt.xy * 169.) - .5) * (1. - smoothstep(.003,.017,footprint));
+      float gap = abs(fract(blockAt.x + .5) - .5);
+      float joint = 1. - smoothstep(.003,.012 + .45 * min(.04,footprint),gap + .004*grit);
+      joint *= 1. - smoothstep(.015,.085,footprint);
+      float castTone = h21(vec2(floor(blockAt.x),vColor.r));
+      float foot = smoothstep(-.01,.075,blockAt.z + .022*(stoneMottle-.5));
+      diffuseColor.rgb *= (.39 + .61*foot) * (.84 + .13*castTone + .19*stoneMottle + .46*grit - .65*joint);`)
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = .92 - .18*foot*stoneMottle + .09*grit;');
+  };
+  return blocks;
+}
 /** Kerbs, zebra crossings, parking bays. id: the ground with Z cells per metre. */
 export function makeRoads(id: Uint8Array, Z: number, banks?: Uint8Array) {
   const g = new THREE.Group(), road = (x: number, z: number) => x >= X0 && z >= N && x < X0 + W && z < N + H && id[Math.floor((z - N) * Z) * W * Z + Math.floor((x - X0) * Z)] === T.Road;
@@ -83,22 +103,7 @@ export function makeRoads(id: Uint8Array, Z: number, banks?: Uint8Array) {
   }
   for (const [a, b, c] of BAYS) { const l = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / l, uy = (b[1] - a[1]) / l, w = Math.hypot(c[0] - b[0], c[1] - b[1]) - 0.2; for (let t = 0.18; t < l; t += 2.65) { const x = a[0] + ux * t + OX, z = a[1] + uy * t + OY; bar(x - uy * 0.5, z + ux * 0.5, x - uy * w, z + ux * w, 0.1); } }
   for (const c of parkedCars().slice(0, 8)) { const x0 = c.x - 1.15, x1 = c.x + 1.15; for (const z of [c.y - 2.95, c.y + 2.95]) if (road(x1, z)) bar(x0, z, x1, z, 0.1); if (road(x1, c.y)) bar(x1, c.y - 2.95, x1, c.y + 2.95, 0.1); }
-  // Keep wear pinned to the stone, including on lifted streets.
-  const blocks = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .91 });
-  blocks.onBeforeCompile = shader => {
-    shader.vertexShader = 'varying vec3 blockAt;\n' + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nblockAt = vec3(uv,position.y);');
-    shader.fragmentShader = NOISE + '\nvarying vec3 blockAt;\n' + shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
-      float footprint = length(fwidth(blockAt.xy));
-      float stoneMottle = vnoise(blockAt.xy * 7.);
-      float grit = (vnoise(blockAt.xy * 169.) - .5) * (1. - smoothstep(.003,.017,footprint));
-      float gap = abs(fract(blockAt.x + .5) - .5);
-      float joint = 1. - smoothstep(.003,.012 + .45 * min(.04,footprint),gap + .004*grit);
-      joint *= 1. - smoothstep(.015,.085,footprint);
-      float castTone = h21(vec2(floor(blockAt.x),vColor.r));
-      float foot = smoothstep(-.01,.075,blockAt.z + .022*(stoneMottle-.5));
-      diffuseColor.rgb *= (.39 + .61*foot) * (.84 + .13*castTone + .19*stoneMottle + .46*grit - .65*joint);`)
-      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = .92 - .18*foot*stoneMottle + .09*grit;');
-  };
+  const blocks = stones();
   const lines = new THREE.MeshStandardMaterial({ color: '#e9e6d9', roughness: .76, transparent: true, opacity: .93, side: THREE.FrontSide, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
   wearMarkings(lines);
   bend(paint, 2.5);

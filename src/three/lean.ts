@@ -4,6 +4,7 @@
  */
 import * as THREE from 'three';
 import { heightAt } from '../../shared/heights.js';
+import { shed } from './slim.js';
 import { ERRORS, type Job, type Lean } from './lean-shape.js';
 
 interface Kept { parts: [number, number][] }
@@ -18,7 +19,7 @@ const queue: { g: THREE.BufferGeometry; at: number[] | null; weld: boolean; wort
 function next() {
   if (busy || dead || !going) return; const q = queue.shift(); if (!q) { worker?.terminate(); worker = null; return; }
   const list = (name: string) => { const a = q.g.attributes[name] as THREE.BufferAttribute | undefined; if (!a) return null; if (a.array instanceof Float32Array && !(a as unknown as THREE.InterleavedBufferAttribute).isInterleavedBufferAttribute) return a.array.slice(0, a.count * a.itemSize); const out = new Float32Array(a.count * a.itemSize); for (let i = 0; i < a.count; i++) for (let k = 0; k < a.itemSize; k++) out[i * a.itemSize + k] = a.getComponent(i, k); return out; };
-  const pos = list('position'); if (!pos?.length || !q.g.index) return next();
+  const pos = list('position'); if (!pos?.length || !q.g.index || ['normal', 'uv', 'color'].some((n) => q.g.attributes[n] && !(q.g.attributes[n] as THREE.BufferAttribute).array)) { shed(q.g); return next(); }
   busy = true; waiting = q.g; const job: Job = { id: 0, index: Uint32Array.from(q.g.index.array), pos, nor: list('normal'), uv: list('uv'), col: list('color'), at: q.at, weld: q.weld, unit: q.unit };
   if (!worker) {
     worker = new Worker(new URL('./lean.worker.ts', import.meta.url), { type: 'module' });
@@ -33,6 +34,7 @@ export function tend() {
   going = true; if (arrived && waiting) {
     const { index, parts } = arrived, g = waiting; arrived = null; waiting = null; busy = false;
     if (!touched.has(g) && parts.some((p) => p[1] < parts[0][1])) { const big = (g.attributes.position as THREE.BufferAttribute).count > 65535; g.setIndex(new THREE.BufferAttribute(big ? index : Uint16Array.from(index), 1)); g.setDrawRange(...parts[0]); done.set(g, { parts }); }
+    shed(g);
   }
   if (!busy) next();
 }
@@ -55,7 +57,7 @@ function near(o: THREE.Mesh) {
 export function lean(root: THREE.Object3D) {
   root.traverse((o) => {
     const m = o as THREE.Mesh; if (!m.isMesh || (m as unknown as THREE.SkinnedMesh).isSkinnedMesh || Array.isArray(m.material)) return; const g = m.geometry, mat = m.material, i = m as THREE.InstancedMesh, many = i.isInstancedMesh ? i.count : 1;
-    if (!g.index || g.drawRange.count !== Infinity || g.groups.length || mat.alphaTest > 0 || mat.alphaToCoverage || g.index.count / 3 < (many > 8 ? 40 : LEAST)) return;
+    if (!g.index || g.drawRange.count !== Infinity || g.groups.length || mat.alphaTest > 0 || mat.alphaToCoverage || g.index.count / 3 < (many > 8 ? 40 : LEAST)) { if (!asked.has(g)) { asked.add(g); shed(g); } return; }
     ask(g, i.isInstancedMesh ? null : [...m.matrixWorld.elements], true, (g.index.count / 3) * many, i.isInstancedMesh ? largest(i) : m.matrixWorld.getMaxScaleOnAxis()); hook(m, () => near(m));
   });
 }

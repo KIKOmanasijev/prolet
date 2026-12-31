@@ -26,6 +26,7 @@ import { WEST_CROSSINGS } from '../../shared/west.js';
 import { cutGround, pitWall } from './pit.js';
 import { riverMask } from './rivermask.js';
 import { Shape, type V3 } from './shape.js';
+import { shedAll, slim } from './slim.js';
 import { HOUSES, type Lit } from './town.js';
 import { still } from './tune.js';
 
@@ -133,6 +134,7 @@ export class South {
     }
   }
 
+  /** A square is being made. */ get working() { return this.busy; }
   /** The squares made in full, for whoever needs their shapes. */
   get close() { return this.cells.flatMap((c) => c.near ?? []); }
   /** Called for every picture: makes what comes near, one square after the other, and lets go of what is far. */
@@ -248,6 +250,6 @@ export class South {
     }
     for (const [k, s] of Object.entries({ hard: kit.hard, shine: kit.shine, mirror: kit.mirror, glow: kit.glow, names: kit.names, leaf: kit.leaf, clear: kit.clear })) if (!s.empty) { const o = s.mesh(m[k], k !== 'clear' && k !== 'names'); if (k === 'clear') o.renderOrder = 2; g.add(o); }
     if (more.has('premium')) { const gym = (await import('./gym.js')).makeGym(m); g.add(gym.shell, gym.room); this.gym = gym; }
-    await prepared(g); return still(g);
+    slim(g); shedAll(g); await prepared(g); return still(g);
   }
 }

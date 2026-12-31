@@ -14,6 +14,8 @@ const THIN = 0.06, WIDE = 0.4;
 const ROOM = 0.16;
 /** Half as wide as the middle of a body, and between which heights it must not be in anything; lower things are for the feet. */
 const BODY = 0.17, KNEE = 0.45, CHEST = 1.45;
+/** Triangles it may remember before it starts anew, and how far one must have come for that. */
+const MANY = 120_000, AWAY = 110;
 const key = (i: number, j: number) => i + 65536 * j;
 
 export class Drawn {
@@ -38,7 +40,10 @@ export class Drawn {
       if (this.work.next().done) this.work = null;
     }
   }
+  private from: { x: number; z: number } | null = null;
   private find(x: number, z: number) {
+    // Whoever crosses the town leaves what was read behind, or it would grow with every street
+    this.from ??= { x, z }; if (this.n > MANY && Math.hypot(x - this.from.x, z - this.from.z) > AWAY && !this.work) { this.from = { x, z }; this.at = new Float32Array(9 * 4096); this.wide = []; this.stamp = []; this.n = 0; this.now.length = 0; this.grid.clear(); this.known = new WeakSet(); this.todo = []; this.close = true; }
     const s = new THREE.Sphere(), look = (o: THREE.Object3D) => {
       if (!o.visible || o.userData.moves) return; for (const c of o.children) look(c);
       const m = o as THREE.Mesh, i = o as THREE.InstancedMesh; if (!m.isMesh || this.known.has(m) || (o as THREE.SkinnedMesh).isSkinnedMesh || Array.isArray(m.material)) return;

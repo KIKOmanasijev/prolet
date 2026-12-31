@@ -14,7 +14,7 @@ import type { Ctx } from '../canvas.js';
 import { bubble, label, nameTag } from '../labels.js';
 import type { Actor, Scene } from '../render.js';
 import { arrive, breath, go, loadStamps, modest, picture, prepared, setPrepare, sparing } from './assets.js';
-import { gpuName, isSoft, judge, LAPTOP, LEVELS, LOOKS, Pacer, sharpen, starts, strongPhone, type Level, type Quality, type Wish } from './quality.js';
+import { CLEAR, gpuName, isSoft, judge, LAPTOP, LEVELS, LOOKS, Pacer, sharpen, starts, strongPhone, type Level, type Quality, type Wish } from './quality.js';
 import { Far } from './far.js';
 import { CEILING, makeBar } from './bar.js';
 import { HUB_LAMPS } from './greenhub-inside.js';
@@ -64,6 +64,7 @@ import { DISH } from '../../shared/food.js';
 const drink = (what: number) => (what >= DISH ? food(what - DISH, 3) : poured(what));
 import { cells, LIT, Meter, sorted } from './tune.js';
 import { lean, SIGHT, tend, undone } from './lean.js';
+import { shedAll, slim, slimming } from './slim.js';
 import { Still, middle } from './still.js';
 import { FarSun } from './farsun.js';
 import { DriveCam, LEVEL, PHONE, REAR } from '../../shared/drivecam.js';
@@ -93,7 +94,7 @@ export class View3D {
   private people = new Map<string, Person | Pig3D>(); private was = new Map<string, Person | Pig3D>(); private dog: Dog3D | null = null; private grow: (x: number, z: number) => void = () => {}; private flow: (t: number) => void = () => {};
   private cars = new Cars3D(); private oil = new Oil(); private litter = new Litter3D(); private crowd = new Crowd(); private rope = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshStandardMaterial({ color: '#7a2a1c', roughness: 0.7 }));
   private onTables = new THREE.Group(); private placed = new Map<string, THREE.Object3D>();
-  private south: South | null = null; private near = 3.6; private eye = new THREE.Vector3(); private look = new THREE.Vector3(); private fresh = true; private last = 0; private inside = 0;
+  private south: South | null = null; private bottom: THREE.Object3D | null = null; private near = 3.6; private eye = new THREE.Vector3(); private look = new THREE.Vector3(); private fresh = true; private last = 0; private inside = 0;
   private pacer = new Pacer(); private get quality() { return this.pacer.quality; } private slow = 0; private frames = 0; private bad = 0; private count = 0;
   /** the browser took the graphics card away */ lost = false; private losses = 0;
   /** Runs when that happens. */ onLost = () => {};
@@ -108,12 +109,12 @@ export class View3D {
     // Which card it is decides how the canvas is made, so a small one asks first
     const ask = document.createElement('canvas').getContext('webgl2'), first = ask ? gpuName(ask) : ''; ask?.getExtension('WEBGL_lose_context')?.loseContext(); const fine = !judge(first, navigator.hardwareConcurrency || 8, (navigator as { deviceMemory?: number }).deviceMemory ?? 8, touch).quick;
     const cores = navigator.hardwareConcurrency || 8, room = (navigator as { deviceMemory?: number }).deviceMemory ?? 8, strong = touch && strongPhone(first, room, Math.min(screen.width, screen.height), window.devicePixelRatio || 1), level = wish !== 'auto' ? wish : found ?? starts(judge(first, cores, room, touch), first, cores, room, touch, strong);
-    const gl = canvas.getContext('webgl2', { antialias: !fine && level !== 'light', alpha: false, depth: true, stencil: false, powerPreference: 'high-performance' }); if (!gl) throw new Error('no WebGL 2');
+    const gl = canvas.getContext('webgl2', { antialias: !fine && (level !== 'light' || strong), alpha: false, depth: true, stencil: false, powerPreference: 'high-performance' }); if (!gl) throw new Error('no WebGL 2');
     const gpu = gpuName(gl), mem = (navigator as { deviceMemory?: number }).deviceMemory ?? 8;
     if (isSoft(gpu) && !anyway) throw new NoCard(gpu);
-    this.boom = new Boom(world); this.q = judge(gpu, navigator.hardwareConcurrency || 8, mem, touch); this.born = this.level = level; this.auto = wish === 'auto'; if (strong) sharpen(this.q); if (level === 'light') { this.q.shadow = 0; this.q.lamps = Math.min(2, this.q.lamps); }
+    this.boom = new Boom(world); this.q = judge(gpu, navigator.hardwareConcurrency || 8, mem, touch); this.born = this.level = level; this.auto = wish === 'auto'; if (strong) sharpen(this.q); this.strong = strong; if (phone) this.pacer = new Pacer(strong ? 0.8 : 0.7); if (level === 'light') { this.q.shadow = 0; this.q.lamps = Math.min(2, this.q.lamps); }
     this.renderer = new THREE.WebGLRenderer({ canvas, context: gl, antialias: true });
-    modest(this.q.quick, strong, this.renderer.capabilities.getMaxAnisotropy()); sparing(phone);
+    modest(this.q.quick, strong, this.renderer.capabilities.getMaxAnisotropy()); sparing(phone); slimming(phone);
     lightBodies(level === 'light'); this.cars.quick = this.q.quick;
     this.renderer.debug.checkShaderErrors = import.meta.env.DEV; // asking whether a program is fine makes the browser wait for it
     canvas.addEventListener('webglcontextlost', () => { this.lost = true; this.losses++; this.onLost(); });
@@ -138,8 +139,8 @@ export class View3D {
     await count(loadStamps());
     const { group: town, rest } = await count(makeTown(v.lit, quick, o.at)), bar = await count(makeBar(world, v.lit)), ground = await count(makeGround(quick, laid)), street = await count(makeStreet(world, v.lit, quick)), station = makeStation(v.lit), park = await count(makePark(world, v.lit)), nature = await count(makeNature(world, quick, ground.bed, ground.grass)), picture_ = await count(sky);
     v.barriers = ground.barriers;
-    v.south = new South(quick, v.lit, ground.paint); s.add(v.south.group);
-    v.flow = ground.tick; v.grow = nature.grow; v.trees = nature.look; cells(town); cells(street.group); cells(ground.group, 180); v.indoors = bar.group.children.filter((o) => (o as THREE.Group).isGroup); v.outdoor = street.lamps; v.indoor = [...bar.lamps, ...station.lamps, ...LAMPS, ...HUB_LAMPS, ...HOME_LAMPS]; v.station = station.group; v.lasting = [town, street.group, bar.group, station.group, park, nature.group]; v.trees_ = nature.group; v.gates = station.tick; v.doors = bar.tick;
+    v.bottom = ground.group; v.south = new South(quick, v.lit, ground.paint); s.add(v.south.group);
+    v.flow = ground.tick; v.grow = nature.grow; v.trees = nature.look; cells(town); cells(street.group); cells(ground.group, 180); for (const o of [ground.group, town, bar.group, station.group, park, street.group, nature.group, v.south.group]) slim(o); v.indoors = bar.group.children.filter((o) => (o as THREE.Group).isGroup); v.outdoor = street.lamps; v.indoor = [...bar.lamps, ...station.lamps, ...LAMPS, ...HUB_LAMPS, ...HOME_LAMPS]; v.station = station.group; v.lasting = [town, street.group, bar.group, station.group, park, nature.group]; v.trees_ = nature.group; v.gates = station.tick; v.doors = bar.tick;
     s.add(ground.group, town, bar.group, station.group, park, street.group, nature.group, v.onTables, v.cars.root, v.oil.mesh, v.litter.root, v.crowd.root, v.rope); v.rope.frustumCulled = false; v.rope.castShadow = true; v.rope.visible = false;
     // Feed the lamp heads into the existing nearest-light pool. A pole's
     // decorative bulb alone cannot light the street or a passing car.
@@ -225,12 +226,12 @@ export class View3D {
     const slow = async () => { if (performance.now() - from < 5) return; await picture(); from = performance.now(); };
     try {
       for await (const g of rest(slow, () => ({ x: this.look.x, y: this.look.z, reach: this.phone ? Math.min(420, this.shows.far + 60) : Infinity }))) {
-        await picture(); cells(g); if (this.farsun) FarSun.cast(g); g.traverse((o) => o.updateMatrix()); g.updateMatrixWorld(true); this.probe?.still(g); await picture();
+        this.placing = true; await picture(); slim(cells(g)); if (this.farsun) FarSun.cast(g); g.traverse((o) => o.updateMatrix()); g.updateMatrixWorld(true); this.probe?.still(g); await picture();
         for (const l of this.lit) l.material.emissiveIntensity = l.day + (l.night - l.day) * this.envNight;
         await prepared(g); const all = [...g.children]; for (const o of all) o.visible = false; g.visible = !this.aloft; this.scene.add(g); this.valley.push(g); this.still?.add(g); this.lasting.push(g); this.far.add(g, 1);
-        for (let i = 0; i < all.length; i += 2) { for (const o of all.slice(i, i + 2)) o.visible = true; await picture(); } lean(g); this.farsun?.again(); from = performance.now();
+        for (let i = 0; i < all.length; i += 2) { for (const o of all.slice(i, i + 2)) o.visible = true; await picture(); } lean(g); this.farsun?.again(); this.placing = false; from = performance.now();
       }
-    } catch (e) { console.warn('houses', e); }
+    } catch (e) { console.warn('houses', e); } finally { this.placing = false; }
   }
   /** Somebody tiny in front of the bar, for one picture while the page still loads. Shadows have programs of their own, which cannot be made beside the page: otherwise the game stops when the first person comes along. Its materials stay, and with them the programs. */
   private standIn() {
@@ -312,7 +313,15 @@ export class View3D {
   private born: Level = 'high';
   private take(l: Level) { this.level = l; this.pacer.again(); this.slow = this.frames = this.tired = this.bad = 0; this.sun.shadow.intensity = LOOKS[l].shade ? 1 : 0; this.renderer.shadowMap.needsUpdate = true; this.wide = [0, 0]; }
   /** What is drawn on this level. */
-  private get shows() { return this.level === 'high' && this.auto && this.q.laptop ? LAPTOP : LOOKS[this.level]; }
+  private get shows() { return this.level === 'high' && this.auto && this.q.laptop ? LAPTOP : this.level === 'light' && this.strong ? CLEAR : LOOKS[this.level]; }
+  private strong = false; private arrives = 0; private since = 0; private stood = { x: 0, z: 0 };
+  /** Streets and houses are being built around here, or somebody has just travelled: slow pictures say nothing about the phone then. Not for ever, or it could never get easier for one that drives. */
+  private arriving(time: number) {
+    const { x, z } = this.look, far = Math.hypot(x - this.stood.x, z - this.stood.z) > 25; this.stood.x = x; this.stood.z = z;
+    if (far) { this.since = 0; this.arrives = time + 8000; } else if (this.south?.working || this.placing) this.arrives = Math.max(this.arrives, time + 1500);
+    if (time > this.arrives) { this.since = 0; return false; } this.since ||= time; return time - this.since < 25_000;
+  }
+  private placing = false;
   get says() { return this.level; }
   private wide = [0, 0];
   private size(w: number, h: number) {
@@ -329,15 +338,16 @@ export class View3D {
   /** Another shape of the screen. The angle is left alone otherwise: a sharper or softer picture must not zoom. */
   private shape(aspect: number) { if (Math.abs(aspect - this.camera.aspect) > 0.001) { this.camera.aspect = aspect; this.camera.fov = this.angle(); } this.camera.updateProjectionMatrix(); }
   /** Fewer pixels when the computer has to work hard for them, more again when it does not. When that is not enough: no shadows, then the map. */
-  private pace(ms: number) {
+  private pace(ms: number, time: number) {
+    if (this.arriving(time)) { this.slow = this.frames = 0; return; }
     if (ms > 1500 || (this.count < 100 && ms > 85)) return; // tab was away, or a one-off shader compile during entry
     this.slow += ms; if (++this.frames < 45 && this.slow < 2500) return;
     const mean = this.slow / this.frames, late = mean > (this.calm || !document.hasFocus() ? 44 : 27), gpu = this.meter.ms; this.frames = 0; this.slow = 0;
     this.pacer.step(mean, late, gpu);
     // Too slow five times in a row: a level lower, before the shadows or the whole picture go
-    this.tired = this.auto && (this.phone || ((this.quality <= 0.55 || this.pacer.futile) && document.hasFocus())) && mean > (this.calm ? 50 : 38) && this.count > 700 /* while everything still arrives it says nothing */ ? this.tired + 1 : 0;
+    this.tired = this.auto && (this.phone || ((this.quality <= this.pacer.least || this.pacer.futile) && document.hasFocus())) && mean > (this.calm ? 50 : 38) && this.count > 700 /* while everything still arrives it says nothing */ ? this.tired + 1 : 0;
     if (this.tired >= 5 && this.level !== 'light' && (this.phone || this.level !== 'middle')) { this.take(LEVELS[LEVELS.indexOf(this.level) - 1]); this.onLevel(this.level); return; }
-    this.bad = mean > 50 && (this.quality <= 0.55 || this.pacer.futile) && this.count > 100 ? this.bad + 1 : 0; if (this.bad < 3) return;
+    this.bad = mean > 50 && (this.quality <= this.pacer.least || this.pacer.futile) && this.count > 100 ? this.bad + 1 : 0; if (this.bad < 3) return;
     this.bad = 0; if (this.sun.castShadow && this.level !== 'light') this.sun.castShadow = false; else if (mean > 80) this.onStruggle();
   }
   /** Nothing nearby moves and nobody looks around: half as many pictures do. */
@@ -461,9 +471,9 @@ export class View3D {
     this.eyes.rich = this.quality > 0.7; this.eyes.draw(this.scene, this.camera, this.dark, this.lens || this.own ? 14 : Math.max(1.5, this.near), this.lens > 1.5 ? 6 : 0);
   }
   private paint(c: Ctx, width: number, height: number, s: Scene) {
-    const dt = Math.min(0.1, (s.time - this.last) / 1000 || 0.016), time = s.time; this.pace(time - this.last); this.last = time;
+    const dt = Math.min(0.1, (s.time - this.last) / 1000 || 0.016), time = s.time; this.pace(time - this.last, time); this.last = time;
     if (++this.count === 12) void this.further();
-    if (this.count === 3) { go(); for (const o of this.lasting) lean(o); void Dog3D.make(this.q.quick).then(async (d) => { await prepared(d.root); this.dog = d; this.scene.add(d.root); }); }
+    if (this.count === 3) { go(); for (const o of this.lasting) lean(o); if (this.south) shedAll(this.south.group); if (this.bottom) shedAll(this.bottom); void Dog3D.make(this.q.quick).then(async (d) => { await prepared(d.root); this.dog = d; this.scene.add(d.root); }); }
     arrive(); tend(); this.size(width, height); SIGHT.pixel = (2 * Math.tan((this.camera.fov * Math.PI) / 360)) / (this.eyes?.height || this.canvas.height); SIGHT.pixel *= this.shows.rough; SIGHT.eye.copy(this.camera.position);
     const me = s.actors.find((a) => a.id === s.me), ride = s.me ? s.cars?.find((q) => q.mine) : undefined, x = ride?.x ?? me?.x ?? s.camX, z = ride?.y ?? me?.y ?? s.camY;
     this.gaze(me, !!ride, dt, time); this.place(s, me, ride, dt, time); if (this.car.back && !this.guides.mesh.parent) this.scene.add(this.guides.mesh); this.guides.update(ride?.steer === undefined ? undefined : { x: ride.x, y: ride.y, a: ride.a, steer: ride.steer }, this.car.back); this.camera.updateMatrixWorld(); this.shift(aloft(x)); this.view.setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(this.camera.projectionMatrix, this.camera.matrixWorldInverse)); this.doors(s.actors, this.camera.position, dt, !this.q.quick); if (!this.aloft) this.south?.update(x, z, time); this.cars.update(x > SHOWN[0].x - 400 ? [...(s.cars ?? []), ...FOR_SALE] : this.aloft ? [...(s.cars ?? []), ...LEFT] : s.cars ?? [], dt, s.night, x, z, this.inSight); this.oil.update(s.cars ?? [], dt); this.litter.update(s.litter); this.siren.update(s.cars ?? [], time); this.light(s, x, z); if (!this.aloft) { this.grow(x, z); this.flow(time); } wind.value = time / 1000; drops.uniforms.time.value = time / 1000;

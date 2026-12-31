@@ -11,7 +11,7 @@ export interface Quality {
 export type Level = 'light' | 'middle' | 'high'; export type Wish = Level | 'auto';
 export interface Look { /** metres one sees houses; Infinity for the whole town */ far: number; /** most pixels per frame */ pixels: number; dpr: number; /** shadows; never drawn less often than shade.ts asks for, or whoever walks flickers in their own old one */ shade: boolean; /** how much rougher far shapes may be */ rough: number; /** the share of people drawn in full */ folk: number }
 export const LOOKS: Record<Level, Look> = {
-  light: { far: 85, pixels: 0.6e6, dpr: 1, shade: false, rough: 3, folk: 0.4 },
+  light: { far: 85, pixels: 0.9e6, dpr: 1.35, shade: false, rough: 3, folk: 0.4 },
   middle: { far: 170, pixels: 1.5e6, dpr: 1.5, shade: true, rough: 1.5, folk: 0.8 },
   high: { far: Infinity, pixels: 9e6, dpr: 9, shade: true, rough: 1, folk: 1 }, // as much as the device is judged to take
 };
@@ -23,10 +23,14 @@ export const starts = (q: Quality, gpu: string, cores: number, memory: number, t
 /** A phone that plays this easily. iPhones do not say which one they are, but the ones since 2020 have wider screens (390 points and more, three dots each); small and older ones stay in the middle. */
 export const strongPhone = (gpu: string, memory: number, short: number, dots: number) => (/apple/i.test(gpu) ? short >= 390 && dots >= 3 : memory >= 8 && /adreno.*\b(7[3-9]\d|8\d\d)\b|immortalis|mali-g7[12]\d|xclipse 9/i.test(gpu));
 /** What such a phone gets on top: a sharp picture and finer shadows. */
+/** On the lowest level it leaves out things, not dots: what is far away and shadows cost such a phone more than a clear picture. */
+export const CLEAR: Look = { ...LOOKS.light, pixels: 1.5e6, dpr: 2 };
 export const sharpen = (q: Quality) => { q.pixels = 2.6e6; q.dpr = 2.5; q.shadow = 2048; };
 
 /** How many of its pixels the picture is drawn with: fewer when that makes it faster, and only then. A phone that saves its battery shows 30 pictures a second however little there is to draw. */
 export class Pacer {
+  /** least: with fewer pixels than this nobody can make out anything any more. */
+  constructor(readonly least = 0.55) {}
   quality = 1; private from = 0; private start = 1; private tries = 0; private idle = 0; private top = 1; private rest = 0;
   /** Fewer pixels were of no use a while ago. */ get futile() { return this.idle > 0; }
   /** mean: milliseconds a picture took; late: that was too long; gpu: what the graphics card says it needs, 0 when it says nothing. */
@@ -35,7 +39,7 @@ export class Pacer {
     if (heavy || (late && !this.idle)) {
       if (!this.tries) { this.from = mean; this.start = this.quality; }
       if (!heavy && this.tries >= 3 && mean > this.from * 0.92) { this.quality = this.start; this.tries = 0; this.idle = 40; return; }
-      if (this.quality <= 0.55) return; this.tries++; this.quality = Math.max(0.55, this.quality * (mean > 60 ? 0.7 : 0.88)); this.top = Math.min(1, this.quality * 1.04); this.rest = 40; // and not straight up again
+      if (this.quality <= this.least) return; this.tries++; this.quality = Math.max(this.least, this.quality * (mean > 60 ? 0.7 : 0.88)); this.top = Math.min(1, this.quality * 1.04); this.rest = 40; // and not straight up again
     } else if (!late) { this.tries = 0; if (gpu < 8 && this.quality < this.top) this.quality = Math.min(this.top, this.quality * 1.06); }
   }
   again() { this.quality = this.top = 1; this.tries = this.idle = this.rest = 0; }

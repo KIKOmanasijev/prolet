@@ -9,6 +9,7 @@ import { WEST_CARS } from './vlahov.js';
 import { MAALO_CARS } from './maalo.js';
 import { ROWS, spot } from './paunov.js';
 import { BOOST, CLASSES, CRUISE, ENGINES, PATROL_ENGINE, type Engine } from './speeds.js';
+import { flag, Sectors, spot as inSquare } from './grid.js';
 import { isMoped, MOPED, MOPED_BACK, MOPED_BEND, MOPED_ENGINE, MOPED_HALF, MOPED_NAME, MOPED_PAINTS, mopedColor, mopedSeats } from './moped.js';
 import { noCars } from './steps.js';
 import { bay, SLANT, STILL } from './walk.js';
@@ -127,18 +128,19 @@ export function inCar(c: { x: number; y: number; a: number; color?: number }, x:
 }
 /** Thin things: only the post itself is in the way of a car, not the whole square metre. Radius in metres. */
 const POSTS: Partial<Record<PropKind, number>> = { tree: 0.24, pine: 0.24, lamp: 0.12, bin: 0.25, sign: 0.15, postbox: 0.3, plant: 0.25, xmas: 0.5 };
-interface Obstacles { solid: Uint8Array; posts: Map<number, [number, number, number][]> }
+interface Obstacles { solid: Sectors; posts: Map<number, [number, number, number][]> }
 const known = new WeakMap<World, Obstacles>();
 function obstacles(world: World): Obstacles {
   let o = known.get(world);
   if (o) return o;
-  o = { solid: world.solid.slice(), posts: new Map() };
-  world.tiles.forEach((t, i) => { if (t === T.Floor) o!.solid[i] = 1; }); // walls that stand at an angle are not in the grid
-  o.solid.forEach((_, i) => { if (noCars((i % W) + 0.5 - OX, Math.floor(i / W) + 0.5 - OY)) o!.solid[i] = 1; }); // people climb the stairs, cars do not
+  const posts: Obstacles['posts'] = new Map();
+  o = { posts, solid: new Sectors((x0, y0, x1, y1, out) => {
+    // Walls that stand at an angle are not in the grid; people climb the stairs, cars do not
+    for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { const k = idx(x, y); if (!posts.has(k) && (flag(world.solid, k) || world.tiles[k] === T.Floor || noCars(x + 0.5 - OX, y + 0.5 - OY))) out[inSquare(x, y)] = 1; }
+  }) };
   for (const p of world.props) {
     const r = POSTS[p.kind], at = idx(Math.floor(p.x), Math.floor(p.y));
-    if (!r || !world.solid[at]) continue;
-    o.solid[at] = 0;
+    if (!r || !flag(world.solid, at)) continue;
     o.posts.set(at, [...(o.posts.get(at) ?? []), [p.x, p.y - 0.3, r]]);
   }
   known.set(world, o);
@@ -153,7 +155,7 @@ export function crashes(world: World, cars: Iterable<Car>, me: number, x: number
   if (half !== HALF && blocked(world, x, y)) return true; // where a rider could not stand either
   for (const [px, py] of outline(x, y, a, -0.06, half)) {
     const tx = Math.floor(px), ty = Math.floor(py);
-    if (!inMap(tx, ty) || o.solid[idx(tx, ty)]) return true;
+    if (!inMap(tx, ty) || o.solid.at(tx, ty)[inSquare(tx, ty)]) return true;
   }
   for (let ty = Math.max(0, Math.floor(y) - 3); ty <= Math.min(H - 1, Math.floor(y) + 3); ty++) for (let tx = Math.max(0, Math.floor(x) - 3); tx <= Math.min(W - 1, Math.floor(x) + 3); tx++) {
     for (const [px, py, r] of o.posts.get(idx(tx, ty)) ?? []) if (inCar({ x, y, a, color }, px, py, r - 0.06)) return true;

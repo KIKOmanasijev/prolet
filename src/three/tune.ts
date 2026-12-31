@@ -78,15 +78,22 @@ export function cells(root: THREE.Object3D, size = 90) {
     const at = ix.array; let k = NaN, l: number[] = [];
     for (let i = 0; i < ix.count; i += 3) { const a = at[i], b = at[i + 1], c = at[i + 2], q = Math.floor((X[a] + X[b] + X[c]) / 3 / size) * 8192 + Math.floor((Z[a] + Z[b] + Z[c]) / 3 / size); if (q !== k) { k = q; l = by.get(q) ?? []; if (!l.length) by.set(q, l); } l.push(a, b, c); }
     { const rest: number[] = []; for (const [k, l] of by) if (l.length < 1800) { for (const i of l) rest.push(i); by.delete(k); } if (rest.length) by.set(NaN, rest); } // wide things, like the hills, are not worth cutting
-    if (by.size < 2) continue;
+    if (by.size < 2) continue; const own = new Int32Array(n);
     for (const list of by.values()) {
-      const q = new THREE.BufferGeometry(); for (const [n, a] of Object.entries(g.attributes)) q.setAttribute(n, a); q.setIndex(list);
+      // Each with its own corners, so that it can be simplified, stored and let go by itself
+      const back: number[] = [], q = new THREE.BufferGeometry(), index = list.map((v) => { if (!own[v]) { back.push(v); own[v] = back.length; } return own[v] - 1; }); for (const v of back) own[v] = 0;
+      for (const [n, a] of Object.entries(g.attributes)) q.setAttribute(n, picked(a as THREE.BufferAttribute, back)); q.setIndex(index);
       const box = new THREE.Box3(); for (const i of list) box.expandByPoint(v.fromBufferAttribute(p as THREE.BufferAttribute, i)); q.boundingBox = box; q.boundingSphere = box.getBoundingSphere(new THREE.Sphere());
       like(new THREE.Mesh(q, m.material));
     }
     m.removeFromParent();
   }
   return still(root);
+}
+/** Some corners out of many. */
+function picked(a: THREE.BufferAttribute, which: number[]) {
+  const s = a.itemSize; if (!(a as unknown as THREE.InterleavedBufferAttribute).isInterleavedBufferAttribute) { const from = a.array, to = new (from.constructor as new (n: number) => THREE.TypedArray)(which.length * s); which.forEach((v, i) => { for (let k = 0; k < s; k++) to[i * s + k] = from[v * s + k]; }); const b = new THREE.BufferAttribute(to, s, a.normalized); b.setUsage(a.usage); return b; }
+  const b = new THREE.BufferAttribute(new Float32Array(which.length * s), s); which.forEach((v, i) => { for (let k = 0; k < s; k++) b.setComponent(i, k, a.getComponent(v, k)); }); return b;
 }
 /** Nothing in here ever moves, so nobody has to ask every time. */
 export function still<O extends THREE.Object3D>(root: O): O { root.updateMatrixWorld(true); root.updateMatrixWorld = () => {}; return root; }

@@ -35,7 +35,7 @@ export function stand(into: THREE.Group) {
   const room = drawn(512, 384, café); inside = new THREE.MeshStandardMaterial({ map: room, emissiveMap: room, emissive: '#ffffff', emissiveIntensity: 0.3, roughness: 0.25 }); into.add(rooms.mesh(inside, false));
   const map = drawn(WIDE * COLS, HIGH * ROWS, (q) => { board = q.canvas as HTMLCanvasElement; paint(q); }, true, false, true) as THREE.CanvasTexture; picture = map; const plain = (roughness: number, metalness = 0) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness, metalness });
   face = new THREE.MeshStandardMaterial({ map, emissiveMap: map, emissive: '#ffffff', emissiveIntensity: 0, roughness: 0.6 }); bulbs = new THREE.MeshStandardMaterial({ color: '#ffe2a8', emissive: '#ffc061', emissiveIntensity: 0.4 });
-  into.add(wood.mesh(plain(0.8)), steel.mesh(plain(0.45, 0.5)), goods.mesh(plain(0.55)), (cloth = tent.mesh(plain(0.9))), names.mesh(face, false), glow.mesh(bulbs, false, false)); into.updateMatrixWorld(true); if (list.length) { told = ''; signs(list); }
+  into.add(wood.mesh(plain(0.8)), steel.mesh(plain(0.45, 0.5)), goods.mesh(plain(0.55)), (cloth = tent.mesh(plain(0.9))), names.mesh(face, false), glow.mesh(bulbs, false, false)); (cloth.geometry.attributes.color as THREE.BufferAttribute).setUsage(THREE.DynamicDrawUsage); into.updateMatrixWorld(true); if (list.length) { told = ''; signs(list); }
 }
 /** What one sees through the window of an open shop: shelves, a counter, lamps. */
 function café(q: CanvasRenderingContext2D) {

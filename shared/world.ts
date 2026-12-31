@@ -5,6 +5,7 @@
  */
 import { HUT, LOT, MEADOW, mountainTables, PX, PY, touching, up, WALK } from './ponikva.js';
 import { Footprints, type Shape } from './footprints.js';
+import { Bits, flag } from './grid.js';
 import { ALLEY, FOUNTAINS, inside, STEPS } from './looks.js';
 import { INNO_BUSHES, INNO_PAVED, INNO_ROW, INNO_SOLID, TRACK } from './innoverse.js';
 import { FROM_RING, MEDIAN, TO_RING, WEST_BENCH, WEST_ISLANDS, WEST_PAVED, WEST_RING, WEST_SOLID } from './vlahov.js';
@@ -658,13 +659,16 @@ export function buildWorld(): World {
   return { tiles, solid, walking, footprints, buildings, props, tables, places };
 }
 
+/** Smaller tables, for whoever only plays: the server and the tests change theirs. */
+export function compact(world: World) { world.solid = new Bits(world.solid) as unknown as Uint8Array; world.walking = new Bits(world.walking) as unknown as Uint8Array; return world; }
+
 const R = 0.28; // half width of a player's feet
 
 export function blocked(world: World, x: number, y: number, skip?: Shape) {
   if (up(x)) return !!touching(x, y, 0.27);
   for (const [dx, dy] of [[-R, -0.3], [R, -0.3], [-R, 0], [R, 0]]) {
     const tx = Math.floor(x + dx), ty = Math.floor(y + dy);
-    if (!inMap(tx, ty) || world.walking[idx(tx, ty)]) return true;
+    if (!inMap(tx, ty) || flag(world.walking, idx(tx, ty))) return true;
   }
   return bumps(x, y - 0.15) || !!world.footprints.contact(x, y, skip);
 }

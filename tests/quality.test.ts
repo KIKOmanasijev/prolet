@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { OX, OY } from '../shared/size.js';
 import * as THREE from 'three';
-import { judge, LEVELS, LOOKS, Pacer, starts, strongPhone } from '../src/three/quality.js';
+import { CLEAR, judge, LEVELS, LOOKS, Pacer, starts, strongPhone } from '../src/three/quality.js';
 import { Far } from '../src/three/far.js';
 
 const level = (gpu: string, cores: number, memory: number, touch: boolean) => starts(judge(gpu, cores, memory, touch), gpu, cores, memory, touch);
@@ -37,4 +37,9 @@ it('a phone that shows 30 pictures a second to save its battery stays sharp', ()
 it('fewer pixels where they help, and no swinging up and down', () => {
   const p = new Pacer(), seen: number[] = []; let turns = 0, dir = 0; for (let i = 0; i < 120; i++) { const mean = 8 + 26 * p.quality ** 2; p.step(mean, mean > 27, 0); seen.push(p.quality); }
   expect(seen.at(-1)!).toBeLessThan(0.92); expect(seen.at(-1)!).toBeGreaterThan(0.6); for (let i = 1; i < seen.length; i++) { const d = Math.sign(seen[i] - seen[i - 1]); if (d && dir && d !== dir) turns++; if (d) dir = d; } expect(turns).toBeLessThan(9);
+});
+
+it('a phone never gets a picture nobody can make out, however slow it is', () => {
+  const p = new Pacer(0.8); for (let i = 0; i < 60; i++) p.step(90 - i, true, 0); expect(p.quality).toBeGreaterThanOrEqual(0.8);
+  expect(874 * Math.sqrt(CLEAR.pixels / (874 * 402)) * 0.8).toBeGreaterThan(1200);
 });

@@ -8,6 +8,7 @@ import { bumps } from '../shared/station.js';
 import { inCar } from '../shared/cars.js';
 import type { Shape } from '../shared/footprints.js';
 import { apart, railAt, type Over, type Rail } from '../shared/tops.js';
+import { flag } from '../shared/grid.js';
 import { fenced, stuck } from '../shared/solid.js';
 import { idx, inMap, T, type World } from '../shared/world.js';
 import { height } from './motion.js';
@@ -47,7 +48,7 @@ const R = 0.28;
 function stands(world: World, x: number, y: number, cars: Parked[]): { top: number; rail?: Rail; shape?: Shape; car?: Parked } | false | null {
   let rail: Rail | undefined, any = false;
   for (const [dx, dy] of [[-R, -0.3], [R, -0.3], [-R, 0], [R, 0]]) {
-    const tx = Math.floor(x + dx), ty = Math.floor(y + dy); if (!inMap(tx, ty)) return false; const k = idx(tx, ty); if (!world.walking[k]) continue;
+    const tx = Math.floor(x + dx), ty = Math.floor(y + dy); if (!inMap(tx, ty)) return false; const k = idx(tx, ty); if (!flag(world.walking, k)) continue;
     const t = world.tiles[k], r = t === T.Building || t === T.Wall || t === T.Water || t === T.Bank ? null : railAt(tx + 0.5, ty + 0.5); if (!r) return false; if (fenced(world, tx, ty) && apart(r, x, y) > r.half + R) continue; any = true; if (!rail || r.top > rail.top) rail = r;
   }
   if (bumps(x, y - 0.15)) return false;

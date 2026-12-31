@@ -4,6 +4,7 @@
  * The map of closed squares (blocked() in world.ts) stays what everybody uses who looks for a way.
  */
 import { sizeOf } from './cars.js';
+import { flag, Sectors, spot } from './grid.js';
 import { HOUSE_ID } from './greenhub.js';
 import { BEYOND } from './paunov.js';
 import { SOUTH_BUILDINGS } from './south.js';
@@ -23,7 +24,7 @@ const pieces = new WeakMap<World, Map<number, Piece[]>>();
 function piecesOf(world: World) {
   let all = pieces.get(world); if (all) return all; pieces.set(world, (all = new Map()));
   const put = (x0: number, y0: number, x1: number, y1: number, r = 0.04) => {
-    if (!world.walking[idx(Math.floor((x0 + x1) / 2), Math.floor((y0 + y1) / 2))]) return; // not there
+    if (!flag(world.walking, idx(Math.floor((x0 + x1) / 2), Math.floor((y0 + y1) / 2)))) return; // not there
     const p = { x0: x0 + r, y0: y0 + r, x1: x1 - r, y1: y1 - r, r }; for (let y = Math.floor(y0); y < y1; y++) for (let x = Math.floor(x0); x < x1; x++) { const k = idx(x, y); (all!.get(k) ?? all!.set(k, []).get(k)!).push(p); }
   };
   for (const t of world.tables) {
@@ -35,14 +36,14 @@ function piecesOf(world: World) {
   return all;
 }
 /** 1: closed as a whole, 2: only for the fences on it, 3: only for the furniture on it. */
-const kinds = new WeakMap<World, Uint8Array>();
+const kinds = new WeakMap<World, Sectors>();
 function kindOf(world: World, tx: number, ty: number) {
   if (up(tx)) return 0;
-  if (!inMap(tx, ty)) return 1; const k = idx(tx, ty); if (!world.walking[k]) return 0;
-  let all = kinds.get(world); if (!all) kinds.set(world, (all = new Uint8Array(world.walking.length))); if (all[k]) return all[k];
-  const t = world.tiles[k]; if (t !== T.Wall && t !== T.Building && piecesOf(world).has(k)) return (all[k] = 3);
+  if (!inMap(tx, ty)) return 1; const k = idx(tx, ty); if (!flag(world.walking, k)) return 0;
+  let sectors = kinds.get(world); if (!sectors) kinds.set(world, (sectors = new Sectors(() => {}))); const all = sectors.at(tx, ty), i = spot(tx, ty); if (all[i]) return all[i]; // remembered one by one
+  const t = world.tiles[k]; if (t !== T.Wall && t !== T.Building && piecesOf(world).has(k)) return (all[i] = 3);
   const r = t === T.Building || t === T.Wall || t === T.Water || t === T.Bank ? null : railAt(tx + 0.5, ty + 0.5);
-  return (all[k] = r && apart(r, tx + 0.5, ty + 0.5) <= 0.75 + r.half ? 2 : 1);
+  return (all[i] = r && apart(r, tx + 0.5, ty + 0.5) <= 0.75 + r.half ? 2 : 1);
 }
 /** Closed because of a fence and nothing else. */
 export const fenced = (world: World, tx: number, ty: number) => kindOf(world, tx, ty) === 2;
@@ -54,15 +55,22 @@ export function within(x: number, y: number, p: Pt[]) {
   let r = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) { const [a, b] = p[i], [c, d] = p[j]; if (b > y !== d > y && x < ((c - a) * (y - b)) / (d - b) + a) r = !r; } return r;
 }
 interface Edge { ax: number; ay: number; bx: number; by: number; house: Pt[] }
-let edges: Map<number, Edge[]> | null = null;
+/** Which houses reach into a square of 64 metres, and the walls near every spot of it: worked out where somebody is, not for the whole town. */
+let blocks: Map<number, Pt[][]> | null = null; const edges = new Map<number, Map<number, Edge[]>>(), ROOM = 1.5, big = (v: number) => Math.floor(v / 64);
+/** The houses that reach into the square of this spot, or within `room` metres of it. */
+export function housesIn(i: number, j: number): Pt[][] {
+  if (!blocks) { blocks = new Map(); for (const p of OUTLINES) { const xs = p.map((q) => q[0]), ys = p.map((q) => q[1]); for (let i = big(Math.min(...xs) - 8); i <= big(Math.max(...xs) + 8); i++) for (let j = big(Math.min(...ys) - 8); j <= big(Math.max(...ys) + 8); j++) { const k = i + 65536 * j, l = blocks.get(k); if (l) l.push(p); else blocks.set(k, [p]); } } }
+  return blocks.get(i + 65536 * j) ?? [];
+}
 function edgesAt(x: number, y: number) {
-  if (!edges) {
-    edges = new Map(); for (const p of OUTLINES) p.forEach(([ax, ay], n) => {
-      const [bx, by] = p[(n + 1) % p.length], e = { ax, ay, bx, by, house: p }, room = 1.5;
-      for (let i = Math.floor((Math.min(ax, bx) - room) / 4); i <= Math.floor((Math.max(ax, bx) + room) / 4); i++) for (let j = Math.floor((Math.min(ay, by) - room) / 4); j <= Math.floor((Math.max(ay, by) + room) / 4); j++) { const k = i + 65536 * j, l = edges!.get(k); if (l) l.push(e); else edges!.set(k, [e]); }
+  const I = big(x), J = big(y), at = I + 65536 * J; let here = edges.get(at);
+  if (!here) {
+    edges.set(at, (here = new Map())); for (const p of housesIn(I, J)) p.forEach(([ax, ay], n) => {
+      const [bx, by] = p[(n + 1) % p.length], e = { ax, ay, bx, by, house: p };
+      for (let i = Math.max(I * 16, Math.floor((Math.min(ax, bx) - ROOM) / 4)); i <= Math.min(I * 16 + 15, Math.floor((Math.max(ax, bx) + ROOM) / 4)); i++) for (let j = Math.max(J * 16, Math.floor((Math.min(ay, by) - ROOM) / 4)); j <= Math.min(J * 16 + 15, Math.floor((Math.max(ay, by) + ROOM) / 4)); j++) { const k = i + 65536 * j, l = here!.get(k); if (l) l.push(e); else here!.set(k, [e]); }
     });
   }
-  return edges.get(hash(x, y));
+  return here.get(hash(x, y));
 }
 /** Out of the house a body is in or touches, by its nearest wall. */
 function outOf(x: number, y: number, r: number): Push | null {
