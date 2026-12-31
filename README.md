@@ -74,7 +74,7 @@ The radio plays live streams listed in `shared/radio.ts`; a station must use HTT
 
 Cars (`shared/cars.ts`): the driver's browser moves the car, the server passes it on, up to four others ride along.
 E uses whatever is closest: a table, the bar, a car, the coffee kiosk, Serdzho's leash; add new things to `usable()` in `src/main.ts`.
-`scripts/drive-e2e.ts <url>` checks all of that in Chrome, on a freshly started town.
+`scripts/drive-e2e.ts <url>` checks all of that in Chrome, on a freshly started town. The camera at the wheel is `shared/drivecam.ts`: in reverse it rises behind the car, also from your own eyes, and `src/three/guides.ts` draws where the car goes.
 
 The number in the bottom right corner is `version` from `package.json` and the commit; raise it with every change.
 

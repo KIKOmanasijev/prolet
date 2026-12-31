@@ -2088,10 +2088,13 @@ window.addEventListener('resize', resize);
 resize();
 
 /** The camera stays behind the car, unless you just looked around; a passenger can turn it with the arrows. */
-function behindCar(a: number, dt: number, now: number) {
+function behindCar(a: number, dt: number, now: number, drives?: { v: number; gas: number }) {
   const v = deep();
   if (!v) return;
   if (me.carSeat !== 0) for (const k of held) if (TURNS[k]) { v.turn(TURNS[k] * dt * 2.1, 0); lookedAt = now; }
+  if (gaze && gaze.far > 5) lookedAt = now; // a finger that rests still holds the look
+  // Standing, the look stays where it was put; the first time behind the wheel it swings behind the car
+  if (drives) return v.drive(a, drives.v, drives.gas, wheelAt, now - lookedAt < (touch ? 900 : 1200) || (lookedAt > satAt && Math.abs(drives.v) < 0.5), dt);
   if (now - lookedAt > 1500) v.chase(a, dt);
 }
 let carSentAt = 0, carSentV = 0, wheelAt = 0, dazed = 0;
@@ -2131,7 +2134,7 @@ function crashNear(m: { x: number; y: number; v: number; o?: number; vx: number;
   jolt(m.v, far, sideOf(m.x, m.y));
   if (mine && me.carSeat === 0) { shove.x = m.vx; shove.y = m.vy; toast('Некој те удри со кола!'); }
 }
-let slide = rolling(), slideOf = -1;
+let slide = rolling(), slideOf = -1, /** when I took the wheel */ satAt = 0;
 /** At the wheel: the car moves here and the server is told; as a passenger: ride along. */
 function ride(dt: number, now: number) {
   me.moving = false; me.vx = me.vy = 0;
@@ -2145,7 +2148,7 @@ function ride(dt: number, now: number) {
   const a = c.a;
   wheelAt += (steer - wheelAt) * (1 - Math.exp(-dt * 8)); // hands need a moment to turn the wheel
   if (Math.abs(wheelAt) < 0.01) wheelAt = 0;
-  if (slideOf !== c.id) { slideOf = c.id; slide = rolling(); }
+  if (slideOf !== c.id) { satAt = now; slideOf = c.id; slide = rolling(); }
   const loose = Math.abs(slide.side) > SQUEALS; // whoever slides steers alone
   steerOn(c, slide, dt, gas, loose || held.has('Space') ? wheelAt : assist(world, cars.values(), c, dt, wheelAt, Math.abs(gas) < 0.6), held.has('Space'), slope(c.x, c.y, Math.sin(c.a), -Math.cos(c.a)), held.has('Shift') || !!stick?.lock || (!!stick && street.racing && gas > 0.7), c.id === PATROL.id ? undefined : street.tune(fit(wearOf(c.id), engineOf(c.color).top), c), weather(Date.now()).wet);
   const flank = slip(world, cars.values(), c, slide, dt); if (flank > 3) { net.send({ t: 'crash', v: flank }); jolt(flank); }
@@ -2161,7 +2164,7 @@ function ride(dt: number, now: number) {
   if (Math.abs(shove.x) + Math.abs(shove.y) > 0.3) { const x = c.x + shove.x * dt, y = c.y + shove.y * dt; if (crashes(world, cars.values(), c.id, x, y, c.a)) shove.x = shove.y = 0; else { c.x = x; c.y = y; if (c.v === 0) carSentV = 1; } const k = Math.exp(-dt * 4); shove.x *= k; shove.y *= k; }
   tally.add('driven', Math.hypot(c.x - me.x, c.y - me.y));
   me.x = c.x; me.y = c.y;
-  behindCar(c.a, dt, now);
+  behindCar(c.a, dt, now, { v: c.v, gas });
   const goes = c.v || slide.side;
   if ((goes !== 0 && now - carSentAt > 70) || (goes === 0 && carSentV !== 0)) {
     carSentAt = now; carSentV = goes;

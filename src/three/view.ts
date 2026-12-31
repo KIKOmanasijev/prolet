@@ -61,6 +61,8 @@ const drink = (what: number) => (what >= DISH ? food(what - DISH, 3) : poured(wh
 import { cells, LIT, Meter, sorted } from './tune.js';
 import { lean, SIGHT, tend, undone } from './lean.js';
 import { FarSun } from './farsun.js';
+import { DriveCam, LEVEL, PHONE, REAR } from '../../shared/drivecam.js';
+import { Guides } from './guides.js';
 import { Lens } from './lens.js';
 import { MIRRORED, Probe } from './probe.js';
 
@@ -93,7 +95,8 @@ export class View3D {
 
   private lasting: THREE.Object3D[] = []; private farsun: FarSun | null = null; private eyes: Lens | null = null; private probe: Probe | null = null; private dark = 0;
   private q: Quality;
-  private constructor(private world: World, private canvas: HTMLCanvasElement, touch: boolean, anyway: boolean) {
+  private constructor(private world: World, private canvas: HTMLCanvasElement, private phone: boolean, anyway: boolean) {
+    const touch = phone;
     // Which card it is decides how the canvas is made, so a small one asks first
     const ask = document.createElement('canvas').getContext('webgl2'), first = ask ? gpuName(ask) : ''; ask?.getExtension('WEBGL_lose_context')?.loseContext(); const fine = !judge(first, navigator.hardwareConcurrency || 8, (navigator as { deviceMemory?: number }).deviceMemory ?? 8, touch).quick;
     const gl = canvas.getContext('webgl2', { antialias: !fine, alpha: false, depth: true, stencil: false, powerPreference: 'high-performance' }); if (!gl) throw new Error('no WebGL 2');
@@ -205,6 +208,13 @@ export class View3D {
   }
   /** Stays behind a car. a: its heading on the map. */
   chase(a: number, dt: number) { const d = -a - this.yaw; this.yaw += Math.atan2(Math.sin(d), Math.cos(d)) * (1 - Math.exp(-dt * (this.first ? 9 : 2.6))); }
+  /** The same for whoever drives it. free: they look around by themselves right now. */
+  drive(a: number, v: number, gas: number, steer: number, free: boolean, dt: number) {
+    this.car.step(v, gas, steer, dt); if (free) return; this.chase(a + this.car.lead, dt); if (v > 1.5) this.pitch += ((this.first ? LEVEL.first : LEVEL.behind) - this.pitch) * (1 - Math.exp(-dt * 1.6));
+  }
+  readonly car = new DriveCam(); private guides = new Guides();
+  /** Through the own eyes now. In reverse the camera leaves them: from there nobody sees what is behind the car. */
+  private get own() { return this.first && !this.car.on; }
   behind(angle: number) { this.yaw = angle + Math.PI; }
 
   /** Where something h metres above a spot is on the page, or null when it is behind the camera. */
@@ -300,17 +310,18 @@ export class View3D {
     const at = (ride ?? me)!, seated = !!me?.seat, h = ride ? 1.45 : me && seated ? 1.12 + this.lift(me) - rise(me.x, me.y) : me && isPig(me.outfit.look) ? 1.05 : 1.52, floor = rise(at.x, at.y), up = floor + (me?.air ?? 0) * 0.45, k = this.fresh ? 1 : 1 - Math.exp(-dt * 16);
     this.look.lerp(new THREE.Vector3(at.x, h + up + heightAt(at.x, at.y), at.y), ride ? 1 : k);
     // A little over the right shoulder
-    const wide = this.angle(), f = this.lens > 1 ? (Math.atan(Math.tan((wide * Math.PI) / 360) / this.lens) * 360) / Math.PI : wide + 9 * this.feel.fast; if (Math.abs(cam.fov - f) > 0.01) { cam.fov += (f - cam.fov) * (1 - Math.exp(-dt * (this.lens > 1 ? 14 : 7))); cam.updateProjectionMatrix(); }
-    const want = this.lens ? 0 : ride ? 3.6 + this.dist * 0.95 : seated ? Math.min(this.dist, 5) : this.dist, cp = Math.cos(this.pitch), dir = new THREE.Vector3(Math.sin(this.yaw) * cp, Math.sin(this.pitch), Math.cos(this.yaw) * cp), side = ride || this.lens ? 0 : Math.min(0.38, want * 0.1), o = this.look.clone().add(new THREE.Vector3(Math.cos(this.yaw) * side, 0.12, -Math.sin(this.yaw) * side));
+    const wide = this.angle(), f = this.lens > 1 ? (Math.atan(Math.tan((wide * Math.PI) / 360) / this.lens) * 360) / Math.PI : wide + (ride && this.phone && cam.aspect > 1 ? PHONE.wide : 0) + 9 * (ride ? this.car.fast : this.feel.fast); if (Math.abs(cam.fov - f) > 0.01) { cam.fov += (f - cam.fov) * (1 - Math.exp(-dt * (this.lens > 1 ? 14 : 7))); cam.updateProjectionMatrix(); }
+    if (!ride) this.car.reset(); const back = ride ? (this.first ? (this.car.on ? 1 : 0) : this.car.back) : 0, tall = cam.aspect < 1 ? REAR.upright : 0, pitch = this.pitch + (Math.max(REAR.pitch, this.pitch) - this.pitch) * back;
+    const usual = this.lens ? 0 : ride ? 3.6 + this.dist * 0.95 + tall + (this.phone ? PHONE.far : 0) + this.car.fast * 1.2 : seated ? Math.min(this.dist, 5) : this.dist, want = usual + (REAR.far + tall - usual) * back, cp = Math.cos(pitch), dir = new THREE.Vector3(Math.sin(this.yaw) * cp, Math.sin(pitch), Math.cos(this.yaw) * cp), side = ride || this.lens ? 0 : Math.min(0.38, want * 0.1), o = this.look.clone().add(new THREE.Vector3(Math.cos(this.yaw) * side, 0.12, -Math.sin(this.yaw) * side));
     // What stands around: from the head outwards, so that nothing the head is already beside pushes the camera into it
     const eye = this.look, boom = this.boom, up0 = eye.y - heightAt(eye.x, eye.z); boom.around(eye.x, up0, eye.z, o.x + dir.x * want, o.z + dir.z * want, s.cars);
     if (this.high(o.x, o.z) > o.y - heightAt(o.x, o.z) || boom.hits(o.x, o.y - heightAt(o.x, o.z), o.z, true)) o.copy(this.look);
     const drawn = this.drawn, tip = o.clone().addScaledVector(dir, want), aside = o.distanceTo(eye); drawn.tend(eye.x, eye.z); drawn.around(eye, tip);
     if (aside > 0.01 && drawn.free(eye, o.clone().sub(eye).divideScalar(aside), aside + 0.15) < aside + 0.15) o.copy(eye);
     const under = this.roofed(at.x, at.y); let free = want;
-    if (this.first && !this.lens) { // from the eyes; the cars have no inside, so there from above the bonnet
+    if (this.own && !this.lens) { // from the eyes; the cars have no inside, so there from above the bonnet
       const x = at.x + (ride ? Math.sin(ride.a) * 0.78 : -Math.sin(this.yaw) * 0.16), z = at.y - (ride ? Math.cos(ride.a) * 0.78 : Math.cos(this.yaw) * 0.16);
-      cam.position.set(x, ride ? heightAt(x, z) + rise(x, z) + 1.32 : this.look.y + 0.2, z); cam.lookAt(cam.position.clone().addScaledVector(dir, -4)); this.near = 0.35; this.fresh = false;
+      cam.position.set(x, ride ? heightAt(x, z) + rise(x, z) + 1.45 : this.look.y + 0.2, z); cam.lookAt(cam.position.clone().addScaledVector(dir, -4)); this.near = 0.35; this.fresh = false;
       this.inside += ((under ? 1 : 0) - this.inside) * (1 - Math.exp(-dt * 3)); return;
     }
     for (let d = 0.1; d <= want + 0.25; d += 0.08) {
@@ -321,7 +332,7 @@ export class View3D {
     this.near += (free - this.near) * (this.fresh || free < this.near ? 1 - Math.exp(-dt * 40) : 1 - Math.exp(-dt * 5)); if (this.near > free) this.near = free; this.fresh = false;
     // Thin things may stand between the two, only the camera itself is never in one: on this side of it then
     if (!this.lens) for (let d = this.near; d >= 0.35; d -= 0.05) { const p = tip.copy(o).addScaledVector(dir, d); if (!boom.hits(p.x, p.y - heightAt(p.x, p.z), p.z) && !drawn.touches(p)) { this.near = d; break; } }
-    cam.position.copy(o).addScaledVector(dir, this.near); cam.lookAt(o.clone().addScaledVector(dir, -4)); if (this.feel.sink) { cam.position.y -= Math.min(this.feel.sink, 0.12); this.feel.sink = this.feel.sink < 0.004 ? 0 : this.feel.sink * Math.exp(-dt * 11); }
+    cam.position.copy(o).addScaledVector(dir, this.near); const aim = o.clone().addScaledVector(dir, -4); if (ride && back) aim.lerp(new THREE.Vector3(o.x - Math.sin(ride.a) * REAR.behind, o.y - 0.8, o.z + Math.cos(ride.a) * REAR.behind), back); cam.lookAt(aim); if (this.feel.sink) { cam.position.y -= Math.min(this.feel.sink, 0.12); this.feel.sink = this.feel.sink < 0.004 ? 0 : this.feel.sink * Math.exp(-dt * 11); }
     this.inside += ((under ? 1 : 0) - this.inside) * (1 - Math.exp(-dt * 3));
   }
   /** A step of mine from one spot to another, along what is really drawn. Indoors every table and chair has a place in solid.ts. */
@@ -336,14 +347,14 @@ export class View3D {
   /** One picture of everything as it stands. */
   private shoot() {
     if (!this.eyes) { this.renderer.render(this.scene, this.camera); return; }
-    this.eyes.rich = this.quality > 0.7; this.eyes.draw(this.scene, this.camera, this.dark, this.lens || this.first ? 14 : Math.max(1.5, this.near), this.lens > 1.5 ? 6 : 0);
+    this.eyes.rich = this.quality > 0.7; this.eyes.draw(this.scene, this.camera, this.dark, this.lens || this.own ? 14 : Math.max(1.5, this.near), this.lens > 1.5 ? 6 : 0);
   }
   private paint(c: Ctx, width: number, height: number, s: Scene) {
     const dt = Math.min(0.1, (s.time - this.last) / 1000 || 0.016), time = s.time; this.pace(time - this.last); this.last = time;
     if (++this.count === 3) { go(); for (const o of this.lasting) lean(o); void Dog3D.make(this.q.quick).then(async (d) => { await prepared(d.root); this.dog = d; this.scene.add(d.root); }); }
     arrive(); tend(); this.size(width, height); SIGHT.pixel = (2 * Math.tan((this.camera.fov * Math.PI) / 360)) / (this.eyes?.height || this.canvas.height); SIGHT.eye.copy(this.camera.position);
     const me = s.actors.find((a) => a.id === s.me), ride = s.me ? s.cars?.find((q) => q.mine) : undefined, x = ride?.x ?? me?.x ?? s.camX, z = ride?.y ?? me?.y ?? s.camY;
-    this.gaze(me, !!ride, dt, time); this.place(s, me, ride, dt, time); this.camera.updateMatrixWorld(); this.shift(aloft(x)); this.view.setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(this.camera.projectionMatrix, this.camera.matrixWorldInverse)); this.doors(s.actors, this.camera.position, dt, !this.q.quick); if (!this.aloft) this.south?.update(x, z, time); this.cars.update(x > SHOWN[0].x - 400 ? [...(s.cars ?? []), ...FOR_SALE] : this.aloft ? [...(s.cars ?? []), ...LEFT] : s.cars ?? [], dt, s.night, x, z, this.inSight); this.oil.update(s.cars ?? [], dt); this.litter.update(s.litter); this.siren.update(s.cars ?? [], time); this.light(s, x, z); if (!this.aloft) { this.grow(x, z); this.flow(time); } wind.value = time / 1000; drops.uniforms.time.value = time / 1000;
+    this.gaze(me, !!ride, dt, time); this.place(s, me, ride, dt, time); if (this.car.back && !this.guides.mesh.parent) this.scene.add(this.guides.mesh); this.guides.update(ride?.steer === undefined ? undefined : { x: ride.x, y: ride.y, a: ride.a, steer: ride.steer }, this.car.back); this.camera.updateMatrixWorld(); this.shift(aloft(x)); this.view.setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(this.camera.projectionMatrix, this.camera.matrixWorldInverse)); this.doors(s.actors, this.camera.position, dt, !this.q.quick); if (!this.aloft) this.south?.update(x, z, time); this.cars.update(x > SHOWN[0].x - 400 ? [...(s.cars ?? []), ...FOR_SALE] : this.aloft ? [...(s.cars ?? []), ...LEFT] : s.cars ?? [], dt, s.night, x, z, this.inSight); this.oil.update(s.cars ?? [], dt); this.litter.update(s.litter); this.siren.update(s.cars ?? [], time); this.light(s, x, z); if (!this.aloft) { this.grow(x, z); this.flow(time); } wind.value = time / 1000; drops.uniforms.time.value = time / 1000;
 
     const cam = this.camera, eye = cam.position, shade = this.sun.castShadow ? this.sun.shadow.camera.right : 0, sx = this.sun.target.position.x, sz = this.sun.target.position.z;
 
@@ -356,7 +367,7 @@ export class View3D {
     near.sort((a, b) => a.d - b.d);
     const most = Math.round((this.q.quick ? 14 : 34) * Math.max(0.5, this.quality)); let made = 0;
     near.forEach(({ a }, i) => {
-      let p = this.people.get(a.id); const me = a.id === s.me, own = me && this.first && !this.lens && !this.tv, hide = me && this.near < 0.75 && !(own && !isPig(a.outfit.look));
+      let p = this.people.get(a.id); const me = a.id === s.me, own = me && this.own && !this.lens && !this.tv, hide = me && this.near < 0.75 && !(own && !isPig(a.outfit.look));
       if ((!p || !p.same(a.outfit)) && (i < most || me) && (made < 3 || me) && (isPig(a.outfit.look) ? pigReady(this.q.quick) : dressed(a.outfit))) {
         made++; if (p?.ready) this.was.set(a.id, p); else if (p) this.scene.remove(p.root); const q = p = isPig(a.outfit.look) ? new Pig3D(a.outfit) : new Person(a.outfit); this.people.set(a.id, q); q.used = time; q.root.visible = false; this.scene.add(q.root);
         void Promise.race([prepared(q.root), new Promise((ok) => setTimeout(ok, 3000))]).then(() => { q.ready = true; });
