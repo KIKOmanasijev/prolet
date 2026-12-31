@@ -26,7 +26,7 @@ import { LOWER } from './karev.js';
 import { UPPER } from './north-data.js';
 import { layEastMouths } from './east.js';
 import { layWestMouths } from './west.js';
-import { MEND_LANES, MENDS } from './mends.js';
+import { MEND_LANES, MENDS, YARDS } from './mends.js';
 import { layNorth } from './north.js';
 import { CORNERS, hubBlocks, hubTables } from './greenhub.js';
 import { shedBlocks, shedPosts } from './field.js';
@@ -281,7 +281,13 @@ function layPiece(S: number, W: number, H: number, OX: number, OY: number) {
   };
 
   const street = (north = true) => { laySouth({ poly, line, disc: (cx, cy, r, t) => near([[cx, cy]], r, (tx, ty, x, y) => { if (Math.hypot(x - cx, y - cy) < r) tiles[idx(tx, ty)] = t; }) }, north); };
-  if (-OX + HERE.x >= TOWN.x + TOWN.w || -OX + HERE.x + W <= TOWN.x + 2 || -OY + HERE.y >= TOWN.y + TOWN.h || -OY + HERE.y + H <= TOWN.y + 2) { street(); for (const [, p] of [...BEYOND, ...SOUTH_BUILDINGS]) poly(p, T.Building); for (const [, , p] of BUILDINGS) if (p.some(([x, y]) => y < -TY || x < -TX)) poly(p, T.Building); return { tiles, buildings: [] }; } // nothing of the centre is here
+  // What was missing between all these: only where there is still grass, so nothing that is drawn changes
+  const mend = () => {
+    for (const p of YARDS) fill(p, (tx, ty) => { const i = idx(tx, ty); if (tiles[i] === T.Grass) tiles[i] = T.Gravel; });
+    for (const [w, t, p] of MENDS) line(p, w, t as T, T.Grass);
+    for (const [w, p] of MEND_LANES) { line(p, w, T.Road, T.Grass); line(p, w, T.Road, T.Concrete); }
+  };
+  if (-OX + HERE.x >= TOWN.x + TOWN.w || -OX + HERE.x + W <= TOWN.x + 2 || -OY + HERE.y >= TOWN.y + TOWN.h || -OY + HERE.y + H <= TOWN.y + 2) { street(); mend(); for (const [, p] of [...BEYOND, ...SOUTH_BUILDINGS]) poly(p, T.Building); for (const [, , p] of BUILDINGS) if (p.some(([x, y]) => y < -TY || x < -TX)) poly(p, T.Building); return { tiles, buildings: [] }; } // nothing of the centre is here
 
   // Ground
   poly([[-11, -3], [51, -7], [63, 25], [63, 65], [-20, 65]], T.Concrete);
@@ -362,9 +368,7 @@ function layPiece(S: number, W: number, H: number, OX: number, OY: number) {
   }
   line([[-235, 70], ...TO_RING], 4.4, T.Road); line([[-235, 75], ...FROM_RING.slice().reverse()], 4.4, T.Road); // the boulevard goes on past the pavement of the side street
 
-  // What was missing between all these: only where there is still grass, so nothing that is drawn changes
-  for (const [w, t, p] of MENDS) line(p, w, t as T, T.Grass);
-  for (const [w, p] of MEND_LANES) { line(p, w, T.Road, T.Grass); line(p, w, T.Road, T.Concrete); }
+  mend();
 
   // Buildings
   const buildings: Building[] = BUILDINGS.map(([style, tone, p]) => {
@@ -437,6 +441,7 @@ export function buildWorld(): World {
   for (const p of GREEN) if (p.kind === 'tree') post(Math.floor(p.x), Math.floor(p.y - 0.3));
   each((tx, ty) => { if (!reached(tx + 0.5 - OX, ty + 0.5 - OY) && !openSouth(tx + 0.5 - OX, ty + 0.5 - OY, tiles[idx(tx, ty)])) solid[idx(tx, ty)] = 1; });
   // The mended ways are open where they are laid
+  for (const p of YARDS) near2(p, (tx, ty) => { const i = idx(tx, ty); if (tiles[i] === T.Gravel && inside(tx + 0.5 - OX, ty + 0.5 - OY, p)) solid[i] = 0; });
   for (const [w, t, p] of MENDS) for (let i = 1; i < p.length; i++) { const [a, b] = p[i - 1], [c, d] = p[i], l = Math.hypot(c - a, d - b) || 1; for (let s = 0; s <= l; s += 0.5) for (let o = -w / 2; o <= w / 2; o += 0.5) { const x = Math.floor(a + ((c - a) * s - (d - b) * o) / l + OX), y = Math.floor(b + ((d - b) * s + (c - a) * o) / l + OY); if (inMap(x, y) && (tiles[idx(x, y)] === t || tiles[idx(x, y)] === T.Road)) solid[idx(x, y)] = 0; } }
   // North, east and south of the centre everything is closed but the street and what belongs to it
   const drawn = (tx: number, ty: number) => ty >= TOWN.y && ty < TOWN.y + TOWN.h && tx >= TOWN.x && tx < TOWN.x + TOWN.w;

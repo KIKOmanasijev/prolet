@@ -6,7 +6,7 @@ Marks: **seen** = on a photo; **part** = some of it on a photo or from above, th
 
 ## Sources
 
-- Outlines, streets, crossings, fountains, benches, trees, floors: OpenStreetMap, © OpenStreetMap contributors, ODbL. `art/around.ts` fetches the houses beyond the map again.
+- Outlines, streets, crossings, fountains, benches, trees, floors: OpenStreetMap, © OpenStreetMap contributors, ODbL.
 - Photos from Wikimedia Commons, looked at only, nothing of them is in the game:
 - Ljupco Santov i Rade Kratovce - Kocani.jpg (2023-09-01, CC BY-SA 4.0): https://commons.wikimedia.org/wiki/File:Ljupco_Santov_i_Rade_Kratovce_-_Kocani.jpg
 - Кочани 12.jpg (2023-08-24, CC BY-SA 4.0): https://commons.wikimedia.org/wiki/File:%D0%9A%D0%BE%D1%87%D0%B0%D0%BD%D0%B8_12.jpg
@@ -33,7 +33,6 @@ Where sources disagree the newest one counts.
 
 - The outlines of the 68 OSM buildings inside the map lie within 4 m of ours. Three of ours cover several houses or parts and are split now: the villa, the apartment house and the post office.
 - Missing: way 1046623659, a one-storey building at (-20,-57), and a gazebo at (-148,105). Not added, because people walk there.
-- Outside the map 756 more houses stand as plain blocks with roofs. Each is the smallest rectangle around its OSM outline. Only a few have a number of floors in OSM; the others are 1 to 3, and 9 for the tall blocks in the north-west, which is a guess.
 - Different on purpose: Prolet's own size and La Cucina's kiosk, the Christmas market, the stalls, the cars. On the listings La Cucina has the same address as Prolet, Никола Карев 1, and its pin is in the same building.
 - The coffee station's place is now listed as River Espresso Studio. Since 30 December 2026 the game calls it River too, with red letters on black as on the kiosk.
 
@@ -549,3 +548,13 @@ The game was compared with OpenStreetMap, metre by metre: which measured street,
 - **Guessed:** widths (asphalt 4.6 m, earth 3.4 m, paths 1.8 m), and that the stairs are of concrete. They follow the slope without single steps.
 - **Known and still wrong:** the yard at (-143, 8) is measured as one block of flats of 2,200 m², the game has a smaller building with a car park.
 - `npx tsx art/mends.ts`, then `npm run pack`, paints them into the drawn ground of the map view.
+
+## Measured houses instead of made-up ones, the railway strip (1.176.5)
+Compared with OpenStreetMap again, this time the whole map; the satellite picture of 2026 and street pictures of June 2026 were looked at only.
+
+- **Replaced:** 13 made-up houses, all but one in the east, by 11 measured outlines (`SWAPPED` and `GONE` in `shared/mends*.ts`); a shed and a garage are new. The U-shaped yard on 9ти Мај, one outline of 720 m² in OSM, stands as five low wings.
+- **Seen:** the yard (one floor, crumbling plaster, old tiles), the white house on ул. Иван Иванов - Балашо, the beige one with the brick-red balcony on ул. Гошо Викентиев, the earth road and the bare strip between ул. Тодосија Паунов and the railway. The looks of the other houses are guesses.
+- **Seen from above:** the building site beside Cacao Libre: the two houses `hill-qa` and `hill-qb` are gone. The measured block of 2,200 m² there is the whole site, the building the game has is right. The same is true for the court.
+- **Guessed:** the single trees and bushes along the rails; where they are thick is seen.
+- **Removed:** the backdrop of round crowns (`around.ts`): all of it stood where one walks now.
+- The mended ways were missing in the 3D ground outside the drawn centre and on the big map there; `mend()` in `shared/world.ts` and `src/south2d.ts` lays them everywhere.

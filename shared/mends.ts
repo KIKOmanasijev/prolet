@@ -2,7 +2,8 @@
  * What was missing between the drawn streets: the earth road up the hill above the park, the lane between ул. Димитар Влахов and the
  * street below it, stairs and footpaths, a few sheds. Everything is measured (mends-data.ts) and only laid where there was grass.
  */
-import { DIRT, FLIGHTS, LANES, SHEDS, WALKS } from './mends-data.js';
+import { eastLook } from './east.js';
+import { DIRT, FLIGHTS, LANES, OVER_RAILS, RAILSIDE, SHEDS, SWAPPED, WALKS } from './mends-data.js';
 import { westLook } from './west.js';
 import type { Look } from './looks.js';
 import type { Pt } from './world.js';
@@ -10,9 +11,30 @@ import type { Pt } from './world.js';
 const GRAVEL = 1, CONCRETE = 3;
 /** Width, kind of ground, line: kerbs first, asphalt last. */
 export const MENDS: [number, number, Pt[]][] = [
-  ...LANES.map(([w, p]): [number, number, Pt[]] => [w + 1.8, CONCRETE, p]), ...WALKS.map(([w, p]): [number, number, Pt[]] => [w, CONCRETE, p]), ...FLIGHTS.map(([w, p]): [number, number, Pt[]] => [w, CONCRETE, p]), ...DIRT.map(([w, p]): [number, number, Pt[]] => [w, GRAVEL, p]),
+  ...LANES.map(([w, p]): [number, number, Pt[]] => [w + 1.8, CONCRETE, p]), ...WALKS.map(([w, p]): [number, number, Pt[]] => [w, CONCRETE, p]), ...FLIGHTS.map(([w, p]): [number, number, Pt[]] => [w, CONCRETE, p]), ...[...DIRT, RAILSIDE, OVER_RAILS].map(([w, p]): [number, number, Pt[]] => [w, GRAVEL, p]),
 ];
 /** Asphalt goes over its own kerb, too. */
 export const MEND_LANES: [number, Pt[]][] = LANES.map(([w, p]) => [w, p]);
-export const MEND_HOUSES: [string, Pt[]][] = SHEDS;
-export const MEND_LOOKS: Record<string, Look> = Object.fromEntries(SHEDS.map(([id, p], i) => [id, westLook(`r${5400 + i}`, p)]));
+/** Bare gravel, seen from above: the cleared building site beside Cacao Libre on ул. 22ри Октомври, and the strip between the street and the railway. Only over grass. */
+export const YARDS: Pt[][] = [
+  [[-134, -36.5], [-125.5, -33], [-124.8, -15], [-139, -3], [-153, -9.5], [-162.5, -0.8], [-168, 8], [-178, 3], [-168.5, -10.5], [-152, -26]],
+  [[352, 308], [433, 319], [500, 332.5], [545, 343], [540, 357], [485, 349.5], [433, 340.5], [356, 327.5], [346, 320]],
+];
+/** Made-up houses where measured ones stand. */
+export const GONE = new Set(['e146', 'e568', 'e2722', 'e2723', 'e566', 'e2287', 'e3746', 'e1361', 'e1362', 'e1360', 'e1384', 'e2310', 'e208']);
+export const MEND_HOUSES: [string, Pt[]][] = [...SHEDS, ...SWAPPED];
+
+/** The low houses round the yard on 9ти Мај: crumbling plaster, brown wood, old tiles. Seen from the street. */
+const OLD = (wall: string, front: number[], more: Partial<Look> = {}): Look => ({ floors: 1, low: 2.8, bay: 3.4, wall, plinth: '#8d8272', trim: '#a08f74', frame: '#5e4632', front, up: '.', ground: 'w.Dw', side: '.w', yard: '.w', roof: 'hip', tiles: '#a2553c', chimneys: 1, ac: 0, ...more });
+const SEEN: Record<string, Look> = {
+  'maj-n': OLD('#c9b793', [30], { ground: 'w.w', chimneys: 3 }), 'maj-w': OLD('#bfa884', [300], { ground: '.w', chimneys: 0 }), 'maj-e': OLD('#c4b08c', [120], { ground: 'w.', chimneys: 0 }),
+  'maj-s': OLD('#e4dfd2', [270, 180], { ground: 'w', frame: '#6b5138', chimneys: 2 }), 'maj-t': OLD('#d6cbb4', [210], { chimneys: 2 }),
+  // White and a little stained, dark brown windows below a wide wooden eave
+  w850503172: { ...eastLook('e9002', SWAPPED[8][1]), floors: 2, wall: '#e6e2da', frame: '#4a372c', trim: '#f2f0ea', plinth: '#7d7a74', roof: 'hip', tiles: '#b0603f', ground: 'wDw' },
+  // Beige, a long balcony with a brick-red parapet
+  w852078201: { ...eastLook('e9006', SWAPPED[11][1]), floors: 2, wall: '#d6cdb8', frame: '#8a6a4c', trim: '#a5503f', up: 'BwB', rail: 'solid', railing: '#a5503f', roof: 'hip', tiles: '#a8583c' },
+};
+export const MEND_LOOKS: Record<string, Look> = {
+  ...Object.fromEntries(SHEDS.map(([id, p], i) => [id, westLook(`r${5400 + i}`, p)])),
+  ...Object.fromEntries(SWAPPED.map(([id, p], i) => [id, SEEN[id] ?? (i > 14 ? OLD('#b9b2a4', [120], { low: 2.4, ground: 'g', side: '.', yard: '.', roof: 'flat', tiles: '#8f8a80', chimneys: 0 }) : eastLook(`e${9010 + i}`, p))])),
+};

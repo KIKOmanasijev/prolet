@@ -1,22 +1,25 @@
 /** The ways of shared/mends.ts in the drawn ground of the map view, from the surfaces in south-ground.webp: npx tsx art/mends.ts, then npm run pack. Once after they changed. */
 import { createCanvas, loadImage } from '@napi-rs/canvas';
 import { writeFileSync } from 'node:fs';
-import { MEND_LANES, MENDS } from '../shared/mends.js';
-import { layGround, OX, OY, TOWN } from '../shared/world.js';
+import { MEND_LANES, MENDS, YARDS } from '../shared/mends.js';
+import { inside } from '../shared/looks.js';
+import { layGround, OX, OY, TOWN, type Pt } from '../shared/world.js';
 import { SURFACES } from '../src/south2d.js';
 
 const { w: W, h: H, x: L, y: N } = TOWN, P = 32, S = 8, A = 'src/art', { tiles } = layGround(S, TOWN), sheet = await loadImage(`${A}/south-ground.webp`), g = createCanvas(sheet.width, 96).getContext('2d'); g.drawImage(sheet, 0, 0);
 const patch = new Map(SURFACES.map(([t], i) => [t as number, g.getImageData(i * 96, 0, 96, 96).data])), fold = (v: number) => { const k = v % 192; return k < 96 ? k : 191 - k; };
 const mini = createCanvas(W * 2, H * 2), m = mini.getContext('2d'); m.drawImage(await loadImage(`${A}/mini.webp`), 0, 0);
 const big = createCanvas(W * 5, H * 5), b = big.getContext('2d'); b.imageSmoothingQuality = 'high'; b.drawImage(await loadImage(`${A}/atlas.webp`), 0, 0); let made = 0;
+// The block of Cacao Libre is drawn again, and what is left of two houses that were pulled down there
+const BLOCK: Pt[] = [[-178, 8], [-168, -16], [-152, -36], [-128, -44], [-122, -30], [-112, 20], [-112, 38], [-160, 38], [-160, 10]], DOWN: Pt[] = [[-150.5, -27.5], [-166.5, -12]], again = (x: number, y: number, t: number) => DOWN.some(([a, b]) => Math.hypot(a - x, b - y) < 11.5) || (t !== 0 && inside(x, y, BLOCK));
 // The pixels under a line, by piece
 const lines = [...MENDS, ...MEND_LANES.map(([w, p]) => [w, 4, p] as const)];
 for (let j = 0; j < H / 30; j++) for (let i = 0; i < W / 32; i++) {
-  const x0 = i * 32 + L - OX, y0 = j * 30 + N - OY, here = lines.flatMap(([w, t, p]) => p.slice(1).map((q, k) => ({ w, t, a: p[k], c: q }))).filter(({ w, a, c }) => Math.max(a[0], c[0]) + w > x0 && Math.min(a[0], c[0]) - w < x0 + 32 && Math.max(a[1], c[1]) + w > y0 && Math.min(a[1], c[1]) - w < y0 + 30); if (!here.length) continue;
+  const x0 = i * 32 + L - OX, y0 = j * 30 + N - OY, here = lines.flatMap(([w, t, p]) => p.slice(1).map((q, k) => ({ w, t, a: p[k], c: q }))).filter(({ w, a, c }) => Math.max(a[0], c[0]) + w > x0 && Math.min(a[0], c[0]) - w < x0 + 32 && Math.max(a[1], c[1]) + w > y0 && Math.min(a[1], c[1]) - w < y0 + 30); const yards = YARDS.filter((p) => Math.max(...p.map((q) => q[0])) > x0 && Math.min(...p.map((q) => q[0])) < x0 + 32 && Math.max(...p.map((q) => q[1])) > y0 && Math.min(...p.map((q) => q[1])) < y0 + 30); const block = x0 < -110 && x0 + 32 > -180 && y0 < 40 && y0 + 30 > -45; if (!here.length && !yards.length && !block) continue;
   const file = `${A}/ground-${i}-${j}.webp`, cv = createCanvas(1024, 960), c = cv.getContext('2d'); c.drawImage(await loadImage(file), 0, 0); const im = c.getImageData(0, 0, 1024, 960), d = im.data; let touched = false;
   for (let y = 0; y < 960; y++) for (let x = 0; x < 1024; x++) {
     const X = x0 + x / P, Y = y0 + y / P, t = tiles[Math.floor((j * 30 + y / P) * S) * W * S + Math.floor((i * 32 + x / P) * S)], s = patch.get(t);
-    if (!s || !here.some((q) => { if (q.t !== t) return false; const u = q.c[0] - q.a[0], v = q.c[1] - q.a[1], k = Math.max(0, Math.min(1, ((X - q.a[0]) * u + (Y - q.a[1]) * v) / (u * u + v * v || 1))); return Math.hypot(q.a[0] + u * k - X, q.a[1] + v * k - Y) <= q.w / 2; })) continue;
+    if (!s || !again(X, Y, t) && !(t === 1 && yards.some((p) => inside(X, Y, p))) && !here.some((q) => { if (q.t !== t) return false; const u = q.c[0] - q.a[0], v = q.c[1] - q.a[1], k = Math.max(0, Math.min(1, ((X - q.a[0]) * u + (Y - q.a[1]) * v) / (u * u + v * v || 1))); return Math.hypot(q.a[0] + u * k - X, q.a[1] + v * k - Y) <= q.w / 2; })) continue;
     const o = (y * 1024 + x) * 4, k = (fold(Math.floor((j * 30) * P) + y) * 96 + fold(i * 1024 + x)) * 4; d[o] = s[k]; d[o + 1] = s[k + 1]; d[o + 2] = s[k + 2]; touched = true;
   }
   if (!touched) continue; c.putImageData(im, 0, 0); writeFileSync(file, await cv.encode('webp', 84)); m.drawImage(cv, i * 64, j * 60, 64, 60); b.drawImage(cv, i * 160, j * 150, 160, 150); made++;

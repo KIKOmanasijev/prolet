@@ -1,12 +1,21 @@
 import { expect, it } from 'vitest';
-import { blocked, buildWorld, OX, OY } from '../shared/world.js';
-import { DIRT, FLIGHTS, LANES, SHEDS, WALKS } from '../shared/mends-data.js';
-import { MEND_LOOKS } from '../shared/mends.js';
+import { blocked, buildWorld, OX, OY, T, W } from '../shared/world.js';
+import { DIRT, FLIGHTS, LANES, OVER_RAILS, RAILSIDE, SHEDS, SWAPPED, WALKS } from '../shared/mends-data.js';
+import { GONE, MEND_LOOKS } from '../shared/mends.js';
+import { SOUTH_BUILDINGS } from '../shared/south.js';
+import { inside } from '../shared/looks.js';
 
 const world = buildWorld();
 it('the ways that were missing in the centre can be walked', () => {
   const shut: string[] = [];
-  for (const [kind, list] of Object.entries({ LANES, DIRT, FLIGHTS, WALKS })) for (const [, p] of list) { let n = 0, bad = 0; for (let i = 1; i < p.length; i++) { const [a, b] = p[i - 1], [c, d] = p[i], k = Math.ceil(Math.hypot(c - a, d - b) * 2); for (let s = 0; s <= k; s++) { n++; if (blocked(world, a + ((c - a) * s) / k + OX, b + ((d - b) * s) / k + OY)) bad++; } } if (bad / n > 0.25) shut.push(`${kind} ${p[0]} … ${p[p.length - 1]}: ${bad} of ${n}`); }
+  for (const [kind, list] of Object.entries({ LANES, DIRT, FLIGHTS, WALKS, rails: [RAILSIDE, OVER_RAILS] })) for (const [, p] of list) { let n = 0, bad = 0; for (let i = 1; i < p.length; i++) { const [a, b] = p[i - 1], [c, d] = p[i], k = Math.ceil(Math.hypot(c - a, d - b) * 2); for (let s = 0; s <= k; s++) { n++; if (blocked(world, a + ((c - a) * s) / k + OX, b + ((d - b) * s) / k + OY)) bad++; } } if (bad / n > 0.25) shut.push(`${kind} ${p[0]} … ${p[p.length - 1]}: ${bad} of ${n}`); }
   expect(shut).toEqual([]);
 });
-it('the sheds have a look', () => { for (const [id] of SHEDS) expect(MEND_LOOKS[id], id).toBeTruthy(); });
+it('the sheds have a look', () => { for (const [id] of [...SHEDS, ...SWAPPED]) expect(MEND_LOOKS[id], id).toBeTruthy(); });
+it('a measured house stands alone in its place, off the street', () => {
+  const bad: string[] = [];
+  for (const [id, p] of SWAPPED) for (const [other, q] of SOUTH_BUILDINGS) if (/^e\d/.test(other) && q.some(([x, y]) => inside(x, y, p) && p.every(([a, b]) => Math.hypot(a - x, b - y) > 0.4))) bad.push(`${id} ${other}`);
+  for (const [id] of SOUTH_BUILDINGS) if (GONE.has(id)) bad.push(id);
+  for (const [id, p] of SWAPPED) { let n = 0, on = 0; const xs = p.map((q) => q[0]), ys = p.map((q) => q[1]); for (let y = Math.min(...ys); y < Math.max(...ys); y++) for (let x = Math.min(...xs); x < Math.max(...xs); x++) if (inside(x, y, p)) { n++; if (world.tiles[Math.floor(y + OY) * W + Math.floor(x + OX)] === T.Building) on++; } if (on / n < 0.7) bad.push(`${id} ${on}/${n}`); }
+  expect(bad).toEqual([]);
+});

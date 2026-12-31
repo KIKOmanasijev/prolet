@@ -160,8 +160,6 @@ export const CENTRE_LOOKS: Record<string, Look> = {
   'hill-wb': HOUSE('#efeeea', 2, '#b5583a', { roof: 'hip', up: 'wBw' }),
   'hill-wc': HOUSE('#dcd6c8', 1, '#b5583a', { roof: 'hip', up: 'BwB' }),
   'hill-wd': HOUSE('#e4dcc6', 2, '#b5583a', { roof: 'gable', up: 'wBB' }),
-  'hill-qa': HOUSE('#cdbfa6', 2, '#a06a50', { roof: 'hip', up: 'wBw' }),
-  'hill-qb': HOUSE('#d8d2c4', 1, '#8f8c86', { roof: 'gable', up: 'BwB' }),
   /* ---- ул. Димитар Влахов south of InnoVerse, and its roundabout; from the street (June 2026), backs and roofs a guess. West side first ---- */
   'w1046255787': HOUSE('#e2b95c', 2, '#8a4a38', { front: [130, 215], up: 'wBw', ground: 'SSS', base: '#8d8f90', trim: '#8a3a30', shops: 'ox', awning: '#e2b95c' }),
   'w1044336431': HOUSE('#cbbfa8', 2, '#8f5a48', { front: [123, 30], up: 'w.w', ground: 'SDS', shops: 'x' }),

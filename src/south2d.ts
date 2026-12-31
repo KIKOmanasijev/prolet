@@ -2,6 +2,7 @@
  * The map view behind the police station. The centre has pictures made in Blender; ул. Тодосија Паунов is painted while one
  * walks, piece by piece, from the same shapes the 3D view is built of. art/south.ts paints the big map with it.
  */
+import { MEND_LANES, MENDS, YARDS } from '../shared/mends.js';
 import { sprite, type Canvas, type Ctx } from './canvas.js';
 import { CHUNK, pic, type Pic } from './art.js';
 import { FONT } from './font.js';
@@ -28,7 +29,9 @@ export function paintSouth(c: Ctx, x0: number, y0: number, w: number, h: number,
   const stroke = (p: Pt[], col: string | CanvasPattern, wide: number, up = 0, cap: CanvasLineCap = 'butt') => { c.beginPath(); for (const [x, y] of p) c.lineTo(X(x), Y(y - up)); c.strokeStyle = col; c.lineWidth = wide * P; c.lineCap = cap; c.lineJoin = 'round'; c.stroke(); };
   const disc = (x: number, y: number, r: number, col: string | CanvasPattern, up = 0) => { c.beginPath(); c.arc(X(x), Y(y - up), r * P, 0, 7); c.fillStyle = col; c.fill(); };
   c.fillStyle = fills(T.Grass); c.fillRect(0, 0, w * P, h * P);
-  laySouth({ poly: (p, t) => { if (sees(boxOf(p))) fill(p, fills(t)); }, line: (p, wide, t) => { if (sees(boxOf(p), wide)) stroke(p, fills(t), wide); }, disc: (x, y, r, t) => { if (sees([x, y, x, y], r)) disc(x, y, r, fills(t)); } });
+  // The mended ways lie on grass only: they are drawn right after it, everything else comes on top
+  const mend = () => { for (const p of YARDS) if (sees(boxOf(p))) fill(p, fills(T.Gravel)); for (const [wide, t, p] of MENDS) if (sees(boxOf(p), wide)) stroke(p, fills(t), wide); for (const [wide, p] of MEND_LANES) if (sees(boxOf(p), wide)) stroke(p, fills(T.Road), wide); }; mend();
+  laySouth({ poly: (p, t) => { if (!sees(boxOf(p))) return; fill(p, fills(t)); if (t === T.Grass) { c.save(); path(p); c.clip(); mend(); c.restore(); } }, line: (p, wide, t) => { if (sees(boxOf(p), wide)) stroke(p, fills(t), wide); }, disc: (x, y, r, t) => { if (sees([x, y, x, y], r)) disc(x, y, r, fills(t)); } });
   c.strokeStyle = '#e6e5df'; for (const [list, wide] of [[southStripes, 0.48], [southLines, 0]] as const) for (const l of list) if (sees([Math.min(l[0], l[2]), Math.min(l[1], l[3]), Math.max(l[0], l[2]), Math.max(l[1], l[3])], 1)) { c.lineWidth = (wide || l[4]!) * P; c.lineCap = 'butt'; c.beginPath(); c.moveTo(X(l[0]), Y(l[1])); c.lineTo(X(l[2]), Y(l[3])); c.stroke(); }
   for (const p of RAILS) if (sees(boxOf(p), 3)) { stroke(p, '#857d70', 3); c.setLineDash([0.24 * P, 0.4 * P]); stroke(p, '#5a4a3c', 2.4); c.setLineDash([]); for (const o of [-0.72, 0.72]) stroke(p.map(([x, y]) => [x, y + o]), '#b9b0a6', 0.1); }
   for (const [x, y, r] of RINGS) if (sees([x, y, x, y], r + 1)) { c.setLineDash([0.9 * P, 0.9 * P]); c.beginPath(); c.arc(X(x), Y(y), r * P, 0, 7); c.lineWidth = 0.3 * P; c.strokeStyle = '#2d2c2b'; c.stroke(); c.lineDashOffset = 0.9 * P; c.strokeStyle = '#d8ae42'; c.stroke(); c.lineDashOffset = 0; c.setLineDash([]); for (let i = 0; i < r * 5; i++) { const t = i * 2.399, q = Math.sqrt((i + 0.5) / (r * 5)) * (r - 1.4) + 0.7, a = x + Math.cos(t) * q, b = y + Math.sin(t) * q, col = [['#2f4f2a', '#41682f', '#578239'], ['#4a1c26', '#6a2a34', '#8a3a48'], ['#22381a', '#2f4a22', '#456a30']][i % 7 === 2 ? 1 : i % 4 ? 0 : 2]; for (let k = 0; k < 3; k++) disc(a - k * 0.06, b, 0.62 - k * 0.17, col[k], k * (i % 4 ? 0.12 : 0.4)); } }

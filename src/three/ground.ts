@@ -6,7 +6,6 @@ import { BRIDGES, UPPER } from '../../shared/north.js';
 import { across, OX, OY, RIVER, RIVER_END, ROADS, T, TOWN } from '../../shared/world.js';
 import { UNDER } from '../../shared/steps.js';
 import { STREETS } from '../../shared/town.js';
-import { makeAround } from './around.js';
 import { breath, layers, surface } from './assets.js';
 import { lay, SLATE, type Laid } from './lay.js';
 import { bend, makeLand } from './land.js';
@@ -322,7 +321,7 @@ export async function makeGround(quick: boolean, laid: Promise<Laid>) {
   group.add(bend(paint, 2.5).mesh(new THREE.MeshStandardMaterial({ color: '#d8d6cc', roughness: 0.8, transparent: true, opacity: 0.75, side: THREE.DoubleSide, depthWrite: false }), false));
 
   /* ---- beyond the map: meadows, then the hills around Kočani ---- */
-  group.add(makeLand(), makeAround(quick), makeRoads(id, S, banks));
+  group.add(makeLand(), makeRoads(id, S, banks));
 
   const grassy = (x: number, z: number) => x < L || z < N || x >= L + W || z >= N + H || id[Math.floor((z - N) * S) * w + Math.floor((x - L) * S)] === T.Grass;
   return { group, barriers, grass: grassy, paint: paint_, bed: bed_, tick: (time: number) => { flow.value = (time / 9000) % 1000; } };
