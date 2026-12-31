@@ -520,8 +520,8 @@ The map grows 1,280 m to the west and 736 m to the south (`OX`, `H`, `TOWN.x` in
 - **Made up:** 587 houses `m0`, `m1` ... along streets where OpenStreetMap has no houses; the pictures in the mosaics and on the painted wall; every single grave, without names; the fittings of the stadium and the playgrounds.
 - **From Google Maps only:** the small shops. Each is in the measured house next to its place, its board is a guess.
 - **Estimated:** widths of roads, trees, lamps, parked cars, the courts, where exactly the hotel and the shops of the fuel stations stand.
-- **Missing:** the factories south of the railway, the villages beyond the edge.
-- The rooms of the homes (`SLOTS` in `shared/homes.ts`) lie on closed ground south of the railway. Whoever opens that ground has to move them: `tests/homes.test.ts` says so.
+- **Missing:** the villages beyond the edge.
+- The rooms of the homes (`SLOTS` in `shared/homes.ts`) lie on closed ground in the south-east corner (`CORNER` in `shared/fields.ts`). Whoever opens that ground has to move them: `tests/homes.test.ts` says so.
 
 ## The seams between the centre and the rest (1.174.0)
 The quarter east of the park (ул. АСНОМ, ул. Иван Иванов-Балашо, ул. 8ми Септември, ул. Кузман Јосифовски Питу in front of the school) and the houses where the west begins. Code in `shared/seams.ts`, data in `shared/seams-data.ts`; all outlines and lines of streets are from OpenStreetMap, street pictures and the satellite picture were looked at only.
@@ -531,3 +531,12 @@ The quarter east of the park (ул. АСНОМ, ул. Иван Иванов-Ба
 - **Estimated:** trees, lamps, parked cars, the white block with Cacao Libre (its outline is simplified).
 - `openSeam()` opens the strips x > 111 and y > 129 of the drawn centre that used to be closed; `tests/seams.test.ts` walks the streets there.
 - `npx tsx art/strip.ts fresh` draws only the pieces beyond the old edge. Without `fresh` it paints over drawn pieces again, shadows included.
+
+## South of the railway: ул. Индустриска, ул. Дамјан Груев, Кочанско Поле (1.176.0)
+The strip of factories, the unpaved road through the yards, the expressway, Оризарска Река and the rice fields. Code in `shared/fields.ts`, data in `shared/fields-data.ts` (made by a script), water, silos, bales and rows of stubble in `src/three/fields.ts`. The lines of the streets, the river and the ditches are from OpenStreetMap; street pictures and the satellite picture were looked at only.
+
+- **Seen:** the white mill and the silos of Жито Ориз, the red and orange halls of Леви Агро, the hall with the green roof, the long blue hall, the yards with buses, pallets and old cars, the Muslim cemetery behind its trees, wooden sheds and gardens along the unpaved road.
+- **Measured roughly from above:** the 62 halls and the yards. Where one touched a street it was moved back a few metres. Doors, windows and boards are guesses, so is the place of the institute.
+- **Made up:** every field, bale, tree and grave. The fields have the size, the tilt and the narrow banks of the real ones, but no single one is real.
+- **Missing:** solar panels, the wooden poles along the road, the interchange further south, water in the fields (it is winter).
+- The corner x > 2060, y > 1104 is closed: the rooms of the homes lie there (`shared/homes.ts`).
