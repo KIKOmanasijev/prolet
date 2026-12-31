@@ -23,7 +23,7 @@ const PITCHES: Pt[][] = [[[517.5, -546.5], [549, -555.5], [562, -515], [528, -49
 export function layEast(pen: Pen) {
   for (const [w, , p] of EAST_STREETS) pen.line(p, w + (w > 6 ? 2.8 : 1.7), CONCRETE);
   for (const p of EAST_PATHS) pen.line(p, 1.9, CONCRETE);
-  pen.poly([[843, -424], [854, -452], [866, -450], [864, -440], [846, -438], [846, -428], [862, -428], [862, -422]], GRAVEL); pen.poly([[990, -198], [992, -184], [1012, -186], [1018, -230], [1011, -230], [1011, -198]], CONCRETE);
+  pen.poly([[838, -431], [849, -445], [854, -429], [842, -418]], GRAVEL); pen.poly([[990, -198], [992, -184], [1012, -186], [1018, -230], [1011, -230], [1011, -198]], CONCRETE);
   pen.poly(PITCHES[0], CONCRETE); pen.poly(PITCHES[1], COURT);
   for (const [w, , p] of EAST_STREETS) pen.line(p, w, ROAD);
 }
@@ -39,7 +39,7 @@ export function gates(p: Pt[]): Pt[][] {
   p.forEach((b, i) => { if (!i) { if (offEast(b[0], b[1], 0.4)) run.push(b); return; } const a = p[i - 1], n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.5) || 1; for (let k = 1; k <= n; k++) { const q: Pt = [a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n]; if (!offEast(q[0], q[1], 0.4)) { end(); continue; } if (run.length > 1 && k > 1) run.pop(); run.push(q); } }); end(); return out;
 }
 /** The grass one can walk on; `edge`: the northern side of ул. Тодосија Паунов, from west to east. */
-export const eastLawns = (edge: Pt[]): Pt[][] => [[[140, -1036], [2344, -1036], [2344, edge[edge.length - 1][1]], ...[...edge].reverse(), [177, edge[0][1]], [177, -349], [140, -349]], [[-366, 164], [-200, 164], [-268, 211], [-268, 538], [-366, 538]]];
+export const eastLawns = (edge: Pt[]): Pt[][] => [[[140, -1036], [2472, -1036], [2472, edge[edge.length - 1][1]], ...[...edge].reverse(), [177, edge[0][1]], [177, -349], [140, -349]], [[-366, 164], [-200, 164], [-268, 211], [-268, 538], [-366, 538]]];
 
 type Fence = 'iron' | 'pipe' | 'mesh' | 'low' | 'white' | 'wall' | 'rail' | 'wood';
 export const eastFences = (): [Fence, Pt[]][] => [['mesh', [[517.7, -546.9], [548.8, -555.9], [561.8, -515.3]]], ['mesh', [[528.4, -497.3], [518, -545.7]]]];
@@ -63,6 +63,8 @@ const SHOPS: [number, number, string, string, string, string][] = [ // where, na
   [555, -226, 'АВТО СЕРВИС', '#26282b', '#f0c43a', 'e'], [581, -254, 'ФРИЗЕРСКО СТУДИО', '#f4f2ee', '#8a3a6a', 'h'], [726, -287, 'АВТО ДЕТАЈЛИНГ', '#17181a', '#ffffff', 'e'], [579, -55, 'АВТО СЕРВИС', '#c8322a', '#ffffff', 'e'], [816, -500, 'СТИЛ', '#f4f2ee', '#26282b', 'h'], [391, -875, 'БЕРБЕР', '#26282b', '#ffffff', 'h'],
   [1546, -688, 'БЕРБЕР', '#1f3f6a', '#ffffff', 'h'], [1489, -434, 'НЕНА ДИЗАЈН', '#f4f2ee', '#b03a6a', 't'], [1415, -393, 'TAXI ROYAL', '#f0c43a', '#17181a', 'o'], [1339, -236, 'VALMAL', '#2456a8', '#ffffff', 'o'], [1566, 28, 'АВТО ДЕЛОВИ', '#d8232a', '#ffffff', 'e'],
 ];
+/** The tall iron cross on the meadow beside the chapel. */
+export const IRON_CROSS: Pt = [860, -437];
 const mid = (p: Pt[]): Pt => [p.reduce((s, q) => s + q[0], 0) / p.length, p.reduce((s, q) => s + q[1], 0) / p.length];
 /** The shop is in the house that stands closest to its place. */
 const OPEN = SHOPS.map((s) => { let best = FILL[0], d = 1e9; for (const h of FILL) { const [x, y] = mid(h[1]), q = Math.hypot(x - s[0], y - s[1]); if (q < d) { d = q; best = h; } } return { s, h: best }; });
@@ -87,6 +89,6 @@ export const EAST_LAMP_POSTS = EAST_LAMPS.map(([x, y, a]): [number, number, numb
 /** A name every forty metres of every street that has one. */
 const STREET_PLACES = EAST_STREETS.flatMap(([w, name, p]) => { if (!name) return []; const out: [string, string, number, number, number, number][] = [], m = w / 2 + 4; for (let i = 1; i < p.length; i++) { const [a, b] = p[i - 1], [c, d] = p[i], k = Math.max(1, Math.ceil(Math.hypot(c - a, d - b) / 40)); for (let j = 0; j < k; j++) { const x = a + ((c - a) * j) / k, y = b + ((d - b) * j) / k, u = a + ((c - a) * (j + 1)) / k, v = b + ((d - b) * (j + 1)) / k; out.push([`ул. ${name}`, `ул. ${name}`, Math.min(x, u) - m, Math.min(y, v) - m, Math.max(x, u) + m, Math.max(y, v) + m]); } } return out; });
 export const EAST_PLACES: [string, string, number, number, number, number][] = [
-  ['Свети Димитрија', 'Црква', 843, -456, 880, -412], ['Филтер станица', 'Вода за градот', 392, -222, 484, -98], ['Игралиште', 'Фудбал', 512, -560, 566, -492], ...OPEN.map(({ s, h }): [string, string, number, number, number, number] => { const [x, y] = mid(h[1]); return [s[2], 'Продавница', x - 8, y - 8, x + 8, y + 8]; }), ...STREET_PLACES,
+  ['Свети Димитрија', 'Црква', 840, -446, 872, -412], ['Филтер станица', 'Вода за градот', 392, -222, 484, -98], ['Игралиште', 'Фудбал', 512, -560, 566, -492], ...OPEN.map(({ s, h }): [string, string, number, number, number, number] => { const [x, y] = mid(h[1]); return [s[2], 'Продавница', x - 8, y - 8, x + 8, y + 8]; }), ...STREET_PLACES,
 ];
-export const EAST_PINS: [string, string, number, number][] = [['Свети Димитрија', 'Црква', 846.5, -426], ['Филтер станица', 'Вода за градот', 440, -166], ['Игралиште', 'Фудбал', 538, -528]];
+export const EAST_PINS: [string, string, number, number][] = [['Свети Димитрија', 'Црква', 843, -425], ['Филтер станица', 'Вода за градот', 440, -166], ['Игралиште', 'Фудбал', 538, -528]];

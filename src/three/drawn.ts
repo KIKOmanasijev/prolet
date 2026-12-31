@@ -122,6 +122,19 @@ export class Drawn {
   }
   /** A step from one spot to another, along whatever is drawn there. Whoever is in something already may walk on, or nobody would get out. */
   step(ox: number, oz: number, x: number, z: number, floor: (x: number, z: number) => number, free: (x: number, z: number) => boolean) {
+    // A sprint frame may cross both sides of a thin railing. Sample at most one body radius apart.
+    const count = Math.ceil(Math.hypot(x - ox, z - oz) / BODY);
+    if (count <= 1) return this.advance(ox, oz, x, z, floor, free);
+    const dx = (x - ox) / count, dz = (z - oz) / count;
+    let p = { x: ox, y: oz };
+    for (let i = 0; i < count; i++) {
+      const next = this.advance(p.x, p.y, p.x + dx, p.y + dz, floor, free);
+      if ((next.x === p.x && next.y === p.y) || !free(next.x, next.y)) break;
+      p = next;
+    }
+    return p;
+  }
+  private advance(ox: number, oz: number, x: number, z: number, floor: (x: number, z: number) => number, free: (x: number, z: number) => boolean): { x: number; y: number } {
     if (!this.sunk(x, z, floor(x, z)) || this.sunk(ox, oz, floor(ox, oz))) return { x, y: z };
     let nx = x, nz = z; for (let i = 0; i < 5; i++) { const s = this.sunk(nx, nz, floor(nx, nz)); if (!s) return Math.hypot(nx - ox, nz - oz) <= Math.hypot(x - ox, z - oz) + 0.05 && free(nx, nz) ? { x: nx, y: nz } : { x: ox, y: oz }; nx += s.x * (s.deep + 1e-3); nz += s.z * (s.deep + 1e-3); }
     return { x: ox, y: oz };

@@ -94,8 +94,8 @@ export class StreetBox {
     return { ...(next && { next }), ...(then && { then }), hides: this.chase ? HIDES_AT.filter((h) => Math.hypot(h.x - this.f.me.x, h.y - this.f.me.y) < 260) : [] };
   }
   /** The same lights on the map view. `spot`: where a place of the town is on the screen, `s`: pixels per dot. */
-  paint(c: CanvasRenderingContext2D, s: number, now: number, spot: (x: number, h: number, y: number) => [number, number] | null) {
-    const l = this.lights; if (!l) return; c.save(); c.globalCompositeOperation = 'lighter'; const lamp = (x: number, y: number, m: number, col: string, a: number) => { const p = spot(x, 0, y); if (!p) return; const [u, v] = [p[0] * s, p[1] * s], r = m * s, g = c.createRadialGradient(u, v, 0, u, v, r); c.globalAlpha = a; g.addColorStop(0, col); g.addColorStop(1, 'transparent'); c.fillStyle = g; c.fillRect(u - r, v - r, 2 * r, 2 * r); };
+  paint(c: CanvasRenderingContext2D, s: number, now: number, spot: (x: number, h: number, y: number) => [number, number] | null, l = this.lights) {
+    if (!l) return; c.save(); c.globalCompositeOperation = 'lighter'; const lamp = (x: number, y: number, m: number, col: string, a: number) => { const p = spot(x, 0, y); if (!p) return; const [u, v] = [p[0] * s, p[1] * s], r = m * s, g = c.createRadialGradient(u, v, 0, u, v, r); c.globalAlpha = a; g.addColorStop(0, col); g.addColorStop(1, 'transparent'); c.fillStyle = g; c.fillRect(u - r, v - r, 2 * r, 2 * r); };
     for (const [g, a] of [[l.next, 0.85 + 0.15 * Math.sin(now / 160)], [l.then, 0.4]] as const) if (g) for (const k of [-6, -3, 0, 3, 6]) lamp(g.x + Math.cos(g.a) * k, g.y + Math.sin(g.a) * k, k % 6 ? 26 : 44, g.last ? '#7dff9a' : '#ffc93a', a); for (const h of l.hides) lamp(h.x, h.y, 70, '#4a86ff', 0.8); c.restore();
   }
   get goal() { return this.lights?.next ?? null; }

@@ -501,3 +501,13 @@ The map grows 690 m to the north (`TOWN.y`), the drawn centre stays as it was. S
 - **Guessed:** all houses `n0`, `n1` ... in the side streets (OpenStreetMap has the streets, but hardly any houses there), their colours, the eastern tower, the backs of all houses.
 - The market here is ground and stalls only: buying is at the green market by the bus station.
 - At y -350 the new part meets the drawn centre: streets of the north end there and never paint over it.
+
+## The quarters on the hills in the east (1.169.0)
+About 34 km of streets between the river, ул. Тодосија Паунов and the end of the map, and a few in the south-west corner. The lines of the streets and 196 outlines of houses are from OpenStreetMap; the satellite picture and a dozen street pictures of June 2026 were looked at only. Data in `shared/east-data.ts` (made by a script, houses and trees packed with `shared/east-pack.ts`), looks, shops and names in `shared/east.ts`, chapel and cross in `src/three/east.ts`. After a change: `npx tsx art/south.ts`.
+
+- **Seen:** what kind of houses stand there (raw brick, white parapets, garages below, vines), the chapel Свети Димитрија with its two towers and the iron cross beside it, the grown over filter station, the fenced football court, the old white house and the pines on the way up to the fire brigade, which hills are empty.
+- **Made up:** the roughly 4,000 houses `e0`, `e1` ... : OpenStreetMap has hardly any there. They stand in rows along the real streets, as dense as in the satellite picture, but no single one is the real house, neither its place, size nor colour.
+- **From Google Maps only:** the small shops. Each is in the made-up house next to its place, its board is a guess.
+- **Estimated:** widths of roads, all trees, lamps and parked cars.
+- **Missing:** the irrigation canal around (1640, -145), the fire brigade's long building, three outlines that clash with what was there before.
+- Where a new street crosses an older fence, `gates()` opens it; trees and lamps on new asphalt are left out by `offEast()`.

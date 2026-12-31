@@ -9,6 +9,8 @@ import { BUILDINGS, OX, OY, type Prop, type Pt, type World } from '../../shared/
 import type { Scene } from '../render.js';
 import { LAND, LANDED } from './land.js';
 import { SPECS } from './models.js';
+import { Chairs } from '../../shared/chairs.js';
+import { FRONT } from '../../shared/walk.js';
 import { stature } from './nature.js';
 
 /** x, z, angle, half width, half length, softness across and along, darkness, height above the ground */
@@ -20,8 +22,26 @@ const REACH = 42;
 export class Touch {
   readonly mesh: THREE.Mesh; private g = new THREE.InstancedBufferGeometry(); private a: THREE.InstancedBufferAttribute; private b: THREE.InstancedBufferAttribute; private c: THREE.InstancedBufferAttribute;
   private cells = new Map<string, Spot[]>(); private still = 0; private n = 0; private at = [1e9, 1e9];
+  private stools: {x:number; z:number; id?:number}[]=[];
   constructor(world: World, private max: number) {
     const add = (s: Spot) => { const k = `${Math.floor(s[0] / 20)},${Math.floor(s[1] / 20)}`; (this.cells.get(k) ?? this.cells.set(k, []).get(k)!).push(s); };
+    const chairs = new Chairs(world);
+    for (const table of world.tables) if (table.look==='round' && !table.cafe) {
+      const x=table.x+table.w/2,z=table.y+table.h/2;
+      add([x,z,0,.69,.69,.66,.66,.35,.01]);
+      for(let k=0;k<3;k++) {
+        const a=k*2*Math.PI/3-.4;
+        add([x+.34*Math.cos(a),z+.34*Math.sin(a),0,.145,.145,.134,.134,.76,.01]);
+      }
+      table.seats.forEach((seat,i)=>this.stools.push({x:seat.x,z:seat.y,id:chairs.idOf(table.id,i)}));
+    }
+    for (const [a,b,planter] of FRONT.panels) {
+      add([OX + (a+b)/2, OY + FRONT.z - (planter ? .28 : 0), 0, (b-a)/2+.16, planter ? .62 : .21, .32, planter ? .5 : .2, planter ? .72 : .42, 0]);
+    }
+    for (const t of world.tables) if (t.bench) {
+      const angle = t.seats[0].a!;
+      for (const side of [-.92,.92]) add([t.x+side*Math.cos(angle), t.y-side*Math.sin(angle), angle, .43,.53,.31,.33,.69,0]);
+    }
     for (const p of world.props) {
       if (p.kind === 'tree' || p.kind === 'pine') { const s = stature(p)[0]; add([p.x, p.y - 0.45, 0, 0.95 * s, 0.95 * s, 0.75 * s, 0.75 * s, 0.7, 0]); continue; }
       const u = UNDER[p.kind]; if (u) add([p.x, p.y - (p.kind === 'bush' ? 0.45 : 0.3), 0, u[0], u[1], u[2], u[2], u[3], rise(p.x, p.y)]);
@@ -51,6 +71,15 @@ export class Touch {
     for (const c of s.cars ?? []) { if (Math.hypot(c.x - x, c.y - z) > REACH * 1.4) continue; if (isMoped(c.color)) { this.put([c.x, c.y, -c.a, 0.3, MOPED.long / 2, 0.26, 0.3, 0.72, 0]); continue; } const l = lookOf(c.color), m = l && SPECS[l.model]; this.put([c.x, c.y, -c.a, (m?.wid ?? 1.8) / 2 + 0.16, (m?.len ?? 4.3) / 2 + 0.12, 0.42, 0.5, 0.88, 0]); }
     for (const a of s.actors) { if (a.seat || a.ride || Math.hypot(a.x - x, a.y - z) > 26) continue; const up = Math.max(0, a.air ?? 0); this.put([a.x, a.y, a.angle ?? 0, 0.3, 0.27, 0.27, 0.24, 0.62 * Math.max(0, 1 - up * 1.6), rise(a.x, a.y)]); }
     if (s.dog) this.put([s.dog.x, s.dog.y, s.dog.heading, 0.2, 0.42, 0.18, 0.3, 0.55, rise(s.dog.x, s.dog.y)]);
+    for (const stool of this.stools) {
+      const moved=stool.id===undefined ? undefined : s.chairs?.find(c=>c.id===stool.id);
+      const X=moved?.x??stool.x,Z=moved?.y??stool.z,a=moved?.a??0;
+      if (moved?.up || Math.hypot(X-x,Z-z)>12) continue;
+      this.put([X,Z,a,.37,.37,.31,.31,.36,.01]);
+      if (this.max > 200) for (const dx of [-.17,.17]) for (const dz of [-.17,.17]) {
+        this.put([X+dx*Math.cos(a)+dz*Math.sin(a),Z+dz*Math.cos(a)-dx*Math.sin(a),0,.092,.092,.088,.088,.69,.01]);
+      }
+    }
     this.g.instanceCount = this.n;
   }
 }

@@ -4,6 +4,7 @@ import type { ClientMsg, Player, ServerMsg } from '../shared/protocol.js';
 import { isPig } from '../shared/look.js';
 import type { Burst } from './bursts.js';
 import type { Actor } from './render.js';
+import { CIRCLE } from '../shared/wedding.js';
 import { wheelIcon } from './wheel-icons.js';
 import './oro.css';
 
@@ -11,7 +12,7 @@ type Dancer = Player & { body?: { x: number; y: number } };
 /** What this needs from the page; see Page in friends.ts. */
 export interface Floor {
   me: Pick<Player, 'x' | 'y' | 'dir' | 'table'> & { car: number | null }; id(): string; others: Map<string, Dancer>; touch: boolean; send(m: ClientMsg): void; here(): void; still(): void; toast(text: string): void;
-  sound(name: string, make: (rate: number) => Float32Array<ArrayBuffer>, x: number, y: number, loud: number, after?: number): void; burst(b: Burst): void;
+  sound(name: string, make: (rate: number) => Float32Array<ArrayBuffer>, x: number, y: number, loud: number, after?: number): void; burst(b: Burst): void; /** the circle of a wedding is only there while they dance, and has a band of its own */ dancing?(): boolean;
 }
 /* ---------- the tune ---------- */
 /** Two bars a line, by eighths: the pitch over D and how many eighths it lasts. Made for this game. */
@@ -23,7 +24,7 @@ const TUNE: [at: number, note: number, long: number][][] = [
 ];
 const ORDER = [0, 1, 0, 1, 2, 3, 2, 3], ROOTS = [0, 0, 5, 0, 0, -2, 5, 0], hz = (n: number) => 293.66 * 2 ** (n / 12);
 /** A trumpet with a lip that wobbles, a tuba, and both ends of a тапан. */
-const horn = (f: number, long: number, dark: number) => (rate: number) => {
+export const horn = (f: number, long: number, dark: number) => (rate: number) => {
   const s = (long * EIGHTH) / 1000 * 0.94, out = new Float32Array(Math.floor(rate * (s + 0.06))); let p = 0;
   for (let i = 0; i < out.length; i++) {
     const t = i / rate, up = Math.min(1, t / 0.025), down = Math.max(0, Math.min(1, (s + 0.05 - t) / 0.07)), bright = up * (0.65 + 0.35 * Math.exp(-t * 7)) / dark; p += (2 * Math.PI * f * (1 + 0.006 * Math.sin(t * 36) * Math.min(1, t * 5) - 0.03 * Math.exp(-t * 60))) / rate;
@@ -31,7 +32,7 @@ const horn = (f: number, long: number, dark: number) => (rate: number) => {
   }
   return out;
 };
-const skin = (low: boolean) => (rate: number) => {
+export const skin = (low: boolean) => (rate: number) => {
   const out = new Float32Array(Math.floor(rate * (low ? 0.5 : 0.12))); let p = 0, seed = 9, n = 0;
   for (let i = 0; i < out.length; i++) { const t = i / rate; seed = (Math.imul(seed, 1103515245) + 12345) & 0x7fffffff; n += (seed / 0x3fffffff - 1 - n) * (low ? 0.15 : 0.8); p += (2 * Math.PI * (low ? 62 + 60 * Math.exp(-t * 28) : 330)) / rate; out[i] = low ? Math.tanh(Math.sin(p) * 1.5 * Math.exp(-t * 8) + n * Math.exp(-t * 60)) * 0.9 : (n * 0.8 + Math.sin(p) * 0.3) * Math.exp(-t * 42); }
   return out;
@@ -65,7 +66,7 @@ export class Oro {
   }
   /** I am in the circle. */ get mine() { return this.f.others.get(this.f.id())?.oro !== undefined; }
   /** The circle I could join from here, or -1. With somebody in front of me E is about them, unless people dance already. */
-  private free(met: boolean) { const { me } = this.f, p = this.f.others.get(this.f.id()); if (!p || p.oro || p.job || p.leash || me.table !== null || me.car !== null) return -1; const n = oroAt(me.x, me.y); return n >= 0 && met && !this.many(n) ? -1 : n; }
+  private free(met: boolean) { const { me } = this.f, p = this.f.others.get(this.f.id()); if (!p || p.oro || p.job || p.leash || me.table !== null || me.car !== null) return -1; const n = oroAt(me.x, me.y); if (n === CIRCLE && !this.f.dancing?.()) return -1; return n >= 0 && met && !this.many(n) ? -1 : n; }
   private many(n: number) { return chainOf(this.f.others.values(), n).length; }
   private join() { this.f.still(); this.f.here(); this.f.send({ t: 'oro', do: 'in' }); }
   /** What E does. */
@@ -104,7 +105,7 @@ export class Oro {
     let loud = 0, at = [0, 0, 1];
     for (let n = 0; n < OROS.length; n++) {
       const chain = chainOf(this.f.others.values(), n); if (!chain.length) continue;
-      const mid = spotIn(n, 0, 1, 0), far = Math.hypot(mid.x - this.f.me.x, mid.y - this.f.me.y), l = Math.max(0, 1 - far / HEARD) ** 1.5; if (l > loud) { loud = l; at = [mid.x, mid.y, far]; } if (far < HEARD && now - this.tunes > 1600) { this.tunes = now; this.f.burst({ kind: 'tune', x: mid.x, y: mid.y, h: 2, at: now }); }
+      const mid = spotIn(n, 0, 1, 0), far = Math.hypot(mid.x - this.f.me.x, mid.y - this.f.me.y), l = n === CIRCLE ? 0 : Math.max(0, 1 - far / HEARD) ** 1.5; if (l > loud) { loud = l; at = [mid.x, mid.y, far]; } if (far < HEARD && now - this.tunes > 1600) { this.tunes = now; this.f.burst({ kind: 'tune', x: mid.x, y: mid.y, h: 2, at: now }); }
       chain.forEach((p, i) => {
         const a = actors.find((q) => q.id === p.id); if (!a || a.seat) return; const q = this.spot(p, i, chain.length, now), hop = (now - (this.hops.get(p.id) ?? -1e9)) / HOP;
         a.x = q.x; a.y = q.y; a.angle = q.angle; a.heading = ((Math.round(q.angle / (Math.PI / 4)) + 16) % 8) as Actor['heading']; a.speed = 0; a.leap = undefined; a.air = undefined; a.anim = 'idle'; a.cup = null; a.holds = null;

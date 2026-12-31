@@ -1,5 +1,6 @@
 /** The cars of the town. Anyone can drive them, so they are placed anew in every picture. */
 import * as THREE from 'three';
+import { rng } from '../../shared/world.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { Scene } from '../render.js';
 import { COUPE, GT, lookOf, POLICE, STICKERS, TAXI, type ModelId } from '../../shared/cars.js';
@@ -68,14 +69,55 @@ function whole(id: ModelId, fine: number) {
 }
 /** Magenta in the picture is paint: it takes the colour of each car, `coat`, with all the light and shade painted over it. */
 /** Clear varnish over the colour, on the paint only, and flakes in it that catch the light one by one from so close that each is bigger than a pixel, or the paint of a car that drives would flicker; `plain`: without that layer, for cars further off and small graphics cards. */
+let damage: THREE.Texture | undefined;
+/** Microscopic clear-coat wear and occasional deeper parking scrapes in separate channels.
+ * Use a single filtered tile on the near model. There is no network fetch. */
+function wearMap() {
+  if (damage) return damage;
+  damage = drawn(1024,512,c=>{
+    const random=rng(764);
+    c.fillStyle='#000'; c.fillRect(0,0,1024,512);
+    c.lineCap='round';
+    for(let i=0;i<350;i++) {
+      const x=random()*1024,y=random()*512, long=i<14;
+      const dx=(long?24:3)+random()*(long?85:19),dy=(random()-.5)*(long?32:21);
+      for(let k=0;k<(long?3:1);k++) {
+        const start=x+random()*7, t=y+k*(2+random()*2), end=start+dx*(1-.18*k);
+        const shade=c.createLinearGradient(start,t,end,t+dy);
+        const opacity=long ? .42+random()*.4 : .14+random()*.4;
+        shade.addColorStop(0,'rgba(255,0,0,0)');
+        shade.addColorStop(.48,'rgba(255,'+(long && k===0?185:20)+',0,'+opacity+')');
+        shade.addColorStop(1,'rgba(255,0,0,0)');
+        c.strokeStyle=shade; c.lineWidth=long ? 1.3 : .85;
+        c.beginPath();c.moveTo(start,t);c.quadraticCurveTo(start+dx*.48,t+dy*.5+random()*4-2,end,t+dy);c.stroke();
+      }
+    }
+    for(let i=0;i<1200;i++) {
+      c.fillStyle='rgba(245,185,0,.26)';
+      c.fillRect(random()*1024,random()*512,.4+random(),.5+random());
+    }
+  },false);
+  damage.wrapS=damage.wrapT=THREE.RepeatWrapping;
+  return damage;
+}
 function lacquer(map: THREE.Texture, plain: boolean) {
   const o = { map, vertexColors: true, side: THREE.DoubleSide, roughness: 1, metalness: 1 }, m = plain ? new THREE.MeshStandardMaterial(o) : new THREE.MeshPhysicalMaterial({ ...o, clearcoat: 1, clearcoatRoughness: 0.04 });
   m.onBeforeCompile = (q) => {
+    if (!plain) q.uniforms.wearMap = {value:wearMap()};
     q.vertexShader = q.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 feel; attribute vec3 coat; varying vec2 vFeel; varying vec3 vCoat, vBody;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvFeel = feel; vCoat = coat; vBody = position;');
-    q.fragmentShader = q.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec2 vFeel; varying vec3 vCoat, vBody; ${NOISE}`)
-      .replace('#include <map_fragment>', '#include <map_fragment>\nfloat laid = max(0.0, min(diffuseColor.r, diffuseColor.b) - diffuseColor.g); diffuseColor.rgb = max(vec3(0.0), diffuseColor.rgb - laid * vec3(1.0, 0.0, 1.0)) + laid * vCoat; float dust = laid * smoothstep(.5, .16, vBody.y + .16 * vnoise(vBody.xz * 3.1 + vBody.y * 5.)) * .3; vec3 span = fwidth(vBody) * 420.; float flake = h21(floor(vBody.xz * 420.) + floor(vBody.y * 420.) * 17.); diffuseColor.rgb *= 1. + laid * ((flake * flake * flake - .25) * .9 * smoothstep(.7, .3, max(span.x, max(span.y, span.z))) - .12); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.27, .24, .2), dust);')
-      .replace('#include <roughnessmap_fragment>', `float roughnessFactor = mix(vFeel.x${plain ? ' - laid * .1' : ' + laid * .06'}, .75, dust * 1.6);`).replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vFeel.y + laid * .34;')
-      .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>${plain ? '' : '\nmaterial.clearcoat *= laid * (1. - 1.8 * dust);'}`);
+    q.fragmentShader = q.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec2 vFeel; varying vec3 vCoat, vBody; ${plain ? '' : 'uniform sampler2D wearMap;'} ${NOISE}`)
+      .replace('#include <map_fragment>', '#include <map_fragment>\nfloat laid = max(0.0, min(diffuseColor.r, diffuseColor.b) - diffuseColor.g); diffuseColor.rgb = max(vec3(0.0), diffuseColor.rgb - laid * vec3(1.0, 0.0, 1.0)) + laid * vCoat; float dust = laid * (1. - smoothstep(.12, .58, vBody.y + .18 * vnoise(vBody.xz * 3.1 + vBody.y * 5.))) * .23; vec3 span = fwidth(vBody) * 420.; float flake = h21(floor(vBody.xz * 420.) + floor(vBody.y * 420.) * 17.); diffuseColor.rgb *= 1. + laid * ((flake * flake * flake - .25) * .9 * (1. - smoothstep(.3, .7, max(span.x, max(span.y, span.z)))) - .12); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.27, .24, .2), dust);')
+      .replace('#include <roughnessmap_fragment>', `${plain ? '' : `// Stable in object space. The projection wraps from the side up over the wing.
+        vec2 pos = vec2(vBody.z + vBody.x*.18, vBody.y + vBody.x*.63);
+        vec2 wearUV = pos * vec2(.48,.96) + vCoat.rg*3.71;
+        vec2 scuff = texture2D(wearMap,wearUV).rg * laid * (1. - smoothstep(2.8,7.,length(vViewPosition)));
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.39,.373,.34), scuff.g*.66);
+        `}
+        float glazing = 1. - smoothstep(.055,.10,vFeel.x);
+        float angle = 1. - abs(dot(normalize(vViewPosition),normalize(vNormal)));
+        diffuseColor.rgb *= mix(vec3(1.), vec3(.72,.86,.89) * (.54 + .6 * smoothstep(.81,1.32,vBody.y)), glazing);
+        float roughnessFactor = mix(vFeel.x${plain ? ' - laid * .1' : ' + laid * .06'}, .75, dust * 1.6);`).replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vFeel.y + laid * .34 + glazing * angle * angle * .24;')
+      .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>${plain ? '' : '\nmaterial.clearcoat *= laid * (1. - 1.8 * dust); material.clearcoatRoughness += .36 * dust + .62 * scuff.r; material.clearcoat *= 1. - scuff.g;'}`);
   };
   m.customProgramCacheKey = () => `lacquer${plain}`; return dented(turning(m));
 }

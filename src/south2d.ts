@@ -8,7 +8,7 @@ import { FONT } from './font.js';
 import { PICS, paintPics } from './south-pics.js';
 import { BEDS, BUS_YARD, CANOPIES, FLAGS, laySouth, part, PYLONS, RAILS, RINGS, SOUTH_BUILDINGS, SOUTH_FENCES, SOUTH_LAMPS, southLines, southStripes } from '../shared/south.js';
 import { southLook, SOUTH_SIGNS } from '../shared/south-looks.js';
-import { OX, OY, T, type Pt } from '../shared/world.js';
+import { OX, OY, T, W, type Pt } from '../shared/world.js';
 
 /** The surfaces in south-ground.webp, 96 pixels each, and what they look like from far away. */
 export const SURFACES: [number, string][] = [[T.Grass, '#5f9444'], [T.Concrete, '#b0b0ae'], [T.Road, '#5d606b'], [T.Gravel, '#a89a82'], [T.Paver, '#b9a894'], [T.Court, '#a0523c'], [T.Plaza, '#c0b8aa'], [T.Sand, '#d8c48e'], [T.Bank, '#4f7f3a'], [T.Water, '#4c7f86'], [T.Pitch, '#3c8c59']];
@@ -64,8 +64,8 @@ export function paintSouth(c: Ctx, x0: number, y0: number, w: number, h: number,
   if (P < 6) { for (const [id, { roof }] of Object.entries(CANOPIES)) fill(roof, id === 'lukoil' ? '#d8232a' : '#7f95aa'); return; }
 
   /* ---- what is thin or stands on posts ---- */
-  const FENCE: Record<string, [string, number]> = { parapet: ['#dedcd5', 0.8], mesh: ['#8a6a55', 1.2], pipe: ['#8b9095', 0.8], rail: ['#c9c6bd', 0.8], iron: ['#26282a', 1.3], white: ['#e4e2da', 0.9], wall: ['#bdb9ae', 0.9], glass: ['#b9ced4', 1.1], wood: ['#7a5638', 1.4], mural: ['#b9b6ad', 1.8], frames: ['#c8322f', 0.8], posters: ['#b3b1aa', 1.4], low: ['#b3b1aa', 0.3] };
-  for (const [kind, p] of SOUTH_FENCES) { if (!sees(boxOf(p), 3)) continue; const [col, high] = FENCE[kind], solid = kind === 'mural' || kind === 'parapet' || kind === 'white' || kind === 'wall' || kind === 'posters' || kind === 'wood'; stroke(p, 'rgba(20,18,40,.3)', 0.24, -0.1); if (solid) for (let u = 0; u < high; u += 0.08) stroke(p, kind === 'mural' ? ['#7fb0cf', '#d8a05a', '#5f8a4a', '#b0503a'][Math.floor(u * 2.3) % 4] : '#a5a298', 0.24, u * HIGH); stroke(p, col, 0.24, high * HIGH); }
+  const FENCE: Record<string, [string, number]> = { tools: ['#924736', 2.8], parapet: ['#dedcd5', 0.8], mesh: ['#8a6a55', 1.2], pipe: ['#8b9095', 0.8], rail: ['#c9c6bd', 0.8], iron: ['#26282a', 1.3], white: ['#e4e2da', 0.9], wall: ['#bdb9ae', 0.9], glass: ['#b9ced4', 1.1], wood: ['#7a5638', 1.4], mural: ['#b9b6ad', 1.8], frames: ['#c8322f', 0.8], posters: ['#b3b1aa', 1.4], low: ['#b3b1aa', 0.3] };
+  for (const [kind, p] of SOUTH_FENCES) { if (!sees(boxOf(p), 3)) continue; const [col, high] = FENCE[kind], solid = kind === 'tools' || kind === 'mural' || kind === 'parapet' || kind === 'white' || kind === 'wall' || kind === 'posters' || kind === 'wood'; stroke(p, 'rgba(20,18,40,.3)', 0.24, -0.1); if (solid) for (let u = 0; u < high; u += 0.08) stroke(p, kind === 'mural' ? ['#7fb0cf', '#d8a05a', '#5f8a4a', '#b0503a'][Math.floor(u * 2.3) % 4] : '#a5a298', 0.24, u * HIGH); stroke(p, col, 0.24, high * HIGH); }
   for (const [x, y, turn, arms] of SOUTH_LAMPS) if (sees([x, y, x, y], 9)) { stroke([[x, y], [x + 1.4, y + 0.3]], SHADE, 0.16); for (let u = 0; u < 5; u += 1) stroke([[x, y - u], [x, y - u - 1]], '#8d979d', 0.14); for (let i = 0; i < arms; i++) { const t = turn + (i * Math.PI * 2) / arms, a = x + Math.cos(t) * 1.6, b = y - 5.1 + Math.sin(t) * 1.1; stroke([[x, y - 5], [a, b]], '#8d979d', 0.1); stroke([[a - 0.25, b], [a + 0.25, b]], '#f0ecd8', 0.22); } }
   for (const [id, { roof, posts, pumps }] of Object.entries(CANOPIES)) if (sees(boxOf(roof), 6)) { const red = id === 'lukoil', col = red ? '#d8232a' : '#2f5fae', top = 3.4; fill(roof.map(([x, y]) => [x + 0.6, y + 0.4]), SHADE); for (const [x, y] of pumps) { fill([[x - 1, y - 1.3], [x + 1, y - 1.3], [x + 1, y + 0.2], [x - 1, y + 0.2]], col); fill([[x - 0.7, y - 1.1], [x + 0.7, y - 1.1], [x + 0.7, y - 0.4], [x - 0.7, y - 0.4]], '#f2f2f0'); } for (const [x, y] of posts) stroke([[x, y], [x, y - top]], '#f2f2f0', 0.36); for (let u = 0; u < 0.8; u += 0.07) fill(roof, red && u > 0.16 && u < 0.62 ? '#d8232a' : '#e9e9e6', top + u); c.globalAlpha = 0.6; fill(roof, red ? '#f4f4f2' : '#9fb0c0', top + 0.8, LINE); c.globalAlpha = 1; }
   for (const f of FLAGS) if (sees([f.x, f.y, f.x, f.y], 8)) { stroke([[f.x, f.y], [f.x, f.y - 5]], '#d4d7d9', 0.1); fill([[f.x, f.y - 5], [f.x + 1.5, f.y - 4.8], [f.x + 1.4, f.y - 3.9], [f.x, f.y - 4]], f.c); }
@@ -91,8 +91,8 @@ export function southPiece(i: number, j: number, frame: number): Pic | null {
   at = frame; made.set(key, cv); if (made.size > 16) { const [old] = made.keys(); made.delete(old); } return cv;
 }
 /** The part of the map in south.webp: x, y, width, height in tiles, pixels per tile. */
-export const SOUTH_PIC = { x: 0, y: 820, w: 2720, h: 764, k: 2 };
+export const SOUTH_PIC = { x: 0, y: 820, w: W, h: 764, k: 2 };
 /** The same for the streets north of the centre, north.webp. */
 export const NORTH_PIC = { x: 0, y: 0, w: 768, h: 700, k: 2 };
 /** And for the hills in the east, east.webp. */
-export const EAST_PIC = { x: 768, y: 0, w: 1952, h: 820, k: 1.5 };
+export const EAST_PIC = { x: 768, y: 0, w: W - 768, h: 820, k: 1.5 };

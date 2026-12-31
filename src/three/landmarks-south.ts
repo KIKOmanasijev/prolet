@@ -1,10 +1,12 @@
 /** What stands along ул. Тодосија Паунов only once: the petrol stations, the round front of the gym, Autowelt, the gate of the school, the silos. */
 import * as THREE from 'three';
+import { eastmarks } from './east.js';
 import { northmarks } from './north.js';
 import { heightAt } from '../../shared/heights.js';
 import { BINS, BOLLARDS, BUS_YARD, CABINS, CANOPIES, CYPRESSES, FLAGS, POLES, PYLONS, ROAD_SIGNS, SOUTH_BUILDINGS } from '../../shared/south.js';
 import { spot } from '../../shared/paunov.js';
 import type { Pt } from '../../shared/world.js';
+import { peachHouse } from './peach.js';
 import { Side, sides } from './facade.js';
 import { floorOf, levelled } from './land.js';
 import type { V3 } from './shape.js';
@@ -15,23 +17,25 @@ const middle = (p: Pt[]): Pt => [p.reduce((s, q) => s + q[0], 0) / p.length, p.r
 const grown = (p: Pt[], k: number): Pt[] => { const [x, y] = middle(p); return p.map(([a, b]) => { const l = Math.hypot(a - x, b - y) || 1; return [a + ((a - x) / l) * k, b + ((b - y) / l) * k]; }); };
 
 /** Builds what stands on this piece of land. Returns the houses that need nothing else. */
-export function landmarks(k: Kit, mine: (p: Pt) => boolean): Set<string> {
+export function landmarks(k: Kit, mine: (p: Pt) => boolean, quick = false): Set<string> {
   const done = new Set<string>(), house = (id: string) => { const h = SOUTH_BUILDINGS.find(([n]) => n === id)!; return mine(middle(h[1])) ? h[1].map(M) : null; };
   const level = (p: Pt[], make: () => void, up = 0) => levelled(k.all, heightAt(...middle(p)) + up, make);
   const lid = (s: Kit['hard'], p: Pt[], y: number, down = false) => { const v = p.map(([x, z]) => new THREE.Vector2(x, z)); for (const t of THREE.ShapeUtils.triangulateShape(v, [])) { const [a, b, c] = t.map((i): V3 => [p[i][0], y, p[i][1]]), up = (b[0] - a[0]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[0] - a[0]) < 0; if (up !== down) s.tri(a, b, c); else s.tri(a, c, b); } };
   const band = (s: Kit['hard'], p: Pt[], y0: number, y1: number) => { for (const w of sides(p)) w.rect(s, 0, y0, w.l, y1, 0); };
 
-  northmarks(k, mine, done);
+  northmarks(k, mine, done); eastmarks(k, mine);
+  const peach = house('peach-front');
+  if (peach) { done.add('peach-front'); levelled(k.all, floorOf(peach), () => peachHouse(k,quick)); }
   /* ---- petrol stations: a roof on posts, pumps below it ---- */
   for (const [id, { roof, posts, pumps }] of Object.entries(CANOPIES)) if (mine(middle(roof))) {
     const p = roof.map(M), luk = id === 'lukoil', white = id === 'mak-karev', y = luk ? 5 : 4.6, tall = luk ? 1.05 : 0.9;
     level(p, () => {
-      k.shine.tint(luk || white ? '#f4f4f2' : '#7f95aa'); lid(k.shine, p, y + tall); lid(k.shine, p, y, true);
+      k.shine.tint(luk || white ? '#f4f4f2' : '#d3dae0'); lid(k.shine, p, y + tall); lid(k.shine, p, y, true);
       // Макпетрол on ул. Никола Карев: white with a blue edge
       if (white) { band(k.shine, p, y, y + tall); band(k.shine.tint('#2456a8'), grown(p, 0.04), y + tall - 0.32, y + tall + 0.02); } else
       for (const w of sides(p)) { const n = luk ? 1 : Math.max(1, Math.round(w.l / 9)); for (let i = 0; i < n; i++) w.rect(k.names, (w.l * i) / n, y, (w.l * (i + 1)) / n, y + tall, 0.02, picture(luk ? (w.l > 15 ? 'canopy' : 'canopy3') : 'canopy2')); }
       // Лукоил: white posts with a red edge and a number, its pumps stand along the yard
-      posts.forEach((q, i) => { const [x, z] = M(q); if (!luk) { k.shine.tint('#2f5fae').box(x - 0.22, 0, z - 0.22, x + 0.22, y, z + 0.22); k.shine.tint('#f08a24').box(x - 0.24, 0, z - 0.24, x + 0.24, 1.1, z + 0.24); return; } k.shine.tint('#f4f4f2').box(x - 0.2, 0, z - 0.35, x + 0.2, y, z + 0.35); k.shine.tint('#d8232a'); for (const e of [-0.37, 0.33]) k.shine.box(x - 0.21, 0, z + e, x + 0.21, y, z + e + 0.04); for (const e of [-1, 1]) new Side([x - 0.17 * e, z + 0.38 * e], [x + 0.17 * e, z + 0.38 * e]).rect(k.names, 0, 3.3, 0.34, 3.9, 0.01, picture(`no${i + 1}`)); });
+      posts.forEach((q, i) => { const [x, z] = M(q); if (!luk) { k.shine.tint(white ? '#2f5fae' : '#343d48').box(x - 0.22, 0, z - 0.22, x + 0.22, y, z + 0.22); k.shine.tint(white ? '#f08a24' : '#54585b').box(x - 0.24, 0, z - 0.24, x + 0.24, white ? 1.1 : .26, z + 0.24); return; } k.shine.tint('#f4f4f2').box(x - 0.2, 0, z - 0.35, x + 0.2, y, z + 0.35); k.shine.tint('#d8232a'); for (const e of [-0.37, 0.33]) k.shine.box(x - 0.21, 0, z + e, x + 0.21, y, z + e + 0.04); for (const e of [-1, 1]) new Side([x - 0.17 * e, z + 0.38 * e], [x + 0.17 * e, z + 0.38 * e]).rect(k.names, 0, 3.3, 0.34, 3.9, 0.01, picture(`no${i + 1}`)); });
       for (const q of pumps) { const [x, z] = M(q), bar = (s: Kit['hard'], a: number, y0: number, b: number, c: number, y1: number, d: number) => (luk ? s.box(x + b, y0, z + a, x + d, y1, z + c) : s.box(x + a, y0, z + b, x + c, y1, z + d));
         bar(k.hard.tint('#c9c6bd'), luk ? -2.4 : -1.5, 0, luk ? -0.6 : -0.75, luk ? 2.4 : 1.5, 0.16, luk ? 0.6 : 0.75); bar(k.shine.tint(luk ? '#4a4e52' : '#2f5fae'), -0.95, 0.16, -0.3, 0.95, 1.95, 0.3); if (luk) { bar(k.shine.tint('#d8232a'), -0.97, 1.75, -0.32, 0.97, 2.05, 0.32); for (const e of [-2.1, 2.1]) k.shine.pipe([x, 0.1, z + e], [x, 1, z + e], 0.09, 0.09, 8); }
         for (const s of [-1, 1]) { bar(k.shine.tint('#f2f2f0'), -0.8, 0.5, s * 0.31 - 0.02, 0.8, 1.7, s * 0.31 + 0.02); bar(k.mirror.tint('#14181c'), -0.55, 1.15, s * 0.335 - 0.01, 0.55, 1.6, s * 0.335 + 0.01); k.hard.tint('#1c1d1f'); for (const e of [-0.86, 0.86]) { const at = (a: number, h: number, b: number): V3 => (luk ? [x + b, h, z + a] : [x + a, h, z + b]); k.hard.pipe(at(e, 1.5, s * 0.36), at(e * 1.12, 0.6, s * 0.44), 0.035, 0.035, 5); } } }
