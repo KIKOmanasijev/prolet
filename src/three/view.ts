@@ -23,6 +23,7 @@ import { Cars3D } from './cars.js';
 import { Oil } from './oil.js';
 import { Litter3D } from './litter.js';
 import { Crowd } from './crowd.js';
+import { paintBruise } from './bruise.js';
 import { isPig } from '../../shared/look.js';
 import { Dog3D } from './dog.js';
 import { Pig3D, pigReady } from './pig.js';
@@ -440,7 +441,7 @@ export class View3D {
       const old = this.was.get(a.id); if (old) { if (p?.ready) { this.scene.remove(old.root); this.was.delete(a.id); } else p = old; }
       if (!p?.ready || (i >= most && !me)) { if (!hide && !own) back.push(a); return; }
       seen.add(a.id); p.used = time; const d = Math.hypot(a.x - eye.x, a.y - eye.z), cast = shade > 0 && Math.hypot(a.x - sx, a.y - sz) < shade + 3;
-      p.root.visible = !hide; if (me && p instanceof Person) p.headless(own); p.update(own && !a.seat && !a.ride && a.raise === undefined && !a.over && !a.stumble && !a.reaction ? { ...a, angle: this.yaw - Math.PI } : a, dt, time, this.lift(a), p.every(d)); p.detail(d < 13, cast, d);
+      p.root.visible = !hide; if (me && p instanceof Person) p.headless(own); p.update(own && !a.seat && !a.ride && a.raise === undefined && !a.over && !a.stumble && !a.reaction ? { ...a, angle: this.yaw - Math.PI } : a, dt, time, this.lift(a), p.every(d)); paintBruise(p.root, a.bruise ?? 0); p.detail(d < 13, cast, d);
     });
     this.crowd.draw(back, this.lifts);
     for (const [id, p] of this.people) if (!seen.has(id)) { p.root.visible = false; if (time - p.used > 20_000) { this.scene.remove(p.root); this.people.delete(id); } }

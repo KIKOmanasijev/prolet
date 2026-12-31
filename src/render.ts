@@ -1,3 +1,4 @@
+import { PURPLE } from './bruise.js';
 import { HUT, LAMPS as SLOPE_LAMPS, PX, PY, up } from '../shared/ponikva.js';
 import { ground2d, sled2d, things2d } from './ponikva2d.js';
 import { Chairs } from '../shared/chairs.js';
@@ -41,6 +42,7 @@ export interface Actor {
   /** on a moped, see moped.ts; x and y are their seat */ ride?: import('./moped.js').Astride;
   stumble?: import('./three/contact.js').Stumble;
   recoil?: number;
+  /** purple from a blow: 0 not at all, 1 all over */ bruise?: number;
   reaction?: import('./car-hit.js').Stagger;
   id: string; name: string; outfit: Outfit; x: number; y: number;
   anim: AnimName; frame: number; heading: Heading; blink?: boolean;
@@ -324,6 +326,11 @@ export class Renderer {
   /** A bar stool is higher than a chair. */
   private lift(a: Actor) { return a.ride ? (SEAT_UP - 0.46) * RISE : a.air ? a.air * RISE : a.seat && this.world.tables[a.seat.table].tall ? 0.27 * RISE : 0; }
 
+  private dye = document.createElement('canvas');
+  private purple(body: Canvas, k: number) {
+    this.dye.width = body.width; this.dye.height = body.height; const d = this.dye.getContext('2d')!; d.drawImage(body, 0, 0);
+    d.globalCompositeOperation = 'source-atop'; d.globalAlpha = 0.65 * k; d.fillStyle = PURPLE; d.fillRect(0, 0, body.width, body.height); return this.dye;
+  }
   private actor(c: Ctx, a: Actor) {
     const r = a.reaction, h = a.stumble;
     const dx = r ? r.x * r.step * 0.22 : h ? -h.dx * h.step * 0.18 : 0;
@@ -337,7 +344,7 @@ export class Renderer {
       if (a.holds.tray) { this.put(c, 'drinktray', hx, hy - 0.05); this.serve(c, a.holds.drink, hx, hy - 0.09); } else this.serve(c, a.holds.drink, hx, hy + 0.12);
     };
     if (hand?.behind) held();
-    c.drawImage(person(a.outfit, a.anim, a.heading, a.frame, { blink: a.blink, open: a.talking && a.frame % 2 === 0 }), x - fx, y - fy);
+    const body = person(a.outfit, a.anim, a.heading, a.frame, { blink: a.blink, open: a.talking && a.frame % 2 === 0 }); c.drawImage(a.bruise ? this.purple(body, a.bruise) : body, x - fx, y - fy);
     if (hand && !hand.behind) held(); if (a.outfit.helmet) helmet2d(c, a.outfit, a.heading, x, y);
     if (a.smoking) {
       const q = handAt(a.outfit, a.anim, a.heading, a.frame, 0), X = x + q.x, Y = y + q.y; c.fillStyle = '#f4f2ea'; c.fillRect(X, Y, 4, 1); c.fillStyle = '#ff6a1c'; c.fillRect(X + 4, Y, 1, 1);
