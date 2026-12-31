@@ -57,6 +57,7 @@ import { priceNow } from '../shared/market.js';
 import { Ponikva } from './ponikva.js';
 import { PX, PY, up, WALK } from '../shared/ponikva.js';
 import { inHome } from '../shared/homes.js';
+import { Stage } from './stage.js';
 import { Tabla } from './tabla.js';
 import { Online } from './online.js';
 import { Kitchen } from './kitchen.js';
@@ -294,6 +295,17 @@ export class Room {
     changed: (id) => { const l = this.locals.get(id); if (l) this.changed(l); }, tell: (id, m) => { const c = this.locals.get(id)?.conn; if (c) this.tell(c, m); }, all: (m) => this.toAll(m),
     pay: (id, den, xp, what) => { const l = this.locals.get(id); if (l) this.pay(l, den, xp, what); }, owes: (k, den) => { k.coins = Math.max(0, k.coins - den); this.purses.touch(); },
   });
+  /** The quiz and the karaoke in Prolet. */
+  private stage: Stage = new Stage({
+    now: () => this.now(), dice: () => this.dice(), here: () => [...this.locals.values()].flatMap((l) => (l.conn ? [l.p] : [])), mine: (id) => { const l = this.locals.get(id); return l?.conn ? l.p : undefined; }, purse: (id) => this.locals.get(id)?.purse,
+    changed: (id) => { const l = this.locals.get(id); if (l) this.changed(l); }, tell: (id, m) => { const c = this.locals.get(id)?.conn; if (c) this.tell(c, m); }, all: (m) => this.toAll(m),
+    pay: (id, den, xp, what) => { const l = this.locals.get(id); if (l) this.pay(l, den, xp, what); }, owes: (k, den) => { k.coins = Math.max(0, k.coins - den); this.purses.touch(); },
+    drink: (id, drink) => { const l = this.locals.get(id); if (!l || l.p.table === null) return; l.p.drink = drink; this.drank(drink); if (SIPS[drink]) this.feels(l, SIPS[drink]); this.changed(l); this.toAll({ t: 'round', ids: [id] }); },
+    busy: (id) => { const p = this.locals.get(id)?.p; return !p || this.held(id) || this.street.held(id) ? 'Сега не можеш да дојдеш во Пролет.' : this.street.racing(id) ? 'Прво заврши ја трката.' : p.car != null && Math.abs(this.cars[p.car]?.v ?? 0) > 1 ? 'Прво запри ја колата.' : up(p.x) ? 'Прво слези од Пониква.' : null; },
+    put: (id, x, y, d) => { const l = this.locals.get(id), p = l?.p; if (!l || !p) return; this.jobs.stop(id); this.oros.off(id); this.gym.off(id); this.football.message(id, { do: 'off' }); this.together.alone(id); if (this.chairs.held(id) !== undefined) this.chairs.put(p, undefined); this.stand(p); if (p.car != null) this.alight(p); this.place(p, x, y, d); Object.assign(p, { moving: false, leash: false }); this.forget(id); this.changed(l); },
+    seat: (id, table) => { const l = this.locals.get(id), p = l?.p; if (!l || !p) return false; const seat = this.wakeSeat(table, p); if (seat < 0) return false; if (this.chairs.held(id) !== undefined) this.chairs.put(p, undefined); this.oros.off(id); this.together.alone(id); this.stand(p); this.seat(p, table, seat); Object.assign(p, { drink: null, food: null, laptop: false }); this.forget(id); this.changed(l); return true; },
+    other: () => null,
+  });
   private koleda = new Koleda({
     now: () => this.now(), here: () => [...this.locals.values()].flatMap((l) => (l.conn ? [l.p] : [])), mine: (id) => { const l = this.locals.get(id); return l?.conn ? l.p : undefined; }, busy: (id) => !!this.jobs.holds(id) || this.chairs.held(id) !== undefined, who: (id) => this.locals.get(id)?.purse,
     changed: (id) => { const l = this.locals.get(id); if (l) this.changed(l); }, note: (id, text) => { const c = this.locals.get(id)?.conn; if (c) this.tell(c, { t: 'note', text }); }, tell: (id, m) => { const c = this.locals.get(id)?.conn; if (c) this.tell(c, { t: 'koleda', ...m }); }, all: (m) => this.toAll({ t: 'koleda', ...m }),
@@ -363,7 +375,7 @@ export class Room {
   });
   private held(id: string) { return !!this.jobs.holds(id) || this.law.holds(id) === 'prison'; }
   /** What was going on before a restart goes on. */
-  keeps() { this.tabla.load(this.chest.kept); this.chest.keep = this.tabla; this.koleda.load(this.chest.burnt); this.chest.fires = this.koleda; this.ajvar.load(this.chest.cooked); this.chest.stoves = this.ajvar; this.ponikva.load(this.chest.slid); this.chest.slope = this.ponikva; this.events.load(this.chest.went); this.chest.evening = this.events; this.council.load(this.chest.sat); this.chest.hall = this.council; }
+  keeps() { this.tabla.load(this.chest.kept); this.chest.keep = this.tabla; this.koleda.load(this.chest.burnt); this.chest.fires = this.koleda; this.ajvar.load(this.chest.cooked); this.chest.stoves = this.ajvar; this.stage.load(this.chest.sung); this.chest.mic = this.stage; this.ponikva.load(this.chest.slid); this.chest.slope = this.ponikva; this.events.load(this.chest.went); this.chest.evening = this.events; this.council.load(this.chest.sat); this.chest.hall = this.council; }
   private gym = new Gym({
     now: () => this.now(), players: () => this.players(), mine: (id) => { const l = this.locals.get(id); return l?.conn ? l.p : undefined; }, busy: (id) => !!this.jobs.holds(id) || this.chairs.held(id) !== undefined,
     changed: (id) => { const l = this.locals.get(id); if (l) this.changed(l); }, note: (id, text) => { const c = this.locals.get(id)?.conn; if (c) this.tell(c, { t: 'note', text }); }, feels: (id, by) => { const l = this.locals.get(id); if (l) this.feels(l, by); },
@@ -636,7 +648,7 @@ export class Room {
   }
   /** Moves the cars that nobody sits in; several times a second while somebody is in town. */
   drive() {
-    this.fishing.step(); this.oros.step(); this.gym.step(); this.newyear.step(); this.tabla.step(); this.football.step(); this.koleda.step(); this.ajvar.step(); this.ponikva.step(); this.online.step(); this.kitchen.step(); this.shifts.step(); this.orders.step(); this.events.step(); this.trades.step(); this.street.step(); this.duty.step();
+    this.fishing.step(); this.oros.step(); this.gym.step(); this.newyear.step(); this.tabla.step(); this.football.step(); this.koleda.step(); this.ajvar.step(); this.stage.step(); this.ponikva.step(); this.online.step(); this.kitchen.step(); this.shifts.step(); this.orders.step(); this.events.step(); this.trades.step(); this.street.step(); this.duty.step();
     const t = this.now(), dt = Math.min(0.3, (t - this.droveAt) / 1000); this.droveAt = t;
     if (dt <= 0 || !this.locals.size || [...this.peers.keys()].some((k) => k < this.instance)) return;
     const all_ = this.players(), moved = this.traffic.step(dt, new Set(all_.flatMap((p) => (p.car == null ? [] : [p.car]))), [...all_.filter((p) => p.car == null && p.table === null), ...this.duty.courier.feet], all_.some((p) => p.siren) ? this.cars[PATROL.id] : this.patrol.after ? this.cars[CHASER] : undefined);
@@ -1005,6 +1017,7 @@ export class Room {
       case 'sled': return this.ponikva.sled(id, m);
       case 'koleda': if (l.chatTokens < 1) return; l.chatTokens--; return this.koleda.message(id, m);
       case 'ajvar': if (/^(put|join|kit|sell|stock|pack)$/.test(String(m.do))) { if (l.chatTokens < 1) return; l.chatTokens--; } return this.ajvar.message(id, m);
+      case 'stage': if (/^(quiz|karaoke|join|go|list|sing)$/.test(String(m.do))) { if (!l.purse || l.chatTokens < 1) return; l.chatTokens--; } return this.stage.message(id, m);
       case 'it': if (m.do !== 'answer') { if (l.chatTokens < 1) return; l.chatTokens--; } return this.online.message(id, m);
       case 'cook': if (m.do === 'take') { if (!l.purse || l.chatTokens < 1) return; l.chatTokens--; } return this.kitchen.message(id, m);
       case 'trade': if (!l.purse) return; if (/^(take|want|no|old|ask)$/.test(String(m.do))) { if (l.chatTokens < 1) return; l.chatTokens--; } return this.trades.message(id, m);
@@ -1294,7 +1307,7 @@ export class Room {
     // After a restart the town has forgotten whose car this is
     { const color = m.own === 'moped' ? l.purse?.moped : m.own === true ? l.purse?.car : undefined; if (color !== undefined && p.car != null && p.carSeat === 0 && parkedCars()[p.car] && !this.owned.has(p.car) && this.carOf(id, isOwnMoped(color)) === undefined) this.paint(p.car, color, id); }
     if (this.owned.size) this.tell(conn, { t: 'paint', c: [...this.owned].map(([c, who]) => [c, this.cars[c].color, who]) });
-    this.tellPurse(l); if (l.purse?.bag) this.tell(conn, { t: 'bag', items: l.purse.bag }); this.careers.came(id, m.again === true); this.firms.came(id); this.goods.came(id); this.homes.came(id, indoors); this.standing.came(id, m.again === true); this.seasons.came(id); this.legacy.came(id); this.together.back(id); this.tabla.back(id); this.football.back(id); this.koleda.back(id); this.ajvar.back(id); this.online.back(id); this.kitchen.back(id); this.trades.back(id); this.shifts.back(id); this.orders.back(id); this.calls.back(id); if (this.mails.of(id).length) this.tellMails(id); this.tell(conn, { t: 'guests', g: this.jobs.list() });
+    this.tellPurse(l); if (l.purse?.bag) this.tell(conn, { t: 'bag', items: l.purse.bag }); this.careers.came(id, m.again === true); this.firms.came(id); this.goods.came(id); this.homes.came(id, indoors); this.standing.came(id, m.again === true); this.seasons.came(id); this.legacy.came(id); this.together.back(id); this.tabla.back(id); this.football.back(id); this.koleda.back(id); this.ajvar.back(id); this.stage.back(id); this.online.back(id); this.kitchen.back(id); this.trades.back(id); this.shifts.back(id); this.orders.back(id); this.calls.back(id); if (this.mails.of(id).length) this.tellMails(id); this.tell(conn, { t: 'guests', g: this.jobs.list() });
     if (/^(taxi|police)$/.test(this.jobs.doing.get(id)?.k ?? '') && p.carSeat !== 0) this.jobs.stop(id); else this.jobs.tell(id);
     if (p.carSeat === 0) this.jobs.boarded(p);
     this.jobs.back(p); this.street.back(id); this.law.back(p); this.events.back(id); this.power.back(id, m.again === true); this.council.back(id, m.again === true); this.crews.back(id);
@@ -1317,7 +1330,7 @@ export class Room {
   erase(acc: Account) {
     const id = bodyOf(acc), l = this.locals.get(id);
     if (l) { delete l.acc; l.purse = undefined; if (l.conn) { this.byConn.delete(l.conn); l.conn.close(REPLACED, 'deleted'); l.conn = null; } this.remove(l); }
-    if (acc.name) this.ponikva.unname(acc.name); this.goHome(id); if (acc.name && this.chest.unname(acc.name)) this.toAll({ t: 'town', town: this.chest.read() });
+    if (acc.name) this.ponikva.unname(acc.name); this.goHome(id); if (acc.name) this.stage.unname(id, acc.name); if (acc.name && this.chest.unname(acc.name)) this.toAll({ t: 'town', town: this.chest.read() });
     this.council.erased(`account:${acc.id}`, acc.name); this.purses.eraseAccount(acc.id); this.mails.erase(id); this.safety.erase(id); this.accounts.remove(acc);
     for (const a of this.accounts.list()) if (a.blocked?.some(([b]) => b === id)) { a.blocked = a.blocked.filter(([b]) => b !== id); this.accounts.touch(); }
   }
@@ -1594,7 +1607,7 @@ export class Room {
     if (c && c.v !== 0) { c.v = 0; c.at = Math.max(this.now(), c.at + 1); this.carMoved(c, true); } // nobody drives it now
     if (l.acc && l.p.car != null) this.alight(l.p); // nobody sleeps in a car that others need
     this.forget(l.p.id);
-    this.jobs.left(l.p.id); this.events.left(l.p.id); this.shifts.left(l.p.id); this.orders.left(l.p.id); this.street.left(l.p.id, bye); this.law.left(l.p.id); this.firms.left(l.p.id); this.homes.left(l.p); this.standing.left(l.p.id); this.patrol.forget(l.p.id); this.crews.left(l.p.id);
+    this.jobs.left(l.p.id); this.events.left(l.p.id); this.stage.left(l.p.id); this.shifts.left(l.p.id); this.orders.left(l.p.id); this.street.left(l.p.id, bye); this.law.left(l.p.id); this.firms.left(l.p.id); this.homes.left(l.p); this.standing.left(l.p.id); this.patrol.forget(l.p.id); this.crews.left(l.p.id);
     this.locals.delete(l.p.id); this.together.left(l.p.id); this.safety.left(l.p.id); this.calls.left(l.p.id);
     if (!this.sleep(l)) this.toAll({ t: 'left', id: l.p.id });
     this.emit({ k: 'left', id: l.p.id, since: l.p.since });

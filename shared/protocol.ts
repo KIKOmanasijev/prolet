@@ -55,6 +55,7 @@ export interface Player {
   /** plays football for the red or the blue, see football.ts */ team?: 1 | 2;
   /** trains on this machine, since then: see gym.ts */ train?: [number, number];
   /** at Пониква: 1 pulls a sledge, 2 rides it, 3 is on the lift, 4 sits behind `on`; see ponikva.ts */ sled?: import('./ponikva.js').Sled; on?: string;
+  /** has the microphone in Prolet; listens to it from somewhere in town; won last Friday: 1 the quiz, 2 the karaoke; see quiz.ts */ sings?: true; tunes?: true; cup?: 1 | 2;
   /** cooks in Prolet, see kitchen.ts */ cook?: 1;
   /** behind this counter now, see trade.ts */ trade?: Craft;
   /** chief of a shift, see crews.ts */ chief?: true;
@@ -118,6 +119,8 @@ export type ClientMsg =
   | { t: 'koleda'; do: 'take' | 'feed' | 'sing' | 'sung'; hits?: number }
   /** making ајвар, and selling the jars; see ajvar.ts */
   | ({ t: 'ajvar' } & import('./ajvar.js').AjvarAsk)
+  /** the quiz and the karaoke in Prolet, see quiz.ts */
+  | ({ t: 'stage' } & import('./quiz.js').StageAsk)
   /** to Пониква and back, and the sledges there; see ponikva.ts */
   | import('./ponikva.js').PonikvaAsk
   /** at my table: open a board or join the one there, play against the house, a whole turn, give up; see tabla.ts */
@@ -240,6 +243,8 @@ export type ServerMsg =
   | ({ t: 'koleda' } & import('./koleda.js').News)
   /** the stoves of whoever makes ајвар, see ajvar.ts */
   | ({ t: 'ajvar' } & import('./ajvar.js').AjvarTold)
+  /** what is on at the microphone in Prolet, see quiz.ts */
+  | ({ t: 'stage' } & import('./quiz.js').StageTold)
   | import('./ponikva.js').PonikvaTold
   /** the board on my table, or that there is none */
   | { t: 'tabla'; g: import('./tabla.js').Seen | null }
