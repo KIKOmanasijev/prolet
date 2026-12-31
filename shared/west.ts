@@ -32,9 +32,9 @@ const across = (o: number, s = 0): Pt => [PITCH.at[0] + PITCH.u * s - PITCH.v * 
 export const STAND = turned(across(44), PITCH.u, PITCH.v, 32, 4.4);
 /** The basin, green at the end of the summer. */
 export const POOL = turned([-637, 889], -0.286, 0.958, 22, 9), SLIDE: Pt = [-618.5, 879];
-const FUEL = { mak: { at: [-852.6, 1207.6] as Pt, u: 0.5, v: -0.866 }, luk: { at: [-933.4, 1254.6] as Pt, u: 0.437, v: -0.9 } }, spot = (f: { at: Pt; u: number; v: number }, s: number, o: number): Pt => [f.at[0] + f.u * s - f.v * o, f.at[1] + f.v * s + f.u * o];
+const FUEL = { mak: { at: [-852.4, 1196.4] as Pt, u: 0.485, v: -0.875 }, luk: { at: [-932.4, 1258.4] as Pt, u: 0.435, v: -0.9 } }, spot = (f: { at: Pt; u: number; v: number }, s: number, o: number): Pt => [f.at[0] + f.u * s - f.v * o, f.at[1] + f.v * s + f.u * o];
 const station = (f: { at: Pt; u: number; v: number }, a: number, b: number) => ({ roof: turned(f.at, f.u, f.v, a, b), posts: [[-a + 2.4, 0], [a - 2.4, 0]].map(([s, o]) => spot(f, s, o)), pumps: [[-3.2, 0], [3.2, 0]].map(([s, o]) => spot(f, s, o)) });
-export const WEST_CANOPIES = { 'mak-west': station(FUEL.mak, 9.5, 5), 'lukoil-west': station(FUEL.luk, 9, 5) };
+export const WEST_CANOPIES = { 'mak-west': station(FUEL.mak, 6, 4.6), 'lukoil-west': station(FUEL.luk, 13, 6.5) };
 /** ул. Лазар Андонов goes over the river here. */
 const OVER: Pt[] = [[-325, 538.8], [-290, 552.6]];
 /** The railway to Штип, on from where it left the old map. */
@@ -95,7 +95,7 @@ export const westFences = (): [Fence, Pt[]][] => (PACKED.length ? [
 
 const REAL = unpackShapes(WEST_HOUSES_PACKED).map((p, i): [string, Pt[]] => [`r${i}`, p]), MADE = unpackShapes(WEST_MADE_PACKED).map((p, i): [string, Pt[]] => [`m${i}`, p]);
 /** Not on the map: the hotel beside the stadium, the shops of the fuel stations, the house at the pool. */
-const SEEN: [string, Pt[]][] = PACKED.length ? [['ale-dar', turned([-449, 757], -0.243, 0.97, 13, 7)], ['mak-west-shop', turned(spot(FUEL.mak, 0, 11.4), FUEL.mak.u, FUEL.mak.v, 7, 3.6)], ['luk-west-shop', turned(spot(FUEL.luk, -14.6, 1), FUEL.luk.u, FUEL.luk.v, 4.4, 7.4)], ['pool-house', turned([-629, 911.5], 0.958, 0.286, 7, 3)]] : [];
+const SEEN: [string, Pt[]][] = PACKED.length ? [['ale-dar', turned([-449, 757], -0.243, 0.97, 13, 7)], ['mak-west-shop', [[-863.5, 1199.8], [-868.8, 1196.8], [-861.6, 1183.8], [-856.3, 1186.8]]], ['luk-west-shop', [[-956.3, 1268.9], [-961.3, 1278], [-970.4, 1273.2], [-965.8, 1263.9]]], ['pool-house', turned([-629, 911.5], 0.958, 0.286, 7, 3)]] : [];
 export const WEST_HOUSES: [string, Pt[]][] = [...WEST_REAL, ...REAL, ...MADE, ...SEEN];
 const heading = ([a, b]: Pt[]) => (Math.round((Math.atan2(b[1] - a[1], b[0] - a[0]) * 180) / Math.PI) + 360) % 360;
 const size = (p: Pt[]) => Math.abs(p.reduce((s, [x, y], i) => { const [a, b] = p[(i + 1) % p.length]; return s + (x * b - a * y) / 2; }, 0)), mid = (p: Pt[]): Pt => [p.reduce((s, q) => s + q[0], 0) / p.length, p.reduce((s, q) => s + q[1], 0) / p.length];
@@ -115,7 +115,7 @@ const SHOPS: [number, number, string, string, string, string][] = [ // where, na
   [-990, 347, 'MST TRADE', '#f4f2ee', '#2456a8', 'e'], [-772, -715, 'ФРИЗЕР ЗЕНИТ', '#26282b', '#ffffff', 'h'], [-388, 293, 'TATTOO', '#17181a', '#ffffff', 'h'], [-471, 276, 'АМБУЛАНТА', '#ffffff', '#c8202a', 'p'],
 ];
 const OPEN = (REAL.length ? SHOPS : []).map((s) => { let best = REAL[0], d = 1e9; for (const h of REAL) { const [x, y] = mid(h[1]), q = Math.hypot(x - s[0], y - s[1]); if (q < d && size(h[1]) > 60) { d = q; best = h; } } return { s, h: best }; });
-const BLOCK = (wall: string, floors: number, up: string | string[], front: number[], more: Partial<Look> = {}): Look => ({ floors, low: 3, tall: 2.85, bay: 3.3, wall, plinth: '#8b867c', trim: '#d8d2c4', frame: '#f0ede6', front, up, ground: 'wDw', side: 'w.w', yard: 'BwB', rail: 'solid', railing: '#e4ded0', roof: 'flat', tiles: '#6a6660', chimneys: 2, shops: 'x', ac: 0.3, ...more });
+export const BLOCK = (wall: string, floors: number, up: string | string[], front: number[], more: Partial<Look> = {}): Look => ({ floors, low: 3, tall: 2.85, bay: 3.3, wall, plinth: '#8b867c', trim: '#d8d2c4', frame: '#f0ede6', front, up, ground: 'wDw', side: 'w.w', yard: 'BwB', rail: 'solid', railing: '#e4ded0', roof: 'flat', tiles: '#6a6660', chimneys: 2, shops: 'x', ac: 0.3, ...more });
 const WARD = (floors: number, front: number[], more: Partial<Look> = {}): Look => ({ floors, low: 3.5, tall: 3.3, bay: 3.4, wall: '#b98763', plinth: '#8a8074', trim: '#e6dfcc', frame: '#f2f0ea', front, up: ['WWW', 'WwW'], ground: 'WDW', side: 'WwW', yard: 'WWw', roof: 'flat', tiles: '#7d7a72', chimneys: 0, shops: 'x', ac: 0.25, ...more });
 const ORANGE: Partial<Look> = { base: '#e2d6bc', trim: '#c9743e', railing: '#c9743e', roof: 'hip', tiles: '#9c4a34', rise: 2.4, ground: 'SESw', shops: 'xo', eaves: '#b8653a' };
 export const WEST_LOOKS: Record<string, Look> = {

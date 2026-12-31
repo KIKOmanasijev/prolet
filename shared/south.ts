@@ -11,6 +11,7 @@ import { DOWN2, KAREV_SOUTH_CABINS, KAREV_SOUTH_CROSSINGS, KAREV_SOUTH_HOUSES, K
 import { KAREV_CABINS, KAREV_CROSSINGS, KAREV_HOUSES, KAREV_LAWNS, KAREV_PINS, KAREV_PLACES, karevFences, karevLamps, karevTrees, layKarev, openKarev } from './karev.js';
 import { E1, EAST, MAK, makLocal, PEACH, APPROACH, TRACK, ORCHARD } from './paunov-east.js';
 import { MARKET_LOT } from './market.js';
+import { inSeam, laySeams, openSeam, SEAM_CARS, SEAM_HOUSES, SEAM_LAMP_POSTS, SEAM_LAWNS, SEAM_PINS, SEAM_PLACES, SEAM_PLANTS, seamFences } from './seams.js';
 import { inWest, layWest, layWestMouths, RAIL_WEST, WEST_CABINS, WEST_CANOPIES, WEST_CARS, WEST_HOUSES, WEST_LAMP_POSTS, WEST_LAWNS, WEST_PINS, WEST_PLACES, WEST_TREES, westFences, westLines, westSolid } from './west.js';
 import { EAST_CARS, EAST_HOUSES, EAST_LAMP_POSTS, EAST_PINS, EAST_PLACES, EAST_TREES, eastFences, eastLawns, gates, inEast, layEast, layEastMouths, offEast } from './east.js';
 import { inNorth, layNorth, NORTH_BOX, NORTH_CABINS, NORTH_CROSSINGS, NORTH_DASHES, NORTH_FLAGS, NORTH_HOUSES, NORTH_LAWNS, NORTH_PINS, NORTH_PLACES, northBenches, northCars, northFences, northLamps, northTrees, stallTops } from './north.js';
@@ -130,7 +131,7 @@ export const MAK_ISLAND: Pt[] = [[1256,146.4],[1276,149.1],[1275.8,150.6],[1255.
 export const COURTS: [number, Pt[]][] = [[CONCRETE, [spot(142.6, -44.6), spot(148.7, -44.6), spot(148.7, -47.8), spot(142.6, -47.8)]], [COURT, [[1983, 147], [1984, 161], [2009, 161], [2009, 147]]], [COURT, [[1989, 75], [1987, 132], [2011, 133], [2013, 75]]], [COURT, [[777, 98.5], [788, 116], [797, 110], [799, 108.5], [787, 91]]],
   [PAVER, MAK_ISLAND]]; // the strip with the sign of Макпетрол, between the road and the pumps
 /** Lawns one can walk on. */
-export const LAWNS: Pt[][] = [plot(F,139,244,-30,-57), ...NORTH_LAWNS, ...KAREV_LAWNS, ...KAREV_SOUTH_LAWNS, [[1979, 72], [2226, 66], [2236, 108], [2152, 160], [2098, 186], [2000, 211], [1978, 212]], ...WEST_LAWNS, ...eastLawns([B, C, D, E1, E2, F].flatMap((p) => beside(p, -24))), [...beside(E2, -15), ...beside(E2, 15).reverse()], [[1905, 212], [2000, 214], [2040, 208], [2130, 178], [2136, 188], [2070, 230], [2000, 240], [1905, 230]], [...beside(F, -13), ...beside(F, 13).reverse()], [[700, 88], [752, 170], [778, 157], [828, 120], [850, 108], [800, 75]],
+export const LAWNS: Pt[][] = [plot(F,139,244,-30,-57), ...NORTH_LAWNS, ...KAREV_LAWNS, ...KAREV_SOUTH_LAWNS, [[1979, 72], [2226, 66], [2236, 108], [2152, 160], [2098, 186], [2000, 211], [1978, 212]], ...WEST_LAWNS, ...SEAM_LAWNS, ...eastLawns([B, C, D, E1, E2, F].flatMap((p) => beside(p, -24))), [...beside(E2, -15), ...beside(E2, 15).reverse()], [[1905, 212], [2000, 214], [2040, 208], [2130, 178], [2136, 188], [2070, 230], [2000, 240], [1905, 230]], [...beside(F, -13), ...beside(F, 13).reverse()], [[700, 88], [752, 170], [778, 157], [828, 120], [850, 108], [800, 75]],
   // The grass on both sides of every street: nobody bumps into the end of a pavement
   ...[A, B, C, D, E1, E2, F, SOUTHWARD, NORTHWARD].flatMap((p) => strips(p, 42)), ...SIDE_STREETS.flatMap(([, p]) => strips(p, 26)), ...RINGS.map(([x, y]): Pt[] => [[x - 45, y - 45], [x + 45, y - 45], [x + 45, y + 45], [x - 45, y + 45]])].map((p) => p.map(([x, y]): Pt => [Math.min(x, W - OX - 4), Math.min(y, H - OY - 4)])); // and nobody reaches the edge of the map
 function strips(p: Pt[], r: number) {
@@ -143,7 +144,7 @@ export interface Pen { /** fills a shape */ poly: (p: Pt[], t: number) => void; 
 /** Draws the ground from below upwards, whoever holds the pen. */
 export function laySouth(pen: Pen, north = true) {
   const e = TOWN.w - TX, s = TOWN.h - TY; pen.poly([[-OX - 9, -OY - 9], [e + 1, -OY - 9], [e + 1, -TY], [-OX - 9, -TY]], GRASS); pen.poly([[-OX - 9, -TY - 1], [-TX, -TY - 1], [-TX, s + 1], [-OX - 9, s + 1]], GRASS); pen.poly([[e, -OY - 9], [e + 9999, -OY - 9], [e + 9999, 9999], [e, 9999]], GRASS); pen.poly([[-OX - 9, s], [e + 1, s], [e + 1, 9999], [-OX - 9, 9999]], GRASS);
-  layEast(pen); layWest(pen);
+  layEast(pen); layWest(pen); laySeams(pen);
   // Pavements first, then what is made of asphalt
   for (const [w, p] of SIDE_STREETS) if (p !== INDUSTRY) pen.line(p, w + 3, CONCRETE);
   pen.line(INDUSTRY, 8, GRAVEL);
@@ -193,7 +194,7 @@ export const MAK_MEDIAN = part(E1, MAK.from, 381);
 export const MAK_EXTENSION = beside(part(E1, MAK.from, 238), MAK.wall);
 export const PAINTED = beside(part(E1, 238, 376), MAK.wall);
 export const SOUTH_FENCES: [FenceKind, Pt[]][] = [
-  ...karevFences(beside), ...karevSouthFences(beside), ...northFences(beside), ...eastFences(), ...westFences(),
+  ...karevFences(beside), ...karevSouthFences(beside), ...northFences(beside), ...eastFences(), ...westFences(), ...seamFences(),
   ['parapet', beside(part(B, 26, 283), 12)], ['mesh', beside(part(C, 44, 344), 12.2)],
   ['pipe', beside(part(C, 252, 344), -8.6)], ['white', beside(part(C, 236, 342), -12.6)],
   ['iron', beside(part(B, 106, 126), -13.2)], 
@@ -262,7 +263,7 @@ const SEEN: [string, Pt[]][] = [
 ];
 /** Нова Трговија is one long roof, but the supermarket at its end has a front of its own, behind the passage to the buses. */
 const ROW_ID = 'w849618793', ROW: [string, Pt[]][] = [[ROW_ID, [[169.9, 204.8], [188.85, 224.02], [196.37, 216.62], [178.7, 196.9]]], ['zhito', [[191.1, 226.3], [189.3, 243.9], [202.4, 245.9], [204.4, 225.6], [198.5, 219]]]];
-export const SOUTH_BUILDINGS: [string, Pt[]][] = [...SURVEYED.filter(([id]) => id !== ROW_ID), ...ROW, ...SEEN, ...KAREV_HOUSES, ...KAREV_SOUTH_HOUSES, ...NORTH_HOUSES, ...EAST_HOUSES, ...WEST_HOUSES];
+export const SOUTH_BUILDINGS: [string, Pt[]][] = [...SURVEYED.filter(([id]) => id !== ROW_ID), ...ROW, ...SEEN, ...KAREV_HOUSES, ...KAREV_SOUTH_HOUSES, ...NORTH_HOUSES, ...EAST_HOUSES, ...WEST_HOUSES, ...SEAM_HOUSES];
 /** Roofs on posts: one walks and drives below them. Outline, then where the posts stand. */
 export const CANOPIES: Record<'lukoil' | 'makpetrol' | 'mak-karev' | 'mak-west' | 'lukoil-west', { roof: Pt[]; posts: Pt[]; pumps: Pt[] }> = {
   lukoil: { roof: [[910.9, 123.5], [922.1, 123.1], [921.7, 143.7], [910.4, 144.2]], posts: [126.6, 133.6, 140.6].flatMap((y): Pt[] => [[913.4, y], [919.2, y - 0.2]]), pumps: [126.5, 133.5, 140.5].map((y): Pt => [916.3, y]) },
@@ -359,7 +360,7 @@ export const SOUTH_TREES: [PropKind, number, number, number][] = ([
   ...row('pine', 3, [[1980, 208.5], [2000, 207.4], [2040, 200], [2092, 184.5], [2126, 171]], 2, 150, 4.2, 0), ...row('pine', 3, [[2146, 163.5], [2233, 111]], 4, 98, 5.4, -3),
   ...row('tree', 0, [[2016, 196], [2070, 178], [2122, 160]], 6, 110, 13, 0), ...row('tree', 2, [[2020, 150], [2070, 146]], 4, 50, 11, 0), ...row('pine', 1, [[2020, 102], [2066, 100]], 4, 46, 12, 0), ...row('tree', 4, [[2146, 104], [2178, 88]], 2, 36, 9, 0), ...row('tree', 0, [[1920, 244], [2010, 250], [2060, 240]], 4, 140, 12, 0),
   ['pine', 646, 416, 1], ['pine', 640, 415.5, 1], ['pine', 676, 430, 1], ['pine', 684, 431, 1], ['tree', 600, 353, 0], ['tree', 640, 370, 2], ['tree', 664, 376, 0], ['tree', 700, 388, 2], ['tree', 742, 400, 0], ['tree', 740, 414, 2], ['tree', 620, 404, 0], ['tree', 560, 397, 2], ['tree', 530, 393, 0],
-] as [PropKind, number, number, number][]).filter(([, x, y]) => offEast(x, y, 0.5)).concat(WEST_TREES());
+] as [PropKind, number, number, number][]).filter(([, x, y]) => offEast(x, y, 0.5)).concat(WEST_TREES(), SEAM_PLANTS());
 /** Tall lamps between the carriageways with two arms, or at the side with one. x, y, direction of the arms in radians, how many. */
 export const SOUTH_LAMPS: [number, number, number, number][] = [
   ...[APPROACH+14,PEACH+4,PEACH+39,PEACH+74,PEACH+109,end-3].filter(s=>s<end).map((s): [number,number,number,number]=>{
@@ -370,7 +371,7 @@ export const SOUTH_LAMPS: [number, number, number, number][] = [
   [249.5, 254, 0.4, 6], [1396, 158.4, 0.4, 6],
   [911, 114.2, -1.4, 1], [949.3, 109.4, -1.4, 1], [895.6, 131, 0.3, 1], [974, 112.6, -1.5, 1], [972.6, 139, 3.1, 1], // around Лукоил and the gym
   ...karevLamps(along), ...karevSouthLamps(along), ...northLamps(along), ...EAST_LAMP_POSTS,
-  ...WEST_LAMP_POSTS,
+  ...WEST_LAMP_POSTS, ...SEAM_LAMP_POSTS,
 ].map(([x, y, a, n]): [number, number, number, number] => (Math.hypot(x - 1336.1, y - 149.3) < 1 ? [1338.2, 149.6, a, n] : Math.hypot(x - 1836, y - 203) < 1 ? [1832.2, 202.6, a, n] : [x, y, a, n])).filter(([x, y]) => offEast(x, y, 0.3)); // two of them would stand in the mouth of a side street
 /** White bars across the street: x0, y0, x1, y1. */
 export const southStripes = (() => {
@@ -428,7 +429,7 @@ const boxed = LAWNS.map((p) => ({ p, x0: Math.min(...p.map((q) => q[0])), x1: Ma
 /** Can one walk here? Metres from Prolet and what lies there. */
 export function openSouth(x: number, y: number, tile: number) {
   if (openKarev(x, y, tile)) return true;
-  if (x < TOWN.w - TX && x >= -TX && y < TOWN.h - TY && y >= -TY) { const s = (x - 106) * 0.685 + (y - 96) * 0.7285, o = (x - 106) * 0.7285 - (y - 96) * 0.685; return s > 80 && o > -19 && o < 11.4 && (tile === ROAD || tile === CONCRETE || tile === GRASS); }
+  if (x < TOWN.w - TX && x >= -TX && y < TOWN.h - TY && y >= -TY) { if (openSeam(x, y, tile)) return true; const s = (x - 106) * 0.685 + (y - 96) * 0.7285, o = (x - 106) * 0.7285 - (y - 96) * 0.685; return s > 80 && o > -19 && o < 11.4 && (tile === ROAD || tile === CONCRETE || tile === GRASS); }
   if (tile === GRASS) return boxed.some((b) => x > b.x0 && x < b.x1 && y > b.y0 && y < b.y1 && within(x, y, b.p));
   return tile === FLOOR || tile === ROAD || tile === CONCRETE || tile === GRAVEL || tile === PAVER || tile === PLAZA || tile === COURT || tile === SAND || tile === BUILDING;
 }
@@ -445,7 +446,7 @@ export const POLES: Pt[] = [[900, 108.9], [943.6, 109.1], [957.6, 119.4], [985.2
 export const ROAD_SIGNS: [number, number, 'stop' | 'zebra' | 'end', number][] = [[951.2, 119.4, 'stop', 0.3], [949, 110.9, 'stop', 0.5], [968.8, 111.6, 'zebra', -1.2], [906.8, 114.7, 'end', 0], [947.6, 110.5, 'end', 0]];
 export const CYPRESSES: Pt[] = [[955.3, 123.9], [956.6, 126.5], [897.6, 141.6], [900, 149.5], [905.5, 150.6], [911, 151.8], [922, 154.2]];
 export const BINS: Pt[] = [[1002.6, 121.3], [1004.2, 120.6], [1005.8, 119.9]];
-export const NORTH_BENCHES = northBenches(along), NORTH_CARS = [...northCars(along), ...EAST_CARS, ...WEST_CARS];
+export const NORTH_BENCHES = northBenches(along), NORTH_CARS = [...northCars(along), ...EAST_CARS, ...WEST_CARS, ...SEAM_CARS];
 /** Every spot that something thin or small stands on, close enough together that nobody slips through. */
 export function southSolid(): Pt[] {
   const out: Pt[] = [], run = (p: Pt[]) => { for (let i = 1; i < p.length; i++) { const l = Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]), n = Math.max(1, Math.ceil(l / 0.4)); for (let k = 0; k <= n; k++) out.push([p[i - 1][0] + ((p[i][0] - p[i - 1][0]) * k) / n, p[i - 1][1] + ((p[i][1] - p[i - 1][1]) * k) / n]); } };
@@ -461,7 +462,7 @@ export function southSolid(): Pt[] {
   for (const p of PYLONS) { if (p.id === 'gate') { for (const s of [-4.4, 4.4]) out.push([p.x + Math.cos(p.turn) * s, p.y - Math.sin(p.turn) * s]); continue; } for (let s = -p.half; s <= p.half; s += 0.45) out.push([p.x + Math.cos(p.turn) * s, p.y - Math.sin(p.turn) * s]); }
   for (const [x, y, a] of FOR_SALE) { const s = Math.sin(a * DEG), c = Math.cos(a * DEG); for (let u = -2; u <= 2; u += 0.5) for (let v = -0.75; v <= 0.75; v += 0.5) out.push([x + s * u + c * v, y - c * u + s * v]); }
   // The simple houses around it, see three/around.ts
-  for (const [x, y, l, w, a] of [...AROUND.split(',').map((r) => r.split(' ').map(Number)).filter(([x, y]) => x > 100 && !inNorth(x, y) && !inEast(x, y) && !inWest(x, y) && !bySouth(x, y, 5))]) { const s = Math.sin(a * DEG), c = Math.cos(a * DEG); for (let u = -l / 2; u <= l / 2; u += 0.6) for (let v = -w / 2; v <= w / 2; v += Math.abs(u) > l / 2 - 1.2 ? 0.6 : w) out.push([x + c * u - s * v, y + s * u + c * v]); }
+  for (const [x, y, l, w, a] of [...AROUND.split(',').map((r) => r.split(' ').map(Number)).filter(([x, y]) => x > 100 && !inNorth(x, y) && !inEast(x, y) && !inWest(x, y) && !inSeam(x, y) && !bySouth(x, y, 5))]) { const s = Math.sin(a * DEG), c = Math.cos(a * DEG); for (let u = -l / 2; u <= l / 2; u += 0.6) for (let v = -w / 2; v <= w / 2; v += Math.abs(u) > l / 2 - 1.2 ? 0.6 : w) out.push([x + c * u - s * v, y + s * u + c * v]); }
   return out;
 }
 
@@ -474,11 +475,11 @@ export const SOUTH_PLACES: [string, string, number, number, number, number][] = 
   ['СОУ „Гошо Викентиев“', 'Средно училиште', 1976, 60, 2238, 178], ['Жито Ориз', 'Фабрика за ориз', 430, 392, 720, 475], ['ул. Индустриска', 'ул. Индустриска', 560, 344, 745, 430],
   ['ул. Тодосија Паунов', 'ул. Тодосија Паунов', 2238, -15, 2430, 145],
   ['ул. Тодосија Паунов', 'ул. Тодосија Паунов', 138, 158, 262, 268], ['ул. Тодосија Паунов', 'ул. Тодосија Паунов', 200, 60, 2400, 345],
-  ...EAST_PLACES, ...WEST_PLACES,
+  ...SEAM_PLACES, ...EAST_PLACES, ...WEST_PLACES,
 ];
 /** The same on the big map. */
 export const SOUTH_PINS: [string, string, number, number][] = [
-  ...KAREV_PINS, ...KAREV_SOUTH_PINS, ...NORTH_PINS, ...EAST_PINS, ...WEST_PINS,
+  ...KAREV_PINS, ...KAREV_SOUTH_PINS, ...NORTH_PINS, ...EAST_PINS, ...WEST_PINS, ...SEAM_PINS,
   ['Зелен пазар', 'Зеленчук, овошје и ајвар', 222, 162], ['Автобуска станица', 'Автобуси', 165, 232], ['Жито Маркети', 'Супермаркет', 213, 237], ['Кит-Го', 'Супермаркет', 256, 236], ['Железничка станица', 'Возови', 236, 280], ['Железара Веди Метал', 'Алати', 520, 322], ['Жито Ориз', 'Фабрика за ориз', 664, 419], ['Урбан Бејкери', 'Пекара', 662, 252], ['ТехноМаркет', 'Бела техника и уште едно Жито', 742, 192],
   ['Бурекџилница Боби', 'Бурек', 862, 111], ['Лукоил', 'Бензинска пумпа', 926, 134], ['Премиум Џим', 'Теретана', 1003, 150], ['Blagica Kitchen', 'Готвени јадења', 996, 140], ['РУЕН', 'Фабрика', 1120, 155], ['Макпетрол', 'Бензинска пумпа', 1266, 146], ['Аутовелт', 'Коли на продажба', 1438, 188], ['Кузе Моторс', 'Технички преглед', 1638, 170], ['СОУ „Гошо Викентиев“', 'Средно училиште', 2130, 128],
 ];
