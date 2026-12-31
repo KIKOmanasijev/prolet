@@ -45,9 +45,9 @@ export const CENTRE_LOOKS: Record<string, Look> = {
   'w863289759': HOUSE('#dccfae', 2), // guess
   // Старата касарна, on the hill: roof from above, walls a guess
   'w863360437': { floors: 4, low: 3.6, tall: 3.3, bay: 3.2, wall: '#e3d8bf', plinth: '#8f887a', trim: '#f0ebdf', frame: '#f0ede6', front: [180], up: 'www', ground: 'wwDww', side: 'w.w', roof: 'hip', tiles: '#a5503a', rise: 3, chimneys: 4 },
-  // The primary school Ристо Јуруков: dusty red hipped roofs from above, walls a guess
-  'w874434002': { floors: 2, low: 3.6, tall: 3.5, bay: 3.6, wall: '#e2d9c6', plinth: '#8f887a', trim: '#cbbfa8', frame: '#f0ede6', front: [270, 90], up: 'RRR', ground: 'RRDR', side: 'w.w', roof: 'hip', tiles: '#a2524a', rise: 3, chimneys: 1 },
-  'w874434003': { floors: 2, low: 3.6, tall: 3.5, bay: 3.6, wall: '#e2d9c6', plinth: '#8f887a', trim: '#cbbfa8', frame: '#f0ede6', front: [270, 90], up: 'RRR', ground: 'RRDR', side: 'w.w', roof: 'hip', tiles: '#a2524a', rise: 3, chimneys: 1 },
+  // The primary school Ристо Јуруков: dusty red hipped roofs from above; white concrete, brick between it, red edges, seen from the south
+  'w874434002': { floors: 2, low: 3.6, tall: 3.5, bay: 3.6, wall: '#edebe5', base: '#a5473c', plinth: '#dedbd2', trim: '#a8453f', frame: '#f0ede6', front: [270, 90], up: 'RRR', ground: 'RRDR', side: 'w.w', roof: 'hip', tiles: '#a2524a', rise: 3, chimneys: 1 },
+  'w874434003': { floors: 2, low: 3.6, tall: 3.5, bay: 3.6, wall: '#edebe5', base: '#a5473c', plinth: '#dedbd2', trim: '#a8453f', frame: '#f0ede6', front: [270, 90], up: 'RRR', ground: 'RRDR', side: 'w.w', roof: 'hip', tiles: '#a2524a', rise: 3, chimneys: 1 },
 
   /* ---- 5: the pavilions on the deck, ул. Димитар Влахов ---- */
   'w852198031': PAVILION('#8d8a86', { trim: '#5d5148', tiles: '#7f8f80', shops: 'cc' }), // ЛЕО, toys; green tin rim; seen

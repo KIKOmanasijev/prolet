@@ -522,3 +522,12 @@ The map grows 1,280 m to the west and 736 m to the south (`OX`, `H`, `TOWN.x` in
 - **Estimated:** widths of roads, trees, lamps, parked cars, the courts, where exactly the hotel and the shops of the fuel stations stand.
 - **Missing:** the factories south of the railway, the villages beyond the edge.
 - The rooms of the homes (`SLOTS` in `shared/homes.ts`) lie on closed ground south of the railway. Whoever opens that ground has to move them: `tests/homes.test.ts` says so.
+
+## The seams between the centre and the rest (1.174.0)
+The quarter east of the park (ул. АСНОМ, ул. Иван Иванов-Балашо, ул. 8ми Септември, ул. Кузман Јосифовски Питу in front of the school) and the houses where the west begins. Code in `shared/seams.ts`, data in `shared/seams-data.ts`; all outlines and lines of streets are from OpenStreetMap, street pictures and the satellite picture were looked at only.
+
+- **Seen:** Радио Кочани and the wing beside it (white concrete, brick, red edges, pines in front), the block at ул. АСНОМ 6 with its car park, the gardens behind low walls with iron bars, the path over the meadow, the sports ground.
+- **Measured, but not looked at:** the 77 houses `w...`: place and size are real, storeys and colours are not. The two fuel stations in the west now stand on their real outlines.
+- **Estimated:** trees, lamps, parked cars, the white block with Cacao Libre (its outline is simplified).
+- `openSeam()` opens the strips x > 111 and y > 129 of the drawn centre that used to be closed; `tests/seams.test.ts` walks the streets there.
+- `npx tsx art/strip.ts fresh` draws only the pieces beyond the old edge. Without `fresh` it paints over drawn pieces again, shadows included.

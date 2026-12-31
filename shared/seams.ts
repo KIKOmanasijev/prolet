@@ -1,0 +1,81 @@
+/**
+ * What lies between the drawn centre and the later parts of the town: the quarter east of the park with ул. АСНОМ, ул. Иван Иванов-Балашо
+ * and ул. 8ми Септември up to the school and Радио Кочани, and the row of houses where the west begins. All outlines are measured.
+ */
+import { SEAM_HOUSES as MEASURED, SEAM_LAMPS, SEAM_TREES as PLANTS } from './seams-data.js';
+import { unpackPlants } from './west-pack.js';
+import { BLOCK, westLook } from './west.js';
+import type { Look } from './looks.js';
+import type { PropKind, Pt } from './world.js';
+
+const GRASS = 0, GRAVEL = 1, CONCRETE = 3, ROAD = 4, PLAZA = 15, COURT = 16, PAVER = 2, SAND = 8, PITCH = 14;
+interface Pen { poly: (p: Pt[], t: number) => void; line: (p: Pt[], width: number, t: number) => void; disc: (x: number, y: number, r: number, t: number) => void }
+
+/** Here everything stands in the plan: no simple houses from the picture above. */
+export const inSeam = (x: number, y: number) => x > 100 && x < 206 && y > -400 && y < 140;
+/** Inside the drawn centre, but behind its first edge: x from 112, y from 130. */
+const OPEN = [GRASS, GRAVEL, CONCRETE, ROAD, PLAZA, COURT, PAVER, SAND, PITCH];
+export const openSeam = (x: number, y: number, tile: number) => (x >= 111 || y >= 129) && OPEN.includes(tile);
+/** Behind the shops of ул. Тодосија Паунов. */
+export const SEAM_LAWNS: Pt[][] = [[[-370, 158], [-250, 158], [-250, 168], [-370, 168]], [[175, -352], [179, -352], [179, 118], [175, 118]], [[112, 158], [150, 158], [176, 186], [176, 214], [112, 214]]];
+
+/* ---------- the ground ---------- */
+
+/** Width of the asphalt, the line, from where the pavement begins and ends: not over the streets that were there before. */
+const STREETS: [number, Pt[]][] = [
+  [5, [[150, -121.8], [176, -123.9], [181, -124.3]]], // АСНОМ
+  [5, [[104, -227.9], [115, -225], [122, -221], [130, -218], [135, -213], [137, -211], [142, -206], [146, -197], [149, -182], [154, -124]]], [5, [[154.2, -119.5], [161, -1], [178, 6.4]]], // Иван Иванов-Балашо
+  [4, [[161.2, 2], [162, 10], [164, 24], [167, 30], [170, 37], [177, 49.2]]], [5, [[111.5, 9.2], [115, 14], [120, 17], [136, 29], [178, 60]]], [3.6, [[178, 88.4], [175, 90], [168, 91], [158, 84], [142, 72]]], // 8ми Септември and its side streets
+  [5, [[149.8, -348], [148, -300], [146, -295], [141, -290], [136, -290], [70, -293], [62, -294], [56, -297], [53, -301], [53, -306], [56.6, -349]]], // Кузман Јосифовски Питу, in front of the school
+];
+/** On top at the end: asphalt where these meet the older ones. */
+const MOUTHS: [number, Pt[]][] = [[5, [[146, -121.6], [160, -122.6]]], [5, [[153.7, -127], [154.4, -116]]], [5, [[100, -229], [108, -227]]], [5, [[160.4, -6], [161, -1], [168, 2.2]]], [4, [[161, -1], [161.8, 7]]], [5, [[107, 3], [114, 13]]],
+  [5, [[174, -123.8], [188, -124.9]]], [5, [[172, 4], [184, 8.6]]], [5, [[172, 55.6], [184, 64.4]]], [4, [[173, 43], [180.6, 55]]], [3.6, [[172, 90.5], [175, 90], [182, 86], [186, 83.6]]], [5, [[148.2, -304], [149.9, -352]]], [5, [[56.4, -346], [57, -353]]], [6.4, [[-341, 154], [-341.6, 163], [-343.4, 172]]], [5, [[97.6, -34], [98.6, -26], [99.6, -18], [100, -9], [103, -2], [107, 3.4]]]];
+const PATH: Pt[] = [[141, -287], [141, -286], [137, -283], [143, -279], [143, -260], [140, -259], [141, -248], [144, -248], [140, -228], [137, -228], [137, -214]], SQUARE: Pt[] = [[107, 42], [115, 33], [127, 43], [119, 52]];
+const LOT: Pt[] = [[153, -222], [166, -217], [175.6, -200], [178, -184], [157, -184], [152.4, -201]], YARD: Pt[] = [[-128, -30], [-112.5, 36], [-160, 36.6], [-163, 4], [-150, -11], [-140, -30]];
+export function laySeams(pen: Pen) {
+  for (const [w, p] of STREETS) pen.line(p, w + 1.8, CONCRETE);
+  pen.poly([[159.6, -186], [190, -186], [190, -134], [160.6, -134]], CONCRETE); pen.poly([[112, -297], [144, -296], [143, -291], [112, -292]], CONCRETE); pen.poly([[138, -356], [146, -356], [145, -298], [138, -298]], CONCRETE);
+  pen.poly(YARD, CONCRETE); pen.line([...LOT, LOT[0]], 1.4, CONCRETE); pen.poly(LOT, ROAD); pen.poly([[-128.5, -27], [-122, 6], [-128.6, 10], [-140, -7], [-138, -27]], ROAD); pen.poly([[177, -317], [224, -304], [217, -280], [170, -293]], COURT);
+  pen.poly(SQUARE, PLAZA); pen.disc(115.5, 43.5, 1.6, GRASS); pen.line(PATH, 1.6, GRAVEL);
+  for (const [w, p] of STREETS) pen.line(p, w, ROAD);
+  for (const [w, p] of MOUTHS) pen.line(p, w, ROAD);
+}
+
+/* ---------- houses ---------- */
+
+const RADIO: Pt[] = [[138.4, -298.9], [114.4, -300.2], [117.3, -354.4], [141.4, -353.1]], HIGH: Pt[] = [[162.6, -179.1], [184.2, -180.6], [186.9, -139], [165.3, -137.6]];
+/** The white block with the café behind the offices of ул. Стево Теодосиевски, and the hall where the map ends in the south-west. */
+const CORNER: Pt[] = [[-161, 1], [-150, -8], [-121, 13], [-121, 28], [-140, 28]], HALL: Pt[] = [[-1645, 1087.2], [-1582.4, 1083.1], [-1580.1, 1119.1], [-1645, 1123.2]];
+const turnTo = (p: Pt[], first: number) => [...p.slice(first), ...p.slice(0, first)];
+export const SEAM_HOUSES: [string, Pt[]][] = MEASURED.length ? [...MEASURED, ['radio', [RADIO[0], RADIO[1], RADIO[2], RADIO[3]].reverse() as Pt[]], ['asnom-6', turnTo(HIGH, 3).slice()], ['cacao', CORNER], ['w901367149', HALL]] : [];
+export const SEAM_LOOKS: Record<string, Look> = {
+  ...Object.fromEntries(MEASURED.map(([id, p], i) => [id, westLook(`r${5200 + i}`, p)])),
+  // Concrete frames painted white, brick between them, red edges
+  radio: { floors: 2, low: 3.9, tall: 3.6, bay: 4, wall: '#edebe5', base: '#a5473c', plinth: '#dedbd2', trim: '#a8453f', frame: '#f2f0ea', front: [90, 180], up: 'RwR', ground: '..RDR..', side: 'w.', yard: 'R.R', roof: 'flat', tiles: '#8d8a82', chimneys: 0, shops: 'x', ac: 0.15 },
+  'asnom-6': BLOCK('#eeece6', 6, ['wWBWw', 'WwBwW'], [270, 90, 0, 180], { base: '#eeece6', trim: '#a9744c', frame: '#f4f3ef', rail: 'bars', railing: '#dcdedf', side: 'WwW', yard: 'wBw' }),
+  cacao: BLOCK('#efede8', 5, ['BWB', 'WBW'], [51, 90, 180], { base: '#6d6f73', trim: '#8d9094', frame: '#5a5d61', rail: 'glass', railing: '#77797c', ground: 'SES', shops: 'co', yard: 'BwB' }),
+  w901367149: { floors: 1, low: 6.5, bay: 5, wall: '#cfd3d5', plinth: '#8f897c', trim: '#8f9498', frame: '#5a5d5f', front: [0, 90], up: '.', ground: 'gw.w', side: '.w', yard: 'w.', roof: 'gable', tiles: '#8f9498', rise: 2.4, chimneys: 0, ac: 0.02 },
+};
+export const SEAM_SIGNS = MEASURED.length ? [
+  { on: 'radio', face: 180, at: 0.28, w: 7.5, z: 2.35, h: 0.95, text: 'РАДИО', bg: '#a5473c', fg: '#f0eee8' }, { on: 'radio', face: 180, at: 0.28, w: 7.5, z: 1.35, h: 0.95, text: 'КОЧАНИ', bg: '#a5473c', fg: '#f0eee8' },
+  { on: 'cacao', face: 90, at: 0.5, w: 5.5, z: 2.75, h: 0.6, text: 'CACAO LIBRE', bg: '#3a2a22', fg: '#e8cfa0' },
+] : [];
+
+/* ---------- fences, trees, lamps, names ---------- */
+
+/** Low walls with iron bars in front of the gardens, both sides, with a gate every fourteen metres. */
+export function seamFences(): ['iron' | 'white' | 'pipe', Pt[]][] {
+  const out: ['iron' | 'white' | 'pipe', Pt[]][] = [], row = (a: Pt, b: Pt, o: number, kind: 'iron' | 'white' | 'pipe', gate = 3.4) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]), u = (b[0] - a[0]) / l, v = (b[1] - a[1]) / l; for (let s = 0; s + 5 < l; s += 14) { const e = Math.min(l, s + 14 - gate); out.push([kind, [[a[0] + u * s - v * o, a[1] + v * s + u * o], [a[0] + u * e - v * o, a[1] + v * e + u * o]]]); } };
+  if (!MEASURED.length) return out;
+  row([155, -112], [160.6, -8], 4.3, 'iron'); row([155, -112], [160.6, -8], -4.3, 'iron'); row([150.6, -345], [148.6, -306], 4.6, 'white'); row([161, -129], [181, -130.4], 0, 'pipe', 0);
+  return out;
+}
+export const SEAM_PLANTS = (): [PropKind, number, number, number][] => unpackPlants(PLANTS).map(([x, y, v]) => (v === 5 ? ['bush', x, y, 0] : v > 7 ? ['pine', x, y, v - 8] : ['tree', x, y, v]));
+export const SEAM_LAMP_POSTS = SEAM_LAMPS.map(([x, y, a]): [number, number, number, number] => [x, y, a, 1]);
+export const SEAM_CARS: [number, number, number][] = MEASURED.length ? [[163, -190, 0], [166, -190, 0], [172, -190, 0], [158, -205, 60], [167, -209, 240], [-131, -22, 75], [-129.6, -15, 75]] : [];
+export const SEAM_PLACES: [string, string, number, number, number, number][] = [
+  ['Радио Кочани', 'Радио', 112, -357, 146, -291], ['Спортско игралиште', 'Игралиште', 168, -319, 226, -278], ['Cacao Libre', 'Кафе', -164, -12, -116, 34],
+  ['ул. АСНОМ', 'ул. АСНОМ', 112, -128, 224, -114], ['ул. Иван Иванов-Балашо', 'ул. Иван Иванов-Балашо', 112, -232, 148, -196], ['ул. Иван Иванов-Балашо', 'ул. Иван Иванов-Балашо', 140, -210, 166, 4], ['ул. 8ми Септември', 'ул. 8ми Септември', 108, 4, 192, 70], ['ул. Кузман Јосифовски Питу', 'ул. Кузман Јосифовски Питу', 50, -299, 152, -286],
+];
+export const SEAM_PINS: [string, string, number, number][] = [['Радио Кочани', 'Радио', 127, -318]];
