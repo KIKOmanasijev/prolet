@@ -20,7 +20,7 @@ import { CENTRE_BENCHES, CENTRE_BINS, CENTRE_LAMPS, CENTRE_PARKINGS, CENTRE_PATH
 import { CENTRE_TREES, TERRACES } from './centre-looks.js';
 import { wireSquares } from './football.js';
 import { EDGE, H, OX, OY, TOWN, W } from './size.js';
-import { FLOORS, gymBlocks } from './gym.js';
+import { FLOORS, gymBlocks, inKitchen, KITCHEN, out as gymOut } from './gym.js';
 import { LOWER } from './karev.js';
 import { CORNERS, hubBlocks, hubTables } from './greenhub.js';
 import { shedBlocks, shedPosts } from './field.js';
@@ -659,8 +659,9 @@ export function atBar(x: number, y: number, slack = 0) {
   if (x > COUNTER.x0 - 2 - slack && x <= COUNTER.x0 && y > COUNTER.y0 + 1.8 && y < COUNTER.y1 + 1) return true;
   return x > COUNTER.x0 - r && x < COUNTER.x1 + 1 + r && y > COUNTER.y0 - r && y < COUNTER.y1 + 1 + r + 0.2;
 }
-/** The kind of market stall one stands at, see STALLS in bag.ts, or null. */
+/** The kind of market stall one stands at, see STALLS in bag.ts, or null. The last kind is the counter of Blagica Kitchen. */
 export function stallAt(x: number, y: number) {
+  if (inKitchen(x, y)) { const [a, b] = gymOut(15.6, KITCHEN.counter); return { x: OX + a - 0.5, y: OY + b, v: 4 }; }
   let best: { x: number; y: number; v: number } | null = null, d = 2.5;
   for (const [a, b, v] of MARKET) { const e = Math.hypot(OX + a + 0.5 - x, OY + b + 1 - y); if (e < d) { d = e; best = { x: OX + a, y: OY + b, v }; } }
   return best;

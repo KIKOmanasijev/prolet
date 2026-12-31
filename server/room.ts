@@ -43,7 +43,7 @@ import { SLEEPS } from '../shared/account.js';
 import { Traffic } from './traffic.js';
 import { decode, unpack } from '../shared/audio.js';
 import { apart, bound, loudness, mayLink, RANGE, townwide, WORTH } from '../shared/hearing.js';
-import { cleanHand, cleanWear, DEEDS, FLIGHT, GIFT, GUITAR, handsFull, indoors, isFood, JACKET, UMBRELLA, type Deed } from '../shared/bag.js';
+import { cleanHand, cleanWear, DEEDS, FLIGHT, FLOSS, GIFT, GUITAR, handsFull, indoors, isFood, JACKET, UMBRELLA, type Deed } from '../shared/bag.js';
 import { cleanDrink, DRINKS, TO_GO } from '../shared/drinks.js';
 import { Fishing } from './fish.js';
 import { Gym } from './gym.js';
@@ -958,7 +958,7 @@ export class Room {
         const did = { id, what, x: p.x, y: p.y, tx, ty, ...(who?.length && { who }) };
         this.toAll({ t: 'deed', ...did });
         this.emit({ k: 'deed', ...did });
-        if (what === 'eat' && this.now() - (l.ateAt ?? -Infinity) > 5000) { l.ateAt = this.now(); this.hurt(l, -FOOD); if (p.hand && BITES[p.hand]) { this.feels(l, BITES[p.hand]); this.did(l, 'sweet'); } }
+        if (what === 'eat' && this.now() - (l.ateAt ?? -Infinity) > 5000) { l.ateAt = this.now(); this.hurt(l, -FOOD); if (p.hand && BITES[p.hand]) { this.feels(l, BITES[p.hand]); if (p.hand <= FLOSS) this.did(l, 'sweet'); } }
         if (what === 'eat' || what === 'gift') { p.hand = 0; this.changed(l); }
         if (l.purse?.bag && what === 'gift') { const [id, n] = unwrap(l.purse, this.dice); this.tell(conn, { t: 'note', text: `Внатре: ${ITEMS[id].name.toLowerCase()}${n > 1 ? `, ${n} парчиња` : ''}` }); }
         if (l.purse?.bag && uses) this.tellBag(l.purse);
