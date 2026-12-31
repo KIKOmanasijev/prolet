@@ -5,3 +5,4 @@ Written by `scripts/claim.mjs` on `main`; do not edit by hand. This file is publ
 | Id | Who | Works on | Areas | Version | Since | Last sign of life |
 | --- | --- | --- | --- | --- | --- | --- |
 | c8dba5 | Daniel Trajcov | town appears sooner: fewer and cheaper graphics programs | src/three/ready.ts, src/three/pool.ts, src/three/view.ts, src/three/shade.ts, src/three/smoke.ts, src/three/exhaust.ts, src/three/farsun.ts | 1.110.0 | 2026-12-30T20:29:10Z | 2026-12-30T21:06:34Z |
+| 69ed13 | KIKOmanasijev | Prolet street and terrace realism, lighting, materials and physical edges | art/realism.md, art/surfaces.sh, src/three, src/art3d/t, src/packed, scripts/realism.ts, tests/realism.test.ts | 1.163.1 | 2026-12-31T16:01:28Z | 2026-12-31T16:01:28Z |
