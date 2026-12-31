@@ -158,8 +158,8 @@ export class South {
   private material() {
     if (this.mats) return this.mats;
     const small = this.quick ? 0.5 : 1, map = drawn(WIDTH * small, Math.ceil(tall * small), (c) => { c.scale(small, small); paintNames(c); }), std = (o: THREE.MeshStandardMaterialParameters) => new THREE.MeshStandardMaterial(o); map.anisotropy = this.quick ? 4 : 12;
-    const names = std({ map, alphaTest: 0.35, roughness: 0.55, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: 0, side: THREE.DoubleSide }), glow = std({ vertexColors: true, roughness: 0.4, emissive: '#fff2d8', emissiveIntensity: 0 });
-    this.lit.push({ material: names, day: 0.015, night: 0.075 }, { material: glow, day: 0.05, night: 1.6 });
+    const names = std({ map, alphaTest: 0.35, roughness: 0.55, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: 0, side: THREE.DoubleSide }), glow = std({ vertexColors: true, roughness: 0.4, emissive: '#ffe4b8', emissiveIntensity: 0 });
+    this.lit.push({ material: names, day: 0.015, night: 0.075 }, { material: glow, day: 0.05, night: 14 });
     return (this.mats = { names, glow, hard: std({ vertexColors: true, roughness: 0.9, side: THREE.DoubleSide }), shine: std({ vertexColors: true, roughness: 0.34, metalness: 0.54, side: THREE.DoubleSide }), mirror: std({ vertexColors: true, roughness: 0.07, metalness: 0.65, side: THREE.DoubleSide, envMapIntensity: 1.5 }), leaf: std({ vertexColors: true, roughness: 1, flatShading: true }), clear: std({ vertexColors: true, transparent: true, opacity: 0.28, roughness: 0.08, metalness: 0.2, side: THREE.DoubleSide, depthWrite: false }),
       kerb: std({ vertexColors: true, roughness: 0.95 }), line: wearMarkings(std({ vertexColors: true, color: '#dcdad0', roughness: 0.8, transparent: true, opacity: 0.8, side: THREE.DoubleSide, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 })) });
   }
