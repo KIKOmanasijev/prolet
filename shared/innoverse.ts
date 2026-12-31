@@ -1,11 +1,11 @@
 /**
- * ул. Димитар Влахов from the lane beside Mozzart Club to the western edge of the map, with the games room InnoVerse, after street
+ * ул. Димитар Влахов from the lane beside Mozzart Club to the roundabout on бул. Стево Теодосиевски, with the games room InnoVerse, after street
  * pictures of June 2026 (looked at only, see art/town-notes.md), and the dirt track behind it. Metres from Prolet.
  */
 import type { Pt } from './world.js';
 
-/** The middle of the street from north to south. The map ends 73 metres along it; what follows is only drawn. */
-export const VLAHOV: Pt[] = [[-234, -144], [-238, -129], [-247, -113], [-251, -107], [-284, -70], [-288.4, -64.5], [-296.9, -51.7], [-304.9, -36.1]];
+/** The middle of the street from north to south, as far as the roundabout. What stands along it from VLAHOV_END on: vlahov.ts. */
+export const VLAHOV: Pt[] = [[-234, -144], [-238, -129], [-247, -113], [-251, -107], [-284, -70], [-288.4, -64.5], [-296.9, -51.7], [-304.9, -36.1], [-315.6, -6.1], [-326.5, 26.2], [-333.2, 45], [-335.3, 60.5], [-336.3, 66.7]];
 export const VLAHOV_END = 72;
 /** t: metres down the street, o: metres to the left of it, that is to the east. */
 export function along(t: number, o = 0): Pt {

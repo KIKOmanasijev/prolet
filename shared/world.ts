@@ -7,6 +7,7 @@ import { HUT, LOT, MEADOW, mountainTables, PX, PY, touching, up, WALK } from './
 import { Footprints, type Shape } from './footprints.js';
 import { ALLEY, FOUNTAINS, inside, STEPS } from './looks.js';
 import { INNO_BUSHES, INNO_PAVED, INNO_ROW, INNO_SOLID, TRACK } from './innoverse.js';
+import { FROM_RING, MEDIAN, TO_RING, WEST_ISLANDS, WEST_PAVED, WEST_RING, WEST_SOLID } from './vlahov.js';
 import { MAALO_SOLID, NOSES } from './maalo.js';
 import { BED, BEYOND, GREEN, LANES, open as reached, POSTS, SIDES, spot } from './paunov.js';
 import { bumps, prisonTable, WING } from './station.js';
@@ -324,18 +325,18 @@ function layPiece(S: number, W: number, H: number, OX: number, OY: number) {
   for (const [o, wide] of SIDES) line([spot(12, o), spot(130, o)], wide, T.Concrete, T.Grass);
   for (const [o, wide] of LANES) line([spot(13, o), spot(130, o)], wide, T.Road);
   near([[RING.x, RING.y]], RING.road + 2.6, (tx, ty, x, y) => { const i = idx(tx, ty); if (Math.hypot(x - RING.x, y - RING.y) < RING.road + 2.6 && tiles[i] === T.Grass) tiles[i] = T.Concrete; });
-  for (const [cx, cy, r, w, t] of [[RING.x, RING.y, RING.r, RING.road - RING.r, T.Grass], [ROUND.x, ROUND.y, ROUND.r, ROUND.road, T.Gravel]]) near([[cx, cy]], r + w, (tx, ty, x, y) => {
+  for (const [cx, cy, r, w, t] of [[RING.x, RING.y, RING.r, RING.road - RING.r, T.Grass], [ROUND.x, ROUND.y, ROUND.r, ROUND.road, T.Gravel], [WEST_RING.x, WEST_RING.y, WEST_RING.r, WEST_RING.road, T.Gravel]]) near([[cx, cy]], r + w, (tx, ty, x, y) => {
     const d = Math.hypot(x - cx, y - cy);
     if (d < r + w && d > r) tiles[idx(tx, ty)] = T.Road; else if (d <= r) tiles[idx(tx, ty)] = t;
   });
-  for (const p of ISLANDS) poly(p, T.Concrete);
+  for (const p of [...ISLANDS, ...WEST_ISLANDS, MEDIAN]) poly(p, T.Concrete);
   near([[90, 88]], 9, (tx, ty, x, y) => { const i = idx(tx, ty); if (Math.hypot(x - 90, y - 88) < 9 && tiles[i] === T.Grass) tiles[i] = T.Concrete; }); // up to the raised bed it is all paved
   poly(FORECOURT.slabs, T.Concrete); line([[96, 101], [103, 107]], 8, T.Concrete, T.Grass); poly(FORECOURT.road, T.Road); for (const p of FORECOURT.weeds) poly(p, T.Grass);
   poly([[-51.6, 77], [-51.4, 75.6], [-46, 72.8], [-41, 72], [-41, 74.5], [-46, 74.7], [-50.6, 77]], T.Gravel); // stones between the lanes
   for (const [x, y] of SQUARES) rect(Math.floor(x) - 1, Math.floor(y) - 1, Math.floor(x) + 1, Math.floor(y) + 1, T.Grass);
   poly(RIVERSIDE, T.Road); poly(NOSES.paved, T.Concrete); poly(NOSES.road, T.Road); // the way into Крушарско Маало
   for (const p of BAYS) poly(p, T.Road);
-  line(TRACK, 4, T.Gravel, T.Grass); for (const p of INNO_PAVED) near(p, 0, (tx, ty, x, y) => { const i = idx(tx, ty); if (tiles[i] === T.Grass && inside(x, y, p)) tiles[i] = T.Concrete; }); poly(INNO_ROW, T.Road); // InnoVerse
+  line(TRACK, 4, T.Gravel, T.Grass); for (const p of [...INNO_PAVED, ...WEST_PAVED]) near(p, 0, (tx, ty, x, y) => { const i = idx(tx, ty); if (tiles[i] === T.Grass && inside(x, y, p)) tiles[i] = T.Concrete; }); poly(INNO_ROW, T.Road); // InnoVerse
   // Никола Карев south of Prolet is one long car park
   line([[-18, 69], [-15, 62], [-13, 51], [-10, 32], [-7.5, 13], [-7.5, -5]], 6.5, T.Road, T.Concrete);
   line([[-14, 64], [-12, 51], [-9.5, 32], [-7.5, 13], [-7.5, -4]], 5, T.Road);
@@ -346,6 +347,7 @@ function layPiece(S: number, W: number, H: number, OX: number, OY: number) {
   for (const p of [...FOUNTAINS, RICE]) poly(p, T.Basin);
 
   street();
+  line([[-235, 70], ...TO_RING], 4.4, T.Road); line([[-235, 75], ...FROM_RING.slice().reverse()], 4.4, T.Road); // the boulevard goes on past the pavement of the side street
 
   // Buildings
   const buildings: Building[] = BUILDINGS.map(([style, tone, p]) => {
@@ -494,7 +496,7 @@ export function buildWorld(): World {
   each((tx, ty) => { const x = tx + 0.5 - OX, y = ty + 0.5 - OY; if ((x > STAIRS[0][0] && x < STAIRS[1][0] && y > STAIRS[0][1] - 0.4 && y < STAIRS[1][1] + 0.4)) solid[idx(tx, ty)] = 1; });
   for (const [x, y] of TOWERS) for (const j of [-1, 0]) for (const i of [-1, 0]) at(x + i + 0.5, y + j + 0.5);
   for (const [x, y, w, d] of HUTS) for (let j = -d / 2; j < d / 2; j++) for (let i = -w / 2; i < w / 2; i++) at(x + i + 0.5, y + j + 0.5);
-  for (const [x, y] of [...CONTAINERS, GATEPOST, ...MAALO_SOLID, ...INNO_SOLID]) at(x, y);
+  for (const [x, y] of [...CONTAINERS, GATEPOST, ...MAALO_SOLID, ...INNO_SOLID, ...WEST_SOLID]) at(x, y);
   for (const [x, y] of RICE_LAMPS) post(Math.floor(x + OX), Math.floor(y + OY));
   // The small park: walls, fence, castle, slide, posts of the swings, tables
   // Keep the same reserved cells for cars. Pedestrians use the actual ledge caps.
@@ -552,8 +554,9 @@ export function buildWorld(): World {
     }
     return true;
   };
-  for (let n = 0; n < 48_000; n++) {
-    const x = Math.floor(rand() * (OX + EDGE.x)), y = Math.floor(rand() * (OY + EDGE.y)), kind = rand(), v = Math.floor(rand() * 4);
+  const west = OX - 272; // wider since: the trees of the old part stay where they were
+  for (let n = 0; n < 62_000; n++) {
+    const x = n < 48_000 ? west + Math.floor(rand() * (272 + EDGE.x)) : Math.floor(rand() * west), y = Math.floor(rand() * (OY + EDGE.y)), kind = rand(), v = Math.floor(rand() * 4);
     if (Math.hypot(x - SPAWN.x, y - SPAWN.y) < 5) continue;
     const big = kind < 0.6; if (inside(x - OX, y - OY, GROVE)) continue;
     if (Math.hypot(x - OX - RING.x, y - OY - RING.y) < RING.r + 1) continue; // corners.ts plants the roundabout
@@ -621,6 +624,8 @@ export function buildWorld(): World {
     place('InnoVerse', 'ул. Димитар Влахов', -240, -128, -227, -112),
     place('ул. Димитар Влахов', 'ул. Димитар Влахов', -240, -350, -186, -140),
     place('ул. Димитар Влахов', 'ул. Димитар Влахов', -272, -152, -229, -72),
+    place('ул. Димитар Влахов', 'ул. Димитар Влахов', -344, -80, -272, 62),
+    place('бул. Стево Теодосиевски', 'бул. Стево Теодосиевски', -368, 58, -144, 90),
     place('СОУ „Љупчо Сантов“', 'Средно училиште', -246, 78, -180, 130),
     ...SOUTH_PLACES.map(([name, sub, x0, y0, x1, y1]) => place(name, sub, x0, y0, x1, y1)),
     place('Кочани', 'Центар', -OX, -OY, W - OX, H - OY),

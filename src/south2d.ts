@@ -90,4 +90,4 @@ export function southPiece(i: number, j: number, frame: number): Pic | null {
   at = frame; made.set(key, cv); if (made.size > 16) { const [old] = made.keys(); made.delete(old); } return cv;
 }
 /** The part of the map in south.webp: x, y, width, height in tiles, pixels per tile. */
-export const SOUTH_PIC = { x: 0, y: 130, w: 2624, h: 764, k: 2 };
+export const SOUTH_PIC = { x: 0, y: 130, w: 2720, h: 764, k: 2 };

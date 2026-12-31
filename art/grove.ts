@@ -13,7 +13,7 @@ const { w: W, h: H } = TOWN;
 const P = 32, A = 'src/art', S = 8, Q = 3, { tiles } = layGround(S), kind = (x: number, y: number): T => tiles[Math.floor(y * S) * W * S + Math.floor(x * S)];
 // The surface of every kind, from an even piece of it further south, where the drawn ground is right
 const found = new Map<number, { d: Uint8ClampedArray; mean: number; v: number }[]>();
-for (let j = 8; j < 12; j++) for (let i = 4; i < 11; i++) {
+for (let j = 8; j < 12; j++) for (let i = 7; i < 14; i++) {
   const c = createCanvas(1024, 960).getContext('2d'); c.drawImage(await loadImage(`${A}/ground-${i}-${j}.webp`), 0, 0);
   for (let y = 0; y + Q <= 30; y += Q) for (let x = 0; x + Q <= 32; x += Q) {
     const t = kind(i * 32 + x, j * 30 + y); let same = true; for (let b = 0; b <= Q && same; b += 0.5) for (let a = 0; a <= Q; a += 0.5) if (kind(Math.min(W - 1, i * 32 + x + a), Math.min(H - 1, j * 30 + y + b)) !== t) { same = false; break; }
@@ -25,7 +25,7 @@ const patch = new Map([...found].map(([t, l]) => { const mid = [...l].sort((a, b
 const mini = createCanvas(W * 2, H * 2), m = mini.getContext('2d'); m.drawImage(await loadImage(`${A}/mini.webp`), 0, 0);
 const big = createCanvas(W * 5, H * 5), b = big.getContext('2d'); b.imageSmoothingQuality = 'high'; b.drawImage(await loadImage(`${A}/atlas.webp`), 0, 0);
 const n = Q * P, fold = (v: number) => { const k = v % (2 * n); return k < n ? k : 2 * n - 1 - k; }; let made = 0;
-for (let j = 2; j < 7; j++) for (let i = 5; i < 10; i++) {
+for (let j = 2; j < 7; j++) for (let i = 8; i < 13; i++) {
   const file = `${A}/ground-${i}-${j}.webp`, cv = createCanvas(1024, 960), c = cv.getContext('2d'); c.drawImage(await loadImage(file), 0, 0); const im = c.getImageData(0, 0, 1024, 960), d = im.data; let touched = false;
   for (let y = 0; y < 960; y++) for (let x = 0; x < 1024; x++) {
     const X = i * 32 + x / P, Y = j * 30 + y / P, t = kind(X, Y); if (Y - OY > -162 || !inside(X - OX, Y - OY, GROVE) || ![T.Grass, T.Plaza, T.Concrete].includes(t)) continue; // further south the roof of the culture centre is in the way

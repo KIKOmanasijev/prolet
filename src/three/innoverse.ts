@@ -121,7 +121,7 @@ export function innoverse(lit: Lit[], floor: (p: Pt) => number) {
       hard.tint('#b3afa5').box(p[0] - 0.06, -0.3, p[1] - 0.06, p[0] + 0.06, 1.6, p[1] + 0.06); } }); }
   for (const p of BARRIERS) stand(p, (x, z) => { iron.tint('#c2302a'); const n = 8, Q = (k: number): V3 => { const a = (k / n) * Math.PI; return [x + Math.cos(a) * 0.32, 0.25 + Math.sin(a) * 0.38, z - Math.cos(a) * 0.36]; }; iron.pipe([x + 0.32, 0, z - 0.36], Q(0), 0.03, 0.03, 6); iron.pipe([x - 0.32, 0, z + 0.36], Q(n), 0.03, 0.03, 6); for (let k = 0; k < n; k++) iron.pipe(Q(k), Q(k + 1), 0.03, 0.03, 6); });
   stand(BIN, (x, z) => { hard.tint('#2f7a45').box(x - 0.29, 0.1, z - 0.33, x + 0.29, 0.98, z + 0.33); hard.tint('#286a3b').box(x - 0.32, 0.98, z - 0.37, x + 0.32, 1.05, z + 0.37); for (const d of [-0.24, 0.24]) iron.tint('#1c1c1e').pipe([x + d - 0.03, 0.1, z + 0.3], [x + d + 0.03, 0.1, z + 0.3], 0.1, 0.1, 10, true); });
-  // The stone wall with ivy at the northern end, and the one of the vineyard garden where the map ends
+  // The stone wall with ivy at the northern end, and the one of the vineyard garden
   const ivy = (a: Pt, b: Pt, h: number, s: number) => { const r = dice(s), p = M(a), q = M(b), l = Math.hypot(q[0] - p[0], q[1] - p[1]); hard.tint('#99927f'); for (let d = 0; d < l; d += 1.5) { const u = d / l, v = Math.min(1, (d + 1.5) / l); hard.tint(d % 3 ? '#99927f' : '#8d8674').beam(p[0] + (q[0] - p[0]) * u, p[1] + (q[1] - p[1]) * u, p[0] + (q[0] - p[0]) * v, p[1] + (q[1] - p[1]) * v, 0.3, -0.6, h, 1.5); } for (let k = 0; k < l * 110; k++) { const t = r(); leaves(r, p[0] + (q[0] - p[0]) * t + (r() - 0.5) * 0.5, h * (0.2 + r() * 0.95), p[1] + (q[1] - p[1]) * t + (r() - 0.5) * 0.5); } };
   ivy(...STONE, 1.5, 5); ivy([-273.2, -91.4], [-287, -76], 1, 7);
 
@@ -134,10 +134,9 @@ export function innoverse(lit: Lit[], floor: (p: Pt) => number) {
     iron.tint('#8d9194').pipe(F(0.62, 0.31, 0.08), F(0.42, 0.98, 0.08), 0.022, 0.022, 6); iron.pipe(F(0.62, 0.31, -0.08), F(0.42, 0.98, -0.08), 0.022, 0.022, 6); iron.tint('#26282b').pipe(F(0.42, 1.02, -0.34), F(0.42, 1.02, 0.34), 0.018, 0.018, 6); iron.pipe(F(-0.62, 0.31), F(0, 0.42), 0.04, 0.05, 6); iron.pipe(F(-0.15, 0.36), F(0.18, 0.42), 0.17, 0.15, 8, true);
     hard.tint('#eceae6').pipe(F(-0.02, 0.76), F(0.38, 0.86), 0.16, 0.12, 10, true); hard.tint('#c22a26').pipe(F(0.3, 0.84), F(0.56, 0.86), 0.13, 0.08, 10, true); hard.pipe(F(-0.5, 0.78), F(-0.78, 0.86), 0.1, 0.05, 8, true); hard.tint('#1d1e20').pipe(F(0, 0.8), F(-0.6, 0.8), 0.12, 0.09, 8, true); });
 
-  /* ---- the street: worn bars of the crossing, and how it goes on where the map ends ---- */
+  /* ---- the street: worn bars of the crossing ---- */
   { const quad = (t0: number, t1: number, o0: number, o1: number, y: number) => { const c = [along(t0, o0), along(t0, o1), along(t1, o1), along(t1, o0)].map((p) => P(p, y)); road.quad(c[0], c[1], c[2], c[3]); };
-    road.tint('#bdbab0'); for (let o = -2.2; o < 2.3; o += 0.92) quad(6.2, 8.8, o - 0.22, o + 0.22, 0.014);
-    for (let t = VLAHOV_END - 0.4; t < 124; t += 2) { road.tint('#6f6d69'); quad(t, t + 2.02, -2.6, 2.6, 0.03); road.tint('#a5a198'); quad(t, t + 2.02, 2.6, 4.4, 0.05); quad(t, t + 2.02, -4.4, -2.6, 0.05); } }
+    road.tint('#bdbab0'); for (let o = -2.2; o < 2.3; o += 0.92) quad(6.2, 8.8, o - 0.22, o + 0.22, 0.014); }
 
   bend(road, 2); bend(hard, 3); bend(iron, 3); bend(leaf, 3); bend(pics); bend(glow);
   const map = sheet(), shown = new THREE.MeshStandardMaterial({ map, vertexColors: true, alphaTest: 0.5, roughness: 0.45, metalness: 0.1 }), light = new THREE.MeshStandardMaterial({ map, roughness: 0.2, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: 0.1 }); lit.push({ material: light, day: 0.1, night: 0.85 });

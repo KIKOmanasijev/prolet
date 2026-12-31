@@ -7,6 +7,8 @@ import { colorOf, EVERYDAY, PAINTS, parkedCars, PATROL, POLICE, type Car } from 
 import { STANDS, WORK_MOPED } from './moped.js';
 import { OX, OY } from './size.js';
 import { RING, ROUND } from './walk.js';
+import { VLAHOV } from './innoverse.js';
+import { FROM_RING, TO_RING, WEST_RING } from './vlahov.js';
 import type { Pt } from './world.js';
 
 /** Points on a roundabout, the way traffic goes round: against the clock. Degrees as on a compass. */
@@ -17,14 +19,16 @@ const right = (p: Pt[], o: number): Pt[] => p.map(([x, y], i) => { const [ax, ay
 const KEJ: Pt[] = [[62, 61], [66, 57], [67, 40], [64, 28], [53, -9], [46, -41], [38, -75], [32, -105], [30, -116], [7, -155], [-12, -186], [-70, -284]];
 const TITO: Pt[] = [[-112, -282], [-105, -270], [-98, -255], [-92, -240], [-89, -230], [-79.5, -190], [-73.5, -161], [-63.5, -114]], DOWN: Pt[] = [[-51.5, -62], [-46.5, -41], [-43.5, -23], [-41.5, -4], [-41.5, 12], [-42.5, 26], [-45.5, 44], [-48.5, 61]];
 const EAST: Pt[] = [[-45, 78], [-23, 78], [-2, 79], [15, 79], [43, 78], [50, 79]], WEST: Pt[] = [[52, 69], [44, 70], [-2, 70], [-9, 70], [-21, 69], [-43, 69]];
-const R1 = 13.2, R2 = 10;
+const R1 = 13.2, R2 = 10, R3 = 9.4;
 /** Around the centre: up along the park and the river, where the street is one-way, and down on the other bank; and out to the west and back. */
 export const WAYS: Pt[][] = [
   [...right(TITO.slice(0, 5), 1.8), ...right(TITO.slice(5), -1.2), ...DOWN, ...round(ROUND, R2, 20, 250), ...EAST, ...round(RING, R1, 245, 215), ...right(KEJ, 1.05), [-80, -293.5], [-100, -293], [-114, -291.5]],
-  [...round(ROUND, R2, 235, 105), ...EAST, ...round(RING, R1, 245, 310), ...WEST, ...round(ROUND, R2, 70, 110), [-85, 70], [-103, 70], [-246, 70], [-258, 69.5], [-262, 72], [-258, 74.2], [-246, 75], [-104, 76], [-94, 77], [-85, 80]],
+  [...round(ROUND, R2, 235, 105), ...EAST, ...round(RING, R1, 245, 310), ...WEST, ...round(ROUND, R2, 70, 110), [-85, 70], [-103, 70], ...TO_RING, ...round(WEST_RING, R3, 50, 300), ...FROM_RING, [-104, 76], [-94, 77], [-85, 80]],
+  // Over the bridge at Стоковната and down ул. Димитар Влахов, which is one-way, around its roundabout and back along the boulevard
+  [...VLAHOV.slice(0, -1), ...round(WEST_RING, R3, 350, 240), ...FROM_RING, [-104, 76], [-94, 77], [-85, 80], ...round(ROUND, R2, 235, 105), ...EAST, ...round(RING, R1, 245, 215), ...right(KEJ, 1.05), [-80, -293.5], [-100, -293], [-121, -293.6], [-134, -294.7], [-167, -297.2], [-208, -297.2], [-226, -297.4], [-230, -290], [-232, -226], [-233, -172]],
 ];
 /** How many drive on each. */
-export const HOW_MANY = [9, 5];
+export const HOW_MANY = [9, 5, 6];
 
 export interface Way { /** a point every metre, and which way the road goes there */ x: number[]; y: number[]; a: number[]; n: number }
 function smooth(p: Pt[]): Way {
@@ -40,8 +44,8 @@ export const ways = WAYS.map(smooth);
 /** The first number of a car that drives by itself. */
 export const FIRST = parkedCars().length;
 export const isTraffic = (id: number) => id >= FIRST && id <= CHASER;
-/** Which way each of them takes, and where on it it begins. */
-export const DRIVERS = HOW_MANY.flatMap((n, way) => Array.from({ length: n }, (_, i) => ({ way, at: Math.floor((i * ways[way].n) / n) })));
+/** Which way each of them takes, and where on it it begins; shifted so that nobody begins inside somebody else. */
+export const DRIVERS = HOW_MANY.flatMap((n, way) => Array.from({ length: n }, (_, i) => ({ way, at: Math.floor((i * ways[way].n) / n) + [0, 30, 35][way] })));
 /** The town's second patrol car, next to the first one until somebody speeds: see server/patrol.ts. Nobody else drives it. */
 export const CHASER = FIRST + DRIVERS.length;
 const [HX, HY] = spot(24, -10.2);

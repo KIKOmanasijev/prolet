@@ -402,7 +402,7 @@ From street pictures of June 2026, looked at only, taken every ten metres from t
 - **Estimated:** widths of the shops (the outline of the InnoVerse house is only 12 m long, so its bays are a little narrower than in reality), depths, where exactly poles, posts, trees and cars stand (one to two metres), which houses the numbers on the pictures belong to, the place and size of the peach house and the shed (not in OpenStreetMap).
 - **From the map only:** the crossing at the northern end. **From the air only:** the dirt track behind the block; between the two buildings beside Mozzart Club no car fits through here, so the track starts at the car park by the playground instead.
 - **Guessed:** backs of the houses, insides of the shops, colours of the cars. The posters are our own simplified drawings without the person on one of them. The board of a dentist with a person's name was left out, as were plates and house numbers.
-- **Not walkable:** the street goes on for about 190 m to the roundabout in the west. The map ends at x -272; the first 50 m beyond it are only drawn.
+- **South of here** it goes on to its roundabout since 1.159.0, see the section on it below.
 - The northern part, from the lane up to Браќа Ставреви, was not looked at again. The map view still has the old roofs and ground here until somebody with Blender runs art/export.ts and art/town.py.
 
 ## Poles, signs and lamps off the roads (1.99.4)
@@ -458,3 +458,15 @@ From street pictures of June 2026 (east of the gym also October 2025) and the sa
 - Seen: Макпетрол with a white roof and a blue edge, the court with a white fence and conifers, the school grey-white with red, the car park behind a red low railing, the crossing with asphalt between the rails, the brick-red block with white bands.
 - Guessed: where the pumps, the tank and the containers stand exactly, the houses of the lanes west of the river and south of the rails, the fronts of the halls, every tree away from the main road.
 - The rails cross the river on an iron bridge (`RAIL_BRIDGE`); the river runs on as far as the west edge of the map (`RIVER_END`).
+
+## ул. Димитар Влахов as far as its roundabout, and the map 96 m wider in the west (1.159.0)
+
+Streets and outlines from OpenStreetMap, checked against the satellite picture; fronts from street pictures of June 2026, looked at only, every 20 to 30 metres down the street and from every arm of the roundabout. Places in `shared/vlahov.ts`, houses in `shared/centre-looks.ts`, details in `src/three/vlahov.ts`.
+
+- **How it connects:** ул. Димитар Влахов does not meet ул. Тодосија Паунов. It is one-way to the south and ends in a roundabout with бул. Стево Теодосиевски at (-337, 76). The boulevard leads from there about 270 m east to the roundabout at Маршал Тито and 140 m further to the one at Тодосија Паунов. New here: about 166 m of the street, the roundabout, some 80 m of boulevard. The two old roundabouts were not moved.
+- **Seen:** which street each arm is, the directions, the striped kerb with white stones and the tall lamp, the triangular island in the west, the slip road, the bed with its hedge between the carriageways; the order and colours of the houses along the street and around the roundabout, the brick house that was never plastered, the yellow one at no. 88, the stone wall and the picket fence, makita at the hardware shop, garden machines and ladder, the greengrocers, the long block with its trees and car park, posts, poles, billboard, the give way sign with the amber light.
+- **From Google Maps only, their boards are a guess:** НИКОМ, Бјути, Разнопромет, Croatia, Филаделфија, Стришани, Ирис 2, Beauty & Luxe, Естат, Гајзар.
+- **Estimated:** heights, widths of road and pavement (OpenStreetMap gives only the middle of the road), where exactly trees, poles, signs and parked cars stand, how deep no. 88 is (not in OpenStreetMap). Three side streets are 0.6 to 1 m narrower or shifted by about a metre, so that they pass between the outlines of the houses.
+- **Guessed:** backs of all houses, everything in the side streets, all houses north of ул. Милан Зечар, the shrubs in pots on the roundabout (taken from the one at Маршал Тито), the arrows and round signs at the western arms.
+- **Ends:** in the south at y 130 like the rest of the western centre, in the west at x -368. Beyond both the ground is only scenery.
+- The map view shows stand-ins made with art/west.ts until somebody with Blender runs art/export.ts and art/town.py.

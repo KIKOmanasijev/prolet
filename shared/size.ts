@@ -1,9 +1,9 @@
 /** How big the map is, in tiles of a metre, and where Prolet's corner lies on it. */
-export const OX = 272;
+export const OX = 368;
 export const OY = 350;
-export const W = 2624;
+export const W = 2720;
 export const H = 894;
 /** The part in the north-west with the centre in it: laid in one go, with drawn pieces of 32 by 30. East and south of it there is only ул. Тодосија Паунов, see south.ts. */
-export const TOWN = { w: 448, h: 510 };
+export const TOWN = { w: 544, h: 510 };
 /** Where the town ends in the east and the south, in metres from Prolet. Beyond, only ул. Тодосија Паунов is open: see open() in paunov.ts. */
 export const EDGE = { x: 112, y: 130 };

@@ -1,3 +1,4 @@
+import { WEST_TREES } from './vlahov.js';
 import type { Look } from './looks.js';
 
 /**
@@ -89,12 +90,12 @@ export const CENTRE_LOOKS: Record<string, Look> = {
     ['w1046255771', '#ddd2bb', 2], ['w1046255772', '#e6dfd0', 2, '#a5583e'], ['w1046255773', '#d6c4a4', 2], ['w1046255774', '#e9e5da', 2, '#9f5a40'], ['w1046255775', '#cbb596', 2],
     ['w903947319', '#c9c2b2', 1], ['w903947318', '#d2c8b4', 1], ['w903947320', '#dcd6c8', 2], ['w903947321', '#e4dccb', 2, '#a5583e'], ['w903947322', '#cfae93', 1],
     ['w915570155', '#dcd6c8', 2], ['w915570156', '#d8c8a8', 2], ['w915570157', '#e6e0d2', 2, '#9f5a40'], ['w915570158', '#cfc6b3', 2],
-    ['w1046995286', '#dcd2be', 2], ['w1046995297', '#e6dfd0', 2, '#a5583e'], ['w1051576227', '#d9c9a8', 2], ['w1046999776', '#d8cfbc', 1, '#9f5a40'], ['w1046999777', '#e4dccb', 2],
+    ['w1046995286', '#dcd2be', 2], ['w1046995297', '#e6dfd0', 2, '#a5583e'], ['w1046999776', '#d8cfbc', 1, '#9f5a40'], ['w1046999777', '#e4dccb', 2],
     ['w1046999778', '#cfae93', 2], ['w1046999779', '#d9cdb4', 1, '#8f5a48'], ['w1046999780', '#c9b591', 1], ['w1046999781', '#e6e2d8', 1, '#a5583e'],
     ['w1046995287', '#dcd6c8', 2, '#6b4a42'], ['w1046995288', '#d6c4a4', 1, '#9a968c'], ['w1046995289', '#e4dccb', 1, '#8f5a48'], ['w1046995290', '#d9c9a8', 1], ['w1046995291', '#dfd3bb', 2, '#a5583e'],
     ['w1046995292', '#e9e5da', 2, '#a5583e'], ['w1046995299', '#cfc8b8', 1], ['w1046995300', '#cfc8b8', 1], ['w1046995301', '#ddc9ab', 2, '#a8674a'],
     ['w1046998498', '#dcd2be', 2], ['w1046998499', '#d8c8a8', 2, '#a5583e'], ['w1046998500', '#e4dccb', 1], ['w1046998501', '#cfc6b3', 1, '#9f5a40'],
-    ['w1051576225', '#d9cdb4', 2], ['w1051576226', '#d6cfc0', 2, '#a03a34'], ['w902544039', '#dcd6c8', 2], ['w902303369', '#d8c8a8', 2], ['w902303368', '#e4dccb', 2],
+    ['w1051576226', '#d6cfc0', 2, '#a03a34'], ['w902544039', '#dcd6c8', 2], ['w902303369', '#d8c8a8', 2], ['w902303368', '#e4dccb', 2],
   ] as [string, string, number, string?][]).map(([id, wall, floors, tiles]) => [id, HOUSE(wall, floors, tiles)])),
   'w1046995293': HOUSE('#dcd9d2', 2, '#cfcabd', { roof: 'flat', front: [180] }), // a flat pale concrete roof
   // New apartments on the boulevard: white with grey-beige frames, orange-red loggias, shops under white awnings. Seen
@@ -161,6 +162,29 @@ export const CENTRE_LOOKS: Record<string, Look> = {
   'hill-wd': HOUSE('#e4dcc6', 2, '#b5583a', { roof: 'gable', up: 'wBB' }),
   'hill-qa': HOUSE('#cdbfa6', 2, '#a06a50', { roof: 'hip', up: 'wBw' }),
   'hill-qb': HOUSE('#d8d2c4', 1, '#8f8c86', { roof: 'gable', up: 'BwB' }),
+  /* ---- ул. Димитар Влахов south of InnoVerse, and its roundabout; from the street (June 2026), backs and roofs a guess. West side first ---- */
+  'w1046255787': HOUSE('#e2b95c', 2, '#8a4a38', { front: [130, 215], up: 'wBw', ground: 'SSS', base: '#8d8f90', trim: '#8a3a30', shops: 'ox', awning: '#e2b95c' }),
+  'w1044336431': HOUSE('#cbbfa8', 2, '#8f5a48', { front: [123, 30], up: 'w.w', ground: 'SDS', shops: 'x' }),
+  'w1044336430': HOUSE('#dccbab', 2, '#a4583f', { front: [123], up: 'wBww', ground: 'SSDS', shops: 'tt', awning: '#c8502c', ac: 0.7 }),
+  'w1044336429': HOUSE('#e8e2d4', 2, '#574640', { front: [123], up: 'LLw', ground: 'SEDS', base: '#4a4644', shops: 'qx', awning: '#8a4032' }),
+  'w1044336428': HOUSE('#a39a88', 1, '#a4583f', { front: [110], up: '.', ground: 'w.D', roof: 'gable' }),
+  'w1044336427': HOUSE('#f0eee8', 2, '#8f5a48', { front: [110], up: 'WwW', ground: 'wDw', frame: '#26282b' }),
+  'w1044336425': HOUSE('#cdbb9c', 2, '#a4583f', { front: [110], up: 'BBw', ground: 'SVS', base: '#7a5a40', railing: '#6a4a34', shops: 'tt', ac: 0.6 }),
+  ...Object.fromEntries(['w850506521', 'w850506520', 'w1046997903'].map((id, i) => [id, HOUSE('#e6dcc4', 5, '#8f5a48', { front: [90], low: 3.4, up: ['BwBw', 'wBwB'], ground: 'SSES', base: '#d8d2c6', railing: '#7a4a36', shops: ['mxc', 'oxm', 'mex'][i], awning: i === 1 ? '#b03a30' : undefined, ac: 0.4 })])),
+  // East side
+  'w1051576227': HOUSE('#a65a3e', 3, '#9f5a40', { front: [303], low: 3.4, up: 'Lwwww', ground: 'SSES', base: '#b5b1a8', trim: '#9a968e', frame: '#f4f2ec', shops: 'xox', chimneys: 0, ac: 0 }), // never plastered
+  'vlahov-88': HOUSE('#e6c46a', 4, '#9f4a38', { front: [298], low: 3.3, up: 'BwwB', ground: 'SESS', base: '#d8cdb0', rail: 'curly', shops: 'oxo' }),
+  'w1046995298': HOUSE('#b0694a', 1, '#a4583f', { front: [289], low: 3.4, up: '.', ground: 'SES', shops: 'm', awning: '#8d9092', roof: 'gable' }),
+  'w1046998495': HOUSE('#dccfb4', 2, '#9f5a40', { front: [270, 0], up: 'BwB', ground: 'SES', railing: '#6a4a34', shops: 'mm', awning: '#8fa3b5' }),
+  // Around the roundabout
+  'w1046998494': HOUSE('#eeeae0', 2, '#8a4a38', { front: [270, 180], up: 'wBw', ground: 'SES', base: '#a8846a', trim: '#7a5438', shops: 'o' }),
+  'w1051576224': HOUSE('#ece6d8', 4, '#5e4238', { front: [180], up: 'BwB', ground: 'SES', base: '#6a4a8a', shops: 'qc' }),
+  'w1051576225': HOUSE('#e8dfca', 3, '#a4583f', { front: [180], up: 'BwB', ground: 'SES', base: '#2f5a9a', shops: 'e' }),
+  'w902544034': HOUSE('#d8cfba', 1, '#a5583e', { front: [0], up: '.', ground: 'wDw' }), 'w902544033': HOUSE('#ecebe4', 1, '#a5583e', { front: [0], up: '.', ground: '.wD' }),
+  'w902544042': HOUSE('#a5553c', 3, '#8f5a48', { front: [270], up: 'BwB', ground: 'SES', shops: 'k' }), 'w902544041': HOUSE('#e4dccb', 2, '#a5583e', { front: [270], ground: 'SES', shops: 'p' }),
+  'w802551625': HOUSE('#93ae80', 3, '#9f5a40', { front: [90], up: 'BwBwB', ground: 'SSESS', base: '#2c4a36', shops: 'qxqo' }), 'w802551626': HOUSE('#cfc0a0', 2, '#8f5a48', { front: [70], up: 'LwL', railing: '#7a5438' }),
+  'w802551627': HOUSE('#c9cd90', 3, '#a5583e', { front: [105, 15], up: 'BwB' }), 'w802551628': HOUSE('#e0d08a', 3, '#a5583e', { front: [105], up: 'BwB', ground: 'SDw', shops: 'm' }),
+  'w802551624': HOUSE('#e4d8be', 2, '#a5583e', { front: [90], ground: 'SES', shops: 'k' }), 'w802551623': HOUSE('#d9d4c6', 2, '#9f5a40', { front: [90], ground: 'SES', shops: 't' }),
 };
 
 export const CENTRE_NAMES: { text: string; x: number; y: number; w: number; z: number; h?: number; bg: string; fg: string; script?: boolean }[] = [
@@ -209,6 +233,12 @@ export const CENTRE_NAMES: { text: string; x: number; y: number; w: number; z: n
   { text: 'КНИЖАРНИЦА', x: -223, y: 81.5, w: 7, z: 3, h: 0.7, bg: '#f2f0ea', fg: '#26282c' },
   { text: 'УНИ-КОНЗУМ', x: -238, y: 81.5, w: 5, z: 3.2, h: 0.8, bg: '#f2f0ea', fg: '#2f5fa8' },
   { text: 'TREND', x: -156, y: -316.6, w: 5, z: 3.1, h: 0.8, bg: '#26282c', fg: '#f4f2ee' },
+  // ул. Димитар Влахов and its roundabout: makita seen, the others as Google Maps has them there, their boards a guess
+  { text: 'makita', x: -315.6, y: -16.6, w: 2.6, z: 2.75, h: 0.6, bg: '#f4f2ee', fg: '#d0202a' }, { text: 'НИКОМ ЖЕЛЕЗАРА', x: -314.8, y: -19, w: 3.6, z: 3.45, h: 0.5, bg: '#7a5a40', fg: '#f4f2ee' },
+  { text: 'БЈУТИ', x: -308.8, y: -46.5, w: 2.4, z: 2.75, h: 0.55, bg: '#3a2f34', fg: '#f0d8dc' }, { text: 'РАЗНОПРОМЕТ', x: -339.6, y: 38, w: 5, z: 2.9, h: 0.7, bg: '#1f57b4', fg: '#f4f2ee' },
+  { text: 'CROATIA ОСИГУРУВАЊЕ', x: -330.4, y: 60, w: 5, z: 2.9, h: 0.7, bg: '#f4f2ee', fg: '#1c3f7c' }, { text: 'ФИЛАДЕЛФИЈА', x: -273, y: 55.8, w: 5, z: 2.9, h: 0.7, bg: '#2a2c30', fg: '#f4f2ee' },
+  { text: 'СТРИШАНИ', x: -326, y: 99, w: 4, z: 2.9, h: 0.7, bg: '#6a2a20', fg: '#f4e4c0' }, { text: 'АПТЕКА ИРИС 2', x: -330.7, y: 123, w: 4.2, z: 2.85, h: 0.6, bg: '#f4f8f4', fg: '#1f8a4a' },
+  { text: 'BEAUTY & LUXE', x: -348.1, y: 100, w: 5, z: 2.9, h: 0.7, bg: '#1f3a2c', fg: '#e8d8a8' }, { text: 'ЕСТАТ', x: -349.9, y: 123, w: 3, z: 2.9, h: 0.6, bg: '#5a3a28', fg: '#f4e4c0' }, { text: 'ГАЈЗАР', x: -351, y: 131, w: 3, z: 2.9, h: 0.6, bg: '#2f7a45', fg: '#f4f2ee' },
 ];
 
 /** The cafés stand in one row under parasols, from the steps in the north to the trees in the south. */
@@ -249,4 +279,5 @@ export const CENTRE_TREES: [number, number, number][] = [
   [-75.4, -288, 2], 
   // The school yard; above
   [-237, 99.5, 0], [-177, 103, 0], [-172, 97, 0], [-211.5, 120.5, 0], [-196.5, 127, 0], [-184, 124, 0], [-140, 146, 0],
+  ...WEST_TREES,
 ];

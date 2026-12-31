@@ -7,7 +7,7 @@ import { sprite, type Canvas } from './canvas.js';
 import type { Sheet } from './tint.js';
 
 export type Pic = CanvasImageSource & { width: number; height: number };
-export const CHUNK = { w: 1024, h: 960, cols: 14, rows: 17 }; // pieces of the ground, in pixels
+export const CHUNK = { w: 1024, h: 960, cols: 17, rows: 17 }; // pieces of the ground, in pixels
 type Anim = { at: number; frames: number; heads: number[] };
 type Set_ = { cols: number; anims: Record<string, Anim>; hands: number[][][] };
 export const PEOPLE = people as unknown as { cw: number; ch: number; ax: number; ay: number; guest: Set_; staff: Set_ };

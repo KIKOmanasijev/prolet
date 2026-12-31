@@ -10,7 +10,7 @@ setCanvasFactory((w, h) => createCanvas(w, h) as unknown as Canvas);
 const A = 'src/art', S = 8, P = 32, Q = 3, { tiles } = layGround(S, { x: 0, y: 0, ...TOWN }), kind = (x: number, y: number) => tiles[Math.min(TOWN.h * S - 1, Math.max(0, Math.floor(y * S))) * TOWN.w * S + Math.min(TOWN.w * S - 1, Math.max(0, Math.floor(x * S)))];
 // As in art/strip.ts: the most even three metres of every surface that are as bright as usual
 const found = new Map<number, { d: Uint8ClampedArray; mean: number; v: number }[]>();
-for (let j = 8; j < 17; j++) for (let i = 3; i < 14; i++) {
+for (let j = 8; j < 17; j++) for (let i = 6; i < 17; i++) {
   const c = createCanvas(1024, 960).getContext('2d'); c.drawImage(await loadImage(`${A}/ground-${i}-${j}.webp`), 0, 0);
   for (let y = 0; y + Q <= 30; y += Q) for (let x = 0; x + Q <= 32; x += Q) {
     const t = kind(i * 32 + x, j * 30 + y); let same = SURFACES.some(([k]) => k === t); for (let b = -0.5; b <= Q + 0.5 && same; b += 0.5) for (let a = -0.5; a <= Q + 0.5; a += 0.5) if (kind(i * 32 + x + a, j * 30 + y + b) !== t) { same = false; break; }

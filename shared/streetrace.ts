@@ -60,7 +60,7 @@ function route(place: string, about: string, street: number, wide: number, p: Pt
 }
 const back = (p: Pt[]) => [...p].reverse();
 export const ROUTES: Route[] = [
-  route('Зад халите', 'Два круга на запад, со кружни раскрсници', 0.75, 1.1, loop(1, 512, 1440)),
+  route('Зад халите', 'Два круга на запад, со кружни раскрсници', 0.75, 0.5, loop(1, 528, 1797)),
   route('Кај старата вага', 'По големата улица, до салонот', 0.75, 0.9, lanes([part(B, 70, lengthOf(B)), C, D, part(E1, 0, lengthOf(E1) - 12)], [1, 2, 3])),
   route('Под мостот', 'Околу реката и низ центарот', 1, 0.2, loop(0, 900, 1500)),
   route('Крај салонот', 'Од салонот назад кон градот', 1, 0.9, lanes([back(part(E1, 0, lengthOf(E1) - 12)), back(D), back(C), back(part(B, 40, lengthOf(B)))], [3, 2, 1])),

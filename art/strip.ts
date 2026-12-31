@@ -22,7 +22,7 @@ const { tiles } = layGround(S), kind = (x: number, y: number) => tiles[Math.min(
 
 /* ---- a clean piece of every surface, three metres wide, from the pictures there are: the most even one of the usual brightness ---- */
 const Q = 3, found = new Map<number, { d: Uint8ClampedArray; mean: number; v: number }[]>();
-for (let j = 8; j < oldRows; j++) for (let i = 3; i < oldCols; i++) {
+for (let j = 8; j < oldRows; j++) for (let i = 6; i < oldCols; i++) {
   const c = createCanvas(1024, 960).getContext('2d'); c.drawImage(await loadImage(`${A}/ground-${i}-${j}.webp`), 0, 0);
   for (let y = 0; y + Q <= 30; y += Q) for (let x = 0; x + Q <= 32; x += Q) {
     const t = kind(i * 32 + x, j * 30 + y); let same = true; for (let b = -0.5; b <= Q + 0.5 && same; b += 0.5) for (let a = -0.5; a <= Q + 0.5; a += 0.5) if (kind(Math.max(0, i * 32 + x + a), Math.max(0, j * 30 + y + b)) !== t) { same = false; break; }
@@ -76,7 +76,7 @@ for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
   town(c, i * 32, j * 30); writeFileSync(file, await cv.encode('webp', 84)); m.drawImage(cv, i * 64, j * 60, 64, 60); made++;
 }
 const FORK: Pt[] = [[69, 40], [74.5, 40], [79, 52], [88, 63], [86, 68], [66, 62]], bars = stripes((x, y) => kind(x + OX, y + OY) === T.Road);
-for (const j of [12, 13, 14]) for (const i of [9, 10, 11]) {
+for (const j of [12, 13, 14]) for (const i of [12, 13, 14]) {
   const file = `${A}/ground-${i}-${j}.webp`, cv = createCanvas(1024, 960), c = cv.getContext('2d'); c.drawImage(await loadImage(file), 0, 0);
   ground(c, i * 32, j * 30, (x, y) => (Math.hypot(x - RING.x, y - RING.y) < RING.road + 1.5 || inside(x, y, FORK) || (Math.hypot(x - 90, y - 88) < 9 && kind(x + OX, y + OY) === T.Concrete)) && kind(x + OX, y + OY) !== T.Building); ring(c, i * 32, j * 30);
   c.strokeStyle = '#f4f4f0'; c.lineWidth = 0.48 * P; for (const [a, b, d, e] of bars) if (inside(a, b, FORK) || Math.hypot(a - 45, b - 74) < 8) { c.beginPath(); c.moveTo((a + OX - i * 32) * P, (b + OY - j * 30) * P); c.lineTo((d + OX - i * 32) * P, (e + OY - j * 30) * P); c.stroke(); }
@@ -84,7 +84,7 @@ for (const j of [12, 13, 14]) for (const i of [9, 10, 11]) {
 }
 // La Cucina, the yard beside it, the playground
 const YARD: Pt[] = [[22.9, -7], [34.4, -7], [50.5, -8.6], [50.5, 4.4], [37, 4.4], [37, 14.5], [24, 14.5], [24, 5], [22.9, 5]], PLAY: Pt[] = [[-16, -51], [-10, -51], [-2, -14], [-10, -13]];
-for (const j of [9, 10, 11, 12]) for (const i of [7, 8, 9, 10]) {
+for (const j of [9, 10, 11, 12]) for (const i of [10, 11, 12, 13]) {
   const file = `${A}/ground-${i}-${j}.webp`, cv = createCanvas(1024, 960), c = cv.getContext('2d'), at = (x: number, y: number): Pt => [(x + OX - i * 32) * P, (y + OY - j * 30) * P]; c.drawImage(await loadImage(file), 0, 0);
   const fill = (p: Pt[], col: string, up = 0, line = '') => { c.beginPath(); for (const [x, y] of p) { const [a, b] = at(x, y); c.lineTo(a, b - up); } c.closePath(); c.fillStyle = col; c.fill(); if (line) { c.strokeStyle = line; c.lineWidth = 3; c.stroke(); } }, rect = (x0: number, y0: number, x1: number, y1: number): Pt[] => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
   const solid = (p: Pt[], side: string, top: string, h: number) => { for (let u = 0; u < h; u += 2) fill(p, side, u); fill(p, top, h, '#3a3336'); };

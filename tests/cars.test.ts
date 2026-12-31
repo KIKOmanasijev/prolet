@@ -79,6 +79,6 @@ test('the cars that drive by themselves have a free way all around, keep moving,
   let t = 0; const traffic = new Traffic(world, list, () => t, () => 0.5), far = new Map<number, number>();
   for (let i = 0; i < 8 * 240; i++) { t += 125; const was = list.map((c) => [c.x, c.y]); traffic.step(0.125, new Set(), []); list.forEach((c, k) => far.set(k, (far.get(k) ?? 0) + Math.hypot(c.x - was[k][0], c.y - was[k][1]))); }
   for (const c of list) if (c.id >= FIRST && c.id < CHASER) expect(far.get(c.id), `car ${c.id}`).toBeGreaterThan(900);
-  const c = list[CHASER - 1]; for (let i = 0; i < 80; i++) { t += 125; const i2 = ways[1]; let at = 0; i2.x.forEach((x, k) => { if (Math.hypot(x - c.x, i2.y[k] - c.y) < Math.hypot(i2.x[at] - c.x, i2.y[at] - c.y)) at = k; }); const k = (at + 5) % i2.n; traffic.step(0.125, new Set(), [{ x: i2.x[k], y: i2.y[k] }]); if (i > 20) expect(c.v).toBeLessThan(2); }
+  const c = list[CHASER - 1]; for (let i = 0; i < 80; i++) { t += 125; const i2 = ways[ways.length - 1]; let at = 0; i2.x.forEach((x, k) => { if (Math.hypot(x - c.x, i2.y[k] - c.y) < Math.hypot(i2.x[at] - c.x, i2.y[at] - c.y)) at = k; }); const k = (at + 5) % i2.n; traffic.step(0.125, new Set(), [{ x: i2.x[k], y: i2.y[k] }]); if (i > 20) expect(c.v).toBeLessThan(2); }
   const parked = list[0], x = parked.x; traffic.hit(parked, 6, 0, 0); for (let i = 0; i < 40; i++) { t += 125; traffic.step(0.125, new Set(), []); } expect(crashes(world, list, parked.id, parked.x, parked.y, parked.a)).toBe(false); expect(parked.x).toBeGreaterThanOrEqual(x);
 });

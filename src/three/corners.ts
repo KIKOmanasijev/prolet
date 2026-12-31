@@ -5,6 +5,7 @@
  */
 import * as THREE from 'three';
 import { heightAt } from '../../shared/heights.js';
+import { WEST_RING } from '../../shared/vlahov.js';
 import { BILLBOARD, bay, kerbAt, RING, ROUND, SLANT } from '../../shared/walk.js';
 import { OX, OY, type Pt } from '../../shared/world.js';
 import { drawn, surface } from './assets.js';
@@ -61,7 +62,7 @@ export function corners() {
   paint.tint('#d2a63a'); line([-46.35, 27.9], [-47.95, 25.3], 0.2); line([-47.95, 25.3], [-45.9, 24.4], 0.2); line([-46.35, 27.9], [-48.3, 30.6], 0.2); line([-48.3, 30.6], [-46.7, 33.2], 0.2);
 
   /* ---- the roundabout: white stones, a kerb in black and orange one can drive over, shrubs in pots, one tall lamp ---- */
-  const { x: rx, y: ry, r } = ROUND, N = 54, P = (a: number, q: number, h: number): V3 => [rx + OX + Math.cos(a) * q, h, ry + OY + Math.sin(a) * q], pebbles = new Shape();
+  const pebbles = new Shape(); for (const { x: rx, y: ry, r } of [ROUND, WEST_RING]) { const N = 54, P = (a: number, q: number, h: number): V3 => [rx + OX + Math.cos(a) * q, h, ry + OY + Math.sin(a) * q];
   for (let k = 0; k < N; k++) {
     const a = (k / N) * Math.PI * 2, b = ((k + 1) / N) * Math.PI * 2; stone.tint(k % 2 ? '#d98a50' : '#3f3e3d'); stone.quad(P(b, r + 0.05, 0.0), P(a, r + 0.05, 0.0), P(a, r - 0.12, 0.1), P(b, r - 0.12, 0.1)); stone.quad(P(b, r - 0.12, 0.1), P(a, r - 0.12, 0.1), P(a, r - 1, 0.2), P(b, r - 1, 0.2)); stone.tint('#6a6864').quad(P(b, r - 1, 0.2), P(a, r - 1, 0.2), P(a, r - 1.12, 0.26), P(b, r - 1.12, 0.26));
     for (const [q0, q1, h0, h1] of [[r - 1.12, 3.6, 0.22, 0.36], [3.6, 1.6, 0.36, 0.42], [1.6, 0, 0.42, 0.44]]) { const i = pebbles.uv.length; pebbles.quad(P(b, q0, h0), P(a, q0, h0), P(a, q1, h1), P(b, q1, h1)); [P(b, q0, h0), P(a, q0, h0), P(a, q1, h1), P(b, q1, h1)].forEach((p, j) => { pebbles.uv[i + j * 2] = p[0]; pebbles.uv[i + j * 2 + 1] = p[2]; }); }
@@ -72,6 +73,7 @@ export function corners() {
     for (let j = 0; j < 80; j++) { const u = Math.sin(j * 12.9 + k * 7.1) * 0.5 + 0.5, v = Math.sin(j * 78.2 + k * 3.3) * 0.5 + 0.5, t = j * 2.4, up = k % 3 === 1 ? 0.85 : 0.28, R = (0.16 + 0.3 * v) * Math.sqrt(u + 0.15), X = x + Math.cos(t) * R, Z = z + Math.sin(t) * R, Y = h + up + v * 0.55, d = 0.055 + u * 0.035; leaf.tint(c); leaf.tri([X - Math.sin(t) * d, Y, Z + Math.cos(t) * d], [X + Math.sin(t) * d, Y + d * 0.4, Z - Math.cos(t) * d], [X + Math.cos(t) * d, Y + d * 1.5, Z + Math.sin(t) * d]); }
   }
   { const [x, , z] = P(0, 0, 0); iron.tint('#9ba6ae').lathe(x, 0.3, z, [[0.26, 0], [0.24, 0.5], [0.13, 0.8]], 12); iron.pipe([x, 0.9, z], [x, 10.6, z], 0.12, 0.06, 9); for (let k = 0; k < 5; k++) { const a = k * 1.2566, Q = (q: number, h: number): V3 => [x + Math.cos(a) * q, h, z + Math.sin(a) * q]; iron.tint('#9ba6ae'); const arc: [number, number][] = [[0, 9.7], [0.55, 10.4], [1.15, 10.85], [1.75, 10.95], [2.3, 10.75]]; for (let j = 1; j < arc.length; j++) iron.pipe(Q(...arc[j - 1]), Q(...arc[j]), 0.035, 0.03, 6); iron.pipe(Q(0.06, 8.7), Q(0.9, 10.6), 0.018, 0.018, 4); iron.tint('#d9dcdc').pipe(Q(2.05, 10.78), Q(2.75, 10.62), 0.1, 0.14, 8, true); } }
+  }
 
   /* ---- the roundabout at Тодосија Паунов: a worn wall of small stones around a lawn, thujas and junipers, cobbles one can drive over ---- */
   const lawn = new Shape(), sett = new Shape(), green = new Shape(), rnd = (n: number) => { const v = Math.sin(n * 127.1) * 43758.5453; return v - Math.floor(v); };

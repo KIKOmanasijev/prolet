@@ -2,7 +2,8 @@
 import { depth, halfOf } from '../shared/bulk.js';
 import { crashes, type Car } from '../shared/cars.js';
 import { DRIVERS, FIRST, ways } from '../shared/traffic.js';
-import type { World } from '../shared/world.js';
+import { WEST_RING } from '../shared/vlahov.js';
+import { OX, OY, type World } from '../shared/world.js';
 
 interface Slide { vx: number; vy: number; spin: number; /** rolls on by itself: forwards or backwards, and who got out of it */ dir?: number; by?: string }
 /** A car that rolled on alone hit something, or came to rest. */
@@ -14,6 +15,8 @@ const BACK = 90_000;
 const CRUISE = 11, GAS = 2.6, BRAKE = 9;
 /** A siren: heard so far away; how far to the right one goes for it, how quickly, and how slowly one drives there, metres and seconds. */
 const YIELD = { hears: 55, side: 1.7, by: 1.5, slow: 2.2 };
+/** Whoever is on the roundabout at ул. Димитар Влахов goes before those who come to it. */
+const onRing = (c: Car) => Math.hypot(c.x - OX - WEST_RING.x, c.y - OY - WEST_RING.y) < WEST_RING.r + WEST_RING.road;
 const turn = (a: number) => ((a + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
 
 export class Traffic {
@@ -75,7 +78,7 @@ export class Traffic {
       for (const { e, half, id } of others) {
         const theirs = Array.from({ length: 15 }, (_, k) => spot(e, k)); let m = -1, k = 99;
         for (let i = 0; i <= far + 2; i++) { const at = spot(d, i), j = theirs.findIndex((q) => Math.abs(q.x - at.x) < 6 && Math.abs(q.y - at.y) < 6 && depth(at, mine, q, half) + 0.25 > 0); if (j < 0) { if (m >= 0) break; continue; } if (m < 0) m = i; k = Math.min(k, j); }
-        if (m >= 0 && (k < m || (k === m && id < c.id))) room(m);
+        const first = +onRing(e.car) - +onRing(c); if (m >= 0 && (first && m ? first > 0 : k < m || (k === m && id < c.id))) room(m);
       }
       // Along parked cars there is little room, and the way never changes; behind others that drive it keeps its distance
       if (near.length || feet.length) scan: for (let m = 1; m <= far + 2; m += 1) {
