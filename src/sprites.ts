@@ -34,7 +34,7 @@ export type AnimName = 'idle' | 'walk' | 'run' | 'sit' | 'sip' | 'talk' | 'type'
 export type Heading = number;
 export const HEADING: Record<Dir, Heading> = { 0: 0, 1: 6, 2: 2, 3: 4 };
 /** the waiter and the bartender wear an apron and have their own moves. */
-export interface Outfit { look: Look; /** a big belly, only in 3D */ fat?: boolean; /** cargo trousers in camouflage */ camo?: boolean; apron?: string; /** clothes from the bag, see bag.ts */ wear?: number; /** on a moped: its colour */ helmet?: string }
+export interface Outfit { look: Look; /** a big belly, only in 3D */ fat?: boolean; /** cargo trousers in camouflage */ camo?: boolean; /** Дедо Мраз: a red coat with fur, a long beard, only in 3D */ claus?: boolean; apron?: string; /** clothes from the bag, see bag.ts */ wear?: number; /** on a moped: its colour */ helmet?: string }
 
 const ramps = new Map<string, Rgb[]>();
 const R = (hex: string) => { let r = ramps.get(hex); if (!r) ramps.set(hex, (r = ramp(hex))); return r; };

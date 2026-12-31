@@ -95,7 +95,8 @@ export const CENTRE: [BuildingStyle, number, Pt[], string][] = [
   ['public', 0, [[-233.6, 116.6], [-233.1, 165.2], [-216.2, 165.1], [-216.7, 116.5]], 'w183984202'], // СОУ „Љупчо Сантов“
   ['house', 0, [[-259.2, 126.5], [-259.1, 137.3], [-271.5, 137.5], [-271.7, 128.7], [-273.7, 128.7], [-273.7, 126.7]], 'w902303368'],
   // Not in OpenStreetMap, seen from the street and from above: the ground floor that runs around the grey blocks, the two storeys in front of the towers
-  ['shop', 0, [[-146, -257], [-116, -257], [-116, -172.5], [-119.9, -172.5], [-119.9, -245], [-146, -245]], 'gtc-podium'],
+  // The shops along the car park stand on its level, those on the terrace one floor higher
+  ['shop', 0, [[-119.9, -257], [-116, -257], [-116, -172.5], [-119.9, -172.5]], 'gtc-podium'], ['shop', 0, [[-146, -257], [-119.9, -257], [-119.9, -245], [-146, -245]], 'gtc-wing'],
   ['shop', 1, [[-185.5, -272], [-177.5, -272], [-177.5, -205], [-185.5, -205]], 'towers-annex'],
   // The closed row of shop houses on the quay across the river: missing in OpenStreetMap, outlines by eye from above, about three metres
   ['house', 0, [[-64, -352], [-49, -352], [-49, -332], [-64, -332]], 'quay-1'], ['house', 1, [[-65, -332], [-51, -332], [-51, -321], [-65, -321]], 'quay-2'],
@@ -193,6 +194,8 @@ export const ZONE: Pt[][] = [
   [[-185.5, -286], [-161, -286], [-161, -270], [-151, -261], [-151, -257], [-146, -257], [-146, -169], [-114, -170], [-109, -170], [-107, -253], [-107, -287], [-118, -286], [-122, -257], [-120, -245], [-120, -174], [-146, -174], [-146, -163], [-184, -163], [-184, -173], [-178, -173], [-178, -194], [-185.5, -200]],
   [[-161, -300], [-161, -285], [-106, -285], [-114, -291], [-134, -292]],
 ];
+/** The three towers on the shopping centre stand on its terrace, however low the car park beside them is: metres above Prolet. */
+export const ON_TERRACE: Record<string, number> = { w852198019: 4.35, w852198020: 4.35, w852198021: 4.35 };
 /** Pale concrete: the deck of the towers down to the street, and between the department store and the shopping centre. */
 export const PAVED: Pt[][] = [[[-227, -292], [-185, -292], [-185, -200], [-227, -200]], [[-147, -258], [-107, -258], [-107, -245], [-147, -245]]];
 /** The only lawn there. */

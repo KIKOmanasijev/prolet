@@ -168,14 +168,15 @@ export const CENTRE_LOOKS: Record<string, Look> = {
   'w1044336430': HOUSE('#dccbab', 2, '#a4583f', { front: [123], up: 'wBww', ground: 'SSDS', shops: 'tt', awning: '#c8502c', ac: 0.7 }),
   'w1044336429': HOUSE('#e8e2d4', 2, '#574640', { front: [123], up: 'LLw', ground: 'SEDS', base: '#4a4644', shops: 'qx', awning: '#8a4032' }),
   'w1044336428': HOUSE('#a39a88', 1, '#a4583f', { front: [110], up: '.', ground: 'w.D', roof: 'gable' }),
-  'w1044336427': HOUSE('#f0eee8', 2, '#8f5a48', { front: [110], up: 'WwW', ground: 'wDw', frame: '#26282b' }),
+  'w1044336427': HOUSE('#d9cfd0', 2, '#8f5a48', { front: [110], up: 'WwW', ground: 'wSD', frame: '#4a3228', shops: 'f', ac: 0.6 }), // the photo shop, seen
   'w1044336425': HOUSE('#cdbb9c', 2, '#a4583f', { front: [110], up: 'BBw', ground: 'SVS', base: '#7a5a40', railing: '#6a4a34', shops: 'tt', ac: 0.6 }),
-  ...Object.fromEntries(['w850506521', 'w850506520', 'w1046997903'].map((id, i) => [id, HOUSE('#e6dcc4', 5, '#8f5a48', { front: [90], low: 3.4, up: ['BwBw', 'wBwB'], ground: 'SSES', base: '#d8d2c6', railing: '#7a4a36', shops: ['mxc', 'oxm', 'mex'][i], awning: i === 1 ? '#b03a30' : undefined, ac: 0.4 })])),
+  // The long block: pale walls with red ones behind solid white balconies; a butcher, a shop for orthopaedic aids, clothes. Seen
+  ...Object.fromEntries(['w850506521', 'w850506520', 'w1046997903'].map((id, i) => [id, HOUSE('#dcd8d0', 5, '#8f5a48', { front: [90], low: 3.4, up: ['BwBw', 'wBwB'], ground: 'SSES', base: '#d8d2c6', trim: '#b4584a', rail: 'solid', railing: '#e6e3dc', shops: ['mxm', 'cxo', 'mex'][i], awning: i === 1 ? '#b03a30' : undefined, ac: 0.4 })])),
   // East side
   'w1051576227': HOUSE('#a65a3e', 3, '#9f5a40', { front: [303], low: 3.4, up: 'Lwwww', ground: 'SSES', base: '#b5b1a8', trim: '#9a968e', frame: '#f4f2ec', shops: 'xox', chimneys: 0, ac: 0 }), // never plastered
   'vlahov-88': HOUSE('#e6c46a', 4, '#9f4a38', { front: [298], low: 3.3, up: 'BwwB', ground: 'SESS', base: '#d8cdb0', rail: 'curly', shops: 'oxo' }),
-  'w1046995298': HOUSE('#b0694a', 1, '#a4583f', { front: [289], low: 3.4, up: '.', ground: 'SES', shops: 'm', awning: '#8d9092', roof: 'gable' }),
-  'w1046998495': HOUSE('#dccfb4', 2, '#9f5a40', { front: [270, 0], up: 'BwB', ground: 'SES', railing: '#6a4a34', shops: 'mm', awning: '#8fa3b5' }),
+  'w1046995298': HOUSE('#b0694a', 1, '#a4583f', { front: [289], low: 3.4, up: '.', ground: 'SES', shops: 'mmp', awning: '#8d9092', roof: 'gable' }),
+  'w1046998495': HOUSE('#d9b7a2', 2, '#9f5a40', { front: [270, 0], up: 'BwB', ground: 'SES', railing: '#6a4a34', shops: 'mm', awning: '#8fa3b5' }),
   // Around the roundabout
   'w1046998494': HOUSE('#eeeae0', 2, '#8a4a38', { front: [270, 180], up: 'wBw', ground: 'SES', base: '#a8846a', trim: '#7a5438', shops: 'o' }),
   'w1051576224': HOUSE('#ece6d8', 4, '#5e4238', { front: [180], up: 'BwB', ground: 'SES', base: '#6a4a8a', shops: 'qc' }),
@@ -233,8 +234,10 @@ export const CENTRE_NAMES: { text: string; x: number; y: number; w: number; z: n
   { text: 'КНИЖАРНИЦА', x: -223, y: 81.5, w: 7, z: 3, h: 0.7, bg: '#f2f0ea', fg: '#26282c' },
   { text: 'УНИ-КОНЗУМ', x: -238, y: 81.5, w: 5, z: 3.2, h: 0.8, bg: '#f2f0ea', fg: '#2f5fa8' },
   { text: 'TREND', x: -156, y: -316.6, w: 5, z: 3.1, h: 0.8, bg: '#26282c', fg: '#f4f2ee' },
-  // ул. Димитар Влахов and its roundabout: makita seen, the others as Google Maps has them there, their boards a guess
+  // ул. Димитар Влахов and its roundabout: makita and the photo shop seen, the others as Google Maps has them there, their boards a guess
   { text: 'makita', x: -315.6, y: -16.6, w: 2.6, z: 2.75, h: 0.6, bg: '#f4f2ee', fg: '#d0202a' }, { text: 'НИКОМ ЖЕЛЕЗАРА', x: -314.8, y: -19, w: 3.6, z: 3.45, h: 0.5, bg: '#7a5a40', fg: '#f4f2ee' },
+  { text: 'ФОТО ЛУНА', x: -313.1, y: -23.7, w: 2.6, z: 3.15, h: 0.9, bg: '#b9d234', fg: '#26301a' }, // seen
+  { text: 'ЕЛИА АПТЕКА', x: -312, y: 13.2, w: 2.6, z: 2.85, h: 0.6, bg: '#e8f2fa', fg: '#1f6fb0' }, { text: 'СЛАВЕЈ ОРТОПЕДСКИ ПОМАГАЛА', x: -338.8, y: 14.5, w: 5, z: 2.9, h: 0.6, bg: '#eef3f8', fg: '#1f4f9c' }, { text: 'ДИВА', x: -332.4, y: -2.6, w: 2.4, z: 2.9, h: 0.55, bg: '#f2f5f2', fg: '#2f6a4a' }, // seen
   { text: 'БЈУТИ', x: -308.8, y: -46.5, w: 2.4, z: 2.75, h: 0.55, bg: '#3a2f34', fg: '#f0d8dc' }, { text: 'РАЗНОПРОМЕТ', x: -339.6, y: 38, w: 5, z: 2.9, h: 0.7, bg: '#1f57b4', fg: '#f4f2ee' },
   { text: 'CROATIA ОСИГУРУВАЊЕ', x: -330.4, y: 60, w: 5, z: 2.9, h: 0.7, bg: '#f4f2ee', fg: '#1c3f7c' }, { text: 'ФИЛАДЕЛФИЈА', x: -273, y: 55.8, w: 5, z: 2.9, h: 0.7, bg: '#2a2c30', fg: '#f4f2ee' },
   { text: 'СТРИШАНИ', x: -326, y: 99, w: 4, z: 2.9, h: 0.7, bg: '#6a2a20', fg: '#f4e4c0' }, { text: 'АПТЕКА ИРИС 2', x: -330.7, y: 123, w: 4.2, z: 2.85, h: 0.6, bg: '#f4f8f4', fg: '#1f8a4a' },

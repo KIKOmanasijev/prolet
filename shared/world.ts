@@ -7,7 +7,7 @@ import { HUT, LOT, MEADOW, mountainTables, PX, PY, touching, up, WALK } from './
 import { Footprints, type Shape } from './footprints.js';
 import { ALLEY, FOUNTAINS, inside, STEPS } from './looks.js';
 import { INNO_BUSHES, INNO_PAVED, INNO_ROW, INNO_SOLID, TRACK } from './innoverse.js';
-import { FROM_RING, MEDIAN, TO_RING, WEST_ISLANDS, WEST_PAVED, WEST_RING, WEST_SOLID } from './vlahov.js';
+import { FROM_RING, MEDIAN, TO_RING, WEST_BENCH, WEST_ISLANDS, WEST_PAVED, WEST_RING, WEST_SOLID } from './vlahov.js';
 import { MAALO_SOLID, NOSES } from './maalo.js';
 import { BED, BEYOND, GREEN, LANES, open as reached, POSTS, SIDES, spot } from './paunov.js';
 import { bumps, prisonTable, WING } from './station.js';
@@ -510,13 +510,14 @@ export function buildWorld(): World {
   for (const x of [-1, 0, 1]) { at(SLIDE[0] + x, SLIDE[1]); at(SEESAW[0] + x, SEESAW[1]); } for (const [a, b] of BARS) { at(...a); at(...b); }
   for (const [x, y] of BOARDS) for (const i of [-0.6, 0.4]) at(x + i, y);
   LAWN.forEach(([x, y], i) => { const [u, v] = LAWN[(i + 1) % LAWN.length]; for (let t = 0; t < 1; t += 0.05) at(x + (u - x) * t, y + (v - y) * t); });
-  for (const [x, y, a] of benches()) {
+  const sit = (list: [number, number, number][]) => { for (const [x, y, a] of list) {
     const X = x + OX, Y = y + OY, k = idx(Math.floor(X), Math.floor(Y)), s = Math.sin(a), c = Math.cos(a);
     if (solid[k] || (y < -170 && tiles[k] === T.Road) || tables.some((t) => t.bench && Math.hypot(t.x - X, t.y - Y) < 2.5)) continue;
     props.push({ kind: 'bench', x: X, y: Y + 0.45, v: 0 });
     const dir: Dir = Math.abs(s) > Math.abs(c) ? (s > 0 ? 2 : 1) : c > 0 ? 0 : 3;
     tables.push({ id: tables.length, name: 'Клупа', x: X, y: Y, w: 0, h: 0, tall: false, smoke: false, look: 'plain', cafe: 'Клупа', bench: true, seats: [-0.7, 0, 0.7].map((o) => ({ x: X + c * o + s * 0.05, y: Y - s * o + c * 0.05, dir, a })) });
-  }
+  } };
+  sit(benches());
   for (const [x, y] of [...LAMPS, ...CENTRE_LAMPS, ...GROVE_LAMPS]) if (!solid[idx(x + OX, y + OY)] && !(y < -170 && tiles[idx(Math.floor(x + OX), Math.floor(y + OY))] === T.Road)) add('lamp', x, y, 0, 1);
   for (const [x, y] of [...BINS, ...CENTRE_BINS, ...GROVE_BINS]) if (!solid[idx(x + OX, y + OY)] && !(y < -170 && tiles[idx(Math.floor(x + OX), Math.floor(y + OY))] === T.Road)) add('bin', x, y, 0, 1);
 
@@ -638,8 +639,10 @@ export function buildWorld(): World {
   // Cars and map generation keep the original binary grid.
   const walking = solid.slice();
   for (let i = 0; i < solid.length; i++) if (solid[i] === reserved) { walking[i] = 0; solid[i] = 1; }
-  const footprints = new Footprints([...props, ...GREEN], tables, RICE_LAMPS, LEDGES, [...gymBlocks(), ...hubBlocks(), ...firmBlocks(), ...shedBlocks(), ...marketBlocks()]);
+  sit([WEST_BENCH]); const late = tables.pop()!; // gets its number after all others, so that theirs stay
+  const footprints = new Footprints([...props, ...GREEN], [...tables, late], RICE_LAMPS, LEDGES, [...gymBlocks(), ...hubBlocks(), ...firmBlocks(), ...shedBlocks(), ...marketBlocks()]);
   tables.push(...hubTables(tables.length)); tables.push(prisonTable(tables.length)); tables.push(...mountainTables(tables.length)); tables.push(...homeTables(tables.length));
+  tables.push({ ...late, id: tables.length });
   return { tiles, solid, walking, footprints, buildings, props, tables, places };
 }
 

@@ -11,6 +11,7 @@ import { FIRST, texture, there, whole } from './assets.js';
 import * as P from './pose.js';
 import { Carriage } from './carriage.js';
 import { santa, shades, type Fit } from './carry.js';
+import { festive, whiskers } from './claus.js';
 import { borrowed, skirt, socks } from './wear.js';
 import { astride, helmet } from './moped.js';
 import { leanMoving } from './lean.js';
@@ -149,7 +150,7 @@ function material(name: string, body: Body, o: Outfit): THREE.Material | null {
 }
 /** Which parts of the model this person wears. */
 const PARTS: string[][] = [['hair0'], ['hair1'], ['hair2'], [], ['hair4', 'cap'], ['hair5'], ['hair4', 'beanie'], ['hair7']];
-export const bodyOf = (o: Outfit): Body => (isGirl(o.look) ? 'woman' : o.apron || o.look[3] % 2 || (o.wear ?? 0) & JACKET ? 'man' : 'tee');
+export const bodyOf = (o: Outfit): Body => (isGirl(o.look) ? 'woman' : o.apron || o.claus || o.look[3] % 2 || (o.wear ?? 0) & JACKET ? 'man' : 'tee');
 const skirted = (o: Outfit) => isGirl(o.look) && !o.apron && o.look[7] >= SKIRT;
 /** What this person has on, by the names in the models. */
 function parts(o: Outfit): string[] {
@@ -183,7 +184,7 @@ export class Person {
       // The clothes are one thing with two parts: the shirt, then the trousers
       const suit = m.parent?.name === 'suit', name = suit ? (m.parent!.children.indexOf(m) ? 'pants' : 'shirt') : m.name, optional = /^(hair|cap|beanie|glasses|apron)/.test(name);
       if (optional && !wear.has(name)) { drop.push(m); return; }
-      let mat = material(name === 'body' ? 'skin' : name === 'cap' || name === 'beanie' ? 'hat' : name, body, outfit); if (outfit.camo && name === 'pants') mat = memo(`camo${body}`, () => camouflage(mat as THREE.MeshStandardMaterial, m)); if (isPress(outfit.look) && !outfit.apron && name === 'shirt') mat = memo(`lettered${body}`, () => lettered(mat as THREE.MeshStandardMaterial, m, this.rig, outfit)); if (mat) m.material = name === 'body' && body === 'woman' && has & JACKET ? memo(`sleeve${outfit.look[0]}${jacketOf(outfit.look)}`, () => sleeves(mat as THREE.MeshStandardMaterial, jacketOf(outfit.look), this.rig, m)) : mat;
+      let mat = material(name === 'body' ? 'skin' : name === 'cap' || name === 'beanie' ? 'hat' : name, body, outfit); if (outfit.claus && (name === 'shirt' || name === 'pants')) mat = memo(`claus${name}`, () => festive(mat as THREE.MeshStandardMaterial, name, unpacked(m), this.rig)); if (outfit.camo && name === 'pants') mat = memo(`camo${body}`, () => camouflage(mat as THREE.MeshStandardMaterial, m)); if (isPress(outfit.look) && !outfit.apron && name === 'shirt') mat = memo(`lettered${body}`, () => lettered(mat as THREE.MeshStandardMaterial, m, this.rig, outfit)); if (mat) m.material = name === 'body' && body === 'woman' && has & JACKET ? memo(`sleeve${outfit.look[0]}${jacketOf(outfit.look)}`, () => sleeves(mat as THREE.MeshStandardMaterial, jacketOf(outfit.look), this.rig, m)) : mat;
       if (outfit.fat && !/^(eyes|brows|lashes|shoes)/.test(name)) fatten(m, this.rig);
       m.castShadow = !/^(eyes|brows|lashes)/.test(name); m.receiveShadow = true; m.frustumCulled = false;
       if (/^(eyes|brows|lashes)/.test(name)) this.bits.push(m); else this.casts.push(m);
@@ -192,6 +193,7 @@ export class Person {
       if (name === 'glasses' && has & SHADES) this.top.add(shades(this.fit(m)));
     });
     for (const d of drop) d.removeFromParent();
+    if (outfit.claus) this.top.add(whiskers());
     if (outfit.helmet) this.top.add(helmet(outfit.helmet));
     const add = (m: THREE.Mesh, name: string) => { m.name = name; m.material = material(name, body, outfit)!; m.castShadow = m.receiveShadow = true; m.frustumCulled = false; this.casts.push(m); };
     // Hair that this body does not have by itself comes from another one
