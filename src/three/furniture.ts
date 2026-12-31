@@ -32,7 +32,7 @@ export function makeFurniture(world: World, lit: Lit[]) {
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = .35 + .16*oxide + .24*soil + .1*speckle;')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = zinc * (.49 - .37*soil);');
   };
-  const glow = new THREE.MeshStandardMaterial({ color: '#fdf6e6', emissive: '#ffd9a0', emissiveIntensity: 0, roughness: 0.4 }); lit.push({ material: glow, day: 0, night: 6 });
+  const glow = new THREE.MeshStandardMaterial({ color: '#fdf6e6', emissive: '#ffd9a0', emissiveIntensity: 0, roughness: 0.4 }); lit.push({ material: glow, day: 0, night: 14 });
   const one = (q: Shape, at: { x: number; z: number; turn?: number }[], m: THREE.Material = paint, cast = true) => g.add(many(q.mesh(m), at, cast));
 
   /* ---- lamps; every one is drawn with its arm towards +z ---- */

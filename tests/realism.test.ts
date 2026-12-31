@@ -64,7 +64,7 @@ test('bloom uses contiguous bilinear taps for both axes and both colour pipeline
       render(scene:THREE.Scene) {
         const material=(scene.children[0] as THREE.Mesh | undefined)?.material as THREE.ShaderMaterial | undefined;
         const u=material?.uniforms;
-        if(!target || !u?.cut || !u.dir) return;
+        if(!target || !u?.dir || !material?.fragmentShader.includes('3.231')) return;
         const {x,y}=u.dir.value;
         steps.push(Math.hypot(x*target.width,y*target.height));
       },
