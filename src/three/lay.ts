@@ -1,6 +1,6 @@
 /** The slow part of the ground, without anything of three.js in it: runs in a worker (lay.worker.ts), or here when there is none. */
 import { ALLEY } from '../../shared/looks.js';
-import { layGround, OX, T, type Pt, TOWN, TY } from '../../shared/world.js';
+import { layGround, OX, T, type Pt, TOWN, TX, TY } from '../../shared/world.js';
 
 /** Only the centre: ул. Тодосија Паунов behind it is made of sheets.ts and south.ts. */
 const { w: W, h: H } = TOWN;
@@ -64,7 +64,7 @@ export function lay(S: number): Laid {
   const { tiles } = layGround(S), F = S / 2, w = W * S, h = H * S;
   // Where the river is, slightly blurred so its edge is a smooth line
   const fw = W * 2, fh = H * 2, raw = new Float32Array(fw * fh), field = new Float32Array(fw * fh), id = new Uint8Array(w * h);
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = y * w + x, t = tiles[i], wet = t === T.Bank || t === T.Water; id[i] = wet ? T.Paver : t === T.Basin && x < (OX - 100) * S ? T.Plaza : t === T.Plaza && slate((x + 0.5) / S - OX, (y + 0.5) / S - TY) ? SLATE : t; if (wet) raw[Math.floor(y / F) * fw + Math.floor(x / F)] += 1 / (F * F); }
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = y * w + x, t = tiles[i], wet = t === T.Bank || t === T.Water; id[i] = wet ? T.Paver : t === T.Basin && x < (TX - 100) * S ? T.Plaza : t === T.Plaza && slate((x + 0.5) / S - OX, (y + 0.5) / S - TY) ? SLATE : t; if (wet) raw[Math.floor(y / F) * fw + Math.floor(x / F)] += 1 / (F * F); }
   for (let y = 0; y < fh; y++) for (let x = 0; x < fw; x++) {
     let s = 0;
     for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) s += raw[Math.max(0, Math.min(fh - 1, y + j)) * fw + Math.max(0, Math.min(fw - 1, x + i))];

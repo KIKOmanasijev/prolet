@@ -14,9 +14,9 @@ import { NOISE } from './ground.js';
 import { riverMask } from './rivermask.js';
 import { Shape } from './shape.js';
 
-const { w: W, h: H, y: N } = TOWN, EAST = FULL_W + 180, SOUTH = FULL_H + 60;
-/** The long meadow to the north, under the streets to the market: from where to where. */
-const UP_X = OX - 520, UP_E = OX + 330;
+const { w: W, h: H, x: L, y: N } = TOWN;
+/** The meadow under the whole map and a little beyond: from where to where. */
+const WEST = -160, NORTH = -160, EAST = WEST + Math.ceil((FULL_W + 320) / 320) * 320, SOUTH = NORTH + Math.ceil((FULL_H + 320) / 320) * 320;
 /** The town, and below it in the same picture Пониква; see shared/ponikva.ts. */
 const ALL = ROWS + 1 + UP.rows, both = new Uint16Array(SIDE * ALL); ground.forEach((v, i) => { both[i] = THREE.DataUtils.toHalfFloat(v); }); hill.forEach((v, i) => { both[(ROWS + 1 + Math.floor(i / UP.side)) * SIDE + (i % UP.side)] = THREE.DataUtils.toHalfFloat(v); });
 const table = new THREE.DataTexture(both, SIDE, ALL, THREE.RedFormat, THREE.HalfFloatType);
@@ -66,26 +66,22 @@ export function bend(s: Shape, most = 5) {
 
 /** Everything beyond the map: the meadows between the last houses, then the real hills of Kočani and Plačkovica behind the plain. */
 export function makeLand() {
-  const g = new THREE.Group(), cx = FAR.x + OX, cz = FAR.y + OY, C = 8, R = 584, near = new Shape(), at = new Map<number, number>(), n = Math.ceil(R / C);
+  const g = new THREE.Group(), cx = FAR.x + OX, cz = FAR.y + OY, C = 8;
   // Its squares are too large for the step at Autowelt, so there it goes along the bottom
   const low = (x: number, z: number) => { const [s, o] = pitInto(x, z); if (s < -65 || s > 157 || o < -10 || o > 110) return 0; const h = heightAt(x, z); let l = h; for (let i = -C; i <= C; i += 2) for (let j = -C; j <= C; j += 2) l = Math.min(l, heightAt(x + i, z + j)); return l - h; };
-  const spot = (i: number, j: number) => { const key = (j + n) * 2000 + i + n; let k = at.get(key); if (k === undefined) { k = near.pos.length / 3; const x = cx + i * C, z = cz + j * C; near.pos.push(x, -0.35 + low(x, z), z); near.nor.push(0, 1, 0); near.uv.push(x / 4.8, z / 4.8); near.col.push(1, 1, 1); at.set(key, k); } return k; };
-  // A round meadow around the centre, and a long one along ул. Тодосија Паунов to the east
-  const wide = (x: number, z: number) => (x > W - 60 && x < EAST && z > OY - 330 && z < SOUTH) || (x > UP_X && x < UP_E && z > -80 && z < N + 90);
-  for (let j = -n; j < Math.ceil((SOUTH - cz) / C); j++) for (let i = -n; i < Math.ceil((EAST - cx) / C); i++) {
-    const x = cx + (i + 0.5) * C, z = cz + (j + 0.5) * C; if ((Math.hypot(x - cx, z - cz) > R && !wide(x, z)) || (x > C && z > N + C && x < W - C && z < N + H - C)) continue;
-    const a = spot(i, j), b = spot(i + 1, j), c = spot(i + 1, j + 1), d = spot(i, j + 1); near.index.push(a, d, b, b, d, c);
-  }
   const meadow = new THREE.MeshStandardMaterial({ map: texture('t/leafy_grass.webp'), color: new THREE.Color(0.6, 0.85, 0.42), roughness: 1 });
-  const LOW = [OX - 272, N + H - 4, 200, 290], wet = riverMask(LOW[0], LOW[1], LOW[2], LOW[3]), HIGH = [OX - 250, 0, 180, N + 4], wetUp = riverMask(HIGH[0], HIGH[1], HIGH[2], HIGH[3]);
+  const LOW = [OX - 552, N + H - 4, 480, 1126], wet = riverMask(LOW[0], LOW[1], LOW[2], LOW[3]), HIGH = [OX - 250, 0, 180, N + 4], wetUp = riverMask(HIGH[0], HIGH[1], HIGH[2], HIGH[3]);
   meadow.onBeforeCompile = (s) => { // not under the map, where it would fill the river, nor in the river further south
     s.uniforms.wet = { value: wet }; s.uniforms.wetUp = { value: wetUp };
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vAt;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvAt = position.xz;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec2 vAt; uniform sampler2D wet, wetUp; ${NOISE}`).replace('#include <map_fragment>', `{ vec2 q = (vAt - vec2(${LOW[0]}., ${LOW[1]}.)) / vec2(${LOW[2]}., ${LOW[3]}.); if (q.x > 0. && q.y > 0. && q.x < 1. && q.y < 1. && texture2D(wet, q).r > .5) discard; q = (vAt - vec2(${HIGH[0]}., ${HIGH[1]}.)) / vec2(${HIGH[2]}., ${HIGH[3]}.); if (q.x > 0. && q.y > 0. && q.x < 1. && q.y < 1. && texture2D(wetUp, q).r > .5) discard; }\nif (vAt.x > 0. && vAt.y > ${N}. && vAt.x < ${W}. && vAt.y < ${N + H}.) discard;\n#include <map_fragment>\n{ float dry = smoothstep(.35, .75, vnoise(vAt * .021) * .6 + vnoise(vAt * .09) * .4); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(.5, .4, .1))) * vec3(1.7, 1.35, .75), dry * .75); }`);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec2 vAt; uniform sampler2D wet, wetUp; ${NOISE}`).replace('#include <map_fragment>', `{ vec2 q = (vAt - vec2(${LOW[0]}., ${LOW[1]}.)) / vec2(${LOW[2]}., ${LOW[3]}.); if (q.x > 0. && q.y > 0. && q.x < 1. && q.y < 1. && texture2D(wet, q).r > .5) discard; q = (vAt - vec2(${HIGH[0]}., ${HIGH[1]}.)) / vec2(${HIGH[2]}., ${HIGH[3]}.); if (q.x > 0. && q.y > 0. && q.x < 1. && q.y < 1. && texture2D(wetUp, q).r > .5) discard; }\nif (vAt.x > ${L}. && vAt.y > ${N}. && vAt.x < ${L + W}. && vAt.y < ${N + H}.) discard;\n#include <map_fragment>\n{ float dry = smoothstep(.35, .75, vnoise(vAt * .021) * .6 + vnoise(vAt * .09) * .4); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(.5, .4, .1))) * vec3(1.7, 1.35, .75), dry * .75); }`);
   };
-  { // in pieces, so that only those in sight are drawn
-    const all = near.geometry(), by = new Map<number, number[]>(); for (let k = 0; k < near.index.length; k += 3) { const x = near.pos[near.index[k] * 3], q = Math.floor(x / 320); (by.get(q) ?? by.set(q, []).get(q)!).push(near.index[k], near.index[k + 1], near.index[k + 2]); }
-    for (const list of by.values()) { const q = new THREE.BufferGeometry(); for (const [name, a] of Object.entries(all.attributes)) q.setAttribute(name, a); q.setIndex(list); const box = new THREE.Box3(), v = new THREE.Vector3(), p = all.attributes.position as THREE.BufferAttribute; for (const i of list) box.expandByPoint(v.fromBufferAttribute(p, i)); q.boundingBox = box; q.boundingSphere = box.getBoundingSphere(new THREE.Sphere()); const o = new THREE.Mesh(q, meadow); o.receiveShadow = true; g.add(o); }
+  // In pieces, so that only those in sight are drawn. They are all alike but for their corners, and none lies under the drawn centre
+  const n = 40, up = new THREE.Float32BufferAttribute(new Float32Array((n + 1) ** 2 * 3).map((_, i) => (i % 3 === 1 ? 1 : 0)), 3), squares = (keep: (i: number, j: number) => boolean) => { const l: number[] = []; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) if (keep(i, j)) { const a = j * (n + 1) + i, d = a + n + 1; l.push(a, d, a + 1, a + 1, d, d + 1); } return new THREE.Uint16BufferAttribute(l, 1); }, all = squares(() => true);
+  for (let z0 = NORTH; z0 < SOUTH; z0 += n * C) for (let x0 = WEST; x0 < EAST; x0 += n * C) {
+    const pos = new Float32Array((n + 1) ** 2 * 3), uv = new Float32Array((n + 1) ** 2 * 2); for (let j = 0, k = 0; j <= n; j++) for (let i = 0; i <= n; i++, k++) { const x = x0 + i * C, z = z0 + j * C; pos[k * 3] = x; pos[k * 3 + 1] = -0.35 + low(x, z); pos[k * 3 + 2] = z; uv[k * 2] = x / 4.8; uv[k * 2 + 1] = z / 4.8; }
+    const covered = x0 < L + W && x0 + n * C > L && z0 < N + H && z0 + n * C > N, index = covered ? squares((i, j) => { const x = x0 + i * C, z = z0 + j * C; return !(x > L && x + C < L + W && z > N && z + C < N + H); }) : all; if (!index.count) continue;
+    const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.BufferAttribute(pos, 3)); q.setAttribute('normal', up); q.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); q.setIndex(index); q.computeBoundingSphere(); const o = new THREE.Mesh(q, meadow); o.receiveShadow = true; g.add(o);
   }
 
   const raw = Uint8Array.from(atob(HILLS), (c) => c.charCodeAt(0)), dm = new Int16Array(raw.buffer), { rings, spokes, from, to } = FAR, pos: number[] = [], ix: number[] = [];
@@ -102,7 +98,7 @@ export function makeLand() {
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW; varying float vUp;').replace('#include <begin_vertex>', `#include <begin_vertex>\nvW = position - vec3(${cx}., 0., ${cz}.); vUp = normal.y;`);
     // Dry grass with groves of pine on the slopes, oak woods higher up, small fields in the plain
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vW; varying float vUp; ${NOISE}`).replace('#include <map_fragment>', `{
-      { vec2 at = vW.xz + vec2(${cx}., ${cz}.); if (at.x > ${W - 30}. && at.x < ${EAST - 24}. && at.y > ${OY - 306}. && at.y < ${SOUTH - 24}.) discard; if (at.x > ${UP_X + 24}. && at.x < ${UP_E - 24}. && at.y > -56. && at.y < ${N + 66}.) discard; } // the long meadow is there
+      { vec2 at = vW.xz + vec2(${cx}., ${cz}.); if (at.x > ${WEST + 24}. && at.x < ${EAST - 24}. && at.y > ${NORTH + 24}. && at.y < ${SOUTH - 24}.) discard; } // the meadow is there
       float big = vnoise(vW.xz * .0021 + 9.), mid = vnoise(vW.xz * .009), small = vnoise(vW.xz * .045), up = smoothstep(18., 70., vW.y);
       vec3 dry = mix(vec3(.30, .245, .115), vec3(.20, .185, .08), mid), wood = mix(vec3(.028, .05, .02), vec3(.06, .075, .03), small);
       vec2 f = vW.xz * mat2(.94, .34, -.34, .94) / vec2(95., 48.); float k = h21(floor(f)); vec3 field = k < .34 ? vec3(.12, .17, .05) : k < .6 ? vec3(.27, .22, .10) : k < .8 ? vec3(.17, .13, .075) : vec3(.09, .13, .045); field = mix(vec3(.10, .12, .05), field, smoothstep(0., .05, min(min(fract(f.x), 1. - fract(f.x)), min(fract(f.y), 1. - fract(f.y)))));

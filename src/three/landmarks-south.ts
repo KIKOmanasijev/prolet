@@ -1,6 +1,7 @@
 /** What stands along ул. Тодосија Паунов only once: the petrol stations, the round front of the gym, Autowelt, the gate of the school, the silos. */
 import * as THREE from 'three';
 import { eastmarks } from './east.js';
+import { westmarks } from './west.js';
 import { northmarks } from './north.js';
 import { heightAt } from '../../shared/heights.js';
 import { BINS, BOLLARDS, BUS_YARD, CABINS, CANOPIES, CYPRESSES, FLAGS, POLES, PYLONS, ROAD_SIGNS, SOUTH_BUILDINGS } from '../../shared/south.js';
@@ -23,12 +24,12 @@ export function landmarks(k: Kit, mine: (p: Pt) => boolean, quick = false): Set<
   const lid = (s: Kit['hard'], p: Pt[], y: number, down = false) => { const v = p.map(([x, z]) => new THREE.Vector2(x, z)); for (const t of THREE.ShapeUtils.triangulateShape(v, [])) { const [a, b, c] = t.map((i): V3 => [p[i][0], y, p[i][1]]), up = (b[0] - a[0]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[0] - a[0]) < 0; if (up !== down) s.tri(a, b, c); else s.tri(a, c, b); } };
   const band = (s: Kit['hard'], p: Pt[], y0: number, y1: number) => { for (const w of sides(p)) w.rect(s, 0, y0, w.l, y1, 0); };
 
-  northmarks(k, mine, done); eastmarks(k, mine);
+  northmarks(k, mine, done); eastmarks(k, mine); westmarks(k, mine);
   const peach = house('peach-front');
   if (peach) { done.add('peach-front'); levelled(k.all, floorOf(peach), () => peachHouse(k,quick)); }
   /* ---- petrol stations: a roof on posts, pumps below it ---- */
   for (const [id, { roof, posts, pumps }] of Object.entries(CANOPIES)) if (mine(middle(roof))) {
-    const p = roof.map(M), luk = id === 'lukoil', white = id === 'mak-karev', y = luk ? 5 : 4.6, tall = luk ? 1.05 : 0.9;
+    const p = roof.map(M), luk = id.startsWith('lukoil'), white = id === 'mak-karev', y = luk ? 5 : 4.6, tall = luk ? 1.05 : 0.9;
     level(p, () => {
       k.shine.tint(luk || white ? '#f4f4f2' : '#d3dae0'); lid(k.shine, p, y + tall); lid(k.shine, p, y, true);
       // Макпетрол on ул. Никола Карев: white with a blue edge
@@ -40,7 +41,7 @@ export function landmarks(k: Kit, mine: (p: Pt) => boolean, quick = false): Set<
         bar(k.hard.tint('#c9c6bd'), luk ? -2.4 : -1.5, 0, luk ? -0.6 : -0.75, luk ? 2.4 : 1.5, 0.16, luk ? 0.6 : 0.75); bar(k.shine.tint(luk ? '#4a4e52' : '#2f5fae'), -0.95, 0.16, -0.3, 0.95, 1.95, 0.3); if (luk) { bar(k.shine.tint('#d8232a'), -0.97, 1.75, -0.32, 0.97, 2.05, 0.32); for (const e of [-2.1, 2.1]) k.shine.pipe([x, 0.1, z + e], [x, 1, z + e], 0.09, 0.09, 8); }
         for (const s of [-1, 1]) { bar(k.shine.tint('#f2f2f0'), -0.8, 0.5, s * 0.31 - 0.02, 0.8, 1.7, s * 0.31 + 0.02); bar(k.mirror.tint('#14181c'), -0.55, 1.15, s * 0.335 - 0.01, 0.55, 1.6, s * 0.335 + 0.01); k.hard.tint('#1c1d1f'); for (const e of [-0.86, 0.86]) { const at = (a: number, h: number, b: number): V3 => (luk ? [x + b, h, z + a] : [x + a, h, z + b]); k.hard.pipe(at(e, 1.5, s * 0.36), at(e * 1.12, 0.6, s * 0.44), 0.035, 0.035, 5); } } }
       k.glow.tint('#ffffff'); for (const q of [...posts, ...pumps]) { const [x, z] = M(q); k.glow.box(x - 0.9, y - 0.05, z + 0.6, x + 0.9, y - 0.02, z + 1.1); }
-      if (luk) { // the covered way to the shop, and the red gate around its door
+      if (id === 'lukoil') { // the covered way to the shop, and the red gate around its door
         const q = ([[921.9, 130.3], [932.5, 129.9], [932.5, 136.9], [921.7, 137.3]] as Pt[]).map(M); k.shine.tint('#f4f4f2'); lid(k.shine, q, 5.75); lid(k.shine, q, 5.05, true); band(k.shine, q, 5.05, 5.75); const [a, b] = [M([931.9, 130.2]), M([932.6, 136.8])]; k.shine.tint('#d8232a').box(a[0], 0, a[1] - 0.3, b[0], 5.8, a[1] + 0.2); k.shine.box(a[0], 0, b[1] - 0.2, b[0], 5.8, b[1] + 0.3); k.shine.box(a[0], 3.5, a[1], b[0], 5.8, b[1]); new Side([a[0], a[1]], [a[0], b[1]]).rect(k.names, 1, 3.9, b[1] - a[1] - 1, 4.8, 0.02, picture('minimarket'));
       }
     });

@@ -22,6 +22,7 @@ import type { Gym } from './gym.js';
 import { into } from '../../shared/gym.js';
 import { landmarks } from './landmarks-south.js';
 import { RAIL_BRIDGE, RAIL_CROSSINGS } from '../../shared/karev-south.js';
+import { WEST_CROSSINGS } from '../../shared/west.js';
 import { cutGround, pitWall } from './pit.js';
 import { riverMask } from './rivermask.js';
 import { Shape, type V3 } from './shape.js';
@@ -103,26 +104,26 @@ function crate(walls: Shape, p: Pt[], h: number, c: string, roof: string) {
   const q = p.map(M), f = floorOf(q); levelled([walls], f, () => { for (const s of sides(q)) { walls.tint(c); s.rect(walls, 0, -1.5, s.l, h, 0); } const b = new THREE.Color(roof); walls.color = [b.r, b.g, b.b]; const v = q.map(([x, z]) => new THREE.Vector2(x, z)); for (const t of THREE.ShapeUtils.triangulateShape(v, [])) { const [a, d, e] = t.map((i): V3 => [q[i][0], h + 0.2, q[i][1]]), up = (d[0] - a[0]) * (e[2] - a[2]) - (d[2] - a[2]) * (e[0] - a[0]) < 0; if (up) walls.tri(a, d, e); else walls.tri(a, e, d); } });
 }
 
-interface Cell { x: number; y: number; far: THREE.Group; near: THREE.Group | null; state: 'far' | 'coming' | 'near'; houses: [string, Pt[]][]; trash: { dispose(): void }[] }
+interface Cell { x: number; y: number; /** where its ground begins: one column reaches in under the west */ x0: number; far: THREE.Group; near: THREE.Group | null; state: 'far' | 'coming' | 'near'; houses: [string, Pt[]][]; trash: { dispose(): void }[] }
 const NEAR = 230, GONE = 330, FAR = 2600;
-/** The southern edge of the drawn centre; north of it the squares are counted from its northern one. */
-const END = TOWN.y + TOWN.h, north = (x: number, y: number) => x < TOWN.w && y < TOWN.y;
+/** The edges of the drawn centre: east and south of it the squares are counted from its south-eastern corner, north of it from the north-eastern one, and west of it from the north-western one. */
+const EAST = TOWN.x + TOWN.w, END = TOWN.y + TOWN.h, band = (x: number, y: number) => (x < TOWN.x ? 'w' : x < EAST && y < TOWN.y ? 'n' : ''), ORIGIN: Record<string, [number, number]> = { w: [TOWN.x, TOWN.y], n: [EAST, TOWN.y], '': [EAST, END] };
 
 export class South {
   readonly group = new THREE.Group(); private cells: Cell[] = []; private busy = false; private next = 0; private worker: Worker | null = null; private mats: Record<string, THREE.Material> | null = null; private gym: Gym | null = null;
   constructor(private quick: boolean, private lit: Lit[], private paint: (tiles: THREE.Texture, area: [number, number, number, number], hole: THREE.Texture) => THREE.Material) {
     // Which squares have anything of the street in them
-    const flat = new Map<string, Shape>(), key = (x: number, y: number) => `${Math.floor((x - TOWN.w) / SHEET)},${Math.floor((y - (north(x, y) ? TOWN.y : END)) / SHEET)}${north(x, y) ? ',n' : ''}`, get = (k: string) => { let s = flat.get(k); if (!s) flat.set(k, (s = new Shape())); return s; };
-    const out = (x: number, y: number) => x > TOWN.w - 1 || y > END - 1 || y < TOWN.y + 1, COL: Record<number, string> = { 1: '#6f685a', 3: '#908d86', 4: '#4e4c48', 16: '#6d3a2a' };
+    const flat = new Map<string, Shape>(), key = (x: number, y: number) => { const b = band(x, y), [u, v] = ORIGIN[b]; return `${Math.floor((x - u) / SHEET)},${Math.floor((y - v) / SHEET)},${b}`; }, get = (k: string) => { let s = flat.get(k); if (!s) flat.set(k, (s = new Shape())); return s; };
+    const out = (x: number, y: number) => x > EAST - 1 || x < TOWN.x || y > END - 1 || y < TOWN.y + 1, COL: Record<number, string> = { 1: '#6f685a', 3: '#908d86', 4: '#4e4c48', 16: '#6d3a2a' };
     const strip = (p: Pt[], w: number, t: number, y: number) => { if (COL[t]) steps(p, 12, (a, b) => { const [ax, ay] = M(a), [bx, by] = M(b), x = (ax + bx) / 2, z = (ay + by) / 2; if (!out(x, z) || x > W || z > H || z < 0 || x < 0) return; const l = Math.hypot(bx - ax, by - ay) || 1, nx = (-(by - ay) / l) * (w / 2), nz = ((bx - ax) / l) * (w / 2), e = 0.6 / l, X = (bx - ax) * e, Z = (by - ay) * e; get(key(x, z)).tint(COL[t]).quad([ax + nx - X, y, ay + nz - Z], [bx + nx + X, y, by + nz + Z], [bx - nx + X, y, by - nz + Z], [ax - nx - X, y, ay - nz - Z]); }); };
     let n = 0; laySouth({ line: (p, w, t) => strip(p, w, t, -0.26 + (n += 0.0004)), disc: (x, y, r, t) => strip([[x - r * 0.8, y], [x + r * 0.8, y]], r * 1.6, t, -0.26 + (n += 0.0004)), poly: (p, t) => { if (p.length !== 4 || Math.abs(p[2][0]) > 5000) { for (const [x, y] of p) if (COL[t] && Math.abs(x) < 5000 && out(...M([x, y])) && x + OX < W && x + OX > 0 && y + OY > 0 && y + OY < H) get(key(...M([x, y]))); return; } const a: Pt = [(p[0][0] + p[3][0]) / 2, (p[0][1] + p[3][1]) / 2], b: Pt = [(p[1][0] + p[2][0]) / 2, (p[1][1] + p[2][1]) / 2]; strip([a, b], Math.hypot(p[3][0] - p[0][0], p[3][1] - p[0][1]), t, -0.26 + (n += 0.0004)); } });
-    const homes = new Map<string, [string, Pt[]][]>(); for (const h of SOUTH_BUILDINGS) { const [x, y] = M(mid(h[1])); if (!out(x, y)) { const k = key(h[1][0][0] < 0 ? x : TOWN.w + 1, y); (homes.get(k) ?? homes.set(k, []).get(k)!).push(h); get(k); continue; } const k = key(x, y); get(k); (homes.get(k) ?? homes.set(k, []).get(k)!).push(h); }
+    const homes = new Map<string, [string, Pt[]][]>(); for (const h of SOUTH_BUILDINGS) { const [x, y] = M(mid(h[1])); if (!out(x, y)) { const k = key(h[1][0][0] < 0 ? x : EAST + 1, y); (homes.get(k) ?? homes.set(k, []).get(k)!).push(h); get(k); continue; } const k = key(x, y); get(k); (homes.get(k) ?? homes.set(k, []).get(k)!).push(h); }
     const plain = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, side: THREE.DoubleSide });
     for (const [k, s] of flat) {
-      const [i, j] = k.split(',').map(Number), x = TOWN.w + i * SHEET, y = (k.endsWith('n') ? TOWN.y : END) + j * SHEET, far = new THREE.Group(), blocks = new Shape(), houses = homes.get(k) ?? [];
+      const [i, j, b] = k.split(','), [u, v] = ORIGIN[b], x = u + +i * SHEET, y = v + +j * SHEET, far = new THREE.Group(), blocks = new Shape(), houses = homes.get(k) ?? [];
       for (const [id, p] of houses) { const l = southLook(id, p); crate(blocks, p, tallOf(id, l) + (l.roof === 'flat' ? 0.3 : 1.4), new THREE.Color(l.wall).multiplyScalar(0.72).getStyle(), new THREE.Color(l.tiles).multiplyScalar(0.7).getStyle()); }
       if (!s.empty) far.add(bend(s, 8).mesh(plain, false)); if (!blocks.empty) far.add(blocks.mesh(plain, false, false)); this.group.add(still(far));
-      this.cells.push({ x, y, far, near: null, state: 'far', houses, trash: [] });
+      this.cells.push({ x, y, x0: b === 'w' ? x : Math.max(x, TOWN.x), far, near: null, state: 'far', houses, trash: [] });
     }
   }
 
@@ -134,7 +135,7 @@ export class South {
     if (now < this.next) return; this.next = now + 250;
     let best: Cell | null = null, close = this.quick ? NEAR * 0.75 : NEAR;
     for (const c of this.cells) {
-      const d = Math.hypot(Math.max(c.x - x, 0, x - c.x - SHEET), Math.max(c.y - z, 0, z - c.y - SHEET)); c.far.visible = c.state !== 'near' && d < FAR;
+      const d = Math.hypot(Math.max(c.x0 - x, 0, x - c.x - SHEET), Math.max(c.y - z, 0, z - c.y - SHEET)); c.far.visible = c.state !== 'near' && d < FAR;
       if (c.state === 'near' && d > GONE) this.drop(c); else if (c.state === 'far' && d < close) { close = d; best = c; }
     }
     if (best && !this.busy) { const c = best; this.busy = true; c.state = 'coming'; this.make(c).then((g) => { c.near = g; c.state = 'near'; c.far.visible = false; this.group.add(g); }, (e) => { console.error('south', e); }).finally(() => { this.busy = false; this.next = 0; }); }
@@ -158,12 +159,12 @@ export class South {
   }
 
   private async make(c: Cell) {
-    const g = new THREE.Group(), m = this.material(), here = (x: number, y: number) => x >= c.x && x < c.x + SHEET && y >= c.y && y < c.y + SHEET, mine = (p: Pt) => here(...M(p));
+    const g = new THREE.Group(), m = this.material(), here = (x: number, y: number) => x >= c.x0 && x < c.x + SHEET && y >= c.y && y < c.y + SHEET, mine = (p: Pt) => here(...M(p));
     /* ---- the ground ---- */
-    if (c.x >= TOWN.w || c.y >= END || c.y + SHEET <= TOWN.y) {
+    if (c.x >= EAST || c.x + SHEET <= TOWN.x || c.y >= END || c.y + SHEET <= TOWN.y) {
       const S = this.quick ? 4 : 8, n = SHEET + 2 * RIM, { id, kerbs } = await this.sheet(c.x, c.y), tiles = new THREE.DataTexture(id, n * S, n * S, THREE.RedFormat), none = riverMask(c.x - RIM, c.y - RIM, n, n); tiles.unpackAlignment = 1; tiles.needsUpdate = true;
       const mat = this.paint(tiles, [c.x - RIM, c.y - RIM, n, n], none); c.trash.push(tiles, none, mat);
-      const top = new THREE.Mesh(cutGround(new THREE.PlaneGeometry(SHEET, SHEET, SHEET / 4, SHEET / 4).rotateX(-Math.PI / 2).translate(c.x + SHEET / 2, 0, c.y + SHEET / 2)), mat); top.receiveShadow = true; g.add(top);
+      const wide = c.x + SHEET - c.x0, top = new THREE.Mesh(cutGround(new THREE.PlaneGeometry(wide, SHEET, wide / 4, SHEET / 4).rotateX(-Math.PI / 2).translate(c.x0 + wide / 2, 0, c.y + SHEET / 2)), mat); top.receiveShadow = true; g.add(top);
       const kerb = new Shape(), ring = (x: number, y: number) => RINGS.some(([a, b, r]) => Math.abs(Math.hypot(x - a - OX, y - b - OY) - r) < 1); let k = 0;
       const zebra = southStripes.map(([a, b, x, y]) => M([(a + x) / 2, (b + y) / 2])).filter(([x, y]) => x > c.x - 5 && x < c.x + SHEET + 5 && y > c.y - 5 && y < c.y + SHEET + 5);
       for (const l of kerbs) steps(simple(l, 0.14), 3, (a, b) => { const x = (a[0] + b[0]) / 2, y = (a[1] + b[1]) / 2; k++; if (!here(x, y) || zebra.some(([u, v]) => Math.hypot(u - x, v - y) < 1.9)) return; const r = ring(x, y); kerb.tint(r ? ['#c9a13a', '#3b3a38'][k % 2] : STONE[k % 4]).beam(a[0], a[1], b[0], b[1], r ? 0.2 : 0.15, -0.02, r ? 0.16 : 0.09, 1); });
@@ -187,7 +188,7 @@ export class South {
     for (const [p, a, b] of BEDS) steps(part(p, a, b), 1.5, (q, r, i) => { if (!mine(q)) return; const [x, , z] = at(q), [u, , w] = at(r), v = (i * 7919) % 11; kit.leaf.tint(v < 2 ? '#5a2430' : v < 5 ? '#34521f' : '#3f6126'); if (v === 9) return; if (v === 3 || v === 8) { const h = 1 + v * 0.07; kit.leaf.tint('#2f4a22').lathe(x, 0, z, [[0.14, 0], [0.34, 0.2], [0.36, h * 0.4], [0.2, h * 0.8], [0, h]], 7); return; } const h = 0.52 + (v % 4) * 0.05; kit.leaf.beam(x, z, u, w, 0.72, 0, h, 1); });
     for (const [x, y, r] of RINGS) if (mine([x, y])) for (let i = 0; i < r * 5; i++) { const t = i * 2.399, q = Math.sqrt((i + 0.5) / (r * 5)) * (r - 1.4) + 0.7, h = i % 4 ? 0.5 + (i % 3) * 0.14 : 1.7 + (i % 5) * 0.4, X = x + OX + Math.cos(t) * q, Z = y + OY + Math.sin(t) * q; kit.leaf.tint(['#3a5a2a', '#46692c', '#6a2a34', '#2f4a22', '#7d8a34'][i % 5]); if (i % 4) kit.leaf.lathe(X, 0, Z, [[0.3, 0], [0.55, h * 0.4], [0.42, h * 0.85], [0, h]], 8); else kit.leaf.lathe(X, 0, Z, [[0.2, 0], [0.5, 0.3], [0.42, h * 0.5], [0, h]], 8); }
     for (const [x, y, turn, arms] of SOUTH_LAMPS) if (mine([x, y])) { const [X, , Z] = at([x, y]), h = arms > 2 ? 11.5 : 8.6; kit.shine.tint('#8d979d').pipe([X, 0, Z], [X, h, Z], 0.1, 0.055, 7); for (let i = 0; i < arms; i++) { const t = turn + (i * Math.PI * 2) / arms, dx = Math.cos(t), dz = Math.sin(t), r = arms > 2 ? 1.3 : 1.9; kit.shine.tint('#8d979d').pipe([X, h - 0.1, Z], [X + dx * r, h + 0.35, Z + dz * r], 0.04, 0.04, 5); kit.glow.tint('#e9e6dc').beam(X + dx * (r - 0.1), Z + dz * (r - 0.1), X + dx * (r + 0.65), Z + dz * (r + 0.65), 0.26, h + 0.28, h + 0.38, 1); } }
-    for (const line of RAILS) steps(line, 6, (a, b) => { if (!mine(a)) return; const p = at(a), q = at(b), l = Math.hypot(q[0] - p[0], q[2] - p[2]), nx = -(q[2] - p[2]) / l, nz = (q[0] - p[0]) / l; if (p[0] < TOWN.w && p[2] < END) return; const cross = Math.hypot(a[0] - 731, a[1] - 406) < 7 || RAIL_CROSSINGS.some(([x, y, r]) => Math.hypot((a[0] + b[0]) / 2 - x, (a[1] + b[1]) / 2 - y) < r); if (!cross) { kit.hard.tint('#7d766a').beam(p[0], p[2], q[0], q[2], 3.1, -0.3, 0.13, 2); kit.hard.tint('#5a4a3c'); for (let t = 0.05; t < 1; t += 0.62 / l) { const x = p[0] + (q[0] - p[0]) * t, z = p[2] + (q[2] - p[2]) * t; kit.hard.beam(x - nx * 1.2, z - nz * 1.2, x + nx * 1.2, z + nz * 1.2, 0.24, 0.13, 0.2, 1); } } kit.shine.tint('#8a6f5e'); for (const s of [-0.72, 0.72]) kit.shine.beam(p[0] + nx * s, p[2] + nz * s, q[0] + nx * s, q[2] + nz * s, 0.07, 0, cross ? 0.03 : 0.32, 1); });
+    for (const line of RAILS) steps(line, 6, (a, b) => { if (!mine(a)) return; const p = at(a), q = at(b), l = Math.hypot(q[0] - p[0], q[2] - p[2]), nx = -(q[2] - p[2]) / l, nz = (q[0] - p[0]) / l; if (p[0] < EAST && p[0] > TOWN.x && p[2] < END) return; const cross = Math.hypot(a[0] - 731, a[1] - 406) < 7 || [...RAIL_CROSSINGS, ...WEST_CROSSINGS].some(([x, y, r]) => Math.hypot((a[0] + b[0]) / 2 - x, (a[1] + b[1]) / 2 - y) < r); if (!cross) { kit.hard.tint('#7d766a').beam(p[0], p[2], q[0], q[2], 3.1, -0.3, 0.13, 2); kit.hard.tint('#5a4a3c'); for (let t = 0.05; t < 1; t += 0.62 / l) { const x = p[0] + (q[0] - p[0]) * t, z = p[2] + (q[2] - p[2]) * t; kit.hard.beam(x - nx * 1.2, z - nz * 1.2, x + nx * 1.2, z + nz * 1.2, 0.24, 0.13, 0.2, 1); } } kit.shine.tint('#8a6f5e'); for (const s of [-0.72, 0.72]) kit.shine.beam(p[0] + nx * s, p[2] + nz * s, q[0] + nx * s, q[2] + nz * s, 0.07, 0, cross ? 0.03 : 0.32, 1); });
     // The iron bridge of the railway: two girders and the plate between them
     if (mine(RAIL_BRIDGE[0])) { const p = at(RAIL_BRIDGE[0]), q = at(RAIL_BRIDGE[1]), l = Math.hypot(q[0] - p[0], q[2] - p[2]), nx = -(q[2] - p[2]) / l, nz = (q[0] - p[0]) / l; for (const s of [-1.9, 1.9]) kit.shine.tint('#6d5a4c').beam(p[0] + nx * s, p[2] + nz * s, q[0] + nx * s, q[2] + nz * s, 0.3, -1.1, 0.5, 6); kit.hard.tint('#5f564c').beam(p[0], p[2], q[0], q[2], 3.7, -0.7, -0.25, 6); }
     surfaceDetails(kit, mine, this.quick);

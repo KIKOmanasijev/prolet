@@ -19,11 +19,12 @@ import { BARS, BOARDS, CLEAR, GROVE, GROVE_BENCHES, GROVE_BINS, GROVE_LAMPS, GRO
 import { CENTRE_BENCHES, CENTRE_BINS, CENTRE_LAMPS, CENTRE_PARKINGS, CENTRE_PATHS, CENTRE_QUAYS, CENTRE_STREETS, CENTRE_WALKS, CONTAINERS, HUTS, LAWN, NORTH, PAVED, PLAYGROUNDS, RICE, RICE_LAMPS, STAIRS, TOWERS, TOWER_LAWN, ZONE } from './centre.js';
 import { CENTRE_TREES, TERRACES } from './centre-looks.js';
 import { wireSquares } from './football.js';
-import { EDGE, H, OX, OY, TOWN, TY, W } from './size.js';
+import { EDGE, H, OX, OY, TOWN, TX, TY, W } from './size.js';
 import { FLOORS, gymBlocks, inKitchen, KITCHEN, out as gymOut } from './gym.js';
 import { LOWER } from './karev.js';
 import { UPPER } from './north-data.js';
 import { layEastMouths } from './east.js';
+import { layWestMouths } from './west.js';
 import { layNorth } from './north.js';
 import { CORNERS, hubBlocks, hubTables } from './greenhub.js';
 import { shedBlocks, shedPosts } from './field.js';
@@ -33,7 +34,7 @@ import { homeTables, homeTiles, HOME, SLOTS } from './homes.js';
 import { beside as besideOf, LAWNS, laySouth, openSouth, SOUTH_BUILDINGS, SOUTH_PLACES, SOUTH_TREES, southSolid } from './south.js';
 import { FORECOURT, OUTER, PARKINGS, PITCHES, PROMENADES, SIGNS, STREETS, WALKS } from './town.js';
 
-export { H, OX, OY, TOWN, TY, W };
+export { H, OX, OY, TOWN, TX, TY, W };
 
 export enum T {
   Grass, Gravel, Paver, Concrete, Road, Water, Bank, Bridge, Sand, Deck, Floor, Wall, Building, Basin, Pitch, Plaza, Court,
@@ -88,8 +89,8 @@ export function across(p: Pt[], y: number) {
 }
 
 const PARK: Pt[] = [[26, -115], [32, -80], [34, -74], [43, -44], [51, -7], [-11, -3], [-21, -54], [-36, -140], [-48, -191], [-59, -233], [-76, -280], [-53, -248], [-29, -209], [5, -149]];
-/** Where the river ends in the south, for now below the bridge of the railway. */
-export const RIVER_END = 439.5;
+/** Where the river ends in the south, at the edge of the map. */
+export const RIVER_END = 1278.5;
 export const RIVER: Pt[] = [
   [-36, -140], [-21, -54], [-11, -3], [-20, 63], ...LOWER.east, ...[...LOWER.west].reverse(),
   [-43, 79], [-40, 62], [-34, 18], [-35, -4], [-37, -25], [-42, -58], [-58, -141], ...NORTH.west, ...UPPER.west.slice(2), ...[...UPPER.east].reverse(), ...[...NORTH.east].reverse().slice(2),
@@ -278,7 +279,7 @@ function layPiece(S: number, W: number, H: number, OX: number, OY: number) {
   };
 
   const street = (north = true) => { laySouth({ poly, line, disc: (cx, cy, r, t) => near([[cx, cy]], r, (tx, ty, x, y) => { if (Math.hypot(x - cx, y - cy) < r) tiles[idx(tx, ty)] = t; }) }, north); };
-  if (-OX + HERE.x >= TOWN.w || -OY + HERE.y >= TOWN.y + TOWN.h || -OY + HERE.y + H <= TOWN.y + 2) { street(); for (const [, p] of [...BEYOND, ...SOUTH_BUILDINGS]) poly(p, T.Building); for (const [, , p] of BUILDINGS) if (p.some(([, y]) => y < -TY)) poly(p, T.Building); return { tiles, buildings: [] }; } // nothing of the centre is here
+  if (-OX + HERE.x >= TOWN.x + TOWN.w || -OX + HERE.x + W <= TOWN.x + 2 || -OY + HERE.y >= TOWN.y + TOWN.h || -OY + HERE.y + H <= TOWN.y + 2) { street(); for (const [, p] of [...BEYOND, ...SOUTH_BUILDINGS]) poly(p, T.Building); for (const [, , p] of BUILDINGS) if (p.some(([x, y]) => y < -TY || x < -TX)) poly(p, T.Building); return { tiles, buildings: [] }; } // nothing of the centre is here
 
   // Ground
   poly([[-11, -3], [51, -7], [63, 25], [63, 65], [-20, 65]], T.Concrete);
@@ -351,8 +352,11 @@ function layPiece(S: number, W: number, H: number, OX: number, OY: number) {
   for (const p of [...FOUNTAINS, RICE]) poly(p, T.Basin);
 
   street(false);
-  // The streets to the north end at the edge of the drawn centre: what lies behind it stays as it was
-  const edge = Math.max(0, (OY - TY) * S) * W * S; if (edge) { const keep = tiles.slice(edge); layNorth({ poly, line }, besideOf); layEastMouths({ poly, line }); tiles.set(keep, edge); }
+  // The streets around end at the edge of the drawn centre: what lies behind it stays as it was
+  const left = (OX - TX) * S, top = (OY - TY) * S; if (left || top) {
+    const wide = TOWN.w * S, keep = new Uint8Array(wide * TOWN.h * S), row = (j: number) => idx(left, top + j); for (let j = 0; j < TOWN.h * S; j++) keep.set(tiles.subarray(row(j), row(j) + wide), j * wide);
+    layNorth({ poly, line }, besideOf); layEastMouths({ poly, line }); layWestMouths({ line }); for (let j = 0; j < TOWN.h * S; j++) tiles.set(keep.subarray(j * wide, (j + 1) * wide), row(j));
+  }
   line([[-235, 70], ...TO_RING], 4.4, T.Road); line([[-235, 75], ...FROM_RING.slice().reverse()], 4.4, T.Road); // the boulevard goes on past the pavement of the side street
 
   // Buildings
@@ -384,7 +388,7 @@ export function buildWorld(): World {
   const { tiles, buildings } = layGround();
   const solid = new Uint8Array(W * H);
   const props: Prop[] = [{ kind: 'fountain', x: OX + 1.5, y: OY - 77.5, v: 0 }];
-  const each = (fn: (tx: number, ty: number) => void) => { for (let ty = TOWN.y; ty < TOWN.y + TOWN.h; ty++) for (let tx = 0; tx < TOWN.w; tx++) fn(tx, ty); };
+  const each = (fn: (tx: number, ty: number) => void) => { for (let ty = TOWN.y; ty < TOWN.y + TOWN.h; ty++) for (let tx = TOWN.x; tx < TOWN.x + TOWN.w; tx++) fn(tx, ty); };
   // Reserve tiles during placement. A real wall always takes priority over a post.
   const reserved = 2;
   const post = (x: number, y: number) => {
@@ -426,10 +430,10 @@ export function buildWorld(): World {
   for (const p of GREEN) if (p.kind === 'tree') post(Math.floor(p.x), Math.floor(p.y - 0.3));
   each((tx, ty) => { if (!reached(tx + 0.5 - OX, ty + 0.5 - OY) && !openSouth(tx + 0.5 - OX, ty + 0.5 - OY, tiles[idx(tx, ty)])) solid[idx(tx, ty)] = 1; });
   // North, east and south of the centre everything is closed but the street and what belongs to it
-  const drawn = (ty: number) => ty >= TOWN.y && ty < TOWN.y + TOWN.h;
-  for (let ty = 0; ty < H; ty++) for (let tx = drawn(ty) ? TOWN.w : 0; tx < W; tx++) { const k = ty * W + tx, t = tiles[k]; if (t === T.Grass || !openSouth(tx + 0.5 - OX, ty + 0.5 - OY, t)) solid[k] = 1; }
-  for (const p of LAWNS) filled(p, (tx, ty) => { const k = idx(tx, ty); if ((tx >= TOWN.w || !drawn(ty)) && tiles[k] === T.Grass) solid[k] = 0; });
-  for (const [, , p] of BUILDINGS) if (p.some(([, y]) => y < -TY)) near2(p, (tx, ty) => { if (tiles[idx(tx, ty)] === T.Building) solid[idx(tx, ty)] = 1; });
+  const drawn = (tx: number, ty: number) => ty >= TOWN.y && ty < TOWN.y + TOWN.h && tx >= TOWN.x && tx < TOWN.x + TOWN.w;
+  for (let ty = 0; ty < H; ty++) for (let tx = 0; tx < W; tx++) { if (drawn(tx, ty)) { tx = TOWN.x + TOWN.w - 1; continue; } const k = ty * W + tx, t = tiles[k]; if (t === T.Grass || !openSouth(tx + 0.5 - OX, ty + 0.5 - OY, t)) solid[k] = 1; }
+  for (const p of LAWNS) filled(p, (tx, ty) => { const k = idx(tx, ty); if (!drawn(tx, ty) && tiles[k] === T.Grass) solid[k] = 0; });
+  for (const [, , p] of BUILDINGS) if (p.some(([x, y]) => y < -TY || x < -TX)) near2(p, (tx, ty) => { if (tiles[idx(tx, ty)] === T.Building) solid[idx(tx, ty)] = 1; });
   for (const [, p] of SOUTH_BUILDINGS) near2(p, (tx, ty) => { if (tiles[idx(tx, ty)] === T.Building) solid[idx(tx, ty)] = 1; });
   for (const [x, y] of southSolid()) block(Math.floor(x + OX), Math.floor(y + OY));
 
@@ -563,9 +567,9 @@ export function buildWorld(): World {
     }
     return true;
   };
-  const west = OX - 272; // wider since: the trees of the old part stay where they were
+  const west = TX - 272; // wider since: the trees of the old part stay where they were
   for (let n = 0; n < 62_000; n++) {
-    const x = n < 48_000 ? west + Math.floor(rand() * (272 + EDGE.x)) : Math.floor(rand() * west), y = TOWN.y + Math.floor(rand() * (TY + EDGE.y)), kind = rand(), v = Math.floor(rand() * 4);
+    const x = TOWN.x + (n < 48_000 ? west + Math.floor(rand() * (272 + EDGE.x)) : Math.floor(rand() * west)), y = TOWN.y + Math.floor(rand() * (TY + EDGE.y)), kind = rand(), v = Math.floor(rand() * 4);
     if (Math.hypot(x - SPAWN.x, y - SPAWN.y) < 5) continue;
     const big = kind < 0.6; if (inside(x - OX, y - OY, GROVE)) continue;
     if (Math.hypot(x - OX - RING.x, y - OY - RING.y) < RING.r + 1) continue; // corners.ts plants the roundabout

@@ -8,7 +8,7 @@ import type { Sheet } from './tint.js';
 import { TOWN } from '../shared/size.js';
 
 export type Pic = CanvasImageSource & { width: number; height: number };
-export const CHUNK = { w: 1024, h: 960, cols: 17, rows: 17, /** the first row of them on the map */ from: TOWN.y / 30 }; // pieces of the ground, in pixels
+export const CHUNK = { w: 1024, h: 960, cols: 17, rows: 17, /** the first row of them on the map */ from: TOWN.y / 30, /** and the first column */ left: TOWN.x / 32 }; // pieces of the ground, in pixels
 type Anim = { at: number; frames: number; heads: number[] };
 type Set_ = { cols: number; anims: Record<string, Anim>; hands: number[][][] };
 export const PEOPLE = people as unknown as { cw: number; ch: number; ax: number; ay: number; guest: Set_; staff: Set_ };
@@ -21,7 +21,7 @@ export const THINGS = things as unknown as Record<string, number[]>;
 const LAYERS = { guest: ['body', 'hair0', 'hair1', 'hair2', 'hair4', 'hair5', 'hair6', 'hair7', 'beard', 'glasses', 'pig'], staff: ['body', 'apron', 'hair0', 'hair1'] };
 /** Small pictures for buttons and menus, the town, the cars. */
 export const SHEETS = ['ui', 'things', 'autos'] as const;
-export type PicName = (typeof SHEETS)[number] | 'dog' | 'roof' | 'map' | 'south' | 'north' | 'east' | 'south-ground';
+export type PicName = (typeof SHEETS)[number] | 'dog' | 'roof' | 'map' | 'south' | 'north' | 'east' | 'west' | 'down' | 'south-ground';
 let fetchPic: (file: string) => Promise<Pic>, trouble = () => {};
 const got = new Map<string, Pic | Sheet>(), asked = new Set<string>(), ground = new Map<string, Pic | null>();
 let missing = 0;
@@ -72,8 +72,8 @@ export async function loadArt() {
 }
 
 /** A piece of the ground, or null while it is still on its way. */
-export function chunk(i: number, row: number): Pic | null {
-  const j = row - CHUNK.from; if (i < 0 || j < 0 || i >= CHUNK.cols || j >= CHUNK.rows) return null;
+export function chunk(col: number, row: number): Pic | null {
+  const i = col - CHUNK.left, j = row - CHUNK.from; if (i < 0 || j < 0 || i >= CHUNK.cols || j >= CHUNK.rows) return null;
   const file = `ground-${i}-${j}.webp`, have = ground.get(file);
   if (have === undefined) { ground.set(file, null); void groundPiece(file); }
   return have ?? null;

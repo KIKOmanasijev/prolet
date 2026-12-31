@@ -8,7 +8,7 @@ import { HILL, HILL_DATA, HOUSES, ROADS } from './ponikva-data.js';
 import { OX, OY } from './size.js';
 import type { Pt, Seat, Table } from './world.js';
 
-export const PX = 4300, PY = 200, EDGE = 3500;
+export const PX = 5000, PY = 200, EDGE = 4500;
 /** Up on the mountain, or down in town? World metres. */
 export const up = (x: number) => x > EDGE;
 /** As far as one can walk there. */

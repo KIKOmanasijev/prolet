@@ -2,7 +2,7 @@
 import { createCanvas, loadImage } from '@napi-rs/canvas';
 import { writeFileSync } from 'node:fs';
 import { setCanvasFactory, type Canvas, type Ctx } from '../src/canvas.js';
-import { EAST_PIC, NORTH_PIC, paintSouth, SOUTH_PIC, SURFACES } from '../src/south2d.js';
+import { MAPS, paintSouth, SURFACES } from '../src/south2d.js';
 import { SOUTH_TREES } from '../shared/south.js';
 import { layGround, OX, OY, TOWN } from '../shared/world.js';
 
@@ -25,7 +25,7 @@ for (const [i, [t, color]] of SURFACES.entries()) {
   const s = [0, 0, 0]; for (let k = 0; k < best.length; k += 4) for (let q = 0; q < 3; q++) s[q] += best[k + q]; colors.set(t, `rgb(${s.map((v) => Math.round((v * 4) / best.length)).join(',')})`);
 }
 writeFileSync(`${A}/south-ground.webp`, await sheet.encode('webp', 90));
-for (const [file, { x, y, w, h, k }] of [['south', SOUTH_PIC], ['north', NORTH_PIC], ['east', EAST_PIC]] as const) {
+for (const [file, { x, y, w, h, k }] of MAPS) {
 const map = createCanvas(w * k, h * k), c = map.getContext('2d'); paintSouth(c as unknown as Ctx, x, y, w, h, k, (t) => colors.get(t) ?? colors.get(0)!);
 for (const [kindOf, a, b] of SOUTH_TREES) { const r = kindOf === 'bush' ? 0.8 : 2.1, X = (a + OX - x) * k, Y = (b + OY - y) * k; for (const [n, col] of ['#2f4f2a', '#41682f', '#578239'].entries()) { c.fillStyle = col; c.beginPath(); c.arc(X - n * 0.4, Y - r * k - n * 0.5, r * k * (1 - n * 0.28), 0, 7); c.fill(); } }
 writeFileSync(`${A}/${file}.webp`, await map.encode('webp', 78));

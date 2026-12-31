@@ -14,7 +14,7 @@ import { RING, ROUND } from '../../shared/walk.js';
 import { makeRoads } from './roads.js';
 import { Shape, type V3 } from './shape.js';
 
-const { w: W, h: H, y: N } = TOWN;
+const { w: W, h: H, x: L, y: N } = TOWN;
 export const DEPTH = 3.6;
 /** Where the river drops over a low step, metres south of Prolet. */
 const WEIRS = [-118, -34, 47];
@@ -132,7 +132,7 @@ export async function makeGround(quick: boolean, laid: Promise<Laid>) {
         col *= mix(.78, 1.16, big) - spots*(1.-grassWeight-clean);
         if (grassWeight > 0.) { float dry = smoothstep(.46, .74, vnoise(vAt * .21 + 3.) * .6 + vnoise(vAt * .9) * .4); col = mix(col, vec3(dot(col, vec3(.4, .5, .1))) * vec3(1.3, 1.02, .58), dry * .62 * grassWeight); }
         if (road > .9) {
-          ${quick ? '' : `if (area.x == 0. && area.y == ${N}.) {
+          ${quick ? '' : `if (area.x == ${L}. && area.y == ${N}.) {
             float curb = bank.g * 4.55 - .25 + .15 * (big - .5);
             float grit = 1. - smoothstep(.06,.65,curb);
             float tire = 1. - smoothstep(.04,.37,min(abs(curb-.82),abs(curb-2.28)));
@@ -148,8 +148,8 @@ export async function makeGround(quick: boolean, laid: Promise<Laid>) {
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(gR,.24,1.);')
       .replace('#include <normal_fragment_maps>', 'normal = normalize((viewMatrix * vec4(normalize(normalize(vec3(gN.x, gN.z * 1.2, -gN.y)) + vec3(-vSlope.x, 0., -vSlope.y)), 0.)).xyz);');
   };
-  return mat; }, mat = paint_(tileMap, [0, N, W, H], hole);
-  const flat = new THREE.PlaneGeometry(W, H, W / 2, H / 2).rotateX(-Math.PI / 2).translate(W / 2, 0, N + H / 2), top = new THREE.Mesh(flat, mat);
+  return mat; }, mat = paint_(tileMap, [L, N, W, H], hole);
+  const flat = new THREE.PlaneGeometry(W, H, W / 2, H / 2).rotateX(-Math.PI / 2).translate(L + W / 2, 0, N + H / 2), top = new THREE.Mesh(flat, mat);
   top.receiveShadow = true; group.add(top);
 
   /* ---- walls of the channel ---- */
@@ -181,7 +181,7 @@ export async function makeGround(quick: boolean, laid: Promise<Laid>) {
   const barriers = new Walls(), bridged = (x: number, y: number) => BRIDGES.some(([[a, b], w]) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]), u = (b[0] - a[0]) / l, v = (b[1] - a[1]) / l, s = (x - a[0]) * u + (y - a[1]) * v; return s > -1 && s < l + 1 && Math.abs((y - a[1]) * u - (x - a[0]) * v) < w / 2; });
   // Behind the edge of the old town the walls follow the drawn line itself; the river is on the right hand
   const upper = [UPPER.west, [...UPPER.east].reverse()], south = [[...LOWER.west].reverse(), LOWER.east, ...upper].map((p) => { const out: number[][] = []; for (let i = 1; i < p.length; i++) { const [a, b] = [p[i - 1], p[i]], l = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(l / (upper.includes(p) && BRIDGES.some(([q]) => q.some(([x, y]) => Math.hypot(x - (a[0] + b[0]) / 2, y - (a[1] + b[1]) / 2) < l / 2 + 12)) ? 0.5 : 3))); for (let k = i > 1 ? 1 : 0; k <= n; k++) out.push([a[0] + ((b[0] - a[0]) * k) / n + OX, a[1] + ((b[1] - a[1]) * k) / n + OY]); } return out.filter(([, z]) => upper.includes(p) ? z <= N + 1.6 : z >= N + H - 1.6); });
-  for (const p of [...lines.filter((l) => l.length > 5).map((l) => simple(l, 0.16).map(([x, y]) => [(x + 0.5) / 2, (y + 0.5) / 2 + N])), ...south]) {
+  for (const p of [...lines.filter((l) => l.length > 5).map((l) => simple(l, 0.16).map(([x, y]) => [(x + 0.5) / 2 + L, (y + 0.5) / 2 + N])), ...south]) {
     let run = 0;
     for (let i = 1; i < p.length; i++) {
       const [ax, az] = p[i - 1], [bx, bz] = p[i], len = Math.hypot(bx - ax, bz - az), m = 3;
@@ -191,7 +191,7 @@ export async function makeGround(quick: boolean, laid: Promise<Laid>) {
       const bridge = len > 2.5 && Math.abs(bx - ax) > Math.abs(bz - az) * 1.2, face = bridge ? under : walls;
       face.quad([ax, -DEPTH - 0.6, az], [bx, -DEPTH - 0.6, bz], [bx, 0.02, bz], [ax, 0.02, az], u);
       face.quad([bx, -DEPTH - 0.6, bz], [ax, -DEPTH - 0.6, az], [ax, 0.02, az], [bx, 0.02, bz], u);
-      if (az < N + 1.6 && south.includes(p) && bridged((ax + bx) / 2 - OX, (az + bz) / 2 - OY)) continue; // one walks across here
+      if (south.includes(p) && bridged((ax + bx) / 2 - OX, (az + bz) / 2 - OY)) continue; // one walks across here
       const nx = (bz - az) / len * 0.17, nz = -(bx - ax) / len * 0.17;
       const width = bridge ? 0.5 : 0.46;
       barriers.add(ax + nx, az + nz, bx + nx, bz + nz, width);
@@ -313,7 +313,7 @@ export async function makeGround(quick: boolean, laid: Promise<Laid>) {
     const [ax, ay] = p[i - 1], [bx, by] = p[i], l = Math.hypot(bx - ax, by - ay);
     for (; off < l; off += 5) {
       const a = off / l, b = Math.min(1, (off + 2) / l), x = ax + (bx - ax) * a + OX, z = ay + (by - ay) * a + OY, X = ax + (bx - ax) * b + OX, Z = ay + (by - ay) * b + OY, nx = ((by - ay) / l) * 0.06, nz = (-(bx - ax) / l) * 0.06;
-      if (id[Math.floor((z - N) * S) * w + Math.floor(x * S)] !== T.Road || id[Math.floor((Z - N) * S) * w + Math.floor(X * S)] !== T.Road) continue;
+      if (id[Math.floor((z - N) * S) * w + Math.floor((x - L) * S)] !== T.Road || id[Math.floor((Z - N) * S) * w + Math.floor((X - L) * S)] !== T.Road) continue;
       if ((x < OX - 36 && x > OX - 60 && z > OY + 10 && z < OY + 62) || Math.hypot(x - OX - ROUND.x, z - OY - ROUND.y) < 16 || Math.hypot(x - OX - RING.x, z - OY - RING.y) < 19 || (x > OX + 28 && x < OX + 48 && z < OY - 108 && z > OY - 125)) continue; // corners.ts has these
       paint.quad([x + nx, 0.012, z + nz], [x - nx, 0.012, z - nz], [X - nx, 0.012, Z - nz], [X + nx, 0.012, Z + nz]);
     }
@@ -324,6 +324,6 @@ export async function makeGround(quick: boolean, laid: Promise<Laid>) {
   /* ---- beyond the map: meadows, then the hills around Kočani ---- */
   group.add(makeLand(), makeAround(quick), makeRoads(id, S, banks));
 
-  const grassy = (x: number, z: number) => x >= W || z >= H || id[Math.floor(z * S) * w + Math.floor(x * S)] === T.Grass;
+  const grassy = (x: number, z: number) => x < L || z < N || x >= L + W || z >= N + H || id[Math.floor((z - N) * S) * w + Math.floor((x - L) * S)] === T.Grass;
   return { group, barriers, grass: grassy, paint: paint_, bed: bed_, tick: (time: number) => { flow.value = (time / 9000) % 1000; } };
 }
