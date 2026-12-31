@@ -263,7 +263,7 @@ export class Room {
     busy: (id) => (this.jobs.holds(id) || this.law.holds(id) ? 'Не додека трае казната.' : this.jobs.doing.has(id) || this.events.working(id) || this.careers.busy(id) ? 'Прво заврши ја работата, или откажи ја.' : null), next: (id) => this.law.ahead(id), sentence: (id, why, fine) => this.law.sentence(id, why, { fine }), sentenceAway: (u, why, fine) => this.law.sentenceAway(u, why, fine),
     send: (id) => { const p = this.locals.get(id)?.p; return this.patrol.send(id, CHASE.start, CHASE.top, CHASE.lat, p?.car == null ? 14 : this.cars[p.car].v); }, gap: (id) => this.patrol.gap(id), waits: (on) => this.patrol.waits(on), off: (id, ms) => this.patrol.off(id, ms),
     officers: () => [...this.jobs.doing].flatMap(([id, d]) => { const l = this.locals.get(id); return d.k === 'police' && (d.stage === 'fetch' || d.stage === 'free') && l?.conn ? [l.p] : []; }), hunt: (o, id, ms) => { const p = this.locals.get(id)?.p; return !!p && this.jobs.hunt(o, p, `Нелегална трка! Остани блиску: ${p.name}`, ms); },
-    hunter: (o, id) => { const d = this.jobs.doing.get(o); return d?.stage === 'chase' && d.suspect === id ? d : undefined; }, free: (o) => this.jobs.release(o), count: (what, n = 1) => this.counted(`job:street-${what}`, n),
+    hunter: (o, id) => { const d = this.jobs.doing.get(o); return d?.stage === 'chase' && d.suspect === id ? d : undefined; }, free: (o) => this.jobs.release(o), count: (what, n = 1) => this.counted(`job:street-${what}`, n), bets: (id) => !this.locals.get(id)?.app,
   } satisfies StreetHost);
   private fishing = new Fishing({
     now: () => this.now(), dice: () => this.dice(), player: (id) => { const l = this.locals.get(id); return l?.conn ? l.p : undefined; },
