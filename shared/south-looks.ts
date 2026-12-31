@@ -5,6 +5,7 @@
 import { KAREV_SOUTH_LOOKS, KAREV_SOUTH_SIGNS } from './karev-south.js';
 import { KAREV_LOOKS, KAREV_SIGNS } from './karev.js';
 import type { Look } from './looks.js';
+import { EAST_LOOKS, EAST_SIGNS, eastLook } from './east.js';
 import { NORTH_LOOKS, NORTH_SIGNS } from './north.js';
 import type { Pt } from './world.js';
 
@@ -17,7 +18,7 @@ const HALL = (front: number[], wall: string, low: number, ground: string, tiles:
 const FLATS = (front: number[], wall: string, floors: number, up: string | string[], ground: string, more: Partial<Look> = {}): Look => ({ floors, low: 3.2, tall: 2.85, bay: 3.3, wall, plinth: '#8b8475', trim: '#dcd6c8', frame: '#eceae3', front, up, ground, side: '..s', yard: 'wBww', rail: 'solid', railing: '#dedacd', roof: 'flat', tiles: '#8f8f8c', chimneys: 6, shops: 'x', ac: 0.35, ...more });
 
 export const SOUTH_LOOKS: Record<string, Look> = {
-  ...KAREV_LOOKS, ...KAREV_SOUTH_LOOKS, ...NORTH_LOOKS,
+  ...KAREV_LOOKS, ...KAREV_SOUTH_LOOKS, ...NORTH_LOOKS, ...EAST_LOOKS,
   /* ---- from the bus station to the railway station ---- */
 w849618793: SHOP(NE, '#dcd8cc', '=SSESSESESS', '=kkeeppbbmo', { low: 3.9, trim: '#b8b4aa', tiles: '#8d9092', roof: 'gable', rise: 1.1 }), // Нова Трговија
   'bus-office': SHOP([275, 5], '#e9e6dc', 'SES', 'o', { low: 3, trim: '#2f5fae' }),
@@ -80,7 +81,7 @@ w849618793: SHOP(NE, '#dcd8cc', '=SSESSESESS', '=kkeeppbbmo', { low: 3.9, trim: 
 const WALLS = ['#e6dcc4', '#efece4', '#d9b978', '#c98a6a', '#b0664a', '#dccbb8', '#d6c4a4', '#e8d4c0', '#cfd4d0'];
 /** Houses in the second row, which nobody has looked at closely: ordinary ones, all a little different. */
 export function southLook(id: string, p: Pt[]): Look {
-  const known = SOUTH_LOOKS[id]; if (known) return known;
+  const known = SOUTH_LOOKS[id]; if (known) return known; if (/^e\d/.test(id)) return eastLook(id, p);
   let n = 7; for (const c of id) n = (n * 31 + c.charCodeAt(0)) % 9973;
   let a = 0; p.forEach(([x, y], i) => { const [u, v] = p[(i + 1) % p.length]; a += (x * v - u * y) / 2; });
   const small = Math.abs(a) < 70; return H([[45, 135, 225, 315][n % 4], [45, 135, 225, 315][(n + 1) % 4]], WALLS[n % WALLS.length], small ? 1 : n % 3 ? 2 : 3, ['wBw', 'BwB', 'wWw'][n % 3], ['wDw', 'gDw', 'wDg'][(n >> 2) % 3], { tiles: [TILE, RUST, '#8a4a3c', '#9c4030'][(n >> 3) % 4], roof: n % 4 ? 'hip' : 'gable' });
@@ -91,7 +92,7 @@ export interface Sign { on: string; face: number; at: number; w: number; z: numb
 const G = '#2f8f3a', RED = '#c8202a';
 export const SOUTH_SIGNS: Sign[] = [
   { on:'tigar-metal', face:328, at:0.5, w:6, z:4.1, h:0.85, text:'TIGAR METAL LIMARIJA', bg:'#ebbd40', fg:'#512c20' },
-  ...KAREV_SIGNS, ...KAREV_SOUTH_SIGNS, ...NORTH_SIGNS,
+  ...KAREV_SIGNS, ...KAREV_SOUTH_SIGNS, ...NORTH_SIGNS, ...EAST_SIGNS,
   // Along the bus station, from the south
   { on: 'zhito', face: 90, at: 0.45, w: 9, z: 2.9, h: 0.9, text: 'ЖИТО МАРКЕТИ', bg: '#2f8a34', fg: '#ffffff' }, { on: 'zhito', face: 45, at: 0.5, w: 4.6, z: 2.85, h: 0.8, text: 'ЖИТО', bg: '#4caf3a', fg: '#ffffff' },
   { on: 'w849618793', face: 45, at: 0.1, w: 3.4, z: 2.9, h: 0.6, text: 'ЈАНА', bg: '#d8467e', fg: '#ffffff' }, { on: 'w849618793', face: 45, at: 0.34, w: 4.4, z: 2.9, h: 0.7, text: 'БОРЧЕ МОТОРС', bg: '#f2f2ee', fg: '#c8202a' }, { on: 'w849618793', face: 45, at: 0.54, w: 4.2, z: 2.9, h: 0.7, text: 'АПТЕКА РОСИЦА', bg: '#2f5fae', fg: '#ffffff' }, { on: 'w849618793', face: 45, at: 0.7, w: 2.8, z: 2.9, h: 0.6, text: 'КАМЕЛ', bg: '#6a3f26', fg: '#fff4dc' }, { on: 'w849618793', face: 45, at: 0.815, w: 2.6, z: 2.9, h: 0.5, text: 'ОВОШЈЕ И ЗЕЛЕНЧУК', bg: '#2f7a46', fg: '#ffffff' }, { on: 'w849618793', face: 45, at: 0.94, w: 3, z: 2.9, h: 0.7, text: 'SPORT LIFE', bg: '#1f4f9a', fg: '#ffffff' },

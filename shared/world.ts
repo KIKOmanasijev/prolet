@@ -23,6 +23,7 @@ import { EDGE, H, OX, OY, TOWN, TY, W } from './size.js';
 import { FLOORS, gymBlocks, inKitchen, KITCHEN, out as gymOut } from './gym.js';
 import { LOWER } from './karev.js';
 import { UPPER } from './north-data.js';
+import { layEastMouths } from './east.js';
 import { layNorth } from './north.js';
 import { CORNERS, hubBlocks, hubTables } from './greenhub.js';
 import { shedBlocks, shedPosts } from './field.js';
@@ -351,7 +352,7 @@ function layPiece(S: number, W: number, H: number, OX: number, OY: number) {
 
   street(false);
   // The streets to the north end at the edge of the drawn centre: what lies behind it stays as it was
-  const edge = Math.max(0, (OY - TY) * S) * W * S; if (edge) { const keep = tiles.slice(edge); layNorth({ poly, line }, besideOf); tiles.set(keep, edge); }
+  const edge = Math.max(0, (OY - TY) * S) * W * S; if (edge) { const keep = tiles.slice(edge); layNorth({ poly, line }, besideOf); layEastMouths({ poly, line }); tiles.set(keep, edge); }
   line([[-235, 70], ...TO_RING], 4.4, T.Road); line([[-235, 75], ...FROM_RING.slice().reverse()], 4.4, T.Road); // the boulevard goes on past the pavement of the side street
 
   // Buildings
