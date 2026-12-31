@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { Walls } from './contact.js';
 import { LOWER, STREAM } from '../../shared/karev.js';
+import { BRIDGES, UPPER } from '../../shared/north.js';
 import { across, OX, OY, RIVER, RIVER_END, ROADS, T, TOWN } from '../../shared/world.js';
 import { UNDER } from '../../shared/steps.js';
 import { STREETS } from '../../shared/town.js';
@@ -13,7 +14,7 @@ import { RING, ROUND } from '../../shared/walk.js';
 import { makeRoads } from './roads.js';
 import { Shape, type V3 } from './shape.js';
 
-const { w: W, h: H } = TOWN;
+const { w: W, h: H, y: N } = TOWN;
 export const DEPTH = 3.6;
 /** Where the river drops over a low step, metres south of Prolet. */
 const WEIRS = [-118, -34, 47];
@@ -104,8 +105,8 @@ export async function makeGround(quick: boolean, laid: Promise<Laid>) {
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = gR;')
       .replace('#include <normal_fragment_maps>', 'normal = normalize((viewMatrix * vec4(normalize(normalize(vec3(gN.x, gN.z * 1.2, -gN.y)) + vec3(-vSlope.x, 0., -vSlope.y)), 0.)).xyz);');
   };
-  return mat; }, mat = paint_(tileMap, [0, 0, W, H], hole);
-  const flat = new THREE.PlaneGeometry(W, H, W / 2, H / 2).rotateX(-Math.PI / 2).translate(W / 2, 0, H / 2), top = new THREE.Mesh(flat, mat);
+  return mat; }, mat = paint_(tileMap, [0, N, W, H], hole);
+  const flat = new THREE.PlaneGeometry(W, H, W / 2, H / 2).rotateX(-Math.PI / 2).translate(W / 2, 0, N + H / 2), top = new THREE.Mesh(flat, mat);
   top.receiveShadow = true; group.add(top);
 
   /* ---- walls of the channel ---- */
@@ -119,19 +120,20 @@ export async function makeGround(quick: boolean, laid: Promise<Laid>) {
   };
   const steel = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45, metalness: 0.35 }), capping = new THREE.MeshStandardMaterial({ ...wall, vertexColors: true, roughness: 0.95 });
   const walls = new Shape(), rail = new Shape(), caps = new Shape(), under = new Shape(); walls.color = [1.5, 1.36, 1.16]; caps.color = [1.15, 1.18, 1.42];
-  const barriers = new Walls();
+  const barriers = new Walls(), bridged = (x: number, y: number) => BRIDGES.some(([[a, b], w]) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]), u = (b[0] - a[0]) / l, v = (b[1] - a[1]) / l, s = (x - a[0]) * u + (y - a[1]) * v; return s > -1 && s < l + 1 && Math.abs((y - a[1]) * u - (x - a[0]) * v) < w / 2; });
   // Behind the edge of the old town the walls follow the drawn line itself; the river is on the right hand
-  const south = [[...LOWER.west].reverse(), LOWER.east].map((p) => { const out: number[][] = []; for (let i = 1; i < p.length; i++) { const [a, b] = [p[i - 1], p[i]], n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 3)); for (let k = i > 1 ? 1 : 0; k <= n; k++) out.push([a[0] + ((b[0] - a[0]) * k) / n + OX, a[1] + ((b[1] - a[1]) * k) / n + OY]); } return out.filter(([, z]) => z >= H - 1.6); });
-  for (const p of [...lines.filter((l) => l.length > 5).map((l) => simple(l, 0.16).map(([x, y]) => [(x + 0.5) / 2, (y + 0.5) / 2])), ...south]) {
+  const upper = [UPPER.west, [...UPPER.east].reverse()], south = [[...LOWER.west].reverse(), LOWER.east, ...upper].map((p) => { const out: number[][] = []; for (let i = 1; i < p.length; i++) { const [a, b] = [p[i - 1], p[i]], l = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(l / (upper.includes(p) && BRIDGES.some(([q]) => q.some(([x, y]) => Math.hypot(x - (a[0] + b[0]) / 2, y - (a[1] + b[1]) / 2) < l / 2 + 12)) ? 0.5 : 3))); for (let k = i > 1 ? 1 : 0; k <= n; k++) out.push([a[0] + ((b[0] - a[0]) * k) / n + OX, a[1] + ((b[1] - a[1]) * k) / n + OY]); } return out.filter(([, z]) => upper.includes(p) ? z <= N + 1.6 : z >= N + H - 1.6); });
+  for (const p of [...lines.filter((l) => l.length > 5).map((l) => simple(l, 0.16).map(([x, y]) => [(x + 0.5) / 2, (y + 0.5) / 2 + N])), ...south]) {
     let run = 0;
     for (let i = 1; i < p.length; i++) {
       const [ax, az] = p[i - 1], [bx, bz] = p[i], len = Math.hypot(bx - ax, bz - az), m = 3;
-      if (len < 0.01 || (az < 0.8 && bz < 0.8) || (az > H - 0.8 && bz > H - 0.8 && !south.includes(p))) continue;
+      if (len < 0.01 || (az < N + 0.8 && bz < N + 0.8 && !south.includes(p)) || (az > N + H - 0.8 && bz > N + H - 0.8 && !south.includes(p))) continue;
       const u: [number, number, number, number] = [run / m, -DEPTH / m, (run + len) / m, 0]; run += len;
       // The river is on the right hand, so the face looks that way
       const bridge = len > 2.5 && Math.abs(bx - ax) > Math.abs(bz - az) * 1.2, face = bridge ? under : walls;
       face.quad([ax, -DEPTH - 0.6, az], [bx, -DEPTH - 0.6, bz], [bx, 0.02, bz], [ax, 0.02, az], u);
       face.quad([bx, -DEPTH - 0.6, bz], [ax, -DEPTH - 0.6, az], [ax, 0.02, az], [bx, 0.02, bz], u);
+      if (az < N + 1.6 && south.includes(p) && bridged((ax + bx) / 2 - OX, (az + bz) / 2 - OY)) continue; // one walks across here
       const nx = (bz - az) / len * 0.17, nz = -(bx - ax) / len * 0.17;
       const width = bridge ? 0.5 : 0.46;
       barriers.add(ax + nx, az + nz, bx + nx, bz + nz, width);
@@ -148,7 +150,7 @@ export async function makeGround(quick: boolean, laid: Promise<Laid>) {
     }
   }
   // Where the river leaves the map
-  for (const y of [-OY, RIVER_END - 0.05]) { const [a, b] = across(RIVER, y), z = y + OY; walls.quad([a + OX - 2, -DEPTH - 0.6, z], [b + OX + 2, -DEPTH - 0.6, z], [b + OX + 2, 0.5, z], [a + OX - 2, 0.5, z], [0, 0, 8, 1.4]); walls.quad([b + OX + 2, -DEPTH - 0.6, z], [a + OX - 2, -DEPTH - 0.6, z], [a + OX - 2, 0.5, z], [b + OX + 2, 0.5, z], [0, 0, 8, 1.4]); }
+  for (const y of [-OY, RIVER_END - 0.05]) { const [a, b] = across(RIVER, y + (y < 0 ? 0.05 : 0)), z = y + OY; walls.quad([a + OX - 2, -DEPTH - 0.6, z], [b + OX + 2, -DEPTH - 0.6, z], [b + OX + 2, 0.5, z], [a + OX - 2, 0.5, z], [0, 0, 8, 1.4]); walls.quad([b + OX + 2, -DEPTH - 0.6, z], [a + OX - 2, -DEPTH - 0.6, z], [a + OX - 2, 0.5, z], [b + OX + 2, 0.5, z], [0, 0, 8, 1.4]); }
   for (const q of [walls, caps, rail, under]) bend(q);
   group.add(walls.mesh(conc), caps.mesh(capping), rail.mesh(steel), under.mesh(new THREE.MeshBasicMaterial({ color: '#0d0e0c' }), false, false));
 
@@ -161,7 +163,7 @@ export async function makeGround(quick: boolean, laid: Promise<Laid>) {
   /** Below the boulevard the grass rises from the water to the pavement in the west, almost up to it. */
   const rises = (x: number, y: number, a: number, m: number, r: number) => { const t = Math.max(0, Math.min(1, (m - r - 1 - x) / Math.max(1, m - r - 1 - a))); return (DEPTH - 1) * Math.max(0, Math.min(1, (y - 92) / 14)) * t * t * (3 - 2 * t); };
   for (let y = -OY; y <= RIVER_END; y += 1) {
-    const yy = Math.min(RIVER_END, y), [a, b] = across(RIVER, yy), m = mid(y, a, b), r = half(y), row: V3[] = [];
+    const yy = Math.min(RIVER_END, Math.max(0.05 - OY, y)), [a, b] = across(RIVER, yy), m = mid(y, a, b), r = half(y), row: V3[] = [];
     for (let i = 0; i <= n; i++) {
       const x = a - 1.4 + ((b - a + 2.8) * i) / n, d = Math.abs(x - m) - r, bump = Math.sin(x * 1.7 + y * 0.6) * 0.07 + Math.sin(x * 0.7 - y * 0.35) * 0.1;
       row.push([x + OX, -DEPTH + 0.25 + bump + (d < 0 ? -0.75 : Math.min(0.5, d * 0.35) - 0.15) + rises(x, y, a, m, r), y + OY]);
@@ -177,7 +179,7 @@ export async function makeGround(quick: boolean, laid: Promise<Laid>) {
   const bed = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ ...grass, color: new THREE.Color(0.48, 0.86, 0.5), roughness: 1, vertexColors: true })); bed.receiveShadow = true;
   void floor;
   for (let y = -OY; y < RIVER_END - 1; y += 1) {
-    const [a, b] = across(RIVER, y), [c, d] = across(RIVER, y + 1), l = -DEPTH - 0.02, m0 = mid(y, a, b), m1 = mid(y + 1, c, d), r0 = half(y) + 0.9, r1 = half(y + 1) + 0.9;
+    const [a, b] = across(RIVER, Math.max(0.05 - OY, y)), [c, d] = across(RIVER, y + 1), l = -DEPTH - 0.02, m0 = mid(y, a, b), m1 = mid(y + 1, c, d), r0 = half(y) + 0.9, r1 = half(y + 1) + 0.9;
     water.quad([m0 - r0 + OX, l, y + OY], [m1 - r1 + OX, l, y + 1 + OY], [m1 + r1 + OX, l, y + 1 + OY], [m0 + r0 + OX, l, y + OY]); { const n = water.uv.length; water.uv.splice(n - 8, 8, 0, 0, 0, 1, 1, 1, 1, 0); }
   }
   /** How high the grass at the bottom is. */
@@ -214,7 +216,7 @@ export async function makeGround(quick: boolean, laid: Promise<Laid>) {
     const [ax, ay] = p[i - 1], [bx, by] = p[i], l = Math.hypot(bx - ax, by - ay);
     for (; off < l; off += 5) {
       const a = off / l, b = Math.min(1, (off + 2) / l), x = ax + (bx - ax) * a + OX, z = ay + (by - ay) * a + OY, X = ax + (bx - ax) * b + OX, Z = ay + (by - ay) * b + OY, nx = ((by - ay) / l) * 0.06, nz = (-(bx - ax) / l) * 0.06;
-      if (id[Math.floor(z * S) * w + Math.floor(x * S)] !== T.Road || id[Math.floor(Z * S) * w + Math.floor(X * S)] !== T.Road) continue;
+      if (id[Math.floor((z - N) * S) * w + Math.floor(x * S)] !== T.Road || id[Math.floor((Z - N) * S) * w + Math.floor(X * S)] !== T.Road) continue;
       if ((x < OX - 36 && x > OX - 60 && z > OY + 10 && z < OY + 62) || Math.hypot(x - OX - ROUND.x, z - OY - ROUND.y) < 16 || Math.hypot(x - OX - RING.x, z - OY - RING.y) < 19 || (x > OX + 28 && x < OX + 48 && z < OY - 108 && z > OY - 125)) continue; // corners.ts has these
       paint.quad([x + nx, 0.012, z + nz], [x - nx, 0.012, z - nz], [X - nx, 0.012, Z - nz], [X + nx, 0.012, Z + nz]);
     }

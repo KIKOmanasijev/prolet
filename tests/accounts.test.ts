@@ -9,7 +9,7 @@ import { Room } from '../server/room.js';
 import { cleanMail, CODE_LASTS, CODE_WAIT, SLEEPS } from '../shared/account.js';
 import { MAP, type ServerMsg } from '../shared/protocol.js';
 import { inTheWay } from '../shared/traffic.js';
-import { blocked, buildWorld } from '../shared/world.js';
+import { blocked, buildWorld, TOWN } from '../shared/world.js';
 
 const world = buildWorld(), dir = mkdtempSync(join(tmpdir(), 'prolet-'));
 let clock = 50_000_000_000;
@@ -77,7 +77,7 @@ test('a lost connection falls asleep, too, and the page knows better where it is
 });
 
 test('nobody sleeps on the road or in a car', async () => {
-  const t = town(), a = await member(t.o, 'a@b.mk'); let spot: [number, number] | null = null; for (let x = 20; x < 200 && !spot; x++) for (let y = 20; y < 200; y++) if (inTheWay(x, y) && !blocked(world, x, y)) { spot = [x, y]; break; }
+  const t = town(), a = await member(t.o, 'a@b.mk'); let spot: [number, number] | null = null; for (let x = 20; x < 200 && !spot; x++) for (let y = TOWN.y + 20; y < TOWN.y + 200; y++) if (inTheWay(x, y) && !blocked(world, x, y)) { spot = [x, y]; break; }
   const ana = t.enter('Ana', { session: a.session, wake: false, x: spot![0], y: spot![1] }); expect(inTheWay(ana.me().x, ana.me().y)).toBe(true); ana.say({ t: 'bye' });
   const seen = t.enter('Bo').hi.players.find((p) => p.asleep)!; expect(inTheWay(seen.x, seen.y)).toBe(false); expect(blocked(world, seen.x, seen.y)).toBe(false);
   const again = t.enter('Ana', { session: a.session, wake: false, x: 1, y: 1, car: 0, carSeat: 0 }); expect(again.me().car).toBe(0); again.say({ t: 'bye' }); expect(t.enter('Cy').hi.players.find((p) => p.asleep)!.car ?? null).toBeNull();
