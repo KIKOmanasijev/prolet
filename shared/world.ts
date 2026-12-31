@@ -353,9 +353,10 @@ function layPiece(S: number, W: number, H: number, OX: number, OY: number) {
 
   street(false);
   // The streets around end at the edge of the drawn centre: what lies behind it stays as it was
-  const left = (OX - TX) * S, top = (OY - TY) * S; if (left || top) {
-    const wide = TOWN.w * S, keep = new Uint8Array(wide * TOWN.h * S), row = (j: number) => idx(left, top + j); for (let j = 0; j < TOWN.h * S; j++) keep.set(tiles.subarray(row(j), row(j) + wide), j * wide);
-    layNorth({ poly, line }, besideOf); layEastMouths({ poly, line }); layWestMouths({ line }); for (let j = 0; j < TOWN.h * S; j++) tiles.set(keep.subarray(j * wide, (j + 1) * wide), row(j));
+  const left = Math.max(0, (OX - TX) * S), top = Math.max(0, (OY - TY) * S), right = Math.min(W * S, (OX - TX + TOWN.w) * S), end = Math.min(H * S, (OY - TY + TOWN.h) * S);
+  if (OX !== TX || OY !== TY || right - left < W * S || end - top < H * S) {
+    const wide = right - left, some = wide > 0 && end > top, keep = new Uint8Array(some ? wide * (end - top) : 0); if (some) for (let j = top; j < end; j++) keep.set(tiles.subarray(idx(left, j), idx(left, j) + wide), (j - top) * wide);
+    layNorth({ poly, line }, besideOf); layEastMouths({ poly, line }); layWestMouths({ line }); if (some) for (let j = top; j < end; j++) tiles.set(keep.subarray((j - top) * wide, (j - top + 1) * wide), idx(left, j));
   }
   line([[-235, 70], ...TO_RING], 4.4, T.Road); line([[-235, 75], ...FROM_RING.slice().reverse()], 4.4, T.Road); // the boulevard goes on past the pavement of the side street
 

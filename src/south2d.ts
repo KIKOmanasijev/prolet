@@ -23,7 +23,7 @@ const inOrder = () => homes ??= SOUTH_BUILDINGS.map(([id, p]): [string, Pt[], Bo
 /** Paints w times h metres from tile x0, y0 with P pixels a metre. fills: what to paint a surface with. */
 export function paintSouth(c: Ctx, x0: number, y0: number, w: number, h: number, P: number, fills: (t: number) => string | CanvasPattern) {
   const ax = x0 - OX, ay = y0 - OY, sees = ([a, b, d, e]: Box, m = 0) => d > ax - m && a < ax + w + m && e > ay - m && b < ay + h + m, X = (x: number) => (x - ax) * P, Y = (y: number) => (y - ay) * P;
-  const path = (p: Pt[], up = 0) => { c.beginPath(); for (const [x, y] of p) c.lineTo(X(Math.max(-900, Math.min(3200, x))), Y(Math.max(-1300, Math.min(1500, y)) - up)); c.closePath(); };
+  const path = (p: Pt[], up = 0) => { c.beginPath(); for (const [x, y] of p) c.lineTo(X(Math.max(-OX - 60, Math.min(W - OX + 60, x))), Y(Math.max(-OY - 60, Math.min(H - OY + 60, y)) - up)); c.closePath(); };
   const fill = (p: Pt[], col: string | CanvasPattern, up = 0, line = '') => { path(p, up); c.fillStyle = col; c.fill(); if (line) { c.strokeStyle = line; c.lineWidth = Math.max(1, 0.09 * P); c.stroke(); } };
   const stroke = (p: Pt[], col: string | CanvasPattern, wide: number, up = 0, cap: CanvasLineCap = 'butt') => { c.beginPath(); for (const [x, y] of p) c.lineTo(X(x), Y(y - up)); c.strokeStyle = col; c.lineWidth = wide * P; c.lineCap = cap; c.lineJoin = 'round'; c.stroke(); };
   const disc = (x: number, y: number, r: number, col: string | CanvasPattern, up = 0) => { c.beginPath(); c.arc(X(x), Y(y - up), r * P, 0, 7); c.fillStyle = col; c.fill(); };

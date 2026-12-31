@@ -43,17 +43,24 @@ export const RAIL_WEST: Pt[] = [[-271, 251], [-307.2, 263.2], [-323.2, 268], [-3
 /* ---------- the ground ---------- */
 
 const L = WEST_LANDS, has = (k: string) => L[k] ?? [];
+/** The pieces of a line that stay west of the drawn centre. */
+function short(p: Pt[]): Pt[][] {
+  const X = -373, out: Pt[][] = [[]], far = ([x, y]: Pt) => x <= X || y < -354 || y > 164; if (p.every(far)) return [p];
+  p.forEach((b, i) => { const a = p[i - 1]; if (a && far(a) !== far(b) && (a[0] - X) * (b[0] - X) < 0) { const t = (X - a[0]) / (b[0] - a[0]), c: Pt = [X, a[1] + (b[1] - a[1]) * t]; if (far(a)) out[out.length - 1].push(c); else out.push([c]); } if (far(b)) out[out.length - 1].push(b); else if (out[out.length - 1].length) out.push([]); });
+  return out.filter((q) => q.length > 1);
+}
 /** Below everything that was there before. */
 export function layWest(pen: Pen) {
   if (!PACKED.length) return;
-  for (const [w, , p] of WEST_STREETS) if (w > 2.6) pen.line(p, w + (w > 6 ? 2.8 : 1.8), CONCRETE);
+  // Not into the drawn centre: its own pavements are there already
+  for (const [w, , p] of WEST_STREETS) if (w > 2.6) for (const q of short(p)) pen.line(q, w + (w > 6 ? 2.8 : 1.8), CONCRETE);
   for (const p of PATHS) pen.line(p, 1.9, CONCRETE);
   pen.line(RAIL_WEST.slice(4), 5, GRAVEL);
   pen.line(WEST_CANAL, 4.8, CONCRETE); pen.line(WEST_CANAL, 2.4, WATER);
   // Car parks between the blocks, yards, courts
   for (const k of ['clubLot', 'kinderLot', 'lotA', 'lotB', 'lotC', 'lotD', 'lotE']) { pen.line([...has(k), has(k)[0]], 1.4, CONCRETE); pen.poly(has(k), ROAD); }
   pen.poly(has('play'), SAND); pen.poly(has('parkPlay'), SAND); pen.poly(has('kinderPitch'), COURT); pen.poly(has('tennis'), COURT); pen.poly(has('pool'), CONCRETE); pen.poly(POOL, WATER);
-  pen.poly([[-666, 236], [-672, 200], [-659, 198], [-655, 236]], ROAD); pen.poly([[-442, -214], [-486, -232], [-507, -214], [-495, -188], [-466, -190]], CONCRETE); // in front of Малена; the yard of the hospital
+  pen.poly([[-666, 236], [-672, 200], [-659.5, 198], [-658.6, 236]], ROAD); pen.poly([[-442, -214], [-486, -232], [-507, -214], [-495, -188], [-466, -190]], CONCRETE); // in front of Малена; the yard of the hospital
   pen.poly([[-399.4, -426], [-386, -428], [-383, -392], [-396.2, -390]], CONCRETE); pen.poly(turned([-452, 757], -0.243, 0.97, 24, 15), CONCRETE);
   pen.disc(...MONUMENT, 19.5, PLAZA); pen.line([[-455, -376], [-447, -355]], 4.4, PLAZA); pen.line([MONUMENT, [-455, -376]], 7, PLAZA);
   pen.poly(turned(spot(FUEL.mak, 0, 4), FUEL.mak.u, FUEL.mak.v, 17, 14), ROAD); pen.poly(turned(spot(FUEL.luk, -5, 2), FUEL.luk.u, FUEL.luk.v, 17, 12), ROAD);
@@ -66,7 +73,7 @@ const near = (x: number, y: number, [a, b]: Pt, [c, d]: Pt) => { const ex = c - 
 /** How far it is to the nearest asphalt here. */
 const toRoad = (x: number, y: number) => { let m = 99; for (const [w, , p] of WEST_STREETS) for (let i = 1; i < p.length; i++) { const a = p[i - 1], b = p[i]; if (Math.max(a[0], b[0]) < x - 12 || Math.min(a[0], b[0]) > x + 12 || Math.max(a[1], b[1]) < y - 12 || Math.min(a[1], b[1]) > y + 12) continue; m = Math.min(m, near(x, y, a, b) - w / 2); } return m; };
 /** Where a street goes over the rails. */
-export const WEST_CROSSINGS: [number, number, number][] = WEST_STREETS.flatMap(([w, , p]) => p.slice(1).flatMap((b, i) => { const a = p[i], out: [number, number, number][] = []; for (let k = 5; k < RAIL_WEST.length; k++) { const c = RAIL_WEST[k - 1], d = RAIL_WEST[k], n = (b[0] - a[0]) * (d[1] - c[1]) - (b[1] - a[1]) * (d[0] - c[0]); if (Math.abs(n) < 1e-6) continue; const t = ((c[0] - a[0]) * (d[1] - c[1]) - (c[1] - a[1]) * (d[0] - c[0])) / n, u = ((c[0] - a[0]) * (b[1] - a[1]) - (c[1] - a[1]) * (b[0] - a[0])) / n; if (t >= 0 && t <= 1 && u >= 0 && u <= 1) out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, w / 2 + 3.4]); } return out; }));
+export const WEST_CROSSINGS: [number, number, number][] = ([[-323.6, 267.6, 6]] as [number, number, number][]).concat(WEST_STREETS.flatMap(([w, , p]) => p.slice(1).flatMap((b, i) => { const a = p[i], out: [number, number, number][] = []; for (let k = 5; k < RAIL_WEST.length; k++) { const c = RAIL_WEST[k - 1], d = RAIL_WEST[k], n = (b[0] - a[0]) * (d[1] - c[1]) - (b[1] - a[1]) * (d[0] - c[0]); if (Math.abs(n) < 1e-6) continue; const t = ((c[0] - a[0]) * (d[1] - c[1]) - (c[1] - a[1]) * (d[0] - c[0])) / n, u = ((c[0] - a[0]) * (b[1] - a[1]) - (c[1] - a[1]) * (b[0] - a[0])) / n; if (t >= 0 && t <= 1 && u >= 0 && u <= 1) out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, w / 2 + 3.4]); } return out; })));
 /** The grass one can walk on: all of it. The river, the canal and the houses are closed anyway. */
 export const WEST_LAWNS: Pt[][] = [[[-1646, -1038], [-366, -1038], [-366, 1278], [-1646, 1278]], [[-368, 537], [900, 537], [900, 1278], [-368, 1278]]];
 
@@ -138,15 +145,17 @@ export const WEST_LOOKS: Record<string, Look> = {
 export const WEST_SIGNS = PACKED.length ? [
   ...OPEN.map(({ s, h }) => ({ on: h[0], face: heading(h[1]), at: 0.5, w: Math.min(5.5, 1 + s[2].length * 0.4), z: 2.75, h: 0.55, text: s[2], bg: s[3], fg: s[4] })),
   { on: 'w849626004', face: 135, at: 0.5, w: 11, z: 3.55, h: 0.95, text: 'ОПШТА БОЛНИЦА КОЧАНИ', bg: '#f4f4f0', fg: '#c8202a' }, { on: 'w803440323', face: 190, at: 0.5, w: 8, z: 3.55, h: 0.8, text: 'ПОЛИКЛИНИКА', bg: '#f4f4f0', fg: '#2456a8' },
-  { on: 'w802303304', face: 264, at: 0.7, w: 8, z: 3.75, h: 0.85, text: 'MALENA FITNESS', bg: '#dcc3b2', fg: '#8a1f3a' }, { on: 'w802303304', face: 264, at: 0.22, w: 6, z: 3.75, h: 0.75, text: 'МАРКЕТ', bg: '#1c3f8a', fg: '#f0c43a' },
+  { on: 'w802303304', face: 264, at: 0.2, w: 8, z: 6.7, h: 0.9, text: 'MALENA FITNESS', bg: '#dcc3b2', fg: '#8a1f3a' }, { on: 'w802303304', face: 264, at: 0.22, w: 6, z: 3.75, h: 0.75, text: 'МАРКЕТ', bg: '#1c3f8a', fg: '#f0c43a' },
   { on: 'w802299820', face: 120, at: 0.5, w: 9, z: 3.6, h: 0.95, text: 'ЖИТО МАРКЕТИ', bg: '#2f8a34', fg: '#ffffff' }, { on: 'w851855748', face: 320, at: 0.5, w: 7, z: 3.6, h: 1, text: 'КЛУБ ПУЛС', bg: '#17181a', fg: '#e84ab0' }, { on: 'w851853881', face: 65, at: 0.5, w: 9, z: 2.95, h: 0.6, text: 'ПАВЛИНА ВЕЉАНОВА', bg: '#ffffff', fg: '#c8562a' },
-  { on: 'ale-dar', face: 76, at: 0.5, w: 7, z: 3.2, h: 0.85, text: 'ALE-DAR HOTEL', bg: '#26282b', fg: '#e0bf7a' }, { on: 'mak-west-shop', face: 240, at: 0.5, w: 6, z: 2.95, h: 0.7, text: 'МАКПЕТРОЛ', bg: '#2456a8', fg: '#ffffff' }, { on: 'luk-west-shop', face: 116, at: 0.5, w: 4.6, z: 3.2, h: 0.75, text: 'ЛУКОИЛ', bg: '#d8232a', fg: '#ffffff' }, { on: 'pool-house', face: 16, at: 0.5, w: 6, z: 2.6, h: 0.6, text: 'AQUA CENTAR', bg: '#2f6fb0', fg: '#ffffff' }, { on: 'w183869014', face: 270, at: 0.5, w: 6, z: 3.5, h: 0.6, text: 'ГРАДСКА КАПЕЛА', bg: '#eceae3', fg: '#3a3c40' },
+  { on: 'ale-dar', face: 76, at: 0.5, w: 7, z: 2.85, h: 0.7, text: 'ALE-DAR HOTEL', bg: '#26282b', fg: '#e0bf7a' }, { on: 'mak-west-shop', face: 240, at: 0.5, w: 6, z: 2.95, h: 0.7, text: 'МАКПЕТРОЛ', bg: '#2456a8', fg: '#ffffff' }, { on: 'luk-west-shop', face: 116, at: 0.5, w: 4.6, z: 3.2, h: 0.75, text: 'ЛУКОИЛ', bg: '#d8232a', fg: '#ffffff' }, { on: 'pool-house', face: 16, at: 0.5, w: 6, z: 2.6, h: 0.6, text: 'AQUA CENTAR', bg: '#2f6fb0', fg: '#ffffff' }, { on: 'w183869014', face: 270, at: 0.5, w: 6, z: 3.5, h: 0.6, text: 'ГРАДСКА КАПЕЛА', bg: '#eceae3', fg: '#3a3c40' },
 ] : [];
 
 /* ---------- trees, lamps, small things ---------- */
 
 export const WEST_TREES = (): [PropKind, number, number, number][] => unpackPlants(WEST_PLANTS).map(([x, y, v]) => (v === 5 ? ['bush', x, y, 0] : v > 7 ? ['pine', x, y, v - 8] : ['tree', x, y, v]));
-export const WEST_LAMP_POSTS = WEST_LAMPS.map(([x, y, a]): [number, number, number, number] => [x, y, a, 1]);
+const inside = (x: number, y: number, p: Pt[]) => { let r = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) { const [a, b] = p[i], [c, d] = p[j]; if (b > y !== d > y && x < ((c - a) * (y - b)) / (d - b) + a) r = !r; } return r; };
+const YARD: Pt[] = [[-666, 236], [-672, 200], [-659.5, 198], [-658.6, 236]], ASPHALT = ['clubLot', 'kinderLot', 'lotA', 'lotB', 'lotC', 'lotD', 'lotE'].map(has).concat([YARD]);
+export const WEST_LAMP_POSTS = WEST_LAMPS.filter(([x, y]) => Math.hypot(x + 369, y - 342) > 1.5 && !ASPHALT.some((p) => p.length && [-0.4, 0.4].some((d) => inside(x + d, y + d, p) || inside(x + d, y - d, p)))).map(([x, y, a]): [number, number, number, number] => [x, y, a, 1]);
 /** The graves: where, and what kind of stone. */
 export const GRAVES = unpackPlants(WEST_GRAVES);
 /** Two shelters for the substitutes, the transformers of the substation, huts. */

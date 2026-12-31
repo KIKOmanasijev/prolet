@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest';
+import { OX, OY } from '../shared/size.js';
 import * as THREE from 'three';
 import { judge, LEVELS, LOOKS, Pacer, starts, strongPhone } from '../src/three/quality.js';
 import { Far } from '../src/three/far.js';
@@ -19,10 +20,10 @@ it('every level asks for less than the next', () => {
   for (let i = 1; i < LEVELS.length; i++) { const a = LOOKS[LEVELS[i - 1]], b = LOOKS[LEVELS[i]]; expect(a.far).toBeLessThan(b.far); expect(a.pixels).toBeLessThan(b.pixels); expect(a.folk).toBeLessThan(b.folk); expect(a.rough).toBeGreaterThan(b.rough); }
 });
 it('leaves out what is far, small things first, and brings it all back', () => {
-  const at = (x: number) => { const m = new THREE.Mesh(new THREE.BoxGeometry(2, 2, 2), new THREE.MeshBasicMaterial()); m.position.set(x, 1, 50); m.updateMatrixWorld(); return m; };
-  const house = at(110), bench = at(110), near = at(60), far = new Far(), eye = new THREE.Vector3(50, 1, 50); far.add(house, 1); far.add(bench, 0.45); far.add(near, 0.45);
+  const at = (x: number) => { const m = new THREE.Mesh(new THREE.BoxGeometry(2, 2, 2), new THREE.MeshBasicMaterial()); m.position.set(x + OX, 1, OY + 50); m.updateMatrixWorld(); return m; };
+  const house = at(110), bench = at(110), near = at(60), far = new Far(), eye = new THREE.Vector3(OX + 50, 1, OY + 50); far.add(house, 1); far.add(bench, 0.45); far.add(near, 0.45);
   far.look(eye, 100); expect([house, bench, near].map((o) => o.layers.mask)).toEqual([1, 0, 1]); expect(far.out).toBe(1);
-  far.look(eye.clone().setX(90), 100); expect(bench.layers.mask).toBe(1);
+  far.look(eye.clone().setX(OX + 90), 100); expect(bench.layers.mask).toBe(1);
   far.look(eye, 20); far.look(eye, Infinity); expect(far.out).toBe(0); expect(house.visible).toBe(true);
 });
 it('good phones get everything from the start', () => {

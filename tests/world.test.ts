@@ -3,21 +3,21 @@ import { SIGNS } from '../shared/town.js';
 import { BAR, blocked, buildWorld, COUNTER, DOOR, H, idx, INNER_DOOR, OX, OY, SPAWN, standPoint, T, W } from '../shared/world.js';
 
 const world = buildWorld();
-const seen = new Set<number>();
+const seen = new Uint8Array(H * 2 * 10000 + 10000);
 {
   const step = 0.5, id = (x: number, y: number) => Math.round(y / step) * 10000 + Math.round(x / step);
   const queue: [number, number][] = [[SPAWN.x, SPAWN.y]];
-  seen.add(id(SPAWN.x, SPAWN.y));
+  seen[id(SPAWN.x, SPAWN.y)] = 1;
   while (queue.length) {
     const [x, y] = queue.pop()!;
     for (const [dx, dy] of [[step, 0], [-step, 0], [0, step], [0, -step]]) {
       const nx = x + dx, ny = y + dy, k = id(nx, ny);
-      if (!seen.has(k) && !blocked(world, nx, ny)) { seen.add(k); queue.push([nx, ny]); }
+      if (!seen[k] && !blocked(world, nx, ny)) { seen[k] = 1; queue.push([nx, ny]); }
     }
   }
 }
 const reach = (x: number, y: number, r = 1.5) => {
-  for (let j = -r; j <= r; j += 0.5) for (let i = -r; i <= r; i += 0.5) if (seen.has(Math.round((y + j) / 0.5) * 10000 + Math.round((x + i) / 0.5))) return true;
+  for (let j = -r; j <= r; j += 0.5) for (let i = -r; i <= r; i += 0.5) if (seen[Math.round((y + j) / 0.5) * 10000 + Math.round((x + i) / 0.5)]) return true;
   return false;
 };
 

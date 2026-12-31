@@ -66,7 +66,7 @@ export const planFor = (kind: number) => (kind === 0 ? 0 : kind === 1 ? 1 : 2);
 /** Their floor above the floor of Prolet: higher than any ground around there. */
 export const HOME_FLOOR = 8, HOME = 'Дома', GRID = 0.5;
 export interface Slot { plan: number; x: number; y: number }
-const STEP = 40, X0 = OX + 178, ROWS: [number, number][] = [[OY + 400, 7], [OY + 440, 7], [OY + 480, 13], [OY + 520, 13]];
+const STEP = 40, X0 = OX + 168, ROWS: [number, number][] = [[OY + 398, 7], [OY + 438, 7], [OY + 478, 13], [OY + 518, 13]];
 /** So far apart that nobody sees or hears the neighbours. A room belongs to a home only while somebody is in it. */
 export const SLOTS: Slot[] = ROWS.flatMap(([y, n]) => Array.from({ length: n }, (_, i) => ({ x: X0 + i * STEP, y }))).map((s, i) => ({ ...s, plan: [0, 1, 0, 1, 2][i % 5] }));
 const starts = ROWS.map((_, r) => ROWS.slice(0, r).reduce((s, q) => s + q[1], 0));
