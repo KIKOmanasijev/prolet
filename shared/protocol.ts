@@ -51,6 +51,7 @@ export interface Player {
   /** drives the patrol car with its siren on */ siren?: boolean;
   /** what they reached in town, see jobs.ts */ level?: number; /** one of the first ones */ founder?: true; /** stars, pages and honours, see legacy.ts */ shine?: Shine; /** at work */ job?: { k: JobKind; /** on the tray */ drink?: number };
   /** dances in this circle, since then: see oro.ts */ oro?: [number, number];
+  /** married, in a veil or a bow tie, caught the bouquet: bits, see wedding.ts */ wed?: number;
   /** has a board in front of them, see tabla.ts */ tabla?: 1;
   /** plays football for the red or the blue, see football.ts */ team?: 1 | 2;
   /** trains on this machine, since then: see gym.ts */ train?: [number, number];
@@ -116,6 +117,8 @@ export type ClientMsg =
   | { t: 'sparkler' }
   /** Коледе: pick up wood, throw it in the fire, begin to sing at a door, and how well it went; see koleda.ts */
   | { t: 'koleda'; do: 'take' | 'feed' | 'sing' | 'sung'; hits?: number }
+  /** marrying somebody, and being a guest; see wedding.ts */
+  | import('./wedding.js').WeddingAsk
   /** making ајвар, and selling the jars; see ajvar.ts */
   | ({ t: 'ajvar' } & import('./ajvar.js').AjvarAsk)
   /** to Пониква and back, and the sledges there; see ponikva.ts */
@@ -238,6 +241,8 @@ export type ServerMsg =
   | { t: 'oro'; id: string; name?: string; n?: number }
   /** the fires of Коледе, wood and doors, see koleda.ts */
   | ({ t: 'koleda' } & import('./koleda.js').News)
+  /** the wedding that is on, and mine; see wedding.ts */
+  | import('./wedding.js').WeddingTold
   /** the stoves of whoever makes ајвар, see ajvar.ts */
   | ({ t: 'ajvar' } & import('./ajvar.js').AjvarTold)
   | import('./ponikva.js').PonikvaTold

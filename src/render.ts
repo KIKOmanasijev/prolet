@@ -37,7 +37,7 @@ const RISE = Math.tan((40 * Math.PI) / 180);
 /** How far a shadow moves right and up for each pixel of height. */
 const SHADE = [0.94, 0.44];
 
-export interface Act { k: Shown | 'oro' | 'spark' | /** football */ 'kick' | 'spin' | 'cut' | 'slide' | 'trip' | 'fall' | 'cheer' | /** on a sledge, v: leaning and how high; pulled by the lift */ 'sled' | 'tow' | /** v: which machine */ 'train'; /** in a circle: how far through a jump, 0 to 1 */ hop?: number; t: number; side: 0 | 1; v?: [number, number] }
+export interface Act { k: Shown | 'oro' | 'spark' | /** football */ 'kick' | 'spin' | 'cut' | 'slide' | 'trip' | 'fall' | 'cheer' | /** on a sledge, v: leaning and how high; pulled by the lift */ 'sled' | 'tow' | /** v: which machine */ 'train' | /** at weddings: blowing, beating the тапан, throwing something up */ 'play' | 'drum' | 'toss'; /** in a circle: how far through a jump, 0 to 1 */ hop?: number; t: number; side: 0 | 1; v?: [number, number] }
 export interface Actor {
   /** on a moped, see moped.ts; x and y are their seat */ ride?: import('./moped.js').Astride;
   stumble?: import('./three/contact.js').Stumble;
@@ -53,7 +53,7 @@ export interface Actor {
   /** drink on the table in front of them */ cup?: number | null; /** a plate, with so many thirds left */ plate?: { food: number; left: number } | null;
   /** on the table in front of them */ laptop?: 'open' | 'half' | null;
   /** has Emil's power bank */ bank?: boolean;
-  /** drink in a hand, on a tray for the waiter */ holds?: { drink: number; tray: boolean } | null; npc?: boolean; /** what they reached in town */ level?: number; founder?: boolean; /** chief of a shift, see crews.ts */ chief?: boolean; /** pages begun after the first */ turn?: number;
+  /** drink in a hand, on a tray for the waiter */ holds?: { drink: number; tray: boolean } | null; npc?: boolean; /** what they reached in town */ level?: number; founder?: boolean; /** chief of a shift, see crews.ts */ chief?: boolean; /** married, or caught the bouquet: see wedding.ts */ wed?: number; /** pages begun after the first */ turn?: number;
   /** from the bag, see bag.ts */ hand?: number; /** the camera is up at the eye */ aims?: boolean;
   /** a hand up for a high five: 0 waiting, up to 1 while clapping; or, for the joints in 3D, all of `act` */ raise?: number | Act;
   /** stands there with a cigarette; clock: seconds, for the smoke and the hand */ smoking?: boolean; clock?: number;

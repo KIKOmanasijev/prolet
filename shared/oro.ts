@@ -3,9 +3,11 @@ import type { Player } from './protocol.js';
 import { OX, OY } from './world.js';
 
 /** Where there is room for a circle: the name, and the middle in metres from Prolet. */
-export const OROS: { name: string; at: [number, number] }[] = [
+export const OROS: { name: string; at: [number, number]; /** no wider than this */ wide?: number }[] = [
   { name: 'плоштадот', at: [5.5, -69.5] },
   { name: 'Фонтаната на оризот', at: [-161.5, -260.5] },
+  // Only while a wedding dances there, around the band: see CIRCLE in wedding.ts
+  { name: 'свадбата пред Пролет', at: [23.6, -14.2], wide: 3.9 },
 ];
 /** How close to the middle one can join; how many fit in; how far apart they stand; and the smallest and the widest circle. */
 export const JOINS = 6.5, CROWD = 26, APART = 1.14, TIGHT = 2.4, WIDE = 5.2;
@@ -30,7 +32,7 @@ export function stepAt(bars: number): { n: number; k: number } { const bar = Mat
 function turned(bars: number) { const { n, k } = stepAt(bars), nine = Math.floor(n / 9), i = n - nine * 9; return nine * 6 + Math.min(6, i) + (i < 6 ? ease(k) : 0); }
 /** Where number `i` of `n` stands, in world metres, and where they look (0 is south, a quarter is east). Both may be in between, while somebody comes or goes. */
 export function spotIn(oro: number, i: number, n: number, clock: number): { x: number; y: number; angle: number } {
-  const bars = clock / BAR, wide = Math.max(TIGHT, Math.min(WIDE, (n * APART) / (Math.PI * 2) + 0.35)), gap = Math.min((Math.PI * 2) / Math.max(1, n), 2 * Math.asin(APART / 2 / wide));
+  const bars = clock / BAR, wide = Math.max(TIGHT, Math.min(OROS[oro].wide ?? WIDE, (n * APART) / (Math.PI * 2) + 0.35)), gap = Math.min((Math.PI * 2) / Math.max(1, n), 2 * Math.asin(APART / 2 / wide));
   // To the right is against the clock as seen from above; now and then all go towards the middle and back
   const a = -((turned(bars) * 0.105) % (Math.PI * 2)) + i * gap, r = wide - 0.45 * Math.max(0, Math.sin((bars / 12) * Math.PI * 2)) ** 2, [x, y] = OROS[oro].at;
   return { x: x + OX + Math.cos(a) * r, y: y + OY + Math.sin(a) * r, angle: Math.atan2(-Math.cos(a), -Math.sin(a)) };

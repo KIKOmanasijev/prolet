@@ -10,6 +10,8 @@ import type { Outfit } from '../sprites.js';
 import { FIRST, texture, there, whole } from './assets.js';
 import * as P from './pose.js';
 import { Carriage } from './carriage.js';
+import { WEAR_TIE, WEAR_VEIL } from '../../shared/wedding.js';
+import { bow, veil } from './wedding-wear.js';
 import { santa, shades, type Fit } from './carry.js';
 import { festive, whiskers } from './claus.js';
 import { borrowed, skirt, socks } from './wear.js';
@@ -194,7 +196,7 @@ export class Person {
     });
     for (const d of drop) d.removeFromParent();
     if (outfit.claus) this.top.add(whiskers());
-    if (outfit.helmet) this.top.add(helmet(outfit.helmet));
+    if (outfit.helmet) this.top.add(helmet(outfit.helmet)); else { if (has & WEAR_VEIL) this.top.add(veil()); if (has & WEAR_TIE) this.top.add(bow()); }
     const add = (m: THREE.Mesh, name: string) => { m.name = name; m.material = material(name, body, outfit)!; m.castShadow = m.receiveShadow = true; m.frustumCulled = false; this.casts.push(m); };
     // Hair that this body does not have by itself comes from another one
     for (const n of wear) if (n.startsWith('hair') && !model.getObjectByName(n)) add(borrowed(n, body, bodies[body], bodies[LONG.includes(n) ? 'woman' : 'tee'], model), n);
@@ -261,7 +263,7 @@ export class Person {
   }
 }
 /** Football is too fast for a slow change of pose. */
-const QUICK = new Set(['kick', 'spin', 'cut', 'slide', 'trip', 'fall']);
+const QUICK = new Set(['drum', 'toss', 'kick', 'spin', 'cut', 'slide', 'trip', 'fall']);
 function blend(a: P.Pose, b: P.Pose, k: number): P.Pose {
   const n = (x = 0, y = 0) => x + (y - x) * k, l = (x: number[], y: number[]) => y.map((v, i) => n(x[i], v));
   const arms = b.arms.map((m, i) => { const o = a.arms[i]; if ('swing' in m && 'swing' in o) return { swing: l(o.swing, m.swing) }; if ('to' in m && 'to' in o) return { to: l(o.to, m.to), palm: n(o.palm, m.palm) }; if ('to' in m) return { to: l([0.2, 0.12, 0.8], m.to), palm: n(0, m.palm) }; return m; }) as P.Pose['arms'];
