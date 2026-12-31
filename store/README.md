@@ -39,14 +39,14 @@ What only a person can do, in this order. Everything else is in the repository.
 
 **Description.** Welcome to Prolet! A small online town after Kočani in Macedonia: the café, the park, the shops and the streets. Walk around, have a coffee, drive together, find a job, open your own place, play football or backgammon. With an account you can talk with the people around you. Free, no ads, nothing to buy. The game is in Macedonian. For ages 16 and up.
 
-Category: games, role playing / simulation. Pictures: `icon-512.png`, `feature-1024x500.png`. Still to make: 3 to 8 pictures of the game, **by day**, because the town has the real time (iPhone 6.9": 2868 × 1320, in the simulator with Cmd+S; the same ones do for Google).
+Category: games, role playing / simulation. Pictures: `icon-512.png`, `feature-1024x500.png`, and for Google the four in `shots/` (1920 × 1080). Still to make for Apple: 3 to 8 pictures of the game, **by day**, because the town has the real time (iPhone 6.9": 2868 × 1320, in the simulator with Cmd+S).
 Links: `/privacy.html`, `/contact.html` (support), `/delete.html` (deletion of an account).
 
 ## 5. Answers for the forms
 
-- **Data collected**, all only for the game itself, none for ads or tracking: email address (stored as a hash only), user id, voice (passed on, not recorded; voicemail 14 days), messages (passed on; kept only in a report, 90 days), game progress. Sent encrypted. People can ask for deletion.
+- **Data collected**, all only for the game itself, none for ads or tracking: the name chosen in the game (Google counts a nickname as "Name"), email address (stored as a hash only), user id, voice (passed on, not recorded; voicemail 14 days), messages (passed on; kept only in a report, 90 days), the note written with a report (90 days), game progress. Shared with nobody. Sent encrypted. People can ask for deletion.
 - **Content by users**: yes, text and voice, not checked in advance; filter, report, block, moderators. Not only among friends.
-- **Age**: answer honestly that there is open chat between strangers. Also: mild violence no, gambling with real money no, simulated gambling: backgammon with stakes and other games for coins of the game, so **yes, infrequent**; alcohol: a bar and a café, **yes, mild**.
+- **Age**: answer honestly that there is open chat between strangers. Also: mild violence **yes** (players can hit each other with fists), gambling with real money no, simulated gambling: backgammon with stakes and other games for coins of the game, so **yes, infrequent**; alcohol: a bar and a café, **yes, mild**; tobacco: people who smoke are seen, **yes, mild**.
 - **Encryption** (Apple): only the usual HTTPS; already answered in the app.
 - **Purchases, ads**: none.
 
