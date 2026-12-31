@@ -9,7 +9,7 @@ import { Room } from '../server/room.js';
 import { ACTS, CLOTHES, DEALS, JOINT, JUDGE, LINE, MIXED, missed, special, stopped, together, TIME, type ActTold } from '../shared/acts.js';
 import { PATROL, TAXIS } from '../shared/cars.js';
 import { CAREERS, examOf, RANKS, TRADES, WORTH, type CareerId, type CareerTold } from '../shared/careers.js';
-import type { Job } from '../shared/jobs.js';
+import { warmFor, type Job } from '../shared/jobs.js';
 import { STOVE } from '../shared/kitchen.js';
 import { LEVELS, LIVE, OPENS } from '../shared/levels.js';
 import { MAP, type ServerMsg } from '../shared/protocol.js';
@@ -102,7 +102,7 @@ test('courier: express has less time and is worth more, a round has four stops, 
   for (const [r, mode] of [[4, 'express'], [6, 'route'], [7, 'load']] as const) {
     const { enter, inner } = town(lucky(r)), a = enter('Ana', { courier: r }); inner.shifts.twist = () => mode; a.go(bar.x, bar.y); a.say({ t: 'work', k: 'deliver' }); const d = inner.jobs.doing.get(a.id), h = a.job()!.hands!; expect(d.twist).toBe(mode); expect(h).toHaveLength(mode === 'route' ? 4 : 1);
     if (mode === 'load') { expect(h[0].load).toBe(true); a.player().car = 900; inner.jobs.crashed({ id: 900, v: 5 }, 10); expect(a.job()!.hands![0].cond).toBe(70); a.player().car = null; }
-    if (mode !== 'express') continue; const o = d.hands[0]; expect(o.span).toBeCloseTo((20_000 + (o.metres / 4.5) * 1000) * 0.6); const w = WORTH.parcel(o.metres); inner.jobs.doing.get(a.id).hands[0].from = 0; a.say({}, 20); a.go(h[0].x, h[0].y); a.say({ t: 'work' }); expect(a.graded().g).toBeLessThan(2); expect(a.graded().den).toBeLessThanOrEqual(Math.round(w * 1.4 * 140 * 1.4) + 1);
+    if (mode !== 'express') continue; const o = d.hands[0]; expect(o.span).toBeGreaterThan(0.6 * warmFor(o.metres) * 0.95); expect(o.span).toBeLessThan(warmFor(o.metres * 2.5) * 0.6); const w = WORTH.parcel(o.metres); inner.jobs.doing.get(a.id).hands[0].from = 0; a.say({}, 20); a.go(h[0].x, h[0].y); a.say({ t: 'work' }); expect(a.graded().g).toBeLessThan(2); expect(a.graded().den).toBeLessThanOrEqual(Math.round(w * 1.4 * 140 * 1.4) + 1);
   }
 });
 test('taxi: a bump wakes the sleeper twice, three places are one ride, and the bus does not wait', () => {

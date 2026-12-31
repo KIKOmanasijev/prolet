@@ -50,8 +50,9 @@ export const WARM = 45_000;
 export const WALK = { stops: 5, rest: 180_000 };
 /** Cleaning the park: how many things lie around, how close, and how long it stays clean afterwards. */
 export const TIDY = { things: 7, reach: 2, rest: 120_000 };
-/** Food from the bar to somebody in town: how close, and how long it stays warm: so many ms, and so many metres a second. */
-export const PARCEL = { near: 5, first: 20_000, slow: 4.5 };
+/** Food from the bar to somebody in town: how close, and how long it stays warm: so many ms, and so many metres a second of the real way on foot. A walk is 3.4: whoever only walks, and takes a wrong turn, is still in time; whoever runs or rides is great. */
+export const PARCEL = { near: 5, first: 25_000, slow: 2.7 };
+export const warmFor = (way: number) => PARCEL.first + (way / PARCEL.slow) * 1000;
 /** Every so many times the police catches somebody, it is the cell instead of only a fine. */
 export const JAILED = 2;
 /** A ride costs this at least and at most, every bump takes something off. */

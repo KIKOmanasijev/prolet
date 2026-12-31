@@ -9,7 +9,9 @@ import { depth, halfOf } from '../shared/bulk.js';
 import { CAREERS, delivered } from '../shared/careers.js';
 import { assist, colorOf, crashes, drive, engineOf, inCar, lookOf, nameOf, outline, parkedCars, roll, seatsOf, SHOWN, sizeOf, type Car } from '../shared/cars.js';
 import { costOf, forSaleAt, isCarColor, tradeIn } from '../shared/garage.js';
-import { LAW, PARCEL } from '../shared/jobs.js';
+import { LAW, STOPS, warmFor } from '../shared/jobs.js';
+import { wayTo } from '../server/ways.js';
+import { GO, RUN } from '../src/motion.js';
 import { xpFor } from '../shared/levels.js';
 import { COURIER, FALL, isMoped, isOwnMoped, MOPED, MOPED_LEVEL, MOPED_PAINTS, MOPED_PRICE, mopedColor, STANDS, WORK_MOPED } from '../shared/moped.js';
 import { MAP } from '../shared/protocol.js';
@@ -17,7 +19,7 @@ import { stationAt } from '../shared/wreck.js';
 import { steerOn, still } from '../shared/slide.js';
 import { CHASER, inTheWay, isTraffic, townCars } from '../shared/traffic.js';
 import { stuck } from '../shared/solid.js';
-import { blocked, buildWorld, H, idx, OX, OY, T, W, type World } from '../shared/world.js';
+import { blocked, buildWorld, COUNTER, H, idx, OX, OY, T, W, type World } from '../shared/world.js';
 import { Mopeds } from '../src/moped.js';
 import { shapes } from '../src/three/moped.js';
 
@@ -64,9 +66,12 @@ test('those for sale can be reached, stand in no car and are cheaper than any of
   for (const c of l) { let found = false; for (let r = 1; r < 3 && !found; r += 0.2) for (let k = 0; k < 24; k++) { const x = c.x + Math.cos((k * Math.PI) / 12) * r, y = c.y + Math.sin((k * Math.PI) / 12) * r; if (!blocked(world, x, y) && forSaleAt(x, y) === SHOWN.indexOf(c)) found = true; } expect(found).toBe(true); for (const o of SHOWN) if (o !== c && Math.hypot(o.x - c.x, o.y - c.y) < 5) expect(depth(c, halfOf(c.color), o, halfOf(o.color))).toBeLessThan(0); expect(stuck(world, c.x, c.y)).toBe(true); }
 });
 
-test('far parcels are easier with a moped, and still possible on foot', () => {
-  const used = (metres: number, v: number, stop: number) => (metres * 1.3 / v + stop) / (PARCEL.first / 1000 + metres / PARCEL.slow);
-  for (const m of [60, 120, 270]) { expect(delivered(used(m, 7, 2), 100), `on foot, ${m}`).toBeLessThan(2); expect(delivered(used(m, 11, 7), 100), `moped, ${m}`).toBe(0); } expect(used(270, 11, 7)).toBeLessThan(used(270, 7, 2) * 0.8); expect(used(60, 11, 7)).toBeGreaterThan(used(60, 7, 2) * 0.8); // close by, legs are as good
+test('every address can be reached in time on foot, along the real way; running and riding are great', () => {
+  const bar = { x: COUNTER.x0 - 1, y: OY + 5 }; for (const [name, [x, y]] of STOPS) {
+    const way = wayTo(world, bar, { x: x + OX, y: y + OY }), used = (v: number, more: number, stop = 0) => ((way * more) / v + stop) / (warmFor(way) / 1000); expect(way, name).toBeGreaterThanOrEqual(Math.hypot(x + OX - bar.x, y + OY - bar.y) - 1); expect(way, name).toBeLessThan(400);
+    expect(delivered(used(GO, 1.35), 100), `${name}, a walk with wrong turns`).toBeLessThan(2); expect(delivered(used(RUN, 1.2), 100), `${name}, running`).toBe(0); expect(delivered(used(11, 1.3, 8), 100), `${name}, moped`).toBe(0);
+  }
+  const way = (n: string) => { const [, [x, y]] = STOPS.find((q) => q[0] === n)!; return wayTo(world, bar, { x: x + OX, y: y + OY }) / Math.hypot(x + OX - bar.x, y + OY - bar.y); }; expect(way('Пошта')).toBeGreaterThan(1.5); // over the bridge
 });
 
 /* ---------- the town ---------- */
