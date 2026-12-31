@@ -1,4 +1,5 @@
 /** The phone in everybody's pocket: P. It calls people, and holds whatever does not have to be on the screen all the time. */
+import type { Wish } from './three/quality.js';
 import { dayOf, weekday } from './when.js';
 import { tick } from './account.js';
 import './phone.css';
@@ -19,11 +20,12 @@ export interface Pocket {
   /** a talk begins (with whom) or is over (null) */ talks(id: string | null): void;
   mic(): boolean; toggleMic(): void; /** I do not want to hear from this one */ quiet(id: string): boolean; /** not at all */ refuse(id: string): boolean;
   /** null in the app: the stations did not agree to that */ radio: { on(): boolean; station(): string; toggle(): void } | null;
-  view: { solid(): boolean; /** which one it is */ says(): string; toggle(): void };
+  view: { solid(): boolean; /** which one it is */ says(): string; toggle(): void; /** how much the picture may cost */ wish(): Wish; choose(w: Wish): void };
   talk: { hold(): boolean; toggle(): void };
   sound(name: string, make: (rate: number) => Float32Array<ArrayBuffer>, loud: number): void; info(text: string): void;
   /** opened, closed, or another view */ changed(): void;
 }
+const WISHES: [Wish, string, string][] = [['auto', 'Сама', 'Играта сама избира што може телефонот или компјутерот.'], ['light', 'Лесна', 'Најбрзо: се гледа поблиску и нема сенки. За постари телефони.'], ['middle', 'Средна', 'Се гледа подалеку, со сенки.'], ['high', 'Убава', 'Целиот град и најостра слика. Ако запира, избери полесна.']];
 type Screen = 'home' | 'calls' | 'radio' | 'settings' | 'help';
 interface Call { is: 'calling' | 'ringing' | 'on'; id: string; name: string; since: number }
 /** Nobody picked up: the voice speaks, I speak, and it is on its way. */
@@ -273,9 +275,13 @@ export class Phone {
   }
   private toggle(name: string, more: string, on: boolean, run: () => void) { const b = this.tap(make('button', 'toggle', make('span', '', make('b', '', name), make('small', '', more)), make('i')), () => { run(); this.draw(true); }); b.setAttribute('role', 'switch'); b.setAttribute('aria-checked', String(on)); return b; }
   private radio() { const r = this.at.radio!; return [this.head('Радио'), make('div', 'disc', glyph('radio')), make('p', 'station', r.station()), make('p', 'none', 'Сите во градот ја слушаат истата станица. Ја менува шанкерот во Пролет.'), this.toggle('Радио', r.on() ? 'Се слуша' : 'Исклучено, само за тебе', r.on(), () => r.toggle()), this.slide(this.at.sliders[0])]; }
+  private pictures() {
+    const now = this.at.view.wish(), row = make('div', 'modes four'); for (const [w, name] of WISHES) { const b = this.tap(make('button', '', make('span', '', name)), () => { this.at.view.choose(w); this.draw(true); }); b.setAttribute('aria-pressed', String(w === now)); row.append(b); }
+    return [make('h3', '', 'Квалитет на сликата'), row, make('p', 'none', WISHES.find(([w]) => w === now)![2])];
+  }
   private settings() {
     const modes = make('div', 'modes'); for (const [m, icon, name] of MODES) { const b = this.tap(make('button', '', glyph(icon), make('span', '', name)), () => this.setMode(m)); b.setAttribute('aria-pressed', String(m === this.mode)); modes.append(b); }
-    return [this.head('Поставки'), make('h3', '', 'Кога некој ти се јавува'), modes, make('p', 'none', MODES.find(([m]) => m === this.mode)![3]), make('h3', '', 'Микрофон'), this.toggle(this.at.touch ? 'Држи за да зборуваш' : 'Држи K за да зборуваш', this.at.talk.hold() ? 'Те слушаат само додека држиш' : 'Исклучено: микрофонот останува вклучен додека не го исклучиш', this.at.talk.hold(), () => this.at.talk.toggle()), make('h3', '', 'Звук'), ...this.at.sliders.map((s) => this.slide(s)), make('h3', '', 'Слика'), this.toggle('Поглед', this.at.view.says(), this.at.view.solid(), () => this.at.view.toggle())];
+    return [this.head('Поставки'), make('h3', '', 'Кога некој ти се јавува'), modes, make('p', 'none', MODES.find(([m]) => m === this.mode)![3]), make('h3', '', 'Микрофон'), this.toggle(this.at.touch ? 'Држи за да зборуваш' : 'Држи K за да зборуваш', this.at.talk.hold() ? 'Те слушаат само додека држиш' : 'Исклучено: микрофонот останува вклучен додека не го исклучиш', this.at.talk.hold(), () => this.at.talk.toggle()), make('h3', '', 'Звук'), ...this.at.sliders.map((s) => this.slide(s)), make('h3', '', 'Слика'), this.toggle('Поглед', this.at.view.says(), this.at.view.solid(), () => this.at.view.toggle()), ...this.pictures()];
   }
   private help() { const l = make('dl'); for (const [k, what] of this.at.help) l.append(make('dt', '', k), make('dd', '', what)); return [this.head(this.at.touch ? 'Како се игра' : 'Копчиња'), l]; }
   private spoken() { return `${lasted((this.tape!.got / LINE) * 1000)} / ${lasted(LONGEST * 1000)}`; }

@@ -114,6 +114,7 @@ import { against, BUMP, hop, HOP, push } from './move.js';
 import { beats as beatsOf, HAND_OVER, jumpHeight, lasts, planVault, vaultPoint, type Vault } from './vault.js';
 import { blinking, facing, GO, hash, LANDS, Motion, RUN, sipping, Track } from './motion.js';
 import type { View3D } from './three/view.js';
+import type { Level, Wish } from './three/quality.js';
 import { nextSight, type Sight } from './sight.js';
 import { nightAt, Renderer, TILE, type Act, type Actor } from './render.js';
 import { bankIcon, brakeIcon, cup, jumpIcon, micIcon, person, portrait, sign, tableIcon, thing, yellIcon, type Outfit } from './sprites.js';
@@ -145,6 +146,9 @@ const canvas = $<HTMLCanvasElement>('#game');
 const ctx = canvas.getContext('2d') as Ctx;
 
 /* ---------- the view from behind: loaded while the title screen shows, the map from above is there until then ---------- */
+/** How much the 3D view may cost: chosen in the phone, or found out by itself (kept for a week, then it tries again). */
+let wish: Wish = 'auto', found: { l: Level; at: number } | null = null;
+const lately = () => (found && Date.now() - found.at < 7 * 864e5 ? found.l : undefined);
 let solid: View3D | null = null, wantSolid = true, loadingSolid = false, first = false;
 const inside3d = (): Sight => (solid?.first ?? first ? 'first' : '3d'), seen = (): Sight => (wantSolid ? inside3d() : 'map');
 const deep = () => (wantSolid && !solid?.lost ? solid : null);
@@ -168,7 +172,7 @@ async function loadSolid(anyway = false, tries = 0) {
     const { View3D } = await import('./three/view.js');
     const gl = $<HTMLCanvasElement>('#world');
     chairs3 = await import('./three/chairs.js'); (pitch3 = await import('./three/football.js')).stand(chairs3.looseChairs); (koleda3 = await import('./three/koleda.js')).stand(chairs3.looseChairs); (street3 = await import('./three/streetrace.js')).stand(chairs3.looseChairs); (signs3 = await import('./three/firmsigns.js')).stand(chairs3.looseChairs); signs3.signs(firms.list); (await import('./three/ponikvasign.js')).stand(chairs3.looseChairs); (projects3 = await import('./three/projects.js')).stand(chairs3.looseChairs); projects3.show(council.now); (homes3 = await import('./three/homes.js')).stand(chairs3.looseChairs); homes3.room(homes.room); (await import('./three/salon.js')).stand(chairs3.looseChairs); (field3 = await import('./three/field.js')).stand(chairs3.looseChairs); field3.season(goods.field);
-    solid = await View3D.create(world, gl, { touch, night, anyway: anyway || navigator.webdriver }, watch);
+    solid = await View3D.create(world, gl, { touch, night, anyway: anyway || navigator.webdriver, wish, found: lately() }, watch); solid.onLevel = (l) => { found = { l, at: Date.now() }; save(); };
     solid.see(first, back); if (!navigator.webdriver) solid.onStruggle = () => flat('3D-приказот е претежок за овој уред, затоа еве ја мапата. ' + (touch ? '„Поглед“ во телефонот' : 'V') + ' пробува повторно.');
     gl.hidden = !wantSolid;
     solid.onLost = () => toast('Графичката картичка застана за момент: еве ја мапата додека се врати');
@@ -249,10 +253,11 @@ function saved() { try { return JSON.parse(localStorage.getItem('prolet') ?? '{}
   if (typeof s.around === 'number' && s.around >= 0 && s.around <= 1 && (s.heard || s.around !== 0.6)) ambient.volume = s.around; // 0.6 was the loud start before 1.86.1, when hardly anybody could change it
   if (s.view === 'map') wantSolid = false; first = s.view === 'first';
   if (s.back > 1 && s.back < 10) back = s.back;
+  if (['light', 'middle', 'high'].includes(s.wish)) wish = s.wish; if (['light', 'middle'].includes(s.found?.l) && s.found.at > 0) found = { l: s.found.l, at: s.found.at };
   if (Number.isInteger(s.closer) && Math.abs(s.closer) < 10) renderer.zoom = s.closer;
 }
 function save() {
-  try { localStorage.setItem('prolet', JSON.stringify({ everyone: !me.near, hold: holdTalk, bag: bag.keep(), wear: me.wear, name: me.name, look: me.look, picked: bodyPicked, music, volume: radio.volume, people: sound.people, around: ambient.volume, heard: 1, closer: renderer.zoom, view: gaveUp ? inside3d() : seen(), back: solid?.dist ?? back })); } catch { /* storage blocked */ }
+  try { localStorage.setItem('prolet', JSON.stringify({ everyone: !me.near, hold: holdTalk, bag: bag.keep(), wear: me.wear, name: me.name, look: me.look, picked: bodyPicked, music, volume: radio.volume, people: sound.people, around: ambient.volume, heard: 1, closer: renderer.zoom, view: gaveUp ? inside3d() : seen(), back: solid?.dist ?? back, wish, found })); } catch { /* storage blocked */ }
 }
 /** One secret per tab: it lets a reconnect continue as the same person. */
 const key = (() => {
@@ -1563,7 +1568,7 @@ const mobile: Phone = new Phone({
   },
   mic: () => me.mic, toggleMic: () => void toggleMic(), quiet: (id) => muted.has(id) || friends.ignores(id), refuse: (id) => friends.ignores(id),
   talk: { hold: () => holdTalk, toggle: () => setHold(!holdTalk) },
-  radio: APP ? null : { on: () => (me.car !== null ? carTunes.has(me.car) : music), station: () => STATIONS[me.car !== null ? carTunes.get(me.car) ?? 0 : tuned.s].name, toggle: () => { if (me.car !== null) carDial(); else toggleMusic(); } }, view: { solid: () => wantSolid, says: () => SEEN[seen()], toggle: toggleView },
+  radio: APP ? null : { on: () => (me.car !== null ? carTunes.has(me.car) : music), station: () => STATIONS[me.car !== null ? carTunes.get(me.car) ?? 0 : tuned.s].name, toggle: () => { if (me.car !== null) carDial(); else toggleMusic(); } }, view: { solid: () => wantSolid, says: () => SEEN[seen()], toggle: toggleView, wish: () => wish, choose: (w) => { wish = w; found = null; solid?.wish(w); save(); } },
   sound: (name, make, loud) => sound.effect(name, make, loud, 0, 0, false), info: (text) => info(text),
   changed: () => { if (mobile?.open) { if (touch) stopWalking(); if (sheet) showSheet(false); } },
 });

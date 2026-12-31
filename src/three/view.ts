@@ -13,7 +13,8 @@ import type { Ctx } from '../canvas.js';
 import { bubble, label, nameTag } from '../labels.js';
 import type { Actor, Scene } from '../render.js';
 import { arrive, breath, go, loadStamps, modest, picture, prepared, setPrepare } from './assets.js';
-import { gpuName, isSoft, judge, type Quality } from './quality.js';
+import { gpuName, isSoft, judge, LEVELS, LOOKS, starts, type Level, type Quality, type Wish } from './quality.js';
+import { Far } from './far.js';
 import { CEILING, makeBar } from './bar.js';
 import { HUB_LAMPS } from './greenhub-inside.js';
 import { LAMPS } from './gym.js';
@@ -96,14 +97,16 @@ export class View3D {
 
   private lasting: THREE.Object3D[] = []; private farsun: FarSun | null = null; private eyes: Lens | null = null; private probe: Probe | null = null; private dark = 0;
   private q: Quality;
-  private constructor(private world: World, private canvas: HTMLCanvasElement, private phone: boolean, anyway: boolean) {
+  private constructor(private world: World, private canvas: HTMLCanvasElement, private phone: boolean, anyway: boolean, wish: Wish = 'auto', found?: Level) {
     const touch = phone;
     // Which card it is decides how the canvas is made, so a small one asks first
     const ask = document.createElement('canvas').getContext('webgl2'), first = ask ? gpuName(ask) : ''; ask?.getExtension('WEBGL_lose_context')?.loseContext(); const fine = !judge(first, navigator.hardwareConcurrency || 8, (navigator as { deviceMemory?: number }).deviceMemory ?? 8, touch).quick;
-    const gl = canvas.getContext('webgl2', { antialias: !fine, alpha: false, depth: true, stencil: false, powerPreference: 'high-performance' }); if (!gl) throw new Error('no WebGL 2');
+    const cores = navigator.hardwareConcurrency || 8, room = (navigator as { deviceMemory?: number }).deviceMemory ?? 8, level = wish !== 'auto' ? wish : found ?? starts(judge(first, cores, room, touch), first, cores, room, touch);
+    const gl = canvas.getContext('webgl2', { antialias: !fine && level !== 'light', alpha: false, depth: true, stencil: false, powerPreference: 'high-performance' }); if (!gl) throw new Error('no WebGL 2');
     const gpu = gpuName(gl), mem = (navigator as { deviceMemory?: number }).deviceMemory ?? 8;
     if (isSoft(gpu) && !anyway) throw new NoCard(gpu);
-    this.boom = new Boom(world); this.q = judge(gpu, navigator.hardwareConcurrency || 8, mem, touch); modest(this.q.quick); lightBodies(this.q.quick); this.cars.quick = this.q.quick;
+    this.boom = new Boom(world); this.q = judge(gpu, navigator.hardwareConcurrency || 8, mem, touch); this.born = this.level = level; this.auto = wish === 'auto'; if (level === 'light') { this.q.shadow = 0; this.q.lamps = Math.min(2, this.q.lamps); }
+    modest(this.q.quick); lightBodies(this.q.quick); this.cars.quick = this.q.quick;
     this.renderer = new THREE.WebGLRenderer({ canvas, context: gl, antialias: true });
     this.renderer.debug.checkShaderErrors = import.meta.env.DEV; // asking whether a program is fine makes the browser wait for it
     canvas.addEventListener('webglcontextlost', () => { this.lost = true; this.losses++; this.onLost(); });
@@ -114,8 +117,8 @@ export class View3D {
   }
 
   /** The whole town is built before the first frame, with stamps for pictures; people, furniture and sharp pictures follow. night: 0 to 1. anyway: also without a graphics card. */
-  static async create(world: World, canvas: HTMLCanvasElement, o: { touch: boolean; night: number; anyway: boolean }, progress: (p: number) => void = () => {}) {
-    const v = new View3D(world, canvas, o.touch, o.anyway), s = v.scene, quick = v.q.quick, steps = 8; let done = 0;
+  static async create(world: World, canvas: HTMLCanvasElement, o: { touch: boolean; night: number; anyway: boolean; wish?: Wish; /** where it ended up last time */ found?: Level }, progress: (p: number) => void = () => {}) {
+    const v = new View3D(world, canvas, o.touch, o.anyway, o.wish, o.found), s = v.scene, quick = v.q.quick, steps = 8; let done = 0;
     const count = async <R>(p: Promise<R>) => { const r = await p; progress((++done / steps) * 0.6); await breath(); return r; };
     setPrepare((x) => { sorted(x); return v.renderer.compileAsync(x, v.camera, s); });
     const laid = laying(quick), sky = picture('sky.webp').catch(() => { const c = document.createElement('canvas'); c.width = c.height = 4; const g = c.getContext('2d')!; g.fillStyle = '#9db8d2'; g.fillRect(0, 0, 4, 4); return new THREE.CanvasTexture(c) as THREE.Texture; });
@@ -169,6 +172,8 @@ export class View3D {
         for (const o of lot) o.visible = false; progress(0.85 + (0.14 * ++k) / lots.length); await breath();
       }
     } finally { for (const o of [...parts, ...seen]) o.visible = true; s.remove(stand); }
+    // Houses are seen from furthest, what stands in the streets from much nearer
+    v.far.add(town, 1); v.far.add(nature.group, 0.75); v.far.add(bar.group, 0.6); for (const o of [street.group, park, station.group]) v.far.add(o, 0.45);
     progress(1);
     return v;
   }
@@ -244,12 +249,20 @@ export class View3D {
     return p ? [p.x, p.z] : null;
   }
 
+  /** for measurements */ readonly sight = SIGHT;
+  private far = new Far(); private level: Level = 'high'; private auto = true; private tired = 0; private since = 0;
+  /** Runs when it goes down a level by itself. */ onLevel: (l: Level) => void = () => {};
+  /** Another level, at once: everything here is changed without making new programs. */
+  wish(w: Wish, found?: Level) { this.auto = w === 'auto'; this.take(w === 'auto' ? found ?? this.born : w); }
+  private born: Level = 'high';
+  private take(l: Level) { this.level = l; this.quality = 1; this.slow = this.frames = this.tired = this.bad = 0; this.sun.shadow.intensity = LOOKS[l].shade ? 1 : 0; this.renderer.shadowMap.needsUpdate = true; this.wide = [0, 0]; }
+  get says() { return this.level; }
   private wide = [0, 0];
   private size(w: number, h: number) {
     const css = this.canvas; if (this.count % 15 === 0 || !this.wide[0]) this.wide = [css.clientWidth || w, css.clientHeight || h];
-    const [W0, H0] = this.wide, dpr = Math.min(this.q.dpr, window.devicePixelRatio || 1, Math.sqrt(this.q.pixels / (W0 * H0))) * this.quality, a = Math.round(W0 * dpr), b = Math.round(H0 * dpr);
+    const [W0, H0] = this.wide, L = LOOKS[this.level], dpr = Math.min(this.q.dpr, L.dpr, window.devicePixelRatio || 1, Math.sqrt(Math.min(this.q.pixels, L.pixels) / (W0 * H0))) * this.quality, a = Math.round(W0 * dpr), b = Math.round(H0 * dpr);
     if (this.eyes) { // drawn with fewer pixels than the page has, and sharpened up to them
-      const full = Math.min(this.q.dpr, window.devicePixelRatio || 1), k = Math.min(full, Math.sqrt(this.q.pixels / (W0 * H0))) * this.quality, A = Math.round(W0 * full), B = Math.round(H0 * full);
+      const full = Math.min(this.q.dpr, window.devicePixelRatio || 1), k = Math.min(full, L.dpr, Math.sqrt(Math.min(this.q.pixels, L.pixels) / (W0 * H0))) * this.quality, A = Math.round(W0 * full), B = Math.round(H0 * full);
       this.eyes.size(Math.round(W0 * k), Math.round(H0 * k)); if (css.width !== A || css.height !== B) { this.renderer.setPixelRatio(1); this.renderer.setSize(A, B, false); this.camera.aspect = W0 / H0; this.camera.fov = this.angle(); this.camera.updateProjectionMatrix(); } return;
     }
     if (css.width !== a || css.height !== b) { this.renderer.setPixelRatio(1); this.renderer.setSize(a, b, false); this.camera.aspect = W0 / H0; this.camera.fov = this.angle(); this.camera.updateProjectionMatrix(); }
@@ -260,8 +273,11 @@ export class View3D {
     this.slow += ms; if (++this.frames < 45 && this.slow < 2500) return;
     const mean = this.slow / this.frames, late = mean > (this.calm || !document.hasFocus() ? 44 : 27), gpu = this.meter.ms; this.frames = 0; this.slow = 0;
     if ((late || gpu > 12.5) && this.quality > 0.55) this.quality = Math.max(0.55, this.quality * (mean > 60 ? 0.7 : 0.88)); else if (!late && gpu < 8 && this.quality < 1) this.quality = Math.min(1, this.quality * 1.06);
+    // Too slow three times in a row: a level lower, before the shadows or the whole picture go
+    this.tired = this.auto && this.phone && mean > (this.calm ? 50 : 36) && this.count > 100 ? this.tired + 1 : 0;
+    if (this.tired >= 3 && this.level !== 'light') { this.take(LEVELS[LEVELS.indexOf(this.level) - 1]); this.onLevel(this.level); return; }
     this.bad = mean > 50 && this.quality <= 0.55 && this.count > 100 ? this.bad + 1 : 0; if (this.bad < 3) return;
-    this.bad = 0; if (this.sun.castShadow) this.sun.castShadow = false; else if (mean > 80) this.onStruggle();
+    this.bad = 0; if (this.sun.castShadow && this.level !== 'light') this.sun.castShadow = false; else if (mean > 80) this.onStruggle();
   }
   /** Nothing nearby moves and nobody looks around: half as many pictures do. */
   calm = false; /** shapes that still wait for simpler versions */ get undone() { return undone(); } private seenAt = new THREE.Matrix4(); private restless = 0;
@@ -288,7 +304,7 @@ export class View3D {
     const k = this.inside; this.scene.environmentIntensity = (0.95 - 0.38 * k) * (0.35 + 0.65 * day) * (1 + 0.15 * g) + n * 0.9;
     this.sun.intensity = (4.7 * day + 0.4 * n) * (1 - 0.86 * g); this.sun.color.set(n > 0.5 ? '#8ea6d8' : '#ffe8c6').lerp(this._c.set('#ff9a54'), n > 0 && n < 1 ? 0.7 * (1 - Math.abs(n - 0.4)) : 0);
     this.fill.intensity = 0.3 + 0.75 * k + 0.12 * n; this.fill.color.set(k > 0.5 ? '#ffe9cd' : '#bfd5f4');
-    const fog = this.scene.fog as THREE.FogExp2; fog.density = 0.00165 * (1 + 1.6 * g + 3 * n * (1 - n)); fog.color.set('#b7c9d9').lerp(this._c.set('#9aa5ae'), g).lerp(this._c.set('#0b101c'), n); drops.uniforms.light.value = 0.25 + 0.75 * day;
+    const fog = this.scene.fog as THREE.FogExp2; fog.density = 0.00165 * (1 + 1.6 * g + 3 * n * (1 - n)) + (this.aloft || LOOKS[this.level].far === Infinity ? 0 : 0.75 / LOOKS[this.level].far); /* what is left out fades into the mist */ fog.color.set('#b7c9d9').lerp(this._c.set('#9aa5ae'), g).lerp(this._c.set('#0b101c'), n); drops.uniforms.light.value = 0.25 + 0.75 * day;
     this.renderer.toneMappingExposure = 0.82 + 0.33 * k;
     // The nearest lamps really shine
     if (Math.hypot(this.lampsAt.x - x, this.lampsAt.z - z) > 0.12 || this.lampsAt.y !== n || Math.abs(this.lampsIn - k) > 0.02) {
@@ -365,7 +381,7 @@ export class View3D {
   private paint(c: Ctx, width: number, height: number, s: Scene) {
     const dt = Math.min(0.1, (s.time - this.last) / 1000 || 0.016), time = s.time; this.pace(time - this.last); this.last = time;
     if (++this.count === 3) { go(); for (const o of this.lasting) lean(o); void Dog3D.make(this.q.quick).then(async (d) => { await prepared(d.root); this.dog = d; this.scene.add(d.root); }); }
-    arrive(); tend(); this.size(width, height); SIGHT.pixel = (2 * Math.tan((this.camera.fov * Math.PI) / 360)) / (this.eyes?.height || this.canvas.height); SIGHT.eye.copy(this.camera.position);
+    arrive(); tend(); this.size(width, height); SIGHT.pixel = (2 * Math.tan((this.camera.fov * Math.PI) / 360)) / (this.eyes?.height || this.canvas.height); SIGHT.pixel *= LOOKS[this.level].rough; SIGHT.eye.copy(this.camera.position);
     const me = s.actors.find((a) => a.id === s.me), ride = s.me ? s.cars?.find((q) => q.mine) : undefined, x = ride?.x ?? me?.x ?? s.camX, z = ride?.y ?? me?.y ?? s.camY;
     this.gaze(me, !!ride, dt, time); this.place(s, me, ride, dt, time); if (this.car.back && !this.guides.mesh.parent) this.scene.add(this.guides.mesh); this.guides.update(ride?.steer === undefined ? undefined : { x: ride.x, y: ride.y, a: ride.a, steer: ride.steer }, this.car.back); this.camera.updateMatrixWorld(); this.shift(aloft(x)); this.view.setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(this.camera.projectionMatrix, this.camera.matrixWorldInverse)); this.doors(s.actors, this.camera.position, dt, !this.q.quick); if (!this.aloft) this.south?.update(x, z, time); this.cars.update(x > SHOWN[0].x - 400 ? [...(s.cars ?? []), ...FOR_SALE] : this.aloft ? [...(s.cars ?? []), ...LEFT] : s.cars ?? [], dt, s.night, x, z, this.inSight); this.oil.update(s.cars ?? [], dt); this.litter.update(s.litter); this.siren.update(s.cars ?? [], time); this.light(s, x, z); if (!this.aloft) { this.grow(x, z); this.flow(time); } wind.value = time / 1000; drops.uniforms.time.value = time / 1000;
 
@@ -378,7 +394,7 @@ export class View3D {
       near.push({ a, d: a.id === s.me ? -1 : this.people.get(a.id)?.root.visible ? d * 0.85 : d }); // no changing back and forth at the edge
     }
     near.sort((a, b) => a.d - b.d);
-    const most = Math.round((this.q.quick ? 14 : 34) * Math.max(0.5, this.quality)); let made = 0;
+    const most = Math.round((this.q.quick ? 14 : 34) * LOOKS[this.level].folk * Math.max(0.5, this.quality)); let made = 0;
     near.forEach(({ a }, i) => {
       let p = this.people.get(a.id); const me = a.id === s.me, own = me && this.own && !this.lens && !this.tv, hide = me && this.near < 0.75 && !(own && !isPig(a.outfit.look));
       if ((!p || !p.same(a.outfit)) && (i < most || me) && (made < 3 || me) && (isPig(a.outfit.look) ? pigReady(this.q.quick) : dressed(a.outfit))) {
@@ -409,6 +425,7 @@ export class View3D {
     if (this.aloft) this.mountain?.update({ eye, time, now: Date.now(), night: s.night, big: (this.eyes?.height || this.canvas.height) / (2 * Math.tan((this.camera.fov * Math.PI) / 360)), snow: this.inside > 0.5 ? 0 : snowfall(Date.now()), actors: s.actors, sleds: s.sleds ?? [] });
     this.shines(); this.dark = s.night;
     if (this.eyes && this.farsun) { const h = this.eyes.haze, low = 4 * s.night * (1 - s.night); /* most at dawn and dusk */ h.much.value = (1 - s.night) * (1 - this.grey) * (1 - 0.75 * this.inside) * (2.3 + 1.5 * low); h.colour.value.copy(this.sun.color); h.into.value.copy(this.farsun.matrix); }
+    this.far.look(this.camera.position, this.aloft ? Infinity : LOOKS[this.level].far); const each = LOOKS[this.level].shade; if (this.renderer.shadowMap.needsUpdate && this.count > 5 && (!each || ++this.since < each)) this.renderer.shadowMap.needsUpdate = false; else if (this.renderer.shadowMap.needsUpdate) this.since = 0;
     this.meter.begin(); this.shoot(); this.meter.end(); if (!this.aloft) this.probe?.tend(x, z, s.night, this.grey);
     this.labels(c, s, width, height, dt); this.rest(s);
   }
