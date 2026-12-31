@@ -6,6 +6,7 @@ import { KAREV_SOUTH_LOOKS, KAREV_SOUTH_SIGNS } from './karev-south.js';
 import { KAREV_LOOKS, KAREV_SIGNS } from './karev.js';
 import type { Look } from './looks.js';
 import { FIELD_LOOKS, FIELD_SIGNS } from './fields.js';
+import { MEND_LOOKS } from './mends.js';
 import { SEAM_LOOKS, SEAM_SIGNS } from './seams.js';
 import { WEST_LOOKS, WEST_SIGNS, westLook } from './west.js';
 import { EAST_LOOKS, EAST_SIGNS, eastLook } from './east.js';
@@ -21,7 +22,7 @@ const HALL = (front: number[], wall: string, low: number, ground: string, tiles:
 const FLATS = (front: number[], wall: string, floors: number, up: string | string[], ground: string, more: Partial<Look> = {}): Look => ({ floors, low: 3.2, tall: 2.85, bay: 3.3, wall, plinth: '#8b8475', trim: '#dcd6c8', frame: '#eceae3', front, up, ground, side: '..s', yard: 'wBww', rail: 'solid', railing: '#dedacd', roof: 'flat', tiles: '#8f8f8c', chimneys: 6, shops: 'x', ac: 0.35, ...more });
 
 export const SOUTH_LOOKS: Record<string, Look> = {
-  ...KAREV_LOOKS, ...KAREV_SOUTH_LOOKS, ...NORTH_LOOKS, ...EAST_LOOKS, ...WEST_LOOKS, ...SEAM_LOOKS, ...FIELD_LOOKS,
+  ...KAREV_LOOKS, ...KAREV_SOUTH_LOOKS, ...NORTH_LOOKS, ...EAST_LOOKS, ...WEST_LOOKS, ...SEAM_LOOKS, ...FIELD_LOOKS, ...MEND_LOOKS,
   /* ---- from the bus station to the railway station ---- */
 w849618793: SHOP(NE, '#dcd8cc', '=SSESSESESS', '=kkeeppbbmo', { low: 3.9, trim: '#b8b4aa', tiles: '#8d9092', roof: 'gable', rise: 1.1 }), // Нова Трговија
   'bus-office': SHOP([275, 5], '#e9e6dc', 'SES', 'o', { low: 3, trim: '#2f5fae' }),
