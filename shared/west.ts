@@ -5,6 +5,7 @@
  */
 import { WEST_CANAL, WEST_GRAVES, WEST_HOUSES_PACKED, WEST_LAMPS, WEST_LANDS, WEST_MADE_PACKED, WEST_MOUTHS, WEST_PATHS, WEST_PLANTS, WEST_REAL, WEST_STREETS as PACKED } from './west-data.js';
 import { unpackPlants, unpackShapes } from './west-pack.js';
+import { FIELD_GRAVES } from './fields.js';
 import { eastLook, streetPlaces } from './east.js';
 import type { Look } from './looks.js';
 import type { PropKind, Pt } from './world.js';
@@ -93,7 +94,7 @@ export const westFences = (): [Fence, Pt[]][] => (PACKED.length ? [
 
 /* ---------- houses ---------- */
 
-const REAL = unpackShapes(WEST_HOUSES_PACKED).map((p, i): [string, Pt[]] => [`r${i}`, p]), MADE = unpackShapes(WEST_MADE_PACKED).map((p, i): [string, Pt[]] => [`m${i}`, p]);
+const REAL = unpackShapes(WEST_HOUSES_PACKED).map((p, i): [string, Pt[]] => [`r${i}`, p]), MADE = unpackShapes(WEST_MADE_PACKED).map((p, i): [string, Pt[]] => [`m${i}`, p]).filter(([, [[x, y]]]) => !(x > 396 && x < 440 && y > 528 && y < 655)); // there is a meadow
 /** Not on the map: the hotel beside the stadium, the shops of the fuel stations, the house at the pool. */
 const SEEN: [string, Pt[]][] = PACKED.length ? [['ale-dar', turned([-449, 757], -0.243, 0.97, 13, 7)], ['mak-west-shop', [[-863.5, 1199.8], [-868.8, 1196.8], [-861.6, 1183.8], [-856.3, 1186.8]]], ['luk-west-shop', [[-956.3, 1268.9], [-961.3, 1278], [-970.4, 1273.2], [-965.8, 1263.9]]], ['pool-house', turned([-629, 911.5], 0.958, 0.286, 7, 3)]] : [];
 export const WEST_HOUSES: [string, Pt[]][] = [...WEST_REAL, ...REAL, ...MADE, ...SEEN];
@@ -157,7 +158,7 @@ const inside = (x: number, y: number, p: Pt[]) => { let r = false; for (let i = 
 const YARD: Pt[] = [[-666, 236], [-672, 200], [-659.5, 198], [-658.6, 236]], ASPHALT = ['clubLot', 'kinderLot', 'lotA', 'lotB', 'lotC', 'lotD', 'lotE'].map(has).concat([YARD]);
 export const WEST_LAMP_POSTS = WEST_LAMPS.filter(([x, y]) => Math.hypot(x + 369, y - 342) > 1.5 && !ASPHALT.some((p) => p.length && [-0.4, 0.4].some((d) => inside(x + d, y + d, p) || inside(x + d, y - d, p)))).map(([x, y, a]): [number, number, number, number] => [x, y, a, 1]);
 /** The graves: where, and what kind of stone. */
-export const GRAVES = unpackPlants(WEST_GRAVES);
+export const GRAVES = unpackPlants(WEST_GRAVES).concat(FIELD_GRAVES);
 /** Two shelters for the substitutes, the transformers of the substation, huts. */
 export const WEST_CABINS: [Pt[], number, string, string][] = PACKED.length ? [
   ...[-9, 9].map((s): [Pt[], number, string, string] => [turned(across(36.5, s), PITCH.u, PITCH.v, 3, 0.8), 1.9, '#2f6fb0', '#e4e2da']),
