@@ -43,13 +43,13 @@ export function choose(big: boolean, asked: number[], dice: () => number): numbe
 export class Quiz {
   ph: 'join' | 'ask' | 'show' | 'end' = 'join'; until: number; private long: number; ver = 1; over = false; result: Result | null = null;
   private members = new Map<string, Member>(); private sides = new Map<number, Side>(); private n = 0; private list: number[]; private a: string[] = []; private right = 0; private says: string; private house: { ok: boolean; at: number } | null = null; private none = 0; private askedAt = 0;
-  /** `waits`: until when the big one waits for a first table. */
-  constructor(private h: Desk, readonly big: boolean, asked: number[], until?: number, private waits = 0) {
-    this.list = choose(big, asked, () => h.dice()); this.until = until ?? h.now() + TIME.join * S; this.long = Math.max(1, this.until - h.now()); this.says = pickOne(SAYS.hello, h.dice());
+  /** `waits`: until when the big one waits for a first table. `long`: a planned one asks as many questions as the big one, without its prizes. */
+  constructor(private h: Desk, readonly big: boolean, asked: number[], until?: number, private waits = 0, private long_ = big) {
+    this.list = choose(long_, asked, () => h.dice()); this.until = until ?? h.now() + TIME.join * S; this.long = Math.max(1, this.until - h.now()); this.says = pickOne(SAYS.hello, h.dice());
   }
   /** Which questions were used so far. */
   get asked() { return this.list.slice(0, this.n); }
-  get rounds() { return this.big ? ROUNDS.big : ROUNDS.small; }
+  get rounds() { return this.long_ ? ROUNDS.big : ROUNDS.small; }
   /** How long it can take from now, for whoever wants the place next. */
   get ends() { const left = this.rounds - this.n; return this.until + (this.ph === 'end' ? 0 : left * (TIME.ask + TIME.show) * S + (this.ph === 'ask' ? TIME.show * S : 0) + TIME.end * S); }
 
@@ -66,6 +66,8 @@ export class Quiz {
     const m = this.members.get(id); if (!m || m.out || this.ph === 'end') return; if (this.ph === 'join') { this.members.delete(id); if (![...this.members.values()].some((o) => o.t === m.t)) this.sides.delete(m.t); } else { m.out = true; m.pick = undefined; }
     this.ver++;
   }
+  /** The organiser ends it: the points so far count. */
+  finish() { if (this.ph === 'join') this.over = true; else if (this.ph !== 'end') { if (this.ph === 'ask') this.n--; this.end(); } }
   begin() { if (this.ph === 'join' && this.sides.size) { this.until = this.h.now(); this.ver++; } }
   pick(id: string, a: unknown) {
     const m = this.members.get(id); if (this.ph !== 'ask' || !m || !this.plays(m) || !Number.isInteger(a) || (a as number) < 0 || (a as number) > 3 || m.pick?.a === a || m.turns > 12 || this.h.now() > this.until + TIME.late * S) return;
@@ -81,7 +83,7 @@ export class Quiz {
     const t = this.h.now(); if (this.over) return;
     if (this.ph === 'join') {
       if (t < this.until) return; const here = this.players();
-      if (!here.length) { if (this.big && t < this.waits) { this.until = t + TIME.join * S; this.long = TIME.join * S; this.ver++; return; } this.over = true; return; }
+      if (!here.length) { if (t < this.waits) { this.until = t + TIME.join * S; this.long = TIME.join * S; this.ver++; return; } this.over = true; return; }
       for (const s of [...this.sides.keys()]) if (!here.some((m) => m.t === s)) { this.sides.delete(s); for (const m of this.at(s)) this.members.delete(m.id); } // signed up and went away
       if (this.sides.size < 2) this.sides.set(HOUSE, { t: HOUSE, p: 0, quick: 0 }); return this.ask();
     }

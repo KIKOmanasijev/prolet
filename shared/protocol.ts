@@ -124,6 +124,7 @@ export type ClientMsg =
   | ({ t: 'ajvar' } & import('./ajvar.js').AjvarAsk)
   /** the quiz and the karaoke in Prolet, see quiz.ts */
   | ({ t: 'stage' } & import('./quiz.js').StageAsk)
+  | ({ t: 'agenda' } & import('./agenda.js').AgendaAsk)
   /** to Пониква and back, and the sledges there; see ponikva.ts */
   | import('./ponikva.js').PonikvaAsk
   /** at my table: open a board or join the one there, play against the house, a whole turn, give up; see tabla.ts */
@@ -250,6 +251,7 @@ export type ServerMsg =
   | ({ t: 'ajvar' } & import('./ajvar.js').AjvarTold)
   /** what is on at the microphone in Prolet, see quiz.ts */
   | ({ t: 'stage' } & import('./quiz.js').StageTold)
+  | ({ t: 'agenda' } & import('./agenda.js').AgendaTold)
   | import('./ponikva.js').PonikvaTold
   /** the board on my table, or that there is none */
   | { t: 'tabla'; g: import('./tabla.js').Seen | null }

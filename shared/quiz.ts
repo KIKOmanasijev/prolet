@@ -1,5 +1,5 @@
 /**
- * The quiz and the karaoke in Пролет. On Friday at 21:00 it is the big evening, at any other time whoever is there starts a small one.
+ * The evenings in Пролет: quiz, karaoke, open microphone, томбола and party. On Friday at 21:00 it is the big one, at any other time whoever is there starts a small one, or people plan one (agenda.ts).
  * A table is a team, also with one person at it. These are the rules both sides know; the questions are only on the server (server/questions.ts).
  */
 import { DAY, dayOf, momentOf } from './clock.js';
@@ -61,7 +61,7 @@ export const LIST = 12, ENOUGH_AFTER = 20;
 export const enough = (listeners: number) => Math.max(2, Math.ceil(listeners / 2));
 /** A mean that does not let one friend with five stars win against a full room. */
 export const score = (sum: number, n: number) => (n ? (sum + 3 * 2) / (n + 2) : 0);
-export const REACTS = ['clap', 'flower', 'boo'] as const;
+export const REACTS = ['clap', 'flower', 'boo', 'laugh'] as const;
 export type React = (typeof REACTS)[number];
 
 /* ---------- what goes over the line ---------- */
@@ -69,14 +69,16 @@ export interface Team { /** the table, or HOUSE */ t: number; who: string[]; ids
 export interface Song { name: string; /** mean of the stars, one decimal */ s: number; n: number }
 /** `left` and `long` in ms: of this part of the evening. */
 export interface Show {
-  k: 'quiz' | 'karaoke'; big?: 1; ph: 'join' | 'ask' | 'show' | 'end' | 'open' | 'ready' | 'sing' | 'stars'; left: number; long: number;
+  k: 'quiz' | 'karaoke' | 'tombola' | 'party'; big?: 1; /** karaoke without music: jokes, stories, poems */ talk?: 1; ph: 'join' | 'ask' | 'show' | 'end' | 'open' | 'ready' | 'sing' | 'stars' | 'call' | 'dance'; left: number; long: number;
   /** who has the microphone, or whose turn it is */ who?: string; name?: string;
   n?: number; of?: number; topic?: string; q?: string; a?: string[]; /** only when the time is up */ right?: number; says?: string; teams?: Team[]; /** first and last at the end */ won?: number[]; lost?: number; each?: number;
   list?: [string, string][]; beat?: number; /** ms since the song began */ at?: number; songs?: Song[]; best?: Song; stop?: [number, number]; loves?: [number, number]; /** the stars for the last song */ got?: Song;
+  /** томбола: how many cards play, what was called so far, who was first with a row and with a full card */ cards?: number; drawn?: number[]; row?: string; full?: string;
+  /** party: the meter, how many dance, and who danced most */ mood?: number; dancers?: number; top?: string;
 }
 /** What only this person is told. */
-export interface Mine { /** my table in this quiz */ t?: number; /** who at my table picked what */ picks?: [string, number][]; stars?: number; stop?: 1; /** listens from somewhere in town */ tune?: 1 }
+export interface Mine { /** my table in this quiz */ t?: number; /** who at my table picked what */ picks?: [string, number][]; stars?: number; stop?: 1; /** listens from somewhere in town */ tune?: 1; /** my card, and which places on it are marked */ card?: number[]; marks?: number[] }
 /** Who won last Friday. */
 export interface Week { quiz?: { names: string[] }; voice?: { name: string; s: number } }
-export type StageAsk = { do: 'quiz' | 'karaoke' | 'join' | 'begin' | 'go' | 'pick' | 'quit' | 'list' | 'unlist' | 'sing' | 'stop' | 'enough' | 'stars' | 'tune' | 'react'; /** a table, an answer, stars, a beat, a reaction */ i?: number };
-export interface StageTold { s?: Show | null; me?: Mine; week?: Week; /** somebody claps: who and what */ re?: [string, number]; /** the town is called: 1 a quarter of an hour before, 2 the tables sign up, 3 it begins */ call?: 1 | 2 | 3 }
+export type StageAsk = { do: 'quiz' | 'karaoke' | 'mic' | 'tombola' | 'party' | 'mark' | 'row' | 'full' | 'dj' | 'beat' | 'hype' | 'move' | 'join' | 'begin' | 'go' | 'pick' | 'quit' | 'list' | 'unlist' | 'sing' | 'stop' | 'enough' | 'stars' | 'tune' | 'react'; /** a table, an answer, stars, a beat, a reaction, a place on the card, a move */ i?: number; /** a move that was on the beat */ hit?: 1 };
+export interface StageTold { s?: Show | null; me?: Mine; week?: Week; /** somebody claps: who and what */ re?: [string, number]; /** somebody dances: who and which move */ mv?: [string, number]; /** the DJ wants to see hands, or the meter is full */ hype?: 1 | 2; /** the town is called: 1 a quarter of an hour before, 2 the tables sign up, 3 it begins */ call?: 1 | 2 | 3 }
