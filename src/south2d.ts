@@ -2,7 +2,7 @@
  * The map view behind the police station. The centre has pictures made in Blender; ул. Тодосија Паунов is painted while one
  * walks, piece by piece, from the same shapes the 3D view is built of. art/south.ts paints the big map with it.
  */
-import { MEND_LANES, MENDS, YARDS } from '../shared/mends.js';
+import { MEND_LANES, MENDS, PAVES, YARDS } from '../shared/mends.js';
 import { sprite, type Canvas, type Ctx } from './canvas.js';
 import { CHUNK, pic, type Pic } from './art.js';
 import { FONT } from './font.js';
@@ -30,7 +30,7 @@ export function paintSouth(c: Ctx, x0: number, y0: number, w: number, h: number,
   const disc = (x: number, y: number, r: number, col: string | CanvasPattern, up = 0) => { c.beginPath(); c.arc(X(x), Y(y - up), r * P, 0, 7); c.fillStyle = col; c.fill(); };
   c.fillStyle = fills(T.Grass); c.fillRect(0, 0, w * P, h * P);
   // The mended ways lie on grass only: they are drawn right after it, everything else comes on top
-  const mend = () => { for (const p of YARDS) if (sees(boxOf(p))) fill(p, fills(T.Gravel)); for (const [wide, t, p] of MENDS) if (sees(boxOf(p), wide)) stroke(p, fills(t), wide); for (const [wide, p] of MEND_LANES) if (sees(boxOf(p), wide)) stroke(p, fills(T.Road), wide); }; mend();
+  const mend = () => { for (const p of YARDS) if (sees(boxOf(p))) fill(p, fills(T.Gravel)); for (const p of PAVES) if (sees(boxOf(p))) fill(p, fills(T.Concrete)); for (const [wide, t, p] of MENDS) if (sees(boxOf(p), wide)) stroke(p, fills(t), wide); for (const [wide, p] of MEND_LANES) if (sees(boxOf(p), wide)) stroke(p, fills(T.Road), wide); }; mend();
   laySouth({ poly: (p, t) => { if (!sees(boxOf(p))) return; fill(p, fills(t)); if (t === T.Grass) { c.save(); path(p); c.clip(); mend(); c.restore(); } }, line: (p, wide, t) => { if (sees(boxOf(p), wide)) stroke(p, fills(t), wide); }, disc: (x, y, r, t) => { if (sees([x, y, x, y], r)) disc(x, y, r, fills(t)); } });
   c.strokeStyle = '#e6e5df'; for (const [list, wide] of [[southStripes, 0.48], [southLines, 0]] as const) for (const l of list) if (sees([Math.min(l[0], l[2]), Math.min(l[1], l[3]), Math.max(l[0], l[2]), Math.max(l[1], l[3])], 1)) { c.lineWidth = (wide || l[4]!) * P; c.lineCap = 'butt'; c.beginPath(); c.moveTo(X(l[0]), Y(l[1])); c.lineTo(X(l[2]), Y(l[3])); c.stroke(); }
   for (const p of RAILS) if (sees(boxOf(p), 3)) { stroke(p, '#857d70', 3); c.setLineDash([0.24 * P, 0.4 * P]); stroke(p, '#5a4a3c', 2.4); c.setLineDash([]); for (const o of [-0.72, 0.72]) stroke(p.map(([x, y]) => [x, y + o]), '#b9b0a6', 0.1); }

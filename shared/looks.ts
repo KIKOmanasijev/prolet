@@ -231,7 +231,7 @@ export const NAMES: Name[] = [
   { text: 'MR BLACK', x: 3, y: 124, w: 7, z: 3.0, h: 0.75, bg: '#121113', fg: '#f0ece0' },
   // Beyond the edge of the map; Албион, Нова 99 and Иднина-С as in the street pictures of June 2026
   { text: 'S STYLE BUTIK', x: 149, y: 128, w: 4.4, z: 2.5, h: 0.6, bg: '#1d1d20', fg: '#f0ede6' }, // listed
-  { text: 'АЛБИОН', x: 172, y: 150.4, w: 4, z: 2.5, h: 0.7, bg: '#8a9aac', fg: '#ffffff' },
+  { text: 'АЛБИОН', x: 170.9, y: 149.4, w: 3.2, z: 2.5, h: 0.7, bg: '#8a9aac', fg: '#ffffff' }, { text: 'КИДС', x: 174.8, y: 152.9, w: 1.7, z: 2.5, h: 0.55, bg: '#eaf2f2', fg: '#3f8fd0' }, { text: 'АНТЕП', x: 176.7, y: 154.5, w: 2.1, z: 2.55, h: 0.6, bg: '#f3efe6', fg: '#c8324a' },
   { text: 'НОВА 99', x: 182.4, y: 162.6, w: 5, z: 2.5, h: 0.75, bg: '#d3261f', fg: '#ffffff' },
   { text: 'ИДНИНА-С', x: 188.8, y: 169.3, w: 4.6, z: 2.3, h: 0.55, bg: '#eef0ec', fg: '#2a4f86' },
   { text: 'ЛОВЕН ДОМ', x: 98.5, y: 31, w: 4.6, z: 2.75, h: 0.55, bg: '#2e5a3c', fg: '#f3e6cb' }, // listed

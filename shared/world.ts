@@ -26,7 +26,7 @@ import { LOWER } from './karev.js';
 import { UPPER } from './north-data.js';
 import { layEastMouths } from './east.js';
 import { layWestMouths } from './west.js';
-import { MEND_LANES, MENDS, YARDS } from './mends.js';
+import { MEND_LANES, MENDS, PAVES, YARDS } from './mends.js';
 import { STONE, TAPS } from './mends-data.js';
 import { layNorth } from './north.js';
 import { CORNERS, hubBlocks, hubTables } from './greenhub.js';
@@ -285,6 +285,7 @@ function layPiece(S: number, W: number, H: number, OX: number, OY: number) {
   // What was missing between all these: only where there is still grass, so nothing that is drawn changes
   const mend = () => {
     for (const p of YARDS) fill(p, (tx, ty) => { const i = idx(tx, ty); if (tiles[i] === T.Grass) tiles[i] = T.Gravel; });
+    for (const p of PAVES) fill(p, (tx, ty) => { const i = idx(tx, ty); if (tiles[i] === T.Grass) tiles[i] = T.Concrete; });
     for (const [w, t, p] of MENDS) line(p, w, t as T, T.Grass);
     for (const [w, p] of MEND_LANES) { line(p, w, T.Road, T.Grass); line(p, w, T.Road, T.Concrete); }
   };

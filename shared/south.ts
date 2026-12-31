@@ -229,7 +229,7 @@ export const SOUTH_FENCES: [FenceKind, Pt[]][] = [
 /** Not in OpenStreetMap: where they were seen, sizes estimated. */
 const SEEN: [string, Pt[]][] = [
   ['admiral', [[229, 247.1], [227.1, 259], [215.2, 257], [217.2, 245.1]]], // one floor, built onto the corner of the block
-  ['bus-office', [[183.6, 229.4], [189, 230], [188, 239.6], [182.6, 239]]], ['smile', [[206.5, 192.6], [210.6, 196.2], [213, 193.4], [209, 189.8]]], ['kiosk-blue', plot(B, 44, 48, -9.4, -12.4)],
+  ['bus-office', [[183.6, 229.4], [189, 230], [188, 239.6], [182.6, 239]]], ['kiosk-blue', plot(B, 44, 48, -9.4, -12.4)],
   ['dekordom', [[584, 331], [595.5, 322.8], [602, 331.5], [590.5, 340]]], ['strip-filipova', plot(C, 16, 38, -13.4, -19)],
   ['strip-beldona', plot(C, 72, 97, -12.4, -20.5)], ['urban-bakery', plot(C, 103, 120, -12.6, -21)], ['wood-shop', plot(C, 123, 131, -12.8, -19)],
   ['bobi', plot(C, 357, 366, -12.6, -17)], ['burek', plot(C, 369, 376, -12.8, -17)], ['hall-brown', [[868, 74], [886, 82], [881, 93], [863, 85]]],
