@@ -106,7 +106,7 @@ export function thinned(hist: Dot[], day: number): Dot[] {
 export type Entry = [day: number, code: number, n: number];
 export const DIARY = 60, BEST_FROM = 500;
 /** Kept by number: never reorder, only add. */
-export const CODE = { hello: 0, begun: 1, level: 2, rank: 3, worth: 4, named: 5, place: 6, places: 7, car: 8, tool: 9, race: 10, given: 11, people: 12, best: 13, page: 14, season: 15 } as const;
+export const CODE = { hello: 0, begun: 1, level: 2, rank: 3, worth: 4, named: 5, place: 6, places: 7, car: 8, tool: 9, race: 10, given: 11, people: 12, best: 13, page: 14, season: 15, chief: 16 } as const;
 export const WORTHS = [2000, 5000, 10_000, 25_000, 50_000, 100_000, 250_000, 500_000, 1_000_000, 5_000_000];
 const LEVELS_TOLD = [5, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120];
 const SEASONS_TOLD = 6;
@@ -145,6 +145,7 @@ export function entryText(code: number, n: number): string {
     case CODE.people: return n === 1 ? 'Прв вистински играч кај тебе' : 'Десет различни луѓе ти рекоа фала';
     case CODE.page: return `Отворена ${n}. страница`;
     case CODE.season: return honourText([Math.floor(n / 1000), Math.floor(n / 10) % 100, n % 10]);
+    case CODE.chief: return `Прв пат шеф на смена: ${TRADES.find((x) => x.c === n)?.name ?? ''}`;
     case CODE.best: return `Најдобар ден досега: +${den(n)} ден`;
   }
   return '';

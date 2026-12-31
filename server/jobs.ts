@@ -9,6 +9,7 @@ import { atBar, BAR, blocked, idx, OX, OY, PARK_PATHS, parkBins, T, type World }
 import { inJail, jailSpot } from '../shared/station.js';
 import { callPay, CRIMES, DRIVER, drinkName, FARE, fareOf, JAILED, LAW, levelOf, LITTER, TIDY, NAMES, OFFICER, PARCEL, STOPS, WALK, WARM, warmFor, type Customer, type Hand, type Job, type Litter } from '../shared/jobs.js';
 import { CAKE, delivered, dents, driven, PACE, patrolled, quick, served, SHAKEN, SMOOTH, WORTH, type CareerId, type Exam, type Grade } from '../shared/careers.js';
+import { HALL } from '../shared/crews.js';
 import { FISHING } from '../shared/fish.js';
 import { MIX, type Twist } from '../shared/acts.js';
 import type { Careers } from './career.js';
@@ -133,7 +134,7 @@ export class Jobs {
   /* ---------- waiter ---------- */
   startWaiter(p: Player) {
     if (this.doing.has(p.id) || p.table !== null || p.car != null || p.leash || !atBar(p.x, p.y, 1)) return;
-    if ([...this.doing.values()].filter((d) => d.k === 'waiter').length >= 6) return this.note(p.id, 'Веќе служат шестмина. Обиди се подоцна!');
+    if ([...this.doing.values()].filter((d) => d.k === 'waiter').length >= HALL) return this.note(p.id, 'Салата е полна со келнери. Обиди се подоцна!');
     const no = this.h.careers.begin(p.id, 'prolet'); if (no) return this.note(p.id, no);
     this.nextGuest(p);
   }
@@ -289,7 +290,7 @@ export class Jobs {
     return { who, place: q.place, metres: 0, from: 0, until: 0, span: 0, cond: 100, cake: false, food: FOODS[q.food].toLowerCase(), real: q, ...(more && { more }) };
   }
   /** Whoever cooked it brings it, too. */
-  brings(p: Player, q: Parcel) { if (this.doing.has(p.id) || p.table !== null || p.car != null || p.leash || this.h.careers.begin(p.id, 'courier')) return false; q.took(p.id); this.load(p, { ...this.toBack(), hands: [this.called(q, MIX.bonus)] }); return true; }
+  brings(p: Player, q: Parcel) { if (this.doing.has(p.id) || p.table !== null || p.car != null || p.leash || this.h.careers.begin(p.id, 'courier', true)) return false; q.took(p.id); this.load(p, { ...this.toBack(), hands: [this.called(q, MIX.bonus)] }); return true; }
   /** Into their hands, and the clock runs. */
   private load(p: Player, d: Doing) {
     const t = this.h.now(), l = d.hands!, apart = l.reduce((s, o, i) => s + (i ? Math.hypot(o.who.x - l[i - 1].who.x, o.who.y - l[i - 1].who.y) * DETOUR : 0), 0), bar = this.bar[Math.floor(this.bar.length / 2)]; this.h.careers.fair.begin(p.id);

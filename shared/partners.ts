@@ -54,7 +54,7 @@ export const DUEL = { wins: 5, rest: 7, tired: 0.5 };
 /** Only for whoever holds a part of the place. */
 export interface BooksSide {
   /** how many of ten are mine; do I run it; parts nobody holds */ part: number; lead: boolean; free: number; /** name, parts, days since they were here */ holders: [string, number, number][];
-  /** who works there: name, percent on top, shifts today, in all */ staff: [string, number, number, number][]; want?: number; shifts: number;
+  /** who works there: name, percent on top, shifts today, in all; what it goes down to (-1: it does not), and ms until they leave */ staff: [string, number, number, number, number?, number?][]; /** a resident helps out, see helpers.ts */ help?: true; want?: number; shifts: number;
   sup?: { k: number; days: number }; card: boolean; music: 'no' | 'on' | 'late'; guild?: string; chain: boolean;
   /** all of that together, for looking ahead; `least`: goods that have to be taken */ like: number; cost: number; fee: number; /** only for a factory */ works?: import('./factory.js').WorksTold;
   rival?: { name: string; me: number; him: number; move?: number; days?: number; /** den a day that the move takes from me */ lost?: number }; wins: number; rests: { name: string; days: number }[];
@@ -67,9 +67,9 @@ export interface Offer {
   /** somebody else's worker: what they have now, ms until they may answer; `match`: I am the one who can offer the same */ was?: number; wait?: number; match?: true; name?: string;
 }
 export interface Pact { id: string; mine: boolean; who: string; at: At; n: number; left: number; den: number; paid: number; dep: number; ms: number }
-export interface Job { at: At; who: string; v: number; /** done today */ today: number; /** den from the town for a good shift, and the most the owner adds */ wage: number; top: number; open: boolean }
+export interface Job { at: At; who: string; v: number; /** done today */ today: number; /** den from the town for a good shift, and the most the owner adds */ wage: number; top: number; open: boolean; /** ms until it ends */ out?: number }
 export type SideTold = { t: 'side'; offers: Offer[]; pacts: Pact[]; jobs: Job[]; guild?: { name: string; who: string[] } };
 export type SideAsk = {
-  t: 'side'; do: 'see' | 'buy' | 'out' | 'offer' | 'take' | 'yes' | 'no' | 'match' | 'want' | 'apply' | 'hire' | 'raise' | 'fire' | 'quit' | 'shift' | 'work' | 'break' | 'supply' | 'card' | 'music' | 'guild' | 'invite' | 'leave';
+  t: 'side'; do: 'see' | 'buy' | 'out' | 'offer' | 'take' | 'yes' | 'no' | 'match' | 'want' | 'apply' | 'hire' | 'raise' | 'lower' | 'fire' | 'helper' | 'quit' | 'shift' | 'work' | 'break' | 'supply' | 'card' | 'music' | 'guild' | 'invite' | 'leave';
   /** a place, an offer or a contract */ id?: string; /** a player */ to?: string; v?: number | number[];
 };

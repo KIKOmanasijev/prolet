@@ -9,26 +9,27 @@ import { WAGE_MIN, CAREERS } from '../shared/careers.js';
 import { levelOf } from '../shared/levels.js';
 import { townLevel } from '../shared/legacy.js';
 import { CARD, CHAIN, DUEL, FROM_LEVEL, GONE, GUILD, MOVES, MUSIC, musicCost, OFFER, OWNER_KEEPS, partPrice, POACH, SHARE, STAFF, SUPPLIERS, supplyBreak, TEN, topOf, WORK, type At, type BooksSide, type Offer } from '../shared/partners.js';
+import { HELPER, NOTICE, severance } from '../shared/helpers.js';
 import { FACTORY } from '../shared/factory.js';
 import { POSTER_TOWN } from '../shared/power.js';
 import { cleanText, MAX_NAME, type Player } from '../shared/protocol.js';
-import { tooMuch } from './gifts.js';
+import { gave, tooMuch } from './gifts.js';
 import type { Kept } from './purse.js';
 import type { Firm, FirmHost, Firms } from './firms.js';
 
 /** One holder: last day here, den that wait for them, holds since, name. */
 export interface Cut { v: number; t: number; s: number; w: string }
-/** Somebody who works there: key, name, percent on top, since, shifts in all, the day somebody else last asked them. */
-export interface Hand { k: string; w: string; v: number; s: number; n: number; o?: number }
+/** Somebody who works there: key, name, percent on top, since, shifts in all, the day somebody else last asked them; a lower wage from that day on, and the day it was decided; leaves at that moment. */
+export interface Hand { k: string; w: string; v: number; s: number; n: number; o?: number; lo?: [number, number, number]; z?: number }
 /** What a place keeps of this; all of it may be missing. `cut` is there exactly when one person does not hold all ten parts. */
-export interface FirmMore { cut?: Record<string, Cut>; staff?: Hand[]; want?: number; /** shifts of this day, by whom; good ones */ turn?: { d: number; g: number; l: [string, number][] }; /** supplier, last day */ sup?: [number, number]; card?: 1; /** the day with music */ mus?: number; /** spot of the rival, evenings for me, for them */ duel?: [number, number, number]; wins?: number }
+export interface FirmMore { cut?: Record<string, Cut>; staff?: Hand[]; /** a resident in a free spot */ help?: 1; want?: number; /** shifts of this day, by whom; good ones */ turn?: { d: number; g: number; l: [string, number][] }; /** supplier, last day */ sup?: [number, number]; card?: 1; /** the day with music */ mus?: number; /** spot of the rival, evenings for me, for them */ duel?: [number, number, number]; wins?: number }
 interface Deal { id: string; what: Offer['what']; firm?: string; /** who made it, and for whom: keys, never sent to a browser */ a: string; an: string; b: string; bn: string; n: number; den: number; v: number; days: number; held: number; until: number; /** when somebody else's worker may answer; the place they work in; was the same offered */ open?: number; old?: string; same?: 1 }
 interface Pact { id: string; firm: string; a: string; an: string; b: string; bn: string; n: number; left: number; den: number; paid: number; dep: number; until: number }
 interface Guild { id: string; n: number; m: [string, string][] }
 interface Move { m: number; to: number; by: string }
 
 const DAY = 86_400_000, HOUR = 3_600_000, RICH = 1_000_000_000, MOST = 2000;
-export const MORE_KEYS = ['cut', 'staff', 'want', 'turn', 'sup', 'card', 'mus', 'duel', 'wins'] as const;
+export const MORE_KEYS = ['cut', 'staff', 'help', 'want', 'turn', 'sup', 'card', 'mus', 'duel', 'wins'] as const;
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v), str = (v: unknown): v is string => typeof v === 'string' && v !== '' && v !== '__proto__' && v.length < 200, whole = (v: unknown, a: number, b: number): v is number => Number.isInteger(v) && (v as number) >= a && (v as number) <= b;
 const num = (v: unknown, a: number, b: number, or: number) => (typeof v === 'number' && Number.isFinite(v) ? clamp(v, a, b) : or), name = (v: unknown) => cleanText(v, MAX_NAME);
 export const dots = (n: number) => String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g, '.');
@@ -42,7 +43,7 @@ export function cleanOwn(v: unknown): [string, number][] | null {
 export function cleanMore(v: Record<string, unknown>, own: [string, number][], kind: Kind): FirmMore {
   const out: FirmMore = {}, day = (x: unknown) => num(x, 0, 1e6, 0);
   if (own.length > 1 || own[0][1] < TEN) out.cut = Object.fromEntries(own.map(([k]) => { const c = isObj(v.cut) && isObj(v.cut[k]) ? v.cut[k] : {}; return [k, { v: 'v' in c ? day(c.v) : day(v.visit), t: num(c.t, 0, RICH, 0), s: 's' in c ? day(c.s) : day(v.open), w: name(c.w ?? v.who) }]; }));
-  if (Array.isArray(v.staff)) { const l = v.staff.filter((h): h is Record<string, unknown> => isObj(h) && str(h.k)).slice(0, STAFF.most[kind]).map((h): Hand => ({ k: h.k as string, w: name(h.w), v: Math.round(num(h.v, 0, STAFF.steps.at(-1)!, 0)), s: day(h.s), n: Math.round(num(h.n, 0, 1e6, 0)), ...(day(h.o) && { o: day(h.o) }) })); if (l.length) out.staff = l; }
+  if (Array.isArray(v.staff)) { const l = v.staff.filter((h): h is Record<string, unknown> => isObj(h) && str(h.k)).slice(0, STAFF.most[kind]).map((h): Hand => ({ k: h.k as string, w: name(h.w), v: Math.round(num(h.v, 0, STAFF.steps.at(-1)!, 0)), s: day(h.s), n: Math.round(num(h.n, 0, 1e6, 0)), ...(day(h.o) && { o: day(h.o) }), ...(Array.isArray(h.lo) && h.lo.length === 3 && STAFF.steps.includes(h.lo[0]) && whole(h.lo[1], 0, 1e6) && whole(h.lo[2], 0, 1e6) && { lo: [h.lo[0], h.lo[1], h.lo[2]] as [number, number, number] }), ...(num(h.z, 1, 1e15, 0) > 0 && { z: num(h.z, 1, 1e15, 0) }) })); if (l.length) out.staff = l; } if (v.help && (out.staff?.length ?? 0) < STAFF.most[kind]) out.help = 1;
   if (STAFF.steps.includes(v.want as number)) out.want = v.want as number; if (isObj(v.turn) && whole(v.turn.d, 0, 1e6)) out.turn = { d: v.turn.d, g: Math.round(num(v.turn.g, 0, 99, 0)), l: (Array.isArray(v.turn.l) ? v.turn.l : []).filter((x): x is [string, number] => Array.isArray(x) && str(x[0]) && whole(x[1], 0, 99)).slice(0, 50).map(([k, n]) => [k, n]) };
   if (Array.isArray(v.sup) && whole(v.sup[0], 0, SUPPLIERS.length - 1) && whole(v.sup[1], 0, 1e6)) out.sup = [v.sup[0], v.sup[1]]; if (v.card) out.card = 1; if (whole(v.mus, 1, 1e6)) out.mus = v.mus;
   if (Array.isArray(v.duel) && v.duel.length === 3 && v.duel.every((x) => whole(x, 0, 99))) out.duel = [...v.duel] as [number, number, number]; if (whole(v.wins, 1, 1e6)) out.wins = v.wins; return out;
@@ -187,8 +188,10 @@ export class Partners {
   did(f: Firm, key: string) { return f.turn?.d === this.f.today() ? f.turn.l.find(([k]) => k === key)?.[1] ?? 0 : 0; }
   /** One more shift of today, by whom; good ones help the place. */
   works(f: Firm, key: string, grade: number) { const t = this.turn(f), l = t.l.find(([k]) => k === key); if (l) l[1]++; else t.l.push([key, 1]); if (grade < 2) t.g++; this.f.dirty = true; }
-  private employs(f: Firm, key: string, who: string, v: number) { (f.staff ??= []).push({ k: key, w: name(who), v, s: this.f.today(), n: 0 }); if (f.staff.length >= STAFF.most[f.kind]) delete f.want; this.f.dirty = true; }
+  private employs(f: Firm, key: string, who: string, v: number) { (f.staff ??= []).push({ k: key, w: name(who), v, s: this.f.today(), n: 0 }); if (f.staff.length >= STAFF.most[f.kind]) { delete f.want; if (f.help) { delete f.help; this.f.writes(f.own[0][0], `${who} го зема местото на помошникот во „${this.plain(f)}“.`); } } this.f.dirty = true; }
   private lets(f: Firm, key: string) { f.staff = f.staff?.filter((s) => s.k !== key); if (!f.staff?.length) delete f.staff; this.f.dirty = true; }
+  /** Wages that go down from today on, and people whose last day is over. */
+  private dues(f: Firm) { const day = this.f.today(), t = this.h.now(); for (const s of [...(f.staff ?? [])]) { if (s.lo && s.v > s.lo[0] && day >= s.lo[1]) { s.v = s.lo[0]; this.f.dirty = true; } if (s.z && t >= s.z) { this.lets(f, s.k); this.f.writes(s.k, `Работата во „${this.plain(f)}“ заврши. Звањето и сè што заработи се твои.`); this.f.writes(f.own[0][0], `${s.w} веќе не работи во „${this.plain(f)}“.`); this.tells(s.k, f.own[0][0]); } } }
   private room(id: string, f: Firm) { if ((f.staff?.length ?? 0) < STAFF.most[f.kind]) return true; this.f.note(id, `Тука има работа за најмногу ${STAFF.most[f.kind]}`); return false; }
   private hires(id: string, key: string, f: Firm, p: Player, to: unknown, v: unknown) {
     const say = (t: string) => this.f.note(id, t), q = this.player(to, key), u = this.h.purse(id)!, level = levelOf(u.xp); if (!STAFF.steps.includes(v as number)) return; if (level < FROM_LEVEL.hire) return say(`Вработуваш од ниво ${FROM_LEVEL.hire}`); if (!q) return say('Може само некој што е во градот и има паричник'); if (levelOf(q.u.xp) < FROM_LEVEL.worker) return say(`Работа во дуќан се зема од ниво ${FROM_LEVEL.worker}`); if (!this.room(id, f)) return;
@@ -207,8 +210,8 @@ export class Partners {
     if (p.car != null || !reaches(f.kind, f.spot, p.x, p.y, 1)) return say(`Се работи на самото место: ${whereOf(f.kind, f.spot)}`); this.f.serves(id, f);
   }
   shifted(id: string, f: Firm, grade: 0 | 1 | 2 | 3) {
-    const key = this.f.key(id); if (key === undefined || this.did(f, key) >= STAFF.shifts) return; const h = this.hand(f, key), x = this.pacts.find((o) => o.b === key && o.firm === f.id); if (!h && !x) return; this.works(f, key, grade); if (h) h.n++; this.f.works.counts(f, grade);
-    this.h.work(id, STAFF.minutes, grade, 'Смена во дуќан', h && h.v > 0 ? { v: h.v / 100, most: topOf(f.kind), paid: (den) => { f.now.f += den; f.now.r -= den; } } : undefined);
+    const key = this.f.key(id); if (key === undefined || this.did(f, key) >= STAFF.shifts) return; const h = this.hand(f, key), x = this.pacts.find((o) => o.b === key && o.firm === f.id); if (!h && !x) return; this.works(f, key, grade); if (h) h.n++; this.f.works.counts(f, grade); const more = h ? h.v / 100 + (this.h.crew?.adds(f, key) ?? 0) : 0; if (h) this.h.crew?.shift(f, key, h.w, STAFF.minutes, grade);
+    this.h.work(id, STAFF.minutes, grade, 'Смена во дуќан', more > 0 ? { v: more, most: topOf(f.kind), paid: (den) => { f.now.f += den; f.now.r -= den; } } : undefined);
     if (x && grade < 3) { const den = x.left === 1 ? x.den - x.paid : Math.floor(x.den / x.n); x.paid += den; x.left--; this.h.pay(id, den, 0, 'Договор'); if (!x.left) { this.pacts = this.pacts.filter((o) => o !== x); this.f.gives(key, x.dep, 'Договорот е исполнет! И капарот ти е вратен.', 'Вратен капар'); this.f.writes(x.a, `${x.bn} го исполни договорот: ${shifts(x.n)} во „${this.plain(f)}“.`); this.h.kept?.(x.a, key); } this.h.purses().save(); }
     this.tells(key, f.own[0][0]);
   }
@@ -232,11 +235,11 @@ export class Partners {
   /** This place is gone, or `from` does not run it any more: nobody waits for anything there. */
   ended(f: Firm, from?: string) {
     for (const x of this.pacts.filter((o) => o.firm === f.id && (from === undefined || o.a === from))) this.broken(x, true); for (const d of this.deals.filter((o) => o.firm === f.id || o.old === f.id)) if (d.firm === f.id) this.back(d, d.held ? `Понудата за „${this.plain(f)}“ веќе не важи. Парите ти се вратени.` : ''); else { delete d.old; delete d.open; }
-    for (const s of f.staff ?? []) { this.f.writes(s.k, `„${this.plain(f)}“ има нов газда, па твојата работа таму заврши.`); } const l = f.staff?.map((s) => s.k) ?? []; delete f.staff; delete f.want; delete f.sup; delete f.duel; this.f.dirty = true; this.tells(...l);
+    for (const s of f.staff ?? []) { this.f.writes(s.k, `„${this.plain(f)}“ има нов газда, па твојата работа таму заврши.`); } const l = f.staff?.map((s) => s.k) ?? []; delete f.staff; delete f.help; delete f.want; delete f.sup; delete f.duel; this.f.dirty = true; this.tells(...l);
   }
   /** Offers and contracts whose time is over. */
   settle() {
-    const t = this.h.now(); for (const d of this.deals.filter((o) => t >= o.until)) this.back(d, `Нема одговор од ${d.bn}. Понудата истече${d.held ? ' и парите се вратени' : ''}.`);
+    for (const f of this.f.firms) if (f.staff) this.dues(f); const t = this.h.now(); for (const d of this.deals.filter((o) => t >= o.until)) this.back(d, `Нема одговор од ${d.bn}. Понудата истече${d.held ? ' и парите се вратени' : ''}.`);
     for (const x of this.pacts.filter((o) => t >= o.until)) { const f = this.f.firms.find((o) => o.id === x.firm); this.broken(x, !f || this.f.shut(f, this.f.today())); }
   }
 
@@ -251,7 +254,7 @@ export class Partners {
   /* ---------- what a place gets from all this ---------- */
   private twins(f: Firm) { const key = f.own[0][0]; return f.name < REAL && levelOf(this.h.purses().get(key)?.xp ?? 0) >= FROM_LEVEL.chain && this.f.led(key).some((o) => o !== f && o.name % WORDS.length === f.name % WORDS.length && o.name < REAL); }
   /** How much more it is liked, what the goods cost against the usual, and what card and dues take, as part of a normal day. */
-  gains(f: Firm, day: number, hour = 0) { const g = this.united(f.own[0][0]); return { like: (f.card ? CARD.like : 1) * (g ? GUILD.like : 1) * (this.twins(f) ? CHAIN : 1) * (1 + STAFF.like * this.good(f, day)) * (f.mus === day && hour >= MUSIC.from && hour < MUSIC.to ? MUSIC.like : 1) * (f.flyer !== undefined && f.flyer >= day ? POSTER_TOWN.like : 1), cost: (g ? GUILD.goods : 1) * (f.sup && f.sup[1] >= day ? 1 - SUPPLIERS[f.sup[0]].off : 1), fee: (f.card ? CARD.fee : 0) + (g ? GUILD.fee : 0) }; }
+  gains(f: Firm, day: number, hour = 0) { const g = this.united(f.own[0][0]); return { like: (f.card ? CARD.like : 1) * (g ? GUILD.like : 1) * (this.twins(f) ? CHAIN : 1) * (1 + STAFF.like * this.good(f, day)) * (f.help && day <= f.visit ? 1 + HELPER.like : 1) * (f.mus === day && hour >= MUSIC.from && hour < MUSIC.to ? MUSIC.like : 1) * (f.flyer !== undefined && f.flyer >= day ? POSTER_TOWN.like : 1), cost: (g ? GUILD.goods : 1) * (f.sup && f.sup[1] >= day ? 1 - SUPPLIERS[f.sup[0]].off : 1), fee: (f.card ? CARD.fee : 0) + (g ? GUILD.fee : 0) + (f.help ? HELPER.fee : 0) }; }
   /** Goods that have to be taken today, as part of a normal day at normal cost. */
   least(f: Firm, day: number) { return f.sup && f.sup[1] >= day ? SUPPLIERS[f.sup[0]].least * (1 - SUPPLIERS[f.sup[0]].off) : 0; }
 
@@ -278,7 +281,7 @@ export class Partners {
     const day = this.f.today(), g = this.gains(f, day), d = f.duel, k = d && `${f.kind}-${d[0]}`, m = k ? this.moves[k] : undefined, on = m && m.to >= day ? m : undefined, hour = this.f.hour(); let lost = 0;
     if (d && on) { const x = this.rival(f.kind, d[0], day), like = st.liked.get(d[0]) ?? 0, plain = (like / x.like) * x.seen ** 1.8 * this.rival(f.kind, d[0], day, true).like, mine = st.liked.get(f.spot) ?? 0, now = servedOf(f.kind, mine, st.sum - mine, st.places, st.more), was = servedOf(f.kind, mine, st.sum - mine - like + plain, st.places, st.more); lost = (was - now) * (f.p - SUPPLY) * (1 - (this.h.tax?.() ?? PROFIT_TAX)); }
     return {
-      part: this.n(f, key), lead: f.own[0][0] === key, free: this.free(f), holders: f.own.map(([o, n]) => [f.cut?.[o].w ?? f.who, n, Math.max(0, day - (f.cut?.[o].v ?? f.visit))]), staff: (f.staff ?? []).map((s) => [s.w, s.v, this.did(f, s.k), s.n]), ...(f.want !== undefined && { want: f.want }), shifts: this.good(f, day),
+      part: this.n(f, key), lead: f.own[0][0] === key, free: this.free(f), holders: f.own.map(([o, n]) => [f.cut?.[o].w ?? f.who, n, Math.max(0, day - (f.cut?.[o].v ?? f.visit))]), staff: (f.staff ?? []).map((s) => [s.w, s.v, this.did(f, s.k), s.n, ...((s.lo && s.lo[0] < s.v) || s.z ? [s.lo && s.lo[0] < s.v ? s.lo[0] : -1, ...(s.z ? [Math.max(0, s.z - this.h.now())] : [])] : [])] as BooksSide['staff'][0]), ...(f.help && { help: true as const }), ...(f.want !== undefined && { want: f.want }), shifts: this.good(f, day),
       ...(f.sup && f.sup[1] >= day && { sup: { k: f.sup[0], days: f.sup[1] - day + 1 } }), card: !!f.card, music: f.mus === day ? 'on' : hour >= MUSIC.from ? 'late' : 'no', ...(this.united(f.own[0][0]) && { guild: WORDS[this.united(f.own[0][0])!.n] }), chain: this.twins(f), ...g, ...(f.kind === FACTORY && { works: this.f.works.told(f, key) }),
       ...(d && { rival: { name: rivalOf(f.kind, d[0]).name, me: d[1], him: d[2], ...(on && { move: on.m, days: on.to - day + 1, lost: Math.max(0, lost) }) } }), wins: f.wins ?? 0, rests: Object.entries(this.tired).filter(([x, to]) => to >= day && x.startsWith(`${f.kind}-`)).map(([x, to]) => ({ name: rivalOf(f.kind, Number(x.split('-')[1])).name, days: to - day + 1 })),
     };
@@ -292,7 +295,7 @@ export class Partners {
         ...(f && (d.what === 'share' || d.what === 'take') && { ...(l.length && { brings: Math.round(((l.reduce((s, x) => s + x[2], 0) / l.length) * d.n) / TEN) }), worth: partPrice(valueOf(f.kind, f.ups), d.n), owe: Math.ceil((f.owe * d.n) / TEN) }), ...(was !== undefined && { was }), ...(d.open && !d.same && t < d.open && { wait: d.open - t }), ...(match && { match: true as const, name: d.bn }) };
     });
     const pacts = this.pacts.filter((x) => x.a === key || x.b === key).flatMap((x) => { const f = of(x.firm); return f ? [{ id: x.id, mine: x.a === key, who: x.a === key ? x.bn : x.an, at: this.at(f), n: x.n, left: x.left, den: x.den, paid: x.paid, dep: x.dep, ms: Math.max(0, x.until - t) }] : []; });
-    const jobs = this.f.firms.filter((f) => this.hand(f, key) || this.pacts.some((x) => x.b === key && x.firm === f.id)).map((f) => ({ at: this.at(f), who: f.who, v: this.hand(f, key)?.v ?? -1, today: this.did(f, key), wage: WAGE_MIN[rank - 1] * STAFF.minutes, top: topOf(f.kind), open: !this.f.shut(f, this.f.today()) }));
+    const jobs = this.f.firms.filter((f) => this.hand(f, key) || this.pacts.some((x) => x.b === key && x.firm === f.id)).map((f) => ({ at: this.at(f), who: f.who, v: this.hand(f, key)?.v ?? -1, today: this.did(f, key), wage: WAGE_MIN[rank - 1] * STAFF.minutes, top: topOf(f.kind), open: !this.f.shut(f, this.f.today()), ...(this.hand(f, key)?.z && { out: Math.max(0, this.hand(f, key)!.z! - t) }) }));
     this.h.tell(id, { t: 'side', offers, pacts, jobs, ...(g && { guild: { name: WORDS[g.n], who: g.m.map(([, w]) => w) } }) });
   }
 
@@ -326,8 +329,18 @@ export class Partners {
     switch (m.do) {
       case 'want': if (v === -1) delete f.want; else { if (from(FROM_LEVEL.hire, 'Вработуваш') || !STAFF.steps.includes(v as number) || !this.room(id, f)) return; f.want = v as number; say(`Огласот е пуштен: +${v} % на платата. Секој во градот може да се јави.`); } break;
       case 'hire': return this.hires(id, key, f, p, m.to, v);
-      case 'raise': { const [i, pct] = Array.isArray(v) ? v : [], h = f.staff?.[i as number]; if (!h || !STAFF.steps.includes(pct) || pct <= h.v) return; h.v = pct; this.f.writes(h.k, `Подобра плата во „${this.plain(f)}“: сега +${pct} %.`); this.tells(h.k); break; }
-      case 'fire': { const h = f.staff?.[v as number]; if (!whole(v, 0, 9) || !h) return; this.lets(f, h.k); this.f.writes(h.k, `Работата во „${this.plain(f)}“ заврши. Сè што заработи ти е веќе платено.`); this.tells(h.k); break; }
+      case 'raise': { const [i, pct] = Array.isArray(v) ? v : [], h = f.staff?.[i as number]; if (!h || !STAFF.steps.includes(pct) || (pct <= h.v && !(h.lo && h.lo[0] < h.v && pct === h.v))) return; h.v = pct; if (h.lo && h.lo[0] < pct) h.lo[0] = pct; this.f.writes(h.k, `Подобра плата во „${this.plain(f)}“: сега +${pct} %.`); this.tells(h.k); break; }
+      // One step, once a week, and from tomorrow on: whoever is in the middle of a shift is paid as agreed
+      case 'lower': { const h = f.staff?.[v as number], day = this.f.today(), at = h ? STAFF.steps.indexOf(h.v) : -1; if (!whole(v, 0, 9) || !h || at < 1) return; if (h.lo && day - h.lo[2] < NOTICE.lower) return say(`Платата се намалува најмногу еднаш неделно. Пак за ${days(NOTICE.lower - day + h.lo[2])}.`); h.lo = [STAFF.steps[at - 1], day + 1, day]; this.f.writes(h.k, `Платата во „${this.plain(f)}“ од утре е +${h.lo[0]} %. Денешните смени се по старо.`); this.tells(h.k); break; }
+      // A day's notice, or the shifts of this day paid at once; -1: it was not meant like that
+      case 'fire': {
+        const [i, now] = Array.isArray(v) ? v : [v, 0], h = f.staff?.[i as number]; if (!whole(i, 0, 9) || !h) return;
+        if (now === -1) { if (!h.z) return; delete h.z; this.f.writes(h.k, `Сепак остануваш во „${this.plain(f)}“!`); this.tells(h.k); break; }
+        if (now !== 1) { if (h.z) return; h.z = this.h.now() + NOTICE.ms; this.f.writes(h.k, `Работата во „${this.plain(f)}“ завршува за 24 часа. Дотогаш смените ти се плаќаат, а звањето останува твое.`); this.tells(h.k); break; }
+        const den = severance(this.h.purses().get(h.k)?.work?.r[CAREERS.indexOf('shop')] ?? 1, this.did(f, h.k), h.v), t = this.h.now(), why = den ? tooMuch(u, den, t) : null; if (u.coins < den) return say(`За веднаш треба да ги платиш денешните смени: ${dots(den)} ден, а имаш ${dots(u.coins)}`); if (why) return say('Толку одеднаш денес не може. Може со најава од 24 часа.');
+        if (den) { gave(u, den, t); this.h.pay(id, -den, 0, 'Платени смени'); } this.lets(f, h.k); this.f.gives(h.k, den, `Работата во „${this.plain(f)}“ заврши. ${den ? `Доби ${dots(den)} ден за денешните смени. ` : ''}Звањето останува твое.`, 'Платени смени'); this.h.purses().save(); this.tells(h.k); break;
+      }
+      case 'helper': if (!v) { if (!f.help) return; delete f.help; } else { if (f.help || realOf(f.kind, f.spot) !== undefined || !this.room(id, f)) return; f.help = 1; say('Помошникот почнува веднаш. Помага само во деновите кога и ти наминуваш.'); } break;
       case 'work': return this.contracts(id, key, f, p, m.to, v);
       case 'supply': {
         const day = this.f.today(), had = f.sup && f.sup[1] >= day ? f.sup : undefined; if (v === -1) { if (!had) return; const den = supplyBreak(f.kind, had[0], had[1] - day + 1); if (u.coins < den) return say(`Прекинот чини ${dots(den)} ден, а имаш ${dots(u.coins)}`); if (den) this.h.pay(id, -den, 0, 'Прекинат договор'); delete f.sup; break; }

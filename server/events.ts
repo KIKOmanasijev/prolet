@@ -52,6 +52,9 @@ export class Events {
     const e = this.on, s = e && openAt(e, this.h.now()).find((q) => q.role.how === 'work' && q.role.c === c); if (!s) return 0; if (grade < 2) this.helped(id, s.role.id, 1); return s.role.bonus ?? 0;
   }
 
+  /** Tonight everybody may do this work, however many there are. */
+  needs(c: CareerId) { const e = this.on; return !!e && openAt(e, this.h.now()).some((s) => s.role.how === 'work' && s.role.c === c); }
+
   /* ---------- helping ---------- */
   message(id: string, m: { do?: unknown; r?: unknown }) { if (m.do === 'lift') return this.lift(id); if (m.do === 'take' && Number.isInteger(m.r)) this.take(id, m.r as number); }
   private taken(id: string): string | null { const p = this.h.mine(id); return !p ? '' : this.h.busy(id) || p.oro || p.train || p.team || p.tabla ? 'Прво заврши го тоа што го правиш' : this.busy(id) ? 'Прво заврши ја работата, или откажи ја' : null; }
@@ -60,7 +63,7 @@ export class Events {
     if (r === 6) return this.shoot.message(id, { do: 'start', k: 'group' }); if (role.how !== 'round') return;
     if (levelOf(u.xp) < role.need) return this.note(id, `Ова се отвора на ниво ${role.need}`); const busy = this.taken(id); if (busy !== null) return busy ? this.note(id, busy) : undefined;
     if (p.table !== null || p.car != null) return this.note(id, p.car != null ? 'Прво излези од колата' : 'Прво стани'); if (p.leash) return this.note(id, 'Прво пушти го Серџо');
-    const no = h.careers.begin(id, role.c); if (no) return this.note(id, no); this.round(id, role);
+    const no = h.careers.begin(id, role.c, true); if (no) return this.note(id, no); this.round(id, role);
   }
   private spots(role: Role): [number, number][] { return role.at ?? crowdAt(this.h.now()).slice(0, STAY).map((q) => [q.x - OX, q.y - OY]); }
   private round(id: string, role: Role) {

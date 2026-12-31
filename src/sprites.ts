@@ -40,7 +40,8 @@ const ramps = new Map<string, Rgb[]>();
 const R = (hex: string) => { let r = ramps.get(hex); if (!r) ramps.set(hex, (r = ramp(hex))); return r; };
 
 export function cell(set: 'guest' | 'staff', anim: AnimName, heading: Heading, frame: number) {
-  const a = PEOPLE[set].anims[anim];
+  // Not every move is drawn with an apron: whoever runs in one walks quickly, everything else is standing
+  const { anims } = PEOPLE[set] as { anims: Partial<Record<AnimName, { at: number; frames: number; heads: number[] }>> }, a = anims[anim] ?? (anim === 'run' ? anims.walk : undefined) ?? anims.idle!;
   let h = a.heads.indexOf(heading);
   if (h < 0) h = a.heads.reduce((best, q, i) => (Math.min((q - heading + 8) % 8, (heading - q + 8) % 8) < Math.min((a.heads[best] - heading + 8) % 8, (heading - a.heads[best] + 8) % 8) ? i : best), 0);
   return a.at + h * a.frames + (frame % a.frames);

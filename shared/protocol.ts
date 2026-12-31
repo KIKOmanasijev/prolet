@@ -21,6 +21,7 @@ import type { EventAsk, EventTold } from './calendar.js';
 import type { ShootAsk, ShootTold } from './shoot.js';
 import type { LawAsk, LawTold } from './law.js';
 import type { FieldTold } from './field.js';
+import type { CrewAsk, CrewTold } from './crews.js';
 import type { GoodsAsk, GoodsTold } from './goods.js';
 import type { FirmAsk, FirmsTold } from './firms.js';
 import type { SideAsk, SideTold } from './partners.js';
@@ -56,6 +57,7 @@ export interface Player {
   /** at Пониква: 1 pulls a sledge, 2 rides it, 3 is on the lift, 4 sits behind `on`; see ponikva.ts */ sled?: import('./ponikva.js').Sled; on?: string;
   /** cooks in Prolet, see kitchen.ts */ cook?: 1;
   /** behind this counter now, see trade.ts */ trade?: Craft;
+  /** chief of a shift, see crews.ts */ chief?: true;
   /** a prisoner, in an orange vest */ vest?: true;
   /** the colour of their work clothes, see acts.ts */ apron?: number;
   /** has an account */ verified?: boolean; /** has no voice and writes nothing: quiet for a while, or a guest in the app; see safety.ts */ gag?: true; /** not here: asleep since then, where they left */ asleep?: number;
@@ -182,6 +184,7 @@ export type ClientMsg =
   | HomeAsk
   | TradeAsk
   | GoodsAsk
+  | CrewAsk
   | { t: 'bye' };
 
 export type ServerMsg =
@@ -284,6 +287,7 @@ export type ServerMsg =
   | HomesTold
   | TradeTold
   | GoodsTold
+  | CrewTold
   | FieldTold
   | { t: 'full'; what: 'table' | 'town' | 'car' }
   /** this page has another map than the server */

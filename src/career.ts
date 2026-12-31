@@ -17,10 +17,10 @@ import { MASTER, pageXp, townLevel } from '../shared/legacy.js';
 /** What this needs from the page. */
 export interface Page {
   touch: boolean; me: { x: number; y: number }; ask: Ask; purse(): Purse | null; job(): Job | null; people(): { id: string; name: string; level: number }[];
-  send(m: ClientMsg): void; toast(text: string): void; /** stop walking, and close what is open */ still(): void; /** everything there is to do */ jobs(): void; /** an arrow to a place, until there is work */ hint(h: { text: string; x: number; y: number } | null): void; sound(what: 'coins' | 'up' | 'bad'): void; /** shifts together and what else the ranks bring, see shifts.ts */ more?(): Node[];
+  send(m: ClientMsg): void; toast(text: string): void; /** stop walking, and close what is open */ still(): void; /** everything there is to do */ jobs(): void; /** an arrow to a place, until there is work */ hint(h: { text: string; x: number; y: number } | null): void; sound(what: 'coins' | 'up' | 'bad'): void; /** shifts together and what else the ranks bring, see shifts.ts */ more?(): Node[]; /** crews, see crews.ts: a line under a work, the page of one, and whether it was left */ crew?: { line(c: number, locked: boolean): Node[]; page(back: () => void): Node[]; see(): void; close(): void };
 }
 type Mine = Extract<CareerTold, { t: 'career' }>; type Graded = Extract<CareerTold, { t: 'graded' }>;
-type Show = 'me' | 'work' | 'season' | 'medals' | 'grown' | Pages;
+type Show = 'me' | 'work' | 'crew' | 'season' | 'medals' | 'grown' | Pages;
 
 /** What a good piece of this work pays at the beginning. */
 export const payOf = (what: 'waiter' | 'clean' | 'dog') => Math.round(WORTH[what] * WAGE_MIN[0]);
@@ -64,7 +64,9 @@ export class Career {
 
   /** Something on it changed. */
   redraw() { if (this.box.open) this.draw(); }
-  open(show: Show = 'me') { this.f.still(); this.shown = show; if (show === 'medals') this.open_ = chapterOf(this.level); this.draw(); if (!this.box.open) this.box.showModal(); this.body.scrollTop = 0; this.f.send({ t: 'career', do: 'see' }); this.standing.see(); this.season.see(); this.legacy.see(); }
+  open(show: Show = 'me') { this.f.still(); this.shown = show; if (show === 'medals') this.open_ = chapterOf(this.level); this.draw(); if (!this.box.open) this.box.showModal(); this.body.scrollTop = 0; if (show === 'crew') return; /* it asks for its own page */ this.f.send({ t: 'career', do: 'see' }); this.f.crew?.close(); this.f.crew?.see(); this.standing.see(); this.season.see(); this.legacy.see(); }
+  /** Is somebody looking at work, or at a crew? */
+  get crews() { return this.box.open && (this.shown === 'work' || this.shown === 'crew'); }
   /** What everybody sees, and what was ever reached: that opens the work. */
   private get level() { return townLevel(this.f.purse()); }
   private get reach() { return levelOf(this.f.purse()?.xp ?? 0); }
@@ -126,8 +128,8 @@ export class Career {
   /* ---------- the pages ---------- */
   private draw() {
     const at = this.body.scrollTop, pages: [Show, string][] = [['me', 'Јас'], ['work', 'Работа'], ['season', 'Сезона'], ...PAGES, ['medals', 'Значки']];
-    this.tabs.replaceChildren(...(this.shown === 'grown' ? [] : pages.map(([id, name]) => { const b = button(name, () => { this.shown = id; if (id === 'medals') this.open_ = chapterOf(this.level); this.draw(); this.body.scrollTop = 0; }); b.setAttribute('aria-pressed', String(this.shown === id)); return b; })));
-    this.body.replaceChildren(...(this.shown === 'me' ? this.me() : this.shown === 'work' ? this.work() : this.shown === 'season' ? this.season.page() : this.shown === 'medals' ? this.medals() : this.shown === 'grown' ? this.grown() : this.standing.page(this.shown))); this.body.scrollTop = at;
+    this.tabs.replaceChildren(...(this.shown === 'grown' ? [] : pages.map(([id, name]) => { const b = button(name, () => { if (this.shown === 'crew') { this.f.crew?.close(); this.f.crew?.see(); } this.shown = id; if (id === 'medals') this.open_ = chapterOf(this.level); this.draw(); this.body.scrollTop = 0; }); b.setAttribute('aria-pressed', String(this.shown === id || (id === 'work' && this.shown === 'crew'))); return b; })));
+    this.body.replaceChildren(...(this.shown === 'me' ? this.me() : this.shown === 'work' ? this.work() : this.shown === 'crew' ? this.f.crew?.page(() => { this.shown = 'work'; this.draw(); }) ?? [] : this.shown === 'season' ? this.season.page() : this.shown === 'medals' ? this.medals() : this.shown === 'grown' ? this.grown() : this.standing.page(this.shown))); this.body.scrollTop = at;
   }
   private me() {
     const p = this.f.purse(), m = this.mine, l = this.level, xp = pageXp(p), top = l >= LEVELS_MAX, out: Node[] = [], more = this.legacy.line(), best = this.reach >= MASTER.from ? TRADES.filter((t) => (m?.r[t.c] ?? 0) >= RANKS.length).map((t) => t.name) : [];
@@ -148,6 +150,7 @@ export class Career {
     out.push(...TRADES.map((t) => {
       const r = m.r[t.c], on = m.on.includes(t.c), locked = l < t.from, shut = (this.back[t.c] ?? 0) - performance.now(), s = m.s[t.c] / 100, from = RANKS[Math.max(1, r) - 1], to = RANKS[Math.max(1, r)], card = make('section', `card${on ? ' on' : ''}${locked ? ' locked' : ''}`), ready = on && r > 0 && r < RANKS.length && s >= to && shut <= 0, exam = m.exam?.c === t.c ? m.exam : undefined;
       card.append(make('div', 'title', make('b', '', t.name), make('span', '', locked ? `од ниво ${t.from}` : r ? `${t.ranks[r - 1]} · звање ${r}` : t.about)));
+      card.append(...(this.f.crew?.line(t.c, locked) ?? []));
       if (r) card.append(bar(to === undefined ? 1 : (s - from) / (to - from)), make('small', '', to === undefined ? 'Највисоко звање' : `${shifts(s)} од ${to} смени до „${t.ranks[r]}“${t.news[r + 1] ? `: ${t.news[r + 1].charAt(0).toLowerCase()}${t.news[r + 1].slice(1)}` : ''}`), make('small', `mood m${m.mood[t.c]}`, shut > 0 ? `Врати се за ${inWords(shut)}` : MOODS[m.mood[t.c]]));
       if (exam) card.append(make('p', 'tip', `Испит, уште ${exam.left} од ${exam.of}: ${examOf(t.c, r + 1).text}`)); else if (ready) card.append(make('p', 'tip', examOf(t.c, r + 1).text), button('Полагај', () => this.f.send({ t: 'career', do: 'exam', c: t.c }), 'btn go'));
       else if (on && r && r < RANKS.length) card.append(make('small', '', `Испитот потоа: ${examOf(t.c, r + 1).text}`));

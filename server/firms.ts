@@ -25,6 +25,7 @@ export interface FirmHost {
   now(): number; dice(): number; purses(): Purses; /** everybody whose browser is connected */ here(): Player[]; purse(id: string): Kept | undefined;
   /** the one way money moves for somebody who is here */ pay(id: string, den: number, xp: number, what: string): void; tell(id: string, m: ServerMsg): void;
   /** the part of the profit the town takes now, and what it took on a day */ tax?(): number; taxed?(den: number): void; /** a piece of work of so many minutes is done */ work(id: string, minutes: number, grade: 0 | 1 | 2 | 3, why: string, /** what an employer adds, at most so much, and what that was */ boss?: { v: number; most: number; paid(den: number): void }): void; /** what else somebody owns, less what they owe for it */ also?(key: string): number; /** both sides kept a contract */ kept?(...keys: string[]): void;
+  /** the chief of the staff and the strong shift, see crews.ts: what they add, and a shift that is done */ crew?: { adds(f: Firm, key: string): number; shift(f: Firm, key: string, name: string, minutes: number, grade: 0 | 1 | 2 | 3): void };
 }
 /** Counted together since five in the morning: served at normal prices, takings, goods, fixed costs, upkeep, posters, tax, manager, what is left; and of `s`: with a manager, times the quality of the goods. */
 interface Sum { s: number; t: number; g: number; f: number; k: number; a: number; x: number; m: number; r: number; n: number; z: number; /** of each thing */ u: number[] }

@@ -16,10 +16,11 @@ export interface Counter {
   /** where one finds them: the front door of somebody who is at home */ where?(p: Player): { x: number; y: number }; /** too far for a courier: up on the mountain */ far?(p: Player): boolean;
   /** may not order: locked up, or on the way there */ held(id: string): boolean; /** this does them good */ eats(id: string, food: number, tasty: boolean): void; /** a real person was served at the table */ served(id: string): void; /** a real order was eaten and paid, see goods.ts */ sold?(food: number, by: Kept): void;
   /** who cooks here and may cook for real people */ cooks(): string[]; /** onto the board of the kitchen */ cook(food: number, e: Errand): void; /** couriers on duty who may bring it */ couriers(): string[];
+  /** the resident courier takes it, if he can: who, and how many ms; `there` when he is at the door, see courier.ts */ walks?(to: { x: number; y: number }, food: number, there: () => void): { name: string; ms: number } | undefined;
   /** cooks well and delivers well */ both(id: string): boolean; /** out of the kitchen and on the way with it; false: not now */ carry(id: string, p: Parcel): boolean; count(what: string): void;
 }
 /** `u`: who paid; missing for a resident. */
-interface Meal { n: number; u?: Kept; id?: string; name: string; food: number; x: number; y: number; place: string; at: number; stage: MealStage; until: number; who?: string; real?: true; tasty?: boolean; /** the cook who is asked to bring it, too */ asks?: string }
+interface Meal { n: number; u?: Kept; id?: string; name: string; food: number; x: number; y: number; place: string; at: number; stage: MealStage; until: number; who?: string; real?: true; tasty?: boolean; /** the cook who is asked to bring it, too */ asks?: string; /** really on foot: comes when he comes, and a little later at most */ foot?: true }
 const den = (food: number) => FOOD_PRICES[food] + CALLED.fee;
 
 export class Orders {
@@ -65,7 +66,7 @@ export class Orders {
     const l = this.h.couriers().filter((id) => id !== not && this.other(m, id)); if (!l.length) return this.neighbour(m); m.stage = 'courier'; m.who = undefined; m.until = this.h.now() + CALLED.courier; for (const id of l) this.note(id, `${m.name} чека храна ${m.place}. Нарачката е на шанк!`); this.tell(m.id);
   }
   private neighbour(m: Meal) {
-    if (!m.id) return this.drop(m); const bar = { x: OX + 7.5, y: OY + 2.5 }; m.stage = 'way'; m.who = this.pick(NAMES); m.real = undefined; m.until = this.h.now() + Math.max(15_000, Math.min(60_000, (Math.hypot(m.x - bar.x, m.y - bar.y) / 5) * 1000)); this.tell(m.id);
+    if (!m.id) return this.drop(m); const bar = { x: OX + 7.5, y: OY + 2.5 }; const walk = this.h.walks?.(m, m.food, () => { if (this.live(m) && m.stage === 'way' && m.foot) { delete m.foot; this.arrives(m); } }); m.stage = 'way'; m.who = walk?.name ?? this.pick(NAMES); m.real = undefined; if (walk) { m.foot = true; m.until = this.h.now() + walk.ms; return this.tell(m.id); } m.until = this.h.now() + Math.max(15_000, Math.min(60_000, (Math.hypot(m.x - bar.x, m.y - bar.y) / 5) * 1000)); this.tell(m.id);
   }
   private parcel(m: Meal): Parcel {
     return {
@@ -116,7 +117,7 @@ export class Orders {
       const p = m.id ? h.mine(m.id) : undefined; if (m.id && p && h.held(m.id)) { this.back_(m, 'Таму не доставуваат'); continue; }
       if (m.stage !== 'door' && t - m.at > CALLED.late) { if (m.id) this.back_(m, 'Чекаше предолго'); else this.drop(m); continue; }
       if (m.stage === 'door') { const q = p && this.at(p); if (q && Math.hypot(q.x - m.x, q.y - m.y) <= CALLED.take) this.eats(m); else if (t > m.until) { if (m.u) delete m.u.meal; h.touch(); this.drop(m); this.note(m.id, 'Храната чекаше предолго. Ја изеде Серџо.'); } continue; }
-      if (t < m.until) continue;
+      if (t < m.until + (m.foot && m.stage === 'way' ? 30_000 : 0)) continue;
       if (m.stage === 'cook' || (m.stage === 'cooking' && m.real)) this.house(m); else if (m.stage === 'cooking') this.cooked(m); else if (m.stage === 'courier') { if (m.asks) { const who = m.asks; m.asks = undefined; this.toCourier(m, who); } else this.neighbour(m); } else if (!m.real) this.arrives(m);
     }
     // Alone in town the phone rings as well: residents call whoever cooks and delivers
