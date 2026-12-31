@@ -5,7 +5,7 @@
  * metres from the name on the map; at() turns them into world metres.
  */
 import { HILL, HILL_DATA, HOUSES, ROADS } from './ponikva-data.js';
-import { OX } from './size.js';
+import { OX, OY } from './size.js';
 import type { Pt, Seat, Table } from './world.js';
 
 export const PX = 4300, PY = 200, EDGE = 3500;
@@ -181,9 +181,9 @@ export const FARE: Record<By, number> = { bus: 60, taxi: 240, car: 0 };
 /** How long one is on the road, in ms: meanwhile the mountain is built. */
 export const ROAD = 9000;
 /** The end of the straight street that leaves the town to the north, where the sign stands; world metres. */
-export const TOWN_END = { x: OX - 67, y: 9 };
+export const TOWN_END = { x: OX - 165, y: 9 };
 /** The bus leaves from the shelter at the bus station; a taxi comes to wherever one is. Up there both stop at the car park. */
-const SHELTER: Pt = [OX + 173.5, 582.4];
+const SHELTER: Pt = [OX + 173.5, OY + 232.4];
 export const ROAD_DOWN = SHELTER;
 export const ROAD_UP = (n: number): Pt => [STAND[0] + PX - 1.6 + (n % 5) * 0.8, STAND[1] + PY - 0.7 + (Math.floor(n / 5) % 3) * 0.7];
 /** Where cars leave the mountain: the lower end of the car park, by the road. */

@@ -4,6 +4,8 @@ import { BALL, PLUM, YOUNG } from '../../shared/trees.js';
 import { ALLEY, FOUNTAINS } from '../../shared/looks.js';
 import { idx, inMap, OX, OY, T, towards, type Pt, type World } from '../../shared/world.js';
 import { busts, karev } from './landmarks.js';
+import { NOISE } from './ground.js';
+import { surface } from './assets.js';
 import { stature } from './nature.js';
 import { many, Shape, type V3 } from './shape.js';
 import type { Lit } from './town.js';
@@ -14,6 +16,22 @@ export function lampKind(x: number, y: number) { const a = x - OX, b = y - OY; i
 export function makeFurniture(world: World, lit: Lit[]) {
   const g = new THREE.Group(), of = (k: string) => world.props.filter((p) => p.kind === k), lights: THREE.Vector3[] = [];
   const paint = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.25 }), stone = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 });
+  // Galvanised uprights, enamel signs and painted castings share the same batch.
+  // Neutral midtones are exposed metal. Dirt dulls the reflective finish at the plinth.
+  paint.onBeforeCompile = shader => {
+    shader.vertexShader = 'varying vec3 poleAt;\n' + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\npoleAt = position;');
+    shader.fragmentShader = NOISE + '\nvarying vec3 poleAt;\n' + shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+      vec2 steelUV = vec2(poleAt.x + .62*poleAt.z, poleAt.y + .35*poleAt.z);
+      float speckle = (vnoise(steelUV * 105.) - .5) * (1.-smoothstep(.004,.025,length(fwidth(steelUV))));
+      float oxide = vnoise(steelUV * vec2(27.,5.));
+      float soil = 1.-smoothstep(.015,.34,poleAt.y + .17*(oxide-.5));
+      vec3 chroma = abs(vColor.rgb - vColor.ggg);
+      float zinc = (1.-smoothstep(.07,.16,max(chroma.r,chroma.b))) * (1.-smoothstep(.45,.68,vColor.g));
+      diffuseColor.rgb *= (1.+.19*speckle + .13*(oxide-.5)) * mix(vec3(1.),vec3(.64,.48,.34),soil);
+      diffuseColor.rgb += vec3(.025,.027,.03) * zinc * (1.-soil);`)
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = .35 + .16*oxide + .24*soil + .1*speckle;')
+      .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = zinc * (.49 - .37*soil);');
+  };
   const glow = new THREE.MeshStandardMaterial({ color: '#fdf6e6', emissive: '#ffd9a0', emissiveIntensity: 0, roughness: 0.4 }); lit.push({ material: glow, day: 0, night: 6 });
   const one = (q: Shape, at: { x: number; z: number; turn?: number }[], m: THREE.Material = paint, cast = true) => g.add(many(q.mesh(m), at, cast));
 
@@ -24,17 +42,66 @@ export function makeFurniture(world: World, lit: Lit[]) {
   const quay = new Shape().tint('#a9adb1'), bulb1 = new Shape(); quay.pipe([0, 0, 0], [0, 4.6, 0], 0.055, 0.045, 8); quay.lathe(0, 0, 0, [[0.16, 0], [0.13, 0.2], [0.08, 0.7], [0.07, 0.75]], 10); quay.lathe(0, 4.55, 0, [[0.05, 0], [0.09, 0.08], [0, 0.3]], 8);
   for (const s of [-1, 1]) { quay.pipe([0, 4.1, 0], [0, 4.5, s * 0.75], 0.03, 0.03, 6); for (let k = 0; k < 9; k++) { const a = k * 0.6, b = a + 0.6, r = 0.2 - k * 0.018, q = 0.2 - (k + 1) * 0.018; quay.pipe([0, 4.1 + Math.sin(a) * r, s * (0.28 + Math.cos(a) * r)], [0, 4.1 + Math.sin(b) * q, s * (0.28 + Math.cos(b) * q)], 0.014, 0.014, 4); } quay.box(-0.12, 4.47, s * 1 - 0.3, 0.12, 4.55, s * 1 + 0.3); bulb1.box(-0.09, 4.455, s * 1 - 0.24, 0.09, 4.47, s * 1 + 0.24); }
   const tall = new Shape().tint('#7f8c9c'), bulb2 = new Shape(); tall.pipe([0, 0, 0], [0, 7.8, 0], 0.09, 0.05, 8); tall.lathe(0, 0, 0, [[0.17, 0], [0.16, 0.9], [0.1, 1]], 10); for (const s of [-1, 1]) { tall.pipe([0, 7.6, 0], [0, 8.1, s * 1.1], 0.035, 0.035, 6); tall.box(-0.13, 8.05, s * 1.35 - 0.35, 0.13, 8.17, s * 1.35 + 0.35); bulb2.box(-0.1, 8.03, s * 1.35 - 0.28, 0.1, 8.05, s * 1.35 + 0.28); }
+  // Collar lips catch low sun, with the fittings built into each lamp prototype.
+  quay.tint('#808993').lathe(0,0,0, [[.085,.695],[.091,.704],[.091,.733],[.078,.746]],10);
+  tall.tint('#58616c').lathe(0,0,0, [[.165,.027],[.184,.035],[.184,.075],[.167,.09]],10);
+  for (const x of [-.118,.118]) for (const z of [-.153,.113])
+    bent.tint('#96989b').pipe([x,.02,z],[x,.034,z],.017,.014,6,true);
   [[bent, bulb0], [quay, bulb1], [tall, bulb2]].forEach(([q, b], k) => {
     const at = lamps.filter((l) => l.kind === k).map(({ p }) => { const z = p.y - 0.45, t = towards(p.x - OX, z - OY), turn = k === 0 ? t.a : t.d < 12 ? t.a : 0, a = k ? 0 : 1.6, h = [3.9, 4.3, 5][k]; lights.push(new THREE.Vector3(p.x + Math.sin(turn) * a, h, z + Math.cos(turn) * a)); return { x: p.x, z, turn }; });
     one(q, at); one(b, at, glow, false);
   });
 
   /* ---- benches: warm slats on boxes of dark steel, with a back in two halves; bins with the same slats ---- */
+  function plank(q: Shape, start: number, end: number, z: number) {
+    // Four millimetre eased shoulders, leaving a true gap between adjacent boards.
+    const edge = (x: number): V3[] => [[x,.41,z+.045],[x,.451,z+.045],[x,.455,z+.041],
+      [x,.455,z-.041],[x,.451,z-.045],[x,.41,z-.045]];
+    const a = edge(start), b = edge(end);
+    for (let i=0; i<6; i++) {
+      const j = (i+1)%6;
+      q.quad(a[i],b[i],b[j],a[j]);
+    }
+    for (const v of [a,b.reverse()]) {
+      q.quad(v[0],v[1],v[4],v[5]);
+      q.quad(v[1],v[2],v[3],v[4]);
+    }
+  }
   const seats = world.tables.filter((t) => t.bench).map((t) => ({ x: t.x, z: t.y, turn: t.seats[0].a! })), bench = new Shape(); { const q = bench;
-    for (const s of [-1, 1]) q.tint('#33363b').box(s * 0.92 - 0.16, 0, -0.24, s * 0.92 + 0.16, 0.4, 0.24); q.box(-1.05, 0.34, -0.2, 1.05, 0.4, 0.2); for (let k = 0; k < 5; k++) q.tint(['#b8713c', '#c27c46', '#ad6834'][k % 3]).box(-1.12, 0.41, -0.245 + k * 0.1, 1.12, 0.455, -0.155 + k * 0.1); for (const s of [-0.7, 0.7]) q.tint('#33363b').box(s - 0.03, 0.4, -0.3, s + 0.03, 0.86, -0.25); for (const [a, b] of [[-1.05, -0.4], [0.4, 1.05]]) for (let k = 0; k < 3; k++) q.tint(['#b8713c', '#c27c46', '#ad6834'][k]).box(a, 0.53 + k * 0.12, -0.25, b, 0.62 + k * 0.12, -0.215); }
-  one(bench, seats);
+    for (const s of [-1, 1]) q.tint('#33363b').box(s * 0.92 - 0.16, 0, -0.24, s * 0.92 + 0.16, 0.4, 0.24); q.box(-1.05, 0.34, -0.2, 1.05, 0.4, 0.2); for (let k = 0; k < 5; k++) plank(q.tint(['#b8713c', '#c27c46', '#ad6834'][k % 3]), -1.12, 1.12, -.20 + k*.1); for (const s of [-0.7, 0.7]) q.tint('#33363b').box(s - 0.03, 0.4, -0.3, s + 0.03, 0.86, -0.25); for (const [a, b] of [[-1.05, -0.4], [0.4, 1.05]]) for (let k = 0; k < 3; k++) q.tint(['#b8713c', '#c27c46', '#ad6834'][k]).box(a, 0.53 + k * 0.12, -0.25, b, 0.62 + k * 0.12, -0.215); }
+  // Keep steel fasteners and planks in a single draw.
+  for (const x of [-.92,.92]) for (let k=0;k<5;k++) {
+    const z = -.20 + k*.1;
+    bench.tint('#96928a').pipe([x,.455,z],[x,.459,z],.009,.006,6,true);
+  }
+  // Lay grain along the long axis of each board. Stable UVs let Three derive the normal frame.
+  function unwrap(q: Shape, vertical: boolean) {
+    for (let i=0,j=0; i<q.pos.length; i+=3,j+=2) {
+      const x = q.pos[i], y = q.pos[i+1], z = q.pos[i+2];
+      const end = Math.abs(q.nor[j/2*3 + (vertical ? 1 : 0)]) > .99;
+      q.uv[j] = end ? z : (vertical ? y*.53 : x*.53);
+      q.uv[j+1] = vertical ? x+z : y+z;
+    }
+  }
+  unwrap(bench,false);
+  const timber = surface('wood_planks');
+  const slats = new THREE.MeshStandardMaterial({ vertexColors:true, roughness:.63, normalMap:timber.normalMap, normalScale:new THREE.Vector2(.48,.48) });
+  slats.onBeforeCompile = shader => {
+    shader.uniforms.boards = {value:timber.map};
+    shader.vertexShader = 'varying vec3 seatAt;\n'+shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nseatAt = position;');
+    shader.fragmentShader = 'varying vec3 seatAt; uniform sampler2D boards;\n'+shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+      vec3 grain = texture2D(boards, vNormalMapUv).rgb;
+      float board = smoothstep(.065,.19,vColor.r-vColor.b);
+      float toe = smoothstep(.0,.27,seatAt.y);
+      diffuseColor.rgb *= mix(vec3(.58 + .42*toe), (.36 + 2.1*grain)*(.8+.2*toe),board);`)
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(.37, .74 - .35*grain.g, board);')
+      .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = (1.-board)*.48;')
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize(mix(nonPerturbedNormal,normal,board));');
+  };
+  one(bench, seats, slats);
   const bin = new Shape(); bin.tint('#33363b'); for (const x of [-0.22, 0.22]) for (const z of [-0.22, 0.22]) bin.box(x - 0.025, 0, z - 0.025, x + 0.025, 0.95, z + 0.025); bin.box(-0.26, 0.93, -0.26, 0.26, 0.97, 0.26); bin.box(-0.2, 0.08, -0.2, 0.2, 0.7, 0.2); for (let k = 0; k < 4; k++) { const a = -0.19 + k * 0.127; bin.tint(k % 2 ? '#b8713c' : '#c27c46'); bin.box(a - 0.05, 0.1, 0.2, a + 0.05, 0.74, 0.225); bin.box(a - 0.05, 0.1, -0.225, a + 0.05, 0.74, -0.2); bin.box(0.2, 0.1, a - 0.05, 0.225, 0.74, a + 0.05); bin.box(-0.225, 0.1, a - 0.05, -0.2, 0.74, a + 0.05); }
-  one(bin, of('bin').map((p) => ({ x: p.x, z: p.y - 0.45, turn: 0.17 })));
+  unwrap(bin,true);
+  one(bin, of('bin').map((p) => ({ x: p.x, z: p.y - 0.45, turn: 0.17 })), slats);
 
   const s = new Shape(), rock = new Shape(), bronze = new Shape(), at = (x: number, y: number): [number, number] => [x + OX, y + OY];
   for (const p of of('monument')) g.add(karev(p.x, p.y - 0.9));

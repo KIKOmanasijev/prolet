@@ -697,9 +697,9 @@ export class Room {
   }
   /** Back to where it always stands, once that is free. */
   private tow(car: number) {
-    const home = parkedCars()[car], c = this.cars[car]; this.left.delete(car);
+    const all = parkedCars(), home = all[car], c = this.cars[car], at = (o: Car, q?: Car) => !!q && Math.hypot(o.x - q.x, o.y - q.y) < 0.5; this.left.delete(car);
     if (isTraffic(car)) return !this.players().some((p) => p.car === car) && this.traffic.giveBack(car, this.players());
-    if (!home || this.players().some((p) => p.car === car) || this.cars.some((o) => o !== c && Math.hypot(o.x - home.x, o.y - home.y) < 4.5)) return false;
+    if (!home || this.players().some((p) => p.car === car) || this.cars.some((o) => o !== c && !at(o, all[o.id]) /* its neighbour in the next bay */ && Math.hypot(o.x - home.x, o.y - home.y) < 4.5)) return false;
     Object.assign(c, { x: home.x, y: home.y, a: home.a, v: 0, at: Math.max(this.now(), c.at + 1) }); this.carMoved(c, true); return true;
   }
   private gives(l: Local, m: { to: unknown; den: unknown }) {

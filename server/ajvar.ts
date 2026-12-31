@@ -6,6 +6,10 @@ import { BUYER, inMarket, marketStallAt, priceNow } from '../shared/market.js';
 import { cleanText, MAX_NAME, type Player } from '../shared/protocol.js';
 import { count, put, take } from './bag.js';
 import type { Kept } from './purse.js';
+import { OX, OY } from '../shared/size.js';
+
+/** Where Prolet was on the map when stoves were kept without it: the map can grow to the north and west, a stove stays where it stands. */
+const BEFORE: [number, number] = [368, 350];
 
 /** Which day it is, jars brought to the stall or the own shop, pots that brought experience. */
 export interface AjvarKept { d: number; n: number; m: number }
@@ -27,13 +31,14 @@ export class Ajvar {
   constructor(private h: Yard) {}
 
   /* ---------- kept over a restart ---------- */
-  save() { this.dirty = false; return [...this.pots.values()].flatMap((q) => { const k = this.h.keyOf(q.u); return k ? [{ k, n: q.name, x: q.x, y: q.y, s: q.s, p: two(q.p), b: two(q.burn), l: q.lost, h: [...q.share].flatMap(([u, n]) => { const w = this.h.keyOf(u); return w ? [[w, Math.round(n * 1e4) / 1e4]] : []; }) }] : []; }); }
+  save() { this.dirty = false; return [...this.pots.values()].flatMap((q) => { const k = this.h.keyOf(q.u); return k ? [{ k, n: q.name, x: q.x, y: q.y, o: [OX, OY], s: q.s, p: two(q.p), b: two(q.burn), l: q.lost, h: [...q.share].flatMap(([u, n]) => { const w = this.h.keyOf(u); return w ? [[w, Math.round(n * 1e4) / 1e4]] : []; }) }] : []; }); }
   load(v: unknown) {
     if (!Array.isArray(v)) return;
     for (const o of v.slice(0, MOST) as Record<string, unknown>[]) {
       const u = typeof o?.k === 'string' ? this.h.at(o.k) : undefined; if (!u || typeof o.x !== 'number' || typeof o.y !== 'number' || !Number.isFinite(o.x + o.y) || !Number.isInteger(o.s) || [...this.pots.values()].some((q) => q.u === u)) continue;
+      const from = Array.isArray(o.o) && o.o.every((q) => Number.isFinite(q)) && o.o.length === 2 ? (o.o as [number, number]) : BEFORE;
       const s = num(o.s, 0, STIR), share = new Map<Kept, number>(); for (const [k, n] of Array.isArray(o.h) ? (o.h as [unknown, unknown][]) : []) { const w = typeof k === 'string' ? this.h.at(k) : undefined; if (w) share.set(w, num(n, 0, 1)); }
-      const i = this.next++; this.pots.set(i, { i, u, name: cleanText(o.n, MAX_NAME), x: o.x, y: o.y, s, p: num(o.p, 0, NEED[s] - 0.01), burn: num(o.b, 0, 0.9), lost: Math.round(num(o.l, 0, BURNT_MOST)), stirred: -Infinity, fire: 0, at: this.h.now(), share, seen: '' });
+      const i = this.next++; this.pots.set(i, { i, u, name: cleanText(o.n, MAX_NAME), x: o.x + (OX - from[0]), y: o.y + (OY - from[1]), s, p: num(o.p, 0, NEED[s] - 0.01), burn: num(o.b, 0, 0.9), lost: Math.round(num(o.l, 0, BURNT_MOST)), stirred: -Infinity, fire: 0, at: this.h.now(), share, seen: '' });
     }
   }
 

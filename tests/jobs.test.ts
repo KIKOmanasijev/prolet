@@ -8,7 +8,7 @@ import { parkedCars, TAXI, TAXIS } from '../shared/cars.js';
 import { damage, PARKING, zoneAt } from '../shared/streets.js';
 import { CHASER, FIRST } from '../shared/traffic.js';
 import { FARE, levelOf, LEVELS, PRICES, STOPS, TIDY, WALK, type Job } from '../shared/jobs.js';
-import { atBar, blocked, buildWorld, OX, OY, parkBins, stallAt, T, idx } from '../shared/world.js';
+import { atBar, blocked, buildWorld, OX, OY, parkBins, stallAt, T, TOWN, idx } from '../shared/world.js';
 import { MAP, type ServerMsg } from '../shared/protocol.js';
 
 const world = buildWorld();
@@ -79,7 +79,7 @@ test('a round for the table', () => {
 
 test('the market is paid on the server, and only at its stall', () => {
   const { enter } = town(), a = enter('Ana'); a.say({ t: 'buy', id: 'santa' }); expect(a.c.last('bought')).toBeUndefined();
-  let at: { x: number; y: number } | null = null; for (let y = 0; y < 480 && !at; y++) for (let x = 0; x < 380; x++) if (stallAt(x + 0.5, y + 0.5)?.v === 2) { at = { x: x + 0.5, y: y + 0.5 }; break; }
+  let at: { x: number; y: number } | null = null; for (let y = TOWN.y; y < TOWN.y + 480 && !at; y++) for (let x = 0; x < 380; x++) if (stallAt(x + 0.5, y + 0.5)?.v === 2) { at = { x: x + 0.5, y: y + 0.5 }; break; }
   a.go(at!.x, at!.y); a.say({ t: 'buy', id: 'santa' }); expect(a.c.last('bought')!.id).toBe('santa'); expect(a.purse().coins).toBe(100);
   a.say({ t: 'buy', id: 'shades' }); expect(a.purse().coins).toBe(100); expect(a.c.last('note')!.text).toMatch(/180/);
 });

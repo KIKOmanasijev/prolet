@@ -14,7 +14,7 @@ import { DISHES, STOVE } from '../shared/kitchen.js';
 import { LEVELS } from '../shared/levels.js';
 import { greeted, onSquare, SQUARE } from '../shared/newyear.js';
 import { MAP, type ServerMsg } from '../shared/protocol.js';
-import { blocked, buildWorld, idx, OX, OY, SPAWN, T, W } from '../shared/world.js';
+import { blocked, buildWorld, idx, OX, OY, SPAWN, T, TOWN, W } from '../shared/world.js';
 
 const at = (iso: string) => Date.parse(`${iso}+01:00`), MIN = 60_000, nye = (clock: string) => at(`${clock < '12' ? '2027-01-01' : '2026-12-31'}T${clock}:00`), id = (name: string) => ROLES.find((r) => r.name === name)!.id;
 class Fake { got: ServerMsg[] = []; send(t: string) { this.got.push(JSON.parse(t)); } sound() {} close() {} last<K extends ServerMsg['t']>(t: K) { return this.got.filter((m) => m.t === t).at(-1) as Extract<ServerMsg, { t: K }> | undefined; } }
@@ -51,7 +51,7 @@ test('every role is a career that exists, has its own bit, and says what it is',
 });
 test('every place can be walked to, and nobody of the town stands in the way of the circle', () => {
   const w = buildWorld(), seen = new Uint8Array(w.tiles.length), q = [idx(Math.floor(SPAWN.x), Math.floor(SPAWN.y))]; seen[q[0]] = 1;
-  for (let i = 0; i < q.length; i++) { const x = q[i] % W, y = (q[i] - x) / W; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const k = idx(x + a, y + b); if (seen[k] || x + a < 100 || x + a > 440 || y + b < 60 || y + b > 500 || blocked(w, x + a + 0.5, y + b + 0.5)) continue; seen[k] = 1; q.push(k); } }
+  for (let i = 0; i < q.length; i++) { const x = q[i] % W, y = (q[i] - x) / W; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const k = idx(x + a, y + b); if (seen[k] || x + a < 100 || x + a > 440 || y + b < TOWN.y + 60 || y + b > TOWN.y + 500 || blocked(w, x + a + 0.5, y + b + 0.5)) continue; seen[k] = 1; q.push(k); } }
   const ok = ([x, y]: [number, number], what: string) => { expect(blocked(w, x + OX, y + OY), what).toBe(false); expect(seen[idx(Math.floor(x + OX), Math.floor(y + OY))], what).toBe(1); expect(w.tiles[idx(Math.floor(x + OX), Math.floor(y + OY))], what).not.toBe(T.Road); };
   for (const r of ROLES) { r.at?.forEach((p, i) => ok(p, `${r.name} ${i}`)); if (r.take) ok(r.take.at, r.name); if (r.spot && r.how === 'photo') ok(r.spot, r.name); } for (const p of ARRIVE) { ok(p, 'arrive'); expect(onSquare(p[0] + OX, p[1] + OY, 14)).toBe(true); }
   const l = crowdAt(nye('20:00')); expect(l).toHaveLength(12); for (const r of l) { ok([r.x - OX, r.y - OY], r.id); expect(Math.hypot(r.x - OX - SQUARE[0], r.y - OY - SQUARE[1])).toBeGreaterThan(6.5); } expect(new Set(l.map((r) => r.name)).size).toBe(12);

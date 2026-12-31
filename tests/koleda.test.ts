@@ -4,7 +4,7 @@ import { WOOD as ARMS } from '../shared/bag.js';
 import { AGAIN, BEATS, doorAt, DOORS, EMBERS, evening, eveningOf, FIRES, FULL, gifts, HOLDS, left, LASTS, PIECE, season, SONG, stepOf, tonight, WOOD } from '../shared/koleda.js';
 import { MAP, type Player, type ServerMsg } from '../shared/protocol.js';
 import { housed } from '../shared/solid.js';
-import { blocked, buildWorld, H, OX, OY, W } from '../shared/world.js';
+import { blocked, buildWorld, H, OX, OY, TOWN, W } from '../shared/world.js';
 
 const at = (iso: string) => Date.parse(`${iso}+01:00`), S = 1000;
 class Fake { got: ServerMsg[] = []; send(t: string) { this.got.push(JSON.parse(t)); } sound() {} close() {} }
@@ -28,7 +28,7 @@ test('from the days before New Year until Christmas, the doors only after dark',
 });
 test('one can walk to every fire, piece of wood and door, and nothing stands in a fire', () => {
   const w = buildWorld(), seen = new Uint8Array(W * H), q = [[OX - 6, OY - 6]]; seen[q[0][1] * W + q[0][0]] = 1;
-  for (let i = 0; i < q.length; i++) for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const x = q[i][0] + a, y = q[i][1] + b; if (x < 0 || y < 0 || x > OX + 188 || y > 560 || seen[y * W + x] || blocked(w, x + 0.5, y + 0.5)) continue; seen[y * W + x] = 1; q.push([x, y]); }
+  for (let i = 0; i < q.length; i++) for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const x = q[i][0] + a, y = q[i][1] + b; if (x < 0 || y < 0 || x > OX + 188 || y > TOWN.y + 560 || seen[y * W + x] || blocked(w, x + 0.5, y + 0.5)) continue; seen[y * W + x] = 1; q.push([x, y]); }
   const free = ([x, y]: [number, number]) => !!seen[Math.floor(y + OY) * W + Math.floor(x + OX)] && !blocked(w, x + OX, y + OY) && !housed(x + OX, y + OY);
   expect(WOOD.filter((p) => !free(p))).toEqual([]); expect(DOORS.map((_, i) => stepOf(i)).filter((p) => !free(p))).toEqual([]);
   for (const f of FIRES) for (let a = 0; a < 6.28; a += 0.3) for (const r of [0, 1.4, 2.5, 4]) expect(free([f.at[0] + Math.sin(a) * r, f.at[1] + Math.cos(a) * r])).toBe(true);

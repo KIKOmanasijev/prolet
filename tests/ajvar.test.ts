@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test } from 'vitest';
@@ -78,4 +78,7 @@ test('after a restart the stove still stands there, as far as it was', () => {
   const dir = mkdtempSync(join(tmpdir(), 'ajvar-')), file = join(dir, 'town.json'), money = join(dir, 'purses.json'), at = Date.UTC(2026, 11, 30, 9), w = town({ at, purses: new Purses(money, () => at), chest: new Chest(file, () => at) }), a = w.enter('Ana'); kit(a.u); a.act('put', 0); while (a.pot()!.s < PEEL) w.wait(0.05, () => a.play()); w.wait(9, () => a.play()); const was = a.pot()!; w.room.chest.save(); a.u.ajvar = { d: 1, n: 2, m: 3 }; w.room.purses.touch(); w.room.purses.save(); expect(JSON.parse(readFileSync(file, 'utf8')).ajvar).toHaveLength(1);
   const n = town({ at: at + 60_000, purses: new Purses(money, () => at), chest: new Chest(file, () => at) }), b = n.enter('Ana'); expect(b.u.ajvar).toEqual({ d: 1, n: 2, m: 3 }); const p = b.pot()!; expect(p).toMatchObject({ x: was.x, y: was.y, s: was.s, w: b.id, n: 'Ana' }); expect(p.p).toBeCloseTo(was.p, 1); b.act('join', p.i); cook(n, [b]); expect(b.made()!.n).toBe(JARS.own);
   const odd = new Chest(); odd.cooked = [null, 3, { k: 'nobody', x: 1, y: 1, s: 0 }, { k: 'x', x: 'a' }]; expect(() => town({ chest: odd })).not.toThrow();
+  // A stove kept while the map was smaller (Prolet stood at 368, 350) is still the same place in town
+  const raw = JSON.parse(readFileSync(file, 'utf8').replace(/"o":\[\d+,\d+\],/g, '')), old = Object.values(raw as Record<string, unknown>).flatMap((v) => (Array.isArray(v) ? v : [])).find((q) => q && typeof q === 'object' && 'k' in q && 'p' in q && 's' in q); Object.assign(old, { x: was.x - OX + 368, y: was.y - OY + 350 }); writeFileSync(file, JSON.stringify(raw));
+  const m = town({ at: at + 60_000, purses: new Purses(money, () => at), chest: new Chest(file, () => at) }); { const q = m.enter('Ana').pot()!; expect(q.x).toBeCloseTo(was.x, 3); expect(q.y).toBeCloseTo(was.y, 3); }
 });

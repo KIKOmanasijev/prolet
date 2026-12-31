@@ -27,10 +27,25 @@ function atlas(px: number) {
     /* windows, doors and the like */
     PANES.forEach((p, i) => cell((i % 8) * 256, Math.floor(i / 8) * 256, 256, () => {
       const z = 256, F = glow ? '#000' : '#f4f3ef', warm = ['#ffcf8a', '#ffdba6', '#ffc070'][i % 3];
-      const glass = (x: number, y: number, w: number, h: number) => { if (glow) return r(x, y, w, h, down(y, y + h, warm, '#c98a44')); const g = c.createLinearGradient(x, y, x + w * 0.5, y + h); g.addColorStop(0, '#8296a5'); g.addColorStop(0.35, '#46545f'); g.addColorStop(1, '#1b2127'); r(x, y, w, h, g); c.fillStyle = 'rgba(214,230,242,.16)'; c.beginPath(); c.moveTo(x + w * 0.1, y + h); c.lineTo(x + w * 0.5, y); c.lineTo(x + w * 0.7, y); c.lineTo(x + w * 0.3, y + h); c.fill(); };
+      // Alpha is the glazing mask. Drawing the frames, handles and slats afterwards
+      // makes them opaque even in the mip levels, without another sampler.
+      const glass = (x: number, y: number, w: number, h: number) => {
+        if (glow) return r(x, y, w, h, down(y, y + h, warm, '#c98a44'));
+        c.clearRect(x, y, w, h);
+        c.globalAlpha = 0.25;
+        r(x, y, w, h, down(y, y + h, '#35444b', '#243038', '#192429'));
+        c.globalAlpha = 1;
+      };
       const cloth = (x: number, y: number, w: number, h: number) => { for (let q = 0; q < w; q += 7) r(x + q, y, 7, h, glow ? '#ffdcaa' : `rgba(236,231,219,${0.62 + 0.25 * Math.sin(q * 0.9)})`); };
       const slats = (x: number, y: number, w: number, h: number, col = '#e2dfd6') => { r(x, y, w, h, glow ? '#1a1109' : col); for (let q = 0; q < h; q += 8) r(x, y + q, w, 1.5, glow ? '#000' : 'rgba(60,56,48,.38)'); };
-      const frame = (x: number, y: number, w: number, h: number, bars: number[], t = 13) => { r(x, y, w, t, F); r(x, y + h - t, w, t, F); r(x, y, t, h, F); r(x + w - t, y, t, h, F); for (const b of bars) r(x + w * b - t * 0.7, y, t * 1.4, h, F); };
+      const moulding = (x: number, y: number, w: number, h: number) => {
+        if (glow) return r(x, y, w, h, F);
+        const vertical = w < h, g = c.createLinearGradient(x, y, x + (vertical ? w : 0), y + (vertical ? 0 : h));
+        g.addColorStop(0, '#625e56'); g.addColorStop(.12, '#c0bdb4'); g.addColorStop(.23, '#fffefb');
+        g.addColorStop(.68, '#e0dfdb'); g.addColorStop(.85, '#ada99f'); g.addColorStop(1, '#484847');
+        r(x, y, w, h, g);
+      };
+      const frame = (x: number, y: number, w: number, h: number, bars: number[], t = 13) => { moulding(x, y, w, t); moulding(x, y + h - t, w, t); moulding(x, y, t, h); moulding(x + w - t, y, t, h); for (const b of bars) moulding(x + w * b - t * 0.7, y, t * 1.4, h); };
       const shade = () => { if (!glow) r(0, 0, z, 26, down(0, 26, 'rgba(0,0,0,.4)', 'rgba(0,0,0,0)')); };
       glass(0, 0, z, z);
       if (p === 'curtain') { cloth(12, 12, 74, 232); cloth(170, 12, 74, 232); frame(0, 0, z, z, [0.5]); }
@@ -54,6 +69,33 @@ function atlas(px: number) {
       if (p === 'big') { frame(0, 0, z, z, [0.25, 0.5, 0.75], 6); r(0, 82, z, 6, F); r(0, 168, z, 6, F); }
       if (!['shut', 'ac', 'pierced', 'garage'].includes(p)) shade();
     }));
+    // The unused bottom row holds eight apartment back walls. Keep broad
+    // silhouettes so they still read through glass at street distances.
+    if (!glow) for (let i = 0; i < 8; i++) cell(i * 256, 768, 256, () => {
+      if (i % 2) { c.translate(256, 0); c.scale(-1, 1); }
+      const wood = ['#45342c', '#514338', '#353334', '#604a37'][i % 4];
+      r(0, 0, 256, 256, down(0, 256, '#786959', ['#d3bc9d', '#a6ada9', '#c6ac9e', '#b9b5ac'][i % 4], '#756458'));
+      r(0, 3, 256, 6, '#eadcc7'); r(0, 244, 256, 12, wood);
+      const door = i & 2 ? 176 : 15, centre = door < 100 ? 161 : 95;
+      r(door, 46, 66, 210, wood); r(door + 5, 52, 56, 204, '#262326');
+      r(door + 6, 53, 13 + i * 5, 203, '#796351');
+      r(centre - 61, 168, 122, 88, wood); r(centre - 64, 165, 128, 6, '#806b56');
+      for (let y = 175; y < 243; y += 24) r(centre - 57, y, 114, 20, '#665647');
+      if (i & 4) {
+        for (let y = 85; y < 153; y += 42) {
+          r(centre - 51, y, 102, 5, wood);
+          for (let j = 0; j < 10; j++) {
+            const h = 18 + (i * 7 + j * 3 + y) % 16;
+            r(centre - 48 + j * 8, y - h, 7, h, ['#605347', '#453835', '#998269', '#625951'][(i + j) % 4]);
+          }
+        }
+      } else {
+        r(centre - 40, 58, 80, 61, wood); r(centre - 36, 62, 72, 53, '#dfd6bf');
+        r(centre - 30, 68, 60, 41, down(68, 109, '#9aa5aa', '#cdb69e', '#454c45', '#6a654a'));
+      }
+      const x = 90 + 11 * i;
+      r(x, 0, 2, 39, '#3b3634'); r(x - 17, 39, 36, 17, '#625348'); r(x - 17, 56, 36, 3, '#fff3dc');
+    });
   };
   return { map: drawn(px, px / 2, paint(false)), emissiveMap: drawn(px / 2, px / 4, paint(true)) };
 }
@@ -80,7 +122,13 @@ export class Side {
   readonly l: number; readonly heading: number; private ux: number; private uz: number; private nx: number; private nz: number;
   constructor(private a: Pt, b: Pt) { this.l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; this.ux = (b[0] - a[0]) / this.l; this.uz = (b[1] - a[1]) / this.l; this.nx = -this.uz; this.nz = this.ux; this.heading = (Math.atan2(this.nx, -this.nz) * 180) / Math.PI; }
   p(s: number, y: number, o = 0): V3 { return [this.a[0] + this.ux * s + this.nx * o, y, this.a[1] + this.uz * s + this.nz * o]; }
-  rect(q: Shape, s0: number, y0: number, s1: number, y1: number, o = 0, u?: UV) { if (s1 - s0 < 0.005 || y1 - y0 < 0.005) return; if (u) q.quad(this.p(s0, y0, o), this.p(s1, y0, o), this.p(s1, y1, o), this.p(s0, y1, o), u); else q.sheet(this.p(s0, y0, o), this.p(s1, y0, o), this.p(s1, y1, o), this.p(s0, y1, o), 3); }
+  rect(q: Shape, s0: number, y0: number, s1: number, y1: number, o = 0, u?: UV) {
+    if (s1 - s0 < 0.005 || y1 - y0 < 0.005) return;
+    // Keep plaster continuous around openings, including on diagonal streets.
+    const phase = (this.a[0] + this.a[1]) * .37;
+    q.quad(this.p(s0, y0, o), this.p(s1, y0, o), this.p(s1, y1, o), this.p(s0, y1, o),
+      u ?? [(phase + s0) / 3, y0 / 3, (phase + s1) / 3, y1 / 3]);
+  }
   /** faces: f front, t top, b bottom, s sides. */
   box(q: Shape, s0: number, y0: number, s1: number, y1: number, o0: number, o1: number, faces = 'ftbs') {
     if (faces.includes('f')) this.rect(q, s0, y0, s1, y1, o1);
@@ -105,7 +153,7 @@ export class Builder {
   private seed = 11; readonly rand = () => { this.seed = (this.seed * 48271) % 2147483647; return this.seed / 2147483647; };
   slab(c: string) { this.flat.color = slated(c); return this.flat; }
   /** Something from the atlas; bright: how much of it glows at night. */
-  put(side: Side, s0: number, y0: number, s1: number, y1: number, o: number, u: UV, tint = '#ffffff', bright = 0) { const n = this.glass.pos.length; this.glass.tint(tint); side.rect(this.glass, s0, y0, s1, y1, o, u); for (let k = (this.glass.pos.length - n) / 3; k > 0; k--) this.on.push(bright); }
+  put(side: Side, s0: number, y0: number, s1: number, y1: number, o: number, u: UV, tint = '#ffffff', bright = 0) { const n = this.glass.pos.length; this.glass.tint(tint); side.rect(this.glass, s0, y0, s1, y1, o, u); for (let k = (this.glass.pos.length - n) / 3; k > 0; k--) this.on.push(bright + 4 * (Math.floor(n / 12 * 5.618) % 8)); }
   /** One in three windows has the light on. */
   light() { return this.rand() < 0.36 ? 0.45 + this.rand() * 0.55 : 0; }
 
@@ -113,6 +161,13 @@ export class Builder {
   window(side: Side, h: Hole, p: Pane, tint: string, trim: string, o: { depth?: number; sill?: boolean; bright?: number } = {}) {
     const d = o.depth ?? 0.17, w = this.walls, { s0, y0, s1, y1 } = h, q = (a: number, b: number, c: number, e: number) => w.sheet(side.p(a, b, 0), side.p(a, b, -d), side.p(c, e, -d), side.p(c, e, 0), 3);
     q(s0, y0, s0, y1); w.sheet(side.p(s1, y0, -d), side.p(s1, y0, 0), side.p(s1, y1, 0), side.p(s1, y1, -d), 3); w.sheet(side.p(s0, y1, -d), side.p(s1, y1, -d), side.p(s1, y1, 0), side.p(s0, y1, 0), 3); w.sheet(side.p(s0, y0, 0), side.p(s1, y0, 0), side.p(s1, y0, -d), side.p(s0, y0, -d), 3);
+    // Occlusion at the recessed frame, fading out at the face of the wall.
+    if (d > 0) {
+      const start = w.col.length - 48;
+      for (const k of [1, 2, 4, 7, 8, 9, 14, 15]) {
+        for (let j = 0; j < 3; j++) w.col[start + k * 3 + j] *= k === 8 || k === 9 ? .41 : .59;
+      }
+    }
     this.put(side, s0, y0, s1, y1, -d + 0.02, pane(p), tint, o.bright ?? this.light());
     if (o.sill !== false) side.box(this.trim.tint(trim), s0 - 0.07, y0 - 0.06, s1 + 0.07, y0, -0.02, 0.09, 'ftb');
   }
@@ -206,7 +261,7 @@ export class Builder {
       if ('wWdR'.includes(c) && this.rand() < (look.ac ?? 0.2)) this.cooler(side, Math.min(l - 0.9, b - 0.75), y0 + (c === 'R' ? 0.25 : 0.38));
       if (look.pillars) { const pw = ground ? 0.24 : 0.17; for (const e of k === n - 1 ? [a, b] : [a]) side.box(this.trim.tint(look.pillars), Math.max(0, e - pw), y0, Math.min(l, e + pw), y1, 0, 0.09, 'fs'); }
     }
-    if (paint) paint.forEach((c, k) => this.wall(side, edge[k], edge[k + 1], y0, y1, holes.filter((h) => h.s0 >= edge[k] && h.s0 < edge[k + 1]), c ?? wall)); else this.wall(side, 0, l, y0, y1, holes, wall);
+    if (paint) for (let k = 0; k + 1 < edge.length; k++) this.wall(side, edge[k], edge[k + 1], y0, y1, holes.filter((h) => h.s0 >= edge[k] && h.s0 < edge[k + 1]), paint[k] ?? wall); else this.wall(side, 0, l, y0, y1, holes, wall);
     if (ground && look.clad) this.cladding(side, y0 + (look.sill === undefined ? 0.36 : 0.05), y1 - 0.24, holes, look.clad);
   }
   /** Slabs of stone on whatever is left of the wall, no two quite alike. */
@@ -290,27 +345,61 @@ export class Builder {
 
   /** The finished meshes. The first material glows at night. */
   finish(quick: boolean, { tiles, slate, plaster }: Materials) {
-    const face = new THREE.MeshStandardMaterial({ ...atlas(quick ? SIZE / 2 : SIZE), vertexColors: true, roughness: 0.16, metalness: 0.05, emissive: '#ffffff', emissiveIntensity: 0, envMapIntensity: 1.25 });
-    face.onBeforeCompile = (s) => { // only some of the windows are lit, and shops (2 and more) also by day
-      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float on; varying float vOn;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvOn = on;');
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vOn;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance *= vOn > 1.5 ? vOn - 2. : vOn * smoothstep(.2, .5, emissive.r);');
+    const face = new THREE.MeshStandardMaterial({ ...atlas(quick ? SIZE / 2 : SIZE), vertexColors: true, roughness: 0.085, metalness: 0, emissive: '#ffffff', emissiveIntensity: 0, envMapIntensity: 1.25 });
+    face.onBeforeCompile = (s) => {
+      // Reuse the light attribute layout shared with streamed southern blocks.
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float on; varying vec2 vRoom;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvRoom = vec2(floor(on * .25), mod(on, 4.));');
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vRoom;')
+        .replace('#include <map_fragment>', `#include <map_fragment>
+          float paneMask = saturate((1. - diffuseColor.a) * 1.33333);
+          diffuseColor.a = 1.;
+          vec3 roomLight = vec3(1.);
+          vec2 atlasDx = dFdx(vMapUv), atlasDy = dFdy(vMapUv);
+          float nearby = 1. - smoothstep(32., 64., vViewPosition.z);
+          if (paneMask > .01 && nearby > .0) {
+            // Interior mapping. Stop the eye ray at the first side, ceiling,
+            // floor or back wall of a box wider than the glazed opening.
+            vec3 eye = transformDirectionByInverseViewMatrix(vViewPosition, viewMatrix);
+            vec3 outN = transformDirectionByInverseViewMatrix(vNormal, viewMatrix);
+            vec2 ray = -vec2(dot(eye.xz, vec2(outN.z, -outN.x)), eye.y) / max(.025, dot(eye, outN));
+            vec2 start = .5 + (fract(vMapUv * vec2(8., 4.)) - .5) * vec2(.58, .63);
+            vec2 travel = (vec2(.5) + sign(ray) * (.5 - start)) / max(abs(ray), vec2(.0001));
+            float depth = min(1., min(travel.x, travel.y));
+            vec2 hit = start + ray * depth;
+            vec3 surface = travel.x < travel.y ? vec3(.52, .47, .41) : (ray.y > 0. ? vec3(.78, .74, .68) : vec3(.24, .17, .12));
+            vec2 back = (vec2(vRoom.x, 0.) + clamp(hit, .035, .965)) / vec2(8., 4.);
+            vec3 interior = textureGrad(map, back, atlasDx, atlasDy).rgb;
+            interior = mix(surface * (1. - depth * .66), interior, smoothstep(.98, 1., depth));
+            float mask = paneMask * nearby;
+            roomLight = mix(roomLight, interior * 1.5, mask);
+            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.008, .014, .019) + interior * .105, mask);
+          }`)
+        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(.64, roughnessFactor, paneMask);')
+        .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+          totalEmissiveRadiance *= roomLight * (vRoom.y > 1.5 ? vRoom.y - 2. : vRoom.y * smoothstep(.2, .5, emissive.r));`);
     };
-    const wall = new THREE.MeshStandardMaterial({ normalMap: plaster.normalMap, vertexColors: true, roughness: 0.92, normalScale: new THREE.Vector2(0.7, 0.7) });
+    const wall = new THREE.MeshStandardMaterial({ map: plaster.map, normalMap: plaster.normalMap, vertexColors: true, roughness: 0.92, normalScale: new THREE.Vector2(0.91, 0.91) });
     wall.onBeforeCompile = (s) => { // dust, rain and splashes from the street
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW; varying vec3 vN;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvW = position; vN = normal;');
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vW; varying vec3 vN; ${NOISE}`).replace('#include <map_fragment>', `
         { float a = vW.x * vN.z - vW.z * vN.x, up = 1. - abs(vN.y); vec2 q = vec2(a, vW.y);
-          float big = vnoise(q * .23 + vW.xz * .02) * .6 + vnoise(q * .9) * .4, run = vnoise(vec2(a * 3.1, vW.y * .22)) * vnoise(vec2(a * .7, 9.));
+          // Neutralise the scan's mean linear reflectance so the surveyed paint
+          // colours survive. Reuse its pits for broken streaks and flaking edges.
+          float grain = texture2D(map, vMapUv).g;
+          float big = vnoise(q * .23 + vW.xz * .02);
+          float run = vnoise(vec2(a * 3.1, vW.y * .22)) * vnoise(vec2(a * .7, 9.));
+          diffuseColor.rgb *= clamp(.2 + grain * 2.18, .45, 1.42);
           diffuseColor.rgb *= mix(.64, .84, big); diffuseColor.rgb *= 1. - up * .22 * smoothstep(.3, .62, run);
-          diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(.62, .59, .54), up * (1. - smoothstep(.15, 1.1 + big, vW.y)) * .75);
-          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.52, .49, .44), up * step(.76, vnoise(q * .55 + 40.)) * .22);
+          diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(.62, .59, .54), up * (1. - smoothstep(.025, .64 + big + grain, vW.y)) * .75);
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.52, .49, .44), up * smoothstep(.72, .81, big + (.37 - grain) * .65) * .24);
           // fine cracks here and there, and streaks where the water runs down
-          float cr = abs(vnoise(q * .8 + vnoise(q * 3.) * .35 + 17.) - .5), cw = fwidth(cr); diffuseColor.rgb *= 1. - up * .42 * (1. - smoothstep(.004, .005 + cw, cr)) * smoothstep(.6, .72, vnoise(q * .2 + 3.)) * min(1., .01 / (cw + .0001)); diffuseColor.rgb *= 1. - up * .2 * smoothstep(.55, .85, vnoise(vec2(a * 5.3, vW.y * .12 + 4.))) * smoothstep(.45, .7, vnoise(vec2(a * .4, 21.))); }`);
+          float cr = abs(vnoise(q * .8 + vnoise(q * 3.) * .35 + 17.) - .5), cw = fwidth(cr); diffuseColor.rgb *= 1. - up * .42 * (1. - smoothstep(.004, .005 + cw, cr)) * smoothstep(.6, .72, big) * min(1., .01 / (cw + .0001)); diffuseColor.rgb *= 1. - up * .2 * smoothstep(.55, .85, vnoise(vec2(a * 5.3, vW.y * .12 + 4.))) * smoothstep(.18, .42, run); }`);
     };
     const geo = this.glass.geometry(); geo.setAttribute('on', new THREE.Float32BufferAttribute(this.on, 1));
     const pan = new THREE.Mesh(geo, face); pan.receiveShadow = true;
     const shops = this.shops.finish(quick);
-    return { face, wall, inner: shops.inner, meshes: [pan, ...shops.meshes, this.walls.mesh(wall), this.trim.mesh(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, side: THREE.DoubleSide })), this.roof.mesh(new THREE.MeshStandardMaterial({ normalMap: tiles.normalMap, map: tiles.map, vertexColors: true, roughness: 0.85, side: THREE.DoubleSide })), this.flat.mesh(new THREE.MeshStandardMaterial({ ...slate, vertexColors: true, roughness: 1, side: THREE.DoubleSide })), this.metal.mesh(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0.45, side: THREE.DoubleSide }))] };
+    return { face, wall, inner: shops.inner, meshes: [pan, ...shops.meshes, this.walls.mesh(wall), this.trim.mesh(new THREE.MeshStandardMaterial({ vertexColors: true, normalMap: plaster.normalMap, normalScale: new THREE.Vector2(.34, .34), roughness: 0.77, side: THREE.DoubleSide })), this.roof.mesh(new THREE.MeshStandardMaterial({ ...tiles, vertexColors: true, roughness: 0.85, side: THREE.DoubleSide })), this.flat.mesh(new THREE.MeshStandardMaterial({ ...slate, vertexColors: true, roughness: 1, side: THREE.DoubleSide })), this.metal.mesh(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.32, metalness: 0.58, side: THREE.DoubleSide }))] };
   }
 }
 function side_band(b: Builder, s: Side, y: number, c: string, h: number, o: number) { s.box(b.trim.tint(c), 0, y - h, s.l, y + 0.02, 0, o, 'ftb'); }

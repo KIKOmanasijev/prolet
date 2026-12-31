@@ -49,7 +49,10 @@ export const prepared = (o: THREE.Object3D) => prepare(o).catch(() => {});
 
 let small = false, soft = 8;
 /** For weak graphics: pictures of half the size, and not as sharp at a slant. fine: good phones, sharp at a slant all the same. */
-export function modest(on: boolean, fine = false) { small = on; soft = on && !fine ? 2 : 8; }
+export function modest(on: boolean, fine = false, limit = 8) {
+  small = on;
+  soft = Math.min(on && !fine ? 2 : 8, Math.max(1,limit));
+}
 
 type Drawable = ImageBitmap | HTMLImageElement;
 /** Safari turns and colours bitmaps in its own way; an image element is always right. */
@@ -99,8 +102,55 @@ export const there = (f: string, o?: Look) => entry(f, o).there;
 /** One picture that something cannot do without. */
 export const picture = async (f: string) => { const t = new THREE.Texture(await image(f)); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = soft; t.needsUpdate = true; return t; };
 
-export interface Surface { map: THREE.Texture; normalMap: THREE.Texture }
-export const surface = (n: string): Surface => ({ map: texture(`t/${n}.webp`), normalMap: texture(`t/${n}-n.webp`, { srgb: false, rank: LAST }) });
+export interface Surface {
+  map: THREE.Texture;
+  normalMap: THREE.Texture;
+  normalScale?: THREE.Vector2;
+  onBeforeCompile?: THREE.MeshStandardMaterial['onBeforeCompile'];
+}
+
+// Mean linear luminance of the shipped diffuse maps, roughness slope, finish bias and relief.
+// Slopes follow the Poly Haven roughness scans, widened for worn areas. Pale slate is
+// rougher than dark slate, the opposite of the timber. Leave vertex tints out of the fit.
+const finishes: Record<string, [number, number, number, number]> = {
+  wood_planks: [0.116, -1.85, -0.08, 1.32],
+  wood_floor: [0.134, -2.1, -0.06, 1.8],
+  concrete_wall_008: [0.238, -2.25, -0.13, 1.85],
+  stone_wall_04: [0.154, -0.65, -0.07, 1.18],
+  painted_plaster_wall: [0.374, -1.55, -0.045, 1.6],
+  large_floor_tiles_02: [0.186, -1.15, -0.055, 1.4],
+  grey_roof_01: [0.106, 1.16, -0.13, 1.05],
+  clay_roof_tiles_02: [0.129, -0.75, -0.045, 1.05],
+};
+
+export function surface(n: string): Surface {
+  const maps = { map: texture(`t/${n}.webp`), normalMap: texture(`t/${n}-n.webp`, { srgb: false, rank: LAST }) };
+  const profile = finishes[n];
+  if (small || !profile) return maps;
+  const [mean, slope, bias, relief] = profile;
+  return {
+    ...maps, normalScale: new THREE.Vector2(relief, relief),
+    onBeforeCompile(shader) {
+      shader.uniforms.finishProfile = { value: new THREE.Vector3(mean, slope, bias) };
+      // Reuse Three's two samples. Converging normals indicate a joint or pore. Project
+      // both screen derivatives onto the UV axes so rotating a board keeps the same
+      // shading. The denominator damps unresolved relief across distant mip levels.
+      shader.fragmentShader = 'uniform vec3 finishProfile;\n' + shader.fragmentShader
+        .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+          float cavity = 0.;
+          #if defined(USE_MAP) && defined(USE_NORMALMAP_TANGENTSPACE)
+            vec2 dxTile = dFdx(vNormalMapUv) * 512., dyTile = dFdy(vNormalMapUv) * 512.;
+            float bend = dot(dFdx(mapN.xy), dxTile) + dot(dFdy(mapN.xy), dyTile);
+            cavity = clamp(-1.65 * bend / (1. + dot(dxTile, dxTile) + dot(dyTile, dyTile)), 0., .38);
+            float grain = dot(sampledDiffuseColor.rgb, vec3(.2126,.7152,.0722)) - finishProfile.x;
+            roughnessFactor = clamp(roughnessFactor + finishProfile.z + clamp(grain * finishProfile.y, -.19, .19) + cavity * .32, .24, 1.);
+          #endif`)
+        .replace('#include <aomap_fragment>', `#include <aomap_fragment>
+          reflectedLight.indirectDiffuse *= 1. - cavity;
+          reflectedLight.indirectSpecular *= 1. - .7 * cavity;`);
+    },
+  };
+}
 
 /** Many surfaces of the same size in one texture, so one shader can mix them. */
 export function layers(names: string[], srgb: boolean) {
@@ -111,7 +161,7 @@ export function layers(names: string[], srgb: boolean) {
   }, first = read(names.map((n) => (srgb ? stamp(n) : null)), srgb ? STAMP : 4);
   const t = new THREE.DataArrayTexture(first.data, first.width, first.height, first.depth);
   t.format = THREE.RGBAFormat; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = soft;
-  if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+  t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
   t.needsUpdate = true;
   later(NEAR, async () => {
     const all = await Promise.all(names.map((n) => image(`t/${n}.webp`))), data = new Uint8Array(size * size * 4 * names.length), cv = canvas(size, size), c = cv.getContext('2d', { willReadFrequently: true })!;

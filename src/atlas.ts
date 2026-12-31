@@ -8,7 +8,7 @@ import { SOUTH_PINS } from '../shared/south.js';
 import { TOWN } from '../shared/world.js';
 import { PX, PY, up } from '../shared/ponikva.js';
 import { AREA, map2d, PINS } from './ponikva2d.js';
-import { SOUTH_PIC as S } from './south2d.js';
+import { NORTH_PIC as N, SOUTH_PIC as S } from './south2d.js';
 
 export interface Pin { name: string; x: number; y: number; kind: 'me' | 'player' | 'regular' | 'staff' | 'dog'; talking?: boolean }
 /** What stands where, from Prolet's corner. The first ones show from far away, the rest when there is room. */
@@ -78,8 +78,8 @@ export class Atlas {
     const c = this.canvas.getContext('2d') as Ctx, { width: w, height: h } = this.canvas, q = Math.min(2, devicePixelRatio || 1), k = this.k, [x0, y0] = this.spot(0, 0);
     c.imageSmoothingEnabled = true; c.fillStyle = '#12101f'; c.fillRect(0, 0, w, h);
     if (this.high) { const [a, b] = this.spot(AREA.x, AREA.y); c.drawImage(map2d(), a, b, AREA.w * k, AREA.h * k); } else {
-    c.fillStyle = '#619244'; c.fillRect(x0, y0, W * k, H * k); const south = pic('south'); if (south) c.drawImage(south, x0 + S.x * k, y0 + S.y * k, S.w * k, S.h * k);
-    c.drawImage(this.pic ?? rough, x0, y0, TOWN.w * k, TOWN.h * k);
+    c.fillStyle = '#619244'; c.fillRect(x0, y0, W * k, H * k); const south = pic('south'); if (south) c.drawImage(south, x0 + S.x * k, y0 + S.y * k, south.width / S.k * k, S.h * k); const north = pic('north'); if (north) c.drawImage(north, x0 + N.x * k, y0 + N.y * k, N.w * k, N.h * k);
+    c.drawImage(this.pic ?? rough, x0, y0 + TOWN.y * k, TOWN.w * k, TOWN.h * k);
     if (this.pic && roof) c.drawImage(roof, x0 + ROOF.x * k, y0 + ROOF.y * k, ROOF.w * k, ROOF.h * k); }
     c.fillStyle = 'rgba(18,16,31,.18)'; c.fillRect(0, 0, w, h); // so that names stand out
     if (!this.high) this.town?.paint(c, (x, y) => this.spot(x, y), k, q);

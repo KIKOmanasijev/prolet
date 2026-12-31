@@ -12,7 +12,7 @@ import { BOOST, CLASSES, CRUISE, ENGINES, PATROL_ENGINE, type Engine } from './s
 import { isMoped, MOPED, MOPED_BACK, MOPED_BEND, MOPED_ENGINE, MOPED_HALF, MOPED_NAME, MOPED_PAINTS, mopedColor, mopedSeats } from './moped.js';
 import { noCars } from './steps.js';
 import { bay, SLANT, STILL } from './walk.js';
-import { ADMIRAL_CARS, FOR_SALE, SOUTH_CARS } from './south.js';
+import { stationParking, peachCar, ADMIRAL_CARS, FOR_SALE, NORTH_CARS, SOUTH_CARS } from './south.js';
 import { FORECOURT_CARS } from './town.js';
 import { blocked, H, idx, inMap, OX, OY, T, W, type PropKind, type World } from './world.js';
 
@@ -89,6 +89,11 @@ const all = [
   ...KAREV_SOUTH_CARS.map(([x, y, a], i) => ({ x: OX + x, y: OY + y, a: (a + 2 * Math.PI) % (2 * Math.PI), color: (i * 5) % 6 })),
   // ул. Димитар Влахов on to its roundabout
   ...WEST_CARS.map(([x, y, a], i) => ({ x: OX + x, y: OY + y, a, color: (i * 5 + 1) % 6 })),
+  // Маршал Тито, the quay and Градски плоштад
+  ...NORTH_CARS.map(([x, y, a], i) => ({ x: OX + x, y: OY + y, a: (a + 2 * Math.PI) % (2 * Math.PI), color: (i * 5 + 2) % 6 })),
+  // Append only: the old parked cars retain their persistent numbers.
+  { x: OX+peachCar.x, y: OY+peachCar.y, a: Math.atan2(-peachCar.uy,-peachCar.ux), color: GT },
+  ...stationParking.map(({x,y,a}) => ({x:OX+x, y:OY+y, a, color:0})),
 ];
 /** The three taxis: the cars that stand closest to Prolet, Стоковна and Lollipop. */
 export const TAXIS = ([[-8, 12], [-107, -238], [54, -30]] as const).map(([x, y]) => all.reduce((best, c, i) => (Math.hypot(c.x - OX - x, c.y - OY - y) < Math.hypot(all[best].x - OX - x, all[best].y - OY - y) ? i : best), 0));

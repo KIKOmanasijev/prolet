@@ -17,6 +17,13 @@ export async function makeBar(world: World, lit: Lit[]) {
   const std = (o: THREE.MeshStandardMaterialParameters) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, ...o });
   const wood = std({ ...planks, roughness: 0.62 }), rough = std({ ...brick, roughness: 0.95 }), metal = std({ roughness: 0.35, metalness: 0.85 }), both = std({ roughness: 0.5, side: THREE.DoubleSide });
   const glass = new THREE.MeshPhysicalMaterial({ color: '#a8c0c4', roughness: 0.03, transparent: true, opacity: 0.13, depthWrite: false, side: THREE.DoubleSide, envMapIntensity: 1.6 });
+  // Front glazing stays clear head-on and picks up the street as the camera turns.
+  glass.onBeforeCompile = shader => {
+    shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', `
+      float incidence = 1. - abs(dot(normal, normalize(vViewPosition)));
+      diffuseColor.a = mix(opacity, .76, incidence * incidence);
+      #include <opaque_fragment>`);
+  };
   const walls = new Shape(), clad = new Shape(), beams = new Shape(), steel = new Shape(), misc = new Shape(), panes = new Shape(), sheets = new Shape(), ground = new Shape();
   const OUT = '#f0bd8a', STEEL = '#39424b', FRAME = '#1d1f23';
 

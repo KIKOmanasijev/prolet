@@ -199,11 +199,17 @@ export class Shops {
     // Lit from the inside, by day as well, or one would look into black holes
     const inner = new THREE.MeshStandardMaterial({ map: tex, emissiveMap: tex, emissive: '#fff1dc', emissiveIntensity: 0, vertexColors: true, alphaTest: 0.5, roughness: 0.75, envMapIntensity: 0.35 });
     inner.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance *= vColor.rgb;'); };
-    const glass = new THREE.MeshStandardMaterial({ color: '#0d1418', transparent: true, depthWrite: false, roughness: 0.04, metalness: 0.1, envMapIntensity: 1.6 });
+    const glass = new THREE.MeshStandardMaterial({ color: '#0d1418', transparent: true, depthWrite: false, roughness: 0.075, metalness: 0, envMapIntensity: 1.08 });
     glass.onBeforeCompile = (s) => { // clear from the front, a mirror from the side
-      s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', 'float edge = 1. - abs(dot(normalize(vViewPosition), normal)); diffuseColor.a = mix(.13, .8, edge * edge * edge);\n#include <opaque_fragment>');
+      // Straight alpha also attenuates the already Fresnel-weighted reflection.
+      // Preserve it while letting the existing display room show through.
+      s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', `
+        float edge = 1. - saturate(abs(dot(normalize(vViewPosition), normal)));
+        diffuseColor.a = mix(.14, .92, edge * edge * edge * edge * edge);
+        outgoingLight = totalDiffuse + totalSpecular * (.76 / diffuseColor.a);
+        #include <opaque_fragment>`);
     };
     const pane = this.panes.mesh(glass, false, false); pane.renderOrder = 2;
-    return { inner, meshes: [this.rooms.mesh(inner, false), this.decals.mesh(inner, false), this.frames.mesh(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.42, metalness: 0.45, side: THREE.DoubleSide }), false), pane] };
+    return { inner, meshes: [this.rooms.mesh(inner, false), this.decals.mesh(inner, false), this.frames.mesh(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.31, metalness: 0.55, side: THREE.DoubleSide }), false), pane] };
   }
 }
