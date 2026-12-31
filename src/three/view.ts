@@ -116,7 +116,7 @@ export class View3D {
   /** The whole town is built before the first frame, with stamps for pictures; people, furniture and sharp pictures follow. night: 0 to 1. anyway: also without a graphics card. */
   static async create(world: World, canvas: HTMLCanvasElement, o: { touch: boolean; night: number; anyway: boolean }, progress: (p: number) => void = () => {}) {
     const v = new View3D(world, canvas, o.touch, o.anyway), s = v.scene, quick = v.q.quick, steps = 8; let done = 0;
-    const count = async <R>(p: Promise<R>) => { const r = await p; progress(++done / steps); await breath(); return r; };
+    const count = async <R>(p: Promise<R>) => { const r = await p; progress((++done / steps) * 0.6); await breath(); return r; };
     setPrepare((x) => { sorted(x); return v.renderer.compileAsync(x, v.camera, s); });
     const laid = laying(quick), sky = picture('sky.webp').catch(() => { const c = document.createElement('canvas'); c.width = c.height = 4; const g = c.getContext('2d')!; g.fillStyle = '#9db8d2'; g.fillRect(0, 0, 4, 4); return new THREE.CanvasTexture(c) as THREE.Texture; });
     await count(loadStamps());
@@ -155,8 +155,20 @@ export class View3D {
     // The graphics card gets its programs ready beside the page
     v.surround(o.night); v.size(canvas.clientWidth || 800, canvas.clientHeight || 600);
     const stand = v.standIn();
-    await Promise.race([prepared(s), new Promise((ok) => setTimeout(ok, 8000))]);
-    try { v.renderer.shadowMap.needsUpdate = true; v.shoot(); } finally { s.remove(stand); }
+    // Piece by piece, with a breath after each: a phone that is turned meanwhile answers, and the bar goes on
+    const parts = s.children.filter((o) => !(o as THREE.Light).isLight && o !== v.sun.target && o.visible), late = performance.now() + 45_000; let k = 0;
+    for (const o of parts) { await Promise.race([prepared(o), new Promise((ok) => setTimeout(ok, Math.max(0, late - performance.now())))]); progress(0.6 + (0.25 * ++k) / parts.length); await breath(); }
+    // Drawn in small lots, and one dot is read back after each: only that waits for the graphics, else all of it piles up and blocks the page for seconds
+    const seen = parts.flatMap((o) => (o.children.length > 12 ? o.children.filter((c) => c.visible) : [])), lots: THREE.Object3D[][] = [], gl = v.renderer.getContext(), dot = new Uint8Array(4);
+    for (const o of parts) { const own = o.children.length > 12 ? o.children.filter((c) => c.visible) : []; if (!own.length) lots.push([o]); for (let i = 0; i < own.length; i += 12) lots.push([o, ...own.slice(i, i + 12)]); }
+    try {
+      for (const o of [...parts, ...seen]) o.visible = false; k = 0;
+      for (const lot of lots) {
+        for (const o of lot) o.visible = true;
+        v.renderer.shadowMap.needsUpdate = true; v.shoot(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, dot);
+        for (const o of lot) o.visible = false; progress(0.85 + (0.14 * ++k) / lots.length); await breath();
+      }
+    } finally { for (const o of [...parts, ...seen]) o.visible = true; s.remove(stand); }
     progress(1);
     return v;
   }

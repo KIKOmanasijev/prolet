@@ -41,7 +41,7 @@ import { ID_LEN, MAX_TARGETS, pack, packAll } from '../shared/audio.js';
 import { asApp, resume, Updater } from './update.js';
 import { agree, Safety } from './safety.js';
 import { APP, SITE, SOCKET } from './site.js';
-import { homescreen } from './homescreen.js';
+import { guided, homescreen } from './homescreen.js';
 import { news as whatsNew, reading } from './news.js';
 import { apart, bound, loudness, mates as together, mayLink, RANGE, townwide, WORTH } from '../shared/hearing.js';
 import { BANK, inReach, isOwner, OWNER } from '../shared/bank.js';
@@ -156,7 +156,7 @@ function flat(why: string) { wantSolid = false; gaveUp = true; $('#world').hidde
 /** The bar on the screen: the pictures are its first tenth, the town in 3D the rest. */
 function building(p: number) {
   const bar = $('#loading'), n = Math.round(10 + p * 90); bar.hidden = false; bar.setAttribute('aria-valuenow', String(n));
-  bar.querySelector('b')!.textContent = `${n}%`; bar.querySelector('i')!.style.transform = `scaleX(${n / 100})`;
+  bar.querySelector('p b')!.textContent = `${n}%`; bar.querySelector<HTMLElement>('.track i')!.style.transform = `scaleX(${n / 100})`;
 }
 async function loadSolid(anyway = false, tries = 0) {
   if (solid || loadingSolid) return;
@@ -2470,7 +2470,7 @@ function frame(now: number) {
     const shown = mopeds.show({ id: c.id, x: at.x, y: at.y, a: at.a, color: c.color, mine: c.id === me.car, lights: drives, box: on.length === 1 && on[0].job?.k === 'deliver' }, on.map((p) => ({ id: p.id, name: p.name, level: p.id === myId ? work.shown : p.level ?? 1, founder: p.founder, turn: p.shine?.t, verified: p.verified, outfit: { look: lookFor(p.name, p.look), wear: p.wear }, mic: p.mic, atTable: p.mic, muted: muted.has(p.id), talking: p.talking, bubble: p.bubble })), now);
     twoWheels.set(c.id, { ...shown.car, ...(wear.has(c.id) && { broken: broken(wear.get(c.id)!) }) }); actors.push(...shown.actors);
   }
-  picture.draw(ctx, w, h, {
+  if (!(touch && playing && loadingSolid && wantSolid)) picture.draw(ctx, w, h, { // the waiting screen of a phone covers everything
     dog: playing ? { x: dog.x, y: dog.y, heading: dog.heading, bubble: dog.bubble, hint: dogNear && !touch && !dog.leashed ? '[Y] Yell' : undefined, ...dog.pose(now), phase: dog.phase } : null,
     leash: playing && dog.leashed ? (() => { const w = [...others.values()].find((p) => p.leash); return w ? { x: w.body.x, y: w.body.y, dx: dog.x, dy: dog.y } : null; })() : null,
     bursts: bursts = bursts.filter((b) => now - b.at < LASTS[b.kind]),
@@ -2555,6 +2555,7 @@ void (async () => {
   try {
     if ((await navigator.permissions?.query({ name: 'microphone' as PermissionName }))?.state === 'granted') return;
   } catch { /* not every browser can tell */ }
+  await guided(); // not on top of the guide to the home screen
   try { (await navigator.mediaDevices.getUserMedia({ audio: true })).getTracks().forEach((t) => t.stop()); } catch { /* asked again, with an explanation, on entering */ }
 })();
 setInterval(updateNight, 60_000);
