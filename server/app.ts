@@ -60,7 +60,7 @@ export function createApp(opts: { databaseUrl?: string; channel?: string; limits
   room.chest = new Chest(opts.town); room.keeps();
   room.mails = new Mailbox(opts.voicemail);
   room.safety = new Safety(opts.safety, opts.post ?? poster(), process.env.REPORT_TO, process.env.SITE ?? 'https://prolet.hristijan.dev');
-  room.settle(new Accounts(opts.accounts, opts.mail ?? mailer())); welcomeOld(room.purses, room.accounts, room.chest, opts.purses); room.firms.start(opts.purses); room.homes.start(opts.purses); room.standing.start(room.accounts.list());
+  room.settle(new Accounts(opts.accounts, opts.mail ?? mailer())); welcomeOld(room.purses, room.accounts, room.chest, opts.purses); room.firms.start(opts.purses); room.goods.start(opts.purses); room.homes.start(opts.purses); room.standing.start(room.accounts.list());
   room.counted = (what, n) => { stats.add(what, n); if (what === 'visits') stats.crowd(room.players().length); };
   room.drank = (i) => stats.drink(i);
 

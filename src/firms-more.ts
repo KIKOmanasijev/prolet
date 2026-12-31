@@ -4,6 +4,7 @@ import { DEAL, forecast, FROM, normalOf, RESALE, SUPPLY, TIERS, type Plan } from
 import { frontOf, KINDS, KINDS_MANY, nameOf, reaches, rivalOf, whereOf, WORDS, type Books, type FirmTold } from '../shared/firms.js';
 import { levelOf } from '../shared/levels.js';
 import { CARD, CHAIN, DUEL, EVENING, FROM_LEVEL, GUILD, MOVES, MUSIC, musicCost, OFFER, OWNER_KEEPS, partPrice, SHARE, STAFF, SUPPLIERS, supplyBreak, TEN, topOf, WORK, type At, type Offer, type SideAsk, type SideTold } from '../shared/partners.js';
+import { townLevel } from '../shared/legacy.js';
 import type { Page } from './firms.js';
 
 /** What this needs from the window it is in. */
@@ -18,7 +19,7 @@ const sums = (...rows: [string, string, ('plus' | 'minus')?][]) => make('dl', 's
 
 /* ---------- looking ahead ---------- */
 export const roadOf = (b: Books) => ({ kind: b.kind, others: b.others, places: b.places, near: b.near, more: b.more });
-export const planOf = (b: Books): Plan => ({ p: b.p, each: b.each, att: b.att, rank: b.rank, ups: b.ups, goods: b.goods, poster: b.ad, man: b.man, cost: b.side.cost, fee: b.side.fee });
+export const planOf = (b: Books): Plan => ({ p: b.p, each: b.each, att: b.att, rank: b.rank, ups: b.ups, goods: b.goods, poster: b.ad, man: b.man, cost: b.side.cost, fee: b.side.fee, tax: b.rate });
 /** Den a day more, once people have noticed: in two to three weeks. */
 export function gainOf(b: Books, change: Partial<Plan>) { const mean = (x: Partial<Plan>) => { const l = forecast(b, roadOf(b), { ...planOf(b), ...x }, 21).slice(14); return l.reduce((s, d) => s + d.profit, 0) / l.length; }; return mean(change) - mean({}); }
 const tonight = (b: Books) => { const day = (like: number) => forecast(b, roadOf(b), { ...planOf(b), like }, 1)[0].profit; return (day(MUSIC.like) - day(1)) * EVENING; };
@@ -53,12 +54,12 @@ export class More {
 
   /* ---------- parts of cafés and big houses ---------- */
   shares(): Node[] {
-    const k = this.kind, t = TIERS[k], tabs = make('div', 'row'), out: Node[] = [tabs], level = this.level, one = t.price / TEN; for (const i of [3, 4]) { const b = button(KINDS_MANY[i], () => { this.kind = i; this.open = ''; this.f.draw(); }); b.setAttribute('aria-pressed', String(i === k)); tabs.append(b); }
+    const k = this.kind, t = TIERS[k], tabs = make('div', 'row'), out: Node[] = [tabs], level = townLevel(this.f.purse()), one = t.price / TEN; for (const i of [3, 4, 5]) { const b = button(KINDS_MANY[i], () => { this.kind = i; this.open = ''; this.f.draw(); }); b.setAttribute('aria-pressed', String(i === k)); tabs.append(b); }
     out.push(make('p', level < t.level ? 'tip' : '', `${level < t.level ? `Од ниво ${t.level}. ` : ''}Секое место има 10 дела, по околу ${den(one)} ден. Дел од добро водено место носи околу ${den((t.price * t.yield) / TEN)} ден на ден.`), small('Кој има најмногу делови, тој го води. Заработката се дели секое утро, на секого неговото. Сметките се на местото, никогаш од твојот џеб.'));
     const far = (o: FirmTold) => { const a = frontOf(o.kind, o.spot)!; return Math.hypot(a.x - this.f.me.x, a.y - this.f.me.y); };
     for (const o of this.f.list().filter((x) => x.kind === k).sort((a, b) => Number(!!b.part) - Number(!!a.part) || far(a) - far(b))) {
       const at = frontOf(k, o.spot)!, here = reaches(k, o.spot, this.f.me.x, this.f.me.y), had = o.part ?? 0, free = o.free ?? 0, who = o.name < 0 ? `Сега тука работи ${rivalOf(k, o.spot).name}` : nameOf(o.name), c = card(who, small(`${whereOf(k, o.spot)} · ${Math.round(far(o))} m${o.top ? ' · 🏆 место на неделата' : ''}`), this.pie(o)); out.push(c); if (o.owner) c.append(small(o.lead ? 'Го водиш ти' : `Го води ${o.owner}`));
-      if (level < t.level) continue; const most = Math.min(SHARE.most - had, free); if (had) c.append(button('Отвори ги книгите', () => this.f.look(o.id), 'btn small')); if (most < 1) { c.append(small(had >= SHARE.most ? `Имаш ${SHARE.most} дела, повеќе не може.` : 'Сега нема слободни делови.')); continue; }
+      if (had) c.append(button('Отвори ги книгите', () => this.f.look(o.id), 'btn small')); if (level < t.level) continue; const most = Math.min(SHARE.most - had, free); if (most < 1) { c.append(small(had >= SHARE.most ? `Имаш ${SHARE.most} дела, повеќе не може.` : 'Сега нема слободни делови.')); continue; }
       if (!here) { c.append(button('Покажи на мапа', () => { this.f.close(); this.f.guide(o.name < 0 ? whereOf(k, o.spot) : plain(o.name), at.x, at.y); }, 'btn small')); continue; }
       c.append(this.fold(`buy${o.id}`, o.owner ? 'Купи дел' : `Почни со ${SHARE.first} дела`, () => {
         const list = o.owner ? Array.from({ length: most }, (_, i): [number, string] => [i + 1, String(i + 1)]) : [[SHARE.first, String(SHARE.first)] as [number, string]], q = this.choice(`n${o.id}`, list), n = Math.min(q.at, most), price = Math.round((o.price! * n)), day = (t.price * t.yield * n) / TEN;

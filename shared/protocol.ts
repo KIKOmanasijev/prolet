@@ -20,10 +20,15 @@ import type { KitchenAsk, KitchenTold } from './kitchen.js';
 import type { EventAsk, EventTold } from './calendar.js';
 import type { ShootAsk, ShootTold } from './shoot.js';
 import type { LawAsk, LawTold } from './law.js';
+import type { FieldTold } from './field.js';
+import type { GoodsAsk, GoodsTold } from './goods.js';
 import type { FirmAsk, FirmsTold } from './firms.js';
 import type { SideAsk, SideTold } from './partners.js';
 import type { StandingAsk, StandingTold } from './standing.js';
 import type { PowerAsk, PowerTold } from './power.js';
+import type { CouncilAsk, CouncilTold } from './council.js';
+import type { SeasonAsk, SeasonTold } from './seasons.js';
+import type { LegacyAsk, LegacyTold, Shine } from './legacy.js';
 import type { StreetAsk, StreetTold } from './streetrace.js';
 import type { HomeAsk, HomesTold } from './homes.js';
 import type { Craft, TradeAsk, TradeTold } from './trade.js';
@@ -43,7 +48,7 @@ export interface Player {
   /** walking Serdzho on his leash; only one person at a time */ leash?: boolean;
   /** the car they sit in, and where: seat 0 drives */ car?: number | null; carSeat?: number | null;
   /** drives the patrol car with its siren on */ siren?: boolean;
-  /** what they reached in town, see jobs.ts */ level?: number; /** one of the first ones */ founder?: true; /** at work */ job?: { k: JobKind; /** on the tray */ drink?: number };
+  /** what they reached in town, see jobs.ts */ level?: number; /** one of the first ones */ founder?: true; /** stars, pages and honours, see legacy.ts */ shine?: Shine; /** at work */ job?: { k: JobKind; /** on the tray */ drink?: number };
   /** dances in this circle, since then: see oro.ts */ oro?: [number, number];
   /** has a board in front of them, see tabla.ts */ tabla?: 1;
   /** plays football for the red or the blue, see football.ts */ team?: 1 | 2;
@@ -167,10 +172,14 @@ export type ClientMsg =
   | FirmAsk
   | SideAsk
   | StandingAsk
+  | SeasonAsk
+  | LegacyAsk
   | PowerAsk
+  | CouncilAsk
   | StreetAsk
   | HomeAsk
   | TradeAsk
+  | GoodsAsk
   | { t: 'bye' };
 
 export type ServerMsg =
@@ -244,7 +253,7 @@ export type ServerMsg =
   /** I had nothing left, and wake up here */
   | { t: 'faint'; x: number; y: number }
   /** I left a car on a paid car park */
-  | { t: 'parked'; place: string }
+  | { t: 'parked'; place: string; /** for ten minutes */ den: number }
   /** somebody I gave to says thanks */
   | { t: 'thanks'; to: number; line: number }
   | { t: 'bought'; id: ItemId }
@@ -262,17 +271,22 @@ export type ServerMsg =
   | FirmsTold
   | SideTold
   | StandingTold
+  | SeasonTold
+  | LegacyTold
   | PowerTold
+  | CouncilTold
   | StreetTold
   | HomesTold
   | TradeTold
+  | GoodsTold
+  | FieldTold
   | { t: 'full'; what: 'table' | 'town' | 'car' }
   /** this page has another map than the server */
   | { t: 'reload' }
   | SafetyTold;
 
 /** Raise this whenever the map or the tables change. */
-export const MAP = 29;
+export const MAP = 30;
 
 /** A jump: how long it takes in ms, and how far away it is still told. */
 export const LEAP = 800, LEAP_SEEN = 70;

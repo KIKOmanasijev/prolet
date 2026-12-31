@@ -4,7 +4,7 @@ import { LAG, LAGMOST } from '../shared/kitchen.js';
 import { NAMES } from '../shared/jobs.js';
 import { levelOf } from '../shared/levels.js';
 import type { Player, ServerMsg } from '../shared/protocol.js';
-import { CRAFTS, inShop, lateness, SHOPS, type Craft, type Shop, type TaskOf } from '../shared/trade.js';
+import { COUNTERS, inShop, lateness, SHOPS, type Craft, type Shop, type TaskOf } from '../shared/trade.js';
 import type { Hair } from '../shared/barber.js';
 import type { Careers } from './career.js';
 import type { Kept } from './purse.js';
@@ -14,6 +14,7 @@ export interface Guild {
   /** at another piece of work, or not free */ busy(id: string): boolean;
   /** this hair from now on, also for the account */ hair(id: string, h: Hair): void;
   /** what mending this car costs now, for whoever sits at its wheel by the pumps; null when there is nothing to do */ damage(driver: string): { car: number; color: number; den: number } | null;
+  /** the season on the rice field, see field.ts */ paddy?(): import('./field.js').Paddy;
   /** the driver pays for as much of it as `most` buys, the mechanic gets a part; gives what was paid */ mend(driver: string, car: number, most: number, mechanic: string): number;
 }
 export interface Desk<T> {
@@ -24,7 +25,7 @@ type Press = { do?: unknown; n?: unknown; i?: unknown; s?: unknown; o?: unknown 
 const MOST = 6, IDLE = 180_000, GONE = 20_000, BREATH = 2400, REST = 12_000;
 
 export abstract class Bench<C extends Craft> {
-  protected desks = new Map<string, Desk<TaskOf[C]>>(); readonly shop: Shop;
+  protected desks = new Map<string, Desk<TaskOf[C]>>(); readonly shop: Shop; /** in words: they waited too long; nobody waits any more */ protected bored = 'му здодеа да чека'; protected gone = 'Муштериите си отидоа. Дојди пак кога ќе сакаш!';
   constructor(protected h: Guild, readonly craft: C) { this.shop = SHOPS[craft]; }
   protected note(id: string, text: string) { this.h.tell(id, { t: 'note', text }); }
   protected rank(id: string) { return this.h.careers.rank(id, this.shop.career); }
@@ -109,7 +110,7 @@ export abstract class Bench<C extends Craft> {
       if (d.real && !this.stays(d)) { this.cancel(id, `${d.who} си отиде. Не е до тебе!`); continue; }
       if (d.until !== undefined) { if (t >= d.until) this.begin(id, d); continue; }
       this.runs(id, d); if (this.desks.get(id) !== d || d.until !== undefined) continue;
-      if (t - d.from > shop.patience * 2) { if (d.begun) this.finish(id, d, 3, 'му здодеа да чека'); else this.leave(id, 'Муштериите си отидоа. Дојди пак кога ќе сакаш!'); } else if (t - d.at > IDLE) this.leave(id, 'Те чекаа предолго. Дојди пак кога ќе сакаш!');
+      if (t - d.from > shop.patience * 2) { if (d.begun) this.finish(id, d, 3, this.bored); else this.leave(id, this.gone); } else if (t - d.at > IDLE) this.leave(id, 'Те чекаа предолго. Дојди пак кога ќе сакаш!');
     }
   }
   /** What goes on by itself, like a clipper that nobody stops. */
@@ -119,4 +120,4 @@ export abstract class Bench<C extends Craft> {
     const u = this.h.purse(who); return [...this.desks].filter(([id, d]) => id !== who && !d.real && this.h.mine(id) && this.h.purse(id) !== u && this.rank(id) >= rank).sort((a, b) => Number(a[1].until === undefined) - Number(b[1].until === undefined)).map(([id]) => id);
   }
 }
-export const isCraft = (c: unknown): c is Craft => CRAFTS.includes(c as Craft);
+export const isCraft = (c: unknown): c is Craft => COUNTERS.includes(c as Craft);

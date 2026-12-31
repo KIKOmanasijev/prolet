@@ -32,7 +32,7 @@ const row = (v: unknown, ...most: number[]): number[] | undefined => (Array.isAr
 export function cleanPower(v: unknown): PowerKept | undefined {
   if (!isObj(v)) return undefined; const out: Record<string, unknown> = Object.fromEntries(Object.entries(v).filter(([k]) => !KEYS.has(k))), c = v.case, many = (l: unknown, n: number, ...most: number[]) => (Array.isArray(l) ? l.map((x) => row(x, ...most)).filter((x) => x && x[0] > 0).slice(-n) : []);
   if (real(v.trust, 0, TRUST.most)) out.trust = v.trust; if (real(v.inf, 0, INFLUENCE.most)) out.inf = v.inf; for (const k of ['day', 'meet', 'pact', 'cop'] as const) if (whole(v[k], 0, 1e6)) out[k] = v[k]; if (whole(v.jail, 1, TIMES)) out.jail = v.jail; if (whole(v.tend, 0, TENDER_DAYS)) out.tend = v.tend; if (whole(v.tn, 0, 1e6)) out.tn = v.tn;
-  if (isObj(c) && str(c.id) && whole(c.kind, RULES.kind, 4) && whole(c.name, 0, 20_000) && real(c.x, 0.01, 100) && whole(c.w, 0, WRONG.length + RIGHT.length - 1) && whole(c.who, 0, WHO.length - 1) && whole(c.until, 1, TIMES)) out.case = { id: c.id, kind: c.kind, name: c.name, x: c.x, w: c.w, who: c.who, until: c.until };
+  if (isObj(c) && str(c.id) && whole(c.kind, RULES.kind, 5) && whole(c.name, 0, 20_000) && real(c.x, 0.01, 100) && whole(c.w, 0, WRONG.length + RIGHT.length - 1) && whole(c.who, 0, WHO.length - 1) && whole(c.until, 1, TIMES)) out.case = { id: c.id, kind: c.kind, name: c.name, x: c.x, w: c.w, who: c.who, until: c.until };
   const plik = many(v.plik, 20, CASE.trace, RICH, 1e6), saved = many(v.saved, 20, BOOKS.days, RICH), two = Array.isArray(v.two) ? v.two.filter(str).slice(0, 10) : []; if (plik.length) out.plik = plik; if (saved.length) out.saved = saved; if (two.length) out.two = two;
   if (Array.isArray(v.bid) && whole(v.bid[0], 1, BIDS.at(-1)!.den) && real(v.bid[1], 0, 1)) out.bid = [v.bid[0], v.bid[1]]; const last = row(v.last, 99, RICH, 1e6); if (last) out.last = last; return out as PowerKept;
 }
@@ -115,6 +115,10 @@ export class Power {
   back(id: string, again: boolean) { const u = this.h.purse(id), k = u && this.of(u); if (!k) return; this.tell(id); if (k.case && !again) this.note(id, 'Контролата сè уште чека што ќе избереш: „Мои места“, па „Доверба“.'); }
   /** Something for the town. */
   gave(id: string, den: number) { const u = this.h.purse(id), k = u && this.of(u); if (!k || levelOf(u.xp) < OPENS_AT.influence || !(den > 0)) return; k.inf = Math.min(INFLUENCE.most, Math.round(((k.inf ?? 0) + den / INFLUENCE.gift) * 100) / 100); this.touch(); }
+  /** For an idea to the council: false when there is not enough. */
+  lends(u: Kept, n: number) { const k = this.of(u); if (!k || levelOf(u.xp) < OPENS_AT.influence || (k.inf ?? 0) < n) return false; k.inf = Math.round((k.inf! - n) * 100) / 100; this.touch(); return true; }
+  /** They were part of something the town built. */
+  thanks(u: Kept, by: number) { const k = this.of(u); if (k) { this.trust(k, by); this.touch(); } }
   /** A contract was kept by both. Once a day, so that nobody signs all day long. */
   kept(...keys: string[]) { const day = this.h.firms().today(); for (const key of keys) { const u = this.h.purses().get(key), k = u && this.of(u); if (!k || k.pact === day) continue; k.pact = day; this.trust(k, TRUST.pact); this.touch(); } }
 

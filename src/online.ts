@@ -1,4 +1,5 @@
 /** Working online on the screen: the open laptop with what a client wants, the counter of Сетек, the desk in Green Hub, and teams. */
+import { townLevel } from '../shared/legacy.js';
 import './online.css';
 import { CAREERS, GRADES, TOOL, TRADES, wageOf } from '../shared/careers.js';
 import { DOOR } from '../shared/greenhub.js';
@@ -87,7 +88,7 @@ export class Online {
     const pays = m.where === 'hub' && m.can !== 'loan' && !m.paid; out.push(make('h3', '', 'Работа онлајн'), make('p', '', pays ? 'За место во Green Hub ти треба карта. Со неа минутата носи повеќе.' : 'Клиентите пишуваат, ти средуваш. Добра работа носи повеќе, брзање не помага.'));
     if (pays) out.push(this.cards()); else out.push(row(button('Почни со работа', () => f.send({ t: 'it', do: 'begin' }), 'btn go')), make('small', '', this.placeText(m)));
     if (m.can === 'loan' && !m.paid) out.push(make('small', '', 'Сакаш и бонус од местото?'), this.cards());
-    const step = m.tools[IT], next = TOOLS[step]; if (next) { const w = wageOf(Math.max(1, m.ranks[IT])); out.push(make('p', 'tip', `${this.level < next.level ? `Од ниво ${next.level} во Сетек: ` : 'Во Сетек: '}„${next.names.it}“, ${den(next.price)} ден. Минутата од ${gain(w, step)[0]} станува ${gain(w, step)[1]} ден.`), ...(this.level >= next.level ? [row(shop())] : [])); }
+    const step = m.tools[IT], next = TOOLS[step]; if (next) { const w = wageOf(Math.max(1, m.ranks[IT])); out.push(make('p', 'tip', `${townLevel(this.f.purse()) < next.level ? `Од ниво ${next.level} во Сетек: ` : 'Во Сетек: '}„${next.names.it}“, ${den(next.price)} ден. Минутата од ${gain(w, step)[0]} станува ${gain(w, step)[1]} ден.`), ...(townLevel(this.f.purse()) >= next.level ? [row(shop())] : [])); }
     if (m.crew) out.push(this.crewLine(m)!); return out;
   }
   private cards() { const f = this.f, b = make('div', 'row', button(`До полноќ: ${HUB.pass} ден`, () => f.send({ t: 'it', do: 'pass' }), 'btn go'), button(`30 дена: ${den(HUB.month)} ден`, () => f.send({ t: 'it', do: 'month' }))); return b; }
@@ -140,9 +141,9 @@ export class Online {
     const m = this.mine!, trade = TRADES.find((t) => t.c === c)!, had = m.tools[c], w = wageOf(Math.max(1, m.ranks[c])), coins = this.f.purse()?.coins ?? 0;
     this.f.ask.show(c === IT ? 'Сетек: работа онлајн' : `Сетек: ${trade.name}`, `Имаш ${den(coins)} ден. Се купува по ред: без првата нема втора.`, null, [...TOOLS.map((s, i) => {
       const name = s.names[CAREERS[c]]!, [a, b] = gain(w, i), more = `Минута работа: ${a} → ${b} ден`;
-      return { text: name, note: i < had ? 'Веќе е твое' : `${den(s.price)} ден${this.level < s.level ? `, од ниво ${s.level}` : ''}. ${c === IT && !i && m.can !== 'old' ? `Со него почнуваш онлајн. ` : ''}${more}, тоа е +${den((b - a) * 60)} на час`, stay: true, run: () => {
+      return { text: name, note: i < had ? 'Веќе е твое' : `${den(s.price)} ден${townLevel(this.f.purse()) < s.level ? `, од ниво ${s.level}` : ''}. ${c === IT && !i && m.can !== 'old' ? `Со него почнуваш онлајн. ` : ''}${more}, тоа е +${den((b - a) * 60)} на час`, stay: true, run: () => {
         if (i < had) return this.f.ask.say(`„${name}“ веќе е твое.`); if (i > had) return this.f.ask.say(`Прво ти треба „${TOOLS[had].names[CAREERS[c]]}“.`);
-        if (this.level < s.level) return this.f.ask.say(`„${name}“ се купува од ниво ${s.level}. Сега си ниво ${this.level}.`); if (coins < s.price) return this.f.ask.say(`Ти недостигаат уште ${den(s.price - coins)} ден.`);
+        if (townLevel(this.f.purse()) < s.level) return this.f.ask.say(`„${name}“ се купува од ниво ${s.level}. Сега си ниво ${townLevel(this.f.purse())}.`); if (coins < s.price) return this.f.ask.say(`Ти недостигаат уште ${den(s.price - coins)} ден.`);
         this.f.send({ t: 'it', do: 'tool', c, v: [i + 1] }); this.f.ask.close();
       } };
     }), { text: 'Назад', note: 'За друга работа', stay: true, run: () => this.trades() }], this.f.me);

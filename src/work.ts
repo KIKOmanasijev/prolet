@@ -1,4 +1,5 @@
 /** What I earn and what I am doing for it: the purse under the map, the box with the arrow, and the guests who wait for somebody. */
+import { pageXp, townLevel } from '../shared/legacy.js';
 import { drinkName, levelOf, titleOf, toNext, LEVELS, type Customer, type Job, type Purse } from '../shared/jobs.js';
 import type { World } from '../shared/world.js';
 import { chip, gained, put } from './medals.js';
@@ -29,15 +30,17 @@ export class Work {
   private sign = chip();
   /** True when this brought me to a new level. */
   pay(p: Purse, founder = false) {
-    const was = this.purse && this.level; this.purse = p; const level = levelOf(p.xp), b = $('#purse'); b.hidden = false; if (!this.sign.isConnected) b.prepend(this.sign); put(this.sign, level, founder);
+    const was = this.purse && this.shown; this.purse = p; const level = this.shown, b = $('#purse'); b.hidden = false; if (!this.sign.isConnected) b.prepend(this.sign); put(this.sign, level, founder, p.turn);
     b.querySelector('b')!.textContent = `${p.coins} ден`; b.querySelector('span')!.textContent = p.bills?.length ? `Неплатени сметки: ${p.bills.length}` : `Ниво ${level} · ${titleOf(level)}`; b.classList.toggle('owes', !!p.bills?.length);
-    b.querySelector<HTMLElement>('i')!.style.setProperty('--full', `${Math.round(toNext(p.xp) * 100)}%`);
+    b.querySelector<HTMLElement>('i')!.style.setProperty('--full', `${Math.round(toNext(pageXp(p)) * 100)}%`);
     if (p.got && (p.got.den || p.got.xp >= 3)) this.fly(p.got);
-    const up = was !== null && level > was; if (up) gained(level, founder); return up;
+    const up = was !== null && level > was; if (up) gained(level, founder, p.turn); return up;
   }
+  /** What was ever reached opens the work of the town; `shown` is what everybody sees. The same until somebody begins a new page. */
   get level() { return this.purse ? levelOf(this.purse.xp) : 1; }
+  get shown() { return townLevel(this.purse); }
   /** How far it is to the next level, in words. */
-  get next() { const xp = this.purse?.xp ?? 0, l = levelOf(xp); return l >= LEVELS.length ? 'највисоко ниво' : `уште ${LEVELS[l] - xp} поени до ниво ${l + 1}, ${titleOf(l + 1)}`; }
+  get next() { const xp = pageXp(this.purse), l = levelOf(xp); return l >= LEVELS.length ? 'највисоко ниво' : `уште ${LEVELS[l] - xp} поени до ниво ${l + 1}, ${titleOf(l + 1)}`; }
   private fly({ den, xp, what }: { den: number; xp: number; what: string }) {
     const e = document.createElement('div'); e.className = `got${den < 0 ? ' spent' : ''}`;
     e.textContent = [den ? `${den > 0 ? '+' : '−'}${Math.abs(den)} ден` : '', xp ? `+${xp} поени` : '', what].filter(Boolean).join(' · ');

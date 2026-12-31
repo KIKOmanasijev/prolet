@@ -18,7 +18,7 @@ export const OWNER_KEEPS = 6;
 /** Days an offer waits; how many one can have out and in. */
 export const OFFER = { days: 7, mine: 5, theirs: 10 };
 /** People who work there: how many by kind; shifts a day that count, for one person and for the place; minutes of one; how much more the place is liked for each; the most the owner adds to one, as part of a normal day. */
-export const STAFF = { most: [1, 1, 2, 3, 4], shifts: 3, minutes: 2, like: 0.04, top: 0.015, steps: [0, 10, 20, 30] };
+export const STAFF = { most: [1, 1, 2, 3, 4, 6], shifts: 3, minutes: 2, like: 0.04, top: 0.015, steps: [0, 10, 20, 30] };
 /** Somebody else's people: days between two offers, hours the owner has to match, hours it stays open. */
 export const POACH = { rest: 7, match: 24, open: 48 };
 /** A contract for shifts: den for one, how many, days; what whoever breaks it pays of the rest. */
@@ -56,7 +56,7 @@ export interface BooksSide {
   /** how many of ten are mine; do I run it; parts nobody holds */ part: number; lead: boolean; free: number; /** name, parts, days since they were here */ holders: [string, number, number][];
   /** who works there: name, percent on top, shifts today, in all */ staff: [string, number, number, number][]; want?: number; shifts: number;
   sup?: { k: number; days: number }; card: boolean; music: 'no' | 'on' | 'late'; guild?: string; chain: boolean;
-  /** all of that together, for looking ahead; `least`: goods that have to be taken */ like: number; cost: number; fee: number;
+  /** all of that together, for looking ahead; `least`: goods that have to be taken */ like: number; cost: number; fee: number; /** only for a factory */ works?: import('./factory.js').WorksTold;
   rival?: { name: string; me: number; him: number; move?: number; days?: number; /** den a day that the move takes from me */ lost?: number }; wins: number; rests: { name: string; days: number }[];
 }
 export interface At { id: string; kind: number; spot: number; name: number }

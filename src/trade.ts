@@ -6,9 +6,11 @@ import { HAIR_COLOR, HAIR_STYLES, isGirl, type Look } from '../shared/look.js';
 import { WORTH as CARS } from '../shared/mechanic.js';
 import type { ClientMsg, Player, ServerMsg } from '../shared/protocol.js';
 import { WORTH as SALES } from '../shared/seller.js';
-import { CRAFTS, inShop, SHOPS, type Craft, type Duty, type TradeAsk, type TradeTold } from '../shared/trade.js';
+import { WORTH as ROWS } from '../shared/field.js';
+import { COUNTERS, inShop, SHOPS, type Craft, type Duty, type TradeAsk, type TradeTold } from '../shared/trade.js';
 import { whenArt } from './art.js';
 import { BarberView } from './barber.js';
+import { FieldView } from './field.js';
 import type { Choice } from './ask.js';
 import { stands } from './events.js';
 import { sour, thud, ting } from './kitchen-art.js';
@@ -37,10 +39,10 @@ export function sheet(cv: HTMLCanvasElement) { const size = Math.round(cv.client
 const button = (text: string, run: () => void, cls = 'btn') => { const b = make('button', cls, text); b.type = 'button'; b.addEventListener('click', () => { b.blur(); run(); }); return b; };
 const typing = () => document.activeElement instanceof HTMLInputElement || document.activeElement instanceof HTMLTextAreaElement;
 const den = (min: number) => `од ${Math.round(min * WAGE_MIN[0])} ден`;
-export const APRONS: Record<Craft, string> = { barber: '#e8f0f4', mechanic: '#2f4f86', seller: '#c23b3b' };
-export const DOES: Record<Craft, string> = { barber: 'Шиша', mechanic: 'Поправа коли', seller: 'Продава во Сетек' };
-const LINES: Record<Craft, string[]> = { barber: ['Седни, не гризам!', 'Кој е следен?', 'Само да ги наострам ножиците.'], mechanic: ['Ова сѐ може да се среди.', 'Кој ја возеше вака?', 'Слушаш како чука?'], seller: ['Повелете, само гледајте!', 'Со гаранција, нормално.', 'Имаме и во бела боја.'] };
-const NEXT: Record<Craft, string> = { barber: 'Следната муштерија доаѓа', mechanic: 'Следната кола доаѓа', seller: 'Следниот купувач доаѓа' };
+export const APRONS: Record<Craft, string> = { barber: '#e8f0f4', mechanic: '#2f4f86', seller: '#c23b3b', field: '#c9a13a' };
+export const DOES: Record<Craft, string> = { barber: 'Шиша', mechanic: 'Поправа коли', seller: 'Продава во Сетек', field: 'Работи на оризовото поле' };
+const LINES: Record<Craft, string[]> = { barber: ['Седни, не гризам!', 'Кој е следен?', 'Само да ги наострам ножиците.'], mechanic: ['Ова сѐ може да се среди.', 'Кој ја возеше вака?', 'Слушаш како чука?'], seller: ['Повелете, само гледајте!', 'Со гаранција, нормално.', 'Имаме и во бела боја.'], field: ['Полека, оризот не брза.', 'Жабите се мои, не ги чепкај!', 'Зима? Кочански ориз е ова, не му е ладно.'] };
+const NEXT: Record<Craft, string> = { barber: 'Следната муштерија доаѓа', mechanic: 'Следната кола доаѓа', seller: 'Следниот купувач доаѓа', field: 'Чекори до следната бразда' };
 
 export class Counter {
   private box = make('section', 'panel'); private title = make('h2'); private quit = button('Доста за денес', () => this.leaves()); private bar = make('div', 'patience'); private body = make('div'); private rest = make('div', 'rest');
@@ -68,17 +70,17 @@ export class Counter {
   private boss(c: Craft) { return SHOPS[c].boss; }
   /** What E does close to one of the three. */
   use() {
-    const { f } = this, { me } = f; if (this.open || !this.salon.hidden) return { label: 'Работа', tap: null, x: me.x, y: me.y, hint: false, run: () => {} }; if (me.table !== null || me.car !== null || !f.free()) return null; const c = CRAFTS.find((q) => inShop(q, me)); if (!c) return null; const s = SHOPS[c];
-    return { label: s.label, x: s.x, y: s.y - 1.1, hint: true, run: () => { f.unlock(); f.still(); if (c === 'barber') this.sits(); else this.begin(c); } };
+    const { f } = this, { me } = f; if (this.open || !this.salon.hidden) return { label: 'Работа', tap: null, x: me.x, y: me.y, hint: false, run: () => {} }; if (me.table !== null || me.car !== null || !f.free()) return null; const c = COUNTERS.find((q) => inShop(q, me)); if (!c) return null; const s = c === 'field' ? { ...SHOPS[c], x: me.x, y: me.y - 0.6 } : SHOPS[c];
+    return { label: s.label, ...(c === 'field' && { tap: 'Работи на поле' }), x: s.x, y: s.y - 1.1, hint: true, run: () => { f.unlock(); f.still(); if (c === 'barber') this.sits(); else this.begin(c); } };
   }
   private begin(c: Craft) { const from = this.from(c); if (this.f.level() < from) return this.f.toast(`Оваа работа се отвора на ниво ${from}`); this.f.here(); this.f.send({ t: 'trade', c, do: 'take' }); }
-  private from(c: Craft) { return { barber: 7, mechanic: 9, seller: 4 }[c]; }
+  private from(c: Craft) { return { barber: 7, mechanic: 9, seller: 4, field: 10 }[c]; }
   rows(): Row[] {
     const { f } = this, go = (c: Craft) => () => f.guide(SHOPS[c].name === 'Сетек' ? 'Сетек' : SHOPS[c].name.toLowerCase(), SHOPS[c].x, SHOPS[c].y), row = (c: Craft, icon: Row['icon'], name: string, about: string, min: number): Row => ({ icon, name, about, tag: den(min), from: this.from(c), mine: f.grows(SHOPS[c].career), run: go(c) });
-    return [row('seller', 'crate', 'Сетек', 'Најди кутија, врати кусур', SALES.one), row('barber', 'scissors', 'Берберница', 'Држи, шишај, пушти навреме', CUTS.easy), row('mechanic', 'wrench', 'Сервис', 'Тркала, кал и вдлабнатини', CARS[2])];
+    return [row('seller', 'crate', 'Сетек', 'Најди кутија, врати кусур', SALES.one), row('barber', 'scissors', 'Берберница', 'Држи, шишај, пушти навреме', CUTS.easy), row('mechanic', 'wrench', 'Сервис', 'Тркала, кал и вдлабнатини', CARS[2]), row('field', 'rice', 'Оризово поле', 'Сади, полевај, плеви, жни', ROWS[1])];
   }
   /** The people who run it, for whoever is close. */
-  dress(actors: Actor[], now: number) { const { me } = this.f; if (!this.salon.hidden && !inShop('barber', me, SHOPS.barber.leaves)) this.salon.hidden = true; for (const c of CRAFTS) { const b = this.boss(c), d = Math.hypot(b.x - me.x, b.y - me.y), k = Math.floor(now / 7000); if (d < 60) actors.push({ ...stands({ id: `boss-${c}`, ...b }, now, d < 9 && k % 3 === 0 ? LINES[c][Math.floor(k / 3) % 3] : undefined), outfit: { look: b.look, apron: APRONS[c] } }); } }
+  dress(actors: Actor[], now: number) { const { me } = this.f; if (!this.salon.hidden && !inShop('barber', me, SHOPS.barber.leaves)) this.salon.hidden = true; for (const c of COUNTERS) { const b = this.boss(c), d = Math.hypot(b.x - me.x, b.y - me.y), k = Math.floor(now / 7000); if (d < 60) actors.push({ ...stands({ id: `boss-${c}`, ...b }, now, d < 9 && k % 3 === 0 ? LINES[c][Math.floor(k / 3) % 3] : undefined), outfit: { look: b.look, apron: APRONS[c] } }); } }
   /** Who works here now. */
   private workers(c: Craft) { return [...this.f.others.values()].filter((p) => p.trade === c && p.id !== this.f.id()); }
   /** At the pump: a player who could mend it, for the same price. */
@@ -119,7 +121,7 @@ export class Counter {
       this.ends = 0; this.rest.replaceChildren(); this.late = now + (m.left ?? 0); this.bar.hidden = false;
       if (this.n !== m.n || !this.view) {
         this.n = m.n; const { c } = m, tools: Tools = { touch: f.touch, press: (q) => { f.unlock(); f.send({ t: 'trade', c, n: m.n, ...q }); }, sound: (name, mk, loud, after) => f.sound(name, mk, loud, after), good: () => { f.sound('kitchen thud', thud, 0.3); buzz(15); }, bad: () => { f.sound('kitchen sour', sour, 0.35); buzz(80); } };
-        this.view = m.c === 'barber' ? new BarberView(tools) : m.c === 'mechanic' ? new MechanicView(tools) : new SellerView(tools); this.body.replaceChildren(this.view.box); this.calmer(); f.sound('kitchen ting', ting, 0.2);
+        this.view = m.c === 'barber' ? new BarberView(tools) : m.c === 'mechanic' ? new MechanicView(tools) : m.c === 'field' ? new FieldView(tools) : new SellerView(tools); this.body.replaceChildren(this.view.box); this.calmer(); f.sound('kitchen ting', ting, 0.2);
       }
       this.view.told(m);
     }

@@ -9,6 +9,7 @@ import {
   PENTHOUSE, PLACES, planFor, rentOf, ROOM, SELL, sizeOf, SLOTS, THINGS, thingOf, VALUE, WALLS, WALLS_FROM, WELCOME, worthOf, type HomeKind, type Item, type Loan, type Lot, type Mine, type Offer, type RoomTold,
 } from '../shared/homes.js';
 import { levelOf } from '../shared/levels.js';
+import { townLevel } from '../shared/legacy.js';
 import type { Needs } from '../shared/needs.js';
 import { cleanText, MAX_NAME, type Player, type ServerMsg } from '../shared/protocol.js';
 import { blocked, type World } from '../shared/world.js';
@@ -269,12 +270,12 @@ export class Homes implements Extra {
   private beside(slot: number, i: Item, p: Player) { const s = SLOTS[slot], [w, d] = sizeOf(i), x = s.x + i[1] / 2, y = s.y + i[2] / 2; return Math.hypot(Math.max(x - p.x, 0, p.x - x - w / 2), Math.max(y - p.y, 0, p.y - y - d / 2)) < 1.4; }
 
   private rents(id: string, u: Kept, key: string, p: Player, place: unknown) {
-    const say = (text: string) => this.note(id, text); if (!isPlace(place) || PLACES[place].kind !== 0) return; if (this.of(key).some((f) => f.kind === 0)) return say('Веќе имаш соба кај тетка Стојна'); if (levelOf(u.xp) < ROOM.level) return say(`Соба се изнајмува од ниво ${ROOM.level}`);
+    const say = (text: string) => this.note(id, text); if (!isPlace(place) || PLACES[place].kind !== 0) return; if (this.of(key).some((f) => f.kind === 0)) return say('Веќе имаш соба кај тетка Стојна'); if (townLevel(u) < ROOM.level) return say(`Соба се изнајмува од ниво ${ROOM.level}`);
     if (p.table !== null || p.car != null || !atDoor(place, p.x, p.y, 1)) return say(`Дојди до вратата: ${PLACES[place].name}`); if (u.coins < ROOM.rent) return say(`Чини ${ROOM.rent} ден на ден, а имаш ${den(u.coins)}`);
     this.makes(0, place, this.next, key, p.name); this.h.pay(id, -ROOM.rent, 0, 'Кирија за собата'); this.h.purses().save(); say('Добре дојде! Тетка Стојна ти го даде клучот. Кревет, биро и едно упорно цвеќе се веќе внатре.'); this.tell(id);
   }
   private buys(id: string, u: Kept, key: string, p: Player, what: unknown, v: unknown) {
-    const say = (text: string) => this.note(id, text), old = typeof what === 'string' ? this.homes.find((f) => f.id === what) : undefined, place = old?.place ?? what; if (!isPlace(place)) return this.tell(id); const kind = old?.kind ?? PLACES[place].kind, level = levelOf(u.xp), [asked, credit] = Array.isArray(v) ? v : [v, 0]; if (kind === 0) return;
+    const say = (text: string) => this.note(id, text), old = typeof what === 'string' ? this.homes.find((f) => f.id === what) : undefined, place = old?.place ?? what; if (!isPlace(place)) return this.tell(id); const kind = old?.kind ?? PLACES[place].kind, level = townLevel(u), [asked, credit] = Array.isArray(v) ? v : [v, 0]; if (kind === 0) return;
     if (old?.own === key) return say('Веќе е твое'); if (old && !old.sale) { this.tell(id); return say('Веќе не е на продажба'); } if (!old && this.free(place) < 1) { this.tell(id); return say('Тука сè е продадено'); }
     const price = old?.sale ?? worthOf(kind, 1, this.street[place]), loan = credit ? lend(price) : 0; if (asked !== price) { this.tell(id); return say(`Цената сега е ${den(price)} ден`); }
     if (level < KIND_LEVEL[kind]) return say(`${KIND_NAMES[kind]} се купува од ниво ${KIND_LEVEL[kind]}`); if (p.table !== null || p.car != null || !atDoor(place, p.x, p.y, 1)) return say(`Дојди до вратата: ${PLACES[place].name}`);
@@ -290,7 +291,7 @@ export class Homes implements Extra {
   }
   /** The money is set aside with the offer, and comes back the moment somebody offers more. */
   private bidding(id: string, u: Kept, key: string, p: Player, place: unknown, v: unknown) {
-    const say = (text: string) => this.note(id, text), t = this.h.now(); if (!isPlace(place) || !this.lots().some((l) => l.place === place)) return this.tell(id); const level = levelOf(u.xp), b = this.bids.find((o) => o.place === place), next = this.nextBid(place); if (level < PENTHOUSE.level) return say(`Пентхаус од ниво ${PENTHOUSE.level}`);
+    const say = (text: string) => this.note(id, text), t = this.h.now(); if (!isPlace(place) || !this.lots().some((l) => l.place === place)) return this.tell(id); const level = townLevel(u), b = this.bids.find((o) => o.place === place), next = this.nextBid(place); if (level < PENTHOUSE.level) return say(`Пентхаус од ниво ${PENTHOUSE.level}`);
     if (b?.key === key) return say('Твојата понуда е највисока'); if (v !== next) { this.tell(id); return say(`Следната понуда е ${den(next)} ден`); } if (this.of(key).filter((f) => f.kind > 0).length + this.bids.filter((o) => o.key === key).length >= mostOf(level)) return say('Немаш место за уште еден дом'); if (!atDoor(place, p.x, p.y, 1)) return say(`Дојди до вратата: ${PLACES[place].name}`); if (u.coins < next) return say(`Ти требаат ${den(next)} ден, а имаш ${den(u.coins)}`);
     this.h.pay(id, -next, 0, 'Понуда за пентхаус'); if (b) { this.moves(b.key, b.den, 'Вратена понуда'); this.writes(b.key, `${p.name} понуди повеќе за пентхаусот. Твоите ${den(b.den)} ден се вратени.`); const was = this.idOf(b.key); Object.assign(b, { key, name: cleanText(p.name, MAX_NAME), den: next, until: Math.max(b.until, t + AUCTION.last * 60_000) }); if (was) this.tell(was); }
     else this.bids.push({ place, key, name: cleanText(p.name, MAX_NAME), den: next, until: t + AUCTION.hours * HOUR }); this.dirty = true; this.h.purses().save(); say('Понудата е примена. Ако никој не даде повеќе, пентхаусот е твој.'); this.tell(id);

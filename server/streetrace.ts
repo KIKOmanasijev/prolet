@@ -1,4 +1,5 @@
 /** Night races: who waits at the line, who drives where, whom the police noticed, and what everybody wins or loses. Nothing a browser says is believed but where its car is. */
+import { townLevel } from '../shared/legacy.js';
 import { colorOf, engineOf, PATROL, type Car } from '../shared/cars.js';
 import { DAY } from '../shared/clock.js';
 import { levelOf } from '../shared/levels.js';
@@ -58,7 +59,7 @@ export class StreetRaces {
       case 'go': { const f = this.find(id); if (f?.r.phase === 'wait') { f.r.ready.add(id); if (f.r.drivers.every((d) => f.r.ready.has(d.id))) f.r.at = Math.min(f.r.at, h.now()); } return; }
       case 'bet': return this.bets(id, u, p, m.id, m.den);
       case 'gear': {
-        const k = this.of(u), n = k.gear ?? 0, g = GEAR[n]; if (!g || m.v !== n + 1) return; if (levelOf(u.xp) < g[0]) return h.note(id, `Ова се отвора на ниво ${g[0]}.`); if (u.coins < g[1]) return h.note(id, `Чини ${g[1]} ден, а имаш ${u.coins}.`);
+        const k = this.of(u), n = k.gear ?? 0, g = GEAR[n]; if (!g || m.v !== n + 1) return; if (townLevel(u) < g[0]) return h.note(id, `Ова се отвора на ниво ${g[0]}.`); if (u.coins < g[1]) return h.note(id, `Чини ${g[1]} ден, а имаш ${u.coins}.`);
         k.gear = n + 1; h.pay(id, -g[1], 0, 'Дотерана кола'); h.earn(g[1], 'repairs'); h.touch(); return this.page(id, u, p, undefined);
       }
       case 'accept': return this.accepts(id);

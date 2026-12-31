@@ -33,7 +33,7 @@ export const DEAL = [0.7, 1.3];
 /** How much the choice between the things of one place follows their prices. */
 const MIX = 0.5;
 
-export type Kind = 0 | 1 | 2 | 3 | 4;
+export type Kind = 0 | 1 | 2 | 3 | 4 | 5;
 export const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 const normals = TIERS.map((t) => (t.price * t.yield) / ((1 - SUPPLY - FIXED) * (1 - PROFIT_TAX)));
 /** What is sold on a normal day, in denars at normal prices. */
@@ -60,9 +60,9 @@ export const servedOf = (kind: number, like: number, others: number, places: num
 
 export interface Cash { takings: number; goods: number; fixed: number; upkeep: number; poster: number; tax: number; man: number; profit: number }
 /** What is left of it. `cost`: the goods, against the normal ones. `part`: of a day. */
-export function cashOf(kind: number, served: number, p: number, o: { cost?: number; poster?: boolean; man?: boolean; part?: number; /** card and dues, as part of a normal day */ fee?: number } = {}): Cash {
+export function cashOf(kind: number, served: number, p: number, o: { cost?: number; poster?: boolean; man?: boolean; part?: number; /** card and dues, as part of a normal day */ fee?: number; /** on the profit, as the mayor set it */ tax?: number } = {}): Cash {
   const part = o.part ?? 1, n = normals[kind] * part, takings = served * part * p, goods = served * part * SUPPLY * (o.cost ?? 1), fixed = n * FIXED, upkeep = TIERS[kind].price * UPKEEP * part, poster = n * ((o.poster ? POSTER.cost : 0) + (o.fee ?? 0));
-  const left = takings - goods - fixed - upkeep - poster, tax = left > 0 ? left * PROFIT_TAX : 0, man = o.man && left > 0 ? (left - tax) * MANAGER : 0; return { takings, goods, fixed, upkeep, poster, tax, man, profit: left - tax - man };
+  const left = takings - goods - fixed - upkeep - poster, tax = left > 0 ? left * (o.tax ?? PROFIT_TAX) : 0, man = o.man && left > 0 ? (left - tax) * MANAGER : 0; return { takings, goods, fixed, upkeep, poster, tax, man, profit: left - tax - man };
 }
 /** A small part of what lies above each step, a day. */
 export const wealthTax = (worth: number) => WEALTH.reduce((s, [from, part], i) => s + Math.max(0, Math.min(worth, WEALTH[i + 1]?.[0] ?? Infinity) - from) * part, 0);
@@ -92,6 +92,9 @@ export const PRODUCTS: Product[][] = [
 PRODUCTS.push(PRODUCTS[2].map((x) => ({ ...x })), [
   { name: 'Продажба', price: 300, cost: 150, often: 40, wish: 'Сакам да земам нешто веднаш, за дома.' }, { name: 'Голема нарачка', price: 900, cost: 400, often: 15, wish: 'За цела фирма ми треба, и со фактура.' }, { name: 'Достава', price: 200, cost: 90, often: 20, wish: 'Купив, ама ова во рацете не се носи!' },
   { name: 'Сервис', price: 500, cost: 140, often: 15, wish: 'Работеше до вчера, па крцна нешто.' }, { name: 'Издаден простор', price: 800, cost: 300, often: 10, wish: 'Барам сала за свадба, за триста души.' },
+], [ // a factory sells to other places
+  { name: 'Палета за продавници', price: 4000, cost: 1700, often: 30, wish: 'Полиците ни се празни. Ќе пратам камион.' }, { name: 'Нарачка за кујни', price: 1200, cost: 500, often: 25, wish: 'За кујна ми треба, и тоа до пладне.' }, { name: 'Вреќи на парче', price: 600, cost: 260, often: 20, wish: 'Само неколку вреќи, за во подрум.' },
+  { name: 'Гајби за прослава', price: 1500, cost: 600, often: 15, wish: 'Крштевка, двесте гости, сите жедни.' }, { name: 'Кутии за подарок', price: 900, cost: 357, often: 10, wish: 'Нешто со машничка, за роднините од странство.' },
 ]);
 const spent = PRODUCTS.map((l) => l.reduce((s, x) => s + x.price * x.often, 0));
 /** The price of the whole place, 1 is normal, when every thing has its own. */
@@ -105,11 +108,11 @@ export function mixOf(kind: number, p: number, each?: number[]) {
 /* ---------- looking ahead ---------- */
 /** Around a place: what the others are liked, how many are open, how good its spot is. */
 export interface Street { kind: number; others: number; places: number; near: number; more: number }
-export interface Plan { p: number; each?: number[]; att: number; rank: number; ups: number; goods: number; poster: boolean; man: boolean; /** what card, dues, contracts and people who help change, see partners.ts */ like?: number; cost?: number; fee?: number }
+export interface Plan { p: number; each?: number[]; att: number; rank: number; ups: number; goods: number; poster: boolean; man: boolean; /** what card, dues, contracts and people who help change, see partners.ts */ like?: number; cost?: number; fee?: number; /** on the profit */ tax?: number }
 /** Guests and profit of the next days when everything is done like this. */
 export function forecast(now: Stand, st: Street, plan: Plan, days: number) {
   const s = { ...now, p: plan.p }, cost = mixOf(st.kind, plan.p, plan.each).cost * GOODS[plan.goods].cost * (plan.cost ?? 1);
-  return Array.from({ length: days }, () => { const served = servedOf(st.kind, likes(s, st.near, (plan.poster ? POSTER.like : 1) * (plan.like ?? 1)), st.others, st.places, st.more), out = { guests: served / TICKET[st.kind], profit: cashOf(st.kind, served, plan.p, { cost, poster: plan.poster, man: plan.man, fee: plan.fee }).profit }; night(s, { ...plan, quality: GOODS[plan.goods].quality }); return out; });
+  return Array.from({ length: days }, () => { const served = servedOf(st.kind, likes(s, st.near, (plan.poster ? POSTER.like : 1) * (plan.like ?? 1)), st.others, st.places, st.more), out = { guests: served / TICKET[st.kind], profit: cashOf(st.kind, served, plan.p, { cost, poster: plan.poster, man: plan.man, fee: plan.fee, tax: plan.tax }).profit }; night(s, { ...plan, quality: GOODS[plan.goods].quality }); return out; });
 }
 export type Tip = { what: 'care' | 'owe' | 'dear' | 'cheap' | 'round' | 'poster' | 'up' | 'goods' | 'fine'; /** den more a day in two weeks */ more: number; /** the best price for the whole place */ p?: number };
 /** The one thing that helps most now. */

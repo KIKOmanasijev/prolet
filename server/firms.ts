@@ -4,11 +4,12 @@
  */
 import { existsSync } from 'node:fs';
 import { skopje } from '../shared/clock.js';
-import { attention, AWAY, cashOf, clamp, CROWDED, DEAL, DEBT, FREE, FROM, GOODS, hash, IDLE, LETTER, likes, mixOf, night, normalOf, OPENING, POSTER, PRICE, priceOf, PRODUCTS, QUALITY, REP, RESALE, servedOf, SETS, slotsOf, starsOf, TICKET, TIERS, tipOf, upCost, UPGRADE, valueOf, wealthTax, HOURS, type Kind, type Stand } from '../shared/economy.js';
+import { attention, AWAY, cashOf, clamp, CROWDED, DEAL, DEBT, FREE, FROM, GOODS, hash, IDLE, LETTER, likes, mixOf, night, normalOf, OPENING, POSTER, PRICE, priceOf, PRODUCTS, PROFIT_TAX, QUALITY, REP, RESALE, servedOf, SETS, slotsOf, starsOf, SUPPLY, TICKET, TIERS, tipOf, upCost, UPGRADE, valueOf, wealthTax, HOURS, type Kind, type Stand } from '../shared/economy.js';
 import { ANSWER, COLORS, isName, KINDS, KINDS_MANY, nameOf, nearOf, reaches, realOf, RIVALS, rivalOf, STYLES_OF, whereOf, WORDS, type Books, type DayRow, type FirmTold, type Sums, type Task } from '../shared/firms.js';
 import { tradeIn } from '../shared/garage.js';
 import { NAMES } from '../shared/jobs.js';
 import { levelOf } from '../shared/levels.js';
+import { townLevel } from '../shared/legacy.js';
 import { FROM_LEVEL, GONE, PROLET, TEN, partPrice } from '../shared/partners.js';
 import { cleanText, MAX_NAME, type Player, type ServerMsg } from '../shared/protocol.js';
 import { copy } from './career.js';
@@ -16,26 +17,27 @@ import { CASES, FIXES } from './customers.js';
 import { gave, tooMuch } from './gifts.js';
 import { cleanMore, cleanOwn, MORE_KEYS, Partners, type FirmMore } from './partners.js';
 import { cleanFirmPower, type FirmPower } from './power.js';
+import { cleanWorks, Factory, type FirmWorks } from './factory.js';
 import type { Extra, Kept, Purses } from './purse.js';
 
 /** What this needs from the town. */
 export interface FirmHost {
   now(): number; dice(): number; purses(): Purses; /** everybody whose browser is connected */ here(): Player[]; purse(id: string): Kept | undefined;
   /** the one way money moves for somebody who is here */ pay(id: string, den: number, xp: number, what: string): void; tell(id: string, m: ServerMsg): void;
-  /** a piece of work of so many minutes is done */ work(id: string, minutes: number, grade: 0 | 1 | 2 | 3, why: string, /** what an employer adds, at most so much, and what that was */ boss?: { v: number; most: number; paid(den: number): void }): void; /** what else somebody owns, less what they owe for it */ also?(key: string): number; /** both sides kept a contract */ kept?(...keys: string[]): void;
+  /** the part of the profit the town takes now, and what it took on a day */ tax?(): number; taxed?(den: number): void; /** a piece of work of so many minutes is done */ work(id: string, minutes: number, grade: 0 | 1 | 2 | 3, why: string, /** what an employer adds, at most so much, and what that was */ boss?: { v: number; most: number; paid(den: number): void }): void; /** what else somebody owns, less what they owe for it */ also?(key: string): number; /** both sides kept a contract */ kept?(...keys: string[]): void;
 }
 /** Counted together since five in the morning: served at normal prices, takings, goods, fixed costs, upkeep, posters, tax, manager, what is left; and of `s`: with a manager, times the quality of the goods. */
 interface Sum { s: number; t: number; g: number; f: number; k: number; a: number; x: number; m: number; r: number; n: number; z: number; /** of each thing */ u: number[] }
-export interface Firm extends Stand, FirmMore, FirmPower {
+export interface Firm extends Stand, FirmMore, FirmPower, FirmWorks {
   id: string; kind: Kind; spot: number; name: number; col: number; /** what its owner is called here */ who: string; /** keys of purses with their parts, 10 is all, first whoever runs it. Never sent to a browser */ own: [string, number][];
   /** the price of each thing, when they differ */ each?: number[]; ups: number; ad: 0 | 1; goods: number; man: 0 | 1; /** asked price */ sale?: number;
   /** days: opened, last visit of the owner */ open: number; visit: number; /** earned in all, not taken yet, unpaid bills, for so many nights; days in care */ made: number; till: number; owe: number; late: number; care?: number;
   /** what of today was taken already */ got: number; /** bits of the three things done today; how well it was looked after last night */ done: number; att: number;
   now: Sum; was?: Sum; usual: number[]; last: DayRow[]; /** guests served by hand; nobody complains until then */ hand: number; calm: number;
 }
-interface Ask { firm: string; /** which of the three things, or -1; -2: a shift of somebody who works there */ bit: number; task: Task; right: number[]; until: number; good: number; wishes: number[] }
+interface Ask { firm: string; /** which of the three things, or -1; -2: a shift of somebody who works there, -3: a night shift */ bit: number; task: Task; right: number[]; until: number; good: number; wishes: number[] }
 
-const HOUR = 3_600_000, MOST_HOURS = 14 * 24, RICH = 1_000_000_000, OPEN = 5, KEPT = 30, LIST = 10_000, KIN: Kind[] = [0, 1, 2, 3, 4];
+const HOUR = 3_600_000, MOST_HOURS = 14 * 24, RICH = 1_000_000_000, OPEN = 5, KEPT = 30, LIST = 10_000, KIN: Kind[] = [0, 1, 2, 3, 4, 5];
 /** What the name of a rival is worth: always the same. */
 const RIVAL_REP = 1 + REP.good * (QUALITY.rival - 0.95);
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -51,7 +53,7 @@ export function cleanFirm(v: unknown): Firm | null {
   const kind = v.kind as Kind, p = num(v.p, PRICE.least, PRICE.most, 1), each = Array.isArray(v.each) && v.each.length === PRODUCTS[kind].length ? v.each.map((x) => num(x, PRICE.least, PRICE.most, 1)) : undefined, day = (x: unknown) => int(x, 0, 1e6, 0);
   const { each: _, was: _w, sale: _s, care: _c, ...rest } = v, more = cleanMore(v, own, kind); for (const k of MORE_KEYS) delete rest[k];
   return {
-    ...rest, ...cleanFirmPower(v), ...more, id: v.id, kind, spot: v.spot as number, own, name: realOf(kind, v.spot as number) ?? (isName(kind, v.name) ? v.name : STYLES_OF[kind][0] * WORDS.length), col: int(v.col, 0, COLORS.length - 1, 0), who: cleanText(v.who, MAX_NAME), p: each ? priceOf(kind, each) : p, ...(each && { each }),
+    ...rest, ...cleanFirmPower(v), ...cleanWorks(v), ...more, id: v.id, kind, spot: v.spot as number, own, name: realOf(kind, v.spot as number) ?? (isName(kind, v.name) ? v.name : STYLES_OF[kind][0] * WORDS.length), col: int(v.col, 0, COLORS.length - 1, 0), who: cleanText(v.who, MAX_NAME), p: each ? priceOf(kind, each) : p, ...(each && { each }),
     seen: num(v.seen, 0.5, 2, 1), q: num(v.q, 0.3, 1.5, QUALITY.rival), rep: num(v.rep, REP.least, REP.most, 1), ups: int(v.ups, 0, UPGRADE.steps, 0), ad: v.ad ? 1 : 0, goods: int(v.goods, 0, GOODS.length - 1, 1), man: v.man ? 1 : 0, ...(num(v.sale, 1, RICH, 0) && { sale: int(v.sale, 1, RICH, 1) }),
     open: day(v.open), visit: day(v.visit), made: num(v.made, -RICH, RICH, 0), till: num(v.till, 0, RICH, 0), owe: num(v.owe, 0, RICH, 0), late: int(v.late, 0, 99, 0), ...(typeof v.care === 'number' && { care: int(v.care, 0, 99, 0) }),
     got: num(v.got, -RICH, RICH, 0), done: int(v.done, 0, 7, 0), att: num(v.att, 0, 1, 0.35), now: cleanSum(v.now, kind), ...(isObj(v.was) && { was: cleanSum(v.was, kind) }), usual: PRODUCTS[kind].map((_, i) => num((v.usual as unknown[] | undefined)?.[i], 0, 1e9, 0)),
@@ -67,8 +69,8 @@ export class Firms implements Extra {
   /** the wealth tax: from which day on, and what was taken last */ private rich: Record<string, number> = {}; private taxed: Record<string, number> = {}; private began = 0;
   /** for whoever is not here */ private mail: Record<string, string[]> = {}; /** what this version cannot read */ private odd: unknown[] = []; private more: Record<string, unknown> = {};
   private asks = new Map<string, Ask>(); private told = ''; private toldAt = -Infinity; private minuteAt = -Infinity;
-  /** partners, people who work there, contracts, rivals */ readonly side: Partners;
-  constructor(private h: FirmHost) { this.side = new Partners(this, h); }
+  /** partners, people who work there, contracts, rivals */ readonly side: Partners; /** night shifts and orders of factories */ readonly works: Factory; /** goods of owners, see goods.ts; without it the town brings everything */ store?: { used(f: Firm, units: number[], side: number, free: number, day: number): void; night(day: number): void; held(key: string): number };
+  constructor(private h: FirmHost) { this.side = new Partners(this, h); this.works = new Factory(this, h); }
 
   /* ---------- the file ---------- */
   /** Reads what the purses brought along. Before anything new is written into their file there is a copy of it. */
@@ -123,12 +125,13 @@ export class Firms implements Extra {
   private trade(kind: Kind, day: number, part: number, hour: number) {
     const mine = this.firms.filter((f) => f.kind === kind && !this.shut(f, day)); if (!mine.length) return; const st = this.street(kind, day, this.chance, hour);
     for (const f of mine) {
-      const like = st.liked.get(f.spot)!, served = servedOf(kind, like, st.sum - like, st.places, st.more), mix = mixOf(kind, f.p, f.each), g = this.side.gains(f, day), c = cashOf(kind, served, f.p, { cost: Math.max(mix.cost * GOODS[f.goods].cost * g.cost, (this.side.least(f, day) * normalOf(kind)) / served), poster: !!f.ad, man: !!f.man, part, fee: g.fee }), o = f.now, s = served * part;
-      o.s += s; o.t += c.takings; o.g += c.goods; o.f += c.fixed; o.k += c.upkeep; o.a += c.poster; o.x += c.tax; o.m += c.man; o.r += c.profit; o.n += f.man ? s : 0; o.z += s * GOODS[f.goods].quality; mix.units.forEach((u, i) => { o.u[i] += u * s; });
+      const like = st.liked.get(f.spot)!, served = servedOf(kind, like, st.sum - like, st.places, st.more), mix = mixOf(kind, f.p, f.each), g = this.side.gains(f, day), c = cashOf(kind, served, f.p, { cost: Math.max(mix.cost * GOODS[f.goods].cost * g.cost, (this.side.least(f, day) * normalOf(kind)) / served), poster: !!f.ad, man: !!f.man, part, fee: g.fee, tax: this.h.tax?.() }), o = f.now, s = served * part;
+      o.s += s; o.t += c.takings; o.g += c.goods; o.f += c.fixed; o.k += c.upkeep; o.a += c.poster; o.x += c.tax; o.m += c.man; o.r += c.profit; o.n += f.man ? s : 0; o.z += s * GOODS[f.goods].quality; mix.units.forEach((u, i) => { o.u[i] += u * s; }); this.store?.used(f, mix.units.map((u) => u * s), g.cost, c.goods - this.side.least(f, day) * normalOf(kind) * SUPPLY * part, day);
     }
   }
   /** Five in the morning: that day is over. */
   private night(day: number) {
+    this.h.taxed?.(this.firms.reduce((s, f) => s + f.now.x, 0));
     const all = this.h.purses(), idle = new Map<string, { den: number; put(den: number): void }[]>(), later = (key: string, den: number, put: (den: number) => void) => { const l = idle.get(key) ?? []; l.push({ den, put }); idle.set(key, l); };
     for (const f of this.firms) {
       const away = day - f.visit, shut = this.shut(f, day), r = f.now.r, key = f.own[0][0]; let kept = r; if (this.chance && !shut) this.side.evening(f, day);
@@ -144,7 +147,7 @@ export class Firms implements Extra {
       const own = new Set(this.firms.filter((f) => f.kind === k).map((f) => f.spot)), asked = [...this.firms.filter((f) => f.kind === k && !this.shut(f, day)).map((f) => f.p), ...Array.from({ length: this.n[k] }, (_, i) => i).filter((i) => !own.has(i) && !rivalOf(k, i).follows).map((i) => rivalOf(k, i).p)];
       this.low[k] = [Math.min(...asked, 1), this.low[k][0]]; if (k < 3 && this.n[k] - own.size < FREE && this.n[k] < TIERS[k].n * SETS) this.n[k]++;
     }
-    if (this.act[0] === day && this.act[1] > 0) this.taxes(day);
+    this.store?.night(day); if (this.act[0] === day && this.act[1] > 0) this.taxes(day);
   }
   /** What the night changes. What was asked and sold all day counts, not what the owner sets a minute before. */
   private wakes(f: Firm, day: number) {
@@ -163,8 +166,8 @@ export class Firms implements Extra {
   gone(f: Firm, part: number) { this.side.ended(f); this.firms = this.firms.filter((o) => o !== f); this.dirty = true; return Math.max(0, Math.floor(valueOf(f.kind, f.ups) * part + f.till + f.now.r - f.got - f.owe)); }
 
   /* ---------- wealth ---------- */
-  worth(key: string, u: Kept) { let s = u.coins + tradeIn(u.car) - (u.bills ?? []).reduce((a, b) => a + b.den, 0) + (this.h.also?.(key) ?? 0); for (const f of this.firms) for (const [k, n] of f.own) if (k === key) s += (n / 10) * (TIERS[f.kind].price * (0.6 + 0.3 * f.rep) + (upCost(f.kind) / 2) * f.ups - f.owe) + (f.cut?.[key]?.t ?? 0); return s + this.side.held(key); }
-  held(key: string) { return this.side.held(key); }
+  worth(key: string, u: Kept) { let s = u.coins + tradeIn(u.car) - (u.bills ?? []).reduce((a, b) => a + b.den, 0) + (this.h.also?.(key) ?? 0); for (const f of this.firms) for (const [k, n] of f.own) if (k === key) s += (n / 10) * (TIERS[f.kind].price * (0.6 + 0.3 * f.rep) + (upCost(f.kind) / 2) * f.ups - f.owe) + (f.cut?.[key]?.t ?? 0); return s + this.held(key); }
+  held(key: string) { return this.side.held(key) + (this.store?.held(key) ?? 0); }
   /** Somebody real drank something in Prolet: a part of that is for its owners. */
   sold(den: number) { if (!den || !this.on) return; const f = this.firms.find((o) => o.kind === 3 && o.spot === 0); if (!f || this.shut(f, this.today())) return; this.settle(); const left = den * PROLET.part; f.now.t += den; f.now.g += den - left; f.now.r += left; this.dirty = true; }
   private taxes(day: number) {
@@ -225,7 +228,7 @@ export class Firms implements Extra {
     const b: Books = {
       id: f.id, kind: f.kind, spot: f.spot, name: f.name, col: f.col, now: this.sums(f.now, f.kind), was: f.was ? this.sums(f.was, f.kind) : null, rows: PRODUCTS[f.kind].map((x, i) => ({ what: i, sold: f.now.u[i], was: f.was?.u[i] ?? 0, usual: f.usual[i], price: x.price * (f.each?.[i] ?? f.p), cost: x.cost * GOODS[f.goods].cost * side.cost })), days: f.last, side,
       till: f.cut ? Math.floor(f.cut[key]?.t ?? 0) : Math.max(0, Math.floor(f.till + f.now.r - f.got)), owe: Math.ceil(f.owe), late: f.late, ...(f.care !== undefined && { care: DEBT.care - f.care }), p: f.p, ...(f.each && { each: f.each }), seen: f.seen, q: f.q, rep: f.rep, ups: f.ups, ad: !!f.ad, goods: f.goods, man: !!f.man, ...(f.sale && { sale: f.sale }), value: valueOf(f.kind, f.ups), made: Math.round(f.made),
-      done: f.done, att, rank, share: st.sum ? like / st.sum : 0, street: theirs, others, places: road.places, near, more: st.more, tip: tipOf(f, road, { p: f.p, each: f.each, att, rank, ups: f.ups, goods: f.goods, poster: !!f.ad, man: !!f.man, cost: side.cost, fee: side.fee }, { level, owe: f.owe, care: f.care !== undefined }), ...(this.taxed[key] && { tax: this.taxed[key] }),
+      done: f.done, att, rank, share: st.sum ? like / st.sum : 0, street: theirs, others, places: road.places, near, more: st.more, tip: tipOf(f, road, { p: f.p, each: f.each, att, rank, ups: f.ups, goods: f.goods, poster: !!f.ad, man: !!f.man, cost: side.cost, fee: side.fee, tax: this.h.tax?.() }, { level, owe: f.owe, care: f.care !== undefined }), ...(this.taxed[key] && { tax: this.taxed[key] }), rate: this.h.tax?.() ?? PROFIT_TAX,
     };
     this.h.tell(id, { t: 'books', b });
   }
@@ -237,7 +240,7 @@ export class Firms implements Extra {
     if (m.do === 'see' && m.id === undefined) return this.h.tell(id, { t: 'firms', list: this.list(key) });
     const f = this.firms.find((o) => o.id === m.id); if (!f) return this.h.tell(id, { t: 'firms', list: this.list(key) });
     if (!f.own.some(([k]) => k === key)) { if (m.do === 'bills') this.helps(id, u, f, p); return; }
-    if (f.own[0][0] !== key && !['see', 'till', 'bills', 'round'].includes(m.do as string)) return this.note(id, `Ова го решава ${f.who}, со најмногу делови`);
+    if (f.own[0][0] !== key && !['see', 'till', 'bills', 'round', 'night'].includes(m.do as string)) return this.note(id, `Ова го решава ${f.who}, со најмногу делови`);
     const level = levelOf(u.xp), v = m.v, from = (l: number, what: string) => level < l && (this.note(id, `${what} од ниво ${l}`), true);
     switch (m.do) {
       case 'see': break;
@@ -254,6 +257,8 @@ export class Firms implements Extra {
       case 'name': { const [n, c] = Array.isArray(v) ? v : []; if (from(FROM.sign, 'Име и боја бираш') || realOf(f.kind, f.spot) !== undefined || !isName(f.kind, n) || !Number.isInteger(c) || !COLORS[c]) return; f.name = n; f.col = c; this.dirty = true; this.h.tell(id, { t: 'firms', list: this.list(key) }); break; }
       case 'sell': return this.sells(id, u, key, f, v);
       case 'round': return this.rounds(id, f, p, v);
+      case 'night': return this.works.night(id, u, key, f, p);
+      case 'export': this.works.order(id, u, f); break;
       default: return;
     }
     this.books(id, f);
@@ -266,7 +271,7 @@ export class Firms implements Extra {
   }
   private buys(id: string, u: Kept, key: string, p: Player, what: unknown, v: unknown) {
     const say = (text: string) => this.note(id, text), old = this.firms.find((f) => f.id === what), at = typeof what === 'string' ? /^([012])-(\d{1,2})$/.exec(what) : null, kind = old?.kind ?? (at ? (Number(at[1]) as Kind) : undefined), spot = old?.spot ?? Number(at?.[2]); if (kind === undefined || spot >= this.n[kind]) return;
-    const [asked, swap] = Array.isArray(v) ? v : [v, 0], tier = TIERS[kind], level = levelOf(u.xp), taken = this.firms.find((f) => f.kind === kind && f.spot === spot), list = () => this.h.tell(id, { t: 'firms', list: this.list(key) });
+    const [asked, swap] = Array.isArray(v) ? v : [v, 0], tier = TIERS[kind], level = townLevel(u), taken = this.firms.find((f) => f.kind === kind && f.spot === spot), list = () => this.h.tell(id, { t: 'firms', list: this.list(key) });
     if (taken?.own.some(([k]) => k === key)) return say('Веќе е твое'); if (taken && (!old || !taken.sale)) { list(); return say('Некој веќе го купи ова место'); }
     const price = taken?.sale ?? tier.price; if (asked !== price) { list(); return say(`Цената сега е ${price} ден`); }
     if (level < tier.level) return say(`${KINDS_MANY[kind]} се купуваат од ниво ${tier.level}`); if (p.car != null || !reaches(kind, spot, p.x, p.y, 1)) return say('Дојди до местото за да го купиш');
@@ -308,7 +313,7 @@ export class Firms implements Extra {
   }
   private greets(id: string, a: Ask) { const f = this.firms.find((o) => o.id === a.firm)!, n = a.right.length, want = a.wishes[n], list = PRODUCTS[f.kind], opts = this.mixed([want, ...this.mixed(list.map((_, i) => i).filter((i) => i !== want)).slice(0, 3)]); a.right.push(opts.indexOf(want)); a.until = this.h.now() + 180_000; a.task = { what: 'greet', id: f.id, n, of: 3, who: this.who(), say: list[want].wish, opts }; this.put(id, a); }
   /** Three guests for somebody who works there. */
-  serves(id: string, f: Firm) { const t = this.h.now(), had = this.asks.get(id); if (had && had.task.what !== 'over') return this.h.tell(id, { t: 'task', task: had.task.what === 'case' || had.task.what === 'wait' ? { ...had.task, left: Math.max(0, had.until - t) } : had.task }); this.greets(id, { firm: f.id, bit: -2, right: [], until: t + 180_000, good: 0, wishes: this.mixed(PRODUCTS[f.kind].map((_, i) => i)).slice(0, 3), task: null as unknown as Task }); }
+  serves(id: string, f: Firm, bit = -2) { const t = this.h.now(), had = this.asks.get(id); if (had && had.task.what !== 'over') return this.h.tell(id, { t: 'task', task: had.task.what === 'case' || had.task.what === 'wait' ? { ...had.task, left: Math.max(0, had.until - t) } : had.task }); this.greets(id, { firm: f.id, bit, right: [], until: t + 180_000, good: 0, wishes: this.mixed(PRODUCTS[f.kind].map((_, i) => i)).slice(0, 3), task: null as unknown as Task }); }
   private who() { return NAMES[Math.floor(this.h.dice() * NAMES.length) % NAMES.length]; }
   private complains(id: string, f: Firm, bit: number) { const n = Math.floor(this.h.dice() * CASES.length) % CASES.length, c = CASES[n]; this.put(id, { firm: f.id, bit, right: [c.wrong ? 1 : 0], until: this.h.now() + ANSWER + 1500, good: 0, wishes: [], task: { what: 'case', id: f.id, who: this.who(), say: c.say, facts: c.facts, left: ANSWER, of: ANSWER } }); }
   private says(id: string, v: unknown) {
@@ -318,7 +323,7 @@ export class Firms implements Extra {
     if (k.what === 'order') { if (!Array.isArray(v) || v.length !== k.rows.length) return; const good = a.right.filter((r, i) => r === v[i]).length; return this.over(id, a, (3 - good) as 0 | 1 | 2 | 3, good === 3 ? 'Точно колку што треба. Ништо нема да фали, ниту да се фрли.' : `Точни: ${good} од 3. Обичното плус колку повеќе се чека, минус што остана.`); }
     if (k.what === 'greet') {
       if (!Number.isInteger(v) || k.opts[v as number] === undefined) return; if (v === a.right[k.n]) a.good++; f.hand++; this.dirty = true; if (k.n + 1 < k.of) return this.greets(id, a);
-      this.over(id, a, (3 - a.good) as 0 | 1 | 2 | 3, a.good === 3 ? 'Тројца насмеани гости!' : `Погодени: ${a.good} од 3. Другите го испија тоа што го добија.`); if (a.bit !== -2 && f.hand >= 12 && this.h.now() > f.calm) { f.hand -= 12; this.complains(id, f, -1); }
+      this.over(id, a, (3 - a.good) as 0 | 1 | 2 | 3, a.good === 3 ? 'Тројца насмеани гости!' : `Погодени: ${a.good} од 3. Другите го испија тоа што го добија.`); if (a.bit > -2 && f.hand >= 12 && this.h.now() > f.calm) { f.hand -= 12; this.complains(id, f, -1); }
     }
   }
   /** The four answers. Only these count, never what people say to each other. */
@@ -332,7 +337,7 @@ export class Firms implements Extra {
   }
   private over(id: string, a: Ask, grade: 0 | 1 | 2 | 3, say: string) {
     this.asks.delete(id); const f = this.firms.find((o) => o.id === a.firm); if (!f || !this.h.purse(id)) return; this.h.tell(id, { t: 'task', task: { what: 'over', id: f.id, say, good: grade < 2 } });
-    if (a.bit === -2) return this.side.shifted(id, f, grade);
+    if (a.bit === -2) return this.side.shifted(id, f, grade); if (a.bit === -3) return this.works.shifted(id, f, grade);
     if (a.bit >= 0 && !(f.done & (1 << a.bit))) { f.done |= 1 << a.bit; this.dirty = true; this.h.work(id, 2, grade, ['Нарачана стока', 'Решен проблем', 'Поздравени гости'][a.bit]); } this.books(id, f);
   }
 }

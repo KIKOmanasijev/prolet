@@ -4,14 +4,15 @@ import { slotsOf, TIERS, upCost } from './economy.js';
 import { tradeIn } from './garage.js';
 import { levelOf } from './levels.js';
 import { TOOLS } from './online.js';
+import { bestOf, honourText, type Honour } from './seasons.js';
 
 /* ---------- what somebody has ---------- */
 /** What is known of one person. Everything may be missing: purses are older than this. */
-export interface Person { coins: number; xp: number; car?: number; bills?: { den: number }[]; work?: { r: number[]; s?: number[]; t: number[]; on?: number[] }; laps?: number[]; served?: Record<string, number>; given?: [number, number][]; perk?: number[]; /** homes of theirs at market value, and what is left of the loans */ home?: [value: number, loan: number]; /** lies in offers and contracts */ held?: number }
+export interface Person { coins: number; xp: number; car?: number; bills?: { den: number }[]; work?: { r: number[]; s?: number[]; t: number[]; on?: number[] }; laps?: number[]; served?: Record<string, number>; given?: [number, number][]; perk?: number[]; /** homes of theirs at market value, and what is left of the loans */ home?: [value: number, loan: number]; /** lies in offers, contracts and goods */ held?: number; /** see legacy.ts and seasons.ts */ legacy?: { turn: number }; season?: { won?: Honour[] } }
 /** A place of theirs. `share`: 1 is all of it; `till`: lies there and can be taken. */
 export interface Place { kind: number; rep: number; ups: number; share: number; till: number; owe: number }
 /** Kept by index: never reorder, only add at the end. */
-export const HAVE = ['Во џеб', 'Мои места', 'Кола', 'Алатки', 'Сметки за плаќање', 'Домови', 'Кредит', 'Оставено за договори'];
+export const HAVE = ['Во џеб', 'Мои места', 'Кола', 'Алатки', 'Сметки за плаќање', 'Домови', 'Кредит', 'Договори и стока'];
 /** Den by HAVE; what is owed is below zero. */
 export function belongings(u: Person, places: Place[]): number[] {
   const firms = places.reduce((s, f) => s + f.share * ((TIERS[f.kind]?.price ?? 0) * (0.6 + 0.3 * f.rep) + (upCost(f.kind) / 2) * f.ups + f.till), 0);
@@ -105,9 +106,10 @@ export function thinned(hist: Dot[], day: number): Dot[] {
 export type Entry = [day: number, code: number, n: number];
 export const DIARY = 60, BEST_FROM = 500;
 /** Kept by number: never reorder, only add. */
-export const CODE = { hello: 0, begun: 1, level: 2, rank: 3, worth: 4, named: 5, place: 6, places: 7, car: 8, tool: 9, race: 10, given: 11, people: 12, best: 13 } as const;
+export const CODE = { hello: 0, begun: 1, level: 2, rank: 3, worth: 4, named: 5, place: 6, places: 7, car: 8, tool: 9, race: 10, given: 11, people: 12, best: 13, page: 14, season: 15 } as const;
 export const WORTHS = [2000, 5000, 10_000, 25_000, 50_000, 100_000, 250_000, 500_000, 1_000_000, 5_000_000];
 const LEVELS_TOLD = [5, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120];
+const SEASONS_TOLD = 6;
 /** What of an entry says whether it is there already: for a rank not in which career. */
 export const markOf = (code: number, n: number) => `${code}:${code === CODE.rank ? n % 100 : code === CODE.best || code === CODE.car ? 0 : n}`;
 /** Everything somebody has reached. All of it together fits into the diary, so nothing is ever written twice. */
@@ -120,6 +122,9 @@ export function reached(u: Person, places: Place[], s: Score, day: number): [cod
   for (const k of new Set(places.map((f) => f.kind))) out.push([CODE.place, k]);
   if (places.length >= 3) out.push([CODE.places, 3]); if (u.car !== undefined) out.push([CODE.car, 1]); if (u.work?.t.some((t) => t > 0)) out.push([CODE.tool, 1]); if (u.laps?.some((ms) => ms > 0)) out.push([CODE.race, 1]);
   if (u.given?.length) out.push([CODE.given, 1]); if (real + others >= 10) out.push([CODE.people, 10]); if (real) out.push([CODE.people, 1]);
+  if (u.legacy?.turn) out.push([CODE.page, u.legacy.turn + 1]);
+  // The best honour of each season, in one number; a few of them, so that the rest of the diary has room
+  const won = u.season?.won ?? []; for (const n of [...new Set(won.map((w) => w[0]))].slice(0, SEASONS_TOLD)) { const [, list, place] = bestOf(won.filter((w) => w[0] === n)); out.push([CODE.season, n * 1000 + list * 10 + place]); }
   return out;
 }
 const den = (n: number) => String(n).replace(/\B(?=(\d{3})+$)/g, '.');
@@ -131,13 +136,15 @@ export function entryText(code: number, n: number): string {
     case CODE.rank: { const t = TRADES.find((x) => x.c === Math.floor(n / 100)); return t ? `Ново звање: ${t.ranks[(n % 100) - 1]} (${t.name})` : `Звање ${n % 100}`; }
     case CODE.worth: return `Имотот надмина ${den(n)} ден`;
     case CODE.named: return `Градот вели: „${NAMES_OF[n] ?? ''}“`;
-    case CODE.place: return ['Прва своја тезга', 'Прв свој киоск', 'Прв свој дуќан', 'Прв удел во кафуле', 'Прв удел во голема куќа'][n] ?? 'Ново свое место';
+    case CODE.place: return ['Прва своја тезга', 'Прв свој киоск', 'Прв свој дуќан', 'Прв удел во кафуле', 'Прв удел во голема куќа', 'Прв удел во фабрика'][n] ?? 'Ново свое место';
     case CODE.places: return 'Три свои места одеднаш';
     case CODE.car: return 'Прва своја кола';
     case CODE.tool: return 'Прва своја алатка';
     case CODE.race: return 'Прва завршена трка';
     case CODE.given: return 'Прв подарок за градот';
     case CODE.people: return n === 1 ? 'Прв вистински играч кај тебе' : 'Десет различни луѓе ти рекоа фала';
+    case CODE.page: return `Отворена ${n}. страница`;
+    case CODE.season: return honourText([Math.floor(n / 1000), Math.floor(n / 10) % 100, n % 10]);
     case CODE.best: return `Најдобар ден досега: +${den(n)} ден`;
   }
   return '';
