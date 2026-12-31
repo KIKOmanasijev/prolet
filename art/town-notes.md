@@ -511,3 +511,14 @@ About 34 km of streets between the river, ул. Тодосија Паунов an
 - **Estimated:** widths of roads, all trees, lamps and parked cars.
 - **Missing:** the irrigation canal around (1640, -145), the fire brigade's long building, three outlines that clash with what was there before.
 - Where a new street crosses an older fence, `gates()` opens it; trees and lamps on new asphalt are left out by `offEast()`.
+
+## The west: Локубија, the hospital, Белско Маало, Драчевиќ, the stadium (1.171.0)
+The map grows 1,280 m to the west and 736 m to the south (`OX`, `H`, `TOWN.x` in `shared/size.ts`); the drawn centre stays as it was. About 45 km of streets. The lines of the streets, the river, the canal, the railway and 1,870 outlines of houses are from OpenStreetMap; street pictures were looked at only. Data in `shared/west-data.ts` (made by a script, packed with `shared/west-pack.ts`), places, looks, shops and signs in `shared/west.ts`, what is not a house in `src/three/west.ts`. After a change: `npx tsx art/south.ts` for the maps (`west.webp`, `down.webp`).
+
+- **Seen:** the hospital with its bands of terracotta, Споменик на слободата (round floor, curved walls with mosaics, pylons), the painted wall and the basket below the hill, Малена with its blue glass, Црвени and Бели згради, the orange „Алекс“ blocks, the pool with the slide, Але-Дар, both fuel stations at the way out.
+- **Measured, but not looked at:** nearly all family houses `r0`, `r1` ... : place and size are real, storeys and colours are not.
+- **Made up:** 587 houses `m0`, `m1` ... along streets where OpenStreetMap has no houses; the pictures in the mosaics and on the painted wall; every single grave, without names; the fittings of the stadium and the playgrounds.
+- **From Google Maps only:** the small shops. Each is in the measured house next to its place, its board is a guess.
+- **Estimated:** widths of roads, trees, lamps, parked cars, the courts, where exactly the hotel and the shops of the fuel stations stand.
+- **Missing:** the factories south of the railway, the villages beyond the edge.
+- The rooms of the homes (`SLOTS` in `shared/homes.ts`) lie on closed ground south of the railway. Whoever opens that ground has to move them: `tests/homes.test.ts` says so.
