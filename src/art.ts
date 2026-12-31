@@ -39,10 +39,17 @@ async function fetchOne(key: string, tries = 0): Promise<void> {
     let im = await fetchPic(`${key}.webp`);
     // One tall sheet with all cars from all sides. Browsers forget unpacked pictures, and would unpack all of it again in the middle of drawing whenever a new car comes along
     if (key === 'autos' && typeof createImageBitmap === 'function') im = await createImageBitmap(im as ImageBitmapSource).catch(() => im);
+    if (modest && im.width * im.height > ROOM && MAPS_.includes(key)) im = smaller(im);
     got.set(key, /^(guest|staff)-/.test(key) ? numbers(im) : im);
   } catch { trouble(); await new Promise((ok) => setTimeout(ok, Math.min(15_000, 1000 * 2 ** tries))); return fetchOne(key, tries + 1); }
   const list = again; again = new Set(); for (const f of list) f();
 }
+/** Phones: the pictures of the big map take a hundred megabytes unpacked, and on a small screen nobody sees it. */
+let modest = false; const ROOM = 1.6e6, MAPS_ = ['south', 'north', 'east', 'west', 'down'];
+export const modestArt = (on: boolean) => { modest = on; };
+function smaller(im: Pic): Pic { const k = Math.sqrt(ROOM / (im.width * im.height)), cv = document.createElement('canvas'); cv.width = Math.round(im.width * k); cv.height = Math.round(im.height * k); const c = cv.getContext('2d'); if (!c) return im; c.imageSmoothingQuality = 'high'; c.drawImage(im, 0, 0, cv.width, cv.height); return cv; }
+/** The view in 3D is there: what only the view from above draws can go, and is fetched again when somebody wants it. */
+export function dropFlat() { ground.clear(); for (const k of [...got.keys()]) if (['things', 'autos', 'dog', 'roof'].includes(k) || /^(guest|staff)-/.test(k)) { got.delete(k); asked.delete(k); } }
 function find<R>(key: string): R | null {
   const v = got.get(key); if (v) return v as R;
   missing++; if (!asked.has(key)) { asked.add(key); void fetchOne(key); }
