@@ -23,7 +23,7 @@ export class Gym {
     const { me } = this.f, at = { x: me.x, y: me.y - 1.4 }; if (this.mine) return { label: 'Заврши', ...at, run: () => this.leave() };
     const n = met ? -1 : this.free(); return n < 0 ? null : { label: KINDS[MACHINES[n].k], ...at, run: () => { this.f.still(); this.f.here(); this.f.send({ t: 'train', n }); } };
   }
-  private leave() { if (!this.mine) return; this.f.send({ t: 'train', n: -1 }); delete this.f.others.get(this.f.id())!.train; }
+  leave() { if (!this.mine) return; this.f.send({ t: 'train', n: -1 }); delete this.f.others.get(this.f.id())!.train; }
   reset() { this.seen.clear(); this.box.hidden = true; }
   /** I stay where I am while I train; false when I do not. Walking off ends it. */
   step(dx: number, dy: number, now: number): boolean {

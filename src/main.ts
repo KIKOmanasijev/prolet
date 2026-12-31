@@ -253,7 +253,7 @@ function saved() { try { return JSON.parse(localStorage.getItem('prolet') ?? '{}
   if (typeof s.around === 'number' && s.around >= 0 && s.around <= 1 && (s.heard || s.around !== 0.6)) ambient.volume = s.around; // 0.6 was the loud start before 1.86.1, when hardly anybody could change it
   if (s.view === 'map') wantSolid = false; first = s.view === 'first';
   if (s.back > 1 && s.back < 10) back = s.back;
-  if (['light', 'middle', 'high'].includes(s.wish)) wish = s.wish; if (['light', 'middle'].includes(s.found?.l) && s.found.at > 0) found = { l: s.found.l, at: s.found.at };
+  if (['light', 'middle', 'high'].includes(s.wish)) wish = s.wish; if (['light', 'middle'].includes(s.found?.l) && s.found.at > Date.UTC(2026, 11, 31, 14) /* what was found before was too low */) found = { l: s.found.l, at: s.found.at };
   if (Number.isInteger(s.closer) && Math.abs(s.closer) < 10) renderer.zoom = s.closer;
 }
 function save() {

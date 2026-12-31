@@ -1,0 +1,6 @@
+/* The X that ends what one is doing: as high as the other buttons of the top row, with a word, so nobody has to guess */
+#s-leave { width: auto; display: flex; align-items: center; gap: 7px; padding: 0 13px 0 11px; background: #a3262c; --edge: #ff9d94; --deep: #5f1013; color: #fff; font-size: 15px; white-space: nowrap; animation: pop .25s steps(3); }
+#s-leave i { font-style: normal; font-size: 19px; line-height: 1; }
+#hud:has(#wheel:not([hidden])) #s-leave { visibility: hidden; }
+/* At a table there are more buttons in the row, so the board game moves over */
+@media (pointer: coarse) { #hud:has(#s-leave:not([hidden])) #tabla-pill { left: auto; right: calc(max(12px, env(safe-area-inset-right)) + 132px); transform: none; } }

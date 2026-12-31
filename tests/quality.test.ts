@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import * as THREE from 'three';
-import { judge, LEVELS, LOOKS, starts } from '../src/three/quality.js';
+import { judge, LEVELS, LOOKS, Pacer, starts, strongPhone } from '../src/three/quality.js';
 import { Far } from '../src/three/far.js';
 
 const level = (gpu: string, cores: number, memory: number, touch: boolean) => starts(judge(gpu, cores, memory, touch), gpu, cores, memory, touch);
@@ -18,4 +18,16 @@ it('leaves out what is far, small things first, and brings it all back', () => {
   far.look(eye, 100); expect([house, bench, near].map((o) => o.layers.mask)).toEqual([1, 0, 1]); expect(far.out).toBe(1);
   far.look(eye.clone().setX(90), 100); expect(bench.layers.mask).toBe(1);
   far.look(eye, 20); far.look(eye, Infinity); expect(far.out).toBe(0); expect(house.visible).toBe(true);
+});
+it('good phones get everything from the start', () => {
+  expect(strongPhone('Apple GPU', 8, 402, 3)).toBe(true); expect(strongPhone('Apple GPU', 8, 375, 3)).toBe(false); expect(strongPhone('Apple GPU', 8, 414, 2)).toBe(false);
+  expect(strongPhone('Adreno (TM) 750', 8, 412, 3.5)).toBe(true); expect(strongPhone('Adreno (TM) 619', 8, 412, 3.5)).toBe(false); expect(strongPhone('Mali-G715', 4, 412, 3)).toBe(false);
+  expect(starts(judge('Apple GPU', 6, 8, true), 'Apple GPU', 6, 8, true, true)).toBe('high');
+});
+it('a phone that shows 30 pictures a second to save its battery stays sharp', () => {
+  const p = new Pacer(); let low = 0; for (let i = 0; i < 200; i++) { p.step(33.4, true, 0); if (p.quality < 1) low++; } expect(low).toBeLessThan(25); expect(LOOKS.middle.shade).toBe(true);
+});
+it('fewer pixels where they help, and no swinging up and down', () => {
+  const p = new Pacer(), seen: number[] = []; let turns = 0, dir = 0; for (let i = 0; i < 120; i++) { const mean = 8 + 26 * p.quality ** 2; p.step(mean, mean > 27, 0); seen.push(p.quality); }
+  expect(seen.at(-1)!).toBeLessThan(0.92); expect(seen.at(-1)!).toBeGreaterThan(0.6); for (let i = 1; i < seen.length; i++) { const d = Math.sign(seen[i] - seen[i - 1]); if (d && dir && d !== dir) turns++; if (d) dir = d; } expect(turns).toBeLessThan(9);
 });

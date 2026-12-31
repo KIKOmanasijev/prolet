@@ -48,8 +48,8 @@ export const prepared = (o: THREE.Object3D) => prepare(o).catch(() => {});
 /* ---------- pictures ---------- */
 
 let small = false, soft = 8;
-/** For weak graphics: pictures of half the size, and not as sharp at a slant. */
-export function modest(on: boolean) { small = on; soft = on ? 2 : 8; }
+/** For weak graphics: pictures of half the size, and not as sharp at a slant. fine: good phones, sharp at a slant all the same. */
+export function modest(on: boolean, fine = false) { small = on; soft = on && !fine ? 2 : 8; }
 
 type Drawable = ImageBitmap | HTMLImageElement;
 /** Safari turns and colours bitmaps in its own way; an image element is always right. */

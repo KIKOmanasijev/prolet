@@ -71,7 +71,7 @@ export class Oro {
   /** What E does. */
   use(met: boolean): { label: string; x: number; y: number; run: () => void } | null { const { me } = this.f, at = { x: me.x, y: me.y - 1.4 }; return this.mine ? { label: 'Излези од орото', ...at, run: () => this.leave() } : this.free(met) >= 0 ? { label: 'Заиграј оро', ...at, run: () => this.join() } : null; }
   reset() { this.seen.clear(); this.hops.clear(); this.box.hidden = true; this.played = 0; }
-  private leave() { if (!this.mine) return; this.f.send({ t: 'oro', do: 'off' }); const p = this.f.others.get(this.f.id()); if (p) delete p.oro; this.seen.delete(this.f.id()); }
+  leave() { if (!this.mine) return; this.f.send({ t: 'oro', do: 'off' }); const p = this.f.others.get(this.f.id()); if (p) delete p.oro; this.seen.delete(this.f.id()); }
   hear(m: Extract<ServerMsg, { t: 'oro' }>) { if (m.name === undefined) { if (m.id !== this.f.id()) this.hops.set(m.id, performance.now()); } else if (m.id !== this.f.id()) this.f.toast(`${m.name} заигра оро: ${OROS[m.n ?? 0].name}. Придружи се!`); }
   /** A jump: on the first beat of a bar it counts. */
   beat() {

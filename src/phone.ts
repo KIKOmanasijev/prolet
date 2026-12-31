@@ -87,8 +87,12 @@ export class Phone {
     try { const m = localStorage.getItem('prolet-ring'); if (m === 'vibrate' || m === 'silent') this.mode = m; } catch { /* storage blocked */ }
     this.shell.id = 'phone'; this.shell.setAttribute('aria-label', 'Твојот телефон'); this.shell.inert = true;
     const bar = make('header', '', this.time, make('i', 'lens'), this.sign), home = make('button', 'home'); home.type = 'button'; home.setAttribute('aria-label', 'Почетен екран, или тргни го телефонот');
+    // Beside the phone on a touch screen: away with it, unless somebody calls. The tap does nothing else
+    let shut = 0; const beside = (e: Event) => { if (e.type === 'pointerdown') { shut = 0; if (!at.touch || !this.open || this.call || this.tape || !(e.target instanceof Element) || e.target.closest('#phone, #on-call, #s-phone, dialog')) return; shut = performance.now(); this.close(); } else if (performance.now() - shut > 600) return; e.preventDefault(); e.stopPropagation(); };
+    for (const k of ['pointerdown', 'pointerup', 'click']) window.addEventListener(k, beside, true);
     home.addEventListener('click', () => { home.blur(); this.back(); });
     const glass = make('div', 'glass', bar, this.page, home); this.shell.append(glass);
+    if (at.touch) { const x = make('button', 'away', '✕'); x.type = 'button'; x.setAttribute('aria-label', 'Тргни го телефонот'); x.addEventListener('click', () => { x.blur(); this.aside(); }); this.shell.append(x); }
     this.pill.id = 'on-call'; this.pill.hidden = true;
     const open = make('button', '', glyph('phone'), this.pillText), stop = this.round('end', 'Прекини', () => at.send('end')); open.type = 'button'; open.setAttribute('aria-label', 'Прикажи го повикот'); open.addEventListener('click', () => { open.blur(); this.show(); });
     this.pill.append(open, stop); at.parent.append(this.shell, this.pill);

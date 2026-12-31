@@ -13,6 +13,7 @@ import { findPath } from './motion.js';
 import { Football } from './football.js';
 import { Gym } from './gym.js';
 import { Koleda } from './koleda.js';
+import { endOf, Leave } from './leave.js';
 import { NewYear } from './newyear.js';
 import { Oro } from './oro.js';
 import { Tabla } from './tabla.js';
@@ -45,14 +46,14 @@ const smooth = (t: number) => { t = Math.max(0, Math.min(1, t)); return t * t * 
 const clink = (rate: number) => { const out = new Float32Array(Math.floor(rate * 0.7)); for (let i = 0; i < out.length; i++) { const t = i / rate; out[i] = 0.3 * (Math.sin(t * 2 * Math.PI * 2489) * Math.exp(-t * 9) + 0.6 * Math.sin(t * 2 * Math.PI * 3729) * Math.exp(-t * 13) + 0.3 * Math.sin(t * 2 * Math.PI * 5274) * Math.exp(-t * 20)); } return out; };
 
 export class Friends {
-  readonly wheel: Wheel; private oro: Oro; private gym: Gym; private newyear: NewYear; private tabla: Tabla; readonly football: Football; readonly koleda: Koleda;
+  readonly wheel: Wheel; private leave: Leave; private oro: Oro; private gym: Gym; private newyear: NewYear; private tabla: Tabla; readonly football: Football; readonly koleda: Koleda;
   private actors: Actor[] = []; private doing = new Map<string, Doing>(); private said = new Map<string, { text: string; until: number }>();
   private asked: Question[] = []; private card = document.createElement('section'); private button = document.createElement('button');
   /** I walk over to somebody, and then do this */ private errand: { id: string; near: number; until: number; run: () => void } | null = null;
   /** who leads, when I walk along with somebody; and who walks along with me */ private lead: string | null = null; private along = new Set<string>();
   private way: { x: number; y: number }[] = []; private wayAt = 0; private looked = 0;
   constructor(hud: HTMLElement, private p: Page) {
-    this.wheel = new Wheel(hud, p.touch); this.oro = new Oro(hud, p); this.gym = new Gym(hud, p); this.newyear = new NewYear(hud, p); this.tabla = new Tabla(hud, p); this.football = new Football(hud, p); this.koleda = new Koleda(hud, p);
+    this.wheel = new Wheel(hud, p.touch); this.oro = new Oro(hud, p); this.gym = new Gym(hud, p); this.newyear = new NewYear(hud, p); this.tabla = new Tabla(hud, p); this.football = new Football(hud, p); this.koleda = new Koleda(hud, p); this.leave = new Leave(p.touch);
     this.card.id = 'offer'; this.card.className = 'panel'; this.card.hidden = true; this.card.setAttribute('role', 'alertdialog'); hud.append(this.card);
     const b = this.button; b.id = 's-people'; b.className = 'slot'; b.hidden = true; b.setAttribute('aria-label', 'Направи нешто со некого'); b.append(Object.assign(document.createElement('kbd'), { textContent: 'G' }), Object.assign(document.createElement('canvas'), { width: 16, height: 16 }));
     b.querySelector('canvas')!.getContext('2d')!.drawImage(wheelIcon('people'), 0, 0); b.addEventListener('click', () => { b.blur(); this.key(); }); document.querySelector('#s-five')?.after(b);
@@ -227,6 +228,7 @@ export class Friends {
       const gone = this.asked.length; this.asked = this.asked.filter((q) => q.until + 1000 > now && this.p.others.has(q.from)); if (gone !== this.asked.length) this.draw();
       if (this.wheel.open && this.around) { const a = this.p.others.get(this.around) ?? this.actor(this.around); if (!a || this.far(a) > PICK + 3) this.wheel.close(); }
     }
+    this.leave.show(endOf(this.p.others.get(this.p.id()), this.p.me.table, this.football.on, { send: (m) => this.p.send(m), gym: () => this.gym.leave(), oro: () => this.oro.leave(), football: () => this.football.leave() }));
     this.oro.dress(actors, now, flat, !!this.asked.length || this.wheel.open || !!this.before(false));
     this.gym.dress(actors, now, flat, !!this.asked.length || this.wheel.open || !!this.before(false));
     this.newyear.dress(actors, now, flat); this.tabla.dress(actors, flat); this.football.dress(actors, now, flat); this.koleda.dress(actors, now, flat);
@@ -281,5 +283,5 @@ export class Friends {
   }
   private free(x: number, y: number) { const { me, world, avoid } = this.p, d = Math.hypot(x - me.x, y - me.y), n = Math.ceil(d / 0.3); for (let i = 1; i < n; i++) { const a = me.x + ((x - me.x) * i) / n, b = me.y + ((y - me.y) * i) / n; if (blocked(world, a, b) || avoid(a, b)) return false; } return true; }
   /** Left town, or fell asleep. */
-  reset() { this.wheel.close(); this.oro.reset(); this.gym.reset(); this.newyear.reset(); this.tabla.reset(); this.football.reset(); this.koleda.reset(); this.errand = null; this.lead = null; this.along.clear(); this.asked = []; this.doing.clear(); this.said.clear(); this.actors = []; this.button.hidden = true; this.draw(); }
+  reset() { this.wheel.close(); this.leave.show(null); this.oro.reset(); this.gym.reset(); this.newyear.reset(); this.tabla.reset(); this.football.reset(); this.koleda.reset(); this.errand = null; this.lead = null; this.along.clear(); this.asked = []; this.doing.clear(); this.said.clear(); this.actors = []; this.button.hidden = true; this.draw(); }
 }

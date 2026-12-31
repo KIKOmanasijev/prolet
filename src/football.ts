@@ -60,6 +60,7 @@ export class Football {
   private ready() { return this.free && onPitch(this.f.me.x, this.f.me.y, 1) && (this.match ? !!this.team : this.may && this.far() < 2); }
   /** The ball is at my feet. */
   private has(now: number) { const b = this.flight.b; return this.mine && this.far() < 1.9 && this.own.id === this.f.id() && owns(now - this.touchedAt - 150, this.far(), Math.hypot(b.vx, b.vy)) && this.touchedAt > this.kickedAt; }
+  leave() { this.ask('off'); }
   private ask(what: string) {
     if (what === 'cam') { this.wide = !this.wide; this.film.cut(); try { localStorage.setItem('prolet-football-camera', this.wide ? 'wide' : 'near'); } catch { /* storage blocked */ } this.drew = ''; return; }
     this.f.here(); this.f.send({ t: 'football', do: what === '1' ? 1 : what === '2' ? 2 : what === 'off' ? 'off' : 'start' });
