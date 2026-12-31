@@ -339,7 +339,10 @@ let near_: Set<number> | null = null;
 export function bySouth(x: number, y: number, r: number) {
   if (!near_) { // squares of 4 m that something lies in
     near_ = new Set(); const mark = (a: number, b: number) => near_!.add(Math.floor((b + 2000) / 4) * 4096 + Math.floor((a + 2000) / 4));
-    const fill = (p: Pt[]) => { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const [a, b] of p) { x0 = Math.min(x0, a); y0 = Math.min(y0, b); x1 = Math.max(x1, a); y1 = Math.max(y1, b); } for (const [a, b] of p) if (Math.abs(a) < 4000) mark(a, b); x0 = Math.max(x0, -400); y0 = Math.max(y0, -400); x1 = Math.min(x1, 2600); y1 = Math.min(y1, 700); for (let b = y0; b <= y1; b += 2) for (let a = x0; a <= x1; a += 2) if (within(a, b, p)) mark(a, b); };
+    const fill = (p: Pt[]) => { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const [a, b] of p) { x0 = Math.min(x0, a); y0 = Math.min(y0, b); x1 = Math.max(x1, a); y1 = Math.max(y1, b); } for (const [a, b] of p) if (Math.abs(a) < 4000) mark(a, b); x0 = Math.max(x0, -400); y0 = Math.max(y0, -400); x1 = Math.min(x1, 2600); y1 = Math.min(y1, 700); for (let b = y0; b <= y1; b += 2) { // row by row: where the outline crosses it, instead of asking the whole outline at every dot
+        const cut: number[] = []; for (let i = 0, j = p.length - 1; i < p.length; j = i++) { const [c, d] = p[i], [e, f] = p[j]; if (d > b !== f > b) cut.push(((e - c) * (b - d)) / (f - d) + c); } cut.sort((q, w) => q - w); if (!cut.length) continue;
+        let k = 0; for (let a = x0; a <= x1; a += 2) { while (k < cut.length && cut[k] <= a) k++; if (k === cut.length) break; if ((cut.length - k) & 1) mark(a, b); }
+      } };
     laySouth({ poly: (p, t) => { if (t !== GRASS) fill(p); }, disc: (cx, cy, q) => { for (let b = -q; b <= q; b += 2) for (let a = -q; a <= q; a += 2) if (Math.hypot(a, b) < q) mark(cx + a, cy + b); }, line: (p, w) => { for (let i = 1; i < p.length; i++) { const [ax, ay] = p[i - 1], [bx, by] = p[i], l = Math.hypot(bx - ax, by - ay) || 1; for (let s = 0; s <= l; s += 2) for (let o = -w / 2; o <= w / 2; o += Math.min(2, w)) mark(ax + ((bx - ax) * s - (by - ay) * o) / l, ay + ((by - ay) * s + (bx - ax) * o) / l); } } });
     for (const [, p] of SOUTH_BUILDINGS) fill(p);
   }

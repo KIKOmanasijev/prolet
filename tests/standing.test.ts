@@ -57,7 +57,7 @@ test('nothing stands on the road: poles, signs, lamps, bins, fences', async () =
       }
     });
   };
-  const town = await makeTown([], true); for (const m of HOUSES) built.add(m);
+  const town = (await makeTown([], true)).group; for (const m of HOUSES) built.add(m);
   see('town', town); see('park', await makePark(world, [])); see('street', (await makeStreet(world, [], true)).group); see('station', (await makeStation([])).group);
   const south = new South(true, [], () => new THREE.MeshStandardMaterial()) as unknown as { cells: unknown[]; make(c: unknown): Promise<THREE.Group> };
   for (const c of south.cells) see('south', await south.make(c));

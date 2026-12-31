@@ -117,13 +117,13 @@ export class View3D {
   }
 
   /** The whole town is built before the first frame, with stamps for pictures; people, furniture and sharp pictures follow. night: 0 to 1. anyway: also without a graphics card. */
-  static async create(world: World, canvas: HTMLCanvasElement, o: { touch: boolean; night: number; anyway: boolean; wish?: Wish; /** where it ended up last time */ found?: Level }, progress: (p: number) => void = () => {}) {
+  static async create(world: World, canvas: HTMLCanvasElement, o: { touch: boolean; night: number; anyway: boolean; wish?: Wish; /** where it ended up last time */ found?: Level; /** where the player is: what is far from there comes later */ at?: { x: number; y: number } }, progress: (p: number) => void = () => {}) {
     const v = new View3D(world, canvas, o.touch, o.anyway, o.wish, o.found), s = v.scene, quick = v.q.quick, steps = 8; let done = 0;
     const count = async <R>(p: Promise<R>) => { const r = await p; progress((++done / steps) * 0.6); await breath(); return r; };
     setPrepare((x) => { sorted(x); return v.renderer.compileAsync(x, v.camera, s); });
     const laid = laying(quick), sky = picture('sky.webp').catch(() => { const c = document.createElement('canvas'); c.width = c.height = 4; const g = c.getContext('2d')!; g.fillStyle = '#9db8d2'; g.fillRect(0, 0, 4, 4); return new THREE.CanvasTexture(c) as THREE.Texture; });
     await count(loadStamps());
-    const town = await count(makeTown(v.lit, quick)), bar = await count(makeBar(world, v.lit)), ground = await count(makeGround(quick, laid)), street = await count(makeStreet(world, v.lit, quick)), station = makeStation(v.lit), park = await count(makePark(world, v.lit)), nature = await count(makeNature(world, quick, ground.bed)), picture_ = await count(sky);
+    const { group: town, rest } = await count(makeTown(v.lit, quick, o.at)), bar = await count(makeBar(world, v.lit)), ground = await count(makeGround(quick, laid)), street = await count(makeStreet(world, v.lit, quick)), station = makeStation(v.lit), park = await count(makePark(world, v.lit)), nature = await count(makeNature(world, quick, ground.bed)), picture_ = await count(sky);
     v.barriers = ground.barriers;
     v.south = new South(quick, v.lit, ground.paint); s.add(v.south.group);
     v.flow = ground.tick; v.grow = nature.grow; v.trees = nature.look; cells(town); cells(street.group); cells(ground.group, 180); v.indoors = bar.group.children.filter((o) => (o as THREE.Group).isGroup); v.outdoor = street.lamps; v.indoor = [...bar.lamps, ...station.lamps, ...LAMPS, ...HUB_LAMPS, ...HOME_LAMPS]; v.station = station.group; v.lasting = [town, street.group, bar.group, station.group, park, nature.group]; v.trees_ = nature.group; v.gates = station.tick; v.doors = bar.tick;
@@ -174,8 +174,23 @@ export class View3D {
     } finally { for (const o of [...parts, ...seen]) o.visible = true; s.remove(stand); }
     // Houses are seen from furthest, what stands in the streets from much nearer
     v.far.add(town, 1); v.far.add(nature.group, 0.75); v.far.add(bar.group, 0.6); for (const o of [street.group, park, station.group]) v.far.add(o, 0.45);
+    if (rest) v.rest_ = rest;
     progress(1);
     return v;
+  }
+  /** The houses that stand farther away, built while one already walks: a few milliseconds of every picture, and shown a few at a time. */
+  private rest_: ((slow: () => Promise<void>) => AsyncGenerator<THREE.Group>) | null = null;
+  private async further() {
+    const rest = this.rest_; this.rest_ = null; if (!rest) return; const picture = () => new Promise<void>((ok) => requestAnimationFrame(() => ok())); let from = performance.now();
+    const slow = async () => { if (performance.now() - from < 5) return; await picture(); from = performance.now(); };
+    try {
+      for await (const g of rest(slow)) {
+        await picture(); cells(g); if (this.farsun) FarSun.cast(g); g.traverse((o) => o.updateMatrix()); g.updateMatrixWorld(true); this.probe?.still(g); await picture();
+        for (const l of this.lit) l.material.emissiveIntensity = l.day + (l.night - l.day) * this.envNight;
+        await prepared(g); const all = [...g.children]; for (const o of all) o.visible = false; g.visible = !this.aloft; this.scene.add(g); this.valley.push(g); this.lasting.push(g); this.far.add(g, 1);
+        for (let i = 0; i < all.length; i += 2) { for (const o of all.slice(i, i + 2)) o.visible = true; await picture(); } lean(g); this.farsun?.again(); from = performance.now();
+      }
+    } catch (e) { console.warn('houses', e); }
   }
   /** Somebody tiny in front of the bar, for one picture while the page still loads. Shadows have programs of their own, which cannot be made beside the page: otherwise the game stops when the first person comes along. Its materials stay, and with them the programs. */
   private standIn() {
@@ -395,7 +410,8 @@ export class View3D {
   }
   private paint(c: Ctx, width: number, height: number, s: Scene) {
     const dt = Math.min(0.1, (s.time - this.last) / 1000 || 0.016), time = s.time; this.pace(time - this.last); this.last = time;
-    if (++this.count === 3) { go(); for (const o of this.lasting) lean(o); void Dog3D.make(this.q.quick).then(async (d) => { await prepared(d.root); this.dog = d; this.scene.add(d.root); }); }
+    if (++this.count === 12) void this.further();
+    if (this.count === 3) { go(); for (const o of this.lasting) lean(o); void Dog3D.make(this.q.quick).then(async (d) => { await prepared(d.root); this.dog = d; this.scene.add(d.root); }); }
     arrive(); tend(); this.size(width, height); SIGHT.pixel = (2 * Math.tan((this.camera.fov * Math.PI) / 360)) / (this.eyes?.height || this.canvas.height); SIGHT.pixel *= LOOKS[this.level].rough; SIGHT.eye.copy(this.camera.position);
     const me = s.actors.find((a) => a.id === s.me), ride = s.me ? s.cars?.find((q) => q.mine) : undefined, x = ride?.x ?? me?.x ?? s.camX, z = ride?.y ?? me?.y ?? s.camY;
     this.gaze(me, !!ride, dt, time); this.place(s, me, ride, dt, time); if (this.car.back && !this.guides.mesh.parent) this.scene.add(this.guides.mesh); this.guides.update(ride?.steer === undefined ? undefined : { x: ride.x, y: ride.y, a: ride.a, steer: ride.steer }, this.car.back); this.camera.updateMatrixWorld(); this.shift(aloft(x)); this.view.setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(this.camera.projectionMatrix, this.camera.matrixWorldInverse)); this.doors(s.actors, this.camera.position, dt, !this.q.quick); if (!this.aloft) this.south?.update(x, z, time); this.cars.update(x > SHOWN[0].x - 400 ? [...(s.cars ?? []), ...FOR_SALE] : this.aloft ? [...(s.cars ?? []), ...LEFT] : s.cars ?? [], dt, s.night, x, z, this.inSight); this.oil.update(s.cars ?? [], dt); this.litter.update(s.litter); this.siren.update(s.cars ?? [], time); this.light(s, x, z); if (!this.aloft) { this.grow(x, z); this.flow(time); } wind.value = time / 1000; drops.uniforms.time.value = time / 1000;

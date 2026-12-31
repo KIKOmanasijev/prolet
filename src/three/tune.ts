@@ -73,9 +73,11 @@ export function cells(root: THREE.Object3D, size = 90) {
       m.removeFromParent(); all.dispose(); continue;
     }
     const g = m.geometry, ix = g.index, p = g.attributes.position; if (!ix || ix.count < 45000) continue;
-    const by = new Map<string, number[]>();
-    for (let i = 0; i < ix.count; i += 3) { const a = ix.getX(i), b = ix.getX(i + 1), c = ix.getX(i + 2); v.set((p.getX(a) + p.getX(b) + p.getX(c)) / 3, 0, (p.getZ(a) + p.getZ(b) + p.getZ(c)) / 3).applyMatrix4(m.matrixWorld); const k = key(v.x, v.z); (by.get(k) ?? by.set(k, []).get(k)!).push(a, b, c); }
-    { const rest: number[] = []; for (const [k, l] of by) if (l.length < 1800) { rest.push(...l); by.delete(k); } if (rest.length) by.set('rest', rest); } // wide things, like the hills, are not worth cutting
+    const by = new Map<number, number[]>(), n = p.count, e = m.matrixWorld.elements, X = new Float32Array(n), Z = new Float32Array(n);
+    for (let i = 0; i < n; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i); X[i] = e[0] * x + e[4] * y + e[8] * z + e[12]; Z[i] = e[2] * x + e[6] * y + e[10] * z + e[14]; }
+    const at = ix.array; let k = NaN, l: number[] = [];
+    for (let i = 0; i < ix.count; i += 3) { const a = at[i], b = at[i + 1], c = at[i + 2], q = Math.floor((X[a] + X[b] + X[c]) / 3 / size) * 8192 + Math.floor((Z[a] + Z[b] + Z[c]) / 3 / size); if (q !== k) { k = q; l = by.get(q) ?? []; if (!l.length) by.set(q, l); } l.push(a, b, c); }
+    { const rest: number[] = []; for (const [k, l] of by) if (l.length < 1800) { for (const i of l) rest.push(i); by.delete(k); } if (rest.length) by.set(NaN, rest); } // wide things, like the hills, are not worth cutting
     if (by.size < 2) continue;
     for (const list of by.values()) {
       const q = new THREE.BufferGeometry(); for (const [n, a] of Object.entries(g.attributes)) q.setAttribute(n, a); q.setIndex(list);

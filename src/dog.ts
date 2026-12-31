@@ -92,13 +92,14 @@ export class Dog {
   /** Free floor beside the table, close to this guest, and not hidden behind them. */
   private beside(table: number, g: P): P | null {
     const t = this.world.tables[table];
-    let best: P | null = null, low = Infinity;
+    const spots: (P & { d: number })[] = [];
     for (let y = t.y - 2.5; y <= t.y + t.h + 2.5; y += 0.5) for (let x = t.x - 2.5; x <= t.x + t.w + 2.5; x += 0.5) {
       const far = Math.hypot(x - g.x, y - g.y), d = far + (y < g.y + 0.1 && Math.abs(x - g.x) < 1.1 ? 1.5 : 0) + (Math.abs(x - g.x) < 0.6 ? 0.3 : 0);
-      if (far < 0.9 || d >= low || blocked(this.world, x, y) || this.onChair(x, y)) continue;
-      if (findPath(this.world, this, { x, y }, 26, this.onChair)) { best = { x, y }; low = d; }
+      if (far >= 0.9 && !blocked(this.world, x, y) && !this.onChair(x, y)) spots.push({ x, y, d });
     }
-    return best;
+    // The best one first: looking for a way to each of them took long enough to stop the picture
+    for (const { x, y } of spots.sort((a, b) => a.d - b.d).slice(0, 12)) if (findPath(this.world, this, { x, y }, 26, this.onChair)) return { x, y };
+    return null;
   }
 
   private go(to: P | null, pace: number) {

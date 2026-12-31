@@ -172,7 +172,7 @@ async function loadSolid(anyway = false, tries = 0) {
     const { View3D } = await import('./three/view.js');
     const gl = $<HTMLCanvasElement>('#world');
     chairs3 = await import('./three/chairs.js'); (pitch3 = await import('./three/football.js')).stand(chairs3.looseChairs); (koleda3 = await import('./three/koleda.js')).stand(chairs3.looseChairs); (street3 = await import('./three/streetrace.js')).stand(chairs3.looseChairs); (signs3 = await import('./three/firmsigns.js')).stand(chairs3.looseChairs); signs3.signs(firms.list); (await import('./three/ponikvasign.js')).stand(chairs3.looseChairs); (projects3 = await import('./three/projects.js')).stand(chairs3.looseChairs); projects3.show(council.now); (homes3 = await import('./three/homes.js')).stand(chairs3.looseChairs); homes3.room(homes.room); (await import('./three/salon.js')).stand(chairs3.looseChairs); (field3 = await import('./three/field.js')).stand(chairs3.looseChairs); field3.season(goods.field);
-    solid = await View3D.create(world, gl, { touch, night, anyway: anyway || navigator.webdriver, wish, found: lately() }, watch); solid.onLevel = (l) => { found = { l, at: Date.now() }; save(); };
+    solid = await View3D.create(world, gl, { touch, night, anyway: anyway || navigator.webdriver, wish, found: lately(), at: { x: me.x, y: me.y } }, watch); solid.onLevel = (l) => { found = { l, at: Date.now() }; save(); };
     solid.see(first, back); if (!navigator.webdriver) solid.onStruggle = () => flat('3D-приказот е претежок за овој уред, затоа еве ја мапата. ' + (touch ? '„Поглед“ во телефонот' : 'V') + ' пробува повторно.');
     gl.hidden = !wantSolid;
     solid.onLost = () => toast('Графичката картичка застана за момент: еве ја мапата додека се врати');
@@ -2341,6 +2341,7 @@ function frame(now: number) {
   // Never more than 60 pictures a second, whatever the screen can do; half of that while another window is in front or nothing moves
   const gap = (document.hasFocus() || navigator.webdriver) && !(playing && !held.size && !stick && !runOn && !gaze && deep()?.calm) ? 1000 / 60 : 1000 / 30;
   if (!pacer.go(now, gap, !!(held.size || stick || gaze || runOn))) return;
+  if (touch && loadingSolid && !solid && now - last < 250) return; // nobody sees it behind the waiting screen, and the town is ready sooner
   const dt = Math.min(0.05, (now - last) / 1000);
   last = now;
   const actors: Actor[] = [];
