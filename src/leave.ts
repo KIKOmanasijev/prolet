@@ -8,7 +8,7 @@ type Mine = Pick<Player, 'table' | 'train' | 'oro' | 'leash' | 'hand' | 'sings'>
 /** What the X ends right now, the innermost first; null when there is nothing to end. */
 export function endOf(p: Mine | undefined, table: number | null, football: boolean, does: { send(m: ClientMsg): void; gym(): void; oro(): void; football(): void }): End | null {
   if (football) return { text: 'Доста фудбал', run: does.football };
-  if (p?.sings) return { text: 'Заврши ја песната', run: () => does.send({ t: 'stage', do: 'stop' }) };
+  if (p?.sings) return { text: 'Заврши на микрофонот', run: () => does.send({ t: 'stage', do: 'stop' }) };
   if (p?.train) return { text: 'Заврши', run: does.gym };
   if (p?.oro !== undefined) return { text: 'Излези од орото', run: does.oro };
   if (p?.hand === ROD) return { text: 'Прекини риболов', run: () => does.send({ t: 'fish', do: 'pull' }) };

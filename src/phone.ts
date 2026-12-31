@@ -8,7 +8,7 @@ import * as tones from './phone-sounds.js';
 
 export type Mode = 'ring' | 'vibrate' | 'silent';
 export interface Contact { id: string; name: string; doing: string; /** has an account */ verified?: boolean; /** talks with somebody else right now */ busy: boolean; /** asleep: only their voicemail answers */ away?: boolean }
-export interface App { name: string; icon: Glyph; /** two colours, top and bottom */ look: [string, string]; run: () => void; /** what is on now, shown as a dot */ on?: () => boolean }
+export interface App { name: string; icon: Glyph; /** two colours, top and bottom */ look: [string, string]; run: () => void; /** what is on now, shown as a dot */ on?: () => boolean; /** how many new things wait there */ news?: () => number }
 export interface Slider { name: string; read(): number; set(v: number): void; done(): void }
 export interface Pocket {
   parent: HTMLElement; button: HTMLElement; touch: boolean; apps: App[]; help: [string, string][]; sliders: Slider[];
@@ -33,6 +33,7 @@ interface Tape { is: 'greets' | 'opens' | 'records' | 'sends' | 'kept' | 'lost';
 interface Past { id: string; name: string; at: Date; kind: 'in' | 'out' | 'missed' }
 
 const GLYPHS = {
+  dates: 'M7 2.500h2V4.500h6V2.500h2V4.500h2.500A1.500 1.500 0 0 1 21 6V19.500A1.500 1.500 0 0 1 19.500 21h-15A1.500 1.500 0 0 1 3 19.500V6A1.500 1.500 0 0 1 4.500 4.500H7ZM5 9.500V19H19V9.500ZM12 10.800l1.100 2.300 2.500.300-1.800 1.700.500 2.500L12 16.400 9.700 17.600l.500-2.500-1.800-1.700 2.500-.300Z',
   phone: 'M7 3 10 3 11.5 7.5 9 9.3a11 11 0 0 0 5.700 5.700L16.500 12.500 21 14 21 17.500A2.500 2.500 0 0 1 18.300 20 15.500 15.500 0 0 1 4 5.700 2.500 2.500 0 0 1 7 3Z',
   people: 'M9 11a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7Zm7.500 0a2.800 2.800 0 1 0 0-5.600 2.800 2.800 0 0 0 0 5.600ZM2.500 19c0-3.600 2.900-6 6.500-6s6.500 2.400 6.500 6Zm14.500 0h4.500c0-3-2-5-4.900-5a6 6 0 0 1 1.400 5Z',
   map: 'M12 2.500A6.700 6.700 0 0 0 5.300 9.200C5.300 14.200 12 21.500 12 21.500s6.700-7.300 6.700-12.300A6.700 6.700 0 0 0 12 2.500Zm0 9.300a2.600 2.600 0 1 1 0-5.200 2.600 2.600 0 0 1 0 5.200Z',
@@ -252,7 +253,7 @@ export class Phone {
     const now = new Date(), apps = make('div', 'apps');
     for (const a of this.at.apps) {
       const tile = make('span', 'tile', glyph(a.icon)); tile.style.background = `linear-gradient(${a.look[0]}, ${a.look[1]})`;
-      if (a.icon === 'phone' && this.news) tile.append(make('i', 'badge', String(this.news)));
+      if (a.icon === 'phone' && this.news) tile.append(make('i', 'badge', String(this.news))); const fresh = a.news?.() ?? 0; if (fresh) tile.append(make('i', 'badge', String(fresh)));
       const b = this.tap(make('button', 'app', tile, make('span', '', a.name)), a.run); if (a.on?.()) b.classList.add('on'); apps.append(b);
     }
     const mine = this.at.profile(), line = mine && this.tap(make('button', 'profile', mine.verified ? mine.name : 'Гостин · Зачувај го профилот'), () => this.at.openProfile()); if (line && mine.verified) line.append(tick());

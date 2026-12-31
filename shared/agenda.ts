@@ -50,18 +50,18 @@ export type AgendaAsk = { do: 'plan'; k: Hosted; at: number; m?: number } | { do
 export interface AgendaTold { now: number; on?: Evening; plans: PlanTold[]; weds: WedTold[]; say?: { is: 'new' | 'soon' | 'now'; id: number }; took?: number }
 
 /* ---------- the calendar ---------- */
-export interface Entry { at: number; until: number; name: string; about: string; /** the town has it by itself, every day: small */ quiet?: true; plan?: PlanTold; big?: true; wed?: true; on: boolean }
+export interface Entry { at: number; until: number; name: string; about: string; /** the town has it by itself, every day: small */ quiet?: true; daily?: true; plan?: PlanTold; big?: true; wed?: true; on: boolean }
 export interface Day { day: number; list: Entry[] }
 export const bookedOf = (t: Pick<AgendaTold, 'plans' | 'weds'>): Booked[] => [...t.plans.filter((p) => !p.st || p.st === 'on').map((p) => ({ kind: p.k, from: p.at, until: p.until })), ...t.weds.map((w) => ({ kind: 'wedding' as const, from: w.from, until: w.until }))];
 /** Today and the next seven days. `special`: what the mayor chose for a day. */
 export function calendar(t: Pick<AgendaTold, 'plans' | 'weds'>, now: number, special?: { day: number; name: string; about: string } | null): Day[] {
   const today = dayOf(now), out: Day[] = [];
   for (let day = today; day <= today + RULES.days; day++) {
-    const list: Entry[] = [], add = (e: Omit<Entry, 'on'>) => { if (e.until > now || e.plan) list.push({ ...e, on: now >= e.at && now < e.until && (!e.plan || e.plan.st === 'on') }); };
+    const list: Entry[] = [], add = (e: Omit<Entry, 'on'>) => { if (e.until > now || e.plan) list.push({ ...e, on: e.plan ? e.plan.st === 'on' : now >= e.at && now < e.until }); };
     for (const p of t.plans) if (dayOf(p.at) === day) add({ at: p.at, until: p.until, name: titleOf(p.k, p.who), about: p.m === undefined ? WHAT[p.k].about : `„${MOTTOS[p.m]}“`, plan: p });
     for (const w of t.weds) if (dayOf(w.from) === day) add({ at: w.from, until: w.until, name: `Свадба: ${w.names.join(' и ')}`, about: 'Целиот град е на гости', wed: true });
     if (isFriday(day)) { const b = nextBig(momentOf(day, 12)); add({ at: b.at, until: b.last, name: 'Големата вечер: квиз и караоке', about: 'Прво квиз, па караоке. Пехари и пијалаци за победниците', big: true }); }
-    for (const h of HAPPENINGS) { const from = h.begins(day); if (from === null) continue; const at = momentOf(day, from); if (h.long < 30 && list.some((e) => e.at === at)) continue; add({ at, until: at + h.long * MIN, name: h.name, about: h.about, ...(h.long < 30 && { quiet: true as const }) }); }
+    for (const h of HAPPENINGS) { const from = h.begins(day); if (from === null) continue; const at = momentOf(day, from); if (h.long < 30 && list.some((e) => e.at === at)) continue; add({ at, until: at + h.long * MIN, name: h.name, about: h.about, ...(h.long < 30 && { quiet: true as const, daily: true as const }) }); }
     if (special?.day === day) add({ at: momentOf(day, 0), until: momentOf(day + 1, 0), name: special.name, about: special.about, quiet: true });
     list.sort((a, b) => Number(b.on) - Number(a.on) || a.at - b.at); out.push({ day, list });
   }

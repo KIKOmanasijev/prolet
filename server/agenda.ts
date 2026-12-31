@@ -25,7 +25,7 @@ const MIN = 60_000, isObj = (v: unknown): v is Record<string, unknown> => typeof
 const NET = 3;
 
 export class Agenda implements Extra {
-  readonly name = 'town:agenda'; dirty = false; /** false: the file could not be read, and nobody plans today */ on = false; plans: Plan[] = []; private next = 1; private nets = new Map<number, string>(); private looked = 0; private boot = 0; private odd: unknown[] = []; private sent = '';
+  readonly name = 'town:agenda'; dirty = false; /** false: the file could not be read, and nobody plans today */ on = false; plans: Plan[] = []; private next = 1; private nets = new Map<number, string>(); private looked = 0; private boot = 0; private odd: unknown[] = []; private sent = ''; /** the others hear in the next second who comes: many may press at once */ private fresh = false;
   constructor(private h: AgendaHost) {}
 
   /* ---------- the file ---------- */
@@ -89,7 +89,7 @@ export class Agenda implements Extra {
       }
       default: return;
     }
-    this.dirty = true; this.pour();
+    this.dirty = true; if (m.do === 'going' || m.do === 'stay') { this.fresh = true; this.pour(id); } else this.pour();
   }
   private plan(id: string, key: string, name: string, m: Record<string, unknown>) {
     const t = this.h.now(), { k } = m, at = m.at as number; if (!isHosted(k) || !Number.isSafeInteger(at)) return; const no = (text: string) => { this.note(id, text); this.pour(id); };
@@ -109,7 +109,7 @@ export class Agenda implements Extra {
     this.resumed.add(p.id); p.st = 'on'; this.dirty = true; this.back(p); if (!p.now) { p.now = true; this.pour(undefined, { say: { is: 'now', id: p.id } }); } return true;
   }
   step() {
-    const t = this.h.now(); if (!this.on || t - this.looked < 1000) return; this.looked = t; const inside = this.inside(), day = dayOf(t); let news = false;
+    const t = this.h.now(); if (!this.on || t - this.looked < 1000) return; this.looked = t; const inside = this.inside(), day = dayOf(t); let news = this.fresh; this.fresh = false;
     for (const p of this.plans) {
       const last = Math.max(p.at, this.boot) + RULES.waits * MIN;
       if (p.st === 'on') {
