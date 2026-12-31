@@ -47,11 +47,24 @@ export const prepared = (o: THREE.Object3D) => prepare(o).catch(() => {});
 
 /* ---------- pictures ---------- */
 
-let small = false, soft = 8;
+let small = false, soft = 8, lean = false;
 /** For weak graphics: pictures of half the size, and not as sharp at a slant. fine: good phones, sharp at a slant all the same. */
 export function modest(on: boolean, fine = false, limit = 8) {
   small = on;
   soft = Math.min(on && !fine ? 2 : 8, Math.max(1,limit));
+}
+/** Phones: what is on the graphics card is not kept in the page a second time. Safari ends a page that takes too much, and starts it again, and so on. A card that is lost cannot be filled again then: the page has to start anew, see view.ts. */
+export function sparing(on: boolean) { lean = on; }
+const DOT = () => { const cv = document.createElement('canvas'); cv.width = cv.height = 1; return cv; };
+/** Lets go of the picture as soon as the graphics card has it. Not for one that is painted again later. */
+function spent<X extends THREE.Texture>(t: X): X {
+  if (!lean) return t;
+  t.onUpdate = () => {
+    t.onUpdate = null; const all = [t.image, ...(t.mipmaps ?? [])] as unknown[]; t.mipmaps = [];
+    if (t.image) (t as THREE.Texture).image = t instanceof THREE.DataArrayTexture ? { data: null, width: 1, height: 1, depth: 1 } : DOT();
+    for (const im of all) if (im instanceof HTMLCanvasElement) im.width = im.height = 1; else if (typeof ImageBitmap === 'function' && im instanceof ImageBitmap) im.close();
+  };
+  return t;
 }
 
 type Drawable = ImageBitmap | HTMLImageElement;
@@ -90,7 +103,7 @@ function entry(f: string, o: Look = {}) {
   t.flipY = flip; t.anisotropy = soft; if (o.repeat !== false) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.needsUpdate = true;
   const there = new Promise<void>((ok) => later(o.rank ?? SURFACE, async () => {
     const im = await fetched(f, flip);
-    await new Promise<void>((done) => { arrived.push(() => { t.dispose(); t.image = im; if (!(im instanceof HTMLImageElement)) t.flipY = false; t.needsUpdate = true; done(); }); });
+    await new Promise<void>((done) => { arrived.push(() => { t.dispose(); t.image = im; if (!(im instanceof HTMLImageElement)) t.flipY = false; t.needsUpdate = true; spent(t); done(); }); });
     ok();
   }));
   have.set(key, (e = { t, there })); return e;
@@ -100,7 +113,7 @@ export const texture = (f: string, o?: Look) => entry(f, o).t;
 /** Resolves once the real picture is in place. */
 export const there = (f: string, o?: Look) => entry(f, o).there;
 /** One picture that something cannot do without. */
-export const picture = async (f: string) => { const t = new THREE.Texture(await image(f)); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = soft; t.needsUpdate = true; return t; };
+export const picture = async (f: string) => { const t = new THREE.Texture(await image(f)); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = soft; t.needsUpdate = true; return spent(t); };
 
 export interface Surface {
   map: THREE.Texture;
@@ -166,19 +179,19 @@ export function layers(names: string[], srgb: boolean) {
   later(NEAR, async () => {
     const all = await Promise.all(names.map((n) => image(`t/${n}.webp`))), data = new Uint8Array(size * size * 4 * names.length), cv = canvas(size, size), c = cv.getContext('2d', { willReadFrequently: true })!;
     for (const [i, im] of all.entries()) { c.drawImage(im, 0, 0, size, size); data.set(c.getImageData(0, 0, size, size).data, i * size * size * 4); await breath(); }
-    arrived.push(() => { t.dispose(); t.image = { data, width: size, height: size, depth: names.length }; t.needsUpdate = true; });
+    arrived.push(() => { t.dispose(); t.image = { data, width: size, height: size, depth: names.length }; t.needsUpdate = true; spent(t); });
   });
   return t;
 }
 
-/** A texture drawn here. aside: painted in ordinary memory, for big pictures made during the game, because the graphics card would stop drawing the town meanwhile. */
-export function drawn(w: number, h: number, draw: (c: CanvasRenderingContext2D) => void, srgb = true, aside = false) {
+/** A texture drawn here. aside: painted in ordinary memory, for big pictures made during the game, because the graphics card would stop drawing the town meanwhile. again: it is painted again later, so its canvas stays. */
+export function drawn(w: number, h: number, draw: (c: CanvasRenderingContext2D) => void, srgb = true, aside = false, again = false) {
   const cv = canvas(w, h);
   draw(cv.getContext('2d', { willReadFrequently: aside })!);
   const t = new THREE.CanvasTexture(cv);
   if (srgb) t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = soft;
-  return t;
+  return again ? t : spent(t);
 }
 
 /* ---------- models ---------- */

@@ -74,7 +74,7 @@ export function stand(into: THREE.Group) {
       const m: Made = { s: new Shape(), m: new Shape(), g: new Shape(), w: new Shape() }, l = Object.values(m) as Shape[], g = new THREE.Group(), move = () => { make(m); for (const s of l) for (let k = 0; k < s.pos.length; k += 3) { s.pos[k] += x + dx; s.pos[k + 2] += z + dz; } };
       if (i === 7 && !dx) levelled(l, floor, move); else move(); [[m.s, solid], [m.m, metal], [m.g, shine!], [m.w, water]].forEach(([s, mat], k) => { if (!(s as Shape).empty) g.add((s as Shape).mesh(mat as THREE.Material, k < 2)); }); g.visible = false; into.add(g); return g;
     };
-    let draw!: CanvasRenderingContext2D; const picture = drawn(512, 320, (c) => { draw = c; }) as THREE.CanvasTexture, face = new THREE.MeshStandardMaterial({ map: picture, emissiveMap: picture, emissive: '#ffffff', emissiveIntensity: 0, roughness: 0.6 }), [bx, bz] = BOARD[i], group = put(MAKE[i]), building = put(site);
+    let draw!: CanvasRenderingContext2D; const picture = drawn(512, 320, (c) => { draw = c; }, true, false, true) as THREE.CanvasTexture, face = new THREE.MeshStandardMaterial({ map: picture, emissiveMap: picture, emissive: '#ffffff', emissiveIntensity: 0, roughness: 0.6 }), [bx, bz] = BOARD[i], group = put(MAKE[i]), building = put(site);
     const board = put(({ s }) => { for (const u of [-0.42, 0.42]) s.tint('#6b4a2c').pipe([u, 0, -0.03], [u, 1.36, -0.03], 0.03, 0.03, 8); box(s, '#5b3d26', -0.52, 0.72, -0.045, 0.52, 1.36, -0.005); }, bx, bz), sheet = new Shape(); sheet.quad([x + bx - 0.48, 0.755, z + bz], [x + bx + 0.48, 0.755, z + bz], [x + bx + 0.48, 1.325, z + bz], [x + bx - 0.48, 1.325, z + bz]); board.add(sheet.mesh(face, false));
     return { group, site: building, board, draw, picture, face, said: '' };
   });

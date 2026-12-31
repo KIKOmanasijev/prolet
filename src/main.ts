@@ -39,7 +39,7 @@ import { BODIES, cleanLook, HAIR_STYLES, isGirl, LOOK_SIZES, randomGirl, randomL
 import { girlName, lookFor } from '../shared/names.js';
 import { ID_LEN, MAX_TARGETS, pack, packAll } from '../shared/audio.js';
 import { bruise } from './bruise.js';
-import { asApp, resume, Updater } from './update.js';
+import { asApp, resume, Updater, VERSION } from './update.js';
 import { agree, Safety } from './safety.js';
 import { CLAUS_AT } from '../shared/vlahov.js';
 import { APP, SITE, SOCKET } from './site.js';
@@ -121,8 +121,9 @@ import { handIcon, itemIcon } from './items.js';
 import { packOver, readOver, type Over } from '../shared/tops.js';
 import { LEAP, MAP, cleanText, MAX_CHAT, MAX_NAME, type Player, type ServerMsg } from '../shared/protocol.js';
 import { sprite, type Canvas, type Ctx } from './canvas.js';
-import { gaps, nextArt, pic, setArt, want, whenArt } from './art.js';
+import { dropFlat, gaps, modestArt, nextArt, pic, setArt, want, whenArt } from './art.js';
 import { fromWeb } from './art-web.js';
+import { Falls, limit, lower } from './fall.js';
 import { against, BUMP, hop, HOP, push } from './move.js';
 import { beats as beatsOf, HAND_OVER, jumpHeight, lasts, planVault, vaultPoint, type Vault } from './vault.js';
 import { blinking, facing, GO, hash, LANDS, Motion, RUN, sipping, Track } from './motion.js';
@@ -147,7 +148,7 @@ setArt(fromWeb, () => { if (!playing && !typing()) (window as unknown as { again
 want('ui', 'map');
 nextArt(() => { try { sessionStorage.removeItem('prolet-again'); } catch { /* storage blocked */ } });
 const renderer = new Renderer(world);
-const touch = matchMedia('(pointer: coarse)').matches;
+const touch = matchMedia('(pointer: coarse)').matches; modestArt(touch);
 const sound = new Sound((bytes) => {
   // Through the server only for those who would really hear it, my table first
   if (!me.mic) return;
@@ -169,6 +170,8 @@ const deep = () => (wantSolid && !solid?.lost ? solid : null);
 let patience = 6000;
 /** Not my choice but this device's: the map shows, and next time 3D is tried again. */
 let gaveUp = false, sorry = '';
+/** Phones: how often the page fell over lately, and what it may still try. */
+const fallen = touch && !navigator.webdriver ? new Falls(VERSION) : null;
 function flat(why: string) { wantSolid = false; gaveUp = true; $('#world').hidden = true; ctx.clearRect(0, 0, canvas.width, canvas.height); drawHotbar(); if (playing) toast(why); else sorry = why; }
 /** The bar on the screen: the pictures are its first tenth, the town in 3D the rest. */
 function building(p: number) {
@@ -185,10 +188,13 @@ async function loadSolid(anyway = false, tries = 0) {
     const { View3D } = await import('./three/view.js');
     const gl = $<HTMLCanvasElement>('#world');
     chairs3 = await import('./three/chairs.js'); (pitch3 = await import('./three/football.js')).stand(chairs3.looseChairs); (koleda3 = await import('./three/koleda.js')).stand(chairs3.looseChairs); (street3 = await import('./three/streetrace.js')).stand(chairs3.looseChairs); (wedding3 = await import('./three/wedding.js')).stand(chairs3.looseChairs); (signs3 = await import('./three/firmsigns.js')).stand(chairs3.looseChairs); signs3.signs(firms.list); (await import('./three/ponikvasign.js')).stand(chairs3.looseChairs); (projects3 = await import('./three/projects.js')).stand(chairs3.looseChairs); projects3.show(council.now); (homes3 = await import('./three/homes.js')).stand(chairs3.looseChairs); homes3.room(homes.room); (await import('./three/salon.js')).stand(chairs3.looseChairs); (field3 = await import('./three/field.js')).stand(chairs3.looseChairs); field3.season(goods.field); (market3 = await import('./three/market.js')).stand(chairs3.looseChairs); market3.stoves([...ajvar.pots.values()]); (stage3 = await import('./three/stage.js')).stand(chairs3.looseChairs); pub.hangs(true);
-    solid = await View3D.create(world, gl, { touch, night, anyway: anyway || navigator.webdriver, wish, found: lately(), at: { x: me.x, y: me.y } }, watch); solid.onLevel = (l) => { found = { l, at: Date.now() }; save(); };
+    const cap = limit(fallen?.n ?? 0), most = cap === 'map' ? 'light' : cap, tame = most !== 'high'; fallen?.start();
+    solid = await View3D.create(world, gl, { touch, night, anyway: anyway || navigator.webdriver, wish: tame && wish !== 'auto' ? lower(wish, most) : wish, found: tame ? lower(lately() ?? 'high', most) : lately(), at: { x: me.x, y: me.y } }, watch); solid.onLevel = (l) => { found = { l, at: Date.now() }; save(); };
     solid.see(first, back); if (!navigator.webdriver) solid.onStruggle = () => flat('3D-приказот е претежок за овој уред, затоа еве ја мапата. ' + (touch ? '„Поглед“ во телефонот' : 'V') + ' пробува повторно.');
     gl.hidden = !wantSolid;
-    solid.onLost = () => toast('Графичката картичка застана за момент: еве ја мапата додека се врати');
+    solid.onLost = () => { if (!document.hidden) fallen?.count(); toast('Графичката картичка застана за момент: еве ја мапата додека се врати'); };
+    solid.onGone = () => { if (!playing || !updater.go(`card ${Date.now()}`)) location.reload(); };
+    if (touch) setTimeout(() => { if (deep()) dropFlat(); }, 3000);
     if (me.seat !== null) faceTable(); else if (playing && !navigator.webdriver) solid.behind([0, -Math.PI / 2, Math.PI / 2, Math.PI][me.dir]);
   } catch (e) {
     console.warn('3D', e);
@@ -2746,5 +2752,6 @@ if (before && me.name) {
 
 void document.fonts.load('600 20px "Rubik Variable"', 'AБ').catch(() => {});
 requestAnimationFrame(frame);
+if (wantSolid && limit(fallen?.n ?? 0) === 'map') flat('3D-приказот е претежок за овој телефон, затоа еве ја мапата. „Поглед“ во телефонот пробува повторно.');
 if (wantSolid) void loadSolid(); else $('#loading').hidden = true;
 if (import.meta.env.DEV) Object.assign(window, { town: { me, world, others, cars, dog, mountain, view: () => solid, night: (n: number) => { night = n; } } });

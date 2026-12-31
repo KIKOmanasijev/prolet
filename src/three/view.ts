@@ -13,7 +13,7 @@ import { BAR, H, idx, inMap, OX, OY, T, W, type World } from '../../shared/world
 import type { Ctx } from '../canvas.js';
 import { bubble, label, nameTag } from '../labels.js';
 import type { Actor, Scene } from '../render.js';
-import { arrive, breath, go, loadStamps, modest, picture, prepared, setPrepare } from './assets.js';
+import { arrive, breath, go, loadStamps, modest, picture, prepared, setPrepare, sparing } from './assets.js';
 import { gpuName, isSoft, judge, LAPTOP, LEVELS, LOOKS, Pacer, sharpen, starts, strongPhone, type Level, type Quality, type Wish } from './quality.js';
 import { Far } from './far.js';
 import { CEILING, makeBar } from './bar.js';
@@ -52,7 +52,7 @@ import { Shade } from './shade.js';
 import { makeStation } from './station.js';
 import { drops, makeStreet } from './street.js';
 import { South } from './south.js';
-import { makeTown, type Lit } from './town.js';
+import { makeTown, type Lit, type Reach } from './town.js';
 import { SHOWN } from '../../shared/cars.js';
 import { isMoped } from '../../shared/moped.js';
 /** The cars in the yard of Autowelt: only to look at. */
@@ -97,6 +97,7 @@ export class View3D {
   private pacer = new Pacer(); private get quality() { return this.pacer.quality; } private slow = 0; private frames = 0; private bad = 0; private count = 0;
   /** the browser took the graphics card away */ lost = false; private losses = 0;
   /** Runs when that happens. */ onLost = () => {};
+  /** Phones: the card is back, but empty, and the page has kept nothing to fill it with. */ onGone = () => {};
   /** Runs when it is too slow even with everything turned down. */ onStruggle = () => {};
   private station!: THREE.Object3D; private gates: (dt: number) => void = () => {}; private smoke!: THREE.Points; private smoker = new Smoker(); private siren = new SirenLight(); private shells = new Shells(); private shade = new Shade(); private touch!: Touch; private rain!: Rain; private grey = 0; private envGrey = 0; private trees: (x: number, z: number, fx: number, fz: number, wide: number) => void = () => {}; private indoors: THREE.Object3D[] = []; private meter: Meter; private cable = new THREE.Vector3();
 
@@ -112,11 +113,11 @@ export class View3D {
     if (isSoft(gpu) && !anyway) throw new NoCard(gpu);
     this.boom = new Boom(world); this.q = judge(gpu, navigator.hardwareConcurrency || 8, mem, touch); this.born = this.level = level; this.auto = wish === 'auto'; if (strong) sharpen(this.q); if (level === 'light') { this.q.shadow = 0; this.q.lamps = Math.min(2, this.q.lamps); }
     this.renderer = new THREE.WebGLRenderer({ canvas, context: gl, antialias: true });
-    modest(this.q.quick, strong, this.renderer.capabilities.getMaxAnisotropy());
+    modest(this.q.quick, strong, this.renderer.capabilities.getMaxAnisotropy()); sparing(phone);
     lightBodies(level === 'light'); this.cars.quick = this.q.quick;
     this.renderer.debug.checkShaderErrors = import.meta.env.DEV; // asking whether a program is fine makes the browser wait for it
     canvas.addEventListener('webglcontextlost', () => { this.lost = true; this.losses++; this.onLost(); });
-    canvas.addEventListener('webglcontextrestored', () => { if (this.losses > 3) return; this.envNight = -1; this.envMap = null; this.env = new THREE.PMREMGenerator(this.renderer); this.cars.reset(); this.farsun?.again(); this.still?.lost(); this.meter = new Meter(gl); this.probe?.again(this.env); this.lost = false; });
+    canvas.addEventListener('webglcontextrestored', () => { if (phone) return this.onGone(); if (this.losses > 3) return; this.envNight = -1; this.envMap = null; this.env = new THREE.PMREMGenerator(this.renderer); this.cars.reset(); this.farsun?.again(); this.still?.lost(); this.meter = new Meter(gl); this.probe?.again(this.env); this.lost = false; });
     this.renderer.toneMapping = THREE.CustomToneMapping; /* air.ts */ this.renderer.toneMappingExposure = 0.78;
     this.renderer.shadowMap.enabled = this.q.shadow > 0; this.renderer.shadowMap.type = THREE.PCFShadowMap; this.renderer.shadowMap.autoUpdate = false;
     const hdr = fine && !!gl.getExtension('EXT_color_buffer_float') && (gl.getInternalformatParameter(gl.RENDERBUFFER, gl.RGBA16F, gl.SAMPLES) as Int32Array).includes(4);
@@ -218,12 +219,12 @@ export class View3D {
     return v;
   }
   /** The houses that stand farther away, built while one already walks: a few milliseconds of every picture, and shown a few at a time. */
-  private rest_: ((slow: () => Promise<void>) => AsyncGenerator<THREE.Group>) | null = null;
+  private rest_: ((slow: () => Promise<void>, who: () => Reach) => AsyncGenerator<THREE.Group>) | null = null;
   private async further() {
     const rest = this.rest_; this.rest_ = null; if (!rest) return; const picture = () => new Promise<void>((ok) => requestAnimationFrame(() => ok())); let from = performance.now();
     const slow = async () => { if (performance.now() - from < 5) return; await picture(); from = performance.now(); };
     try {
-      for await (const g of rest(slow)) {
+      for await (const g of rest(slow, () => ({ x: this.look.x, y: this.look.z, reach: this.phone ? Math.min(420, this.shows.far + 60) : Infinity }))) {
         await picture(); cells(g); if (this.farsun) FarSun.cast(g); g.traverse((o) => o.updateMatrix()); g.updateMatrixWorld(true); this.probe?.still(g); await picture();
         for (const l of this.lit) l.material.emissiveIntensity = l.day + (l.night - l.day) * this.envNight;
         await prepared(g); const all = [...g.children]; for (const o of all) o.visible = false; g.visible = !this.aloft; this.scene.add(g); this.valley.push(g); this.still?.add(g); this.lasting.push(g); this.far.add(g, 1);

@@ -30,11 +30,13 @@ const CULTURE = 'w37879846', GREENHUB = 'w1046995284';
 export const HOUSES: THREE.Material[] = [];
 /** How far around the player the houses stand before the game opens; the others follow while one already walks. */
 export const NEAR = 150;
+/** Where somebody is, and how far they see. */
+export interface Reach { x: number; y: number; reach: number }
 const away = (p: Pt[], at: { x: number; y: number }) => Math.min(...p.map(([x, y]) => Math.hypot(x + OX - at.x, y + OY - at.y)));
 /** From a spot to the nearest wall of an outline. */
 const beside = (p: Pt[], x: number, y: number) => Math.min(...p.map(([ax, ay], i) => { const [bx, by] = p[(i + 1) % p.length], l = (bx - ax) ** 2 + (by - ay) ** 2 || 1, t = Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / l)); return Math.hypot(ax + (bx - ax) * t - x, ay + (by - ay) * t - y); }));
 
-/** at: where the player is. Without it everything is built at once; with it `rest` makes what is farther away, in pieces of a few houses, nearest first. */
+/** at: where the player is. Without it everything is built at once; with it `rest` makes what is farther away, in pieces of a few houses, nearest first, and only what `who` can reach: the others wait until somebody comes closer. */
 export async function makeTown(lit: Lit[], quick: boolean, at?: { x: number; y: number }) {
   const group = new THREE.Group(), near = (p: Pt[]) => !at || away(p, at) < NEAR;
   const all: Pt[][] = [...BUILDINGS.map((h) => h[2]), ...BEYOND.map((h) => h[1])], here = new Set(all.filter(near));
@@ -42,9 +44,14 @@ export async function makeTown(lit: Lit[], quick: boolean, at?: { x: number; y: 
   const names = new Map<Pt[], Name[]>(); for (const s of NAMES) { let best = all[0], d = Infinity; for (const p of all) { if (Math.abs(p[0][0] - s.x) > 120 || Math.abs(p[0][1] - s.y) > 120) continue; const q = beside(p, s.x, s.y); if (q < d) { d = q; best = p; } } const l = names.get(best); if (l) l.push(s); else names.set(best, [s]); }
   const stage = (these: Set<Pt[]>, first: boolean, slow: () => Promise<void>) => houses(lit, quick, these, [...these].flatMap((p) => names.get(p) ?? []), first, slow);
   group.add(...await stage(here, true, breath));
-  const later = all.filter((p) => !here.has(p)).sort((a, b) => away(a, at!) - away(b, at!)), LOT = 45;
+  let later = all.filter((p) => !here.has(p)); const LOT = 45;
   /** Each with its own pause between the houses. */
-  async function* rest(slow: () => Promise<void>) { for (let i = 0; i < later.length; i += LOT) { const g = new THREE.Group(); g.add(...await stage(new Set(later.slice(i, i + LOT)), false, slow)); yield g; } }
+  async function* rest(slow: () => Promise<void>, who: () => Reach) {
+    while (later.length) {
+      const w = who(), lot = later.map((p) => ({ p, d: away(p, w) })).filter((h) => h.d < w.reach).sort((a, b) => a.d - b.d).slice(0, LOT); if (!lot.length) { await new Promise((ok) => setTimeout(ok, 1200)); continue; }
+      const these = new Set(lot.map((h) => h.p)), g = new THREE.Group(); later = later.filter((p) => !these.has(p)); g.add(...await stage(these, false, slow)); yield g;
+    }
+  }
   return { group, rest: later.length ? rest : null };
 }
 /** Shops can be walked into from the street, so their floor is where the signs hang. */
