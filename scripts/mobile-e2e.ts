@@ -91,7 +91,7 @@ async function play(size: keyof typeof SIZES) {
     }),
     s('table', OX, OY, async (p) => {
       await p.tidy('seated'); await p.page.tap('#s-table'); await p.page.waitForTimeout(400); await p.tidy('panel');
-      await p.page.tap('#t-laptop'); await p.page.waitForTimeout(600); await p.tidy('laptop'); await p.page.tap('#t-order'); await p.page.waitForTimeout(400); if (await p.page.isVisible('#table-panel')) await p.page.tap('#t-close');
+      await p.page.tap('#t-laptop'); await p.page.waitForTimeout(600); await p.tidy('laptop'); /* its own window covers the panel */ if (await p.page.isVisible('.btn.x[aria-label=Затвори]')) { await p.page.tap('.btn.x[aria-label=Затвори]'); await p.page.waitForTimeout(400); } if (!(await p.page.isVisible('#table-panel'))) { await p.page.tap('#s-table'); await p.page.waitForTimeout(400); } await p.page.tap('#t-order'); await p.page.waitForTimeout(400); if (await p.page.isVisible('#table-panel')) await p.page.tap('#t-close');
       if (await p.page.waitForSelector('#menu:not([hidden])', { timeout: 30_000 }).then(() => true, () => false)) { await p.page.waitForTimeout(400); await p.tidy('menu'); await p.page.tap('#menu-list .btn'); } else check(false, `${p.who}: Andrej never came`);
       await p.page.tap('#s-table'); await p.page.tap('#t-leave'); await p.page.waitForTimeout(900); check(!(await p.page.isVisible('#table-panel')), `${p.who}: got up`);
     }, 1 + n),
