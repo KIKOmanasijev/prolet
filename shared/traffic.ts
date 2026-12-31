@@ -16,7 +16,8 @@ const round = (c: { x: number; y: number }, r: number, from: number, by: number)
 /** The same way, o metres further to the right of whoever drives along it. */
 const right = (p: Pt[], o: number): Pt[] => p.map(([x, y], i) => { const [ax, ay] = p[Math.max(0, i - 1)], [bx, by] = p[Math.min(p.length - 1, i + 1)], l = Math.hypot(bx - ax, by - ay) || 1; return [x - ((by - ay) / l) * o, y + ((bx - ax) / l) * o]; });
 
-const KEJ: Pt[] = [[62, 61], [66, 57], [67, 40], [64, 28], [53, -9], [46, -41], [38, -75], [32, -105], [30, -116], [7, -155], [-12, -186], [-70, -284]];
+// Out of the roundabout by its eastern branch: the western one is only for those who come in
+const KEJ: Pt[] = [[75.2, 57], [71, 51], [68.6, 46.5], [66.8, 41], [64, 28], [53, -9], [46, -41], [38, -75], [32, -105], [30, -116], [7, -155], [-12, -186], [-70, -284]];
 const TITO: Pt[] = [[-112, -282], [-105, -270], [-98, -255], [-92, -240], [-89, -230], [-79.5, -190], [-73.5, -161], [-63.5, -114]], DOWN: Pt[] = [[-51.5, -62], [-46.5, -41], [-43.5, -23], [-41.5, -4], [-41.5, 12], [-42.5, 26], [-45.5, 44], [-48.5, 61]];
 const EAST: Pt[] = [[-45, 78], [-23, 78], [-2, 79], [15, 79], [43, 78], [50, 79]], WEST: Pt[] = [[52, 69], [44, 70], [-2, 70], [-9, 70], [-21, 69], [-43, 69]];
 const R1 = 13.2, R2 = 10, R3 = 9.4;

@@ -1,5 +1,6 @@
 /** The bars of the zebra crossings, for the 3D view and the pixel map alike: x0, y0, x1, y1 from Prolet, 0.48 m wide. */
 import { CROSSINGS } from './looks.js';
+import { zebraBars } from './mends.js';
 import { STREETS } from './town.js';
 import { ROADS } from './world.js';
 
@@ -18,5 +19,5 @@ export function stripes(road: (x: number, y: number) => boolean) {
     if (best.d > 5) continue;
     for (let s = -best.w / 2 - 1; s <= best.w / 2 + 1; s += 0.95) { const x = best.x - best.uy * s, y = best.y + best.ux * s, e = 1.5; if ([-e, 0, e].every((q) => road(x + best.ux * q, y + best.uy * q))) out.push([x - best.ux * e, y - best.uy * e, x + best.ux * e, y + best.uy * e]); }
   }
-  return out;
+  return [...out, ...zebraBars(true)];
 }

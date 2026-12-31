@@ -558,3 +558,10 @@ Compared with OpenStreetMap again, this time the whole map; the satellite pictur
 - **Guessed:** the single trees and bushes along the rails; where they are thick is seen.
 - **Removed:** the backdrop of round crowns (`around.ts`): all of it stood where one walks now.
 - The mended ways were missing in the 3D ground outside the drawn centre and on the big map there; `mend()` in `shared/world.ts` and `src/south2d.ts` lays them everywhere.
+
+## Zebra crossings, broken streets, the tip of the park (1.176.6)
+- **Zebra crossings:** 20 measured ones (`ZEBRAS` in `shared/mends-data.ts`) are new or replace guessed ones, six of them around the bridge at Стоковната; two on ул. Иво Лола Рибар were only seen from above. Each is given from kerb to kerb.
+- **Broken streets:** every street for cars was walked in small steps and each place without asphalt looked at. Mended: two mouths of the roundabout on ул. Иво Лола Рибар, a link in the north-east, one behind the centre, 15 m of the quay road. Left as they are: islands, yards, the edge of the map.
+- **One way:** the traffic left the roundabout by the park through the branch for those who come in; it takes the eastern one now.
+- **Seen:** the stone tap and the dark memorial stone at the tip of the park by the bridge (the stone's place within about 2 m). The second tap is only from OpenStreetMap.
+- `npx tsx art/mends.ts bars x,y …` paints only crossings and the pieces with these spots into the drawn ground; the others are not saved again.

@@ -27,6 +27,7 @@ import { UPPER } from './north-data.js';
 import { layEastMouths } from './east.js';
 import { layWestMouths } from './west.js';
 import { MEND_LANES, MENDS, YARDS } from './mends.js';
+import { STONE, TAPS } from './mends-data.js';
 import { layNorth } from './north.js';
 import { CORNERS, hubBlocks, hubTables } from './greenhub.js';
 import { shedBlocks, shedPosts } from './field.js';
@@ -522,7 +523,7 @@ export function buildWorld(): World {
   each((tx, ty) => { const x = tx + 0.5 - OX, y = ty + 0.5 - OY; if ((x > STAIRS[0][0] && x < STAIRS[1][0] && y > STAIRS[0][1] - 0.4 && y < STAIRS[1][1] + 0.4)) solid[idx(tx, ty)] = 1; });
   for (const [x, y] of TOWERS) for (const j of [-1, 0]) for (const i of [-1, 0]) at(x + i + 0.5, y + j + 0.5);
   for (const [x, y, w, d] of HUTS) for (let j = -d / 2; j < d / 2; j++) for (let i = -w / 2; i < w / 2; i++) at(x + i + 0.5, y + j + 0.5);
-  for (const [x, y] of [...CONTAINERS, GATEPOST, ...MAALO_SOLID, ...INNO_SOLID, ...WEST_SOLID]) at(x, y);
+  for (const [x, y] of [...CONTAINERS, GATEPOST, ...MAALO_SOLID, ...INNO_SOLID, ...WEST_SOLID, STONE, ...TAPS]) at(x, y);
   for (const [x, y] of RICE_LAMPS) post(Math.floor(x + OX), Math.floor(y + OY));
   // The small park: walls, fence, castle, slide, posts of the swings, tables
   // Keep the same reserved cells for cars. Pedestrians use the actual ledge caps.

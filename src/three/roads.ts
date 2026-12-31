@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { parkedCars } from '../../shared/cars.js';
 import { CROSSINGS, inside } from '../../shared/looks.js';
+import { ZEBRA_AT } from '../../shared/mends.js';
 import { stripes } from '../../shared/stripes.js';
 import { PARKINGS } from '../../shared/town.js';
 import { BAYS, ISLANDS, RING, ROUND } from '../../shared/walk.js';
@@ -83,7 +84,7 @@ export function makeRoads(id: Uint8Array, Z: number, banks?: Uint8Array) {
   }
   // The islands of the roundabout, a little wider: their kerb is yellow and black
   const isle = [...ISLANDS, ...WEST_ISLANDS].map((p) => { const mx = p.reduce((s, q) => s + q[0], 0) / p.length, my = p.reduce((s, q) => s + q[1], 0) / p.length; return p.map(([x, y]): Pt => [mx + (x - mx) * 1.5, my + (y - my) * 1.5]); });
-  const kerb = new Shape(), cross = CROSSINGS.map(([x, y]): Pt => [x + OX, y + OY]); let part = 0;
+  const kerb = new Shape(), cross = [...CROSSINGS, ...ZEBRA_AT].map(([x, y]): Pt => [x + OX, y + OY]); let part = 0;
   for (const l of outline(field, w, h)) {
     if (l.length < 8) continue;
     const p = simple(l, 0.14);

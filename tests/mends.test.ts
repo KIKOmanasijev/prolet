@@ -1,8 +1,9 @@
 import { expect, it } from 'vitest';
 import { blocked, buildWorld, OX, OY, T, W } from '../shared/world.js';
-import { DIRT, FLIGHTS, LANES, OVER_RAILS, RAILSIDE, SHEDS, SWAPPED, WALKS } from '../shared/mends-data.js';
-import { GONE, MEND_LOOKS } from '../shared/mends.js';
-import { SOUTH_BUILDINGS } from '../shared/south.js';
+import { DIRT, FLIGHTS, LANES, OVER_RAILS, RAILSIDE, SHEDS, SWAPPED, WALKS, ZEBRAS } from '../shared/mends-data.js';
+import { GONE, MEND_LOOKS, zebraBars } from '../shared/mends.js';
+import { SOUTH_BUILDINGS, southStripes } from '../shared/south.js';
+import { stripes } from '../shared/stripes.js';
 import { inside } from '../shared/looks.js';
 
 const world = buildWorld();
@@ -18,4 +19,11 @@ it('a measured house stands alone in its place, off the street', () => {
   for (const [id] of SOUTH_BUILDINGS) if (GONE.has(id)) bad.push(id);
   for (const [id, p] of SWAPPED) { let n = 0, on = 0; const xs = p.map((q) => q[0]), ys = p.map((q) => q[1]); for (let y = Math.min(...ys); y < Math.max(...ys); y++) for (let x = Math.min(...xs); x < Math.max(...xs); x++) if (inside(x, y, p)) { n++; if (world.tiles[Math.floor(y + OY) * W + Math.floor(x + OX)] === T.Building) on++; } if (on / n < 0.7) bad.push(`${id} ${on}/${n}`); }
   expect(bad).toEqual([]);
+});
+
+it('every measured crossing is painted on asphalt, and none twice', () => {
+  const road = (x: number, y: number) => world.tiles[Math.floor(y + OY) * W + Math.floor(x + OX)] === T.Road, mid = (b: number[]) => [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2];
+  const mine = [...zebraBars(true), ...zebraBars(false)].map(mid), all = [...stripes(road), ...southStripes].map(mid);
+  expect(ZEBRAS.length).toBeGreaterThan(15); expect(mine.filter(([x, y]) => !road(x, y)).length / mine.length).toBeLessThan(0.1);
+  for (const [x, y] of mine) expect(all.filter(([a, b]) => Math.hypot(a - x, b - y) < 0.6).length, `${x.toFixed(1)}, ${y.toFixed(1)}`).toBe(1);
 });

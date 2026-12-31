@@ -10,7 +10,7 @@ import { DOWN2, KAREV_SOUTH_CABINS, KAREV_SOUTH_CROSSINGS, KAREV_SOUTH_HOUSES, K
 import { KAREV_CABINS, KAREV_CROSSINGS, KAREV_HOUSES, KAREV_LAWNS, KAREV_PINS, KAREV_PLACES, karevFences, karevLamps, karevTrees, layKarev, openKarev } from './karev.js';
 import { E1, EAST, MAK, makLocal, PEACH, APPROACH, TRACK, ORCHARD } from './paunov-east.js';
 import { MARKET_LOT } from './market.js';
-import { GONE, MEND_HOUSES } from './mends.js';
+import { GONE, MEND_HOUSES, zebraBars } from './mends.js';
 import { RAIL_GREEN } from './mends-data.js';
 import { laySeams, openSeam, SEAM_CARS, SEAM_HOUSES, SEAM_LAMP_POSTS, SEAM_LAWNS, SEAM_PINS, SEAM_PLACES, SEAM_PLANTS, seamFences } from './seams.js';
 import { FIELD_CABINS, FIELD_CARS, FIELD_FENCES, FIELD_HOUSES, FIELD_LAWNS, FIELD_PINS, FIELD_PLACES, FIELD_ROAD, FIELD_TREES, fieldSolid, layFields } from './fields.js';
@@ -380,7 +380,7 @@ export const southStripes = (() => {
   for (const [p, s] of [[B, 6.4], [C, 11], [C, 382], [E1, 13]] as [Pt[], number][]) { over(p, s, -6.8, -1.2); over(p, s, 1.4, 6.9); }
   over(E2,10,-6.5,-.9); over(E2,10,.9,6.5);
   over([[995, 94], [1000, 75]], 7, -2.4, 2.4); for (let i = 0; i < 9; i++) { const x = 894.4 + i * 1.45, y = 117.4 - i * 0.32; out.push([x, y - 1.5, x + 0.5, y + 1.5]); } for (let i = 0; i < 9; i++) out.push([950 + i * 1.12, 108.6, 950 + i * 1.12, 111.6]); over([[410, 304], [411, 295]], 6, -2.4, 2.4); over([[606, 288], [587, 263]], 4, -2, 2);
-  return out;
+  out.push(...zebraBars(false)); return out;
 })();
 /** Lines on the asphalt: from, to, how wide. */
 export const southLines = (() => {

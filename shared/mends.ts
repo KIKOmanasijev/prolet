@@ -3,7 +3,7 @@
  * street below it, stairs and footpaths, a few sheds. Everything is measured (mends-data.ts) and only laid where there was grass.
  */
 import { eastLook } from './east.js';
-import { DIRT, FLIGHTS, LANES, OVER_RAILS, RAILSIDE, SHEDS, SWAPPED, WALKS } from './mends-data.js';
+import { DIRT, FLIGHTS, LANES, OVER_RAILS, RAILSIDE, SHEDS, SWAPPED, WALKS, ZEBRAS } from './mends-data.js';
 import { westLook } from './west.js';
 import type { Look } from './looks.js';
 import type { Pt } from './world.js';
@@ -38,3 +38,10 @@ export const MEND_LOOKS: Record<string, Look> = {
   ...Object.fromEntries(SHEDS.map(([id, p], i) => [id, westLook(`r${5400 + i}`, p)])),
   ...Object.fromEntries(SWAPPED.map(([id, p], i) => [id, SEEN[id] ?? (i > 14 ? OLD('#b9b2a4', [120], { low: 2.4, ground: 'g', side: '.', yard: '.', roof: 'flat', tiles: '#8f8a80', chimneys: 0 }) : eastLook(`e${9010 + i}`, p))])),
 };
+
+/** The middle of each measured crossing: walkers head for them, and the kerb is low there. */
+export const ZEBRA_AT = ZEBRAS.map(([a, b, c, d]): Pt => [(a + c) / 2, (b + d) / 2]);
+/** The bars of those crossings: x0, y0, x1, y1 each, 3 m long, square to the way people walk. The drawn centre and what lies around it are painted by different hands. */
+export const zebraBars = (centre: boolean) => ZEBRAS.filter(([a, b, c, d]) => { const x = (a + c) / 2, y = (b + d) / 2; return (x > -368 && x < 176 && y > -350 && y < 160) === centre; }).flatMap(([a, b, c, d]) => {
+  const l = Math.hypot(c - a, d - b), u = (c - a) / l, v = (d - b) / l, n = Math.max(2, Math.floor((l - 0.5) / 0.95)); return Array.from({ length: n }, (_, i): [number, number, number, number] => { const s = l / 2 + (i - (n - 1) / 2) * 0.95, x = a + u * s, y = b + v * s; return [x + v * 1.5, y - u * 1.5, x - v * 1.5, y + u * 1.5]; });
+});

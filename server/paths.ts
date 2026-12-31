@@ -1,5 +1,6 @@
 /** The way on foot from one spot to another: along pavements and paths, over the road where it is short, never through a wall, a fence or a table. */
 import { CROSSINGS } from '../shared/looks.js';
+import { ZEBRA_AT } from '../shared/mends.js';
 import { stuck } from '../shared/solid.js';
 import { blocked, idx, inMap, OX, OY, T, type World } from '../shared/world.js';
 
@@ -8,11 +9,11 @@ type Pt = [number, number];
 const COST: Partial<Record<T, number>> = { [T.Road]: 5, [T.Grass]: 1.8, [T.Bank]: 4, [T.Pitch]: 2 }, ZEBRA = 1.2;
 /** So many squares are looked at before it gives up: about a tenth of a second on a slow machine. */
 const MOST = 60_000;
-const OPEN = new WeakMap<World, Map<number, number>>();
+const ALL = [...CROSSINGS, ...ZEBRA_AT], OPEN = new WeakMap<World, Map<number, number>>();
 /** What a square costs; 0: closed. Looked up once. */
 function cost(w: World, x: number, y: number) {
   let all = OPEN.get(w); if (!all) OPEN.set(w, (all = new Map())); const k = idx(x, y), had = all.get(k); if (had !== undefined) return had;
-  const t = w.tiles[k] as T, c = !inMap(x, y) || blocked(w, x + 0.5, y + 0.5) || stuck(w, x + 0.5, y + 0.5) ? 0 : t === T.Road && CROSSINGS.some(([a, b]) => Math.hypot(a + OX - x, b + OY - y) < 4.5) ? ZEBRA : COST[t] ?? 1;
+  const t = w.tiles[k] as T, c = !inMap(x, y) || blocked(w, x + 0.5, y + 0.5) || stuck(w, x + 0.5, y + 0.5) ? 0 : t === T.Road && ALL.some(([a, b]) => Math.hypot(a + OX - x, b + OY - y) < 4.5) ? ZEBRA : COST[t] ?? 1;
   all.set(k, c); return c;
 }
 /** The closest square one can stand on. */

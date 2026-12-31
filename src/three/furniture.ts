@@ -4,6 +4,7 @@ import { BALL, PLUM, YOUNG } from '../../shared/trees.js';
 import { ALLEY, FOUNTAINS } from '../../shared/looks.js';
 import { idx, inMap, OX, OY, T, towards, type Pt, type World } from '../../shared/world.js';
 import { busts, karev } from './landmarks.js';
+import { STONE, TAPS } from '../../shared/mends-data.js';
 import { NOISE } from './ground.js';
 import { surface } from './assets.js';
 import { stature } from './nature.js';
@@ -108,7 +109,9 @@ export function makeFurniture(world: World, lit: Lit[]) {
   { const [x, z] = at(23.5, -100.5); busts(x, z, rock, bronze); }
 
   /* ---- drinking taps, lights in the paving, umbrellas of the coffee station ---- */
-  for (const [a, b] of [[28, -73], [-15, -68]]) { const [x, z] = at(a, b); rock.tint('#a9a59b').box(x - 0.16, 0, z - 0.16, x + 0.16, 0.92, z + 0.16); rock.tint('#8d897f').box(x - 0.25, 0.92, z - 0.25, x + 0.25, 1, z + 0.25); s.tint('#c9ccd0').pipe([x, 0.98, z], [x, 1.18, z], 0.018, 0.018, 6); s.pipe([x, 1.18, z], [x, 1.12, z + 0.12], 0.018, 0.018, 6); }
+  for (const [a, b] of [[28, -73], [-15, -68], ...TAPS]) { const [x, z] = at(a, b); rock.tint('#a9a59b').box(x - 0.16, 0, z - 0.16, x + 0.16, 0.92, z + 0.16); rock.tint('#8d897f').box(x - 0.25, 0.92, z - 0.25, x + 0.25, 1, z + 0.25); s.tint('#c9ccd0').pipe([x, 0.98, z], [x, 1.18, z], 0.018, 0.018, 6); s.pipe([x, 1.18, z], [x, 1.12, z + 0.12], 0.018, 0.018, 6); }
+  { const [x, z] = at(STONE[0], STONE[1]), a = STONE[2], u = Math.cos(a), v = Math.sin(a), slab = (w: number, d: number, y0: number, y1: number, taper = 1) => { const P = (i: number, j: number, y: number, k: number): V3 => [x + (u * i * w - v * j * d) * k, y, z + (v * i * w + u * j * d) * k], c = [[-1, -1], [-1, 1], [1, 1], [1, -1]]; c.forEach(([i, j], n) => { const [p, q] = c[(n + 1) % 4]; rock.quad(P(i, j, y0, 1), P(p, q, y0, 1), P(p, q, y1, taper), P(i, j, y1, taper)); }); rock.quad(...(c.map(([i, j]) => P(i, j, y1, taper)) as [V3, V3, V3, V3])); };
+    rock.tint('#8b8880'); slab(0.95, 0.6, 0, 0.16); rock.tint('#34383a'); slab(0.66, 0.2, 0.16, 1.62, 0.96); } // the memorial stone
   const lens = new Shape(), way = ALLEY.map(([a, b]) => at(a, b)); for (let i = 1; i < way.length; i++) { const [ax, az] = way[i - 1], [bx, bz] = way[i], l = Math.hypot(bx - ax, bz - az); for (let t = 2; t < l; t += 5) for (const o of [-1.7, 1.7]) { const x = ax + ((bx - ax) * t - (bz - az) * o) / l, z = az + ((bz - az) * t + (bx - ax) * o) / l; lens.lathe(x, 0.004, z, [[0.1, 0], [0.09, 0.012], [0, 0.014]], 12); s.tint('#8f9296').lathe(x, 0.002, z, [[0.13, 0], [0.13, 0.01], [0.1, 0.01]], 12); } } g.add(lens.mesh(glow, false));
   const cloth = new Shape(); for (const [a, b] of [[-14.2, -36.2], [-13.9, -31]]) { const [x, z] = at(a, b); s.tint('#dcdcd8').pipe([x, 0, z], [x, 2.75, z], 0.03, 0.03, 6); rock.tint('#8d8a84').box(x - 0.25, 0, z - 0.25, x + 0.25, 0.08, z + 0.25); cloth.tint('#f1efe9'); const R = 1.5, P = (k: number, y: number, r: number): V3 => { const t = ((k + 0.5) / 4) * Math.PI * 2 + 0.17; return [x + Math.cos(t) * r, y, z + Math.sin(t) * r]; }; for (let k = 0; k < 4; k++) { cloth.tri(P(k + 1, 2.2, R), P(k, 2.2, R), [x, 2.75, z]); cloth.quad(P(k + 1, 2.02, R), P(k, 2.02, R), P(k, 2.2, R), P(k + 1, 2.2, R)); } }
 
