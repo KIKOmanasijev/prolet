@@ -18,7 +18,7 @@ const sums = (...rows: [string, string, ('plus' | 'minus')?][]) => make('dl', 's
 
 /* ---------- looking ahead ---------- */
 export const roadOf = (b: Books) => ({ kind: b.kind, others: b.others, places: b.places, near: b.near, more: b.more });
-export const planOf = (b: Books): Plan => ({ p: b.p, each: b.each, att: b.att, rank: b.rank, ups: b.ups, goods: b.goods, poster: b.ad, man: b.man, cost: b.side.cost, fee: b.side.fee });
+export const planOf = (b: Books): Plan => ({ p: b.p, each: b.each, att: b.att, rank: b.rank, ups: b.ups, goods: b.goods, poster: b.ad, man: b.man, cost: b.side.cost, fee: b.side.fee, tax: b.rate });
 /** Den a day more, once people have noticed: in two to three weeks. */
 export function gainOf(b: Books, change: Partial<Plan>) { const mean = (x: Partial<Plan>) => { const l = forecast(b, roadOf(b), { ...planOf(b), ...x }, 21).slice(14); return l.reduce((s, d) => s + d.profit, 0) / l.length; }; return mean(change) - mean({}); }
 const tonight = (b: Books) => { const day = (like: number) => forecast(b, roadOf(b), { ...planOf(b), like }, 1)[0].profit; return (day(MUSIC.like) - day(1)) * EVENING; };

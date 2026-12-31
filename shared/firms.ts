@@ -84,7 +84,7 @@ export interface Books {
   /** what I can take now; what the place owes, for how many nights; days left in care */ till: number; owe: number; late: number; care?: number;
   p: number; each?: number[]; seen: number; q: number; rep: number; ups: number; ad: boolean; goods: number; man: boolean; /** asked price, while it is for sale */ sale?: number; value: number; made: number;
   /** which of the three things are done today */ done: number; att: number; rank: number; share: number; street: [string, number][];
-  /** for looking ahead */ others: number; places: number; near: number; more: number; tip: import('./economy.js').Tip; tax?: number; /** partners, people who work there, rivals: see partners.ts */ side: import('./partners.js').BooksSide;
+  /** for looking ahead */ others: number; places: number; near: number; more: number; tip: import('./economy.js').Tip; tax?: number; /** the part of the profit that goes to the town */ rate: number; /** partners, people who work there, rivals: see partners.ts */ side: import('./partners.js').BooksSide;
 }
 export interface FirmTold { /** for places nobody owns: "kind-spot" */ id: string; kind: Kind; spot: number; /** -1: one of the others runs it */ name: number; col: number; stars: number; open: boolean; owner?: string; me?: true; /** den; missing: not for sale. In places with shares: for one of ten */ price?: number;
   /** I run it; how many of ten are mine; how many can be bought now; everybody who holds some, when there are several */ lead?: true; part?: number; free?: number; who?: [string, number][]; /** looks for people, with so many percent on top; I work here for so many */ want?: number; job?: number; /** place of the week */ top?: true }

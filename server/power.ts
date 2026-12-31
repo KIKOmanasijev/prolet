@@ -115,6 +115,10 @@ export class Power {
   back(id: string, again: boolean) { const u = this.h.purse(id), k = u && this.of(u); if (!k) return; this.tell(id); if (k.case && !again) this.note(id, 'Контролата сè уште чека што ќе избереш: „Мои места“, па „Доверба“.'); }
   /** Something for the town. */
   gave(id: string, den: number) { const u = this.h.purse(id), k = u && this.of(u); if (!k || levelOf(u.xp) < OPENS_AT.influence || !(den > 0)) return; k.inf = Math.min(INFLUENCE.most, Math.round(((k.inf ?? 0) + den / INFLUENCE.gift) * 100) / 100); this.touch(); }
+  /** For an idea to the council: false when there is not enough. */
+  lends(u: Kept, n: number) { const k = this.of(u); if (!k || levelOf(u.xp) < OPENS_AT.influence || (k.inf ?? 0) < n) return false; k.inf = Math.round((k.inf! - n) * 100) / 100; this.touch(); return true; }
+  /** They were part of something the town built. */
+  thanks(u: Kept, by: number) { const k = this.of(u); if (k) { this.trust(k, by); this.touch(); } }
   /** A contract was kept by both. Once a day, so that nobody signs all day long. */
   kept(...keys: string[]) { const day = this.h.firms().today(); for (const key of keys) { const u = this.h.purses().get(key), k = u && this.of(u); if (!k || k.pact === day) continue; k.pact = day; this.trust(k, TRUST.pact); this.touch(); } }
 

@@ -14,7 +14,7 @@ import { weather } from '../shared/weather.js';
 import { slip, SQUEALS, steerOn, still as rolling } from '../shared/slide.js';
 import { assist, crashes, engineOf, inCar, nameOf, outline, PATROL, REACH, roll, STICKERS, TAXI, type Car, type CarStep, SHOWN } from '../shared/cars.js';
 import { isTraffic, CHASER, townCars } from '../shared/traffic.js';
-import { ASK_REACH, ASKERS, GIFTS, INCOME, PARKING, type Income, type Town } from '../shared/streets.js';
+import { ASK_REACH, ASKERS, GIFTS, PARKING, type Town } from '../shared/streets.js';
 import { Board } from './board.js';
 import { Dash } from './dash.js';
 import { Health } from './health.js';
@@ -62,6 +62,7 @@ import { FIVE_REACH, FIVE_WAIT, SAY, type Say } from '../shared/greet.js';
 import { Ask } from './ask.js';
 import { Bag } from './bag.js';
 import { Friends } from './friends.js';
+import { Council } from './council.js';
 import { Nudge } from './nudge.js';
 import { Rush } from './rush.js';
 import { turning } from './medals.js';
@@ -162,7 +163,7 @@ async function loadSolid(anyway = false, tries = 0) {
   try {
     const { View3D } = await import('./three/view.js');
     const gl = $<HTMLCanvasElement>('#world');
-    chairs3 = await import('./three/chairs.js'); (pitch3 = await import('./three/football.js')).stand(chairs3.looseChairs); (koleda3 = await import('./three/koleda.js')).stand(chairs3.looseChairs); (street3 = await import('./three/streetrace.js')).stand(chairs3.looseChairs); (signs3 = await import('./three/firmsigns.js')).stand(chairs3.looseChairs); signs3.signs(firms.list); (await import('./three/ponikvasign.js')).stand(chairs3.looseChairs); (homes3 = await import('./three/homes.js')).stand(chairs3.looseChairs); homes3.room(homes.room); (await import('./three/salon.js')).stand(chairs3.looseChairs); (field3 = await import('./three/field.js')).stand(chairs3.looseChairs); field3.season(goods.field);
+    chairs3 = await import('./three/chairs.js'); (pitch3 = await import('./three/football.js')).stand(chairs3.looseChairs); (koleda3 = await import('./three/koleda.js')).stand(chairs3.looseChairs); (street3 = await import('./three/streetrace.js')).stand(chairs3.looseChairs); (signs3 = await import('./three/firmsigns.js')).stand(chairs3.looseChairs); signs3.signs(firms.list); (await import('./three/ponikvasign.js')).stand(chairs3.looseChairs); (projects3 = await import('./three/projects.js')).stand(chairs3.looseChairs); projects3.show(council.now); (homes3 = await import('./three/homes.js')).stand(chairs3.looseChairs); homes3.room(homes.room); (await import('./three/salon.js')).stand(chairs3.looseChairs); (field3 = await import('./three/field.js')).stand(chairs3.looseChairs); field3.season(goods.field);
     solid = await View3D.create(world, gl, { touch, night, anyway: anyway || navigator.webdriver }, watch);
     solid.see(first, back); if (!navigator.webdriver) solid.onStruggle = () => flat('3D-приказот е претежок за овој уред, затоа еве ја мапата. ' + (touch ? '„Поглед“ во телефонот' : 'V') + ' пробува повторно.');
     gl.hidden = !wantSolid;
@@ -186,7 +187,7 @@ function toggleView() {
 /** Sitting down: look over your own shoulder at the table. */
 function faceTable() { if (solid && me.table !== null && !navigator.webdriver) solid.behind(facing(seatOf(me))); }
 /** Chairs that somebody carried to another table, or carries now. */
-const chairs = new Chairs(world); let chairs3: typeof import('./three/chairs.js') | null = null, pitch3: typeof import('./three/football.js') | null = null, koleda3: typeof import('./three/koleda.js') | null = null, street3: typeof import('./three/streetrace.js') | null = null, signs3: typeof import('./three/firmsigns.js') | null = null, homes3: typeof import('./three/homes.js') | null = null, field3: typeof import('./three/field.js') | null = null;
+const chairs = new Chairs(world); let chairs3: typeof import('./three/chairs.js') | null = null, pitch3: typeof import('./three/football.js') | null = null, koleda3: typeof import('./three/koleda.js') | null = null, street3: typeof import('./three/streetrace.js') | null = null, signs3: typeof import('./three/firmsigns.js') | null = null, homes3: typeof import('./three/homes.js') | null = null, field3: typeof import('./three/field.js') | null = null, projects3: typeof import('./three/projects.js') | null = null;
 const seatOf = (p: { x: number; y: number; dir: Dir; table: number | null; seat: number | null }): Seat => (p.table === null ? undefined : chairs.seat(p.table, p.seat ?? 0) ?? world.tables[p.table].seats[p.seat ?? 0]) ?? { x: p.x, y: p.y, dir: p.dir };
 
 /* ---------- state ---------- */
@@ -310,7 +311,7 @@ function onStatus(s: Status) {
 
 function onMessage(m: ServerMsg) {
   if (m.t === 'barred') { barredFor = m.left; return; }
-  if (safety.hear(m) || friends.hear(m) || career.take(m) || online.take(m) || trade.take(m) || kitchen.take(m) || shifts.take(m) || meals.take(m) || mountain.hear(m) || evening.take(m) || shoot.take(m) || law.take(m) || firms.take(m) || goods.take(m) || street.take(m) || homes.take(m)) return;
+  if (safety.hear(m) || friends.hear(m) || career.take(m) || online.take(m) || trade.take(m) || kitchen.take(m) || shifts.take(m) || meals.take(m) || mountain.hear(m) || evening.take(m) || shoot.take(m) || law.take(m) || firms.take(m) || goods.take(m) || council.take(m) || street.take(m) || homes.take(m)) return;
   switch (m.t) {
     case 'welcome': {
       numbers.clear(); crossing = undefined; wear.clear(); carTunes.clear(); chairs.read(m.chairs ?? []);
@@ -377,8 +378,8 @@ function onMessage(m: ServerMsg) {
     case 'jail': return locked(m.left, m.x, m.y);
     case 'job': if (m.job?.k === 'police' && work.job?.k !== 'police') toast(touch ? 'Во патрола си. Синото копче е сирената.' : 'Во патрола си. F е сирената.'); work.take(m.job, performance.now()); if (m.job?.k === 'deliver') meals.left(); serving = false; if (m.job?.k !== 'waiter' || m.job.act?.startsWith('Земи:') !== true) waiter.bartender.forget(); return;
     case 'guests': work.come([...m.g, ...ASKERS.map((a) => ({ ...a, table: null, seat: null, drink: null }))]); return;
-    case 'town': town = m.town; return;
-    case 'parked': return parked(m.place);
+    case 'town': town = m.town; council.fresh(); return;
+    case 'parked': return parked(m.place, m.den);
     case 'thanks': { const g = work.guests.get(ASKERS[m.to]?.id); if (g) { g.say = ASKERS[m.to].thanks[m.line]; setTimeout(() => { g.say = ASKERS[m.to].say; }, 5000); } return; }
     case 'crash': return crashNear(m);
     case 'carHit': {
@@ -1058,6 +1059,8 @@ const homes: Homes = new Homes({
   sound: (what) => { sound.unlock(); if (what === 'coins') sound.effect('coins', fx.coins, 0.4); else if (what === 'ring') sound.effect('jingle', fx.jingle, 0.4); else sound.effect('thump', fx.thump, what === 'door' ? 0.35 : 0.15); },
 });
 renderer.under = (c, tile) => { if (homes.under(c, tile)) return true; goods.under(c, tile); return false; };
+/** The mayor, the vote, what the town builds, and its chest. */
+const council: Council = new Council({ purse: () => work.purse, town: () => town, send: (m) => net.send(m), still: () => { stopWalking(); closePanels(); }, guide, stands: (m) => projects3?.show(m), coins: () => { sound.unlock(); sound.effect('coins', fx.coins, 0.4); } });
 function openWork() {
   if (todo.open) return todo.close();
   stopWalking(); closePanels(); if (work.purse) todo.show(whatToDo);
@@ -1092,7 +1095,7 @@ function whatToDo(): Sheet | null {
         { icon: 'shop', name: 'Мои места', about: 'Свој бизнис, удели и работа', from: 12, run: () => firms.open() },
         { icon: 'home', name: 'Дома', about: 'Соба, стан и гости', from: ROOM.level, tag: homes.tag, run: () => homes.open() },
         { icon: 'car', name: 'Гаража', about: p.car === undefined ? 'Купи своја кола' : nameOf(p.car), run: openGarage },
-        ...(town ? [{ icon: 'coins', name: 'Каса на градот', about: 'Полна каса, бесплатни пијалаци', tag: `${town.coins} од ${town.goal}`, run: openTown } as Row] : []),
+        ...(town ? [{ icon: 'coins', name: 'Каса на градот', about: 'Пијалаци, проекти и избори', tag: `${town.coins} од ${town.goal}`, run: () => council.open() } as Row] : []),
       ],
     },
   };
@@ -1148,17 +1151,11 @@ function giveTo(to: number) {
   stopWalking(); closePanels(); const a = ASKERS[to];
   ask.show(a.name, a.say, null, [...GIFTS.map((den) => ({ text: `${den} ден`, note: den > (work.purse?.coins ?? 0) ? 'Немаш толку' : 'Дај', run: () => { asked(); net.send({ t: 'give', to, den }); sound.effect('coins', fx.coins, 0.4); } })), { text: 'Друг пат', note: 'Затвори', run: () => {} }], me);
 }
-function parked(place: string) {
-  ask.show(`Паркинг · ${place}`, `Паркингот се плаќа: ${PARKING.price} ден за десет минути. Има контрола, а казната е ${PARKING.ticket} ден.`, null, [
-    { text: `Плати ${PARKING.price} ден`, note: 'Плати паркинг', run: () => { net.send({ t: 'pay', what: 'parking' }); sound.effect('coins', fx.coins, 0.4); } },
+function parked(place: string, den: number) {
+  ask.show(`Паркинг · ${place}`, `Паркингот се плаќа: ${den} ден за десет минути. Има контрола, а казната е ${PARKING.ticket} ден.`, null, [
+    { text: `Плати ${den} ден`, note: 'Плати паркинг', run: () => { net.send({ t: 'pay', what: 'parking' }); sound.effect('coins', fx.coins, 0.4); } },
     { text: 'Само минута', note: 'Ризикувај', run: () => {} },
   ], me);
-}
-/** What the town has together, and what it is for. */
-function openTown() {
-  const t = town; if (!t) return;
-  const from = (Object.entries(t.from) as [Income, number][]).sort((a, b) => b[1] - a[1]).map(([k, den]) => `${INCOME[k]} ${den}`).join(', ');
-  ask.show(`Каса на градот · ${t.coins} од ${t.goal} ден`, `${t.treat ? 'Градот сега ги плаќа пијалаците! ' : 'Кога ќе се наполни, градот десет минути ги плаќа пијалаците на сите. '}${from ? `Досега од: ${from}.` : ''}`, null, [...GIFTS.slice(1).map((den) => ({ text: `Дај ${den} ден`, note: 'Дај за градот', run: () => net.send({ t: 'give', to: 'town', den }) })), { text: 'Во ред', note: 'Затвори', run: () => {} }], me);
 }
 function callTaxi() { ask.show('Такси', 'Каде? На возачот му плаќаш кога ќе стигнеш.', null, [...mountain.taxi(), ...STOPS.map(([name], to) => ({ text: name, run: () => { net.send({ t: 'move', x: me.x, y: me.y, d: me.dir, m: false }); net.send({ t: 'taxi', to }); } }))], me); }
 $('#purse').addEventListener('click', () => { $('#purse').blur(); openWork(); });
@@ -1387,7 +1384,7 @@ function showSheet(on: boolean) {
 phone.addEventListener('change', () => drawTable());
 $('#t-close').addEventListener('click', () => showSheet(false));
 /* The big map: a click on the small one, or M; M again closes it */
-const atlasBox = $('#atlas'), atlas = new Atlas($<HTMLCanvasElement>('#atlas-map'), () => fromWeb('atlas.webp'), askTravel);
+const atlasBox = $('#atlas'), atlas = new Atlas($<HTMLCanvasElement>('#atlas-map'), () => fromWeb('atlas.webp'), askTravel); atlas.town = council;
 function openAtlas() {
   if (!playing || !atlasBox.hidden) return;
   $('#corner').classList.remove('open'); if (sheet) showSheet(false); board.close();
@@ -1501,6 +1498,7 @@ const mobile: Phone = new Phone({
     { name: 'Кариера', icon: 'work', look: ['#ffd45c', '#d99a12'], run: away(() => career.open()) },
     { name: 'Сметки', icon: 'bill', look: ['#7fd6a0', '#2f8f5b'], run: away(() => law.bills()) },
     { name: 'Мои места', icon: 'shop', look: ['#ff8a6a', '#c2402f'], run: away(() => firms.open()) },
+    { name: 'Општина', icon: 'hall', look: ['#8fa8ff', '#3b52b8'], run: away(() => council.open()), on: () => council.calls },
     { name: 'Нарачај', icon: 'food', look: ['#ffb36b', '#d9541e'], run: away(() => meals.open()) },
     { name: 'Дома', icon: 'home', look: ['#ffc46b', '#b5634a'], run: away(() => homes.open()) },
     ...(APP ? [] : [{ name: 'Радио', icon: 'radio', look: ['#ff5f8f', '#c9307a'], run: () => mobile.show('radio'), on: () => music } satisfies PhoneApp]),
@@ -2438,7 +2436,7 @@ function frame(now: number) {
   if (picture === renderer) camY += (lift * h * 0.17) / renderer.scale / TILE;
   if (playing) { { evening.dress(actors, now, shoot.row_); shoot.dress(actors, now); trade.dress(actors, now); }
   if (playing) friends.dress(actors, now, picture === renderer); mountain.dress(actors, now, dt, picture === renderer); }
-  const stray = strayChairs(); if (picture === solid) chairs3?.placeChairs(stray, chairsAt ? Math.min(0.1, (now - chairsAt) / 1000) : 0); if (picture === solid) { pitch3?.roll(friends.football.shown, night); koleda3?.burn(friends.koleda.shown, me.x, me.y, now, night); signs3?.light(night); homes3?.light(night); street3?.lights(street.lights, now, night); if (solid) { if (solid.tv && !friends.football.tv) solid.behind([0, -Math.PI / 2, Math.PI / 2, Math.PI][me.dir]); solid.tv = friends.football.tv; } } chairsAt = now;
+  const stray = strayChairs(); if (picture === solid) chairs3?.placeChairs(stray, chairsAt ? Math.min(0.1, (now - chairsAt) / 1000) : 0); if (picture === solid) { pitch3?.roll(friends.football.shown, night); koleda3?.burn(friends.koleda.shown, me.x, me.y, now, night); signs3?.light(night); projects3?.light(night); homes3?.light(night); street3?.lights(street.lights, now, night); if (solid) { if (solid.tv && !friends.football.tv) solid.behind([0, -Math.PI / 2, Math.PI / 2, Math.PI][me.dir]); solid.tv = friends.football.tv; } } chairsAt = now;
   picture.draw(ctx, w, h, {
     dog: playing ? { x: dog.x, y: dog.y, heading: dog.heading, bubble: dog.bubble, hint: dogNear && !touch && !dog.leashed ? '[Y] Yell' : undefined, ...dog.pose(now), phase: dog.phase } : null,
     leash: playing && dog.leashed ? (() => { const w = [...others.values()].find((p) => p.leash); return w ? { x: w.body.x, y: w.body.y, dx: dog.x, dy: dog.y } : null; })() : null,
@@ -2452,7 +2450,7 @@ function frame(now: number) {
       return { id: c.id, x: at.x, y: at.y, a: at.a, color: c.color, names: c.id === CHASER ? (playing && onDuty(at) ? OFFICER_NAME : '') : in_.map((p) => p.name).join(', '), mine: c.id === me.car, steer: c.id === me.car && me.carSeat === 0 ? wheelAt : undefined, talking: in_.some((p) => p.talking), ...(wear.has(c.id) && { dents: wear.get(c.id)!.d, broken: broken(wear.get(c.id)!) }), lights: isTraffic(c.id) || in_.some((p) => (p.id === myId ? me.carSeat : p.carSeat) === 0), siren: in_.some((p) => p.siren) || (c.id === CHASER && Math.abs(c.v) > 0.5) };
     }), ...(playing ? street.cars(now) : [])],
   });
-  view = renderer.view; if (playing && picture === renderer) { friends.koleda.paint(ctx, dpr, now); street.paint(ctx, dpr, now, (x, _, y) => { const k = (TILE * renderer.scale) / dpr; return [(x - view[0]) * k, (y - view[1]) * k]; }); friends.football.paint(ctx, dpr); firms.paint(ctx, (x, h, y) => { const k = (TILE * renderer.scale) / dpr; return [(x - view[0]) * k, (y - h * 0.9 - view[1]) * k]; }, dpr); }
+  view = renderer.view; if (playing && picture === renderer) { friends.koleda.paint(ctx, dpr, now); street.paint(ctx, dpr, now, (x, _, y) => { const k = (TILE * renderer.scale) / dpr; return [(x - view[0]) * k, (y - view[1]) * k]; }); friends.football.paint(ctx, dpr); firms.paint(ctx, (x, h, y) => { const k = (TILE * renderer.scale) / dpr; return [(x - view[0]) * k, (y - h * 0.9 - view[1]) * k]; }, dpr); { const k = TILE * renderer.scale; council.paint(ctx, (x, y) => [(x - view[0]) * k, (y - view[1]) * k], k, dpr); } }
   if (snapping) { snapping = false; develop(picture === renderer); }
 }
 

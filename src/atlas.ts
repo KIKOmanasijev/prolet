@@ -26,7 +26,8 @@ const COLORS = { me: '#ffe57a', player: '#ffffff', regular: '#9fe3ff', staff: '#
 export class Atlas {
   /** the metre in the middle, and pixels per metre */
   private x = 0; private y = 0; private k = 0; /** what the map shows: the town, or Пониква */ private high = false;
-  private get box() { return this.high ? AREA : { x: 0, y: 0, w: W, h: H }; } private get names() { return this.high ? PINS.map(([n, s, x, y]): [string, string, number, number] => [n, s, x + PX - OX, y + PY - OY]) : PLACES; }
+  private get box() { return this.high ? AREA : { x: 0, y: 0, w: W, h: H }; } private get names() { return this.high ? PINS.map(([n, s, x, y]): [string, string, number, number] => [n, s, x + PX - OX, y + PY - OY]) : [...PLACES, ...(this.town?.places ?? [])]; }
+  /** what people built, see council.ts */ town?: { places: [string, string, number, number][]; paint(c: Ctx, spot: (x: number, y: number) => [number, number], k: number, q: number): void };
   private fingers = new Map<number, [number, number]>();
   private pic: Pic | null = null;
   private asked = false;
@@ -81,6 +82,7 @@ export class Atlas {
     c.drawImage(this.pic ?? rough, x0, y0, TOWN.w * k, TOWN.h * k);
     if (this.pic && roof) c.drawImage(roof, x0 + ROOF.x * k, y0 + ROOF.y * k, ROOF.w * k, ROOF.h * k); }
     c.fillStyle = 'rgba(18,16,31,.18)'; c.fillRect(0, 0, w, h); // so that names stand out
+    if (!this.high) this.town?.paint(c, (x, y) => this.spot(x, y), k, q);
     const taken: [number, number, number, number][] = [], hits = (r: [number, number, number, number]) => taken.some((t) => r[0] < t[2] && t[0] < r[2] && r[1] < t[3] && t[1] < r[3]);
     const wide = (s: string, size: number) => { c.font = `600 ${size}px ${FONT}`; return c.measureText(s).width; };
     // People first: their names are never left out, only moved a little

@@ -26,6 +26,7 @@ import type { FirmAsk, FirmsTold } from './firms.js';
 import type { SideAsk, SideTold } from './partners.js';
 import type { StandingAsk, StandingTold } from './standing.js';
 import type { PowerAsk, PowerTold } from './power.js';
+import type { CouncilAsk, CouncilTold } from './council.js';
 import type { StreetAsk, StreetTold } from './streetrace.js';
 import type { HomeAsk, HomesTold } from './homes.js';
 import type { Craft, TradeAsk, TradeTold } from './trade.js';
@@ -170,6 +171,7 @@ export type ClientMsg =
   | SideAsk
   | StandingAsk
   | PowerAsk
+  | CouncilAsk
   | StreetAsk
   | HomeAsk
   | TradeAsk
@@ -247,7 +249,7 @@ export type ServerMsg =
   /** I had nothing left, and wake up here */
   | { t: 'faint'; x: number; y: number }
   /** I left a car on a paid car park */
-  | { t: 'parked'; place: string }
+  | { t: 'parked'; place: string; /** for ten minutes */ den: number }
   /** somebody I gave to says thanks */
   | { t: 'thanks'; to: number; line: number }
   | { t: 'bought'; id: ItemId }
@@ -266,6 +268,7 @@ export type ServerMsg =
   | SideTold
   | StandingTold
   | PowerTold
+  | CouncilTold
   | StreetTold
   | HomesTold
   | TradeTold

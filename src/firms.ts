@@ -120,7 +120,7 @@ export class Firms {
     })));
     right.append(make('div', 'line', make('h3', '', 'Што се продаде'), pick), ...(!b.was && b.now.guests < 1 ? [make('p', '', 'Првите гости се запишуваат на секој полн час, од шест наутро.')] : []), table);
     const cash: [string, number][] = [['Промет', s.takings], ['Стока', -s.goods], ['Кирија, плати и струја', -s.fixed], ['Поправки', -s.upkeep], ...(s.poster ? [['Реклама и членарина', -s.poster] as [string, number]] : []), ['Данок на добивка', -s.tax], ...(s.man ? [['Менаџер', -s.man] as [string, number]] : [])];
-    right.append(make('dl', 'cash', ...cash.flatMap(([t, v]) => [make('dt', '', t), make('dd', '', den(v))]), make('dt', 'all', b.side.part < 10 ? 'Останува за сите' : 'Останува за тебе'), make('dd', `all${s.profit < 0 ? ' minus' : ''}`, `${den(s.profit)} ден`))); if (b.tax) right.append(make('small', '', `Градски данок на имот, минатата ноќ: ${den(b.tax)} ден од твојот паричник.`));
+    right.append(make('dl', 'cash', ...cash.flatMap(([t, v]) => [make('dt', '', t), make('dd', '', den(v))]), make('dt', 'all', b.side.part < 10 ? 'Останува за сите' : 'Останува за тебе'), make('dd', `all${s.profit < 0 ? ' minus' : ''}`, `${den(s.profit)} ден`))); right.append(make('small', '', `Данокот на добивка сега е ${Math.round(b.rate * 100)} %. Го одредува градоначалникот, а со него градот гради.`)); if (b.tax) right.append(make('small', '', `Градски данок на имот, минатата ноќ: ${den(b.tax)} ден од твојот паричник.`));
     out.push(make('div', 'cols', left, right)); return out;
   }
   private walk(b: Books) { const at = frontOf(b.kind, b.spot); if (!at) return; this.box.close(); this.f.guide(nameOf(b.name), at.x, at.y); }
