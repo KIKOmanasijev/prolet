@@ -17,7 +17,7 @@ const shop: [number, number][][] = [[[COFFEE, 14]], [[COFFEE, 9]], [[COFFEE, 10]
 export const RECIPES: [number, number][][][] = [
   [[[FLOUR, 9]], [[GREENS, 15]], [[COFFEE, 11]], [[COFFEE, 15]], [[GREENS, 23]], [[FLOUR, 24]]],
   [[[FLOUR, 15], [MEAT, 25]], [[FLOUR, 13], [MEAT, 20]], [[COFFEE, 14]], [[GREENS, 24]], [[BEER, 12]], [[RICE, 10], [FLOUR, 8]], []],
-  shop, shop, [],
+  shop, shop, [], [],
 ];
 /** What the kitchen that delivers puts into one order. */
 export const BOX: [number, number][] = [[RICE, 18], [FLOUR, 8], [MEAT, 22], [GREENS, 7]];

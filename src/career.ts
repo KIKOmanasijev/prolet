@@ -3,12 +3,16 @@ import './career.css';
 import { CAREERS, examOf, GRADES, MENTOR, MOODS, RANKS, SECOND, TRADES, tradeOf, WAGE_MIN, WORTH, type CareerId, type CareerTold } from '../shared/careers.js';
 import { DRINKS } from '../shared/drinks.js';
 import type { Job, Purse } from '../shared/jobs.js';
-import { CHAPTERS, chapterOf, LEVELS, LEVELS_MAX, nextOpens, starsOf, titleOf, toNext } from '../shared/levels.js';
+import { CHAPTERS, chapterOf, LEVELS, LEVELS_MAX, levelOf, nextOpens, titleOf, toNext } from '../shared/levels.js';
 import type { ClientMsg, ServerMsg } from '../shared/protocol.js';
 import { OX, OY } from '../shared/world.js';
+import { JOINS } from '../shared/oro.js';
 import type { Ask } from './ask.js';
 import { medal, shade, turning } from './medals.js';
 import { PAGES, Standing, type Pages } from './standing.js';
+import { SeasonPage } from './seasons.js';
+import { carved, LegacyPage } from './legacy.js';
+import { MASTER, pageXp, townLevel } from '../shared/legacy.js';
 
 /** What this needs from the page. */
 export interface Page {
@@ -16,12 +20,12 @@ export interface Page {
   send(m: ClientMsg): void; toast(text: string): void; /** stop walking, and close what is open */ still(): void; /** everything there is to do */ jobs(): void; /** an arrow to a place, until there is work */ hint(h: { text: string; x: number; y: number } | null): void; sound(what: 'coins' | 'up' | 'bad'): void; /** shifts together and what else the ranks bring, see shifts.ts */ more?(): Node[];
 }
 type Mine = Extract<CareerTold, { t: 'career' }>; type Graded = Extract<CareerTold, { t: 'graded' }>;
-type Show = 'me' | 'work' | 'medals' | 'grown' | Pages;
+type Show = 'me' | 'work' | 'season' | 'medals' | 'grown' | Pages;
 
 /** What a good piece of this work pays at the beginning. */
 export const payOf = (what: 'waiter' | 'clean' | 'dog') => Math.round(WORTH[what] * WAGE_MIN[0]);
-/** The wall of the first ones is at the rice fountain. */
-const WALL = { x: OX - 161.5, y: OY - 260.5, near: 5 };
+/** The wall of the first ones is at the rice fountain; people dance around it, so one reads it from just outside their circle (JOINS in oro.ts). */
+const WALL = { x: OX - 161.5, y: OY - 260.5, near: JOINS + 3 };
 const den = (n: number) => String(n).replace(/\B(?=(\d{3})+$)/g, '.');
 const shifts = (n: number) => String(Math.round(n * 10) / 10).replace('.', ',');
 export function inWords(ms: number) { const min = Math.max(1, Math.ceil(ms / 60_000)), h = Math.round(min / 60), d = Math.round(h / 24); return min < 60 ? `${min} мин.` : h < 36 ? (h === 1 ? 'еден час' : `${h} часа`) : `${d} дена`; }
@@ -44,9 +48,11 @@ const bar = (part: number, cls = 'fill') => { const i = make('i', cls); i.style.
 export class Career {
   private box = make('dialog', 'panel'); private body = make('div', 'body'); private tabs = make('nav'); private shown: Show = 'me'; private open_ = 0;
   private mine: Mine | null = null; private back: Record<number, number> = {}; private done = 0; private timer = 0;
-  private standing: Standing;
+  private standing: Standing; private season: SeasonPage; private legacy: LegacyPage; private wall: string[] | null = null;
   constructor(private f: Page) {
-    this.standing = new Standing({ touch: f.touch, send: (m) => f.send(m), redraw: () => { if (this.box.open) this.draw(); }, go: (page) => { this.shown = page; this.draw(); this.body.scrollTop = 0; }, jobs: () => { this.box.close(); f.jobs(); }, level: () => this.level });
+    this.season = new SeasonPage({ send: (m) => f.send(m), redraw: () => this.redraw(), go: () => { this.shown = 'season'; this.draw(); this.body.scrollTop = 0; }, jobs: () => { this.box.close(); f.jobs(); } });
+    this.legacy = new LegacyPage({ send: (m) => f.send(m), redraw: () => this.redraw(), purse: () => f.purse(), sound: (what) => f.sound(what) });
+    this.standing = new Standing({ touch: f.touch, send: (m) => f.send(m), redraw: () => { if (this.box.open) this.draw(); }, go: (page) => { this.shown = page; this.draw(); this.body.scrollTop = 0; }, jobs: () => { this.box.close(); f.jobs(); }, level: () => this.reach });
     const { box } = this; box.id = 'career'; box.setAttribute('aria-label', 'Кариера');
     box.append(make('header', '', make('h2', '', 'Кариера'), this.tabs), this.body, button('Затвори', () => box.close(), 'btn')); document.body.append(box);
     box.addEventListener('click', (e) => { if (e.target === box) box.close(); }); // beside it
@@ -58,13 +64,17 @@ export class Career {
 
   /** Something on it changed. */
   redraw() { if (this.box.open) this.draw(); }
-  open(show: Show = 'me') { this.f.still(); this.shown = show; if (show === 'medals') this.open_ = chapterOf(this.level); this.draw(); if (!this.box.open) this.box.showModal(); this.body.scrollTop = 0; this.f.send({ t: 'career', do: 'see' }); this.standing.see(); }
-  private get level() { let l = 1; const xp = this.f.purse()?.xp ?? 0; while (l < LEVELS.length && xp >= LEVELS[l]) l++; return l; }
+  open(show: Show = 'me') { this.f.still(); this.shown = show; if (show === 'medals') this.open_ = chapterOf(this.level); this.draw(); if (!this.box.open) this.box.showModal(); this.body.scrollTop = 0; this.f.send({ t: 'career', do: 'see' }); this.standing.see(); this.season.see(); this.legacy.see(); }
+  /** What everybody sees, and what was ever reached: that opens the work. */
+  private get level() { return townLevel(this.f.purse()); }
+  private get reach() { return levelOf(this.f.purse()?.xp ?? 0); }
 
   /** True when it was for this. */
   take(m: ServerMsg): boolean {
     switch (m.t) {
       case 'standing': this.standing.take(m); return true;
+      case 'season': this.season.take(m); return true;
+      case 'legacy': if (this.wall) { const names = this.wall; this.wall = null; if (this.f.ask.open && m.plaque.length) this.plaque(names, m.plaque.slice(0, 12).map(carved)); } this.legacy.take(m); return true;
       case 'career': {
         this.mine = m; this.back = Object.fromEntries(Object.entries(m.out).map(([c, ms]) => [c, performance.now() + ms])); if (this.box.open) this.draw(); const p = this.f.purse();
         if (m.old && !known('grown')) { learn('grown'); learn('founder'); this.open('grown'); }
@@ -80,9 +90,14 @@ export class Career {
         return true;
       }
       case 'mentor': this.f.ask.show('Помош', `${m.name} сака да ти помогне денес. Кога работите блиску еден до друг, двајцата добивате 10 % повеќе поени.`, null, [{ text: 'Може!', note: 'Работиме заедно', run: () => this.f.send({ t: 'career', do: 'yes', id: m.id }) }, { text: 'Не, фала', note: 'Ќе се снајдам', run: () => {} }], this.f.me); return true;
-      case 'wall': this.f.still(); this.f.ask.show('Први жители', m.names.length ? m.names.join(' · ') : 'Уште никој не се запишал.', null, [...(this.founder ? [{ text: this.mine?.signed ? 'Тргни го моето име' : 'Запиши го моето име', note: 'Ти си меѓу првите', stay: true, run: () => this.f.send({ t: 'career', do: 'sign' }) }] : []), { text: 'Затвори', note: 'Убаво е тука', run: () => {} }], this.f.me); return true;
+      case 'wall': this.plaque(m.names, []); this.wall = m.names; this.f.send({ t: 'legacy', do: 'see' }); return true;
     }
     return false;
+  }
+
+  /** The wall at the fountain: the first ones, and whoever got to the end of a page. */
+  private plaque(names: string[], carved: string[]) {
+    this.f.still(); this.f.ask.show('Плоча на градот', [`Први жители: ${names.length ? names.join(' · ') : 'уште никој не се запишал.'}`, ...carved].join('\n'), null, [...(this.founder ? [{ text: this.mine?.signed ? 'Тргни го моето име' : 'Запиши го моето име', note: 'Ти си меѓу првите', stay: true, run: () => this.f.send({ t: 'career', do: 'sign' }) }] : []), { text: 'Почести од сезоните', note: 'Кој беше на врвот', run: () => this.open('season') }, { text: 'Затвори', note: 'Убаво е тука', run: () => {} }], this.f.me);
   }
 
   /** How good it was, big enough for everybody, and never in the way of a finger. */
@@ -94,7 +109,7 @@ export class Career {
     if (m.up && trade) e.append(make('em', 'up', `Ново звање: ${trade.ranks[m.up - 1]}!${trade.news[m.up] ? ` ${trade.news[m.up]}.` : ''}`));
     document.body.append(e); this.f.sound(m.up ? 'up' : m.den ? 'coins' : 'bad'); const ms = m.up ? 5200 : m.g > 1 || m.exam ? 3600 : 2600; this.timer = window.setTimeout(() => { e.classList.add('gone'); setTimeout(() => e.remove(), 400); }, ms);
     if (!m.fair && m.g < 3) this.done++; const p = this.f.purse(); if (!p || this.mine?.old) return;
-    const step = FIRST_STEPS.find((s) => !known(s.id) && s.when(p, this.level, this.done)); if (step) { learn(step.id); setTimeout(() => this.f.toast(step.say(p)), ms); }
+    const step = FIRST_STEPS.find((s) => !known(s.id) && s.when(p, this.reach, this.done)); if (step) { learn(step.id); setTimeout(() => this.f.toast(step.say(p)), ms); }
   }
 
   /** At the bar, when the order is only in my head. */
@@ -106,27 +121,28 @@ export class Career {
     } })), this.f.me);
   }
   /** What E does at the fountain. */
-  use() { return Math.hypot(this.f.me.x - WALL.x, this.f.me.y - WALL.y) > WALL.near ? null : { label: 'Први жители', x: WALL.x, y: WALL.y - 1, hint: !this.f.ask.open, run: () => (this.f.ask.open ? this.f.ask.close() : this.f.send({ t: 'career', do: 'wall' })) }; }
+  use() { return Math.hypot(this.f.me.x - WALL.x, this.f.me.y - WALL.y) > WALL.near ? null : { label: 'Плоча на градот', x: WALL.x, y: WALL.y - 1, hint: !this.f.ask.open, run: () => (this.f.ask.open ? this.f.ask.close() : this.f.send({ t: 'career', do: 'wall' })) }; }
 
   /* ---------- the pages ---------- */
   private draw() {
-    const at = this.body.scrollTop, pages: [Show, string][] = [['me', 'Јас'], ['work', 'Работа'], ...PAGES, ['medals', 'Значки']];
+    const at = this.body.scrollTop, pages: [Show, string][] = [['me', 'Јас'], ['work', 'Работа'], ['season', 'Сезона'], ...PAGES, ['medals', 'Значки']];
     this.tabs.replaceChildren(...(this.shown === 'grown' ? [] : pages.map(([id, name]) => { const b = button(name, () => { this.shown = id; if (id === 'medals') this.open_ = chapterOf(this.level); this.draw(); this.body.scrollTop = 0; }); b.setAttribute('aria-pressed', String(this.shown === id)); return b; })));
-    this.body.replaceChildren(...(this.shown === 'me' ? this.me() : this.shown === 'work' ? this.work() : this.shown === 'medals' ? this.medals() : this.shown === 'grown' ? this.grown() : this.standing.page(this.shown))); this.body.scrollTop = at;
+    this.body.replaceChildren(...(this.shown === 'me' ? this.me() : this.shown === 'work' ? this.work() : this.shown === 'season' ? this.season.page() : this.shown === 'medals' ? this.medals() : this.shown === 'grown' ? this.grown() : this.standing.page(this.shown))); this.body.scrollTop = at;
   }
   private me() {
-    const p = this.f.purse(), m = this.mine, l = this.level, xp = p?.xp ?? 0, top = l >= LEVELS_MAX, out: Node[] = [];
-    out.push(make('section', 'head', turning(l, this.founder), make('div', '', make('b', '', `Ниво ${l}`), make('span', '', `${titleOf(l)}${m?.founder ? ' · Основач' : ''}`), bar(toNext(xp)), make('small', '', top ? `${den(xp)} поени · ѕвезди: ${starsOf(xp)}` : `${den(xp)} од ${den(LEVELS[l])} поени`))));
+    const p = this.f.purse(), m = this.mine, l = this.level, xp = pageXp(p), top = l >= LEVELS_MAX, out: Node[] = [], more = this.legacy.line(), best = this.reach >= MASTER.from ? TRADES.filter((t) => (m?.r[t.c] ?? 0) >= RANKS.length).map((t) => t.name) : [];
+    out.push(make('section', `head ${this.season.frame} ${this.legacy.frame}`, turning(l, this.founder, this.legacy.turn), make('div', '', make('b', '', `Ниво ${l}`), make('span', '', `${titleOf(l)}${m?.founder ? ' · Основач' : ''}${best.length >= MASTER.trades ? ` · Мајстор: ${best.join(', ')}` : ''}`), bar(toNext(xp)), make('small', '', top ? `${den(xp)} поени` : `${den(xp)} од ${den(LEVELS[l])} поени`), ...(more ? [make('small', '', more)] : []))));
     if (m?.rested) out.push(make('p', 'tip', `Одмор: следните ${m.rested} мин. работа носат двојно поени.`));
-    out.push(...this.standing.tiles()); if (this.standing.free) out.push(...this.standing.skills()); // something to choose comes first
-    const next = nextOpens(l, 3); if (next.length) out.push(make('h3', '', 'Следно'), make('ul', 'next', ...next.map((o) => make('li', '', make('b', '', `Ниво ${o.level}`), make('span', '', o.text)))));
+    { const tiles = this.standing.tiles(); (tiles[0] as HTMLElement | undefined)?.append(...this.season.tile()); out.push(...tiles); } if (this.standing.free) out.push(...this.standing.skills()); // something to choose comes first
+    const next = nextOpens(this.reach, 3); if (next.length) out.push(make('h3', '', 'Следно'), make('ul', 'next', ...next.map((o) => make('li', '', make('b', '', `Ниво ${o.level}`), make('span', '', o.text)))));
     if (!this.standing.free) out.push(...this.standing.skills());
     if (m?.founder) out.push(make('h3', '', 'Први жители'), make('p', '', m.signed ? 'Твоето име е на плочата кај фонтаната на плоштадот.' : 'Ти си меѓу првите. Сакаш ли името да ти стои на плочата кај фонтаната?'), button(m.signed ? 'Тргни го моето име' : 'Запиши ме', () => this.f.send({ t: 'career', do: 'sign' })));
-    if (l >= MENTOR.from) { const l2 = this.f.people().filter((q) => q.level < MENTOR.below); out.push(make('h3', '', 'Помогни некому'), make('p', '', l2.length ? 'Работете блиску еден до друг: двајцата добивате 10 % повеќе поени.' : 'Сега нема нови лица во градот.'), make('div', 'row', ...l2.slice(0, 12).map((q) => button(`${q.name} · ниво ${q.level}`, () => { this.box.close(); this.f.send({ t: 'career', do: 'mentor', id: q.id }); })))); }
+    out.push(...this.legacy.page());
+    if (this.reach >= MENTOR.from) { const l2 = this.f.people().filter((q) => q.level < MENTOR.below); out.push(make('h3', '', 'Помогни некому'), make('p', '', l2.length ? 'Работете блиску еден до друг: двајцата добивате 10 % повеќе поени.' : 'Сега нема нови лица во градот.'), make('div', 'row', ...l2.slice(0, 12).map((q) => button(`${q.name} · ниво ${q.level}`, () => { this.box.close(); this.f.send({ t: 'career', do: 'mentor', id: q.id }); })))); }
     return out;
   }
   private work() {
-    const m = this.mine, l = this.level, p = this.f.purse(), out: Node[] = [], slots = l < SECOND ? 1 : 2; if (!m) return [make('p', '', 'Се вчитува…')];
+    const m = this.mine, l = this.reach, p = this.f.purse(), out: Node[] = [], slots = l < SECOND ? 1 : 2; if (!m) return [make('p', '', 'Се вчитува…')];
     if (m.pick) out.push(make('p', 'tip', 'Од порано знаеш да работиш. Избери каде почнуваш со повисоко звање:'), make('div', 'row', ...this.picks()));
     out.push(make('p', '', slots === 1 ? `Една кариера расте. Од ниво ${SECOND} можат две. Во другите само помагаш, но и тоа се плаќа.` : 'Две кариери растат во исто време. Другите чекаат, ништо не се губи.'));
     out.push(...TRADES.map((t) => {
@@ -142,7 +158,7 @@ export class Career {
     out.push(make('div', 'row', button('Каде има работа?', () => { this.box.close(); this.f.jobs(); }, 'btn'), ...(p?.bills?.length ? [button(`Плати сметки: ${den(p.bills.reduce((a, b) => a + b.den, 0))} ден`, () => { this.f.send({ t: 'pay', what: 'bills' }); this.box.close(); }, 'btn')] : [])));
     return out;
   }
-  private picks() { const m = this.mine!, l = this.level; return TRADES.filter((t) => l >= t.from).map((t) => button(`${t.name}: ${t.ranks[m.pick! - 1]}`, () => { this.f.send({ t: 'career', do: 'pick', c: t.c }); if (this.shown === 'grown') { this.shown = 'work'; } }, 'btn')); }
+  private picks() { const m = this.mine!, l = this.reach; return TRADES.filter((t) => l >= t.from).map((t) => button(`${t.name}: ${t.ranks[m.pick! - 1]}`, () => { this.f.send({ t: 'career', do: 'pick', c: t.c }); if (this.shown === 'grown') { this.shown = 'work'; } }, 'btn')); }
   /** Twelve chapters; the open one shows its ten badges. */
   private medals() {
     const l = this.level, founder = this.founder;

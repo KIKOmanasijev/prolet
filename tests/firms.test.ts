@@ -145,7 +145,7 @@ test('without a copy nobody trades, and the purses are saved as before', () => {
 });
 test('a broken entry never loses a purse, and what cannot be read is kept', () => {
   clock.t = START; const good = { coins: 777, xp: 5000, drinks: [], seen: 1 }, firm = { id: 'f7', kind: 0, spot: 1, own: [['abc', 10]] };
-  for (const bad of ['x', 5, null, [], { firms: 'no' }, { at: 'x', n: [1e9, -4], firms: [null, 7, { id: 'f1', kind: 5, spot: 2, own: [['abc', 3]] }, { id: 'f2', kind: 0, spot: 0, own: [] }, firm, { ...firm, id: 'f8' }, { ...firm, spot: 1e9 }], later: { a: 1 } }]) {
+  for (const bad of ['x', 5, null, [], { firms: 'no' }, { at: 'x', n: [1e9, -4], firms: [null, 7, { id: 'f1', kind: 6, spot: 2, own: [['abc', 3]] }, { id: 'f2', kind: 0, spot: 0, own: [] }, firm, { ...firm, id: 'f8' }, { ...firm, spot: 1e9 }], later: { a: 1 } }]) {
     const file = folder(); writeFileSync(file, JSON.stringify({ abc: good, broken: null, 'town:bills': { z: 1 }, 'town:firms': bad })); const w = town(new Purses(file, () => clock.t), file); expect(w.purses.broken).toBe(false); expect(w.purses.get('abc')!.coins).toBe(777); expect(w.firms.on).toBe(true); const a = w.enter('Ana', 30_000); a.buy(0, 5); w.purses.save(); const now = read(file) as Record<string, any>; expect(now.abc.coins).toBe(777); expect(now['town:bills']).toEqual({ z: 1 }); expect(now[a.key].coins).toBe(18_000);
     if (typeof bad === 'object' && bad && 'later' in bad) { expect(now['town:firms'].later).toEqual({ a: 1 }); expect(now['town:firms'].firms).toHaveLength(8); expect(w.firms.firms.map((f) => f.id)).toEqual(['f7', 'f8']); } else if (typeof bad !== 'object' || !bad || Array.isArray(bad)) expect(Object.keys(now).some((k) => k.startsWith('town:firms.broken-'))).toBe(true);
   }
@@ -157,7 +157,7 @@ test('a guest who makes an account keeps the cart, and a purse with a cart is ne
 });
 test('no message holds a key of an owner', () => {
   clock.t = START; const w = town(), l = ['Ana', 'Bo', 'Ce'].map((n) => w.enter(n, 60_000, 30)); l.forEach((p, i) => { const f = p.buy(0, i); p.say({ do: 'see', id: f.id }); p.say({ do: 'round', id: f.id, v: 2 }); p.say({ do: 'sell', id: f.id, v: 1 }); }); w.go(50, 1); l[0].to(0, 1); l[0].say({ do: 'buy', id: w.firms.firms[1].id, v: 12_000 }); const all = JSON.stringify([...w.all.values()].map((o) => o.got)); expect(all.length).toBeGreaterThan(5000); for (const p of l) expect(all).not.toContain(p.key); expect(all).not.toContain('"own"');
-  l[1].say({ do: 'see' }); const mine = l[1].last('firms').list; expect(mine.filter((f) => f.me)).toHaveLength(w.firms.firms.filter((f) => f.own[0][0] === l[1].key).length); expect(mine).toHaveLength(56);
+  l[1].say({ do: 'see' }); const mine = l[1].last('firms').list; expect(mine.filter((f) => f.me)).toHaveLength(w.firms.firms.filter((f) => f.own[0][0] === l[1].key).length); expect(mine).toHaveLength(59);
 });
 test('the rich get a letter first, then a small part goes, out of cash and never below nothing', () => {
   clock.t = START; const w = town(), a = w.enter('Ana', 1_300_000), b = w.enter('Bo', 299_000), day = () => w.go(24, 12); day(); expect(a.notes()).toMatch(/300\.000/); expect(b.notes()).not.toMatch(/300\.000/); for (let i = 0; i < 12; i++) day(); expect(a.u.coins).toBe(1_300_000); for (let i = 0; i < 3; i++) day(); expect(a.u.coins).toBeLessThan(1_300_000 - 1900); expect(a.u.coins).toBeGreaterThan(1_300_000 - 4000); expect(b.u.coins).toBe(299_000);

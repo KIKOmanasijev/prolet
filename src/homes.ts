@@ -1,5 +1,6 @@
 /** Homes on the screen: the door in the street, what is for sale and what a loan means, my own homes and guests, the plan on which one moves the furniture. */
 import './homes.css';
+import { townLevel } from '../shared/legacy.js';
 import type { Ask } from './ask.js';
 import { icon, paintItem, paintRoom } from './home-plan.js';
 import {
@@ -88,7 +89,7 @@ export class Homes {
   /** Asks a second time before something that cannot be undone. */
   private twice(id: string, text: string, again: string, run: () => void, cls = 'btn') { return button(this.sure === id ? again : text, () => { if (this.sure !== id) { this.sure = id; return this.draw(); } this.sure = ''; run(); }, this.sure === id ? 'btn bad' : cls); }
   private own() {
-    const l = this.mine, level = this.level, out: Node[] = [], asked = this.s!.asked;
+    const l = this.mine, level = townLevel(this.f.purse()), out: Node[] = [], asked = this.s!.asked;
     if (!l.length) out.push(make('p', '', level < ROOM.level ? `Од ниво ${ROOM.level} можеш да земеш соба под кирија, а од ниво ${FLAT.level} да купиш свој стан. Сега си на ниво ${level}.` : level < FLAT.level ? `Време е за своја врата! Соба кај тетка Стојна е ${ROOM.rent} ден на ден. Свој стан се купува од ниво ${FLAT.level}.` : 'Време е за свој кров! Избери зграда, дојди до вратата и купи стан.'), button('Види ги зградите', () => this.go('doors'), 'btn go'));
     for (const h of l) out.push(this.card(h)); if (asked.length) out.push(make('h3', '', 'Отворени врати за тебе'), ...asked.map((a) => { const here = atDoor(a.place, this.f.me.x, this.f.me.y); return make('section', 'card line', make('span', 'two', make('b', '', `Кај ${a.name}`), small(PLACES[a.place].name)), button(here ? 'Влези' : 'Покажи на мапа', () => { if (here) return this.enter(a.id); this.way(a.place); })); }));
     return out;
@@ -105,7 +106,7 @@ export class Homes {
     return e;
   }
   private doors() {
-    const s = this.s!, level = this.level, coins = this.coins, me = this.f.me, far = (i: number) => { const d = doorSpot(i); return Math.hypot(d.x - me.x, d.y - me.y); }, had = this.mine.filter((h) => h.kind).length, most = mostOf(level), out: Node[] = [], order = PLACES.map((_, i) => i).sort((a, b) => Number(b === this.at) - Number(a === this.at) || KIND_LEVEL[PLACES[a].kind] - KIND_LEVEL[PLACES[b].kind] || far(a) - far(b));
+    const s = this.s!, level = townLevel(this.f.purse()), coins = this.coins, me = this.f.me, far = (i: number) => { const d = doorSpot(i); return Math.hypot(d.x - me.x, d.y - me.y); }, had = this.mine.filter((h) => h.kind).length, most = mostOf(level), out: Node[] = [], order = PLACES.map((_, i) => i).sort((a, b) => Number(b === this.at) - Number(a === this.at) || KIND_LEVEL[PLACES[a].kind] - KIND_LEVEL[PLACES[b].kind] || far(a) - far(b));
     if (level >= FLAT.level && had >= most) out.push(tip(`Имаш ${had} од ${most} дома. Со повисоко ниво може повеќе.`));
     for (const i of order) {
       const p = PLACES[i], here = atDoor(i, me.x, me.y), v = s.places[i], price = p.kind ? worthOf(p.kind, 1, v.v) : ROOM.rent, from = KIND_LEVEL[p.kind], c = make('section', `card${i === this.at ? ' on' : ''}`, make('div', 'line', make('b', '', p.name), make('strong', '', p.kind ? `${den(price)} ден` : `${price} ден на ден`)), small(`${p.where} · ${Math.round(far(i))} m`)); out.push(c);

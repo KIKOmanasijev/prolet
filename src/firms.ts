@@ -6,6 +6,8 @@ import type { Purse } from '../shared/jobs.js';
 import { levelOf } from '../shared/levels.js';
 import type { ClientMsg, ServerMsg } from '../shared/protocol.js';
 import { PROLET } from '../shared/partners.js';
+import { townLevel } from '../shared/legacy.js';
+import { factoryCards } from './factory.js';
 import { gainOf, More, planOf, roadOf } from './firms-more.js';
 import { PowerPage } from './power.js';
 
@@ -73,12 +75,12 @@ export class Firms {
     const page = own && !b ? [make('p', '', 'Се вчитува…')] : { mine: () => this.all(), sale: () => this.sale(), books: () => this.books(b!), price: () => this.prices(b!), more: () => this.more(b!), people: () => this.side.people(b!), deals: () => this.side.deals(b!), shares: () => this.side.shares(), work: () => this.side.work(), power: () => this.power.page(), task: () => this.work() }[this.shown](); this.body.replaceChildren(...page); this.body.scrollTop = top;
   }
   private all() {
-    const l = this.mine, level = this.level, most = slotsOf(level), next = SLOTS.find(([at]) => at > level);
+    const l = this.mine, level = townLevel(this.f.purse()), most = Math.max(slotsOf(level), level < this.level ? l.filter((o) => o.lead).length : 0), next = SLOTS.find(([at]) => at > level);
     if (!l.length) return [make('p', '', level < TIERS[0].level ? `Од ниво ${TIERS[0].level} можеш да купиш своја тезга за ${den(TIERS[0].price)} ден. Ти поставуваш цени, гледаш колку носи секое кафе, и се бориш за гости со другите на улицата.` : `Време е за нешто свое! Тезга чини ${den(TIERS[0].price)} ден. Избери место каде што минуваат многу луѓе.`), button('Види ги местата', () => this.go('sale'), 'btn go')];
     return [...l.map((o) => { const c = make('section', 'card', make('div', 'line', sign(o.name, o.col), stars(o.stars)), make('small', '', `${More.line(o)}${o.open ? '' : ' · затворено'}${o.price && !o.free ? ` · на продажба за ${den(o.price)} ден` : ''}`), button('Отвори ги книгите', () => this.look(o.id), 'btn go')); return c; }), make('p', '', `Водиш ${l.filter((o) => o.lead).length} од ${most}${next ? `. Од ниво ${next[0]} можеш да водиш ${next[1]}` : ''}.`)];
   }
   private sale() {
-    const level = this.level, coins = this.f.purse()?.coins ?? 0, k = this.kind, t = TIERS[k], full = this.mine.filter((o) => o.lead).length >= slotsOf(level), tabs = make('div', 'row'), out: Node[] = [tabs];
+    const level = townLevel(this.f.purse()), coins = this.f.purse()?.coins ?? 0, k = this.kind, t = TIERS[k], full = this.mine.filter((o) => o.lead).length >= slotsOf(level), tabs = make('div', 'row'), out: Node[] = [tabs];
     KINDS_MANY.slice(0, 3).forEach((name, i) => { const b = button(name, () => { this.kind = i; this.at = ''; this.draw(); this.body.scrollTop = 0; }); b.setAttribute('aria-pressed', String(i === k)); tabs.append(b); });
     out.push(make('p', level < t.level ? 'tip' : '', level < t.level ? `Од ниво ${t.level}. Сега си на ниво ${level}.` : `${den(t.price)} ден. Добро водено место носи околу ${den(t.price * t.yield)} ден на ден, а првите ${OPENING.days} дена доаѓаат повеќе гости.`));
     if (full && level >= t.level && this.mine.length) out.push(make('p', 'tip', `Немаш слободно место за уште еден бизнис. Можеш да го продадеш најмалото и да купиш друго, во еден чекор.`));
@@ -109,6 +111,7 @@ export class Firms {
     const jobs: [string, string][] = [['Нарачај стока', 'Колку за утре?'], ['Реши нешто', 'Секогаш има нешто'], ['Поздрави гости', 'Тројца чекаат']], todo = make('div', 'todo');
     jobs.forEach(([name, note], i) => { const done = !!(b.done & (1 << i)), here = reaches(b.kind, b.spot, this.f.me.x, this.f.me.y), e = button('', () => (here ? this.ask({ do: 'round', id: b.id, v: i }) : this.walk(b)), `btn${done ? ' done' : ''}`); e.append(make('b', '', `${done ? '✓ ' : ''}${name}`), make('small', '', done ? 'Готово за денес' : note)); e.disabled = done; todo.append(e); });
     left.append(make('h3', '', 'Работа за денес'), todo); if (b.done !== 7 && !reaches(b.kind, b.spot, this.f.me.x, this.f.me.y)) left.append(button('Ова се прави на самото место. Покажи на мапа', () => this.walk(b), 'btn small'));
+    left.append(...factoryCards(b, { level: this.level, here: reaches(b.kind, b.spot, this.f.me.x, this.f.me.y), night: () => this.ask({ do: 'night', id: b.id }), order: () => this.ask({ do: 'export', id: b.id }) }));
     if (b.side.lead) left.append(...(this.f.goods?.(b.id) ?? []));
     left.append(...this.side.rival(b), ...this.graph(b), ...this.street(b));
     // Every product: what one brings, and all of them together

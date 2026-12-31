@@ -1,10 +1,11 @@
 /** Everybody in town on one board: Tab. Held, it shows as long as the key is down; a short press leaves it open. */
 import { chip, put as badge } from './medals.js';
 import './board.css';
+import { shineShort, shineWords, type Shine } from '../shared/legacy.js';
 import { glyph } from './phone.js';
 import { tick } from './account.js';
 
-export interface Row { id: string; name: string; me: boolean; level: number; founder?: boolean; title: string; /** where they are or what they do */ doing: string; /** metres from me */ /** has an account */ verified?: boolean; /** not here: since when, in ms */ asleep?: number; far: number; mic: 'on' | 'off' | 'whisper'; talking: boolean; muted: boolean; /** on the phone with me, or with somebody else */ call: 'me' | 'other' | null }
+export interface Row { id: string; name: string; me: boolean; level: number; founder?: boolean; shine?: Shine; title: string; /** where they are or what they do */ doing: string; /** metres from me */ /** has an account */ verified?: boolean; /** not here: since when, in ms */ asleep?: number; far: number; mic: 'on' | 'off' | 'whisper'; talking: boolean; muted: boolean; /** on the phone with me, or with somebody else */ call: 'me' | 'other' | null }
 /** The highest level first, me before others of the same level, then by name. */
 export const ranked = (rows: Row[]) => [...rows].sort((a, b) => Number(!!a.asleep) - Number(!!b.asleep) || b.level - a.level || Number(b.me) - Number(a.me) || a.name.localeCompare(b.name) || (a.id < b.id ? -1 : 1));
 export const distance = (m: number) => (m < 1000 ? `${Math.round(m)} м` : `${(m / 1000).toFixed(1)} км`);
@@ -46,7 +47,7 @@ export class Board {
     const ring = r.me ? null : button('', () => this.call(r.id)); if (ring) { ring.classList.add('call'); ring.append(glyph('phone')); }
     const mute = r.me ? null : button('Исклучи звук', () => this.mute(r.id)), go = r.me ? null : button('Оди таму', () => this.go(r.id)), flag = r.me ? null : button('Пријави', () => this.report(r.id)); flag?.classList.add('flag');
     return { li, set: (q, k) => {
-      put(n, String(k)); const called = q.me ? `${q.name} (ти)` : q.name; if (name.dataset.is !== `${called}${q.verified}`) { name.dataset.is = `${called}${q.verified}`; name.textContent = called; if (q.verified) name.append(tick()); } li.classList.toggle('asleep', !!q.asleep); if (ring) ring.hidden = !!q.asleep; if (mute) mute.hidden = !!q.asleep; put(doing, q.doing); put(lv, `Ниво ${q.level}`); badge(sign, q.level, q.founder); level.title = q.title; put(title, q.title); put(far, q.me ? '' : distance(q.far));
+      put(n, String(k)); const called = q.me ? `${q.name} (ти)` : q.name; const shine = shineShort(q.shine), is = `${called}${q.verified}${shine}`; if (name.dataset.is !== is) { name.dataset.is = is; name.textContent = called; if (q.verified) name.append(tick()); if (shine) name.append(make('span', 'shine', shine)); name.title = shineWords(q.shine); } li.classList.toggle('asleep', !!q.asleep); if (ring) ring.hidden = !!q.asleep; if (mute) mute.hidden = !!q.asleep; put(doing, q.doing); put(lv, `Ниво ${q.level}`); badge(sign, q.level, q.founder, q.shine?.t); level.title = q.title; put(title, q.title); put(far, q.me ? '' : distance(q.far));
       put(mic, q.asleep ? '' : q.muted ? 'без звук' : q.mic === 'whisper' ? 'шепоти' : q.mic === 'off' ? 'без микрофон' : q.talking ? 'зборува' : 'со микрофон');
       li.classList.toggle('talking', q.talking && !q.muted); li.classList.toggle('muted', q.muted); li.classList.toggle('quiet', q.mic === 'off');
       if (ring) { const s = q.call ?? ''; if (ring.dataset.call !== s) { ring.dataset.call = s; ring.title = q.call === 'me' ? 'Прекини' : q.call ? 'На телефон' : 'Јави се'; } ring.setAttribute('aria-label', q.call === 'me' ? `Прекини со ${q.name}` : `Јави се: ${q.name}`); }

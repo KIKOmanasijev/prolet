@@ -1,0 +1,9 @@
+/* A new page and the plaque, in the career window. */
+#career select, #career .le-ask input { font: inherit; font-size: 16px; min-height: 44px; width: 100%; box-sizing: border-box; padding: 4px 10px; border-radius: 10px; border: 2px solid rgba(255, 255, 255, .25); background: #1b1830; color: #fff; } #career .le-ask input { width: 130px; text-transform: uppercase; }
+#career .le-plaque { display: grid; gap: 5px; padding: 10px 14px; border-radius: 10px; background: linear-gradient(160deg, #7a5a2e, #4e3819); box-shadow: inset 0 0 0 2px #b98f4f; } #career .le-plaque p { font-size: 15px; color: #ffeec9; }
+#career .le-ask { gap: 10px; } #career .le-ask ul { margin: 4px 0 0; padding-left: 20px; display: grid; gap: 3px; font-size: 16px; } #career .le-stays b { color: #8fdc85; } #career .le-again b { color: var(--gold); }
+#career .head.moving { position: relative; padding: 10px; border-radius: 16px; background: linear-gradient(#221c38, #221c38) padding-box, conic-gradient(from var(--turn, 0deg), #ffd45c, #58e0b0, #5b8dff, #e06bd0, #ffd45c) border-box; border: 3px solid transparent; animation: le-turn 6s linear infinite; }
+@property --turn { syntax: '<angle>'; inherits: false; initial-value: 0deg; } @keyframes le-turn { to { --turn: 360deg; } }
+@media (prefers-reduced-motion: reduce) { #career .head.moving { animation: none; } }
+.medal.turned { box-shadow: inset 0 0 0 .1em var(--ring, transparent), 0 0 0 3px var(--turned); } #board .shine { margin-left: 8px; font-size: 14px; color: var(--gold); }
+#ask-text { white-space: pre-line; }

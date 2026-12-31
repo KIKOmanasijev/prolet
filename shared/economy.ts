@@ -33,7 +33,7 @@ export const DEAL = [0.7, 1.3];
 /** How much the choice between the things of one place follows their prices. */
 const MIX = 0.5;
 
-export type Kind = 0 | 1 | 2 | 3 | 4;
+export type Kind = 0 | 1 | 2 | 3 | 4 | 5;
 export const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 const normals = TIERS.map((t) => (t.price * t.yield) / ((1 - SUPPLY - FIXED) * (1 - PROFIT_TAX)));
 /** What is sold on a normal day, in denars at normal prices. */
@@ -92,6 +92,9 @@ export const PRODUCTS: Product[][] = [
 PRODUCTS.push(PRODUCTS[2].map((x) => ({ ...x })), [
   { name: 'Продажба', price: 300, cost: 150, often: 40, wish: 'Сакам да земам нешто веднаш, за дома.' }, { name: 'Голема нарачка', price: 900, cost: 400, often: 15, wish: 'За цела фирма ми треба, и со фактура.' }, { name: 'Достава', price: 200, cost: 90, often: 20, wish: 'Купив, ама ова во рацете не се носи!' },
   { name: 'Сервис', price: 500, cost: 140, often: 15, wish: 'Работеше до вчера, па крцна нешто.' }, { name: 'Издаден простор', price: 800, cost: 300, often: 10, wish: 'Барам сала за свадба, за триста души.' },
+], [ // a factory sells to other places
+  { name: 'Палета за продавници', price: 4000, cost: 1700, often: 30, wish: 'Полиците ни се празни. Ќе пратам камион.' }, { name: 'Нарачка за кујни', price: 1200, cost: 500, often: 25, wish: 'За кујна ми треба, и тоа до пладне.' }, { name: 'Вреќи на парче', price: 600, cost: 260, often: 20, wish: 'Само неколку вреќи, за во подрум.' },
+  { name: 'Гајби за прослава', price: 1500, cost: 600, often: 15, wish: 'Крштевка, двесте гости, сите жедни.' }, { name: 'Кутии за подарок', price: 900, cost: 357, often: 10, wish: 'Нешто со машничка, за роднините од странство.' },
 ]);
 const spent = PRODUCTS.map((l) => l.reduce((s, x) => s + x.price * x.often, 0));
 /** The price of the whole place, 1 is normal, when every thing has its own. */

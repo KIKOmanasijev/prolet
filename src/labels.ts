@@ -34,7 +34,7 @@ export function nameTag(c: Ctx, a: Actor, x: number, y: number, size: number, k:
   if (a.bank) { const im = bankIcon(), h = 9 * k, w = (im.width / im.height) * h; c.drawImage(im, Math.round(x + end + (a.atTable ? 11 : 2) * k), Math.round(y - 7.5 * k), w, h); }
   if (a.raise === 0) { const im = handIcon(), h = 15 * k, w = (im.width / im.height) * h; c.drawImage(im, Math.round(x - w / 2 + Math.sin(time / 130) * 1.5 * k), Math.round(y - (a.bubble ? 34 : 24) * k), w, h); }
   if (a.badge) { const w = 15 * k, h = (a.badge.height / a.badge.width) * w; c.drawImage(a.badge, Math.round(x - w / 2), Math.round(y - (a.bubble ? 44 : 24) * k + Math.sin(time / 130) * 1.5 * k), w, h); }
-  const m = a.level && !a.npc ? medal(a.level, a.founder) : null, w = 13.5 * k; if (m) { c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; c.drawImage(m, x - half0 - w - 1.5 * k, y - size * 0.36 - w / 2, w, w); }
+  const m = a.level && !a.npc ? medal(a.level, a.founder, a.turn) : null, w = 13.5 * k; if (m) { c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; c.drawImage(m, x - half0 - w - 1.5 * k, y - size * 0.36 - w / 2, w, w); }
   const half = half0 + (m ? w + 1 * k : 0);
   if (a.talking) for (let i = 0; i < 3; i++) {
     const bar = (2 + Math.abs(Math.sin(time / 90 + i * 1.7)) * 6) * k;

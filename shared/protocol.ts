@@ -27,6 +27,8 @@ import type { SideAsk, SideTold } from './partners.js';
 import type { StandingAsk, StandingTold } from './standing.js';
 import type { PowerAsk, PowerTold } from './power.js';
 import type { CouncilAsk, CouncilTold } from './council.js';
+import type { SeasonAsk, SeasonTold } from './seasons.js';
+import type { LegacyAsk, LegacyTold, Shine } from './legacy.js';
 import type { StreetAsk, StreetTold } from './streetrace.js';
 import type { HomeAsk, HomesTold } from './homes.js';
 import type { Craft, TradeAsk, TradeTold } from './trade.js';
@@ -46,7 +48,7 @@ export interface Player {
   /** walking Serdzho on his leash; only one person at a time */ leash?: boolean;
   /** the car they sit in, and where: seat 0 drives */ car?: number | null; carSeat?: number | null;
   /** drives the patrol car with its siren on */ siren?: boolean;
-  /** what they reached in town, see jobs.ts */ level?: number; /** one of the first ones */ founder?: true; /** at work */ job?: { k: JobKind; /** on the tray */ drink?: number };
+  /** what they reached in town, see jobs.ts */ level?: number; /** one of the first ones */ founder?: true; /** stars, pages and honours, see legacy.ts */ shine?: Shine; /** at work */ job?: { k: JobKind; /** on the tray */ drink?: number };
   /** dances in this circle, since then: see oro.ts */ oro?: [number, number];
   /** has a board in front of them, see tabla.ts */ tabla?: 1;
   /** plays football for the red or the blue, see football.ts */ team?: 1 | 2;
@@ -170,6 +172,8 @@ export type ClientMsg =
   | FirmAsk
   | SideAsk
   | StandingAsk
+  | SeasonAsk
+  | LegacyAsk
   | PowerAsk
   | CouncilAsk
   | StreetAsk
@@ -267,6 +271,8 @@ export type ServerMsg =
   | FirmsTold
   | SideTold
   | StandingTold
+  | SeasonTold
+  | LegacyTold
   | PowerTold
   | CouncilTold
   | StreetTold

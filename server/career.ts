@@ -1,6 +1,6 @@
 /** Careers: every piece of work ends here and becomes money, experience and a step forward or back. Nothing a browser says is believed. */
 import { closeSync, copyFileSync, existsSync, fsyncSync, openSync, readFileSync, renameSync, statSync } from 'node:fs';
-import { bonusOf, CAREERS, COMPANY, dismissed, examOf, fine, FIRED, FOUNDER, FOUNDER_UNTIL, FOUNDER_XP, helpOf, MENTOR, NEUTRAL, pays, RACED, RANKS, RESTED, saved, BANK, SECOND, SHIFT, tradeOf, wageOf, WARN, weekly, XP, type CareerId, type CareerTold, type Exam, type Grade } from '../shared/careers.js';
+import { bonusOf, CAREERS, COMPANY, dismissed, examOf, fine, FIRED, FOUNDER, FOUNDER_UNTIL, FOUNDER_XP, GRADE, helpOf, MENTOR, NEUTRAL, pays, RACED, RANKS, RESTED, saved, BANK, SECOND, SHIFT, tradeOf, wageOf, WARN, weekly, XP, type CareerId, type CareerTold, type Exam, type Grade } from '../shared/careers.js';
 import { dayOf, momentOf, weekOf } from '../shared/clock.js';
 import { levelOf, xpFor } from '../shared/levels.js';
 import { careerPerk, strikePerk, wagePerk } from '../shared/standing.js';
@@ -44,6 +44,7 @@ export interface CareerHost {
   /** the names on the wall */ wall(): string[];
   /** in the middle of a piece of work? */ working?(id: string): boolean; /** slept well at home: so much more today */ rested?(id: string): number; /** what they keep of a pay */ earned?(id: string, den: number, c: CareerId): number;
   /** whom they did it for, see standing.ts */ served?(id: string, who: { name?: string; id?: string }): void;
+  /** for the season: minutes that counted, times how good it was, and den of the town; work beside a newcomer */ season?(id: string, c: CareerId, points: number, den: number): void; taught?(id: string, to: string, minutes: number): void;
   /** what this piece brings more, because of what is on in town */ extra?(id: string, c: CareerId, grade: Grade, neutral: boolean): number; /** an exam begins; how it ended */ exam?(id: string, c: number, to: number): void; examined?(id: string, c: number, passed: boolean): void; /** only sums, never who */ count(what: string, n: number): void;
 }
 /** Only until the next start. */
@@ -98,11 +99,12 @@ export class Careers {
     const credit = Math.min(min, m.bank), neutral = !!opt.neutral && grade > 1; m.bank -= credit; // nobody is faster than the clock
     const shutRank = Math.max(0, ...Object.keys(w.o).map(Number).filter((o) => o !== k && this.shut(u, o)).map((o) => w.r[o] ?? 0));
     const lively = opt.unpaid ? 0 : h.extra?.(id, c, grade, neutral) ?? 0; // once: it may count
-    const piece = (more: number) => pays({ credit, wage: wageOf(rank, shutRank), worked: n.w / 100, inTown: n.a, bonus: bonusOf(w.t[k], more + (opt.bonus ?? 0) + wagePerk(u.perk) + (h.rested?.(id) ?? 0) + lively), grade, neutral, spent: n.n >= NEUTRAL, rested: n.r / 100, help: helpOf(level, h.middle()) }), p = piece(0);
+    const piece = (more: number) => pays({ credit, wage: wageOf(rank, shutRank), worked: n.w / 100, inTown: n.a, bonus: bonusOf(w.t[k], more + (opt.bonus ?? 0) + wagePerk(u.perk) + (h.rested?.(id) ?? 0) + lively), grade, neutral, spent: n.n >= NEUTRAL, rested: n.r / 100, help: helpOf(level, h.middle()) }), p = piece(0), own = p.den;
     if (opt.boss && !opt.unpaid) { const den = Math.max(0, Math.min(Math.floor(opt.boss.most), piece(opt.boss.v).den - p.den)); p.den += den; opt.boss.paid(den); } // inside the same limit as every bonus
     if (opt.unpaid) p.den = p.xp = p.rest = 0;
     n.r = fine(n.r - p.rest * 100); n.w = fine(n.w + credit * 100); if (neutral) n.n++;
-    const xp = Math.round(p.xp * (1 + this.pair(id, u, credit)));
+    const more = this.pair(id, u, credit), xp = Math.round(p.xp * (1 + more)); if (more && grade < 3 && !opt.unpaid) h.taught?.(id, m.helps!.id, credit);
+    if (!opt.unpaid) h.season?.(id, c, credit * (neutral ? (n.n > NEUTRAL ? 0 : 0.5) : GRADE.pay[grade]), own);
     const wm = fine(n.wm + credit * 100), extra = weekly(n.wm / 100, wm / 100); n.wm = wm;
 
     const told: Extract<CareerTold, { t: 'graded' }> = { t: 'graded', c: k, g: grade, den: p.den, xp, why, ...(neutral && { fair: true }) };
