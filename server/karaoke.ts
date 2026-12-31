@@ -12,7 +12,7 @@ export class Karaoke {
   private list: { id: string; name: string }[] = []; private who: { id: string; name: string } | null = null; private beat = 0; private began = 0; private busy: number; private next = 0; private gone = 0;
   private songs: (Song & { id: string; rank: number })[] = []; private stars = new Map<string, number>(); private stops = new Set<string>(); private loves: [number, number] = [0, 0]; private got: Song | undefined;
   constructor(private h: Hall, readonly big: boolean, public closes: number) { this.until = closes; this.long = closes - h.now(); this.busy = h.now(); }
-  get ends() { return this.closes + SING.end * S; }
+  get ends() { return this.closes + (SING.song + SING.stars + SING.end) * S; }
   /** Who sings, or just did. */
   get star() { return this.ph === 'sing' || this.ph === 'stars' ? this.who?.id : undefined; }
   get singer() { return this.ph === 'sing' ? this.who?.id : undefined; }

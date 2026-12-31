@@ -1,3 +1,4 @@
+import { WEAR_TIE, WEAR_VEIL } from '../shared/wedding.js';
 import type { Dir } from '../shared/world.js';
 import { SANTA, JACKET, SHADES } from '../shared/bag.js';
 import { CAMO, DRESS, HAIR_COLOR, isGirl, isPig, isPress, jacketOf, PANTS, PIG_SKIN, SHIRT, shirtOf, SKIN, SKIRT, TIGHTS, type Look } from '../shared/look.js';
@@ -94,12 +95,24 @@ export function person(o: Outfit, anim: AnimName, heading: Heading, frame: numbe
     if (beard) put('beard', hairC);
     if (top !== 3) put(`hair${top}`, hairC, hat, santa ? '#f6f1e6' : shade(hat, -0.25));
     if (glasses || wear & SHADES) put('glasses', wear & SHADES ? '#08070c' : '#2a2630');
+    if (wear & (WEAR_VEIL | WEAR_TIE)) festive2d(px, heading, wear);
     if (gaps() !== before) return figure(skin, o.apron ? '#1b1c20' : wear & JACKET ? jacketOf(o.look) : shirtOf(o.look), PANTS[pa], hairC);
     rim(px, PERSON_W, PERSON_H, 0.48);
     return sprite(PERSON_W, PERSON_H, (_, c) => { const im = c.createImageData(PERSON_W, PERSON_H); im.data.set(px); c.putImageData(im, 0, 0); });
   });
 }
 
+/** A veil with flowers, or a bow tie, painted onto a figure of the map view wherever its head is. */
+function festive2d(px: Uint8ClampedArray, heading: Heading, wear: number) {
+  const W = PERSON_W, on = (x: number, y: number) => px[(y * W + x) * 4 + 3] > 0; let top = 0; const row = (y: number) => { let a = -1, b = -1; for (let x = 0; x < W; x++) if (on(x, y)) { if (a < 0) a = x; b = x; } return [a, b]; };
+  while (top < PERSON_H - 24 && row(top)[1] - row(top)[0] < 4) top++; if (top >= PERSON_H - 24) return; const [a, b] = row(top + 6), mid = (a + b) / 2, side = Math.sin((heading * Math.PI) / 4), back = Math.cos((heading * Math.PI) / 4) < -0.3;
+  const dot = (x: number, y: number, c: Rgb, k = 1) => { x = Math.round(x); if (x < 0 || y < 0 || x >= W || y >= PERSON_H) return; const i = (y * W + x) * 4, was = px[i + 3] ? k : 1; for (let q = 0; q < 3; q++) px[i + q] = px[i + q] * (1 - was) + c[q] * was; px[i + 3] = 255; }, white: Rgb = [250, 248, 252], shade_: Rgb = [214, 212, 228];
+  if (wear & WEAR_VEIL) {
+    for (let y = 1; y < 25; y++) { const wide = y / 9; for (let x = a - 1 - wide; x <= b + 1 + wide; x++) { const u = (x - mid) / ((b - a) / 2 + 1 + wide); if (back || (side && u * -side > 0.35) || (!side && Math.abs(u) > 0.86) || y < 3) if (y > 2 || Math.abs(u) < 0.8) dot(x, top + y, (Math.round(x) + y) % 5 ? white : shade_, back ? 0.82 : 0.9); } }
+    if (!back) for (const [u, c] of [[-0.6, [255, 143, 182]], [-0.2, [255, 255, 255]], [0.2, [255, 143, 182]], [0.6, [255, 224, 122]]] as [number, Rgb][]) for (const j of [1, 2]) dot(mid + u * ((b - a) / 2), top + j, c);
+  }
+  if (wear & WEAR_TIE && !back) { const y = top + 16, x = mid + side * 2.5; for (const [i, j] of [[-3, -1], [-3, 0], [-3, 1], [-2, 0], [-2, -1], [-2, 1], [2, 0], [2, -1], [2, 1], [3, -1], [3, 0], [3, 1], [-1, 0], [1, 0]]) dot(x + i, y + j, [24, 22, 34]); dot(x, y, [190, 40, 60]); }
+}
 /** A helmet on the head of somebody who sits at x, y in the map view. */
 export function helmet2d(c: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D, o: Outfit, heading: Heading, x: number, y: number) {
   const [dx, dy] = isPig(o.look) ? [0, -30] : [0, -41], face = [0, 1, 1, 1, 0, -1, -1, -1][heading], front = heading !== 4 && heading !== 3 && heading !== 5; x += dx; y += dy;

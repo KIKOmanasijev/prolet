@@ -97,6 +97,9 @@ import { QuizNight } from './quiz.js';
 import { KIT } from '../shared/ajvar.js';
 import { priceNow } from '../shared/market.js';
 import { StreetBox } from './streetrace.js';
+import { Wedding } from './wedding.js';
+import { honk } from './wedding-tune.js';
+import { wearOf as feastWear } from '../shared/wedding.js';
 import { Homes } from './homes.js';
 import { doorSpot, homeAt, inHome, ROOM } from '../shared/homes.js';
 import { secret, Work } from './work.js';
@@ -177,7 +180,7 @@ async function loadSolid(anyway = false, tries = 0) {
   try {
     const { View3D } = await import('./three/view.js');
     const gl = $<HTMLCanvasElement>('#world');
-    chairs3 = await import('./three/chairs.js'); (pitch3 = await import('./three/football.js')).stand(chairs3.looseChairs); (koleda3 = await import('./three/koleda.js')).stand(chairs3.looseChairs); (street3 = await import('./three/streetrace.js')).stand(chairs3.looseChairs); (signs3 = await import('./three/firmsigns.js')).stand(chairs3.looseChairs); signs3.signs(firms.list); (await import('./three/ponikvasign.js')).stand(chairs3.looseChairs); (projects3 = await import('./three/projects.js')).stand(chairs3.looseChairs); projects3.show(council.now); (homes3 = await import('./three/homes.js')).stand(chairs3.looseChairs); homes3.room(homes.room); (await import('./three/salon.js')).stand(chairs3.looseChairs); (field3 = await import('./three/field.js')).stand(chairs3.looseChairs); field3.season(goods.field); (market3 = await import('./three/market.js')).stand(chairs3.looseChairs); market3.stoves([...ajvar.pots.values()]); (stage3 = await import('./three/stage.js')).stand(chairs3.looseChairs); pub.hangs(true);
+    chairs3 = await import('./three/chairs.js'); (pitch3 = await import('./three/football.js')).stand(chairs3.looseChairs); (koleda3 = await import('./three/koleda.js')).stand(chairs3.looseChairs); (street3 = await import('./three/streetrace.js')).stand(chairs3.looseChairs); (wedding3 = await import('./three/wedding.js')).stand(chairs3.looseChairs); (signs3 = await import('./three/firmsigns.js')).stand(chairs3.looseChairs); signs3.signs(firms.list); (await import('./three/ponikvasign.js')).stand(chairs3.looseChairs); (projects3 = await import('./three/projects.js')).stand(chairs3.looseChairs); projects3.show(council.now); (homes3 = await import('./three/homes.js')).stand(chairs3.looseChairs); homes3.room(homes.room); (await import('./three/salon.js')).stand(chairs3.looseChairs); (field3 = await import('./three/field.js')).stand(chairs3.looseChairs); field3.season(goods.field); (market3 = await import('./three/market.js')).stand(chairs3.looseChairs); market3.stoves([...ajvar.pots.values()]); (stage3 = await import('./three/stage.js')).stand(chairs3.looseChairs); pub.hangs(true);
     solid = await View3D.create(world, gl, { touch, night, anyway: anyway || navigator.webdriver, wish, found: lately(), at: { x: me.x, y: me.y } }, watch); solid.onLevel = (l) => { found = { l, at: Date.now() }; save(); };
     solid.see(first, back); if (!navigator.webdriver) solid.onStruggle = () => flat('3D-приказот е претежок за овој уред, затоа еве ја мапата. ' + (touch ? '„Поглед“ во телефонот' : 'V') + ' пробува повторно.');
     gl.hidden = !wantSolid;
@@ -201,7 +204,7 @@ function toggleView() {
 /** Sitting down: look over your own shoulder at the table. */
 function faceTable() { if (solid && me.table !== null && !navigator.webdriver) solid.behind(facing(seatOf(me))); }
 /** Chairs that somebody carried to another table, or carries now. */
-const chairs = new Chairs(world); let chairs3: typeof import('./three/chairs.js') | null = null, pitch3: typeof import('./three/football.js') | null = null, koleda3: typeof import('./three/koleda.js') | null = null, street3: typeof import('./three/streetrace.js') | null = null, signs3: typeof import('./three/firmsigns.js') | null = null, homes3: typeof import('./three/homes.js') | null = null, field3: typeof import('./three/field.js') | null = null, market3: typeof import('./three/market.js') | null = null, projects3: typeof import('./three/projects.js') | null = null, stage3: typeof import('./three/stage.js') | null = null;
+const chairs = new Chairs(world); let chairs3: typeof import('./three/chairs.js') | null = null, pitch3: typeof import('./three/football.js') | null = null, koleda3: typeof import('./three/koleda.js') | null = null, street3: typeof import('./three/streetrace.js') | null = null, wedding3: typeof import('./three/wedding.js') | null = null, signs3: typeof import('./three/firmsigns.js') | null = null, homes3: typeof import('./three/homes.js') | null = null, field3: typeof import('./three/field.js') | null = null, market3: typeof import('./three/market.js') | null = null, projects3: typeof import('./three/projects.js') | null = null, stage3: typeof import('./three/stage.js') | null = null;
 const seatOf = (p: { x: number; y: number; dir: Dir; table: number | null; seat: number | null }): Seat => (p.table === null ? undefined : chairs.seat(p.table, p.seat ?? 0) ?? world.tables[p.table].seats[p.seat ?? 0]) ?? { x: p.x, y: p.y, dir: p.dir };
 
 /* ---------- state ---------- */
@@ -330,7 +333,7 @@ function onStatus(s: Status) {
 
 function onMessage(m: ServerMsg) {
   if (m.t === 'barred') { barredFor = m.left; return; }
-  if (safety.hear(m) || friends.hear(m) || career.take(m) || online.take(m) || trade.take(m) || kitchen.take(m) || shifts.take(m) || meals.take(m) || mountain.hear(m) || evening.take(m) || crews.take(m) || shoot.take(m) || law.take(m) || firms.take(m) || goods.take(m) || ajvar.take(m) || pub.take(m) || council.take(m) || street.take(m) || homes.take(m)) return;
+  if (safety.hear(m) || friends.hear(m) || career.take(m) || online.take(m) || trade.take(m) || kitchen.take(m) || shifts.take(m) || meals.take(m) || mountain.hear(m) || evening.take(m) || crews.take(m) || shoot.take(m) || law.take(m) || firms.take(m) || goods.take(m) || ajvar.take(m) || pub.take(m) || council.take(m) || street.take(m) || homes.take(m) || wedding.take(m)) return;
   switch (m.t) {
     case 'welcome': {
       numbers.clear(); crossing = undefined; wear.clear(); carTunes.clear(); chairs.read(m.chairs ?? []);
@@ -401,7 +404,7 @@ function onMessage(m: ServerMsg) {
     case 'parked': return parked(m.place, m.den);
     case 'thanks': { const g = work.guests.get(ASKERS[m.to]?.id); if (g) { g.say = ASKERS[m.to].thanks[m.line]; setTimeout(() => { g.say = ASKERS[m.to].say; }, 5000); } return; }
     case 'crash': return crashNear(m);
-    case 'horn': { const p = others.get(m.id), c = p?.car == null ? undefined : cars.get(p.car); if (c) { const at = carAt(c, performance.now()), [l, s] = from(at.x, at.y, 60); sound.effect('beep', beep, l * 0.4, s); } return; }
+    case 'horn': { const p = others.get(m.id), c = p?.car == null ? undefined : cars.get(p.car); if (c) { const at = carAt(c, performance.now()), [l, s] = from(at.x, at.y, 60), feast = wedding.honks(c.id); sound.effect(feast ? 'honk' : 'beep', feast ? honk : beep, l * 0.4, s); } return; }
     case 'fell': { const t = performance.now(); fell.set(m.id, t); mopeds.fell(m.c, t); if (m.id === myId) { stopWalking(); me.vx = me.vy = 0; } return; }
     case 'carHit': {
       const target = others.get(m.id);
@@ -991,8 +994,8 @@ function locked(left: number, x: number, y: number) {
 const inPatrol = () => me.car === PATROL.id && me.carSeat === 0;
 let honked = 0;
 /** The key and the button of the siren are the horn on a moped. */
-const onMoped = () => me.car !== null && isMoped(cars.get(me.car)?.color), riding = () => me.carSeat === 0 && onMoped();
-function toggleSiren() { if (riding()) { const t = performance.now(); if (t - honked < 450) return; honked = t; sound.unlock(); sound.effect('beep', beep, 0.3, 0); net.send({ t: 'horn' }); return; } if (inPatrol()) net.send({ t: 'siren', on: !others.get(myId)?.siren }); }
+const onMoped = () => me.car !== null && isMoped(cars.get(me.car)?.color), riding = () => me.carSeat === 0 && (onMoped() || wedding.honks(me.car));
+function toggleSiren() { if (riding()) { const t = performance.now(); const feast = wedding.honks(me.car); if (t - honked < (feast ? 1100 : 450)) return; honked = t; sound.unlock(); sound.effect(feast ? 'honk' : 'beep', feast ? honk : beep, 0.3, 0); net.send({ t: 'horn' }); return; } if (inPatrol()) net.send({ t: 'siren', on: !others.get(myId)?.siren }); }
 /** One round of the wail after the other, louder the closer the patrol car is. */
 let wailed = 0, horned = false;
 function sirens(now: number) {
@@ -1062,6 +1065,8 @@ const stage: Stage = {
   hud: $('#hud'), touch, me, id: () => myId, others, level: () => work.level, working: () => !!work.job || kitchen.open || trade.open, send: (m) => net.send(m), here: () => asked(), still: () => { stopWalking(); closePanels(); if (sheet) showSheet(false); }, toast, info: (text) => info(text), guide, taxi: () => whatToDo()?.rows.work.find((r) => r.icon === 'taxi')?.run(),
   put: (x, y) => { leaving = null; crossing = undefined; stopWalking(); Object.assign(me, { x, y, vx: 0, vy: 0, moving: false }); others.get(myId)?.body.place(x, y); }, sound: (name, make, x, y, loud, after = 0) => { const [l, s] = from(x, y, 18); sound.effect(name, make, l * loud, s, after); }, burst: (b) => { bursts.push(b); },
 };
+/** Two who marry, and everybody who comes. */
+const wedding: Wedding = new Wedding({ ...stage, me, others, put: (x, y, d) => { stage.put(x, y); me.dir = d; solid?.behind([0, -Math.PI / 2, Math.PI / 2, Math.PI][d]); }, coins: () => work.purse?.coins ?? 0, ask: (title, text, choices) => ask.show(title, text, null, choices, me), way: (x, y) => wayTo(x, y), car: (id) => { const c = cars.get(id); return c && carAt(c, performance.now()); }, playing: () => playing });
 const evening = new Evening(stage), shoot: Shoot = new Shoot({
   ...stage, ask, rank: () => career.rank('photo'), press: () => press(), grows: () => career.grows('photo'), clock: () => evening.clock, camera: () => finder.toggle(), open: () => finder.open, ignores: (id) => friends.ignores(id), spot: (x, h, y) => { const v = deep(), k = (TILE * renderer.scale) / dpr; return v ? v.spot(x, h, y) : [(x - view[0]) * k, (y - h * 0.9 - view[1]) * k]; },
   people: () => awake().filter((p) => p.id !== myId && p.car == null).map((p) => ({ id: p.id, name: p.name, x: p.body.x, y: p.body.y })),
@@ -1134,7 +1139,7 @@ function whatToDo(): Sheet | null {
         shoot.row(), ...trade.rows(),
       ],
       fun: [
-        pub.row(), ajvar.row(),
+        pub.row(), wedding.row(), ajvar.row(),
         { icon: 'fish', name: 'Риболов', about: 'Фати риба и продај ја', run: () => { const f = byWay([...FISHING], (q) => ({ x: q.at[0] + OX, y: q.at[1] + OY })); guide('место за риболов', f.at[0] + OX, f.at[1] + OY); } },
         { icon: 'flag', name: 'Трки', about: 'Со кола, против часовникот', tag: `до ${MEDALS[0].den} ден`, run: openRaces },
         { icon: 'moon', name: 'Ноќни трки', about: street.meets ? 'Влог, полиција, голема награда' : 'Од 20 до 4 часот', tag: street.meets ? 'вечерва' : undefined, from: CLASSES[0][0], run: () => street.open() },
@@ -1255,6 +1260,7 @@ const friends = new Friends($('#hud'), {
   sound: (name, make, x, y, loud, after = 0) => { const [l, s] = from(x, y, 18); sound.effect(name, make, l * loud, s, after); }, burst: (b) => { bursts.push(b); },
   five: (id) => { const p = others.get(id); if (p) highFive(p); }, safety: { has: (id) => safety.has(id), block: (id, on) => safety.block(id, on), report: (id) => safety.report(id) }, muted: (id) => muted.has(id), mute: (id) => { toggleMute(id); refresh(); },
   avoid: (x, y) => { for (const c of cars.values()) if (Math.abs(c.x - x) < 3 && Math.abs(c.y - y) < 3 && inCar(c, x, y, 0.35)) return true; return false; },
+  dancing: () => wedding.dancing, wedding,
   special: (id) => {
     const asker = ASKERS.findIndex((a) => a.id === id);
     if (asker >= 0) return [{ icon: wheelIcon('coin'), text: 'Дај пари', off: Math.hypot(ASKERS[asker].x - me.x, ASKERS[asker].y - me.y) > ASK_REACH ? 'Приближи се' : null, run: () => giveTo(asker) }];
@@ -1775,6 +1781,7 @@ function usable(): Use | null {
   if (mountain.away) return null; if (mountain.rides) return mountain.use();
   const task = shifts.use(); if (task) return task;
   const wants = friends.question(); if (wants) return { ...wants, tap: null, hint: false };
+  const feast = wedding.use(); if (feast) return feast;
   if (me.car !== null) {
     const race = me.carSeat === 0 ? street.use() : null; if (race) return race;
     const c = cars.get(me.car);
@@ -2411,7 +2418,7 @@ function frame(now: number) {
       if (p.id === myId && (reaction || leap || p.asleep || b.seated)) impact.cancel();
       actors.push({
         stumble: p.id === myId ? impact.stumble(now) : undefined, recoil: p.id === myId ? impact.recoil(now) : 0,
-        reaction, bruise: bruise(p.hitAt, now), id: p.id, name: p.name, level: p.id === myId ? work.shown : p.level ?? 1, founder: p.founder, chief: p.chief, turn: p.shine?.t, outfit: { look: lookFor(p.name, p.look), wear: up(b.x) && !inHut(b.x, b.y) ? (p.wear ?? 0) | JACKET : p.wear, ...(p.cook ? { apron: '#f1eee6' } : p.trade ? { apron: APRONS[p.trade] } : p.job?.k === 'waiter' && { apron: '#33323c' }), ...((p.cook || p.job || p.trade) && p.apron !== undefined && { apron: CLOTHES.colours[p.apron] }), ...(p.vest && { apron: '#f07818' }) }, x: b.x + (five?.dx ?? 0), y: b.y + (five?.dy ?? 0), anim, frame, heading: five?.angle === undefined ? b.heading : (Math.round(five.angle / (Math.PI / 4)) + 8) % 8, angle: five?.angle ?? b.angle, hand: chairs.held(p.id) !== undefined ? CHAIR : p.hand || (isPress(lookFor(p.name, p.look)) && !seated && p.table === null && !p.leash && togo === null && !p.job?.drink || p.job?.k === 'photo' && p.table === null ? CAMERA : p.hand), aims: now < (p.aimUntil ?? 0) || (p.id === myId && finder.open), raise: five?.raise ?? tumble(p.id, now), leap: leap?.leap, air: leap?.air, over: leap?.over, phase: b.cycle, speed: b.speed, down: b.down, blink: !!p.asleep || blinking(p.id, clock), verified: p.verified, asleep: !!p.asleep,
+        reaction, bruise: bruise(p.hitAt, now), id: p.id, name: p.name, level: p.id === myId ? work.shown : p.level ?? 1, founder: p.founder, chief: p.chief, wed: p.wed, turn: p.shine?.t, outfit: { look: lookFor(p.name, p.look), wear: up(b.x) && !inHut(b.x, b.y) ? (p.wear ?? 0) | JACKET : (p.wear ?? 0) | feastWear(p.wed ?? 0), ...(p.cook ? { apron: '#f1eee6' } : p.trade ? { apron: APRONS[p.trade] } : p.job?.k === 'waiter' && { apron: '#33323c' }), ...((p.cook || p.job || p.trade) && p.apron !== undefined && { apron: CLOTHES.colours[p.apron] }), ...(p.vest && { apron: '#f07818' }) }, x: b.x + (five?.dx ?? 0), y: b.y + (five?.dy ?? 0), anim, frame, heading: five?.angle === undefined ? b.heading : (Math.round(five.angle / (Math.PI / 4)) + 8) % 8, angle: five?.angle ?? b.angle, hand: chairs.held(p.id) !== undefined ? CHAIR : p.hand || (isPress(lookFor(p.name, p.look)) && !seated && p.table === null && !p.leash && togo === null && !p.job?.drink || p.job?.k === 'photo' && p.table === null ? CAMERA : p.hand), aims: now < (p.aimUntil ?? 0) || (p.id === myId && finder.open), raise: five?.raise ?? tumble(p.id, now), leap: leap?.leap, air: leap?.air, over: leap?.over, phase: b.cycle, speed: b.speed, down: b.down, blink: !!p.asleep || blinking(p.id, clock), verified: p.verified, asleep: !!p.asleep,
         seat: b.seated && p.table !== null ? { table: p.table, dir: seatOf(p).dir } : null,
         atTable: p.asleep ? p.table !== null && !world.tables[p.table].bench : p.table !== null || p.mic, mic: p.mic, bank: p.bank, muted: muted.has(p.id), talking: p.talking, bubble: p.bubble,
         plate, laptop: seated ? lid : null, cup: sip === null ? served : null, holds: sip !== null ? { drink: served!, tray: false } : p.job?.drink !== undefined ? { drink: p.job.drink, tray: true } : togo !== null ? { drink: togo, tray: false } : null,
@@ -2462,7 +2469,7 @@ function frame(now: number) {
       if (wanted && sheet) showSheet(false);
       if (wanted) drawMenu();
     }
-    { const was = !!use; use = usable(); if (was !== !!use) drawHotbar(); } sirens(now); board.update(now); online.update(now); evening.update(now); crews.update(now); shoot.update();
+    { const was = !!use; use = usable(); if (was !== !!use) drawHotbar(); } sirens(now); board.update(now); online.update(now); evening.update(now); wedding.update(now); crews.update(now); shoot.update();
     // On touch screens a button says and does what E does with a keyboard
     const tap = touch && use && menu.hidden && !kiosk && !busyPanel() && !sheet && chatForm.hidden && atlasBox.hidden ? (use.tap === undefined ? use.label : use.tap) : null;
     if (sitButton.hidden !== !tap) sitButton.hidden = !tap;
@@ -2497,13 +2504,13 @@ function frame(now: number) {
   const w = canvas.width, h = canvas.height, taken = new Set([...others.values()].map((p) => (p.id === myId ? me.car : p.car)));
   const picture = deep() ?? renderer; renderer.rough = wantSolid && !solid && patience > 0;
   if (picture === renderer) camY += (lift * h * 0.17) / renderer.scale / TILE;
-  if (playing) { { evening.dress(actors, now, shoot.row_); crews.dress(actors, now); shoot.dress(actors, now); trade.dress(actors, now); ajvar.dress(actors, now); pub.dress(actors); }
+  if (playing) { { evening.dress(actors, now, shoot.row_); crews.dress(actors, now); shoot.dress(actors, now); trade.dress(actors, now); ajvar.dress(actors, now); wedding.dress(actors, now, picture === renderer); pub.dress(actors); }
   if (playing) friends.dress(actors, now, picture === renderer); mountain.dress(actors, now, dt, picture === renderer); }
-  const stray = strayChairs(); if (picture === solid) chairs3?.placeChairs(stray, chairsAt ? Math.min(0.1, (now - chairsAt) / 1000) : 0); if (picture === solid) { pitch3?.roll(friends.football.shown, night); koleda3?.burn(friends.koleda.shown, me.x, me.y, now, night); signs3?.light(night); projects3?.light(night); homes3?.light(night); street3?.lights(street.lights, now, night); market3?.burn(me.x, me.y, now, night); stage3?.glow(me.x, me.y, now, calm.matches); if (solid) { if (solid.tv && !friends.football.tv) solid.behind([0, -Math.PI / 2, Math.PI / 2, Math.PI][me.dir]); solid.tv = friends.football.tv; } } chairsAt = now;
+  const stray = strayChairs(); if (picture === solid) chairs3?.placeChairs(stray, chairsAt ? Math.min(0.1, (now - chairsAt) / 1000) : 0); if (picture === solid) { pitch3?.roll(friends.football.shown, night); koleda3?.burn(friends.koleda.shown, me.x, me.y, now, night); signs3?.light(night); projects3?.light(night); homes3?.light(night); street3?.lights(street.lights ?? wedding.lights, now, night); wedding3?.show(playing ? wedding.decor() : null); market3?.burn(me.x, me.y, now, night); stage3?.glow(me.x, me.y, now, calm.matches); if (solid) { if (solid.tv && !friends.football.tv) solid.behind([0, -Math.PI / 2, Math.PI / 2, Math.PI][me.dir]); solid.tv = friends.football.tv; } } chairsAt = now;
   const twoWheels = new Map<number, SceneCar>();
   for (const c of cars.values()) if (isMoped(c.color)) {
     const at = carAt(c, now), on = (astride.get(c.id) ?? []).sort((a, b) => (a.carSeat ?? 0) - (b.carSeat ?? 0)), drives = on.some((p) => (p.id === myId ? me.carSeat : p.carSeat) === 0);
-    const shown = mopeds.show({ id: c.id, x: at.x, y: at.y, a: at.a, color: c.color, mine: c.id === me.car, lights: drives, box: on.length === 1 && on[0].job?.k === 'deliver' }, on.map((p) => ({ id: p.id, name: p.name, level: p.id === myId ? work.shown : p.level ?? 1, founder: p.founder, turn: p.shine?.t, verified: p.verified, outfit: { look: lookFor(p.name, p.look), wear: p.wear }, mic: p.mic, atTable: p.mic, muted: muted.has(p.id), talking: p.talking, bubble: p.bubble })), now);
+    const shown = mopeds.show({ id: c.id, x: at.x, y: at.y, a: at.a, color: c.color, mine: c.id === me.car, lights: drives, box: on.length === 1 && on[0].job?.k === 'deliver' }, on.map((p) => ({ id: p.id, name: p.name, level: p.id === myId ? work.shown : p.level ?? 1, founder: p.founder, turn: p.shine?.t, verified: p.verified, outfit: { look: lookFor(p.name, p.look), wear: (p.wear ?? 0) | feastWear(p.wed ?? 0) }, mic: p.mic, atTable: p.mic, muted: muted.has(p.id), talking: p.talking, bubble: p.bubble })), now);
     twoWheels.set(c.id, { ...shown.car, ...(wear.has(c.id) && { broken: broken(wear.get(c.id)!) }) }); actors.push(...shown.actors);
   }
   if (!(touch && playing && loadingSolid && wantSolid)) picture.draw(ctx, w, h, { // the waiting screen of a phone covers everything
@@ -2513,14 +2520,14 @@ function frame(now: number) {
     actors, sleds: playing ? mountain.sleds : [], me: playing ? myId : null, camX, camY, time: now, night,
     ready: playing && waiter.bartender.ready !== null ? { drink: waiter.bartender.ready, ...READY } : null,
     small: touch ? dpr : undefined, hint: touch || finder.open || !playing || !use || !use.hint || !menu.hidden || busyPanel() ? null : { x: use.x, y: use.y, label: `[E] ${use.label}` },
-    chairs: stray, litter: playing ? work.job?.litter : undefined, goal: playing ? street.goal ?? (work.job?.r ? { x: work.job.x, y: work.job.y } : null) : null,
+    chairs: stray, litter: playing ? work.job?.litter : undefined, goal: playing ? street.goal ?? wedding.lights?.next ?? (work.job?.r ? { x: work.job.x, y: work.job.y } : null) : null,
     cars: [HIS_TAXI, ...[...cars.values()].map((c) => {
       const small = twoWheels.get(c.id); if (small) return small;
       const at = carAt(c, now), in_ = playing && taken.has(c.id) ? riders(c.id) : [];
       return { id: c.id, x: at.x, y: at.y, a: at.a, color: c.color, names: c.id === CHASER ? (playing && onDuty(at) ? OFFICER_NAME : '') : in_.map((p) => p.name).join(', '), mine: c.id === me.car, steer: c.id === me.car && me.carSeat === 0 ? wheelAt : undefined, talking: in_.some((p) => p.talking), ...(wear.has(c.id) && { dents: wear.get(c.id)!.d, broken: broken(wear.get(c.id)!) }), lights: isTraffic(c.id) || in_.some((p) => (p.id === myId ? me.carSeat : p.carSeat) === 0), siren: in_.some((p) => p.siren) || (c.id === CHASER && Math.abs(c.v) > 0.5) };
     }), ...(playing ? street.cars(now) : [])],
   });
-  view = renderer.view; if (playing && picture === renderer) { friends.koleda.paint(ctx, dpr, now); street.paint(ctx, dpr, now, (x, _, y) => { const k = (TILE * renderer.scale) / dpr; return [(x - view[0]) * k, (y - view[1]) * k]; }); friends.football.paint(ctx, dpr); firms.paint(ctx, (x, h, y) => { const k = (TILE * renderer.scale) / dpr; return [(x - view[0]) * k, (y - h * 0.9 - view[1]) * k]; }, dpr); { const k = TILE * renderer.scale; council.paint(ctx, (x, y) => [(x - view[0]) * k, (y - view[1]) * k], k, dpr); } }
+  view = renderer.view; if (playing && picture === renderer) { friends.koleda.paint(ctx, dpr, now); { const k = TILE * renderer.scale; wedding.paint(ctx, (x, h, y) => [(x - view[0]) * k, (y - h * 0.9 - view[1]) * k], k); } street.paint(ctx, dpr, now, (x, _, y) => { const k = (TILE * renderer.scale) / dpr; return [(x - view[0]) * k, (y - view[1]) * k]; }, street.lights ?? wedding.lights); friends.football.paint(ctx, dpr); firms.paint(ctx, (x, h, y) => { const k = (TILE * renderer.scale) / dpr; return [(x - view[0]) * k, (y - h * 0.9 - view[1]) * k]; }, dpr); { const k = TILE * renderer.scale; council.paint(ctx, (x, y) => [(x - view[0]) * k, (y - view[1]) * k], k, dpr); } }
   if (snapping) { snapping = false; develop(picture === renderer); }
 }
 
@@ -2573,7 +2580,7 @@ function leaveLocally() {
   stations.hidden = true;
   dropMic();
   Object.assign(me, { table: null, seat: null, mic: false, drink: null, food: null, laptop: false, bank: false, car: null, carSeat: null });
-  kiosk = false; pub.reset(); me.sings = me.tunes = undefined; friends.reset(); mountain.reset(); finder.offer(false); evening.reset(); crews.reset(); shoot.reset(); trade.reset(); ajvar.reset();
+  kiosk = false; pub.reset(); me.sings = me.tunes = undefined; friends.reset(); mountain.reset(); finder.offer(false); evening.reset(); wedding.reset(); crews.reset(); shoot.reset(); trade.reset(); ajvar.reset();
   bankUse = null; $('#s-bank').hidden = true;
   dogNear = false; $('#s-yell').hidden = $('#s-siren').hidden = true; jailed = 0; shut.delete(JAIL); law.reset(); street.reset(); homes.reset(); meals.reset();
   menu.hidden = true;

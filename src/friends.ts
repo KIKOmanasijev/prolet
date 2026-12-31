@@ -21,6 +21,7 @@ import type { Actor } from './render.js';
 import { portrait, thing } from './sprites.js';
 import { OTHER, Wheel, type Slice } from './wheel.js';
 import { wheelIcon } from './wheel-icons.js';
+import type { Wedding } from './wedding.js';
 
 type Other = Player & { bubble?: string; bubbleUntil: number; body?: { x: number; y: number } };
 /** What this needs from the page. */
@@ -30,7 +31,7 @@ export interface Page {
   send(m: ClientMsg): void; /** my position, exactly, before the server checks it */ here(): void; /** puts me somewhere else at once */ stand(x: number, y: number, d: 0 | 1 | 2 | 3): void; /** stop walking and close what is open */ still(): void;
   toast(text: string): void; info(text: string): void; coins(): number; has(id: ItemId): number;
   sound(name: string, make: (rate: number) => Float32Array<ArrayBuffer>, x: number, y: number, loud: number, after?: number): void; burst(b: Burst): void;
-  five(id: string): void; /** see safety.ts */ safety: { has(id: string): boolean; block(id: string, on: boolean): void; report(id: string): void }; muted(id: string): boolean; mute(id: string): void; /** choices only this one has: the waiter, somebody who asks for money */ special(id: string): Slice[]; /** a car, or anything else that comes and goes */ avoid(x: number, y: number): boolean;
+  dancing(): boolean; wedding: Wedding; five(id: string): void; /** see safety.ts */ safety: { has(id: string): boolean; block(id: string, on: boolean): void; report(id: string): void }; muted(id: string): boolean; mute(id: string): void; /** choices only this one has: the waiter, somebody who asks for money */ special(id: string): Slice[]; /** a car, or anything else that comes and goes */ avoid(x: number, y: number): boolean;
 }
 interface Doing { k: Shown; at: number; with?: string; side: 0 | 1; v?: [number, number]; said?: boolean; notes?: number }
 interface Question { n: number; from: string; what: Asked; text: string; until: number }
@@ -118,7 +119,7 @@ export class Friends {
       { icon: w('dance'), text: 'Заедно', sub: () => [
         this.slice(w('dance'), 'Танцувај', 'dance', q), this.slice(w('toast'), 'Наздрави', 'toast', q), this.slice(w('scissors'), 'Камен, хартија', 'rps', q, { note: 'Камен, хартија, ножици' }),
         walks ? { icon: w('walk'), text: 'Оди сам', run: () => p.send({ t: 'part' }) } : this.slice(w('walk'), 'Оди со мене', 'walk', q, { note: `${name} оди со тебе додека некој не сврти` }),
-        this.slice(w('chair'), 'На мојата маса', 'table', q), this.slice(w('car'), 'Во мојата кола', 'car', q)] },
+        this.slice(w('chair'), 'На мојата маса', 'table', q), this.slice(w('car'), 'Во мојата кола', 'car', q), p.wedding.slice(q)] },
       { icon: w('coin'), text: 'Дај пари', off: this.no('money', q), sub: () => [...AMOUNTS.map((den) => this.slice(w('coin'), `${den} ден`, 'money', q, { den, off: poor(den), note: `Имаш ${coins} ден` })), { icon: w('dots'), text: OTHER, note: `Имаш ${coins} ден`, run: () => this.wheel.amount((den) => this.go('money', q.id, { den })) }] },
       { icon: w('gift'), text: 'Дај предмет', off: things.length ? this.no('thing', q) : 'Немаш што да дадеш. На пазарот има работи', sub: () => things.map((item) => this.slice(itemIcon(item), ITEMS[item].name, 'thing', q, { item, note: `${ITEMS[item].name}: имаш ${p.has(item)}` })) },
       { icon: w('drink'), text: 'Почасти пијалак', off: cannot('drink', bar ? { ...me, x: me.x, y: me.y } : me, q, { far: false }) ?? this.no('drink', q), sub: () => DRINKS.slice(0, me.table === null ? TO_GO : DRINKS.length).map((d, drink) => this.slice(thing(`menu${drink}`), d, 'drink', q, { drink, note: d })) },
@@ -228,7 +229,7 @@ export class Friends {
       const gone = this.asked.length; this.asked = this.asked.filter((q) => q.until + 1000 > now && this.p.others.has(q.from)); if (gone !== this.asked.length) this.draw();
       if (this.wheel.open && this.around) { const a = this.p.others.get(this.around) ?? this.actor(this.around); if (!a || this.far(a) > PICK + 3) this.wheel.close(); }
     }
-    this.leave.show(endOf(this.p.others.get(this.p.id()), this.p.me.table, this.football.on, { send: (m) => this.p.send(m), gym: () => this.gym.leave(), oro: () => this.oro.leave(), football: () => this.football.leave() }));
+    this.leave.show(endOf(this.p.others.get(this.p.id()), this.p.me.table, this.football.on, { send: (m) => this.p.send(m), gym: () => this.gym.leave(), oro: () => this.oro.leave(), football: () => this.football.leave() }) ?? (this.p.wedding.on ? { text: 'Доста свадба', run: () => this.p.wedding.hide() } : null));
     this.oro.dress(actors, now, flat, !!this.asked.length || this.wheel.open || !!this.before(false));
     this.gym.dress(actors, now, flat, !!this.asked.length || this.wheel.open || !!this.before(false));
     this.newyear.dress(actors, now, flat); this.tabla.dress(actors, flat); this.football.dress(actors, now, flat); this.koleda.dress(actors, now, flat);

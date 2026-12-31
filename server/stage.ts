@@ -12,7 +12,7 @@ import { Quiz, quizTable, type Desk } from './quiz.js';
 
 export interface House extends Omit<Desk, 'small'> {
   here(): Player[]; tell(id: string, m: ServerMsg): void; all(m: ServerMsg): void; changed(id: string): void; /** why they cannot come now, or null */ busy(id: string): string | null;
-  /** on their feet, here */ put(id: string, x: number, y: number, d: 0 | 1 | 2 | 3): void; /** on a free chair at this table */ seat(id: string, table: number): boolean; /** what else has the place now, a wedding for one */ other(): Evening | null;
+  /** on their feet, here */ put(id: string, x: number, y: number, d: 0 | 1 | 2 | 3): void; /** on a free chair at this table */ seat(id: string, table: number): boolean; /** what else wants the place between these two moments: a wedding, see wedding.ts */ other(from: number, until: number): Evening | null;
 }
 interface Kept { asked: number[]; /** the last big evening that is over, and the last one whose quiz is */ day: number; quizzed?: number; week?: Week & { day: number; quizIds?: string[]; voiceId?: string } }
 
@@ -21,7 +21,7 @@ const S = 1000, MIN = 60_000, WEEK = 7, REMEMBERS = 110, world = buildWorld(), n
 const TABLES = world.tables.flatMap((t, i) => (quizTable(i) ? [[i, Math.hypot(t.seats[0].x - MIC.x, t.seats[0].y - MIC.y)] as const] : [])).sort((a, b) => a[1] - b[1]).map(([i]) => i);
 /** Where whoever comes from town stands: free floor with a view of the stage. */
 const SPOTS = (() => { const l: { x: number; y: number }[] = []; for (const y of [0.35, 0.95]) for (let x = 13.4; x >= 5; x -= 0.8) { const p = { x: OX + x, y: OY + y }; if ([[0, 0], [0.3, 0], [-0.3, 0], [0, 0.3], [0, -0.3]].every(([a, b]) => !blocked(world, p.x + a, p.y + b))) l.push(p); } return l; })();
-const LONG = { quiz: (TIME.join + 8 * (TIME.ask + TIME.show) + TIME.end) * S, karaoke: (SING.small + SING.song + SING.end) * S };
+const LONG = { quiz: (TIME.join + 8 * (TIME.ask + TIME.show) + TIME.end) * S, karaoke: (SING.small + SING.song + SING.stars + SING.end) * S };
 
 export class Stage {
   private quiz: Quiz | null = null; private kara: Karaoke | null = null; private k: Kept = { asked: [], day: 0 }; private big: number | null = null; /** which picture of it somebody has */ private sent = new Map<string, string>(); private n = 0;
@@ -90,7 +90,7 @@ export class Stage {
   }
   /** Why the small one cannot begin now. */
   private why(k: 'quiz' | 'karaoke'): string | null {
-    const t = this.h.now(), on = this.evening ?? this.h.other(), no = mayStart(k, t, t + LONG[k], on); if (no) return no; const f = fridayIn(t, t + 1), b = nextBig(t); return f && t < b.at && b.at - t < 60 * MIN ? 'Во 21:00 почнува големата вечер. Уште малку!' : null;
+    const t = this.h.now(), now = this.evening ?? this.h.other(t, t + 1), no = mayStart(k, t, t + LONG[k], now); if (no) return no; if (this.h.other(t, t + LONG[k])) return 'Наскоро има свадба во Пролет. По неа микрофонот е слободен'; const f = fridayIn(t, t + 1), b = nextBig(t); return f && t < b.at && b.at - t < 60 * MIN ? 'Во 21:00 почнува големата вечер. Уште малку!' : null;
   }
   /** Those who are there hear of a small one; the town does not. */
   private call(by: Player, text: string) { for (const p of this.h.here()) if (p.id !== by.id && inBar(p, AROUND)) this.h.tell(p.id, { t: 'note', text }); }
@@ -143,7 +143,7 @@ export class Stage {
   /** The big evening, by the clock: also when the server was away for a moment. */
   private friday(t: number) {
     const b = nextBig(t); if (t < b.call) return; const day = dayOf(b.at); const call = t < b.doors ? 1 : t < b.at ? 2 : 3; if (this.called !== day * 4 + call) { const first = Math.floor(this.called / 4) === day || t - [b.call, b.doors, b.at][call - 1] < MIN; this.called = day * 4 + call; if (first) this.h.all({ t: 'stage', call }); }
-    if (t < b.doors || this.big !== null || this.k.day === day) return; this.big = b.at;
+    if (t < b.doors || this.big !== null || this.k.day === day || this.h.other(t, t + 1)) return; this.big = b.at;
     // Whatever small thing is still on makes room
     if (this.quiz) { this.remember(this.quiz.asked); this.quiz = null; } if (this.kara) { const s = this.kara.singer; if (s) this.hall.down(s); this.kara = null; } this.noted = false; this.n++; 
     if (this.k.quizzed !== day && t < b.waits) this.quiz = new Quiz(this.desk, true, this.k.asked, Math.max(b.first, t + TIME.join * S), b.waits); else this.sings();

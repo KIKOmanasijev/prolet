@@ -28,7 +28,7 @@ if (when) {
 }
 const rounds = when ? 15 : song ? 0 : 8;
 for (let n = 1; n <= rounds; n++) {
-  const ok = await says(ana, ` · ${n} од ${rounds}`, 240_000); if (!ok) { check(false, `question ${n}`); break; } await ana.waitForSelector('#pub .answer:not([disabled])'); if (n === 1) { check(!told.flat().some((t) => /"ph":"ask"/.test(t) && /"right"/.test(t)), 'no answer before the time is up'); await shot(ana, '5-question'); }
+  const ok = await says(ana, ` · ${n} од ${rounds}`, n === 1 ? 420_000 : 60_000); if (!ok) { check(false, `question ${n}`); break; } await ana.waitForSelector('#pub .answer:not([disabled])'); if (n === 1) { check(!told.flat().some((t) => /"ph":"ask"/.test(t) && /"right"/.test(t)), 'no answer before the time is up'); await shot(ana, '5-question'); }
   await press(ana, `#pub .answer >> nth=${n % 4}`); if (n === 1) { await ana.waitForTimeout(500); await shot(ana, '6-picked'); } if (n !== 3) await bojan.keyboard.press(`Digit${1 + (n % 3)}`); if (when) await cveta.keyboard.press('Digit1');
   await ana.waitForSelector('#pub .answer.right', { timeout: 30_000 }); if (n < 3) { await ana.waitForTimeout(400); await shot(ana, `7-answer${n}`); }
 }
