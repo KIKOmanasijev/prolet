@@ -46,7 +46,7 @@ Links: `/privacy.html`, `/contact.html` (support), `/delete.html` (deletion of a
 
 - **Data collected**, all only for the game itself, none for ads or tracking: the name chosen in the game (Google counts a nickname as "Name"), email address (stored as a hash only), user id, voice (passed on, not recorded; voicemail 14 days), messages (passed on; kept only in a report, 90 days), the note written with a report (90 days), game progress. Shared with nobody. Sent encrypted. People can ask for deletion.
 - **Content by users**: yes, text and voice, not checked in advance; filter, report, block, moderators. Not only among friends.
-- **Age**: answer honestly that there is open chat between strangers. Also: mild violence **yes** (players can hit each other with fists), gambling with real money no, simulated gambling: backgammon with stakes and other games for coins of the game, so **yes, infrequent**; alcohol: a bar and a café, **yes, mild**; tobacco: people who smoke are seen, **yes, mild**.
+- **Age**: answer honestly that there is open chat between strangers. Also: mild violence **yes** (players can hit each other with fists; with little health there is blood at the edge of the screen: say **yes, a little blood**), gambling with real money no, simulated gambling: backgammon with stakes and other games for coins of the game, so **yes, infrequent**; alcohol: a bar and a café, **yes, mild**; tobacco: people who smoke are seen, **yes, mild**.
 - **Encryption** (Apple): only the usual HTTPS; already answered in the app.
 - **Purchases, ads**: none.
 
