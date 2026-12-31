@@ -37,7 +37,10 @@ export class Lens {
     this.smooth = pass(`varying vec2 u; uniform sampler2D map; uniform vec2 dir;
       void main(){ vec4 c = texture2D(map, u); float z = c.g + c.b / 255., sum = c.r, all = 1.; for (int i = -2; i <= 2; i++) { if (i == 0) continue; vec4 q = texture2D(map, u + dir * float(i)); float w = max(0., 1. - abs(q.g + q.b / 255. - z) * 160. / (z * 80. * .05 + 1.)); sum += q.r * w; all += w; } gl_FragColor = vec4(sum / all, c.gb, 1.); }`, { map: { value: null }, dir: { value: new THREE.Vector2() } });
     this.bright = pass(`varying vec2 u; uniform sampler2D map; uniform vec2 px; void main(){ vec3 c = vec3(0.); for (int i = 0; i < 4; i++) c += texture2D(map, u + (vec2(i & 1, i >> 1) * 2. - 1.) * px).rgb; gl_FragColor = vec4(c * .25, 1.); }`, { map, px: { value: new THREE.Vector2() } });
-    this.spread = pass(`varying vec2 u; uniform sampler2D map; uniform vec2 dir; uniform float cut; vec3 get(vec2 p){ vec3 c = texture2D(map, p).rgb; float l = max(c.r, max(c.g, c.b)); return c * mix(1., ${hdr ? 'smoothstep(1., 2.8, l)' : 'smoothstep(.72, 1., l)'}, cut); }
+    this.spread = pass(`varying vec2 u; uniform sampler2D map; uniform vec2 dir; uniform float cut; vec3 get(vec2 p){ vec3 c = texture2D(map, p).rgb;
+      // Limit an isolated HDR specular before spreading it across neighbours.
+      ${hdr ? 'c *= 8. / max(8., max(c.r, max(c.g,c.b)));' : ''}
+      float l = max(c.r, max(c.g, c.b)); return c * mix(1., ${hdr ? 'smoothstep(1., 2.8, l)' : 'smoothstep(.72, 1., l)'}, cut); }
       void main(){ vec3 c = get(u) * .227; c += (get(u + dir * 1.385) + get(u - dir * 1.385)) * .316; c += (get(u + dir * 3.231) + get(u - dir * 3.231)) * .0703; gl_FragColor = vec4(c, 1.); }`, { map: { value: null }, dir: { value: new THREE.Vector2() }, cut: { value: 0 } });
     // Walks from the eye into the picture and asks at every step whether the sun gets there: between the leaves it stands in the air
     this.air = pass(`${DEPTH}varying vec2 u; uniform highp sampler2DShadow shadows; uniform mat4 into, view; uniform vec2 cone; uniform vec3 sun; uniform float much;
@@ -82,7 +85,11 @@ export class Lens {
       this.run(this.occlude, this.shade); const s = this.smooth.uniforms; s.map.value = this.shade.texture; s.dir.value.set(1 / this.shade.width, 0); this.run(this.smooth, this.soft); s.map.value = this.soft.texture; s.dir.value.set(0, 1 / this.shade.height); this.run(this.smooth, this.shade);
       if (this.haze.much.value > 0.01) { this.air.uniforms.view.value.copy(camera.matrixWorld); this.run(this.air, this.rays2); this.wipe(this.rays2, this.half, this.rays, .8); this.clear = false; } else if (!this.clear) { this.clear = true; this.haze.much.value = 0; this.air.uniforms.view.value.copy(camera.matrixWorld); this.run(this.air, this.rays); }
       this.bright.uniforms.px.value.set(1 / this.width, 1 / this.height); this.run(this.bright, this.half);
-      this.wipe(this.half, this.glow, this.blur, 2.2, 1); this.wipe(this.blur, this.half2(), this.glow, 5); if (open > 0) { this.run(this.bright, this.half); this.wipe(this.half, this.spare, this.blur, 1); }
+      // The bilinear taps at 1.385 and 3.231 cover texels 1–4 only at unit
+      // spacing. Dilating them produced a lattice around point highlights.
+      this.wipe(this.half, this.glow, this.blur, 1, 1);
+      this.wipe(this.blur, this.half2(), this.glow, 1);
+      if (open > 0) { this.run(this.bright, this.half); this.wipe(this.half, this.spare, this.blur, 1); }
     }
     this.run(this.last, null);
   }

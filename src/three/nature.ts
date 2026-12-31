@@ -2,7 +2,9 @@
 import { stature } from '../../shared/footprints.js';
 export { stature };
 import * as THREE from 'three';
-import { OX, idx, inMap, rng, T, type Prop, type World } from '../../shared/world.js';
+import { OX, OY, idx, inMap, rng, T, type Prop, type World } from '../../shared/world.js';
+import { TRACK } from '../../shared/paunov-east.js';
+import { along, F, vineRows } from '../../shared/south.js';
 import { GREEN } from '../../shared/paunov.js';
 import { BALL, BIRCH, CHESTNUT, WILLOW } from '../../shared/trees.js';
 import { breath, drawn, surface } from './assets.js';
@@ -127,14 +129,15 @@ const FAR = [40, 105];
 /** All plants of one kind: one batch for every distance, filled with those in view. */
 class Kind {
   private m: Float32Array; private c: Float32Array; private x: Float32Array; private z: Float32Array; private to: { o: THREE.InstancedMesh; from: number; to: number }[] = [];
-  constructor(group: THREE.Group, at: Prop[], leaf: THREE.BufferGeometry[], leafy: THREE.Material, depth: THREE.Material, wood?: THREE.BufferGeometry, bark?: THREE.Material) {
+  constructor(group: THREE.Group, at: (Prop & { trellis?: number; crop?: boolean })[], leaf: THREE.BufferGeometry[], leafy: THREE.Material, depth: THREE.Material, wood?: THREE.BufferGeometry, bark?: THREE.Material) {
     const n = at.length, M = new THREE.Matrix4(), Q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), C = new THREE.Color();
     this.m = new Float32Array(n * 16); this.c = new Float32Array(n * 3); this.x = new Float32Array(n); this.z = new Float32Array(n);
     at.forEach((p, i) => { const q = Math.abs(Math.sin(p.x * 12.9 + p.y * 78.2)) % 1, [s] = stature(p);
       // Columnar poplars on the eastern field boundary share the broadleaf batch.
       const poplar = p.kind === 'tree' && p.v === 2 && p.x > OX + 2409;
-      const width = poplar ? s*.54 : s, height = poplar ? s*1.58 : s;
-      this.x[i] = p.x; this.z[i] = p.y - 0.45; M.compose(new THREE.Vector3(p.x, 0, p.y - 0.45), Q.setFromAxisAngle(up, q * 40), new THREE.Vector3(width, height * (0.92 + ((q * 7) % 1) * 0.2), width)).toArray(this.m, i * 16); C.setHSL(0.17 + ((q * 13) % 1) * 0.16, 0.34, 0.64 + ((q * 5) % 1) * 0.28).toArray(this.c, i * 3); });
+      const width = p.crop ? s*.65 : p.trellis ? s : poplar ? s*.54 : s;
+      const height = p.crop ? s*.54 : p.trellis ? s*1.19 : poplar ? s*1.58 : s;
+      this.x[i] = p.x; this.z[i] = p.y - 0.45; M.compose(new THREE.Vector3(p.x, p.trellis ?? 0, p.y - 0.45), Q.setFromAxisAngle(up, q * 40), new THREE.Vector3(width, height * (0.92 + ((q * 7) % 1) * 0.2), width)).toArray(this.m, i * 16); C.setHSL(0.17 + ((q * 13) % 1) * 0.16, 0.34, 0.64 + ((q * 5) % 1) * 0.28).toArray(this.c, i * 3); });
     const add = (g: THREE.BufferGeometry, mat: THREE.Material, from: number, to: number, d?: THREE.Material) => { const o = new THREE.InstancedMesh(g, mat, n); if (d) o.setColorAt(0, C); o.instanceMatrix.setUsage(THREE.DynamicDrawUsage); o.instanceColor?.setUsage(THREE.DynamicDrawUsage); o.count = 0; o.frustumCulled = false; o.castShadow = from === 0; o.receiveShadow = true; if (d) o.customDepthMaterial = d; group.add(o); this.to.push({ o, from, to }); };
     if (!n) return;
     leaf.forEach((g, i) => add(g, leafy, i ? FAR[i - 1] : 0, i === leaf.length - 1 ? 1e9 : FAR[i], depth));
@@ -228,9 +231,19 @@ export async function makeNature(world: World, quick: boolean, bed: (x: number, 
 { float through = max(0., dot(-geometryViewDir, directLight.direction)); reflectedLight.directDiffuse += directLight.color * diffuseColor.rgb * vec3(1.12, 1., .52) * (.009 + .2 * through * through * through) * ${glow.toFixed(2)}; }
 #endif`); }; return m; };
   const A = one(leafy(green, broadCut)), B = one(leafy(needle, pineCut)), dA = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: green, alphaTest: broadCut }), dB = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: needle, alphaTest: pineCut });
+  // The grape canopy reuses the leaf LODs, wind and alpha-tested shadows.
+  // Its height is independent of the vegetable beds on the other side.
+  const vines = vineRows.flatMap((s,i)=>Array.from({length:23},(_,j)=>{
+    const {x,y}=along(F,s+.17*Math.sin(j*3+i),-8-j*.88);
+    return {kind:'bush' as const,x:x+OX,y:y+OY+.45,v:(i+j)%3,trellis:1.02+.21*Math.cos(s+j*1.65)};
+  }));
+  const vegetables = Array.from({length:6},(_,i)=>Array.from({length:16},(_,j)=>{
+    const {x,y}=along(F,TRACK-4.5-i*2+.12*Math.cos(j+i),-11-j*.87);
+    return {kind:'bush' as const,x:x+OX,y:y+OY+.45,v:i%3,crop:true};
+  })).flat();
   const of = (k: string, v?: number, m = 4) => [...world.props, ...GREEN].filter((p) => p.kind === k && (v === undefined || p.v % m === v));
   const n = quick ? 0.48 : 1, plant = (t: Crown[], at: Prop[], leaf: THREE.Material, d: THREE.Material, stem = wood) => all.push(new Kind(group, at, t.map((q) => q.leaf), leaf, d, t[0].wood, stem));
-  for (let v = 0; v < 8; v++) { plant([tree(v, 230 * n), tree(v, 90 * n, 1.38), tree(v, 32 * n, 2.10)], of('tree', v, 8), A, dA, v === BIRCH ? white : wood); if (v < 4) all.push(new Kind(group, of('bush', v), [bush(v, 30 * n), bush(v, 13 * n, 1.4), bush(v, 7 * n, 1.8)], A, dA)); await breath(); }
+  for (let v = 0; v < 8; v++) { plant([tree(v, 230 * n), tree(v, 90 * n, 1.38), tree(v, 32 * n, 2.10)], of('tree', v, 8), A, dA, v === BIRCH ? white : wood); if (v < 4) all.push(new Kind(group, [...of('bush', v), ...vines.filter(p=>p.v===v), ...vegetables.filter(p=>p.v===v)], [bush(v, 30 * n), bush(v, 13 * n, 1.4), bush(v, 7 * n, 1.8)], A, dA)); await breath(); }
   for (let v = 0; v < 2; v++) plant([pine(v, 260 * n), pine(v, 120 * n, 1.4), pine(v, 48 * n, 2.1)], of('pine', v, 2).filter((p) => p.v !== 3), B, dB);
   plant([black(260 * n), black(120 * n, 1.4), black(48 * n, 2.1)], [...world.props, ...GREEN].filter((p) => p.kind === 'pine' && p.v === 3), B, dB);
   // The Christmas tree on the market

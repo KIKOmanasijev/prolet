@@ -1,7 +1,7 @@
 /** Local details join the existing south sheet batches. No new textures or per-frame work. */
 import { OX, OY } from '../../shared/size.js';
-import { along, orchardPoles, E1, E2, F, lengthOf } from '../../shared/south.js';
-import { MAK, makLocal } from '../../shared/paunov-east.js';
+import { along, vineRows, orchardPoles, E1, E2, F, lengthOf } from '../../shared/south.js';
+import { MAK, makLocal, TRACK, PEACH } from '../../shared/paunov-east.js';
 import type { Pt } from '../../shared/world.js';
 import type { V3 } from './shape.js';
 import type { Kit } from './south.js';
@@ -60,7 +60,36 @@ export function surfaceDetails(k:Kit, mine:(p:Pt)=>boolean, quick:boolean) {
       }
     }
   });
-  for(let s=205;s<258;s+=4.8) {
+  // Grape trellises parallel to the two wheel tracks, with a braced end
+  // post at the wire fence and the canopy carried on thin cross wires.
+  const garden=(s:number,o:number,h:number)=>v(point(F,s,o),h);
+  for(const [i,s] of vineRows.entries()) {
+    if(!mine(point(F,s,-17))) continue;
+    k.hard.tint('#9d947d').pipe(garden(s,-9,0),garden(s,-7.3,1.72),.057,.048,5);
+    for(let j=0;j<6;j++) {
+      const o=-7.65-3.45*j, h=1.81+.16*Math.sin(i*4+j);
+      k.hard.tint('#bcb196').pipe(garden(s,o,0),garden(s+.09,o,h),.073,.053,5);
+      if(!quick) k.shine.tint('#524939').pipe(garden(s,o,h-.14),garden(s,o-3.45,1.63),.013,.013,3);
+      k.hard.tint('#705032').pipe(garden(s-.2,o,0),garden(s+.12,o-.45,1.42),.05,.025,4);
+    }
+  }
+  // Leaning stakes on the western side of the track, and the aerial
+  // service drop that crosses the street above the low house.
+  if(mine(point(F,TRACK,-11))) {
+    for(let j=0;j<6;j++) {
+      const o=-9-3.65*j;
+      k.hard.tint('#937f69').pipe(garden(TRACK-2.33,o,0),garden(TRACK-2.45,o,1.72),.07,.05,5);
+    }
+    for(const s of [TRACK-11,TRACK+12]) {
+      let a=v(orchardPoles[1],8.1);
+      for(let i=1;i<=12;i++) {
+        const t=i/12, q=garden(TRACK+4+(s-TRACK-4)*t,6.3-39.5*t,8.1-2*t-3.1*t*(1-t));
+        k.shine.tint('#38342e').pipe(a,q,.015,.015,4);
+        a=q;
+      }
+    }
+  }
+  for(let s=PEACH+12;s<258;s+=4.8) {
     if(!mine(point(F,s,-16))) continue;
     for(let o=-10;o>=-22;o-=3) {
       const a=point(F,s,o), b=point(F,s,o-2.85);

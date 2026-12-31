@@ -7,13 +7,13 @@ import * as THREE from 'three';
 import { OX, OY, TOWN, W, H, type Pt } from '../../shared/world.js';
 import { MAK } from '../../shared/paunov-east.js';
 import { wearMarkings } from './roads.js';
-import { fanFence } from './peach.js';
+import { fanFence, peachHouse } from './peach.js';
 import { surfaceDetails, retaining } from './paunov-detail.js';
-import { BEDS, PEACH_FENCE, laySouth, part, RAILS, RINGS, SOUTH_BUILDINGS, SOUTH_FENCES, SOUTH_LAMPS, southLines, southStripes, type FenceKind } from '../../shared/south.js';
+import { BEDS, farmGate, PEACH_FENCE, laySouth, part, RAILS, RINGS, SOUTH_BUILDINGS, SOUTH_FENCES, SOUTH_LAMPS, southLines, southStripes, type FenceKind } from '../../shared/south.js';
 import { southLook, SOUTH_SIGNS, tallOf, type Sign } from '../../shared/south-looks.js';
 import { heightAt } from '../../shared/heights.js';
 import { breath, drawn, prepared } from './assets.js';
-import { Builder, sides, type Side } from './facade.js';
+import { Builder, sides, Side } from './facade.js';
 import { simple } from './ground.js';
 import { laySheet, RIM, SHEET, type Sheet } from './lay.js';
 import { bend, floorOf, levelled } from './land.js';
@@ -65,7 +65,13 @@ function steps(p: Pt[], d: number, fn: (a: Pt, b: Pt, i: number) => void) { let 
 const FENCES: Record<FenceKind, [number, (k: Kit, a: V3, b: V3, i: number) => void]> = {
   // White blocks of concrete, then a stretch of grey-green railing; some blocks are painted blue
   parapet: [2.4, (k, a, b, i) => { if (i % 3 !== 2) { k.hard.tint(i % 24 > 18 ? ['#5f93bd', '#7fb0cf', '#d9dfe0'][i % 3] : '#dedcd5').beam(a[0], a[2], b[0], b[2], 0.32, -0.1, 0.98, 2); return; } k.shine.tint('#7f9488'); for (const y of [0.25, 0.6, 0.98]) k.shine.pipe([a[0], y, a[2]], [b[0], y, b[2]], 0.03, 0.03, 4); for (let t = 0; t <= 1; t += 0.25) k.shine.pipe([a[0] + (b[0] - a[0]) * t, 0, a[2] + (b[2] - a[2]) * t], [a[0] + (b[0] - a[0]) * t, 0.98, a[2] + (b[2] - a[2]) * t], 0.025, 0.025, 4); }],
-  mesh: [2.6, (k, a, b) => { k.hard.tint('#a8a49a').beam(a[0], a[2], b[0], b[2], 0.2, -0.2, 0.42, 2); posts(k, a, b, 1.7, '#7a5a48'); k.names.quad([a[0], 0.42, a[2]], [b[0], 0.42, b[2]], [b[0], 1.66, b[2]], [a[0], 1.66, a[2]], picture('mesh')); }],
+  mesh: [2.6, (k,a,b,i) => {
+    const top=1.68+.055*Math.sin(i*16);
+    k.hard.tint('#9a9280').beam(a[0],a[2],b[0],b[2],.15,-.18,.14,2);
+    k.hard.tint(i%3?'#aaa18f':'#908574').pipe([a[0],-.08,a[2]],[a[0]+.05*Math.cos(i),top+.12,a[2]],.067,.055,5);
+    for (const y of [.18,1.61]) k.shine.tint('#675542').pipe([a[0],y,a[2]],[b[0],y,b[2]],.012,.012,4);
+    k.names.quad([a[0],.13,a[2]],[b[0],.13,b[2]],[b[0],1.63,b[2]],[a[0],1.63,a[2]],picture('mesh'));
+  }],
   pipe: [2.2, (k, a, b) => { k.shine.tint('#8b9095'); for (const y of [0.45, 0.95]) k.shine.pipe([a[0], y, a[2]], [b[0], y, b[2]], 0.028, 0.028, 4); posts(k, a, b, 0.95, '#8b9095'); }],
   rail: [2.2, (k, a, b, i) => { k.hard.tint(i % 2 ? '#ecebe6' : '#c8322f').beam(a[0], a[2], b[0], b[2], 0.25, -0.6, 0.3, 2); k.shine.tint('#c04038'); k.shine.pipe([a[0], 0.95, a[2]], [b[0], 0.95, b[2]], 0.03, 0.03, 4); posts(k, a, b, 0.95, '#c04038'); }],
   iron: [2.4, (k, a, b) => { k.hard.tint('#dcd9d0').beam(a[0], a[2], b[0], b[2], 0.24, -0.3, 0.5, 2); posts(k, a, b, 1.75, '#26282a'); k.names.quad([a[0], 0.5, a[2]], [b[0], 0.5, b[2]], [b[0], 1.75, b[2]], [a[0], 1.75, a[2]], picture('bars')); }],
@@ -153,7 +159,7 @@ export class South {
     if (this.mats) return this.mats;
     const small = this.quick ? 0.5 : 1, map = drawn(WIDTH * small, Math.ceil(tall * small), (c) => { c.scale(small, small); paintNames(c); }), std = (o: THREE.MeshStandardMaterialParameters) => new THREE.MeshStandardMaterial(o); map.anisotropy = this.quick ? 4 : 12;
     const names = std({ map, alphaTest: 0.35, roughness: 0.55, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: 0, side: THREE.DoubleSide }), glow = std({ vertexColors: true, roughness: 0.4, emissive: '#fff2d8', emissiveIntensity: 0 });
-    this.lit.push({ material: names, day: 0.04, night: 0.7 }, { material: glow, day: 0.05, night: 1.6 });
+    this.lit.push({ material: names, day: 0.015, night: 0.075 }, { material: glow, day: 0.05, night: 1.6 });
     return (this.mats = { names, glow, hard: std({ vertexColors: true, roughness: 0.9, side: THREE.DoubleSide }), shine: std({ vertexColors: true, roughness: 0.34, metalness: 0.54, side: THREE.DoubleSide }), mirror: std({ vertexColors: true, roughness: 0.07, metalness: 0.65, side: THREE.DoubleSide, envMapIntensity: 1.5 }), leaf: std({ vertexColors: true, roughness: 1, flatShading: true }), clear: std({ vertexColors: true, transparent: true, opacity: 0.28, roughness: 0.08, metalness: 0.2, side: THREE.DoubleSide, depthWrite: false }),
       kerb: std({ vertexColors: true, roughness: 0.95 }), line: wearMarkings(std({ vertexColors: true, color: '#dcdad0', roughness: 0.8, transparent: true, opacity: 0.8, side: THREE.DoubleSide, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 })) });
   }
@@ -183,6 +189,18 @@ export class South {
     /* ---- what stands along the street ---- */
     const kit = new Kit(), at = (p: Pt, y = 0): V3 => [p[0] + OX, y, p[1] + OY];
     for (const [kind, p] of SOUTH_FENCES) {
+      if (p === farmGate) {
+        if (mine(mid(p))) {
+          const panel = new Side(M(p[0]),M(p[1])), iron=kit.shine.tint('#2e3132');
+          panel.box(iron,0,.03,panel.l,.52,-.035,.035);
+          for(let i=0;i<=32;i++) {
+            const t=i/32, x=t*panel.l, h=1.62+.42*Math.sin(t*Math.PI);
+            iron.pipe(panel.p(x,.1),panel.p(x,h+.07),i%16?.019:.055,.018,5);
+            if(i) iron.pipe(panel.p(x-panel.l/32,1.62+.42*Math.sin((i-1)*Math.PI/32)),panel.p(x,h),.037,.037,5);
+          }
+        }
+        continue;
+      }
       if (p === PEACH_FENCE) { if (mine(mid(p))) fanFence(kit,this.quick); continue; }
       const [d, one] = FENCES[kind]; steps(p, d, (a, b, i) => { if (mine([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2])) one(kit, at(a), at(b), i); }); }
     for (const [p, a, b] of BEDS) steps(part(p, a, b), 1.5, (q, r, i) => { if (!mine(q)) return; const [x, , z] = at(q), [u, , w] = at(r), v = (i * 7919) % 11; kit.leaf.tint(v < 2 ? '#5a2430' : v < 5 ? '#34521f' : '#3f6126'); if (v === 9) return; if (v === 3 || v === 8) { const h = 1 + v * 0.07; kit.leaf.tint('#2f4a22').lathe(x, 0, z, [[0.14, 0], [0.34, 0.2], [0.36, h * 0.4], [0.2, h * 0.8], [0, h]], 7); return; } const h = 0.52 + (v % 4) * 0.05; kit.leaf.beam(x, z, u, w, 0.72, 0, h, 1); });
@@ -194,7 +212,7 @@ export class South {
     surfaceDetails(kit, mine, this.quick);
     for (const s of [kit.hard, kit.shine, kit.names]) bend(s, 4);
     await breath();
-    const more = landmarks(kit, mine, this.quick), wall_ = pitWall(mine); if (wall_) g.add(wall_); await breath();
+    const more = landmarks(kit, mine), wall_ = pitWall(mine); if (wall_) g.add(wall_); await breath();
 
     /* ---- the houses, with their names ---- */
     const b = new Builder(), parts = [b.walls, b.trim, b.roof, b.flat, b.metal, b.glass, b.shops.rooms, b.shops.panes, b.shops.frames, b.shops.decals]; let n = 0;
@@ -202,7 +220,22 @@ export class South {
       if (more.has(id)) continue; const p = outline.map(M), look = southLook(id, outline), signs = SOUTH_SIGNS.filter((s) => s.on === id), all = sides(p);
       // Shops can be walked into from the street, so their floor is where the signs hang
       const front = signs[0] ? wall(p, signs[0].face) : null, floor = front ? Math.max(heightAt(front.p(0.5, 0, 0.4)[0], front.p(0.5, 0, 0.4)[2]), heightAt(front.p(front.l - 0.5, 0, 0.4)[0], front.p(front.l - 0.5, 0, 0.4)[2])) + 0.04 : floorOf(p);
-      levelled(parts, floor, () => b.house(p, look));
+      if (id === 'peach-front') {
+        levelled([...kit.all,...parts],floor,()=>peachHouse(kit,b,this.quick));
+        n++;
+        continue;
+      }
+      levelled(parts, floor, () => {
+        b.house(p, look);
+        if(id==='vine-white' || id==='vine-cream') {
+          const face=wall(p,look.front![0]), x=face.l*.56, h=6.05+(look.rise??2);
+          // Solar water heater angled down the street-facing roof slope.
+          const a=face.p(x,h+.49,-4.6), d=face.p(x+2.15,h+.49,-4.6);
+          b.metal.tint('#ced2c9').pipe(a,d,.24,.24,10);
+          b.metal.tint('#304659').quad(face.p(x,h-.44,-3.14),face.p(x+2.12,h-.44,-3.14),d,a);
+          for(const u of [x,x+2.12]) b.metal.tint('#747776').pipe(face.p(u,h-.65,-4.6),face.p(u,h+.49,-4.6),.044,.044,4);
+        }
+      });
       levelled([kit.names, kit.shine], floor, () => { for (const s of signs) { const w = wall(p, s.face), half = Math.min(s.w / 2, w.l / 2 - 0.05), k = Math.max(half + 0.05, Math.min(w.l - half - 0.05, w.l * s.at)), o = (s.o ?? 0) + 0.2; w.rect(kit.names, k - half, s.z, k + half, s.z + s.h, o, picture(name(s))); w.box(kit.shine.tint('#5a5d61'), k - half - 0.04, s.z - 0.04, k + half + 0.04, s.z + s.h + 0.04, (s.o ?? 0) - (s.o ? 0.1 : 0), o - 0.01); } });
       for (const s of all) for (let k = 0, q = Math.max(1, Math.round(s.l / 5)); k < q; k++) { const a = s.p((s.l * k) / q, 0, 0.03), e = s.p((s.l * (k + 1)) / q, 0, 0.03), up = floor - heightAt(a[0], a[2]), to = floor - heightAt(e[0], e[2]); if (Math.max(up, to) < 0.06) continue; b.walls.tint('#a9a498').quad([a[0], -0.4, a[2]], [e[0], -0.4, e[2]], [e[0], Math.max(-0.4, to), e[2]], [a[0], Math.max(-0.4, up), a[2]], [0, 0, s.l / q / 3, 0.5]); }
       if (++n % 4 === 0) await breath();

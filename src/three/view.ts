@@ -8,6 +8,7 @@ import { inHub } from '../../shared/greenhub.js';
 import { inGym } from '../../shared/gym.js';
 import { inHome } from '../../shared/homes.js';
 import { inStation, out as stationAt, walled } from '../../shared/station.js';
+import { SOUTH_LAMPS } from '../../shared/south.js';
 import { BAR, H, idx, inMap, OX, OY, T, W, type World } from '../../shared/world.js';
 import type { Ctx } from '../canvas.js';
 import { bubble, label, nameTag } from '../labels.js';
@@ -139,6 +140,14 @@ export class View3D {
     v.south = new South(quick, v.lit, ground.paint); s.add(v.south.group);
     v.flow = ground.tick; v.grow = nature.grow; v.trees = nature.look; cells(town); cells(street.group); cells(ground.group, 180); v.indoors = bar.group.children.filter((o) => (o as THREE.Group).isGroup); v.outdoor = street.lamps; v.indoor = [...bar.lamps, ...station.lamps, ...LAMPS, ...HUB_LAMPS, ...HOME_LAMPS]; v.station = station.group; v.lasting = [town, street.group, bar.group, station.group, park, nature.group]; v.trees_ = nature.group; v.gates = station.tick; v.doors = bar.tick;
     s.add(ground.group, town, bar.group, station.group, park, street.group, nature.group, v.onTables, v.cars.root, v.oil.mesh, v.litter.root, v.crowd.root, v.rope); v.rope.frustumCulled = false; v.rope.castShadow = true; v.rope.visible = false;
+    // Feed the lamp heads into the existing nearest-light pool. A pole's
+    // decorative bulb alone cannot light the street or a passing car.
+    for (const [x,z,turn,arms] of SOUTH_LAMPS) {
+      for (let i=0;i<arms;i++) {
+        const a=turn+i*2*Math.PI/arms, reach=arms>2 ? 1.55 : 2.15;
+        v.outdoor.push(new THREE.Vector3(OX+x+reach*Math.cos(a), arms>2?11.15:8.25, OY+z+reach*Math.sin(a)));
+      }
+    }
     if (!v.phone) v.still = new Still(v.renderer, v.sun, [ground.group, town, bar.group, station.group, park, street.group, nature.group, v.south.group]);
     if (v.farsun) { for (const o of v.lasting) if (o !== nature.group) FarSun.cast(o); nature.wide(); Probe.show(ground.group); }
     v.valley = [ground.group, town, bar.group, station.group, park, street.group, nature.group, v.south.group, v.oil.mesh, v.litter.root];
@@ -158,7 +167,11 @@ export class View3D {
           day *= mix(vec3(1.), vec3(.67,.49,.45), dusk); day = mix(vec3(.62, .74, .86), day, smoothstep(.0, .22, n.y)); day = mix(day, vec3(.5, .54, .58) * (.75 + .35 * max(n.y, 0.)), grey * .9); day += (1. - grey) * vec3(1.,.52,.23) * dusk * exp(-5. * up) * (.32 + toward);
           day += (1. - grey) * vec3(1.,.84,.62) * (.003 / (1.003 - toward) + 8. * smoothstep(.99996, .999995, toward));
           day = mix(day, floor_ * (1. - .35 * grey), below * (1. - smoothstep(-.1, .0, n.y)));
-          vec3 dark = mix(vec3(.030, .040, .075), vec3(.006, .010, .028), smoothstep(0., .6, n.y)); vec3 g = floor(n * 210.); float st = step(.9983, h(g)) * smoothstep(.05, .3, n.y); dark += st * vec3(.8, .86, 1.) * (.3 + .7 * h(g + 3.));
+          vec3 dark = mix(vec3(.030, .040, .075), vec3(.006, .010, .028), smoothstep(0., .6, n.y)); // Keep each star inside its sky cell with a soft, pixel-sized profile.
+          vec3 star = n*210., g = floor(star), offset = fract(star)-.5;
+          float st = step(.995, h(g)) * smoothstep(.05, .3, n.y);
+          st *= 1. - smoothstep(.012,.18,dot(offset,offset));
+          dark += st * vec3(.64, .72, .9) * (.3 + .7 * h(g + 3.));
           gl_FragColor = vec4(mix(day, dark, night) * boost, 1.); 
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
@@ -304,6 +317,8 @@ export class View3D {
   private size(w: number, h: number) {
     const css = this.canvas; if (this.count % 15 === 0 || !this.wide[0]) this.wide = [css.clientWidth || w, css.clientHeight || h];
     const [W0, H0] = this.wide, L = this.shows, dpr = Math.min(this.q.dpr, L.dpr, window.devicePixelRatio || 1, Math.sqrt(Math.min(this.q.pixels, L.pixels) / (W0 * H0))) * this.quality, a = Math.round(W0 * dpr), b = Math.round(H0 * dpr);
+    // A restored or pre-sized canvas can already match the viewport on frame one.
+    if (Math.abs(this.camera.aspect-W0/H0)>.001) this.shape(W0/H0);
     if (this.eyes) { // drawn with fewer pixels than the page has, and sharpened up to them
       const full = Math.min(this.q.dpr, window.devicePixelRatio || 1), k = Math.min(full, L.dpr, Math.sqrt(Math.min(this.q.pixels, L.pixels) / (W0 * H0))) * this.quality, A = Math.round(W0 * full), B = Math.round(H0 * full);
       this.eyes.size(Math.round(W0 * k), Math.round(H0 * k)); if (css.width !== A || css.height !== B) { this.renderer.setPixelRatio(1); this.renderer.setSize(A, B, false); this.shape(W0 / H0); } return;

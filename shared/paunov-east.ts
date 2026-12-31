@@ -33,4 +33,10 @@ const road: Pt[] = [[2135.3,183.2],[2171.8,163.6],[2243.9,119.9],[2348,57],[2383
 const [a,b] = road.slice(-2), run = road.slice(1,-1).reduce((s,[x,y],i)=>s+Math.hypot(x-road[i][0],y-road[i][1]),0);
 const t = (station(road,41.91525,22.44162)-run)/Math.hypot(b[0]-a[0],b[1]-a[1]);
 export const EAST: Pt[] = [...road.slice(0,-1), [a[0]+t*(b[0]-a[0]),a[1]+t*(b[1]-a[1])]];
-export const PEACH = station(EAST,41.9145,22.4402);
+// June 2026. These are camera positions on the road, not building centres.
+// The paired views at the farm track place the carport beyond the vineyard.
+// The house is still west of the orchard view, seen looking back across it.
+export const APPROACH = station(EAST,41.9143023,22.4397563);
+export const TRACK = station(EAST,41.9144477,22.4400779) + 1.7;
+export const ORCHARD = station(EAST,41.91473,22.4407);
+export const PEACH = TRACK + 36;

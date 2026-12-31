@@ -7,7 +7,6 @@ import { heightAt } from '../../shared/heights.js';
 import { BINS, BOLLARDS, BUS_YARD, CABINS, CANOPIES, CYPRESSES, FLAGS, POLES, PYLONS, ROAD_SIGNS, SOUTH_BUILDINGS } from '../../shared/south.js';
 import { spot } from '../../shared/paunov.js';
 import type { Pt } from '../../shared/world.js';
-import { peachHouse } from './peach.js';
 import { Side, sides } from './facade.js';
 import { floorOf, levelled } from './land.js';
 import type { V3 } from './shape.js';
@@ -18,15 +17,13 @@ const middle = (p: Pt[]): Pt => [p.reduce((s, q) => s + q[0], 0) / p.length, p.r
 const grown = (p: Pt[], k: number): Pt[] => { const [x, y] = middle(p); return p.map(([a, b]) => { const l = Math.hypot(a - x, b - y) || 1; return [a + ((a - x) / l) * k, b + ((b - y) / l) * k]; }); };
 
 /** Builds what stands on this piece of land. Returns the houses that need nothing else. */
-export function landmarks(k: Kit, mine: (p: Pt) => boolean, quick = false): Set<string> {
+export function landmarks(k: Kit, mine: (p: Pt) => boolean): Set<string> {
   const done = new Set<string>(), house = (id: string) => { const h = SOUTH_BUILDINGS.find(([n]) => n === id)!; return mine(middle(h[1])) ? h[1].map(M) : null; };
   const level = (p: Pt[], make: () => void, up = 0) => levelled(k.all, heightAt(...middle(p)) + up, make);
   const lid = (s: Kit['hard'], p: Pt[], y: number, down = false) => { const v = p.map(([x, z]) => new THREE.Vector2(x, z)); for (const t of THREE.ShapeUtils.triangulateShape(v, [])) { const [a, b, c] = t.map((i): V3 => [p[i][0], y, p[i][1]]), up = (b[0] - a[0]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[0] - a[0]) < 0; if (up !== down) s.tri(a, b, c); else s.tri(a, c, b); } };
   const band = (s: Kit['hard'], p: Pt[], y0: number, y1: number) => { for (const w of sides(p)) w.rect(s, 0, y0, w.l, y1, 0); };
 
   northmarks(k, mine, done); eastmarks(k, mine); westmarks(k, mine);
-  const peach = house('peach-front');
-  if (peach) { done.add('peach-front'); levelled(k.all, floorOf(peach), () => peachHouse(k,quick)); }
   /* ---- petrol stations: a roof on posts, pumps below it ---- */
   for (const [id, { roof, posts, pumps }] of Object.entries(CANOPIES)) if (mine(middle(roof))) {
     const p = roof.map(M), luk = id.startsWith('lukoil'), white = id === 'mak-karev', y = luk ? 5 : 4.6, tall = luk ? 1.05 : 0.9;

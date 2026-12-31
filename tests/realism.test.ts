@@ -53,3 +53,25 @@ test('padded seats and bottle profiles remain valid for the room mesh batches', 
     expect(shape.index.every(i=>Number.isInteger(i) && i>=0 && i<n)).toBe(true);
   }
 });
+
+test('bloom uses contiguous bilinear taps for both axes and both colour pipelines', () => {
+  for (const hdr of [false,true]) {
+    const steps: number[]=[];
+    let target: THREE.WebGLRenderTarget | null=null;
+    const renderer={
+      toneMappingExposure:1,
+      setRenderTarget(t:THREE.WebGLRenderTarget|null) { target=t; },
+      render(scene:THREE.Scene) {
+        const material=(scene.children[0] as THREE.Mesh | undefined)?.material as THREE.ShaderMaterial | undefined;
+        const u=material?.uniforms;
+        if(!target || !u?.cut || !u.dir) return;
+        const {x,y}=u.dir.value;
+        steps.push(Math.hypot(x*target.width,y*target.height));
+      },
+    };
+    const lens=new Lens(renderer as unknown as THREE.WebGLRenderer,new THREE.DepthTexture(4,4),hdr);
+    lens.size(1919,1079);
+    lens.draw(new THREE.Scene(),new THREE.PerspectiveCamera(),1,10,0);
+    expect(steps.slice(-4).map(n=>Math.round(n*1000))).toEqual([1000,1000,1000,1000]);
+  }
+});

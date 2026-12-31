@@ -9,7 +9,7 @@ import { AROUND } from './around-data.js';
 import { gymTables, OUTLINE } from './gym.js';
 import { DOWN2, KAREV_SOUTH_CABINS, KAREV_SOUTH_CROSSINGS, KAREV_SOUTH_HOUSES, KAREV_SOUTH_LAWNS, KAREV_SOUTH_PINS, KAREV_SOUTH_PLACES, karevSouthFences, karevSouthLamps, karevSouthTrees, layKarevSouth, MAK_CANOPY, RAILS_WEST, UP2 } from './karev-south.js';
 import { KAREV_CABINS, KAREV_CROSSINGS, KAREV_HOUSES, KAREV_LAWNS, KAREV_PINS, KAREV_PLACES, karevFences, karevLamps, karevTrees, layKarev, openKarev } from './karev.js';
-import { E1, EAST, MAK, makLocal, PEACH } from './paunov-east.js';
+import { E1, EAST, MAK, makLocal, PEACH, APPROACH, TRACK, ORCHARD } from './paunov-east.js';
 import { MARKET_LOT } from './market.js';
 import { inWest, layWest, layWestMouths, RAIL_WEST, WEST_CABINS, WEST_CANOPIES, WEST_CARS, WEST_HOUSES, WEST_LAMP_POSTS, WEST_LAWNS, WEST_PINS, WEST_PLACES, WEST_TREES, westFences, westLines, westSolid } from './west.js';
 import { EAST_CARS, EAST_HOUSES, EAST_LAMP_POSTS, EAST_PINS, EAST_PLACES, EAST_TREES, eastFences, eastLawns, gates, inEast, layEast, layEastMouths, offEast } from './east.js';
@@ -57,7 +57,9 @@ export const frontage = (u: number, o: number) => at(F, PEACH+u,o);
 export const peachCar = along(F, PEACH-11, -10.7);
 export const approach: Pt[] = [[2092,205],EAST[0]];
 const end = long(F);
-export const orchardPoles = [198,232,264,298,end-1].map(s=>at(F,s,6.3));
+export const vineRows = Array.from({length:7},(_,i)=>TRACK+3.1+i*2.85);
+export const farmGate = [at(F,TRACK-15,-7),at(F,TRACK-10.4,-7)];
+export const orchardPoles = [APPROACH+4,TRACK+4,PEACH,232,264,298,end-1].map(s=>at(F,s,6.3));
 export const stationParking = [[230,-19],[287.3,14.1]].map(([s,o])=>{
   const {x,y,ux,uy}=along(E1,s,o);
   return {x,y,a:o>0 ? Math.atan2(uy,ux) : Math.atan2(ux,-uy)};
@@ -73,6 +75,8 @@ const A: Pt[] = [spot(80, -3.25), spot(118, -3.25), [197.5, 197.2], [225, 227.4]
 const INDUSTRY: Pt[] = [[559, 336], [568, 338.5], [593, 348], [628, 359], [685, 372], [709, 379], [721, 387], [729, 397], [731, 406], [729.5, 416], [720, 422], [702, 422], [666, 418], [589, 410], [501, 400], [472, 402]];
 /** Streets that begin here: width, line. */
 export const SIDE_STREETS: [number, Pt[]][] = [
+  // Junction at the east end of the school fence, OSM way 183877793.
+  [4.8, [[2243.9,119.9],[2241.4,116.4],[2238,111.9],[2238.6,109.6]]],
   [6, [[193, 187], [196, 179], [217, 122], [228, 95], [236, 72]]], // 9ти Мај
   [5, [[213, 181], [255, 215.5], [297, 246], [330, 271], [325, 280]]], [4, [[206, 190], [213, 181]]],
   [6, [[242, 262], [239, 268], [225, 272], [193, 267], [170, 261]]], [6, [[239, 268], [257, 277], [278, 289], [298, 300], [326, 307]]], // to the railway station
@@ -126,7 +130,7 @@ export const MAK_ISLAND: Pt[] = [[1256,146.4],[1276,149.1],[1275.8,150.6],[1255.
 export const COURTS: [number, Pt[]][] = [[CONCRETE, [spot(142.6, -44.6), spot(148.7, -44.6), spot(148.7, -47.8), spot(142.6, -47.8)]], [COURT, [[1983, 147], [1984, 161], [2009, 161], [2009, 147]]], [COURT, [[1989, 75], [1987, 132], [2011, 133], [2013, 75]]], [COURT, [[777, 98.5], [788, 116], [797, 110], [799, 108.5], [787, 91]]],
   [PAVER, MAK_ISLAND]]; // the strip with the sign of Макпетрол, between the road and the pumps
 /** Lawns one can walk on. */
-export const LAWNS: Pt[][] = [...NORTH_LAWNS, ...KAREV_LAWNS, ...KAREV_SOUTH_LAWNS, [[1979, 72], [2226, 66], [2236, 108], [2152, 160], [2098, 186], [2000, 211], [1978, 212]], ...WEST_LAWNS, ...eastLawns([B, C, D, E1, E2, F].flatMap((p) => beside(p, -24))), [...beside(E2, -15), ...beside(E2, 15).reverse()], [[1905, 212], [2000, 214], [2040, 208], [2130, 178], [2136, 188], [2070, 230], [2000, 240], [1905, 230]], [...beside(F, -13), ...beside(F, 13).reverse()], [[700, 88], [752, 170], [778, 157], [828, 120], [850, 108], [800, 75]],
+export const LAWNS: Pt[][] = [plot(F,139,244,-30,-57), ...NORTH_LAWNS, ...KAREV_LAWNS, ...KAREV_SOUTH_LAWNS, [[1979, 72], [2226, 66], [2236, 108], [2152, 160], [2098, 186], [2000, 211], [1978, 212]], ...WEST_LAWNS, ...eastLawns([B, C, D, E1, E2, F].flatMap((p) => beside(p, -24))), [...beside(E2, -15), ...beside(E2, 15).reverse()], [[1905, 212], [2000, 214], [2040, 208], [2130, 178], [2136, 188], [2070, 230], [2000, 240], [1905, 230]], [...beside(F, -13), ...beside(F, 13).reverse()], [[700, 88], [752, 170], [778, 157], [828, 120], [850, 108], [800, 75]],
   // The grass on both sides of every street: nobody bumps into the end of a pavement
   ...[A, B, C, D, E1, E2, F, SOUTHWARD, NORTHWARD].flatMap((p) => strips(p, 42)), ...SIDE_STREETS.flatMap(([, p]) => strips(p, 26)), ...RINGS.map(([x, y]): Pt[] => [[x - 45, y - 45], [x + 45, y - 45], [x + 45, y + 45], [x - 45, y + 45]])].map((p) => p.map(([x, y]): Pt => [Math.min(x, W - OX - 4), Math.min(y, H - OY - 4)])); // and nobody reaches the edge of the map
 function strips(p: Pt[], r: number) {
@@ -166,6 +170,13 @@ export function laySouth(pen: Pen, north = true) {
   pen.poly(plot(E2,4,106,-.48,.48),CONCRETE);
   for (const [x, y, r, R] of RINGS) { pen.disc(x, y, R, ROAD); pen.disc(x, y, r, GRASS); }
   for (const [p, a, b] of BEDS) pen.line(part(p, a, b), 1.2, GRASS);
+  // Twin gravel tracks have a grassy centre, with a wider apron on the pavement.
+  pen.poly(plot(F,TRACK-2.45,TRACK+2.45,-3.75,-9),GRAVEL);
+  for (const offset of [-.91,.91]) pen.poly(plot(F,TRACK+offset-.49,TRACK+offset+.49,-8,-39),GRAVEL);
+  pen.poly(plot(F,TRACK-7,TRACK+7,-30,-33),GRAVEL);
+  pen.poly(plot(F,TRACK-15,TRACK-10.4,-4,-14),CONCRETE);
+  pen.poly(plot(F,145,188,3.7,8.1),GRAVEL);
+  pen.poly(plot(F,176,181,7,18),PAVER);
   pen.poly(plot(F,PEACH-14,PEACH-8,-3.6,-16),CONCRETE);
   pen.poly(plot(F,PEACH+6,PEACH+9,-6,-16),PAVER);
   pen.poly(plot(F,end-65,end-9,3.7,13),GRAVEL);
@@ -200,6 +211,15 @@ export const SOUTH_FENCES: [FenceKind, Pt[]][] = [
   ['mesh', beside(part(F,end-9,end),7.5)],
   ['mesh', beside(part(F,PEACH+17,end-16),-7.3)],
   ['mesh', beside(part(F,end-14,end),-7.3)],
+  ['iron', farmGate],
+  ['mesh', [at(F,TRACK+2.25,-7.1),frontage(-14.25,-7.1)]],
+  ['mesh', [at(F,TRACK+2.25,-7.1),at(F,TRACK+2.25,-29)]],
+  ['mesh', [frontage(-14.25,-7.1),frontage(-14.25,-25)]],
+  ['mesh', [frontage(-14.25,-25),frontage(-7.5,-25)]],
+  ['mesh', [at(F,TRACK-2.4,-8),at(F,TRACK-2.4,-29)]],
+  ['wood', [at(F,144,8.3),at(F,176,8.3)]],
+  ['mesh', [at(F,181,8.3),at(F,195,8.3)]],
+  ['mesh', [frontage(9.5,-7),frontage(17,-7.3)]],
   ['low', PEACH_FENCE],
   ['wood', [[648, 422.5], [661, 424]]], ['wood', [[671, 424.5], [712, 428]]],
 ].flatMap(([k, p]): [FenceKind, Pt[]][] => gates(p as Pt[]).map((q) => [k as FenceKind, q]));
@@ -226,6 +246,17 @@ const SEEN: [string, Pt[]][] = [
   ['tigar-grey', plot(F,end-38,end-27,11,23)],
   ['tigar-shops', plot(F,end-24,end-11,12,25)],
   ['garden-shed', plot(F,end-28,end-20,-15,-22)],
+  // Estimated extents from the two north views at TRACK. The field by
+  // ORCHARD stays open, with houses at its edges and behind the vines.
+  ['vine-white', plot(F,TRACK-17,TRACK-3,-33,-43)],
+  ['vine-ochre', plot(F,TRACK+4,TRACK+17,-30,-40)],
+  ['vine-annex', plot(F,TRACK-4,TRACK+3,-41,-47)],
+  ['vine-cream', plot(F,157,173,16,28)],
+  ['vine-shed', plot(F,146,155,19,26)],
+  ['field-brick', plot(F,189,201,26,36)],
+  ['field-cream', plot(F,247,259,21,33)],
+  ['orchard-back', plot(F,ORCHARD+3,ORCHARD+14,-43,-53)],
+  ['orchard-cottage', plot(F,ORCHARD+16,ORCHARD+28,-37,-46)],
   ['peach-front', plot(F,PEACH-7.5,PEACH+7.5,-15,-26)],
   ['mill-gate', [[651, 426.5], [657.5, 427.2], [657, 432], [650.5, 431.3]]],
 ];
@@ -298,7 +329,20 @@ export const SOUTH_TREES: [PropKind, number, number, number][] = ([
   ...row('tree', 0, E1, 289, 322, 11, 18.4),
   ...row('tree', 0, MAK_ISLAND.slice(0,2), 10, 18, 7, .85),
   ...row('tree', 2, E2, 14, 98, 14, -10.4), ...row('tree', 0, E2, 112, 205, 10.4, -15), ...row('tree', 0, E2, 112, 262, 11.6, 12.6), ...row('tree', 0, E2, 332, 500, 17, 13.4), ...row('bush', 2, E2, 330, 505, 9, -12.8), ...row('pine', 0, E2, 116, 205, 23, -24),
-  ...row('tree', 3, F, PEACH-6, PEACH+6, 5, -10.8),
+  ...row('tree', 3, F, PEACH-5.7, PEACH+6, 9.4, -10.8),
+  ...row('bush', 1, F, TRACK-10,TRACK-2,1.2,-7.6),
+  ...row('tree', 3, F, 140,158,6.3,-26),
+  ...row('tree', 3, F, 182,194,5.6,-27),
+  ...row('tree', 0, F, 194,222,7.6,-34),
+  ...row('bush', 1, F, PEACH-14,PEACH-7.6,.88,-24),
+  ...row('bush', 0, F, PEACH-14,PEACH-8,1.15,-28),
+  ...row('tree', 2, F, 175,218,9,-47),
+  ...row('tree', 3, F, 141,158,7.5,-17),
+  ...row('bush', 2, F, 180,187,1.1,-8.3),
+  ...row('bush', 0, F, 146,175,1.85,9.2),
+  ...row('tree', 3, F, 153,176,8.1,12),
+  ...row('bush', 1, F, 183,203,2.3,14),
+  ...row('bush', 2, F, 201,247,2.7,32),
   ...row('bush', 0, F, PEACH-7, PEACH+5, 1.5, -7.9),
   // Pines in the planted divide are halfway between the two carriageways at
   // each easting. The tapered painted area east of the planting stays clear.
@@ -309,8 +353,8 @@ export const SOUTH_TREES: [PropKind, number, number, number][] = ([
   ...row('pine', 1, F, 80, 132, 4.5, 9.8),
   ...row('pine', 1, F, end-37,end-3,8.5,-10),
   ...row('tree', 2, F, end-9,end,3.8,15),
-  ...row('tree', 3, F, 202,end-35,8.4,-14),
-  ...row('bush', 1, F, 198,end-18,3.5,-8.4),
+  ...row('tree', 3, F, PEACH+12,end-35,8.4,-14),
+  ...row('bush', 1, F, PEACH+10,end-18,3.5,-8.4),
   ...row('bush', 2, F, PEACH+20,end-66,4.3,8.4),
   ...row('pine', 3, [[1980, 208.5], [2000, 207.4], [2040, 200], [2092, 184.5], [2126, 171]], 2, 150, 4.2, 0), ...row('pine', 3, [[2146, 163.5], [2233, 111]], 4, 98, 5.4, -3),
   ...row('tree', 0, [[2016, 196], [2070, 178], [2122, 160]], 6, 110, 13, 0), ...row('tree', 2, [[2020, 150], [2070, 146]], 4, 50, 11, 0), ...row('pine', 1, [[2020, 102], [2066, 100]], 4, 46, 12, 0), ...row('tree', 4, [[2146, 104], [2178, 88]], 2, 36, 9, 0), ...row('tree', 0, [[1920, 244], [2010, 250], [2060, 240]], 4, 140, 12, 0),
@@ -318,7 +362,7 @@ export const SOUTH_TREES: [PropKind, number, number, number][] = ([
 ] as [PropKind, number, number, number][]).filter(([, x, y]) => offEast(x, y, 0.5)).concat(WEST_TREES());
 /** Tall lamps between the carriageways with two arms, or at the side with one. x, y, direction of the arms in radians, how many. */
 export const SOUTH_LAMPS: [number, number, number, number][] = [
-  ...[PEACH+4,PEACH+39,PEACH+74,PEACH+109,end-3].filter(s=>s<end).map((s): [number,number,number,number]=>{
+  ...[APPROACH+14,PEACH+4,PEACH+39,PEACH+74,PEACH+109,end-3].filter(s=>s<end).map((s): [number,number,number,number]=>{
     const q=along(F,s,-6.1); return [q.x,q.y,Math.atan2(q.ux,-q.uy),1];
   }),
   ...[[B, 22, long(B) - 14], [C, 20, long(C) - 14], [D, 14, 40], [E1, 16, long(E1) - 8], [A, 76, 110]].flatMap(([p, a, b]) => { const out: [number, number, number, number][] = []; for (let s = a as number; s < (b as number); s += 29) { const q = along(p as Pt[], s); out.push([q.x, q.y, Math.atan2(q.ux, -q.uy), 2]); } return out; }),

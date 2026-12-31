@@ -57,7 +57,7 @@ export function paintPics(key: string, c: C, w: number, h: number) {
   else if (key === 'tigar') { r(0, 0, w, h, '#f4f4f2'); r(0, 0, w, 18, '#d8232a'); r(0, h - 18, w, 18, '#d8232a'); t('TIGAR', w / 2, h / 2 + 2, 50, '#d8232a', 230, '900'); }
   else if (key === 'keramika') { r(0, 0, w, h, '#f2c832'); t('КЕРАМИКА', w / 2, 56, 42, '#8a2a20'); t('КУЗЕ 2000', w / 2, 108, 36, '#25282d'); for (let i = 0; i < 6; i++) r(14 + i * 39, 146, 34, 34, ['#a8492f', '#d8c8a8', '#5f93bd'][i % 3]); }
   else if (key === 'orev') { r(0, 0, w, h, '#2f7d3a'); t('ФАБРИКА ЗА', w / 2, 40, 34, '#fff'); t('ОРИЗ', w / 2, 88, 48, '#f4e6a0'); }
-  else if (key === 'mesh') { c.clearRect(0, 0, w, h); c.strokeStyle = '#8a6a55'; c.lineWidth = 2.6; for (let x = -h; x < w + h; x += 12.8) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x + h, h); c.moveTo(x, h); c.lineTo(x + h, 0); c.stroke(); } }
+  else if (key === 'mesh') { c.clearRect(0, 0, w, h); c.strokeStyle = '#665e50'; c.lineWidth = .85; for (let x = -h; x < w + h; x += 7.9) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x + h, h); c.moveTo(x, h); c.lineTo(x + h, 0); c.stroke(); } }
   else if (key === 'bars') { c.clearRect(0, 0, w, h); for (let x = 5; x < w; x += 9) r(x, 0, 3, h, '#26282a'); r(0, 6, w, 5, '#26282a'); r(0, h - 9, w, 5, '#26282a'); }
   else if (key === 'logo') { c.clearRect(0, 0, w, h); o(64, 64, 62, '#141416'); o(64, 64, 52, '#d8232a'); t('AW', 64, 67, 50, '#fff', 90, '900'); }
   else if (key === 'canopy') { r(0, 0, w, h, '#d8232a'); r(0, 50, w, 7, '#f6f6f4'); t('ЛУКОЙЛ', w / 2, 27, 40, '#fff', 90); }

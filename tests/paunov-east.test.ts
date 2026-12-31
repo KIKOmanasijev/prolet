@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { buildWorld, idx, OX, OY, T, blocked, type Pt } from '../shared/world.js';
 import { F, along, E1, E2, lengthOf, SOUTHWARD, NORTHWARD, peachCar, RINGS } from '../shared/south.js';
-import { MAK } from '../shared/paunov-east.js';
+import { MAK, TRACK, PEACH, ORCHARD } from '../shared/paunov-east.js';
 import { heightAt } from '../shared/heights.js';
 import { crashes, parkedCars, GT, REACH, drive, roll, door } from '../shared/cars.js';
 
@@ -40,4 +40,20 @@ test('the peach house has its own accessible 408 GT with a clear exit to the roa
     expect(crashes(world,cars,c.id,c.x,c.y,c.a)).toBe(false);
   }
   expect(world.tiles[idx(Math.floor(c.x),Math.floor(c.y))]).toBe(T.Road);
+});
+
+test('the two neighbours flank a separate open farm drive before the Peugeot', () => {
+  const tile = (s: number, offset: number) => {
+    const {x,y} = along(F,s,offset);
+    return world.tiles[idx(Math.floor(x+OX),Math.floor(y+OY))];
+  };
+  expect(tile(TRACK-9,-37)).toBe(T.Building);
+  expect(tile(TRACK+9,-35)).toBe(T.Building);
+  expect(tile(PEACH,-20)).toBe(T.Building);
+  expect(tile(ORCHARD,17)).toBe(T.Grass);
+  expect(tile(TRACK+12,-13)).toBe(T.Grass);
+  for(let o=-4;o>=-32;o-=.5) {
+    const {x,y,ux,uy}=along(F,TRACK,o);
+    expect(crashes(world,cars,-1,x+OX,y+OY,Math.atan2(uy,ux)), 'track offset '+o).toBe(false);
+  }
 });
