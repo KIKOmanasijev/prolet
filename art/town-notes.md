@@ -540,3 +540,12 @@ The strip of factories, the unpaved road through the yards, the expressway, Ор
 - **Made up:** every field, bale, tree and grave. The fields have the size, the tilt and the narrow banks of the real ones, but no single one is real.
 - **Missing:** solar panels, the wooden poles along the road, the interchange further south, water in the fields (it is winter).
 - The corner x > 2060, y > 1104 is closed: the rooms of the homes lie there (`shared/homes.ts`).
+
+## Ways that were missing in the centre (1.176.2)
+The game was compared with OpenStreetMap, metre by metre: which measured street, stair or path has grass under it, which measured house is not built. The rest is in `shared/mends.ts`, data in `shared/mends-data.ts` (© OpenStreetMap contributors, ODbL).
+
+- **Added:** the earth road on the hill above the park with its branch and stairs, the lane east of ул. Димитар Влахов, 49 footpaths, 8 flights of stairs, 6 sheds. They only replace grass, so nothing drawn before changed.
+- **Not taken over:** paths in the park (drawn after photos), pavements that run through hedges and fences, ways below buildings.
+- **Guessed:** widths (asphalt 4.6 m, earth 3.4 m, paths 1.8 m), and that the stairs are of concrete. They follow the slope without single steps.
+- **Known and still wrong:** the yard at (-143, 8) is measured as one block of flats of 2,200 m², the game has a smaller building with a car park.
+- `npx tsx art/mends.ts`, then `npm run pack`, paints them into the drawn ground of the map view.
