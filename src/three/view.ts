@@ -52,7 +52,7 @@ import { Shade } from './shade.js';
 import { makeStation } from './station.js';
 import { drops, makeStreet } from './street.js';
 import { South } from './south.js';
-import { makeTown, type Lit, type Reach } from './town.js';
+import { HOUSES, makeTown, type Change, type Lit, type Reach } from './town.js';
 import { SHOWN } from '../../shared/cars.js';
 import { isMoped } from '../../shared/moped.js';
 /** The cars in the yard of Autowelt: only to look at. */
@@ -219,19 +219,26 @@ export class View3D {
     progress(1);
     return v;
   }
-  /** The houses that stand farther away, built while one already walks: a few milliseconds of every picture, and shown a few at a time. */
-  private rest_: ((slow: () => Promise<void>, who: () => Reach) => AsyncGenerator<THREE.Group>) | null = null;
+  /** The centre, square by square: a few milliseconds of every picture, and shown a few at a time. On phones what is far behind goes again. */
+  private rest_: ((slow: () => Promise<void>, who: () => Reach) => AsyncGenerator<Change>) | null = null;
   private async further() {
     const rest = this.rest_; this.rest_ = null; if (!rest) return; const picture = () => new Promise<void>((ok) => requestAnimationFrame(() => ok())); let from = performance.now();
-    const slow = async () => { if (performance.now() - from < 5) return; await picture(); from = performance.now(); };
+    const slow = async () => { this.placing = true; if (performance.now() - from < 5) return; await picture(); from = performance.now(); };
     try {
-      for await (const g of rest(slow, () => ({ x: this.look.x, y: this.look.z, reach: this.phone ? Math.min(420, this.shows.far + 60) : Infinity }))) {
-        this.placing = true; await picture(); slim(cells(g)); if (this.farsun) FarSun.cast(g); g.traverse((o) => o.updateMatrix()); g.updateMatrixWorld(true); this.probe?.still(g); await picture();
+      for await (const change of rest(slow, () => ({ x: this.look.x, y: this.look.z, reach: this.phone ? Math.min(210, this.shows.far + 60) : Infinity }))) {
+        if ('drop' in change) { this.leave(change.drop); await picture(); continue; }
+        const g = change.add; this.placing = true; await picture(); slim(cells(g)); if (this.farsun) FarSun.cast(g); g.traverse((o) => o.updateMatrix()); g.updateMatrixWorld(true); this.probe?.still(g); await picture();
         for (const l of this.lit) l.material.emissiveIntensity = l.day + (l.night - l.day) * this.envNight;
         await prepared(g); const all = [...g.children]; for (const o of all) o.visible = false; g.visible = !this.aloft; this.scene.add(g); this.valley.push(g); this.still?.add(g); this.lasting.push(g); this.far.add(g, 1);
-        for (let i = 0; i < all.length; i += 2) { for (const o of all.slice(i, i + 2)) o.visible = true; await picture(); } lean(g); this.farsun?.again(); this.placing = false; from = performance.now();
+        for (let i = 0; i < all.length; i += 2) { for (const o of all.slice(i, i + 2)) o.visible = true; await picture(); } change.shown(); lean(g); this.farsun?.again(); this.placing = false; from = performance.now();
       }
     } catch (e) { console.warn('houses', e); } finally { this.placing = false; }
+  }
+  /** Houses far behind: off the graphics card and out of every list. */
+  private leave(g: THREE.Group) {
+    g.removeFromParent(); this.valley = this.valley.filter((o) => o !== g); this.lasting = this.lasting.filter((o) => o !== g); this.far.drop(g); const own = new Set<THREE.Material>();
+    g.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh) return; m.geometry.dispose(); const q = m.material as THREE.MeshStandardMaterial; if (!HOUSES.includes(q)) own.add(q); });
+    for (const q of own) { (q as THREE.MeshStandardMaterial).map?.dispose(); q.dispose(); } for (let i = this.lit.length; i--;) if (own.has(this.lit[i].material)) this.lit.splice(i, 1);
   }
   /** Somebody tiny in front of the bar, for one picture while the page still loads. Shadows have programs of their own, which cannot be made beside the page: otherwise the game stops when the first person comes along. Its materials stay, and with them the programs. */
   private standIn() {

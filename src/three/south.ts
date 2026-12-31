@@ -23,6 +23,7 @@ import { into } from '../../shared/gym.js';
 import { landmarks } from './landmarks-south.js';
 import { RAIL_BRIDGE, RAIL_CROSSINGS } from '../../shared/karev-south.js';
 import { WEST_CROSSINGS } from '../../shared/west.js';
+import { crate } from './crate.js';
 import { cutGround, pitWall } from './pit.js';
 import { riverMask } from './rivermask.js';
 import { Shape, type V3 } from './shape.js';
@@ -105,11 +106,6 @@ function posts(k: Kit, a: V3, b: V3, h: number, c: string) { void b;
   k.shine.tint(c).pipe([x, -.1, z], [x, h, z], .035, .035, 6);
   k.shine.tint('#4f5050').pipe([x, 0, z], [x, .078, z], .066, .044, 6);
   k.shine.tint('#aaa8a2').pipe([x, h-.018, z], [x, h+.014, z], .043, .032, 6); }
-
-/** A plain block with a lid, for a house that is far away. */
-function crate(walls: Shape, p: Pt[], h: number, c: string, roof: string) {
-  const q = p.map(M), f = floorOf(q); levelled([walls], f, () => { for (const s of sides(q)) { walls.tint(c); s.rect(walls, 0, -1.5, s.l, h, 0); } const b = new THREE.Color(roof); walls.color = [b.r, b.g, b.b]; const v = q.map(([x, z]) => new THREE.Vector2(x, z)); for (const t of THREE.ShapeUtils.triangulateShape(v, [])) { const [a, d, e] = t.map((i): V3 => [q[i][0], h + 0.2, q[i][1]]), up = (d[0] - a[0]) * (e[2] - a[2]) - (d[2] - a[2]) * (e[0] - a[0]) < 0; if (up) walls.tri(a, d, e); else walls.tri(a, e, d); } });
-}
 
 interface Cell { x: number; y: number; /** where its ground begins: one column reaches in under the west */ x0: number; far: THREE.Group; near: THREE.Group | null; state: 'far' | 'coming' | 'near'; houses: [string, Pt[]][]; trash: { dispose(): void }[] }
 const NEAR = 230, GONE = 330, FAR = 2600;

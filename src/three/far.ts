@@ -22,6 +22,8 @@ export class Far {
     });
     this.x = NaN;
   }
+  /** These are no longer there. */
+  drop(root: THREE.Object3D) { const own = new Set<THREE.Object3D>(); root.traverse((o) => own.add(o)); this.all = this.all.filter((t) => !own.has(t.o)); }
   /** Once per picture; does something only after a few steps or when the range is another one. */
   look(eye: THREE.Vector3, range: number) {
     if (range === this.range && (range === Infinity || Math.hypot(eye.x - this.x, eye.z - this.z) < 3)) return;

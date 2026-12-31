@@ -1,13 +1,14 @@
 /** Every building of the town, made from its real outline and its description in shared/looks.ts. Prolet itself is in bar.ts. */
 import * as THREE from 'three';
-import { BUILDINGS, OX, OY, type Pt } from '../../shared/world.js';
-import { lookOf, NAMES, type Name } from '../../shared/looks.js';
+import { BUILDINGS, OX, OY, type BuildingStyle, type Pt } from '../../shared/world.js';
+import { heightOf, lookOf, NAMES, type Name } from '../../shared/looks.js';
 import { BEYOND } from '../../shared/paunov.js';
 import { REAR, STATION_ID } from '../../shared/station.js';
 import { SIGNS } from '../../shared/town.js';
 import { breath, drawn, surface } from './assets.js';
 import { Builder, Side, sides } from './facade.js';
 import { corners } from './corners.js';
+import { crate } from './crate.js';
 import { culture, mast } from './landmarks.js';
 import { heightAt } from '../../shared/heights.js';
 import { floorOf, levelled } from './land.js';
@@ -32,27 +33,45 @@ export const HOUSES: THREE.Material[] = [];
 export const NEAR = 150;
 /** Where somebody is, and how far they see. */
 export interface Reach { x: number; y: number; reach: number }
-const away = (p: Pt[], at: { x: number; y: number }) => Math.min(...p.map(([x, y]) => Math.hypot(x + OX - at.x, y + OY - at.y)));
 /** From a spot to the nearest wall of an outline. */
 const beside = (p: Pt[], x: number, y: number) => Math.min(...p.map(([ax, ay], i) => { const [bx, by] = p[(i + 1) % p.length], l = (bx - ax) ** 2 + (by - ay) ** 2 || 1, t = Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / l)); return Math.hypot(ax + (bx - ax) * t - x, ay + (by - ay) * t - y); }));
 
-/** at: where the player is. Without it everything is built at once; with it `rest` makes what is farther away, in pieces of a few houses, nearest first, and only what `who` can reach: the others wait until somebody comes closer. */
+/** A square of the centre. Far away its houses are plain blocks; when somebody comes near they are built in full, and on phones they go again. */
+interface Square { all: Pt[][]; x0: number; y0: number; x1: number; y1: number; far: THREE.Mesh | null; near: THREE.Group | null }
+const SIDE = 128, off = (q: Square, at: { x: number; y: number }) => Math.hypot(Math.max(q.x0 - at.x, 0, at.x - q.x1), Math.max(q.y0 - at.y, 0, at.y - q.y1));
+function squares(all: Pt[][]) {
+  const by = new Map<string, Square>();
+  for (const p of all) {
+    const xs = p.map((q) => q[0] + OX), ys = p.map((q) => q[1] + OY), b = [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)], k = `${Math.floor((b[0] + b[2]) / 2 / SIDE)},${Math.floor((b[1] + b[3]) / 2 / SIDE)}`;
+    const q = by.get(k); if (q) { q.all.push(p); q.x0 = Math.min(q.x0, b[0]); q.y0 = Math.min(q.y0, b[1]); q.x1 = Math.max(q.x1, b[2]); q.y1 = Math.max(q.y1, b[3]); } else by.set(k, { all: [p], x0: b[0], y0: b[1], x1: b[2], y1: b[3], far: null, near: null });
+  }
+  return [...by.values()];
+}
+/** What has come, or what is to go. */
+export type Change = { add: THREE.Group; shown(): void } | { drop: THREE.Group };
+/** at: where the player is. Without it everything is built at once; with it `rest` goes on for as long as the game runs: it builds the squares that `who` can reach, nearest first, and gives back those that are far behind. */
 export async function makeTown(lit: Lit[], quick: boolean, at?: { x: number; y: number }) {
-  const group = new THREE.Group(), near = (p: Pt[]) => !at || away(p, at) < NEAR;
-  const all: Pt[][] = [...BUILDINGS.map((h) => h[2]), ...BEYOND.map((h) => h[1])], here = new Set(all.filter(near));
+  const group = new THREE.Group(), all: Pt[][] = [...BUILDINGS.map((h) => h[2]), ...BEYOND.map((h) => h[1])];
   // A name goes up together with the house it hangs on
   const names = new Map<Pt[], Name[]>(); for (const s of NAMES) { let best = all[0], d = Infinity; for (const p of all) { if (Math.abs(p[0][0] - s.x) > 120 || Math.abs(p[0][1] - s.y) > 120) continue; const q = beside(p, s.x, s.y); if (q < d) { d = q; best = p; } } const l = names.get(best); if (l) l.push(s); else names.set(best, [s]); }
-  const stage = (these: Set<Pt[]>, first: boolean, slow: () => Promise<void>) => houses(lit, quick, these, [...these].flatMap((p) => names.get(p) ?? []), first, slow);
-  group.add(...await stage(here, true, breath));
-  let later = all.filter((p) => !here.has(p)); const LOT = 45;
-  /** Each with its own pause between the houses. */
-  async function* rest(slow: () => Promise<void>, who: () => Reach) {
-    while (later.length) {
-      const w = who(), lot = later.map((p) => ({ p, d: away(p, w) })).filter((h) => h.d < w.reach).sort((a, b) => a.d - b.d).slice(0, LOT); if (!lot.length) { await new Promise((ok) => setTimeout(ok, 1200)); continue; }
-      const these = new Set(lot.map((h) => h.p)), g = new THREE.Group(); later = later.filter((p) => !these.has(p)); g.add(...await stage(these, false, slow)); yield g;
+  const stage = (these: Pt[][], first: boolean, slow: () => Promise<void>) => houses(lit, quick, new Set(these), these.flatMap((p) => names.get(p) ?? []), first, slow);
+  if (!at) { group.add(...await stage(all, true, breath)); return { group, rest: null }; }
+  group.add(...await stage([], true, breath)); const list = squares(all), plain = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, side: THREE.DoubleSide });
+  const known = new Map<Pt[], [BuildingStyle, string | undefined]>([...BUILDINGS.map(([style, , p, id]): [Pt[], [BuildingStyle, string | undefined]] => [p, [style, id]]), ...BEYOND.map(([id, p]): [Pt[], [BuildingStyle, string | undefined]] => [p, ['house', id]])]);
+  for (const q of list) { const s = new Shape(); for (const p of q.all) { const [style, id] = known.get(p)!, l = lookOf(id, style, p), dim = (c: string, k: number) => new THREE.Color(c).multiplyScalar(k).getStyle(); crate(s, id === STATION_ID ? REAR : p, heightOf(l) + (l.roof === 'flat' ? 0.1 : 1.2), dim(l.wall, 0.72), dim(l.tiles ?? '#8a4a38', 0.7)); } q.far = s.mesh(plain, false, false); group.add(q.far); }
+  let n = 0; const some = async () => { if (n++ % 12 === 11) await breath(); };
+  const build = async (q: Square, slow: () => Promise<void>) => { const g = new THREE.Group(); g.add(...await stage(q.all, false, slow)); q.near = g; return g; };
+  for (const q of list) if (off(q, at) < NEAR) { group.add(await build(q, some)); q.far!.visible = false; }
+  async function* rest(slow: () => Promise<void>, who: () => Reach): AsyncGenerator<Change> {
+    for (;;) {
+      const w = who(), gone = list.find((q) => q.near && off(q, w) > w.reach + 90);
+      if (gone) { const drop = gone.near!; gone.near = null; gone.far!.visible = true; yield { drop }; continue; }
+      const next = list.filter((q) => !q.near && off(q, w) < w.reach).sort((a, b) => off(a, w) - off(b, w))[0];
+      if (next) yield { add: await build(next, slow), shown: () => { next.far!.visible = false; } };
+      else if (w.reach === Infinity) return; else await new Promise((ok) => setTimeout(ok, 500));
     }
   }
-  return { group, rest: later.length ? rest : null };
+  return { group, rest };
 }
 /** Shops can be walked into from the street, so their floor is where the signs hang. */
 function floorFor(p: Pt[], all = sides(p)) {
@@ -108,8 +127,11 @@ async function houses(lit: Lit[], quick: boolean, these: Set<Pt[]>, own: Name[],
   const board = new THREE.MeshStandardMaterial({ map: cv, alphaTest: 0.5, roughness: 0.5, emissive: '#ffffff', emissiveMap: cv, emissiveIntensity: 0 });
 
   await slow();
-  const done = b.finish(quick, { tiles, slate, plaster }); if (first) HOUSES.push(...done.meshes.map((m) => m.material as THREE.Material)); lit.push({ material: done.face, day: 0.16, night: 0.62 }, { material: done.inner, day: 0.42, night: 0.72 }, { material: board, day: 0.04, night: 0.75 });
-  group.push(...done.meshes); if (!names.empty) group.push(names.mesh(board, false)); if (!back.empty) group.push(back.mesh(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, metalness: 0.3, side: THREE.DoubleSide })));
+  const done = b.finish(quick, { tiles, slate, plaster });
+  // The same materials for all houses, or each square would bring its own
+  if (first && !HOUSES.length) { HOUSES.push(...done.meshes.map((m) => m.material as THREE.Material)); lit.push({ material: done.face, day: 0.16, night: 0.62 }, { material: done.inner, day: 0.42, night: 0.72 }); } else if (!first) done.meshes.forEach((m, i) => { (m.material as THREE.Material).dispose(); m.material = HOUSES[i]; });
+  lit.push({ material: board, day: 0.04, night: 0.75 });
+  group.push(...done.meshes.filter((m) => m.geometry.index?.count)); if (!names.empty) group.push(names.mesh(board, false)); if (!back.empty) group.push(back.mesh(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, metalness: 0.3, side: THREE.DoubleSide })));
   if (!first) return group;
   group.push(paunov(), maalo()); await breath(); group.push(walk(), corners(), front(), steps());
   const level = ([x, z]: Pt) => { const w = walls.find((q) => { const p = q.p(0, 0); return Math.hypot(p[0] - x, p[2] - z) < 0.1; }); if (w) return floors.get(w)!; const far = BUILDINGS.find((h) => h[2].some(([a, c]) => Math.hypot(a + OX - x, c + OY - z) < 0.1)); return far ? ON_TERRACE[far[3] ?? ""] ?? floorFor(far[2].map(([a, c]): Pt => [a + OX, c + OY])) : heightAt(x, z); };
