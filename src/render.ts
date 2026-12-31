@@ -192,9 +192,9 @@ export class Renderer {
     const M = 420, i0 = Math.floor((cx - M) / CHUNK.w), i1 = Math.floor((cx + w + M) / CHUNK.w), j0 = Math.floor((cy - M) / CHUNK.h), j1 = Math.floor((cy + h + M) / CHUNK.h);
     this.frame++; if (high) ground2d(c, TILE);
     if (!high) for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
-      const old = i < CHUNK.cols && j < CHUNK.rows, im = this.rough ? null : old ? chunk(i, j) : i < 0 || j < 0 || i * 32 >= W || j * 30 >= H ? null : southPiece(i, j, this.frame);
+      const r = j - CHUNK.from, old = i < CHUNK.cols && r >= 0 && r < CHUNK.rows, im = this.rough ? null : old ? chunk(i, j) : i < 0 || j < 0 || i * 32 >= W || j * 30 >= H ? null : southPiece(i, j, this.frame);
       if (im) c.drawImage(im, i * CHUNK.w, j * CHUNK.h);
-      else if (mini && i >= 0 && j >= 0 && i < CHUNK.cols && j < CHUNK.rows) c.drawImage(mini, (i * CHUNK.w) / 16, (j * CHUNK.h) / 16, CHUNK.w / 16, CHUNK.h / 16, i * CHUNK.w, j * CHUNK.h, CHUNK.w, CHUNK.h);
+      else if (mini && i >= 0 && old) c.drawImage(mini, (i * CHUNK.w) / 16, (r * CHUNK.h) / 16, CHUNK.w / 16, CHUNK.h / 16, i * CHUNK.w, j * CHUNK.h, CHUNK.w, CHUNK.h);
     }
     c.imageSmoothingEnabled = false;
     const home = !!this.under?.(c, TILE); if (!home && !high) this.ripples(c, cx, cy, w, h, s.time);

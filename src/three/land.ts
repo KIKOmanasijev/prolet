@@ -14,7 +14,9 @@ import { NOISE } from './ground.js';
 import { riverMask } from './rivermask.js';
 import { Shape } from './shape.js';
 
-const { w: W, h: H } = TOWN, EAST = FULL_W + 180, SOUTH = FULL_H + 60;
+const { w: W, h: H, y: N } = TOWN, EAST = FULL_W + 180, SOUTH = FULL_H + 60;
+/** The long meadow to the north, under the streets to the market: from where to where. */
+const UP_X = OX - 520, UP_E = OX + 330;
 /** The town, and below it in the same picture Пониква; see shared/ponikva.ts. */
 const ALL = ROWS + 1 + UP.rows, both = new Uint16Array(SIDE * ALL); ground.forEach((v, i) => { both[i] = THREE.DataUtils.toHalfFloat(v); }); hill.forEach((v, i) => { both[(ROWS + 1 + Math.floor(i / UP.side)) * SIDE + (i % UP.side)] = THREE.DataUtils.toHalfFloat(v); });
 const table = new THREE.DataTexture(both, SIDE, ALL, THREE.RedFormat, THREE.HalfFloatType);
@@ -69,17 +71,17 @@ export function makeLand() {
   const low = (x: number, z: number) => { const [s, o] = pitInto(x, z); if (s < -65 || s > 157 || o < -10 || o > 110) return 0; const h = heightAt(x, z); let l = h; for (let i = -C; i <= C; i += 2) for (let j = -C; j <= C; j += 2) l = Math.min(l, heightAt(x + i, z + j)); return l - h; };
   const spot = (i: number, j: number) => { const key = (j + n) * 2000 + i + n; let k = at.get(key); if (k === undefined) { k = near.pos.length / 3; const x = cx + i * C, z = cz + j * C; near.pos.push(x, -0.35 + low(x, z), z); near.nor.push(0, 1, 0); near.uv.push(x / 4.8, z / 4.8); near.col.push(1, 1, 1); at.set(key, k); } return k; };
   // A round meadow around the centre, and a long one along ул. Тодосија Паунов to the east
-  const wide = (x: number, z: number) => x > W - 60 && x < EAST && z > OY - 330 && z < SOUTH;
+  const wide = (x: number, z: number) => (x > W - 60 && x < EAST && z > OY - 330 && z < SOUTH) || (x > UP_X && x < UP_E && z > -80 && z < N + 90);
   for (let j = -n; j < Math.ceil((SOUTH - cz) / C); j++) for (let i = -n; i < Math.ceil((EAST - cx) / C); i++) {
-    const x = cx + (i + 0.5) * C, z = cz + (j + 0.5) * C; if ((Math.hypot(x - cx, z - cz) > R && !wide(x, z)) || (x > C && z > C && x < W - C && z < H - C)) continue;
+    const x = cx + (i + 0.5) * C, z = cz + (j + 0.5) * C; if ((Math.hypot(x - cx, z - cz) > R && !wide(x, z)) || (x > C && z > N + C && x < W - C && z < N + H - C)) continue;
     const a = spot(i, j), b = spot(i + 1, j), c = spot(i + 1, j + 1), d = spot(i, j + 1); near.index.push(a, d, b, b, d, c);
   }
   const meadow = new THREE.MeshStandardMaterial({ map: texture('t/leafy_grass.webp'), color: new THREE.Color(0.6, 0.85, 0.42), roughness: 1 });
-  const LOW = [OX - 272, H - 4, 200, 290], wet = riverMask(LOW[0], LOW[1], LOW[2], LOW[3]);
+  const LOW = [OX - 272, N + H - 4, 200, 290], wet = riverMask(LOW[0], LOW[1], LOW[2], LOW[3]), HIGH = [OX - 250, 0, 180, N + 4], wetUp = riverMask(HIGH[0], HIGH[1], HIGH[2], HIGH[3]);
   meadow.onBeforeCompile = (s) => { // not under the map, where it would fill the river, nor in the river further south
-    s.uniforms.wet = { value: wet };
+    s.uniforms.wet = { value: wet }; s.uniforms.wetUp = { value: wetUp };
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vAt;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvAt = position.xz;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec2 vAt; uniform sampler2D wet; ${NOISE}`).replace('#include <map_fragment>', `{ vec2 q = (vAt - vec2(${LOW[0]}., ${LOW[1]}.)) / vec2(${LOW[2]}., ${LOW[3]}.); if (q.x > 0. && q.y > 0. && q.x < 1. && q.y < 1. && texture2D(wet, q).r > .5) discard; }\nif (vAt.x > 0. && vAt.y > 0. && vAt.x < ${W}. && vAt.y < ${H}.) discard;\n#include <map_fragment>\n{ float dry = smoothstep(.35, .75, vnoise(vAt * .021) * .6 + vnoise(vAt * .09) * .4); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(.5, .4, .1))) * vec3(1.7, 1.35, .75), dry * .75); }`);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec2 vAt; uniform sampler2D wet, wetUp; ${NOISE}`).replace('#include <map_fragment>', `{ vec2 q = (vAt - vec2(${LOW[0]}., ${LOW[1]}.)) / vec2(${LOW[2]}., ${LOW[3]}.); if (q.x > 0. && q.y > 0. && q.x < 1. && q.y < 1. && texture2D(wet, q).r > .5) discard; q = (vAt - vec2(${HIGH[0]}., ${HIGH[1]}.)) / vec2(${HIGH[2]}., ${HIGH[3]}.); if (q.x > 0. && q.y > 0. && q.x < 1. && q.y < 1. && texture2D(wetUp, q).r > .5) discard; }\nif (vAt.x > 0. && vAt.y > ${N}. && vAt.x < ${W}. && vAt.y < ${N + H}.) discard;\n#include <map_fragment>\n{ float dry = smoothstep(.35, .75, vnoise(vAt * .021) * .6 + vnoise(vAt * .09) * .4); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(.5, .4, .1))) * vec3(1.7, 1.35, .75), dry * .75); }`);
   };
   { // in pieces, so that only those in sight are drawn
     const all = near.geometry(), by = new Map<number, number[]>(); for (let k = 0; k < near.index.length; k += 3) { const x = near.pos[near.index[k] * 3], q = Math.floor(x / 320); (by.get(q) ?? by.set(q, []).get(q)!).push(near.index[k], near.index[k + 1], near.index[k + 2]); }
@@ -100,7 +102,7 @@ export function makeLand() {
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW; varying float vUp;').replace('#include <begin_vertex>', `#include <begin_vertex>\nvW = position - vec3(${cx}., 0., ${cz}.); vUp = normal.y;`);
     // Dry grass with groves of pine on the slopes, oak woods higher up, small fields in the plain
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vW; varying float vUp; ${NOISE}`).replace('#include <map_fragment>', `{
-      { vec2 at = vW.xz + vec2(${cx}., ${cz}.); if (at.x > ${W - 30}. && at.x < ${EAST - 24}. && at.y > ${OY - 306}. && at.y < ${SOUTH - 24}.) discard; } // the long meadow is there
+      { vec2 at = vW.xz + vec2(${cx}., ${cz}.); if (at.x > ${W - 30}. && at.x < ${EAST - 24}. && at.y > ${OY - 306}. && at.y < ${SOUTH - 24}.) discard; if (at.x > ${UP_X + 24}. && at.x < ${UP_E - 24}. && at.y > -56. && at.y < ${N + 66}.) discard; } // the long meadow is there
       float big = vnoise(vW.xz * .0021 + 9.), mid = vnoise(vW.xz * .009), small = vnoise(vW.xz * .045), up = smoothstep(18., 70., vW.y);
       vec3 dry = mix(vec3(.30, .245, .115), vec3(.20, .185, .08), mid), wood = mix(vec3(.028, .05, .02), vec3(.06, .075, .03), small);
       vec2 f = vW.xz * mat2(.94, .34, -.34, .94) / vec2(95., 48.); float k = h21(floor(f)); vec3 field = k < .34 ? vec3(.12, .17, .05) : k < .6 ? vec3(.27, .22, .10) : k < .8 ? vec3(.17, .13, .075) : vec3(.09, .13, .045); field = mix(vec3(.10, .12, .05), field, smoothstep(0., .05, min(min(fract(f.x), 1. - fract(f.x)), min(fract(f.y), 1. - fract(f.y)))));

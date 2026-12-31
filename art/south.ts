@@ -2,12 +2,12 @@
 import { createCanvas, loadImage } from '@napi-rs/canvas';
 import { writeFileSync } from 'node:fs';
 import { setCanvasFactory, type Canvas, type Ctx } from '../src/canvas.js';
-import { paintSouth, SOUTH_PIC, SURFACES } from '../src/south2d.js';
+import { NORTH_PIC, paintSouth, SOUTH_PIC, SURFACES } from '../src/south2d.js';
 import { SOUTH_TREES } from '../shared/south.js';
 import { layGround, OX, OY, TOWN } from '../shared/world.js';
 
 setCanvasFactory((w, h) => createCanvas(w, h) as unknown as Canvas);
-const A = 'src/art', S = 8, P = 32, Q = 3, { tiles } = layGround(S, { x: 0, y: 0, ...TOWN }), kind = (x: number, y: number) => tiles[Math.min(TOWN.h * S - 1, Math.max(0, Math.floor(y * S))) * TOWN.w * S + Math.min(TOWN.w * S - 1, Math.max(0, Math.floor(x * S)))];
+const A = 'src/art', S = 8, P = 32, Q = 3, { tiles } = layGround(S, TOWN), kind = (x: number, y: number) => tiles[Math.min(TOWN.h * S - 1, Math.max(0, Math.floor(y * S))) * TOWN.w * S + Math.min(TOWN.w * S - 1, Math.max(0, Math.floor(x * S)))];
 // As in art/strip.ts: the most even three metres of every surface that are as bright as usual
 const found = new Map<number, { d: Uint8ClampedArray; mean: number; v: number }[]>();
 for (let j = 8; j < 17; j++) for (let i = 6; i < 17; i++) {
@@ -25,9 +25,12 @@ for (const [i, [t, color]] of SURFACES.entries()) {
   const s = [0, 0, 0]; for (let k = 0; k < best.length; k += 4) for (let q = 0; q < 3; q++) s[q] += best[k + q]; colors.set(t, `rgb(${s.map((v) => Math.round((v * 4) / best.length)).join(',')})`);
 }
 writeFileSync(`${A}/south-ground.webp`, await sheet.encode('webp', 90));
-const { x, y, w, h, k } = SOUTH_PIC, map = createCanvas(w * k, h * k), c = map.getContext('2d'); paintSouth(c as unknown as Ctx, x, y, w, h, k, (t) => colors.get(t) ?? colors.get(0)!);
+for (const [file, { x, y, w, h, k }] of [['south', SOUTH_PIC], ['north', NORTH_PIC]] as const) {
+const map = createCanvas(w * k, h * k), c = map.getContext('2d'); paintSouth(c as unknown as Ctx, x, y, w, h, k, (t) => colors.get(t) ?? colors.get(0)!);
 for (const [kindOf, a, b] of SOUTH_TREES) { const r = kindOf === 'bush' ? 0.8 : 2.1, X = (a + OX - x) * k, Y = (b + OY - y) * k; for (const [n, col] of ['#2f4f2a', '#41682f', '#578239'].entries()) { c.fillStyle = col; c.beginPath(); c.arc(X - n * 0.4, Y - r * k - n * 0.5, r * k * (1 - n * 0.28), 0, 7); c.fill(); } }
-writeFileSync(`${A}/south.webp`, await map.encode('webp', 78)); console.log([...colors].join(' '));
+writeFileSync(`${A}/${file}.webp`, await map.encode('webp', 78));
+}
+console.log([...colors].join(' '));
 if (process.argv[2]) { // look at one piece: npx tsx art/south.ts x y (metres) out.png
   const [, , mx, my, out] = process.argv, X = +mx + OX, Y = +my + OY, one = createCanvas(1600, 1100), d = one.getContext('2d'), p = new Map(SURFACES.map(([t], i) => { const s = createCanvas(192, 192), q = s.getContext('2d'); for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { q.save(); q.translate(a * 192, b * 192); q.scale(a ? -1 : 1, b ? -1 : 1); q.drawImage(sheet, i * 96, 0, 96, 96, 0, 0, 96, 96); q.restore(); } return [t, d.createPattern(s, 'repeat')]; }));
   const t0 = performance.now(); paintSouth(d as unknown as Ctx, X - 25, Y - 17, 50, 34.4, 32, (t) => (p.get(t) ?? p.get(0)) as unknown as CanvasPattern); console.log(Math.round(performance.now() - t0), 'ms'); writeFileSync(out, await one.encode('png'));

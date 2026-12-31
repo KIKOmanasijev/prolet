@@ -32,7 +32,7 @@ test('the yard of Autowelt lies about five metres below the street, right behind
 });
 test('there are no steps or cliffs in the ground', () => {
   // Behind the centre there are real banks beside the street
-  for (let y = 0; y < H; y += 3) for (let x = 0; x < W; x += 3) { const [s, o] = pitInto(x, y); if (s > -50 && s < 110 && o > 6 && o < 22) continue; /* the wall and the bank at Autowelt */ if (x > TOWN.w || y > TOWN.h) { expect(Math.abs(heightAt(x + 1, y) - heightAt(x, y))).toBeLessThan(0.75); expect(Math.abs(heightAt(x, y + 1) - heightAt(x, y))).toBeLessThan(0.75); continue; } expect(Math.abs(heightAt(x + 1, y) - heightAt(x, y))).toBeLessThan(0.45); expect(Math.abs(heightAt(x, y + 1) - heightAt(x, y))).toBeLessThan(0.45); }
+  for (let y = 0; y < H; y += 3) for (let x = 0; x < W; x += 3) { const [s, o] = pitInto(x, y); if (s > -50 && s < 110 && o > 6 && o < 22) continue; /* the wall and the bank at Autowelt */ if (x > TOWN.w || y < TOWN.y || y > TOWN.y + TOWN.h) { expect(Math.abs(heightAt(x + 1, y) - heightAt(x, y))).toBeLessThan(0.75); expect(Math.abs(heightAt(x, y + 1) - heightAt(x, y))).toBeLessThan(0.75); continue; } expect(Math.abs(heightAt(x + 1, y) - heightAt(x, y))).toBeLessThan(0.45); expect(Math.abs(heightAt(x, y + 1) - heightAt(x, y))).toBeLessThan(0.45); }
   expect(Number.isFinite(heightAt(-1e4, 1e4))).toBe(true);
 });
 test('legs are slower uphill, a little faster downhill, and the same on the level', () => {

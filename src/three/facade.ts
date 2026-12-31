@@ -206,7 +206,7 @@ export class Builder {
       if ('wWdR'.includes(c) && this.rand() < (look.ac ?? 0.2)) this.cooler(side, Math.min(l - 0.9, b - 0.75), y0 + (c === 'R' ? 0.25 : 0.38));
       if (look.pillars) { const pw = ground ? 0.24 : 0.17; for (const e of k === n - 1 ? [a, b] : [a]) side.box(this.trim.tint(look.pillars), Math.max(0, e - pw), y0, Math.min(l, e + pw), y1, 0, 0.09, 'fs'); }
     }
-    if (paint) paint.forEach((c, k) => this.wall(side, edge[k], edge[k + 1], y0, y1, holes.filter((h) => h.s0 >= edge[k] && h.s0 < edge[k + 1]), c ?? wall)); else this.wall(side, 0, l, y0, y1, holes, wall);
+    if (paint) for (let k = 0; k + 1 < edge.length; k++) this.wall(side, edge[k], edge[k + 1], y0, y1, holes.filter((h) => h.s0 >= edge[k] && h.s0 < edge[k + 1]), paint[k] ?? wall); else this.wall(side, 0, l, y0, y1, holes, wall);
     if (ground && look.clad) this.cladding(side, y0 + (look.sill === undefined ? 0.36 : 0.05), y1 - 0.24, holes, look.clad);
   }
   /** Slabs of stone on whatever is left of the wall, no two quite alike. */

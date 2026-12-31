@@ -19,6 +19,9 @@ import { OX, OY } from './world.js';
  * Measured on the pictures of June 2026 (art/town-notes.md): Тодосија Паунов is level, ул. АСНОМ starts right at the crossing.
  */
 export const WAYS: [[number, number, number][], number, number, 'less'?][] = [
+  // The river north of the centre with the two streets beside it, up to the mosque: the satellites see roofs and crowns, it falls evenly
+  [[[-181, -1050, 15.2], [-182, -985, 13.4], [-182, -930, 12], [-187, -870, 11.2], [-197, -805, 10.6], [-220, -745, 10], [-190, -697, 9.4], [-150, -655, 8.6], [-138, -620, 7.9], [-150, -585, 7.2], [-172, -540, 6.4], [-189, -495, 5.6], [-190, -455, 5], [-168, -415, 4.4], [-143, -371, 3.7]], 30, 40],
+  [[[-112, -623, 8.1], [-55, -622, 10]], 9, 34], [[[-105, -640, 8.5], [-70, -638, 9.6]], 13, 46], // Градски плоштад
   // ул. Димитар Влахов is level from InnoVerse to its roundabout; the satellites laid it across the foot of the hill. North of it the lane goes up to ул. Браќа Ставреви
   [[[-234, -230, 5.2], [-236, -294, 7.2]], 9, 45], [[[-234, -144, 3.5], [-234, -230, 5.2]], 9, 90],
   [[[-234, -144, 3.5], [-247, -113, 3.4], [-284, -70, 3.3], [-304.9, -36.1, 3.2], [-315.6, -6.1, 3.1], [-333.2, 45, 3], [-337, 76, 2.8]], 16, 100],

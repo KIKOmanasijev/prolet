@@ -491,3 +491,13 @@ Streets and outlines from OpenStreetMap, checked against the satellite picture; 
 - **Estimated:** the exact plot is in no source. It lies on the free strip east of ул. 9ти Мај, some 50 m uphill behind the shops at the bus station, about 25 x 10 m between the houses of OpenStreetMap. The strip beside the roundabout was the other choice and too narrow.
 - **Made up:** eight stalls in two rows, what they sell, prices, sellers and their names, the board over the way in, the two beds with a tree.
 - The plot follows the slope of about 5 %, every stall stands upright by itself. Plot, stalls and way in: `shared/market.ts`. After a change there: `npx tsx art/south.ts` for the map.
+
+## North along the river: the square, the banks, Градски Пазар (1.166.0)
+The map grows 690 m to the north (`TOWN.y`), the drawn centre stays as it was. Streets, river and the outlines of the known houses from OpenStreetMap, fronts from street pictures of June 2026, looked at only. Data in `shared/north-data.ts` (made by a script, change it by hand), looks, signs and things in `shared/north.ts`, towers, minaret and stalls in `src/three/north.ts`. After a change: `npx tsx art/south.ts` for the map.
+
+- **Seen, on ул. Маршал Тито from south to north:** Камел, Кај Сомаџо, Diwienn, Halkbank, the library Искра, МКЦ with its round glass corner, the long block, Comodo, Sparkasse, Ирис, Компас, the low house of Willy's. On the Кеј: Комерцијална, Mozzart, Бонита, Зегин, MaxBet, М Кеп, Sport Life, Уни Банка, Креатив, ТТК, Bike Center.
+- **Seen, around the square and beyond:** the car park of grey setts, three flags, the conifers, the town hall behind its iron fence; ЕВН, Младост, SPAR, the green market hall, the open market with concrete tables, the school with the fence of pencils, the mosque, the western tower.
+- **Estimated:** heights, widths of roads, where exactly trees, lamps and parked cars stand, how the shops share the long blocks.
+- **Guessed:** all houses `n0`, `n1` ... in the side streets (OpenStreetMap has the streets, but hardly any houses there), their colours, the eastern tower, the backs of all houses.
+- The market here is ground and stalls only: buying is at the green market by the bus station.
+- At y -350 the new part meets the drawn centre: streets of the north end there and never paint over it.
