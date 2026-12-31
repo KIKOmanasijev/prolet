@@ -10,7 +10,7 @@ const world = buildWorld(), step = 0.25, key = (x: number, y: number) => Math.ro
 /** Everywhere one can walk to from this spot. */
 function walk(x0: number, y0: number, small = false) {
   const seen = new Set([key(x0, y0)]), todo: [number, number][] = [[x0, y0]];
-  while (todo.length) { const [x, y] = todo.pop()!; for (const [a, b] of [[step, 0], [-step, 0], [0, step], [0, -step]]) { const X = x + a, Y = y + b, k = key(X, Y); if (seen.has(k) || blocked(world, X, Y) || (small && !inStation(X, Y))) continue; seen.add(k); todo.push([X, Y]); } }
+  while (todo.length) { const [x, y] = todo.pop()!; for (const [a, b] of [[step, 0], [-step, 0], [0, step], [0, -step]]) { const X = x + a, Y = y + b, k = key(X, Y); if (seen.has(k) || X > OX + 420 || Y < OY - 200 || blocked(world, X, Y) || (small && !inStation(X, Y))) continue; seen.add(k); todo.push([X, Y]); } }
   return seen;
 }
 const town = walk(SPAWN.x, SPAWN.y), at = (u: number, v: number) => { const [x, y] = out(u, v); return { x: x + OX, y: y + OY }; };

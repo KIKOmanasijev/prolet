@@ -8,7 +8,7 @@ import { Ambient, around, footOn } from './ambient.js';
 import { Pacer } from './pacer.js';
 import { Mine, showStats } from './stats.js';
 import { atBar, atStation, blocked, buildWorld, COUNTER, fromBar, H, OX, OY, parkBins, SPAWN, stallAt, STATION, TOWN, W, type Dir, type Seat, type Table } from '../shared/world.js';
-import { NORTH_PIC, SOUTH_PIC } from './south2d.js';
+import { EAST_PIC, NORTH_PIC, SOUTH_PIC } from './south2d.js';
 import { readSteps, STEPS } from '../shared/wire.js';
 import { weather } from '../shared/weather.js';
 import { slip, SQUEALS, steerOn, still as rolling } from '../shared/slide.js';
@@ -1907,6 +1907,7 @@ function drawMini() {
   const x = Math.round(Math.max(0, Math.min(W * MINI - w, me.x * MINI - w / 2))), y = Math.round(Math.max(0, Math.min(H * MINI - h, me.y * MINI - h / 2)));
   mc.imageSmoothingEnabled = false;
   mc.fillStyle = '#619244'; mc.fillRect(0, 0, w, h); const south = x + w > TOWN.w * MINI || y + h > (TOWN.y + TOWN.h) * MINI ? pic('south') : null; if (south) mc.drawImage(south, SOUTH_PIC.x * MINI - x, SOUTH_PIC.y * MINI - y);
+  const east = x + w > EAST_PIC.x * MINI && y < EAST_PIC.h * MINI ? pic('east') : null; if (east) mc.drawImage(east, EAST_PIC.x * MINI - x, EAST_PIC.y * MINI - y, EAST_PIC.w * MINI, EAST_PIC.h * MINI);
   const north = y < TOWN.y * MINI ? pic('north') : null; if (north) mc.drawImage(north, NORTH_PIC.x * MINI - x, NORTH_PIC.y * MINI - y);
   if (x < TOWN.w * MINI && y < (TOWN.y + TOWN.h) * MINI && y + h > TOWN.y * MINI) mc.drawImage(small(), -x, TOWN.y * MINI - y, TOWN.w * MINI, TOWN.h * MINI);
   mc.drawImage(cup(), Math.round((OX + 9) * MINI - x - 6), Math.round((OY + 5) * MINI - y - 6));

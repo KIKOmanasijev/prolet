@@ -6,7 +6,7 @@ import { sprite, type Canvas, type Ctx } from './canvas.js';
 import { CHUNK, pic, type Pic } from './art.js';
 import { FONT } from './font.js';
 import { PICS, paintPics } from './south-pics.js';
-import { southFill, BEDS, BUS_YARD, CANOPIES, FLAGS, laySouth, part, PYLONS, RAILS, RINGS, SOUTH_BUILDINGS, SOUTH_FENCES, SOUTH_LAMPS, southLines, southStripes } from '../shared/south.js';
+import { BEDS, BUS_YARD, CANOPIES, FLAGS, laySouth, part, PYLONS, RAILS, RINGS, SOUTH_BUILDINGS, SOUTH_FENCES, SOUTH_LAMPS, southLines, southStripes } from '../shared/south.js';
 import { southLook, SOUTH_SIGNS } from '../shared/south-looks.js';
 import { OX, OY, T, type Pt } from '../shared/world.js';
 
@@ -16,8 +16,9 @@ const HIGH = 0.84, LINE = '#3a3336', SHADE = 'rgba(20,18,40,.28)';
 type Box = [number, number, number, number];
 const boxOf = (p: Pt[]): Box => [Math.min(...p.map((q) => q[0])), Math.min(...p.map((q) => q[1])), Math.max(...p.map((q) => q[0])), Math.max(...p.map((q) => q[1]))];
 
-let homes: [string, Pt[]][] | null = null;
-const quarter = () => homes ??= southFill().map(([x, y, l, w, a], i): [string, Pt[]] => { const c = Math.cos((a * Math.PI) / 180) / 2, s = Math.sin((a * Math.PI) / 180) / 2; return [`fill${i}`, ([[-1, -1], [1, -1], [1, 1], [-1, 1]] as Pt[]).map(([u, v]) => [x + u * l * c - v * w * s, y + u * l * s + v * w * c])]; });
+let homes: [string, Pt[], Box][] | null = null;
+/** All houses, from north to south, with the box around each. */
+const inOrder = () => homes ??= SOUTH_BUILDINGS.map(([id, p]): [string, Pt[], Box] => [id, p, boxOf(p)]).sort((a, b) => a[2][3] - b[2][3]);
 
 /** Paints w times h metres from tile x0, y0 with P pixels a metre. fills: what to paint a surface with. */
 export function paintSouth(c: Ctx, x0: number, y0: number, w: number, h: number, P: number, fills: (t: number) => string | CanvasPattern) {
@@ -35,8 +36,8 @@ export function paintSouth(c: Ctx, x0: number, y0: number, w: number, h: number,
 
   /* ---- houses: walls stand inside their own outline, so that nothing one can walk on is hidden ---- */
   const wall = (a: Pt, b: Pt, tall: number, make: (l: number) => void) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]); c.save(); c.transform((b[0] - a[0]) / l, (b[1] - a[1]) / l, 0, 1, X(a[0]), Y(a[1])); c.scale(P, P); void tall; make(l); c.restore(); };
-  for (const [id, p] of [...SOUTH_BUILDINGS, ...quarter()].sort((a, b) => boxOf(a[1])[3] - boxOf(b[1])[3])) {
-    const box = boxOf(p); if (!sees(box, 2)) continue; const l = southLook(id, p), n = p.length, deep = box[3] - box[1], floors = id === 'premium' ? 4 : id === 'w1044334662' ? 8 : l.floors, tall = Math.min((3.4 + Math.min(floors - 1, 5) * 1.5) * HIGH, deep * 0.62), up = tall / floors;
+  for (const [id, p, box] of inOrder()) {
+    if (!sees(box, 2)) continue; const l = southLook(id, p), n = p.length, deep = box[3] - box[1], floors = id === 'premium' ? 4 : id === 'w1044334662' ? 8 : l.floors, tall = Math.min((3.4 + Math.min(floors - 1, 5) * 1.5) * HIGH, deep * 0.62), up = tall / floors;
     fill(p.map(([x, y]) => [x + 0.8, y + 0.5]), SHADE); c.save(); path(p); c.clip(); fill(p, l.tiles);
     let turn = 0; p.forEach(([x, y], i) => { const [u, v] = p[(i + 1) % n]; turn += x * v - u * y; });
     if (l.roof !== 'flat') { // the half that lies in the shade
@@ -93,3 +94,5 @@ export function southPiece(i: number, j: number, frame: number): Pic | null {
 export const SOUTH_PIC = { x: 0, y: 820, w: 2720, h: 764, k: 2 };
 /** The same for the streets north of the centre, north.webp. */
 export const NORTH_PIC = { x: 0, y: 0, w: 768, h: 700, k: 2 };
+/** And for the hills in the east, east.webp. */
+export const EAST_PIC = { x: 768, y: 0, w: 1952, h: 820, k: 1.5 };

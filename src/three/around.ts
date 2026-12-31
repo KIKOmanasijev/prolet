@@ -5,7 +5,8 @@ import { OX, OY } from '../../shared/world.js';
 import { inside } from '../../shared/looks.js';
 import { BEYOND, onStreet } from '../../shared/paunov.js';
 import { inNorth } from '../../shared/north.js';
-import { bySouth, southFill } from '../../shared/south.js';
+import { inEast } from '../../shared/east.js';
+import { bySouth } from '../../shared/south.js';
 import { AROUND } from '../../shared/around-data.js';
 import { drawn } from './assets.js';
 import { heightAt } from '../../shared/heights.js';
@@ -15,7 +16,7 @@ import { Shape, type V3 } from './shape.js';
 const mix = (n: number) => { const v = Math.sin(n * 91.7 + 13.1) * 43758.5453; return v - Math.floor(v); };
 
 export function makeAround(quick: boolean) {
-  const g = new THREE.Group(), walls = new Shape(), roofs = new Shape(), houses = AROUND.split(',').map((r) => r.split(' ').map(Number)).filter(([x, y, l, w, a]) => !(y < 148 && y > -356 && x < -266 && x + (Math.abs(Math.cos(a * Math.PI / 180)) * l + Math.abs(Math.sin(a * Math.PI / 180)) * w) / 2 > -367.5) && !BEYOND.some(([, p]) => inside(x, y, p)) && !inNorth(x, y) && !bySouth(x, y, 5)); houses.push(...southFill().filter(([x]) => x > 445)); // the rest is real
+  const g = new THREE.Group(), walls = new Shape(), roofs = new Shape(), houses = AROUND.split(',').map((r) => r.split(' ').map(Number)).filter(([x, y, l, w, a]) => !(y < 148 && y > -356 && x < -266 && x + (Math.abs(Math.cos(a * Math.PI / 180)) * l + Math.abs(Math.sin(a * Math.PI / 180)) * w) / 2 > -367.5) && !BEYOND.some(([, p]) => inside(x, y, p)) && !inNorth(x, y) && !inEast(x, y) && !bySouth(x, y, 5));
   // Two bays and two floors, repeated over every wall
   const map = drawn(256, 256, (c) => {
     c.fillStyle = '#f4f2ee'; c.fillRect(0, 0, 256, 256);
