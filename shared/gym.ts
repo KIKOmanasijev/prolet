@@ -19,9 +19,9 @@ export const FRONT = 19.1, MID = 14.6, DEEP = 25;
 /** The front goes on this far west of the hall: the pharmacy, and somebody else's rooms above it. */
 export const WEST = -5.6;
 /** The staircase along the eastern wall: its western wall and where it begins, the first and the last step, and the door from the passage; it opens into the lower hall at MID. */
-export const WELL = { u: 17.25, v: 3.75 }, FOOT = 5.8, HEAD = 12.6, DOOR: Pt = [4, 5.2];
+export const WELL = { u: 17.25, v: 3.75 }, FOOT = 5.8, HEAD = 12.6, DOOR: Pt = [3.9, 5.4];
 /** Blagica Kitchen on the ground floor, as far as one can walk in: its western wall, how deep, the counter in it, and the door in the front. */
-export const KITCHEN = { u: 13.3, v: 3.5, counter: 2.85, door: [14.4, 15.6] as Pt };
+export const KITCHEN = { u: 13.3, v: 3.5, counter: 2.85, door: [13.6, 14.8] as Pt };
 /** Floors and ceiling, above BASE. */
 export const LOW = 3.45, HIGH = 4.55, CEILING = 7.6;
 /** The black steps between both halls. */
@@ -46,7 +46,7 @@ const THINGS: Box[] = [
   [T, MID - 0.08, STEPS[0], MID + 0.08], [STEPS[2], MID - 0.08, WELL.u, MID + 0.08], // the railing along the edge
   [STEPS[0] - 0.08, MID, STEPS[0], STEPS[3]], [STEPS[2], MID, STEPS[2] + 0.08, STEPS[3]],
   ...COLUMNS.map(([u, v]): Box => [u - 0.25, v - 0.25, u + 0.25, v + 0.25]), ...TABLES.map(([u, v]): Box => [u - 0.75, v - 0.35, u + 0.75, v + 0.35]),
-  COUNTER, SCREEN, RACK, [COUNTER[0], 22, COUNTER[0] + 0.5, DEEP - T], [WELL.u, 14.75, WELL.u + 0.25, 15.15], // the counter goes round its corner; the turnstile
+  COUNTER, SCREEN, RACK, [COUNTER[0], 22, COUNTER[0] + 0.5, DEEP - T], [WELL.u - 0.25, 14.75, WELL.u, 15.15], // the counter goes round its corner; the turnstile
 ];
 
 /** The tables of the kitchen in front of the house. */

@@ -422,7 +422,7 @@ From street pictures and the pictures the gym shows publicly, looked at only. Pl
 
 - **Seen:** the white house with round corners, bands of white panels and green glass, the glass gable and the black shelters on the roof, the black sign with white weights, green heartbeat and the name, the grill and the pharmacy below, the umbrellas. Inside: the hall behind the windows with treadmills in a row, bikes and steppers, dark rubber floor, light ceiling with beams and green strips, green columns with a round top, the black wall with the sign, steps with steel rails down to the rear hall with its grey and light squares, black walls and small high windows, the racks with red and black discs, benches, dumbbells in front of a mirror, green slats, the green bar with stools, tables, the doors marked MAN, WOMAN and EXIT, the turnstile.
 - **Estimated:** the sizes of the halls and the height between them, how many machines of each kind there are and where exactly each one stands.
-- **Guessed, no picture shows it:** where the white door in the front leads and the stairs up (here a corridor behind it, since 1.102.2), the rooms behind MAN and WOMAN (closed), the other floors (closed), the backs of the house.
+- **Guessed, no picture shows it:** the stairs up (see 1.158.0 below), the rooms behind MAN and WOMAN (closed), the other floors (closed), the backs of the house.
 - No punching bag is in any of the pictures, so there is none. People in the pictures were not copied.
 - The ground behind the house was made level as far as the rear hall reaches; the bank down to the red hall is a little further south.
 
@@ -443,9 +443,19 @@ From street pictures and the pictures the gym shows publicly, looked at only. Pl
 From street pictures of June 2026 (east of the gym also October 2025) and the satellite picture, looked at only. Both houses stand in ул. Тодосија Паунов, number 28 and 34. Places were measured on the satellite picture and moved by one to four metres so that they fit the two roundabouts of the game, which stay where they were.
 
 - **Seen and corrected:** the roof over the pumps runs from north to south and stands west of the shop, with six numbered posts and three rows of pumps; the covered way and the red gate of the shop; the café on the corner to the street; the red frames, the flags from red to purple, the price sign at the western drive; slanted bays; the red and white kerb; the wall with pictures along the lane; the car park of paving stones with its low wall, bays, round tree and bins; wooden poles with cables, lamps, road signs, grates; the narrow Стокомак sign.
-- **The gym:** 25 m wide and about 6 m closer to the street than before. The hall inside is as it was; the part to the west (pharmacy, rooms above) cannot be entered. The shelters on the roof, one strip of green windows, the door in the front.
+- **The gym:** 25 m wide and about 6 m closer to the street than before. The hall inside is as it was; the part to the west (pharmacy, rooms above) cannot be entered. The shelters on the roof, one strip of green windows.
 - **Moved to where the satellite picture has them:** the red hall behind the gym, the red hall and the white rows of РУЕН (east of the side street; there is a meadow where one of them stood). The large hall of РУЕН is new.
 - **Judged by eye:** heights, where exactly each pole, sign and bin stands, which car is parked where, the pictures on the wall and in the windows (not copied), the backs of all houses.
+
+## The way into the gym, and Blagica Kitchen below it (1.158.0)
+
+From street pictures of October 2025 and June 2026, looked at only, and from what somebody who goes there said: the entrance is in the passage on the eastern side, behind the steel gate, and a staircase leads up. The door in the front with its corridor is gone.
+
+- **Seen:** two concrete posts, the dark steel gate, green cloth on the fence, the paved passage, the white glass door just behind the round corner and two windows after it, the pipe from the roof, the iron fence and trees to the east. The sign of Blagica Kitchen, its open door near the corner, the pictures of food, the board with dishes, sunshades and black tables.
+- **Guessed, no picture shows it:** the stairs themselves (here straight up along the eastern wall into the rear hall), the green light around the door and the sign above it, the inside of the kitchen apart from its black and white tiles, the prices and which three dishes there are.
+- The game knows one floor for every spot, so upstairs the corner over the kitchen is closed off with green slats. `KITCHEN` and `WELL` in `shared/gym.ts`; the counter is the last kind of stall in `STALLS`.
+- The window says that they deliver. That is not in the game.
+- The two trees of the passage stand behind its fence now.
 
 ## Below the boulevard: the river, ул. Гочо Делчев side and the schools (1.108.0)
 - Data in `shared/karev.ts`. The river is open there (OSM has a car park on a bridge, which is not there any more): about 20 m of grass, the water along the high wall in the east, a low parapet in the west. `LOWER` are its two walls, `RIVER_END` where it stops.
