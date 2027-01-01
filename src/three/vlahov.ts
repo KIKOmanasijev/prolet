@@ -143,6 +143,20 @@ export function vlahov() {
   stand([-314.5, 63.3], () => { const [x0, z] = M([-319.6, 63.3]); for (const [a, b] of [[0, 3.2], [4.6, 10.2]]) leaf.tint('#1f7a48').quad([x0 + a, 0.55, z + 0.06], [x0 + b, 0.55, z + 0.06], [x0 + b, 1.7, z + 0.06], [x0 + a, 1.7, z + 0.06]); });
   for (let x = -308; x < -272; x += 3.4) if (Math.abs(x + 281.6) > 2.2) stand([x, 76.4], (X, Z) => iron.tint('#8a9094').pipe([X, 0, Z], [X + 0.05, 0.85, Z - 0.22], 0.06, 0.05, 6));
   stand([-285, 66], () => { for (let x = -302.6; x < -266; x += 3.7) { const [X, Z] = M([x, 64.1]); hard.tint('#d9d8d2').quad([X, 0.025, Z], [X - 2, 0.025, Z + 1.5], [X - 1.84, 0.025, Z + 1.5], [X + 0.16, 0.025, Z]); } });
+  /* ---- ул. Гочо at the crossroads: the window of Авто Упи in its blind wall, awnings, the carport, poles ---- */
+  stand([-263, 206.5], () => {
+    const w = new Side(M([-269.4, 206.28]), M([-258.15, 206.12])), put = (c: string, s0: number, y0: number, s1: number, y1: number, o: number) => hard.tint(c).quad(w.p(s0, y0, o), w.p(s1, y0, o), w.p(s1, y1, o), w.p(s0, y1, o));
+    put('#a39b8c', 0, 0, w.l, 1.35, 0.03); put('#e6e4de', 7.1, 0.85, 10.6, 3.95, 0.05); for (const [a, b] of [[7.2, 8.15], [8.3, 9.35], [9.5, 10.5]]) put('#3c484e', a, 0.95, b, 3.25, 0.07); put('#c8502a', 7.25, 1.3, 8.1, 2.9, 0.08);
+  });
+  stand([-279.8, 203], () => { const [X0, Z0] = M([-281.4, 200]), [X1, Z1] = M([-278, 206]); leaf.tint('#ece7dc').quad([X0, 2.5, Z1], [X0, 2.5, Z0], [X1, 3, Z0], [X1, 3, Z1]); iron.tint('#8a8d90'); for (const z of [Z0, Z1]) iron.pipe([X0, 0, z], [X0, 2.5, z], 0.03, 0.03, 5); leaf.tint('#2f8a3c').quad([X0, 0.1, Z1], [X0 + 2.2, 0.1, Z1], [X0 + 2.2, 1.5, Z1], [X0, 1.5, Z1]); });
+  stand([-294, 222.5], () => { const w = new Side(M([-289.1, 223.4]), M([-299.1, 223.3])); leaf.tint('#8a3a30').quad(w.p(0, 3, 1.1), w.p(w.l, 3, 1.1), w.p(w.l, 3.4, 0.03), w.p(0, 3.4, 0.03)); hard.tint('#5a2620').quad(w.p(0, 2.9, 1.1), w.p(w.l, 2.9, 1.1), w.p(w.l, 3, 1.1), w.p(0, 3, 1.1));
+    for (const [s, c] of [[2.2, '#c8402c'], [2.9, '#2f6fb8'], [3.6, '#e8e6e0'], [4.3, '#3a8a6a']] as const) { const p = w.p(s, 0, 0.7); hard.tint(c).box(p[0] - 0.25, 0, p[2] - 0.22, p[0] + 0.25, 0.55, p[2] + 0.22); } });
+  stand([-224, 222], () => {
+    const [X0, Z0] = M([-228.2, 219.6]), [X1, Z1] = M([-217, 222.7]), [Xm, Z2] = M([-223.8, 233]); leaf.tint('#b9bcbd').quad([X0, 2.75, Z0], [X1, 2.75, Z0], [X1, 3.15, Z1], [X0, 3.15, Z1]); leaf.quad([X0, 3.15, Z1], [Xm, 3.15, Z1], [Xm, 3.15, Z2], [X0, 3.15, Z2]);
+    iron.tint('#6a6e70'); for (const x of [X0 + 0.2, X0 + 5.8]) iron.pipe([x, 0, Z0 + 0.2], [x, 2.75, Z0 + 0.2], 0.04, 0.04, 5);
+  });
+  stand([-211.3, 221], () => { const [X0, Z0] = M([-212.6, 219.7]), [X1, Z1] = M([-210, 222.5]), at = (k: number): [number, number] => [X0 + ((X1 - X0) * k) / 5, 2.45 + Math.sin((k / 5) * Math.PI) * 0.5]; for (let k = 0; k < 5; k++) { const [a, p] = at(k), [b, q] = at(k + 1); leaf.tint(k % 2 ? '#2f9a80' : '#2a8a72').quad([a, p, Z0], [b, q, Z0], [b, q, Z1], [a, p, Z1]); } iron.tint('#3a3d40'); for (const x of [X0, X1]) iron.pipe([x, 0, Z0], [x, 2.45, Z0], 0.03, 0.03, 5); });
+  for (const [x, y, c] of [[-255.6, 218.6, '#a9a69c'], [-285.4, 218.6, '#a9a69c'], [-242.2, 208.7, '#6a4632']] as const) stand([x, y], (X, Z) => hard.tint(c).pipe([X, -0.3, Z], [X, 8.6, Z], 0.17, 0.11, 8, true));
   // The side of the hardware shop: posters over a foot of yellow stones
   stand([-322.9, -14.25], () => { const w = new Side(M([-328.5, -16.3]), M([-317.3, -12.2])), r = dice(71); for (let i = 0; i < POSTERS; i++) { const s = 0.7 + i * 2.1, u = i / POSTERS; prints.quad(w.p(s, 0.95, 0.03), w.p(s + 2, 0.95, 0.03), w.p(s + 2, 3.05, 0.03), w.p(s, 3.05, 0.03), [u + 0.001, 0.004, u + 1 / POSTERS - 0.001, 0.996]); } for (let s = 0; s < w.l - 0.3; s += 0.38) for (let y = 0; y < 3; y++) { hard.tint(['#b99a62', '#cdb88a', '#a5814e', '#8f6f4a'][Math.floor(r() * 4)]); w.box(hard, s, y * 0.3 - 0.05, s + 0.33, y * 0.3 + 0.22, 0, 0.04 + r() * 0.03); } });
   // Месарница ИЛЕ in the long block

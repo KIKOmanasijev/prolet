@@ -837,3 +837,11 @@ Seen in street pictures of June 2026. The outlines of the map are right here; mi
 - The bays for cars lie at 45 degrees and deeper in reality. Here the lane is narrower, so the cars stand flatter and half on the kerb: otherwise nobody gets past.
 - **Guessed:** all backs, the number of floors above the fourth of the bare frame, the name on the banner of the car wash (hard to read).
 - **Left out:** the ramp and steps before the insurance, the balustrades that curve, the sunroof in the garden of the corner house, notices on gates, the scooter.
+
+## The crossroads of ул. Иво Лола Рибар and ул. Гочо (1.176.50)
+Seen in street pictures of June 2026 from eight spots. The outlines of the map fit the pictures within half a metre.
+- **North:** the clinic behind its iron fence, Рекорд with its gable to the street, the blind wall of no. 2 with the shop window of Авто Упи, its garden, the ashes of the school.
+- **South, west to east:** the pet shop, a track, the bungalow, the house of brick over stone, two houses with balconies behind a garden wall, a carport, the workshop for engraving, a bungalow. `w1047256722` was two houses: the western one is `goco-laser`.
+- The pavement is 3 m wide on both sides; the crossing at Рекорд was 6 m too far west.
+- **Guessed:** the western half of `w902303382` (a pink house of its own in reality), all backs, what the workshop is called (from the map).
+- **Left out:** the plates of the doctors (names), the stop sign, the parasol, solar heaters, the arrows on the road, the frame for the vine in the corner garden.
