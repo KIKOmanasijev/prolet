@@ -27,22 +27,40 @@ export const strongPhone = (gpu: string, memory: number, short: number, dots: nu
 export const CLEAR: Look = { ...LOOKS.light, pixels: 1.5e6, dpr: 2 };
 export const sharpen = (q: Quality) => { q.pixels = 2.6e6; q.dpr = 2.5; q.shadow = 2048; };
 
-/** How many of its pixels the picture is drawn with: fewer when that makes it faster, and only then. A phone that saves its battery shows 30 pictures a second however little there is to draw. */
+/** ms between two pictures on a screen that shows a new one every `screen` ms: each one it can show, or only every second or third. Always whole steps: 60 pictures on a screen of 100 come now after one step, now after two, and that looks like stumbling. */
+export const beat = (screen: number, full: boolean) => screen * Math.max(1, Math.ceil((full ? 6 : 13) / screen - 0.05));
+/** How long a picture usually took. The slowest tenth does not count: a street that arrives or a new program is a hitch, and fewer pixels would not have helped. */
+export const typical = (took: number[]) => { const l = [...took].sort((a, b) => a - b).slice(0, Math.ceil(took.length * 0.9)); return l.reduce((s, v) => s + v, 0) / (l.length || 1); };
+
+/**
+ * How many of its pixels the picture is drawn with, and whether every picture of the screen is drawn: fewer when that makes it faster, and only then.
+ * Only late pictures count. How busy the card says it is means nothing on computers: with little to do it clocks down until it is busy again.
+ * On phones it does count, there it means heat. A phone that saves its battery shows 30 pictures a second however little there is to draw.
+ */
 export class Pacer {
-  /** least: with fewer pixels than this nobody can make out anything any more. */
-  constructor(readonly least = 0.55) {}
-  quality = 1; private from = 0; private start = 1; private tries = 0; private idle = 0; private top = 1; private rest = 0;
+  quality: number; /** Draw every picture the screen can show; otherwise about 60. */ full = true;
+  /** least: with fewer pixels than this nobody can make out anything any more. start: what it begins with. */
+  constructor(readonly least = 0.55, private start = 1, private phone = false) { this.quality = start; }
+  private from = 0; private was = 1; private tries = 0; private idle = 0; private late = 0; private good = 0;
+  /** No higher than this for so long; after every attempt in vain twice as long. */ private top = 1; private rest = 0; private wait = 12; private slowFor = 0; private slowWait = 60;
   /** Fewer pixels were of no use a while ago. */ get futile() { return this.idle > 0; }
   /** mean: milliseconds a picture took; late: that was too long; gpu: what the graphics card says it needs, 0 when it says nothing. */
   step(mean: number, late: boolean, gpu: number) {
-    if (this.idle > 0) this.idle--; if (this.rest > 0 && !--this.rest) this.top = 1; const heavy = gpu > 12.5;
-    if (heavy || (late && !this.idle)) {
-      if (!this.tries) { this.from = mean; this.start = this.quality; }
-      if (!heavy && this.tries >= 3 && mean > this.from * 0.92) { this.quality = this.start; this.tries = 0; this.idle = 40; return; }
-      if (this.quality <= this.least) return; this.tries++; this.quality = Math.max(this.least, this.quality * (mean > 60 ? 0.7 : 0.88)); this.top = Math.min(1, this.quality * 1.04); this.rest = 40; // and not straight up again
-    } else if (!late) { this.tries = 0; if (gpu < 8 && this.quality < this.top) this.quality = Math.min(this.top, this.quality * 1.06); }
+    if (this.idle > 0) this.idle--; if (this.rest > 0 && !--this.rest) this.top = 1; if (!this.full && ++this.slowFor >= this.slowWait && !late && this.quality >= this.top) { this.full = true; this.slowFor = this.late = this.good = 0; return; }
+    const heavy = this.phone && gpu > 12.5;
+    if (!heavy && !late) { this.late = this.tries = 0; if (this.quality < this.top && ++this.good >= (this.quality < this.start ? 3 : 1) && !(this.phone && gpu >= 8)) { this.good = 0; this.quality = Math.min(this.top, this.quality * 1.07); } return; }
+    this.good = 0; if (!heavy && (this.idle || (++this.late < 2 && mean < 60))) return; // once is a hitch
+    // The card waits for the processor: no use in taking pixels away
+    if (!heavy && !this.phone && gpu > 0 && gpu < mean * 0.45) { this.slower(); return; }
+    if (!this.tries) { this.from = mean; this.was = this.quality; }
+    if (!heavy && this.tries >= 3 && mean > this.from * 0.92) { this.quality = this.was; this.tries = 0; this.top = 1; this.rest = 0; if (!this.slower()) this.idle = 40; return; }
+    // Sixty sharp pictures are better than a hundred blurred ones
+    if (this.full && !this.phone && this.quality < 0.62 && this.slower()) { this.quality = Math.max(this.quality, this.was); return; }
+    if (this.quality <= this.least) return;
+    if (!this.rest) this.wait = Math.min(160, this.wait * 2); this.tries++; this.quality = Math.max(this.least, this.quality * (mean > 60 ? 0.7 : 0.88)); this.top = Math.min(1, this.quality * 1.01); this.rest = this.wait;
   }
-  again() { this.quality = this.top = 1; this.tries = this.idle = this.rest = 0; }
+  private slower() { if (!this.full) return false; this.full = false; this.slowFor = this.late = this.tries = 0; this.slowWait = Math.min(960, this.slowWait * 2); return true; }
+  again() { this.quality = this.start; this.top = 1; this.full = true; this.tries = this.idle = this.rest = this.late = this.good = 0; this.wait = 12; this.slowWait = 60; }
 }
 const SOFT = /swiftshader|llvmpipe|softpipe|software|basic render/i;
 /** Old or tiny graphics: Intel before Iris Xe, small Mali, Adreno and PowerVR, first Radeon and GeForce chips. */
@@ -50,7 +68,7 @@ const SMALL = /(intel.*(hd|uhd) graphics|gma |mali-(4|t\d|g[357]\d\b)|adreno.*\b
 
 export function judge(gpu: string, cores: number, memory: number, touch: boolean): Quality {
   const weak = SOFT.test(gpu) || (cores <= 2 && memory <= 2), quick = weak || touch || cores <= 4 || memory <= 4 || SMALL.test(gpu) || BUILT_IN.test(gpu);
-  return { laptop: !weak && !touch && BUILT_IN.test(gpu), quick, weak, lamps: weak ? 2 : quick ? 4 : 7, shadow: weak ? 0 : quick ? 1024 : 2048, pixels: weak ? 0.5e6 : quick ? 1.6e6 : 2.8e6, dpr: weak ? 1 : quick ? 1.4 : 2 };
+  return { laptop: !weak && !touch && BUILT_IN.test(gpu), quick, weak, lamps: weak ? 2 : quick ? 4 : 7, shadow: weak ? 0 : quick ? 1024 : 2048, pixels: weak ? 0.5e6 : quick ? 1.6e6 : 9e6, dpr: weak ? 1 : quick ? 1.4 : 2 };
 }
 /** Graphics that are a part of the processor and share its memory: laptops. New ones, too, have trouble with everything a real card draws. The big Intel Arc cards have a letter before their number. */
 const BUILT_IN = /intel(?!.*arc.*\b[ab]\d{3})|radeon(\(tm\))? (\d{3}m |vega \d+ )?graphics/i;

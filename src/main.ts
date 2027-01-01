@@ -2390,8 +2390,9 @@ let lift = 0; // an open menu covers the bottom of the screen, so the picture mo
 let beats = 0; const pacer = new Pacer();
 function frame(now: number) {
   requestAnimationFrame(frame);
-  // Never more than 60 pictures a second, whatever the screen can do; half of that while another window is in front or nothing moves
-  const gap = (document.hasFocus() || navigator.webdriver) && !(playing && !held.size && !stick && !runOn && !gaze && deep()?.calm) ? 1000 / 60 : 1000 / 30;
+  solid?.blink(now);
+  // As many pictures as the view can draw and the screen can show; 30 a second while another window is in front or nothing moves
+  const gap = (document.hasFocus() || navigator.webdriver) && !(playing && !held.size && !stick && !runOn && !gaze && deep()?.calm) ? deep()?.gap ?? 1000 / 60 : 1000 / 30;
   if (!pacer.go(now, gap, !!(held.size || stick || gaze || runOn))) return;
   if (touch && loadingSolid && !solid && now - last < 250) return; // nobody sees it behind the waiting screen, and the town is ready sooner
   const dt = Math.min(0.05, (now - last) / 1000);

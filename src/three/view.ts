@@ -14,7 +14,7 @@ import type { Ctx } from '../canvas.js';
 import { bubble, label, nameTag } from '../labels.js';
 import type { Actor, Scene } from '../render.js';
 import { arrive, breath, go, loadStamps, modest, picture, prepared, setPrepare, sparing } from './assets.js';
-import { CLEAR, gpuName, isSoft, judge, LAPTOP, LEVELS, LOOKS, Pacer, sharpen, starts, strongPhone, type Level, type Quality, type Wish } from './quality.js';
+import { beat, CLEAR, gpuName, isSoft, judge, LAPTOP, LEVELS, LOOKS, Pacer, sharpen, starts, strongPhone, typical, type Level, type Quality, type Wish } from './quality.js';
 import { Far } from './far.js';
 import { CEILING, makeBar } from './bar.js';
 import { HUB_LAMPS } from './greenhub-inside.js';
@@ -62,7 +62,7 @@ import { food } from './food.js';
 import { DISH } from '../../shared/food.js';
 /** A drink or a dish, by its number on the tray. */
 const drink = (what: number) => (what >= DISH ? food(what - DISH, 3) : poured(what));
-import { cells, LIT, Meter, sorted } from './tune.js';
+import { cells, lampsFor, LIT, SUNMAP, Meter, sorted } from './tune.js';
 import { lean, SIGHT, tend, undone } from './lean.js';
 import { shedAll, slim, slimming } from './slim.js';
 import { Still, middle } from './still.js';
@@ -80,6 +80,9 @@ const STOOL = 0.27;
 /** Thrown when there is no real graphics card: the map is far nicer then. */
 export class NoCard extends Error { name = 'NoCard'; }
 
+/** What the picture was drawn with last time, so that it starts like that again; gets lower or higher from there. */
+function sharpness(now?: number) { try { if (now !== undefined) { localStorage.setItem('prolet-sharp', now.toFixed(2)); return now; } const k = Number(localStorage.getItem('prolet-sharp')); return k >= 0.35 && k <= 1 ? k : 0.6; } catch { return 0.6; } }
+
 export class View3D {
   barriers!: Walls; private boom: Boom; private drawn = new Drawn(() => [...this.lasting.filter((o) => o !== this.trees_), ...(this.south?.close ?? []), ...(this.mountain ? [this.mountain.still] : [])]); private trees_: THREE.Object3D | null = null;
   yaw = 0; pitch = 0.2; /** metres behind the player */ dist = 3.6; /** looking through a camera: how many times closer everything is; 0: not */ lens = 0;
@@ -95,7 +98,7 @@ export class View3D {
   private cars = new Cars3D(); private oil = new Oil(); private litter = new Litter3D(); private crowd = new Crowd(); private rope = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshStandardMaterial({ color: '#7a2a1c', roughness: 0.7 }));
   private onTables = new THREE.Group(); private placed = new Map<string, THREE.Object3D>();
   private south: South | null = null; private bottom: THREE.Object3D | null = null; private near = 3.6; private eye = new THREE.Vector3(); private look = new THREE.Vector3(); private fresh = true; private last = 0; private inside = 0;
-  private pacer = new Pacer(); private get quality() { return this.pacer.quality; } private slow = 0; private frames = 0; private bad = 0; private count = 0;
+  private pacer = new Pacer(); private get quality() { return this.pacer.quality; } private slow = 0; private took: number[] = []; private get frames() { return this.took.length; } private set frames(_: number) { this.took.length = 0; } private bad = 0; private count = 0;
   /** the browser took the graphics card away */ lost = false; private losses = 0;
   /** Runs when that happens. */ onLost = () => {};
   /** Phones: the card is back, but empty, and the page has kept nothing to fill it with. */ onGone = () => {};
@@ -112,7 +115,7 @@ export class View3D {
     const gl = canvas.getContext('webgl2', { antialias: !fine && (level !== 'light' || strong), alpha: false, depth: true, stencil: false, powerPreference: 'high-performance' }); if (!gl) throw new Error('no WebGL 2');
     const gpu = gpuName(gl), mem = (navigator as { deviceMemory?: number }).deviceMemory ?? 8;
     if (isSoft(gpu) && !anyway) throw new NoCard(gpu);
-    this.boom = new Boom(world); this.q = judge(gpu, navigator.hardwareConcurrency || 8, mem, touch); this.born = this.level = level; this.auto = wish === 'auto'; if (strong) sharpen(this.q); this.strong = strong; if (phone) this.pacer = new Pacer(strong ? 0.8 : 0.7); if (level === 'light') { this.q.shadow = 0; this.q.lamps = Math.min(2, this.q.lamps); }
+    this.boom = new Boom(world); this.q = judge(gpu, navigator.hardwareConcurrency || 8, mem, touch); this.born = this.level = level; this.auto = wish === 'auto'; if (strong) sharpen(this.q); this.strong = strong; this.pacer = phone ? new Pacer(strong ? 0.8 : 0.7, 1, true) : this.q.quick ? new Pacer() : new Pacer(0.35, sharpness()); if (level === 'light') { this.q.shadow = 0; this.q.lamps = Math.min(2, this.q.lamps); }
     this.renderer = new THREE.WebGLRenderer({ canvas, context: gl, antialias: true });
     modest(this.q.quick, strong, this.renderer.capabilities.getMaxAnisotropy()); sparing(phone); slimming(phone);
     lightBodies(level === 'light'); this.cars.quick = this.q.quick;
@@ -190,6 +193,7 @@ export class View3D {
     s.add(v.sun, v.sun.target, v.fill);
     wets(ground.group); wets(street.group); v.touch = new Touch(world, quick ? 160 : 420); v.rain = new Rain(quick ? 700 : 1800); v.rain.mesh.visible = true; s.add(v.touch.mesh, v.rain.mesh);
     for (let i = 0; i < v.q.lamps; i++) { const l = new THREE.PointLight('#ffcf9c', 0, 13, 1.7); v.lamps.push(l); s.add(l); }
+    v.sun.shadow.matrix = SUNMAP.value; s.onBeforeRender = (_r, _s, eye) => { lampsFor(eye, v.lamps); v.shines(eye); };
     if (v.probe) { for (const o of [v.sun, v.fill, ...v.lamps, dome]) o.layers.enable(MIRRORED); v.probe.still(town, street.group, bar.group, station.group, ground.group, park); }
     // Smoke over the ashtrays
     const n = 9 * world.tables.filter((t) => t.smoke).length, g = new THREE.BufferGeometry(), at = new Float32Array(n * 3), id = new Float32Array(n * 2); world.tables.filter((t) => t.smoke).forEach((t, i) => { for (let k = 0; k < 9; k++) { at.set([t.x + t.w / 2 + 0.16, 0.8, t.y + 0.56], (i * 9 + k) * 3); id.set([k / 9 + i * 0.13, t.id], (i * 9 + k) * 2); } });
@@ -217,6 +221,7 @@ export class View3D {
     v.far.add(town, 1); v.far.add(nature.group, 0.75); v.far.add(bar.group, 0.6); for (const o of [street.group, park, station.group]) v.far.add(o, 0.45);
     if (rest) v.rest_ = rest;
     progress(1);
+    if ('__bench' in window) window.__bench = v; // only there when scripts/bench.ts asks for it, to leave things out
     return v;
   }
   /** The centre, square by square: a few milliseconds of every picture, and shown a few at a time. On phones what is far behind goes again. */
@@ -336,21 +341,29 @@ export class View3D {
     const [W0, H0] = this.wide, L = this.shows, dpr = Math.min(this.q.dpr, L.dpr, window.devicePixelRatio || 1, Math.sqrt(Math.min(this.q.pixels, L.pixels) / (W0 * H0))) * this.quality, a = Math.round(W0 * dpr), b = Math.round(H0 * dpr);
     // A restored or pre-sized canvas can already match the viewport on frame one.
     if (Math.abs(this.camera.aspect-W0/H0)>.001) this.shape(W0/H0);
-    if (this.eyes) { // drawn with fewer pixels than the page has, and sharpened up to them
-      const full = Math.min(this.q.dpr, window.devicePixelRatio || 1), k = Math.min(full, L.dpr, Math.sqrt(Math.min(this.q.pixels, L.pixels) / (W0 * H0))) * this.quality, A = Math.round(W0 * full), B = Math.round(H0 * full);
-      this.eyes.size(Math.round(W0 * k), Math.round(H0 * k)); if (css.width !== A || css.height !== B) { this.renderer.setPixelRatio(1); this.renderer.setSize(A, B, false); this.shape(W0 / H0); } return;
+    if (this.eyes) { // drawn with fewer pixels than the page has, and sharpened up to them; the last step, onto the page, costs something for every pixel of a huge screen
+      const full = Math.min(this.q.dpr, window.devicePixelRatio || 1, Math.max(1, Math.sqrt(12e6 / (W0 * H0)))), k = Math.min(full, L.dpr, Math.sqrt(Math.min(this.q.pixels, L.pixels) / (W0 * H0))) * this.quality, A = Math.round(W0 * full), B = Math.round(H0 * full);
+      this.eyes.size(Math.round(W0 * k), Math.round(H0 * k), k > 1.3); if (css.width !== A || css.height !== B) { this.renderer.setPixelRatio(1); this.renderer.setSize(A, B, false); this.shape(W0 / H0); } return;
     }
     if (css.width !== a || css.height !== b) { this.renderer.setPixelRatio(1); this.renderer.setSize(a, b, false); this.shape(W0 / H0); }
   }
   /** Another shape of the screen. The angle is left alone otherwise: a sharper or softer picture must not zoom. */
   private shape(aspect: number) { if (Math.abs(aspect - this.camera.aspect) > 0.001) { this.camera.aspect = aspect; this.camera.fov = this.angle(); } this.camera.updateProjectionMatrix(); }
+  /** ms between two pictures while something moves. A real graphics card draws every one the screen can show. */
+  get gap() { return this.phone || this.q.quick ? 1000 / 60 : beat(this.screen, this.pacer.full); }
+  private screen = 1000 / 60; private turns: number[] = []; private fastest: number[] = []; private turned = 0;
+  /** Called for every turn of the screen, also those without a picture: how fast is it? A busy page misses turns, so the fastest of the last seconds counts. */
+  blink(now: number) {
+    const ms = now - this.turned; this.turned = now; if (ms > 250 || ms < 1) return; this.turns.push(ms); if (this.turns.length < 60) return;
+    this.fastest.push(Math.max(1000 / 240, this.turns.sort((a, b) => a - b)[15])); this.turns = []; if (this.fastest.length > 12) this.fastest.shift(); this.screen = Math.min(...this.fastest);
+  }
   /** Fewer pixels when the computer has to work hard for them, more again when it does not. When that is not enough: no shadows, then the map. */
   private pace(ms: number, time: number) {
     if (this.arriving(time)) { this.slow = this.frames = 0; return; }
     if (ms > 1500 || (this.count < 100 && ms > 85)) return; // tab was away, or a one-off shader compile during entry
-    this.slow += ms; if (++this.frames < 45 && this.slow < 2500) return;
-    const mean = this.slow / this.frames, late = mean > (this.calm || !document.hasFocus() ? 44 : 27), gpu = this.meter.ms; this.frames = 0; this.slow = 0;
-    this.pacer.step(mean, late, gpu);
+    this.slow += ms; this.took.push(ms); if (this.frames < 45 && this.slow < 2500) return;
+    const mean = typical(this.took), half = this.calm || !(document.hasFocus() || navigator.webdriver), late = mean > (half ? 44 : this.phone ? 27 : this.gap * (this.q.quick ? 1.3 : 1.2)), gpu = this.meter.ms, before = this.quality; this.frames = 0; this.slow = 0;
+    if (!half || late) this.pacer.step(mean, late, gpu); if (!this.phone && !this.q.quick && this.quality !== before) sharpness(this.quality);
     // Too slow five times in a row: a level lower, before the shadows or the whole picture go
     this.tired = this.auto && (this.phone || ((this.quality <= this.pacer.least || this.pacer.futile) && document.hasFocus())) && mean > (this.calm ? 50 : 38) && this.count > 700 /* while everything still arrives it says nothing */ ? this.tired + 1 : 0;
     if (this.tired >= 5 && this.level !== 'light' && (this.phone || this.level !== 'middle')) { this.take(LEVELS[LEVELS.indexOf(this.level) - 1]); this.onLevel(this.level); return; }
@@ -370,9 +383,9 @@ export class View3D {
     for (const l of this.lit) l.material.emissiveIntensity = l.day + (l.night - l.day) * n;
   }
   /** The ball around everything the lamps reach, for tune.ts. */
-  private shines() {
+  private shines(eye: THREE.Camera) {
     const on = this.lamps.filter((l) => l.intensity > 0), c = this._d.set(0, 0, 0); if (!on.length) { LIT.value.set(0, 0, 0, 0); return; }
-    for (const l of on) c.add(l.position); c.divideScalar(on.length); const r = Math.max(...on.map((l) => l.position.distanceTo(c) + l.distance)); c.applyMatrix4(this.camera.matrixWorldInverse); LIT.value.set(c.x, c.y, c.z, r);
+    for (const l of on) c.add(l.position); c.divideScalar(on.length); const r = Math.max(...on.map((l) => l.position.distanceTo(c) + l.distance)); c.applyMatrix4(eye.matrixWorldInverse); LIT.value.set(c.x, c.y, c.z, r);
   }
   private lampsIn = 0; private lampsAt = new THREE.Vector3(1e9, 0, 0); private _c = new THREE.Color();
   private light(s: Scene, x: number, z: number) {
@@ -475,7 +488,7 @@ export class View3D {
   /** One picture of everything as it stands. */
   private shoot() {
     if (!this.eyes) { this.renderer.render(this.scene, this.camera); return; }
-    this.eyes.rich = this.quality > 0.7; this.eyes.draw(this.scene, this.camera, this.dark, this.lens || this.own ? 14 : Math.max(1.5, this.near), this.lens > 1.5 ? 6 : 0);
+    this.eyes.rich = this.quality > this.pacer.least * 1.27; this.eyes.draw(this.scene, this.camera, this.dark, this.lens || this.own ? 14 : Math.max(1.5, this.near), this.lens > 1.5 ? 6 : 0);
   }
   private paint(c: Ctx, width: number, height: number, s: Scene) {
     const dt = Math.min(0.1, (s.time - this.last) / 1000 || 0.016), time = s.time; this.pace(time - this.last, time); this.last = time;
@@ -523,7 +536,7 @@ export class View3D {
     this.shells.update(s.bursts, time, (this.eyes?.height || this.canvas.height) / (2 * Math.tan((this.camera.fov * Math.PI) / 360))); SPARKLING.value = (time / 1000) % 1000;
     this.touch.update(s, x, z); this.rain.update(eye, time / 1000, this.inside > 0.5 ? 0 : AIR.value.y, 1 - 0.75 * s.night);
     if (this.aloft) this.mountain?.update({ eye, time, now: Date.now(), night: s.night, big: (this.eyes?.height || this.canvas.height) / (2 * Math.tan((this.camera.fov * Math.PI) / 360)), snow: this.inside > 0.5 ? 0 : snowfall(Date.now()), actors: s.actors, sleds: s.sleds ?? [] });
-    this.shines(); this.dark = s.night;
+    this.dark = s.night;
     if (this.eyes && this.farsun) { const h = this.eyes.haze, low = 4 * s.night * (1 - s.night); /* most at dawn and dusk */ h.much.value = (1 - s.night) * (1 - this.grey) * (1 - 0.75 * this.inside) * (2.3 + 1.5 * low); h.colour.value.copy(this.sun.color); h.into.value = this.farsun.matrix; }
     this.far.look(this.camera.position, this.aloft ? Infinity : this.shows.far); if (!this.shows.shade && this.count > 5) this.renderer.shadowMap.needsUpdate = false;
     this.meter.begin(); this.shoot(); if (!this.aloft) this.probe?.tend(x, z, s.night, this.grey, this.inside > .5); this.meter.end();

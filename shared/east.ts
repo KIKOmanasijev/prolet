@@ -30,7 +30,16 @@ export function layEast(pen: Pen) {
 /** On top of everything: asphalt where one of these streets meets an older one. */
 export function layEastMouths(pen: Pen) { for (const [w, p] of EAST_MOUTHS) pen.line(p, w, ROAD); }
 /** Is this spot off the new asphalt, and so far away from it? */
-export const offEast = (x: number, y: number, far: number) => BOXES.every(([w, a, b, x0, y0, x1, y1]) => { const m = w / 2 + far; if (x < x0 - m || x > x1 + m || y < y0 - m || y > y1 + m) return true; const ex = b[0] - a[0], ey = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * ex + (y - a[1]) * ey) / (ex * ex + ey * ey || 1))); return Math.hypot(a[0] + ex * t - x, a[1] + ey * t - y) > m; });
+const off = (x: number, y: number, far: number, boxes: typeof BOXES) => boxes.every(([w, a, b, x0, y0, x1, y1]) => { const m = w / 2 + far; if (x < x0 - m || x > x1 + m || y < y0 - m || y > y1 + m) return true; const ex = b[0] - a[0], ey = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * ex + (y - a[1]) * ey) / (ex * ex + ey * ey || 1))); return Math.hypot(a[0] + ex * t - x, a[1] + ey * t - y) > m; });
+/** The pieces of street that could be within NEXT metres of a square of CELL metres. Fences ask for every half metre of theirs; with all streets each time that took a third of a second before the game could begin. */
+const CELL = 24, NEXT = 8; let near: Map<number, typeof BOXES> | null = null; const NONE: typeof BOXES = [], cell = (v: number) => Math.floor(v / CELL);
+function around(x: number, y: number) {
+  if (!near) { near = new Map(); for (const b of BOXES) { const m = b[0] / 2 + NEXT; for (let i = cell(b[3] - m); i <= cell(b[5] + m); i++) for (let j = cell(b[4] - m); j <= cell(b[6] + m); j++) { const k = i * 65536 + j; const l = near.get(k); if (l) l.push(b); else near.set(k, [b]); } } }
+  return near.get(cell(x) * 65536 + cell(y)) ?? NONE;
+}
+export const offEast = (x: number, y: number, far: number) => off(x, y, far, far <= NEXT ? around(x, y) : BOXES);
+/** The same, asking every street: for the test. */
+export const offEastSlow = (x: number, y: number, far: number) => off(x, y, far, BOXES);
 const BOXES = EAST_STREETS.flatMap(([w, , p]) => p.slice(1).map((b, i): [number, Pt, Pt, number, number, number, number] => { const a = p[i]; return [w, a, b, Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[0], b[0]), Math.max(a[1], b[1])]; }));
 /** What is left of a fence once the new streets go through it. */
 export function gates(p: Pt[]): Pt[][] {

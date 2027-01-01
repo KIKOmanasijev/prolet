@@ -82,9 +82,10 @@ export class Lens {
       { map, depth, range: this.range, px: this.px, shade: { value: this.shade.texture }, half_: { value: this.blur.texture }, glow: { value: this.glow.texture }, rays: { value: this.rays.texture }, sunny: this.haze.colour, rich: { value: 1 }, shine: { value: 0.3 }, focus: { value: 5 }, open: { value: 0 }, sharp: { value: hdr ? .075 : .12 }, toneMappingExposure: { value: 1 } });
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 2, 0, 0, 2], 2)); this.quad = new THREE.Mesh(g, this.last); this.quad.frustumCulled = false; this.scene.add(this.quad);
   }
-  size(w: number, h: number) {
-    if (w === this.width && h === this.height) return; this.width = w; this.height = h; this.town.setSize(w, h); this.px.value.set(1 / w, 1 / h);
-    const to = (k: number, ...all: THREE.WebGLRenderTarget[]) => { for (const t of all) t.setSize(Math.ceil(w / k), Math.ceil(h / k)); }; to(2, this.shade, this.soft); to(4, this.half, this.glow, this.blur, this.spare, this.rays, this.rays2); this.rings.forEach((r, i) => to(8 << i, ...r));
+  /** dense: several pixels for each of the page; its edges need fewer samples. */
+  size(w: number, h: number, dense = false) {
+    if (w === this.width && h === this.height) return; this.width = w; const samples = dense ? 2 : 4; if (samples !== this.town.samples) { this.town.samples = samples; this.town.dispose(); } this.height = h; this.town.setSize(w, h); this.px.value.set(1 / w, 1 / h);
+    const to = (k: number, ...all: THREE.WebGLRenderTarget[]) => { for (const t of all) t.setSize(Math.ceil(w / k), Math.ceil(h / k)); }; to(Math.max(2, Math.sqrt(w * h / 1.2e6)), this.shade, this.soft); /* soft anyway */ to(4, this.half, this.glow, this.blur, this.spare, this.rays, this.rays2); this.rings.forEach((r, i) => to(8 << i, ...r));
   }
   private run(m: THREE.ShaderMaterial, to: THREE.WebGLRenderTarget | null) { this.quad.material = m; this.renderer.setRenderTarget(to); this.renderer.render(this.scene, this.camera); }
   private wipe(from: THREE.WebGLRenderTarget, over: THREE.WebGLRenderTarget, to: THREE.WebGLRenderTarget, by: number) {

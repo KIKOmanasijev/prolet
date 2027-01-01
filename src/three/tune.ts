@@ -8,10 +8,12 @@ s = s.replace(/(NUM_POINT_LIGHTS > 0[\s\S]*?)RE_Direct\( directLight/, `$1if ( d
 // The sun: no looking up shadows on sides that are turned away, and no light where the shadow is full
 s = s.replace(/(NUM_DIR_LIGHTS > 0[\s\S]*?)\( directLight\.visible && receiveShadow \)([\s\S]*?)RE_Direct\( directLight/, '$1( directLight.visible && receiveShadow && dot( geometryNormal, directLight.direction ) > 0. )$2if ( dot( geometryNormal, directLight.direction ) > 0. ) RE_Direct( directLight');
 if (s.split(DIRECT).length !== chunk.lights_fragment_begin.split(DIRECT).length) throw new Error('three.js changed its lights');
+// three.js writes its loop out once for every lamp: seven times all the light in every program. One real loop is the same light, and much less to compile before the town can be shown
+const once = (t: string) => { const u = t.replace(/#pragma unroll_loop_(start|end)/g, '').replace(/#if defined\( USE_SHADOWMAP \) && \( UNROLLED_LOOP_INDEX[\s\S]*?#endif/, ''); if (/UNROLLED|pragma/.test(u) || u.length > t.length - 300) throw new Error('three.js changed its loop over the lamps'); return u; };
 // All lamps that shine lie in one ball: outside of it nobody looks at any of them. In the space of the eye; radius 0 for none
 export const LIT = { value: new THREE.Vector4() }; LIT.value.clone = () => LIT.value;
 { const from = '#if ( NUM_POINT_LIGHTS > 0 ) && defined( RE_Direct )', to = '#if ( NUM_SPOT_LIGHTS > 0 ) && defined( RE_Direct )', a = s.indexOf(from), b = s.indexOf(to); if (a < 0 || b < a) throw new Error('three.js changed its lamps');
-  const part = s.slice(a, b), end = part.lastIndexOf('#endif'), first = part.indexOf('\n') + 1; s = s.slice(0, a) + part.slice(0, first) + 'if ( dot( geometryPosition - litBall.xyz, geometryPosition - litBall.xyz ) < litBall.w * litBall.w ) {\n' + part.slice(first, end) + '}\n' + part.slice(end) + s.slice(b); }
+  const part = once(s.slice(a, b)), end = part.lastIndexOf('#endif'), first = part.indexOf('\n') + 1; s = s.slice(0, a) + part.slice(0, first) + 'if ( dot( geometryPosition - litBall.xyz, geometryPosition - litBall.xyz ) < litBall.w * litBall.w ) {\n' + part.slice(first, end) + '}\n' + part.slice(end) + s.slice(b); }
 for (const n of ['standard', 'physical', 'phong', 'lambert', 'toon'] as const) if (THREE.ShaderLib[n]) (THREE.ShaderLib[n].uniforms as Record<string, unknown>).litBall = LIT;
 chunk.lights_pars_begin = 'uniform vec4 litBall;\n' + chunk.lights_pars_begin;
 chunk.lights_fragment_begin = s;
@@ -19,6 +21,34 @@ const far = 'vec3 lVector = pointLight.position - geometryPosition;';
 if (!chunk.lights_pars_begin.includes(far)) throw new Error('three.js changed its lamps');
 chunk.lights_pars_begin = chunk.lights_pars_begin.replace(far, `${far}
 \t\tif ( pointLight.color.r <= 0. || dot( lVector, lVector ) >= pointLight.distance * pointLight.distance ) { light.visible = false; light.color = vec3( 0. ); light.direction = vec3( 0., 1., 0. ); return; }`);
+
+/**
+ * Where the lamps are, seen from the eye, and what they give: four of them in one setting. three.js tells every program about every lamp for every
+ * picture, dark ones too, because the eye moves: 480 orders for lamps that are off. These here stay all zero by day and are not sent again.
+ * In the columns: where and how far it reaches; its light.
+ */
+const shared = () => { const u = { value: new THREE.Matrix4().set(...(Array(16).fill(0) as Parameters<THREE.Matrix4['set']>)) }; u.value.clone = () => u.value; return u; };
+const LAMPS = { lampAtA: shared(), lampAtB: shared(), lampHueA: shared(), lampHueB: shared() };
+/** How the shadow map lies in the town: one for all programs, sent again only when it moves. Belongs to the sun. */
+export const SUNMAP = shared();
+/** Most lamps that can shine at once. */ export const MOST = 8;
+const at = new THREE.Vector3();
+/** Once for every eye that looks at the town, before it is drawn. */
+export function lampsFor(camera: THREE.Camera, lamps: THREE.PointLight[]) {
+  for (let i = 0; i < MOST; i++) {
+    const l = lamps[i], on = !!l && l.visible && l.intensity > 0, k = (i % 4) * 4, a = (i < 4 ? LAMPS.lampAtA : LAMPS.lampAtB).value.elements, h = (i < 4 ? LAMPS.lampHueA : LAMPS.lampHueB).value.elements;
+    if (on) { at.copy(l.position).applyMatrix4(camera.matrixWorldInverse); a[k] = at.x; a[k + 1] = at.y; a[k + 2] = at.z; a[k + 3] = l.distance; h[k] = l.color.r * l.intensity; h[k + 1] = l.color.g * l.intensity; h[k + 2] = l.color.b * l.intensity; h[k + 3] = l.decay; }
+    else for (let q = 0; q < 4; q++) a[k + q] = h[k + q] = 0;
+  }
+}
+{
+  const swap = (name: string, from: string, to: string) => { if (!chunk[name].includes(from)) throw new Error(`three.js changed ${name}`); chunk[name] = chunk[name].replace(from, to); };
+  swap('lights_pars_begin', 'uniform PointLight pointLights[ NUM_POINT_LIGHTS ];', `uniform mat4 lampAtA, lampAtB, lampHueA, lampHueB;
+\tPointLight lampOf( const in int n ) { vec4 a = n < 4 ? lampAtA[ n & 3 ] : lampAtB[ n & 3 ], h = n < 4 ? lampHueA[ n & 3 ] : lampHueB[ n & 3 ]; PointLight l; l.position = a.xyz; l.distance = a.w; l.color = h.rgb; l.decay = h.w; return l; }`);
+  swap('lights_fragment_begin', 'pointLight = pointLights[ i ];', 'pointLight = lampOf( i );');
+  swap('shadowmap_pars_vertex', 'uniform mat4 directionalShadowMatrix[ NUM_DIR_LIGHT_SHADOWS ];', 'uniform mat4 sunMap;'); swap('shadowmap_vertex', 'directionalShadowMatrix[ i ]', 'sunMap');
+  for (const n of ['standard', 'physical', 'phong', 'lambert', 'toon', 'shadow'] as const) if (THREE.ShaderLib[n]) Object.assign(THREE.ShaderLib[n].uniforms, LAMPS, { sunMap: SUNMAP });
+}
 
 /** Real see-through glass draws the whole town twice. A thin pane that reflects looks the same on a small lamp. */
 export function thin(root: THREE.Object3D) {

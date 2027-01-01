@@ -177,9 +177,17 @@ class Kind {
         const dx = this.x[i] - x, dz = this.z[i] - z, d = Math.hypot(dx, dz); if (d < from || d >= to || (d > FAR[0] && dx * fx + dz * fz < cos * d - 6)) continue;
         for (let k = 0; k < 16; k++) m[n * 16 + k] = this.m[i * 16 + k]; if (c) for (let k = 0; k < 3; k++) c[n * 3 + k] = this.c[i * 3 + k]; n++;
       }
-      o.count = n; o.visible = n > 0; o.instanceMatrix.needsUpdate = true; if (o.instanceColor) o.instanceColor.needsUpdate = true;
+      o.count = n; o.visible = n > 0; if (n) first(o, n);
     }
   }
+}
+
+/** Only those that are drawn go to the graphics card, not the room for all the others in town. */
+export function first(o: THREE.InstancedMesh, n: number) { for (const a of [o.instanceMatrix, o.instanceColor]) if (a) { a.clearUpdateRanges(); a.addUpdateRange(0, n * a.itemSize); a.needsUpdate = true; } }
+/** Says when the trees have to be chosen anew: after a few steps, a look to the side, or a wider view. What is seen gets a little wider and narrower all the time while one walks; asking for the very same number sent every tree in town to the card for every picture. */
+export function glance() {
+  let x = 1e9, z = 0, a = 0, w = 0;
+  return (X: number, Z: number, A: number, W: number) => { if (Math.hypot(X - x, Z - z) < 2 && Math.abs(Math.atan2(Math.sin(A - a), Math.cos(A - a))) < 0.13 && Math.abs(W - w) < 0.06 && W > 2.6 === w > 2.6) return false; x = X; z = Z; a = A; w = W; return true; };
 }
 
 export async function makeNature(world: World, quick: boolean, bed: (x: number, z: number) => number | null, grassy: (x: number, z: number) => boolean) {
@@ -249,11 +257,10 @@ export async function makeNature(world: World, quick: boolean, bed: (x: number, 
   // The Christmas tree on the market
   plant([pine(2, 300 * (quick ? 0.5 : 1))], of('xmas'), B, dB);
   // Filled again after a few steps or a look to the side; the edge is wide enough for what happens in between
-  let sx = 1e9, sz = 0, sa = 0, sw = 0;
+  const moved = glance();
   const look = (x: number, z: number, fx: number, fz: number, wide: number) => {
-    const a = Math.atan2(fx, fz), turn = Math.abs(Math.atan2(Math.sin(a - sa), Math.cos(a - sa)));
-    if (Math.hypot(x - sx, z - sz) < 2 && turn < 0.15 && wide === sw) return;
-    sx = x; sz = z; sa = a; sw = wide; const cos = wide > 2.6 ? -2 : Math.cos(Math.min(Math.PI, wide + 0.2)); for (const k of all) k.fill(x, z, fx, fz, cos);
+    if (!moved(x, z, Math.atan2(fx, fz), wide)) return;
+    const cos = wide > 2.6 ? -2 : Math.cos(Math.min(Math.PI, wide + 0.2)); for (const k of all) k.fill(x, z, fx, fz, cos);
   };
 
   /* ---- grass around the player ---- */
@@ -287,7 +294,7 @@ export async function makeNature(world: World, quick: boolean, bed: (x: number, 
       const s = (0.7 + f(3) * 0.9) * Math.min(1, (R - d) / 5), dry = f(5) < 0.13 + 0.2 * dryness(X, Z), l = 0.74 + 0.5 * f(6); lawn.instanceColor!.setXYZ(n, l * (dry ? 1.5 : 1), l * (dry ? 1.02 : 1), l * (dry ? 1.1 : 1));
       lawn.setMatrixAt(n++, M.compose(new THREE.Vector3(X, y, Z), Q.setFromAxisAngle(up, f(4) * 6.3), new THREE.Vector3(1.3, s, 1.3)));
     }
-    lawn.count = n; lawn.instanceMatrix.needsUpdate = lawn.instanceColor!.needsUpdate = true;
+    lawn.count = n; if (n) first(lawn, n);
   };
   return { group, grow, look, wide: () => { for (const k of all) k.wide(group); } };
 }

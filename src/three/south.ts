@@ -24,6 +24,7 @@ import { landmarks } from './landmarks-south.js';
 import { RAIL_BRIDGE, RAIL_CROSSINGS } from '../../shared/karev-south.js';
 import { WEST_CROSSINGS } from '../../shared/west.js';
 import { crate } from './crate.js';
+import { Distant, join } from './distant.js';
 import { cutGround, pitWall } from './pit.js';
 import { riverMask } from './rivermask.js';
 import { Shape, type V3 } from './shape.js';
@@ -107,7 +108,7 @@ function posts(k: Kit, a: V3, b: V3, h: number, c: string) { void b;
   k.shine.tint('#4f5050').pipe([x, 0, z], [x, .078, z], .066, .044, 6);
   k.shine.tint('#aaa8a2').pipe([x, h-.018, z], [x, h+.014, z], .043, .032, 6); }
 
-interface Cell { x: number; y: number; /** where its ground begins: one column reaches in under the west */ x0: number; far: THREE.Group; near: THREE.Group | null; state: 'far' | 'coming' | 'near'; houses: [string, Pt[]][]; trash: { dispose(): void }[] }
+interface Cell { x: number; y: number; /** where its ground begins: one column reaches in under the west */ x0: number; far: { visible: boolean }; near: THREE.Group | null; state: 'far' | 'coming' | 'near'; houses: [string, Pt[]][]; trash: { dispose(): void }[] }
 const NEAR = 230, GONE = 330, FAR = 2600;
 /** The edges of the drawn centre: east and south of it the squares are counted from its south-eastern corner, north of it from the north-eastern one, and west of it from the north-western one. */
 const EAST = TOWN.x + TOWN.w, END = TOWN.y + TOWN.h, band = (x: number, y: number) => (x < TOWN.x ? 'w' : x < EAST && y < TOWN.y ? 'n' : ''), ORIGIN: Record<string, [number, number]> = { w: [TOWN.x, TOWN.y], n: [EAST, TOWN.y], '': [EAST, END] };
@@ -122,12 +123,14 @@ export class South {
     let n = 0; laySouth({ line: (p, w, t) => strip(p, w, t, -0.26 + (n += 0.0004)), disc: (x, y, r, t) => strip([[x - r * 0.8, y], [x + r * 0.8, y]], r * 1.6, t, -0.26 + (n += 0.0004)), poly: (p, t) => { if (p.length !== 4 || Math.abs(p[2][0]) > 5000) { for (const [x, y] of p) if (COL[t] && Math.abs(x) < 5000 && out(...M([x, y])) && x + OX < W && x + OX > 0 && y + OY > 0 && y + OY < H) get(key(...M([x, y]))); return; } const a: Pt = [(p[0][0] + p[3][0]) / 2, (p[0][1] + p[3][1]) / 2], b: Pt = [(p[1][0] + p[2][0]) / 2, (p[1][1] + p[2][1]) / 2]; strip([a, b], Math.hypot(p[3][0] - p[0][0], p[3][1] - p[0][1]), t, -0.26 + (n += 0.0004)); } });
     const homes = new Map<string, [string, Pt[]][]>(); for (const h of SOUTH_BUILDINGS) { const [x, y] = M(mid(h[1])); if (!out(x, y)) { const k = key(h[1][0][0] < 0 ? x : EAST + 1, y); (homes.get(k) ?? homes.set(k, []).get(k)!).push(h); get(k); continue; } const k = key(x, y); get(k); (homes.get(k) ?? homes.set(k, []).get(k)!).push(h); }
     const plain = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, side: THREE.DoubleSide });
+    const squares: Shape[] = []; let all: Distant | null = null;
     for (const [k, s] of flat) {
-      const [i, j, b] = k.split(','), [u, v] = ORIGIN[b], x = u + +i * SHEET, y = v + +j * SHEET, far = new THREE.Group(), blocks = new Shape(), houses = homes.get(k) ?? [];
+      const [i, j, b] = k.split(','), [u, v] = ORIGIN[b], x = u + +i * SHEET, y = v + +j * SHEET, which = squares.length, far = { set visible(on: boolean) { all?.show(which, on); } } as { visible: boolean }, blocks = new Shape(), houses = homes.get(k) ?? [];
       for (const [id, p] of houses) { const l = southLook(id, p); crate(blocks, p, tallOf(id, l) + (l.roof === 'flat' ? 0.3 : 1.4), new THREE.Color(l.wall).multiplyScalar(0.72).getStyle(), new THREE.Color(l.tiles).multiplyScalar(0.7).getStyle()); }
-      if (!s.empty) far.add(bend(s, 8).mesh(plain, false)); if (!blocks.empty) far.add(blocks.mesh(plain, false, false)); this.group.add(still(far));
+      if (!s.empty) bend(s, 8); squares.push(blocks.empty ? s : join(s, blocks));
       this.cells.push({ x, y, x0: b === 'w' ? x : Math.max(x, TOWN.x), far, near: null, state: 'far', houses, trash: [] });
     }
+    all = new Distant(squares, plain); this.group.add(still(all.mesh));
   }
 
   /** A square is being made. */ get working() { return this.busy; }
