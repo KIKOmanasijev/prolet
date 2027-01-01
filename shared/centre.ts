@@ -94,6 +94,9 @@ export const CENTRE: [BuildingStyle, number, Pt[], string][] = [
   ['public', 1, [[-216.8, 84.2], [-216.9, 111.4], [-190.5, 111.5], [-190.5, 84.2]], 'w183984204'], ['public', 1, [[-190.5, 89.2], [-190.5, 111.5], [-183.4, 111.6], [-183.3, 89.2]], 'dv-hallside'], ['house', 0, [[-183.3, 91], [-183.4, 106], [-178.7, 106], [-178.7, 91]], 'dv-hallporch'], // Спортска сала
   ['shop', 1, [[-151.9, 102.9], [-152.1, 105.8], [-150, 107.6], [-147.1, 107.6], [-144.9, 106.4], [-144.7, 103.8], [-146.4, 102.1], [-149.5, 101.9]], 'w1046914121'],
   ['public', 0, [[-233.6, 116.6], [-233.1, 165.2], [-216.2, 165.1], [-216.7, 116.5]], 'w183984202'], // СОУ „Љупчо Сантов“
+  // ул. Иво Лола Рибар, its west side: the white house behind the vine, the garage before it, a woodshed on the bare plot, the glazed front of no. 19. From above and from the street
+  ['house', 1, [[-269.6, 94.2], [-256.9, 93.6], [-257.3, 103.9], [-261.5, 103.3], [-269.8, 99.2]], 'dv-lola27'], ['house', 0, [[-259.4, 86.3], [-255.5, 86.3], [-255.5, 92.8], [-259.4, 92.8]], 'dv-lolagarage'],
+  ['house', 0, [[-264.6, 120], [-262.1, 112.7], [-257.2, 114.2], [-259.4, 121.6]], 'dv-lolashed'], ['house', 0, [[-259, 129], [-259, 132.9], [-254, 132.9], [-254, 129]], 'dv-lolafront'],
   ['house', 0, [[-259.2, 126.5], [-259.1, 137.3], [-271.5, 137.5], [-271.7, 128.7], [-273.7, 128.7], [-273.7, 126.7]], 'w902303368'],
   // Not in OpenStreetMap, seen from the street and from above: the ground floor that runs around the grey blocks, the two storeys in front of the towers
   // A low row of shops, half below the car park, carries a gallery; the shops of the arcade stand four metres back on it, level with the square

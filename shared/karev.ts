@@ -73,6 +73,8 @@ function gated(p: Pt[], gates: [number, number, number][]): Pt[][] {
 }
 export const karevFences = (beside: Beside): [Fence, Pt[]][] => [
   ...gated([...beside(GOCO.slice(3), 7.1).slice(0, -1), [-243.7, 206.2], [-243.7, 98]], [[-79.2, 118, 3], [-104.8, 155.4, 2.6], [-171, 202, 2.2], [-243.7, 141, 3]]).map((p): [Fence, Pt[]] => ['iron', p]),
+  // Front gardens of ул. Иво Лола Рибар
+  ...([[93, 100.6], [102, 106.4], [133.2, 138.6], [141.4, 148.2], [150, 151.6], [168.4, 174]] as [number, number][]).map(([a, b]): [Fence, Pt[]] => ['iron', [[-254.9, a], [-254.9, b]]]), ['mesh', [[-254.9, 123.6], [-254.9, 128.6]]],
   ...gated(beside(GOCO.slice(6, 14), 3.75), [[-171, 204.6, 3]]).map((p): [Fence, Pt[]] => ['pipe', p]),
 ];
 /** Not on the map: the offices behind the river, the long shed between the pitch and the school. */
@@ -82,18 +84,28 @@ export const KAREV_HOUSES: [string, Pt[]][] = [
   ['office-c', [[-36.8, 118.6], [-30.8, 120.2], [-33.6, 130.4], [-40.4, 128.6]]], ['office-d', [[-40.4, 128.8], [-33.7, 130.6], [-36.6, 141], [-44.4, 138.9]]],
   ['w1047256719', [[-172.5, 217], [-172.2, 233.6], [-161.6, 233.4], [-161.9, 216.8]]], ['w1047256720', [[-193.2, 220.7], [-192.7, 230.2], [-178.7, 229.5], [-179.2, 219.9]]], ['w1047256721', [[-205.3, 221.6], [-205.4, 232.8], [-195.8, 232.8], [-195.7, 221.7]]],
   ['w1047256722', [[-223.8, 222.7], [-223.7, 237.6], [-208.6, 237.5], [-208.7, 222.6]]], ['w1047256723', [[-236.8, 231.2], [-228.3, 231.2], [-228.3, 222], [-236.7, 221.9]]], ['w1047256724', [[-249.3, 233.3], [-239.8, 233.6], [-239.5, 222.1], [-249, 221.8]]], ['w1047256725', [[-267.4, 233.3], [-257.8, 233.3], [-257.8, 222.4], [-267.4, 222.4]]],
-  ['w902303376', [[-258.3, 153.7], [-258.1, 167.6], [-265.8, 167.7], [-265.9, 163.7], [-270.2, 163.8], [-270.3, 153.9]]], ['w902303377', [[-268.4, 139.8], [-258.8, 139.6], [-258.7, 150.4], [-268.3, 150.6]]], ['w902303379', [[-269.4, 177.1], [-259.1, 176.9], [-258.8, 194.9], [-269.1, 195.1]]], ['w902303380', [[-269.4, 206.3], [-269.5, 196.9], [-258.2, 196.8], [-258.1, 206.1]]],
+  ['w902303376', [[-258.3, 153.7], [-258.1, 167.6], [-265.8, 167.7], [-265.9, 163.7], [-270.2, 163.8], [-270.3, 153.9]]], ['w902303377', [[-268.4, 139.8], [-258.8, 139.6], [-258.7, 150.4], [-268.3, 150.6]]], ['w902303379', [[-269.4, 177.1], [-259.1, 176.9], [-258.9, 188.2], [-269.2, 188.4]]], ['lola-narrow', [[-269.2, 188.4], [-259.9, 188.3], [-259.8, 195], [-269.1, 195.1]]], ['lola-kiosk', [[-258.1, 162], [-253.9, 162], [-253.9, 167], [-258.1, 167]]], ['lola-sandwich', [[-258.1, 191.7], [-254, 191.7], [-254, 198.4], [-258.1, 198.4]]], ['w902303380', [[-269.4, 206.3], [-269.5, 196.9], [-258.2, 196.8], [-258.1, 206.1]]],
 ];
 const TIN = '#a8483c', OFFICE = (wall: string, ground: string): Look => ({ floors: 1, low: 2.9, bay: 2.7, wall, plinth: '#a9a498', trim: '#e6e0d2', frame: '#f2f1ec', front: [106], up: '.', ground, side: '.', yard: 's.', roof: 'gable', tiles: TIN, rise: 0.8, chimneys: 0, shops: 'o', ac: 0.5 });
 export const KAREV_LOOKS: Record<string, Look> = {
   // One floor on a high base, bands of white windows between ribs of pale concrete, a low roof of red tiles
   w183984195: { floors: 1, low: 4.4, bay: 3.8, wall: '#d8cbb0', plinth: '#8f8a80', trim: '#c9bda4', frame: '#f2f1ec', front: [0, 90, 180, 270], up: '.', ground: 'RRR.RR', side: '.', yard: 'RR', roof: 'gable', tiles: '#a8492f', rise: 1.9, chimneys: 1, ac: 0.05 },
   'shed-blue': { floors: 1, low: 2.6, bay: 3.2, wall: '#d9d6cc', plinth: '#9a968c', trim: '#c4c1b8', frame: '#dcdad4', front: [90], up: '.', ground: '.g.', side: '.', yard: '.', roof: 'gable', tiles: '#3f6fa8', rise: 0.6, chimneys: 0, ac: 0 },
+  // The west side of ул. Иво Лола Рибар, seen: raw render with arches, green with long balconies, white with stone balusters, a narrow green one, stone and plaster at the end; the closed kiosk and the sandwich shop before them
+  w902303377: { floors: 4, low: 2.2, tall: 2.75, wall: '#948d80', plinth: '#8a8376', trim: '#8a8376', frame: '#3a2f2a', front: [90], up: ['=aaa', '=aBa', '=wBw'], ground: '=SSw', bays: [[3, 3.6, 3], [3, 4, 3], [3, 4, 3], [3, 4, 3]], inner: '#8a8376', rail: 'solid', railing: '#c4bfb2', side: 'w.w', yard: 'w.w', roof: 'hip', tiles: '#5f4a42', rise: 1.5, chimneys: 1, shops: '=xx.' },
+  w902303376: { floors: 3, low: 2.6, tall: 2.75, wall: '#87a08c', plinth: '#8f8a80', trim: '#e4e2da', frame: '#f0ede6', front: [90], up: '=BLLB', ground: '=w.gw', rail: 'bars', railing: '#2f2723', inner: '#87a08c', side: 'w..w', yard: 'w.w', roof: 'gable', tiles: '#8f4a3a', rise: 1.2, chimneys: 1 },
+  w902303379: { floors: 2, low: 3, tall: 3, wall: '#ecebe6', plinth: '#a9a498', trim: '#7a2f28', frame: '#3a3330', front: [90], up: '=Bw.', ground: '=wDw', bays: [[4, 3.4, 4], [4.4, 3.4, 3.4]], rail: 'stone', railing: '#f4f3ee', side: 'w.w', yard: 'w.w', roof: 'hip', tiles: '#a8492f', rise: 1.5, chimneys: 1 },
+  'lola-narrow': { floors: 2, low: 3, tall: 2.7, wall: '#8fb0a0', plinth: '#8f8a80', trim: '#c9d4cc', frame: '#f0ede6', front: [90], up: '=Bw', ground: '=wD', rail: 'bars', side: '.', yard: 'w.', roof: 'gable', tiles: '#a8492f', rise: 1, chimneys: 1 },
+  w902303380: { floors: 3, low: 3, tall: 2.9, wall: '#cfc9ba', plinth: '#8f8a80', trim: '#6a3a30', frame: '#f0ede6', front: [90], up: '=BBB', ground: '=wDw', rail: 'solid', railing: '#8a4a44', side: 'w.w', yard: 'w.w', roof: 'gable', tiles: '#8f5a48', rise: 1.6, chimneys: 1 },
+  'lola-kiosk': { floors: 1, low: 2.8, wall: '#a5988a', plinth: '#8f8678', trim: '#8a6a58', frame: '#dcdad4', front: [90], up: '.', ground: '=SES', side: '.', yard: '.', roof: 'flat', tiles: '#a58f80', terrace: '#5a4a42', shops: '=xxx' },
+  'lola-sandwich': { floors: 1, low: 3.1, wall: '#a89a88', plinth: '#8f8678', trim: '#8a8376', frame: '#eceae4', front: [90], up: '.', ground: '=SS', side: '.', yard: '.', roof: 'flat', tiles: '#8fa59a', terrace: '#8a7a6a', shops: '=kk', fascia: '#a89a88' },
   'office-a': OFFICE('#f0eee8', 'wDwDw'), 'office-b': OFFICE('#ece4d2', 'DwDw'), 'office-c': OFFICE('#e8dcc0', 'wDwDw'), 'office-d': OFFICE('#e9e2d0', 'DwwDw'),
 };
 /** Signs on them. No names: those belong to people. */
 export const KAREV_SIGNS = [
   { on: 'w183984195', face: 90, at: 0.5, w: 9, z: 3.5, h: 0.7, text: 'ОУ „КИРИЛ И МЕТОДИЈ“', bg: '#e6dcc4', fg: '#3a3a3c' },
+  { on: 'lola-sandwich', face: 90, at: 0.26, w: 2.3, z: 2.55, h: 0.5, text: 'СЕНДВИЧАРА ФАНТАСТИКО', bg: '#b32a24', fg: '#f4d04a' }, { on: 'lola-kiosk', face: 90, at: 0.5, w: 1, z: 2.3, h: 0.35, text: 'PEPSI', bg: '#1f3f8f', fg: '#ffffff' },
+  { on: 'w902303377', face: 90, at: 0.7, w: 1.2, z: 4.3, h: 0.4, text: 'OPUS SEKTILE', bg: '#e6d68a', fg: '#4a3a24' },
   ...(['office-a', 'office-b', 'office-c', 'office-d'] as const).flatMap((on, i) => [0.24, 0.74].map((at, k) => ({ on, face: 106, at, w: 2, z: 2.35, h: 0.42, text: (i + k) % 3 === 2 ? 'НОТАР' : 'АДВОКАТ', bg: (i + k) % 2 ? '#f4f3ee' : '#26364f', fg: (i + k) % 2 ? '#26364f' : '#ffffff' }))),
 ];
 /** Brick posts at the gate, the white monument of the two brothers in front of the school: outline, height, colour, roof. */

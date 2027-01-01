@@ -827,3 +827,6 @@ A whole block was a wood in the game: OpenStreetMap has no houses there, and wha
 
 ## The south side of the boulevard between ул. Иво Лола Рибар and the lot (1.176.47)
 Seen in street pictures of June 2026 and measured against the outlines: the fronts stand about four metres behind the kerb (the map has them nearly at it), behind a low concrete wall with two rails. Seen: all shop names, the gallery of Уни-Конзум with its steps, the seven windows of the hall, the flue, the painted basketball player, the leaning posts at the kerb. ул. Иво Лола Рибар lies about three metres further west than on the map. Simplified: the shops lie below the pavement in the real town and level with it here. Guessed: the back of the houses, the porch beside the hall, the conifers behind it (from two bearings).
+
+## The west side of ул. Иво Лола Рибар (1.176.48)
+Seen in street pictures of June 2026: the brick corner house, the white house behind its vine, no. 19 with the glazed front, the render house with arches, the green one with the kiosk, the white one with the covered terrace, the sandwich shop. Outlines that the map does not have were measured from above and from the street: the white house, the garage, the woodshed, all fronts on the pavement. Guessed: the backs of all of them, the name on the house with the arches (from the map, its board could not be read).

@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { heightAt } from '../../shared/heights.js';
 import { along, INNO_POLES } from '../../shared/innoverse.js';
-import { CREAM, GALLERY_STEPS, HEDGE, MEDIAN, PICKET, PLANTED, QUAY_WALL, SHED, STALLS, STONES, WEST_CROSSINGS, WEST_POLES, WEST_SIGNS } from '../../shared/vlahov.js';
+import { CREAM, GALLERY_STEPS, HEDGE, LOLA_TERRACE, MEDIAN, PICKET, PLANTED, QUAY_WALL, SHED, STALLS, STONES, WEST_CROSSINGS, WEST_POLES, WEST_SIGNS } from '../../shared/vlahov.js';
 import { OX, OY, type Pt } from '../../shared/world.js';
 import { drawn } from './assets.js';
 import { Side } from './facade.js';
@@ -99,6 +99,28 @@ export function vlahov() {
     put('#e6e2d8', 0, 0.1, 4.5, 2.8); put('#a8403a', 0, 2.8, 4.5, 3.15); put('#5d6266', 0, 3.15, 4.5, 3.9); put('#dd7f3c', 0, 3.9, 4.5, 5.9);
     for (const s of [2, 2.75]) { put('#c98f6a', s, 0.5, s + 0.38, 1.6, 0.08); put('#f2f0ea', s - 0.04, 0.2, s + 0.42, 0.5, 0.08); } put('#2f8a4a', 1.9, 1.5, 3.22, 2.6, 0.09); put('#38a058', 1.98, 2.6, 3.12, 4.1, 0.09); put('#f2f0ea', 2.38, 3, 2.72, 3.6, 0.1);
     put('#c98f6a', 1.66, 3.2, 1.96, 4, 0.1, 0.02); put('#c98f6a', 1.3, 3.2, 1.6, 4.25, 0.1, -0.05); put('#c98f6a', 3.12, 2.5, 3.42, 4, 0.1); put('#c98f6a', 2.4, 4.05, 2.7, 4.3, 0.09); disc('#c98f6a', 2.55, 4.6, 0.36, 0.1); put('#2a211d', 2.2, 4.72, 2.9, 5, 0.11); disc('#c8582a', 1.35, 4.55, 0.4, 0.11);
+  });
+  /* ---- ул. Иво Лола Рибар, west side: arched roofs of green plastic, the vine, the covered terrace, the round corner of the brick house ---- */
+  const arched = (x0: number, x1: number, y0: number, y1: number, low: number, high: number) => stand([(x0 + x1) / 2, (y0 + y1) / 2], () => {
+    const [X0, Z0] = M([x0, y0]), [X1, Z1] = M([x1, y1]), n = 6, at = (k: number): [number, number] => [Z0 + ((Z1 - Z0) * k) / n, low + Math.sin((k / n) * Math.PI) * high];
+    for (let k = 0; k < n; k++) { const [z0, h0] = at(k), [z1, h1] = at(k + 1); leaf.tint(k % 2 ? '#3bb39a' : '#34a68f').quad([X0, h0, z0], [X0, h1, z1], [X1, h1, z1], [X1, h0, z0]); for (const x of [X0, (X0 + X1) / 2, X1]) iron.tint('#4a5552').pipe([x, h0, z0], [x, h1, z1], 0.03, 0.03, 4); }
+    for (const x of [X0, X1]) for (const z of [Z0, Z1]) iron.tint('#4a5552').pipe([x, 2.7, z], [x, low, z], 0.035, 0.035, 5);
+  });
+  arched(-258.8, -254, 129, 132.9, 4.7, 0.8); arched(-258, -253.9, 162, 167, 4.6, 0.8);
+  stand([-255.4, 100], () => {
+    const r = dice(83); for (const y of [94.2, 97.2, 100.4, 103.4, 106]) { const [x, z] = M([-255.3, y]); iron.tint('#5a4636').pipe([x, 0, z], [x + 0.15, 2.5, z + 0.1], 0.05, 0.035, 5); }
+    for (const [x, z] of walk([[-255.5, 93.8], [-255.5, 106.2]], 0.6).map(M)) for (let k = 0; k < 34; k++) tuft(r, x + (r() - 0.5) * 2.1, 2.35 + r() * 0.7, z + (r() - 0.5) * 0.8, ['#5f9a3c', '#6fae48', '#4f8532', '#7fb850'], 0.17);
+  });
+  stand([-256, 182], () => {
+    const t = LOLA_TERRACE, [X0, Z0] = M([t.x0, t.y0]), [X1, Z1] = M([t.x1, t.y1]), G = Z0 + t.gate - t.y0; hard.tint('#8f7f6c').box(X0, 2.75, Z0 - 0.1, X1 + 0.35, 2.85, Z1 + 0.1); iron.tint('#5a3a2c');
+    for (let z = Z0; z <= Z1 + 0.01; z += (Z1 - Z0) / 5) { iron.box(X1 - 0.05, 0, z - 0.05, X1 + 0.05, 2.75, z + 0.05); iron.pipe([X1, 2.1, z], [X1 - 0.9, 2.75, z], 0.03, 0.03, 4); }
+    for (const [a, b] of [[Z0, G - 0.9], [G + 0.9, Z1]]) { hard.tint('#dcdad2').box(X1 - 0.1, 0, a, X1 + 0.1, 0.4, b); for (let z = a + 0.08; z < b - 0.05; z += 0.32) hard.tint(Math.round(z * 3) % 2 ? '#8a2f28' : '#7a2822').box(X1 - 0.03, 0.42, z, X1 + 0.03, 1.35, Math.min(b, z + 0.27)); }
+  });
+  stand([-259, 79], () => {
+    const [x, z] = M([-260, 79.3]), part = (k: number) => -1.5708 + (k / 7) * 1.5708; // a quarter, from north to east
+    for (const [y, rail] of [[3.3, true], [6.25, true], [9.05, false]] as const) { hard.tint('#a79c8a'); for (let k = 0; k < 7; k++) { const [a, b] = [part(k), part(k + 1)], P = (q: number, r: number, h: number): V3 => [x + Math.cos(q) * r, h, z + Math.sin(q) * r]; hard.quad(P(a, 1.75, y), P(a, 1.75, y + 0.18), P(b, 1.75, y + 0.18), P(b, 1.75, y)); hard.tri([x, y + 0.18, z], P(b, 1.75, y + 0.18), P(a, 1.75, y + 0.18)); hard.tri([x, y, z], P(a, 1.75, y), P(b, 1.75, y));
+      if (rail) { for (const h of [0.35, 1.05]) iron.tint(y > 5 ? '#8a4038' : '#c4c2ba').pipe(P(a, 1.7, y + h), P(b, 1.7, y + h), 0.025, 0.025, 4); iron.pipe(P(a, 1.7, y + 0.18), P(a, 1.7, y + 1.05), 0.02, 0.02, 4); } } }
+    const r = dice(89); for (let k = 0; k < 60; k++) { const a = part(r() * 7); tuft(r, x + Math.cos(a) * 1.75, 4.1 + r() * 0.4, z + Math.sin(a) * 1.75, ['#4f8532', '#c8384a', '#e0708a', '#5f9a3c'], 0.11); }
   });
   // The side of the hardware shop: posters over a foot of yellow stones
   stand([-322.9, -14.25], () => { const w = new Side(M([-328.5, -16.3]), M([-317.3, -12.2])), r = dice(71); for (let i = 0; i < POSTERS; i++) { const s = 0.7 + i * 2.1, u = i / POSTERS; prints.quad(w.p(s, 0.95, 0.03), w.p(s + 2, 0.95, 0.03), w.p(s + 2, 3.05, 0.03), w.p(s, 3.05, 0.03), [u + 0.001, 0.004, u + 1 / POSTERS - 0.001, 0.996]); } for (let s = 0; s < w.l - 0.3; s += 0.38) for (let y = 0; y < 3; y++) { hard.tint(['#b99a62', '#cdb88a', '#a5814e', '#8f6f4a'][Math.floor(r() * 4)]); w.box(hard, s, y * 0.3 - 0.05, s + 0.33, y * 0.3 + 0.22, 0, 0.04 + r() * 0.03); } });

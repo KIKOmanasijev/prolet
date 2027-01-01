@@ -5,7 +5,7 @@ import { BED, spot } from './paunov.js';
 import { OX, OY } from './size.js';
 import { MAK } from './paunov-east.js';
 import { BEDS, MAK_EXTENSION, PAINTED, PEACH_FENCE, part, SOUTH_FENCES, type FenceKind } from './south.js';
-import { BED_LINE, QUAY_WALL } from './vlahov.js';
+import { BED_LINE, LOLA_TERRACE, QUAY_WALL } from './vlahov.js';
 import { FENCES, FRONT } from './walk.js';
 import type { Pt } from './world.js';
 
@@ -37,7 +37,7 @@ const cell = (x: number, y: number) => Math.floor(x / 4) + 65536 * Math.floor(y 
   LAWN.forEach((a, i) => add(a, LAWN[(i + 1) % LAWN.length], 0.66));
   for (const [a, b, planter] of FRONT.panels) add([a, FRONT.z], [b, FRONT.z], 1.05, planter ? 0.3 : 0.06);
   add([FRONT.x1, FRONT.side[0]], [FRONT.x1, FRONT.side[1]], 1.05);
-  add(...BED_LINE, 0.7, 0.55); for (const p of QUAY_WALL) run(p, 1.02, 0.14);
+  add(...BED_LINE, 0.7, 0.55); for (const p of QUAY_WALL) run(p, 1.02, 0.14); { const t = LOLA_TERRACE; for (const [a, b] of [[t.y0, t.gate - 0.9], [t.gate + 0.9, t.y1]]) add([t.x1, a], [t.x1, b], 1.35, 0.08); }
   add(spot(BED.from, BED.mid), spot(BED.to, BED.mid), 0.7, BED.half);
   for (const [kind, p] of SOUTH_FENCES) {
     if (p === PEACH_FENCE) { run(p,1.62,.08); continue; }
