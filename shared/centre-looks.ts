@@ -21,9 +21,10 @@ const HOUSE = (wall: string, floors: number, tiles = TILE, more: Partial<Look> =
 
 export const CENTRE_LOOKS: Record<string, Look> = {
   /* ---- 1: the square with the rice fountain and the shopping centre ---- */
-  'w852198016': { ...TOWER },
-  'w852198017': { ...TOWER, shops: 'kkxocxek' },
-  'w852198018': { ...TOWER, shops: 'xokceoxc' },
+  // Their west side to Димитар Влахов, from north to south: white tin over the shops, dark where the slot club is. Seen; the south end of the third is a guess
+  'w852198016': { ...TOWER, faces: { 270: { ground: '=SSSESE', shops: '=xxiioo', fascia: '#e9e7e1', pillars: '#d5d2ca' } } },
+  'w852198017': { ...TOWER, shops: 'kkxocxek', faces: { 270: { ground: '=DSEDSS', shops: '=oxhoxx', fascia: ['#e9e7e1', '#e9e7e1', '#e9e7e1', '#e9e7e1', '#34373e', '#34373e'], paint: [null, null, null, null, '#2b2d33', '#2b2d33'], pillars: '#d5d2ca' } } },
+  'w852198018': { ...TOWER, shops: 'xokceoxc', faces: { 270: { ground: '=SSESSE', shops: '=xxoiok', fascia: ['#34373e', '#e9e7e1', '#e9e7e1', '#e9e7e1', '#e9e7e1', '#e9e7e1'], paint: ['#2b2d33', null, null, null, null, null], pillars: '#d5d2ca' } } },
   'w852198019': { ...GTC, shops: '=ccecxok' }, // from north to south
   'w852198020': { ...GTC, shops: '=ockkkpo' },
   'w852198021': { ...GTC, shops: '=cbcxokkk' },
@@ -51,10 +52,10 @@ export const CENTRE_LOOKS: Record<string, Look> = {
 
   /* ---- 5: the pavilions on the deck, ул. Димитар Влахов ---- */
   'w852198031': PAVILION('#8d8a86', { trim: '#5d5148', tiles: '#7f8f80', shops: 'cc' }), // ЛЕО, toys; green tin rim; seen
-  'w852198034': PAVILION('#2f2d33', { shops: 'c' }), 'w852198032': PAVILION('#2f2d33', { shops: 'c' }), // Natalija, black glass; seen
-  'w852198029': PAVILION('#d9c3b0', { shops: 'x' }), 'w852198030': PAVILION('#d9c3b0', { shops: 'xo' }), // pink-beige, dark door; seen in part
-  'w852198028': PAVILION('#6b4a3a'), 'w852198027': PAVILION('#6b4a3a', { shops: 'k' }), 'w852198026': PAVILION('#6b4a3a', { shops: 'ko' }), // seen
-  'w852198025': PAVILION('#6b4a3a', { shops: 'p' }), 'w852198024': PAVILION('#6b4a3a', { shops: 'po' }), 'w852198023': PAVILION('#6b4a3a', { shops: 'ox' }), // seen
+  'w852198034': PAVILION('#e3e1da', { shops: 'q', plinth: '#d9d5cb', frame: '#4f4034' }), 'w852198032': PAVILION('#e3e1da', { shops: 'q', plinth: '#d9d5cb', frame: '#4f4034' }), // Natalija, white brick around dark glass; seen
+  'w852198029': PAVILION('#d9c3b0', { shops: 'x', plinth: '#c9c5bb' }), 'w852198030': PAVILION('#a98873', { shops: 'q', plinth: '#c9c5bb', trim: '#4b463f' }), // washed concrete, the barber; seen
+  'w852198028': PAVILION('#a34f35', { shops: 'o' }), 'w852198027': PAVILION('#a34f35', { shops: 'k' }), 'w852198026': PAVILION('#a34f35', { shops: 'xq' }), // seen
+  'w852198025': PAVILION('#a34f35', { shops: 'g' }), 'w852198024': PAVILION('#a34f35', { shops: 'xo' }), 'w852198023': PAVILION('#a34f35', { shops: 'ox' }), // red brick, brown frames; seen
   // The big grey one over a round cellar wall, an insurance office. Seen
   'w852198022': PAVILION('#8e9299', { low: 3.4, plinth: '#8e9299', trim: '#3a3b42', frame: '#4b4d52', ground: 'S.SW', tiles: '#5b585b', shops: 'o', rise: 1 }),
 
@@ -228,6 +229,16 @@ export const CENTRE_NAMES: { text: string; x: number; y: number; w: number; z: n
   // Димитар Влахов; seen
   { text: 'ЛЕО', x: -218.3, y: -289.6, w: 2.6, z: 3, h: 0.9, bg: '#8d8a86', fg: '#c2265e' },
   { text: 'NATALIJA', x: -226.4, y: -273.5, w: 2.4, z: 1.2, h: 0.9, bg: '#2f2d33', fg: '#d9b45a' },
+  { text: 'PC MARKET', x: -211.4, y: -262, w: 3.4, z: 2.72, h: 0.62, bg: '#e9e7e1', fg: '#b8476a' },
+  { text: 'ДАГЛАС ТУРС', x: -211.4, y: -255.8, w: 2.8, z: 2.72, h: 0.62, bg: '#e6e4ec', fg: '#2f3f9a' },
+  { text: 'ДЕТСКИ ЧЕВЛИ БЦ', x: -211.2, y: -245.4, w: 3.4, z: 2.72, h: 0.62, bg: '#e9e7e1', fg: '#c62a3a' },
+  { text: 'ГАЛА КОНСАЛТИНГ', x: -211.2, y: -240.3, w: 3, z: 3.75, h: 0.8, bg: '#c43a4c', fg: '#f4f2ee' },
+  { text: 'BARBER SHOP', x: -226.9, y: -221.1, w: 2.4, z: 1.2, h: 0.7, bg: '#c9d0d2', fg: '#26282c' },
+  { text: 'АВТО АТОМ', x: -224.9, y: -193.6, w: 1.9, z: 1.7, h: 0.6, bg: '#f0f0ee', fg: '#2456a4' },
+  { text: 'OPTIKA GHETALDUS', x: -225.9, y: -180.2, w: 2.1, z: 0.9, h: 0.5, bg: '#5a3f58', fg: '#f4f2ee' },
+  // Listed on the map of 2027 about here, the colours are guessed
+  { text: 'СКАРА АМИНТА', x: -216.1, y: -189.6, w: 2.4, z: 2.2, h: 0.55, bg: '#8a2f22', fg: '#f4e6c8' },
+  { text: 'DONER OF EDEN', x: -203.5, y: -212.9, w: 3.2, z: 2.72, h: 0.62, bg: '#2c3b3a', fg: '#ecdcc0' },
   { text: 'АД ОСИГУРИТЕЛНА ПОЛИСА', x: -220, y: -152.3, w: 4, z: 1.6, h: 0.9, bg: '#f2f2f0', fg: '#3a3b42' },
   { text: 'MOZZART CLUB', x: -221, y: -138, w: 7, z: 3, h: 0.7, bg: '#1d1c1f', fg: '#f0b81e' },
   // South of there on ул. Димитар Влахов, from north to south; seen

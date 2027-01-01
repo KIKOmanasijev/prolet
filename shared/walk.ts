@@ -82,7 +82,7 @@ export const PERGOLA: Pt[] = [[-69.5, -92], [-64.5, -92], [-65.5, -85.5], [-69.5
 /** On a concrete post at the corner of the culture centre. */
 export const BILLBOARD: Pt = [21.5, -116.5];
 /** Posts at the kerb, most of them leaning. */
-export const BOLLARDS: Pt[] = [...Array.from({ length: 16 }, (_, i): Pt => [5 + i * 2.9, 82.6]), ...Array.from({ length: 24 }, (_, i): Pt => [-139 + i * 2.8, 66.2]), ...Array.from({ length: 13 }, (_, i): Pt => [26 - i * 1.53, -116.5 - i * 2.6]), ...Array.from({ length: 5 }, (_, i): Pt => [27.6 - i * 0.35, -101.5 - i * 2.4])];
+export const BOLLARDS: Pt[] = [[-223.6, -292], [-225.8, -291.6], [-227.4, -290], [-228, -287.6], ...Array.from({ length: 16 }, (_, i): Pt => [5 + i * 2.9, 82.6]), ...Array.from({ length: 24 }, (_, i): Pt => [-139 + i * 2.8, 66.2]), ...Array.from({ length: 13 }, (_, i): Pt => [26 - i * 1.53, -116.5 - i * 2.6]), ...Array.from({ length: 5 }, (_, i): Pt => [27.6 - i * 0.35, -101.5 - i * 2.4])];
 /**
  * The terrace in front of Prolet, from a maintainer's photos of 30 December 2026: green steel frames with wire mesh and a wooden rail on
  * top, planters on wheels behind some of them, an opening towards the park, and one side shut off from the neighbour.

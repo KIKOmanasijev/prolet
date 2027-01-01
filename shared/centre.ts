@@ -195,7 +195,8 @@ export const ZONE: Pt[][] = [
 /** The three towers on the shopping centre stand on its terrace, however low the car park beside them is: metres above Prolet. */
 export const ON_TERRACE: Record<string, number> = { w852198019: 4.35, w852198020: 4.35, w852198021: 4.35 };
 /** Pale concrete: the deck of the towers down to the street, and between the department store and the shopping centre. */
-export const PAVED: Pt[][] = [[[-227, -292], [-185, -292], [-185, -200], [-227, -200]], [[-147, -258], [-107, -258], [-107, -245], [-147, -245]]];
+export const PAVED: Pt[][] = [[[-227, -292], [-185, -292], [-185, -200], [-227, -200]], [[-147, -258], [-107, -258], [-107, -245], [-147, -245]],
+  [[-230, -197], [-211, -197], [-211, -165], [-230, -165]]]; // around the red pavilions
 /** The only lawn there. */
 export const TOWER_LAWN: Pt[] = [[-226, -213], [-212, -213], [-212, -197], [-226, -197]];
 export const CENTRE_PARKINGS: Pt[][] = [
@@ -231,6 +232,10 @@ export const PASSAGE: [Pt, Pt][] = [[[-146, -251], [-116, -244.6]]];
 export const PASSAGE_POSTS: Pt[] = [[-116.5, -250.5], [-116.5, -244.5], [-145.5, -250.5]];
 /** Kiosks: middle, width, depth, colour of the walls and of the roof. */
 export const HUTS: [number, number, number, number, string, string][] = [[-97.5, -224.5, 3, 3, '#a8642c', '#8a9096'], [-190, -288, 6, 4, '#4a4046', '#5a3f4a']];
-export const CONTAINERS: [number, number, string][] = [[-150, -300.6, '#2f7a45'], [-148.4, -300.6, '#44474c'], [-146.8, -300.6, '#2f5f9e'], [-145.2, -300.6, '#d8b02c']];
+export const CONTAINERS: [number, number, string][] = [[-150, -300.6, '#2f7a45'], [-148.4, -300.6, '#44474c'], [-146.8, -300.6, '#2f5f9e'], [-145.2, -300.6, '#d8b02c'],
+  // Grey tin ones at the trees of Димитар Влахов; seen
+  [-228, -233.6, '#8b9093'], [-228, -161.9, '#8b9093'], [-228, -160.4, '#8b9093']];
+/** Cars with their noses to the deck on Димитар Влахов, between the trees and the pavilions. */
+export const VLAHOV_CARS: [number, number, number][] = [-262, -258.6, -255.2, -247.6, -244.2, -236.8].map((y, i) => [-227.1, y, 1.72 + (i % 3) * 0.06]);
 /** The small triangle of grass across from Стоковната, inside a low iron fence. */
 export const LAWN: Pt[] = [[-154, -304], [-154, -310], [-147, -314], [-142, -311], [-139, -304]];

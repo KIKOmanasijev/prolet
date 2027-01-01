@@ -41,3 +41,7 @@ it('one can walk between the stalls of Градски Пазар, across its yar
   for (let q; (q = todo.pop());) for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const x = q[0] + i, y = q[1] + j, k = `${x},${y}`; if (seen.has(k) || x < -215 || x > -158 || y < -815 || y > -700 || !free(x, y)) continue; seen.add(k); todo.push([x, y]); }
   for (const [x, y] of [[-180, -735], [-188, -784], [-200, -770], [-170, -800]]) expect(seen.has(`${x},${y}`), `${x}, ${y}`).toBe(true);
 });
+
+it('the red pavilions on Димитар Влахов stand on paving, the crossing at the toy shop on asphalt', () => {
+  const at = (x: number, y: number) => world.tiles[Math.floor(y + OY) * W + Math.floor(x + OX)]; for (const [x, y] of [[-227, -192], [-226, -186], [-214, -180], [-227, -174]]) expect(at(x, y), `${x}, ${y}`).toBe(3); for (const y of [-295, -297, -299]) expect(at(-222, y)).toBe(4);
+});

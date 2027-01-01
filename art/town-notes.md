@@ -592,3 +592,11 @@ Satellite view and street pictures of June 2026 from ул. Борис Трајк
 - **Made up:** what lies on the tables; they were empty in the pictures. The backs of the houses.
 - The fence is brown and has no base in reality; the game has one kind of iron fence.
 - **The green market by the bus station** (`shared/market.ts`): the pictures show an overgrown garden with a house on that plot, no market. The real place is still unknown, so it stays where players know it.
+
+## ул. Димитар Влахов at the towers (1.176.10)
+Street pictures of June 2026 from nine spots between y -290 and -164, looked at only.
+
+- **Seen:** the shops on the west side of the towers from north to south (two red closed ones, computers, Даглас Турс, an entrance, a closed one, children's shoes, a passage, the dark slot club), the white tin over them; the pavilions (ЛЕО, Natalija in white brick, the barber, Авто Атом, Ghetaldus in red brick); the crossing and the bent posts at the toy shop; cars with their noses to the deck; grey containers.
+- **Listed on the map only:** Скара Аминта, Doner of Eden: place within some metres, colours guessed. 3D Studio, Burger District and Gold Slot Club have no sign, their place is not clear enough.
+- **Different in reality:** the deck is 0.5 to 1 m higher than the street, with a low wall and some steps; here both are level.
+- `faces` in a Look: another ground floor on one of the fronts. `fascia`: the flat band over the shops.

@@ -47,6 +47,8 @@ export interface Look {
   /** A round metal shell over the back two thirds of a flat roof, in this colour. */
   vault?: string;
   /** What is behind the shop windows: c clothes, m groceries, p pharmacy, o office, k café, b bakery, e appliances, a sound and light, u children, h shoes, g glasses, j jewellery, i computers, y exchange, q cosmetics, t textiles and household, x closed. With "=" in front: one letter for every bay. */
+  /** What is different on one of the fronts, by heading. */ faces?: Record<number, Partial<Pick<Look, 'ground' | 'shops' | 'paint' | 'pillars' | 'fascia' | 'base'>>>;
+  /** A flat band over the shop windows, one colour or one for every bay. */ fascia?: string | string[];
   shops?: string; /** one colour for some of the shops, or one for every bay, null: none */ awning?: string | (string | null)[]; /** share of windows with an air conditioner */ ac?: number;
 }
 
