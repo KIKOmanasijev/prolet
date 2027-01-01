@@ -3,7 +3,7 @@
  * npx tsx art/mends.ts only -240,-226: only the pieces with these spots. */
 import { createCanvas, loadImage } from '@napi-rs/canvas';
 import { writeFileSync } from 'node:fs';
-import { MEND_LANES, MENDS, YARDS, zebraBars } from '../shared/mends.js';
+import { MEND_LANES, MENDS, PAVES, YARDS, zebraBars } from '../shared/mends.js';
 import { CENTRE_PARKINGS, PAVED } from '../shared/centre.js';
 import { inside } from '../shared/looks.js';
 import { layGround, OX, OY, TOWN, type Pt } from '../shared/world.js';
@@ -21,7 +21,7 @@ for (let j = 0; j < H / 30; j++) for (let i = 0; i < W / 32; i++) {
   const x0 = i * 32 + L - OX, y0 = j * 30 + N - OY, here = lines.flatMap(([w, t, p]) => p.slice(1).map((q, k) => ({ w, t, a: p[k], c: q }))).filter(({ w, a, c }) => Math.max(a[0], c[0]) + w > x0 && Math.min(a[0], c[0]) - w < x0 + 32 && Math.max(a[1], c[1]) + w > y0 && Math.min(a[1], c[1]) - w < y0 + 30); const yards = YARDS.filter((p) => Math.max(...p.map((q) => q[0])) > x0 && Math.min(...p.map((q) => q[0])) < x0 + 32 && Math.max(...p.map((q) => q[1])) > y0 && Math.min(...p.map((q) => q[1])) < y0 + 30); const block = x0 < -110 && x0 + 32 > -180 && y0 < 40 && y0 + 30 > -45; 
   // The bars of the crossings, as wide and as white as the ones that were drawn before
   const bars = zebraBars(true).filter(([x1, y1, x2, y2]) => Math.max(x1, x2) > x0 - 1 && Math.min(x1, x2) < x0 + 33 && Math.max(y1, y2) > y0 - 1 && Math.min(y1, y2) < y0 + 31);
-  const paved = [...PAVED.slice(2), ...CENTRE_PARKINGS.slice(4).map((p) => p.map(([x, y]): Pt => [x, y > -288 ? y + 1.6 : y]))].filter((p) => Math.max(...p.map((q) => q[0])) > x0 && Math.min(...p.map((q) => q[0])) < x0 + 32 && Math.max(...p.map((q) => q[1])) > y0 && Math.min(...p.map((q) => q[1])) < y0 + 30);
+  const paved = [...PAVED.slice(2), ...PAVES, ...CENTRE_PARKINGS.slice(4).map((p) => p.map(([x, y]): Pt => [x, y > -288 ? y + 1.6 : y]))].filter((p) => Math.max(...p.map((q) => q[0])) > x0 && Math.min(...p.map((q) => q[0])) < x0 + 32 && Math.max(...p.map((q) => q[1])) > y0 && Math.min(...p.map((q) => q[1])) < y0 + 30);
   if (!here.length && !yards.length && !paved.length && !block && !bars.length) continue;
   const mine = !BARS || AT.some(([x, y]) => x >= x0 && x < x0 + 32 && y >= y0 && y < y0 + 30); if (!mine && (ONLY || !bars.length)) continue;
   const file = `${A}/ground-${i}-${j}.webp`, cv = createCanvas(1024, 960), c = cv.getContext('2d'); c.drawImage(await loadImage(file), 0, 0); const im = c.getImageData(0, 0, 1024, 960), d = im.data; let touched = false;

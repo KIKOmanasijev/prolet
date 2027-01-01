@@ -625,3 +625,11 @@ Street pictures of June 2026 from five spots, with the real place of the camera 
 - **From the map only:** Флора and Еликсир by name.
 - **Posts:** eleven, a gap, then six, 1.9 m apart, on the middle line of the street at the square. They are `RUBBER` in shared/walk.ts and stop nobody; tests/standing.test.ts knows them.
 - **Guessed:** the goods behind the windows, the roof colours, the back walls.
+
+## The corner at Брилијант, the lane by the post office, Декордом and Kipper (1.176.14)
+Street pictures of June 2026 from nine spots and the view from above; looked at only.
+
+- **Seen:** SPORT REALITY and the red letters of Брилијант on the round corner, paving up to the walls; the lane between the bank and the post office with a crossing and a dark advertising board; the barber at the left end of a house with wooden cladding, two balconies and a garage; Декордом with its name on the side to the street; Kipper with a red front under an open steel roof where cars park, grey side walls; the green and white hall across the street.
+- **From above:** the outlines of Kipper, the hall, the low store and the house behind it, and the trees around them, to about a metre or two. None of these four was in the game before.
+- **Guessed:** the fronts of the store and the house behind the hall, all back walls, the kinds of the trees.
+- **Different in reality:** Декордом has a glazed gable in its roof and an iron stair; Kipper's name also stands on a mast above the roof. Both are left out.

@@ -5,6 +5,7 @@ import { fieldmarks } from './fields.js';
 import { westmarks } from './west.js';
 import { northmarks } from './north.js';
 import { heightAt } from '../../shared/heights.js';
+import { SHELTER } from '../../shared/mends.js';
 import { BINS, BOLLARDS, BUS_YARD, CABINS, CANOPIES, CYPRESSES, FLAGS, POLES, PYLONS, ROAD_SIGNS, SOUTH_BUILDINGS } from '../../shared/south.js';
 import { spot } from '../../shared/paunov.js';
 import type { Pt } from '../../shared/world.js';
@@ -25,6 +26,10 @@ export function landmarks(k: Kit, mine: (p: Pt) => boolean): Set<string> {
   const band = (s: Kit['hard'], p: Pt[], y0: number, y1: number) => { for (const w of sides(p)) w.rect(s, 0, y0, w.l, y1, 0); };
 
   northmarks(k, mine, done); eastmarks(k, mine); westmarks(k, mine); fieldmarks(k, mine);
+  /* ---- the steel roof at the door of Kipper ---- */
+  if (mine(middle(SHELTER.roof))) { const p = SHELTER.roof.map(M), y = 3.7, rise = 1.9, mid = (a: Pt, b: Pt): V3 => [(a[0] + b[0]) / 2, y + rise, (a[1] + b[1]) / 2], at = (q: Pt): V3 => [q[0], y, q[1]], [a, b, c, d] = p.map(at), r0 = mid(p[0], p[3]), r1 = mid(p[1], p[2]);
+    level(p, () => { k.hard.tint('#96463a'); for (const q of [[b, a, r0, r1], [d, c, r1, r0]] as const) { k.hard.quad(q[0], q[1], q[2], q[3]); k.hard.quad(q[1], q[0], q[3], q[2]); } k.shine.tint('#7d858c'); for (const q of SHELTER.posts) { const [x, z] = M(q); k.shine.box(x - 0.13, 0, z - 0.13, x + 0.13, y + 0.1, z + 0.13, 1, 'nsew'); } for (const [s, e] of [[a, b], [d, c], [a, d], [a, r0], [d, r0]] as const) k.shine.pipe(s, e, 0.06, 0.06, 5); k.shine.pipe([(a[0] + d[0]) / 2, y, (a[2] + d[2]) / 2], r0, 0.05, 0.05, 5); });
+  }
   /* ---- petrol stations: a roof on posts, pumps below it ---- */
   for (const [id, { roof, posts, pumps }] of Object.entries(CANOPIES)) if (mine(middle(roof))) {
     const p = roof.map(M), luk = id.startsWith('lukoil'), white = id === 'mak-karev', y = luk ? 5 : 4.6, tall = luk ? 1.05 : 0.9;

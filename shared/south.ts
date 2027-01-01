@@ -10,7 +10,7 @@ import { DOWN2, KAREV_SOUTH_CABINS, KAREV_SOUTH_CROSSINGS, KAREV_SOUTH_HOUSES, K
 import { KAREV_CABINS, KAREV_CROSSINGS, KAREV_HOUSES, KAREV_LAWNS, KAREV_PINS, KAREV_PLACES, karevFences, karevLamps, karevTrees, layKarev, openKarev } from './karev.js';
 import { E1, EAST, MAK, makLocal, PEACH, APPROACH, TRACK, ORCHARD } from './paunov-east.js';
 import { MARKET_LOT } from './market.js';
-import { GONE, MEND_HOUSES, zebraBars } from './mends.js';
+import { GONE, MEND_HOUSES, SHELTER, zebraBars } from './mends.js';
 import { RAIL_GREEN } from './mends-data.js';
 import { laySeams, openSeam, SEAM_CARS, SEAM_HOUSES, SEAM_LAMP_POSTS, SEAM_LAWNS, SEAM_PINS, SEAM_PLACES, SEAM_PLANTS, seamFences } from './seams.js';
 import { FIELD_CABINS, FIELD_CARS, FIELD_FENCES, FIELD_HOUSES, FIELD_LAWNS, FIELD_PINS, FIELD_PLACES, FIELD_ROAD, FIELD_TREES, fieldSolid, layFields } from './fields.js';
@@ -194,6 +194,7 @@ export const MAK_EXTENSION = beside(part(E1, MAK.from, 238), MAK.wall);
 export const PAINTED = beside(part(E1, 238, 376), MAK.wall);
 export const SOUTH_FENCES: [FenceKind, Pt[]][] = [
   ...karevFences(beside), ...karevSouthFences(beside), ...northFences(beside), ...eastFences(), ...westFences(), ...seamFences(), ...FIELD_FENCES,
+  ['wall', [[427.5, 297.6], [434, 299.3], [441, 301.2]]], // the garden beside the barber
   ['parapet', beside(part(B, 26, 283), 12)], ['mesh', beside(part(C, 44, 344), 12.2)],
   ['pipe', beside(part(C, 252, 344), -8.6)], ['white', beside(part(C, 236, 342), -12.6)],
   ['iron', beside(part(B, 106, 126), -13.2)], 
@@ -230,7 +231,7 @@ export const SOUTH_FENCES: [FenceKind, Pt[]][] = [
 const SEEN: [string, Pt[]][] = [
   ['admiral', [[229, 247.1], [227.1, 259], [215.2, 257], [217.2, 245.1]]], // one floor, built onto the corner of the block
   ['bus-office', [[183.6, 229.4], [189, 230], [188, 239.6], [182.6, 239]]], ['kiosk-blue', plot(B, 44, 48, -9.4, -12.4)],
-  ['dekordom', [[584, 331], [595.5, 322.8], [602, 331.5], [590.5, 340]]], ['strip-filipova', plot(C, 16, 38, -13.4, -19)],
+  ['dekordom', [[582.9, 332.3], [587.8, 325.4], [599.1, 333.4], [594.2, 340.3]]], ['strip-filipova', plot(C, 16, 38, -13.4, -19)],
   ['strip-beldona', plot(C, 72, 97, -12.4, -20.5)], ['urban-bakery', plot(C, 103, 120, -12.6, -21)], ['wood-shop', plot(C, 123, 131, -12.8, -19)],
   ['bobi', plot(C, 357, 366, -12.6, -17)], ['burek', plot(C, 369, 376, -12.8, -17)], ['hall-brown', [[868, 74], [886, 82], [881, 93], [863, 85]]],
   ['lukoil-shop', [[932.5, 126.7], [943.1, 126.3], [943.1, 140.6], [932.4, 140.9]]], ['lukoil-cafe', [[932.7, 124.4], [944, 124], [945.8, 124.8], [946.5, 126.6], [946.5, 132.4], [943.2, 132.5], [943.1, 126.2], [932.7, 126.6]]],
@@ -316,6 +317,8 @@ function medianPines(): [PropKind,number,number,number][] {
 }
 /* Trees by the numbers of trees.ts: 0 linden, 2 plane, 3 young, 4 chestnut; 11 spruce, 13 black pine, 10 cedar */
 export const SOUTH_TREES: [PropKind, number, number, number][] = ([
+  // Around Декордом, the green hall and behind Kipper, from above
+  ...([[596.2, 321.3, 0], [609, 325.7, 0], [607.7, 336.5, 2], [621.9, 348.2, 0], [638, 352.9, 0], [631.5, 350.8, 0], [603.5, 376, 0], [612.5, 378, 2]] as const).map(([x, y, v]): [PropKind, number, number, number] => ['tree', x, y, v]),
   ...karevTrees(row), ...karevSouthTrees(row), ...northTrees(row), ...EAST_TREES, ...RAIL_GREEN,
   ['tree', 182.6, 192.2, 0], ['pine', 214.6, 242.6, 1], ['pine', 210.4, 240.6, 1], ['pine', 207.4, 242.4, 1], ['tree', 231.5, 257, 0], ['tree', 206, 270, 0], ['tree', 213, 277, 2], ['tree', 261, 285, 0], ['tree', 270, 291, 0], ['tree', 209, 296, 2],
   ...row('tree', 2, B, 36, 90, 13, -11), ...row('tree', 3, B, 140, 176, 12, -9.6), ...row('tree', 2, B, 186, 285, 14, -9.6), ...row('tree', 0, B, 40, 270, 24, 17), ...row('bush', 1, B, 28, 280, 9, 14.6),
@@ -456,7 +459,7 @@ export function southSolid(): Pt[] {
   for (const [p, a, b] of BEDS) for (const o of [-0.4, 0.4]) run(beside(part(p, a, b), o));
   for (const [x, y, r] of RINGS) for (let j = -r; j <= r; j += 0.7) for (let i = -r; i <= r; i += 0.7) if (Math.hypot(i, j) < r - 0.3) out.push([x + i, y + j]);
   for (const [x, y] of SOUTH_LAMPS) out.push([x, y]);
-  for (const [id, c] of Object.entries(CANOPIES)) { out.push(...c.posts); for (const [x, y] of c.pumps) for (let i = -1; i <= 1; i += 0.5) if (id.startsWith('lukoil')) out.push([x - 0.25, y + i], [x + 0.25, y + i]); else out.push([x + i, y], [x + i, y - 0.6]); }
+  out.push(...SHELTER.posts); for (const [id, c] of Object.entries(CANOPIES)) { out.push(...c.posts); for (const [x, y] of c.pumps) for (let i = -1; i <= 1; i += 0.5) if (id.startsWith('lukoil')) out.push([x - 0.25, y + i], [x + 0.25, y + i]); else out.push([x + i, y], [x + i, y - 0.6]); }
   out.push(...BUS_YARD.posts); for (const [x, y, a, l] of BUS_YARD.buses) { const s = Math.sin(a * DEG), c = Math.cos(a * DEG); for (let u = -l / 2; u <= l / 2; u += 0.5) for (let v = -1; v <= 1; v += 0.5) out.push([x + s * u + c * v, y - c * u + s * v]); }
   for (const f of FLAGS) out.push([f.x, f.y]); out.push(...stallTops, ...NORTH_BENCHES.flatMap((q): Pt[] => [-0.7, 0, 0.7].map((s): Pt => [q.x + q.ux * s, q.y + q.uy * s])), ...BOLLARDS, ...gymTables(), ...POLES, ...CYPRESSES, ...BINS, ...BINS.map(([x, y]): Pt => [x + 0.7, y - 0.3]), ...ROAD_SIGNS.map(([x, y]): Pt => [x, y])); for (const [p] of CABINS) run([...p, p[0]]);
   for (const p of PYLONS) { if (p.id === 'gate') { for (const s of [-4.4, 4.4]) out.push([p.x + Math.cos(p.turn) * s, p.y - Math.sin(p.turn) * s]); continue; } for (let s = -p.half; s <= p.half; s += 0.45) out.push([p.x + Math.cos(p.turn) * s, p.y - Math.sin(p.turn) * s]); }

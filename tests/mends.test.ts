@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { blocked, buildWorld, OX, OY, T, W } from '../shared/world.js';
 import { DIRT, FLIGHTS, LANES, OVER_RAILS, RAILSIDE, SHEDS, SWAPPED, WALKS, ZEBRAS } from '../shared/mends-data.js';
-import { GONE, MEND_LOOKS, PAVES, zebraBars } from '../shared/mends.js';
+import { GONE, MEND_LOOKS, PAVES, SHELTER, zebraBars } from '../shared/mends.js';
 import { SOUTH_BUILDINGS, southStripes } from '../shared/south.js';
 import { stripes } from '../shared/stripes.js';
 import { inside } from '../shared/looks.js';
@@ -60,4 +60,10 @@ it('the shops in the bend at the quay have pavement at the door, the offices acr
   const { tiles } = buildWorld(), at = (x: number, y: number) => tiles[Math.floor(y + OY) * W + Math.floor(x + OX)];
   for (const [x, y] of [[-210, -357.5], [-203, -365.5], [-197.5, -373], [-194, -383], [-193.5, -392]]) expect(at(x, y), `${x}, ${y}`).toBe(T.Concrete);
   for (const [x, y] of [[-197, -362], [-201, -359], [-205, -356]]) expect(at(x, y), `${x}, ${y}`).toBe(T.Road);
+});
+
+it('one can walk under the steel roof to the door of Kipper, and its posts stand in the way', () => {
+  for (const [x, y] of SHELTER.posts) expect(blocked(world, x + OX, y + OY)).toBe(true);
+  const [x, y] = [0, 1].map((i) => SHELTER.roof.reduce((n, p) => n + p[i], 0) / SHELTER.roof.length);
+  expect(blocked(world, x + OX, y + OY)).toBe(false); expect(world.tiles[Math.floor(y + OY) * W + Math.floor(x + OX)]).toBe(T.Concrete);
 });

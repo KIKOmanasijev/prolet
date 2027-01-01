@@ -13,7 +13,7 @@ import { MAALO_SOLID, NOSES } from './maalo.js';
 import { BED, BEYOND, GREEN, LANES, open as reached, POSTS, SIDES, spot } from './paunov.js';
 import { bumps, prisonTable, WING } from './station.js';
 import { STANDS } from './busstop.js';
-import { BAYS, BILLBOARD, FENCES, FRONT, GATEPOST, ISLANDS, PERGOLA, beside, BISTROS, LONG_TABLES, NEIGHBOUR, POLE, RING, RIVER_HOUSE, RIVERSIDE, ROUND, SHADES } from './walk.js';
+import { BAYS, BILLBOARD, FENCES, FRONT, GATEPOST, ISLANDS, LANE_BOARD, PERGOLA, beside, BISTROS, LONG_TABLES, NEIGHBOUR, POLE, RING, RIVER_HOUSE, RIVERSIDE, ROUND, SHADES } from './walk.js';
 import { LENGTH, spot as stair, WALL } from './steps.js';
 import { CEDAR, surveyed, TREES } from './trees.js';
 import { BARS, BOARDS, CLEAR, GROVE, GROVE_BENCHES, GROVE_BINS, GROVE_LAMPS, GROVE_TREES, HOUSE, LEDGES, LODGE, PICKETS, PLAY, SEESAW, SLIDE, SQUARES, STROLL } from './grove.js';
@@ -456,7 +456,7 @@ export function buildWorld(): World {
   // Gates and fences, sunshades and the covered terrace
   const at = (x: number, y: number) => block(Math.floor(x + OX), Math.floor(y + OY));
   for (const [, a, b] of FENCES) for (let t = 0; t <= 1; t += 0.05) at(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t);
-  for (const [x, y] of [...SHADES, ...PERGOLA, BILLBOARD, FRONT.post, FRONT.covered, [FRONT.covered[0] - 1.35, FRONT.covered[1] + 0.5] as Pt, FRONT.ash]) at(x, y);
+  for (const [x, y] of [...SHADES, ...PERGOLA, BILLBOARD, ...LANE_BOARD, FRONT.post, FRONT.covered, [FRONT.covered[0] - 1.35, FRONT.covered[1] + 0.5] as Pt, FRONT.ash]) at(x, y);
   for (const [x, y] of wireSquares()) at(x, y); // the cage around the football pitch
   // The garden wall beside the stairs, and what hangs over it
   for (let s = WALL.from; s < WALL.to; s += 0.4) at(...stair(s, WALL.o - 0.3));

@@ -94,7 +94,7 @@ export const LOOKS: Record<string, Look> = {
   'post-north': { floors: 3, low: 3.5, tall: 3.3, bay: 3.2, wall: '#ebe6da', plinth: '#5e2b30', trim: MAROON, frame: '#4c4a4a', front: [90, 0, 180], up: 'RRRR', ground: 'RRER', side: '.R.', roof: 'gable', tiles: '#a03a42', rise: 2, shops: 'o', ac: 0.45 },
   'post-south': { floors: 1, low: 4.2, bay: 3.2, wall: '#ece7db', plinth: '#8c8577', trim: MAROON, frame: '#4c4a4a', front: [90, 180], up: '.', ground: 'RSESR', side: 'w.', roof: 'hip', tiles: '#a03a42', rise: 2.4, shops: 'o', ac: 0.3 },
   'w37879844': { floors: 3, low: 3.4, tall: 3.2, bay: 3.2, wall: '#ece8de', plinth: '#8c8577', trim: '#d5cfc1', frame: '#4c4a4a', front: [180, 0], up: 'tt.tt', ground: 'tt.tE', side: '.w.', roof: 'gable', tiles: '#a03a42', rise: 2.6, chimneys: 0, ac: 0.4 },
-  'w223164467': { ...YELLOW, shops: 'o' }, 'w874436328': { ...YELLOW, shops: 'ceoc' }, 'w874436325': { ...YELLOW, wall: '#d9a65e', base: '#9a4a34', trim: '#9a4a34', pillars: '#9a4a34', frame: '#efece5', up: ['OOOO', 'wLwW'], ground: 'SSES', shops: 'eeee', tiles: '#a9a69d', top: { back: 1.6, wall: '#9a4a34', up: 'WdW', roof: 'flat', tiles: '#c3c5c5' } }, 'w874436326': { ...YELLOW, wall: '#e6dcc4', shops: 'kccck' }, 'w874436327': { ...YELLOW, shops: 'kmoce' },
+  'w223164467': { ...YELLOW, shops: 'o' }, 'w874436328': { ...YELLOW, shops: 'ceoc', faces: { 180: { ground: 'SSE', shops: 'h' } } }, 'w874436325': { ...YELLOW, wall: '#d9a65e', base: '#9a4a34', trim: '#9a4a34', pillars: '#9a4a34', frame: '#efece5', up: ['OOOO', 'wLwW'], ground: 'SSES', shops: 'eeee', tiles: '#a9a69d', top: { back: 1.6, wall: '#9a4a34', up: 'WdW', roof: 'flat', tiles: '#c3c5c5' } }, 'w874436326': { ...YELLOW, wall: '#e6dcc4', shops: 'kccck' }, 'w874436327': { ...YELLOW, shops: 'kmoce' },
   // A wooden kiosk with posters, and garages behind it
   'w852053040': { floors: 1, low: 2.9, wall: '#6b4a34', trim: '#4a3426', front: [90, 180], up: '.', ground: '=Sggg', side: '.', roof: 'gable', tiles: '#5a3a2c', rise: 0.8, shops: '=oxxx' },
   // Bays from left to right are from south to north here
@@ -202,7 +202,8 @@ export const NAMES: Name[] = [
   { text: 'NLB', x: -54, y: 0, w: 2.6, z: 3.3, h: 0.75, bg: '#22124a', fg: '#ffffff' },
   { text: 'COOL & CUT', x: -58, y: 0.6, w: 4, z: 4.7, bg: '#161618', fg: '#f4f2ee' },
   // Along the boulevard to the west
-  { text: 'БРИЛИЈАНТ', x: -66, y: 56.8, w: 3.6, z: 4.8, h: 0.6, bg: '#efece4', fg: '#c62a26' }, // listed; a red sign was seen there
+  { text: 'САЛОН ЗА ЗАВЕСИ БРИЛИЈАНТ', x: -66.5, y: 56.5, w: 5, z: 7.05, h: 0.75, bg: '#5d6066', fg: '#f04a3c' }, { text: 'SPORT REALITY', x: -60.5, y: 54, w: 5, z: 3.4, h: 0.75, bg: '#1f7fd6', fg: '#ffffff' }, // seen
+  { text: 'RIVERSOFT', x: -66, y: -3.3, w: 4, z: 3.1, h: 0.7, bg: '#1b222c', fg: '#35b6e8' }, // seen
   { text: 'ПЕКАРНИЦА ЈАЈА', x: -98, y: 59.3, w: 4.6, z: 3.45, h: 0.6, bg: '#f0ede6', fg: '#26282c' },
   { text: 'mat star', x: -110, y: 59.3, w: 4.6, z: 3.45, bg: '#f4f3ef', fg: '#2456a4' },
   { text: 'SWEET SENSATION', x: -122, y: 59.3, w: 5, z: 3.45, h: 0.65, bg: '#e79ab4', fg: '#ffffff', script: true },
