@@ -163,8 +163,12 @@ export const CENTRE_LOOKS: Record<string, Look> = {
   // Bare brick, three floors, flower boxes. Seen
   'w902544037': HOUSE('#a8563e', 3, '#8f5a48', { front: [0], up: 'wBw', ground: 'wDw', rail: 'bars', roof: 'flat', trim: '#b9b2a6' }),
   // The corner with the bookshop and Уни-Конзум: whitewashed, a band of windows upstairs, red tin awning; behind it the hall under a wide red roof. Seen from the north
-  'w183984199': { floors: 2, low: 3.2, tall: 3.2, bay: 3.6, wall: '#dcdad2', plinth: '#8f8a80', trim: '#b9b4a8', frame: '#8d8f90', front: [0], up: 'RRR', ground: 'SSES', side: 'w.', yard: 'w.w', roof: 'gable', tiles: '#a89a88', rise: 1.4, shops: 'ocmx', awning: '#8a3a34' },
-  'w183984204': { floors: 2, low: 3.6, tall: 4, bay: 4, wall: '#dcdad2', plinth: '#8f8a80', trim: '#b9b4a8', frame: '#8d8f90', front: [0], up: 'RRR', ground: '..D.', side: '.R.', yard: 'RR', roof: 'gable', tiles: '#b04a3c', rise: 2 },
+  'dv-unikonzum': { floors: 2, low: 2.75, tall: 2.75, bay: 3.8, wall: '#e0ddd4', plinth: '#8f8a80', trim: '#dedbd2', frame: '#8d8f90', front: [0, 270], up: 'LLL', ground: 'SES', rail: 'bars', railing: '#c4c7c8', inner: '#d8d5cb', eaves: '#e4e1d8', side: '.', yard: 'w.w', roof: 'flat', tiles: '#8b8a84', shops: '=oxo' },
+  'w183984199': { floors: 2, low: 3.1, tall: 2.9, bay: 3.6, wall: '#dedbd3', plinth: '#8f8a80', trim: '#b9b4a8', frame: '#6f7376', front: [0], up: '=RR.', ground: '=wDSES', bays: [[2.8, 3, 3, 3, 3], [6.5, 5.5, 2.8]], side: 'w.', yard: 'w.w', roof: 'flat', tiles: '#a09a8e', shops: '=ooooo' },
+  // The hall: seven wide windows over a low ground floor: store rooms, the pizzeria, the music school in black tiles, the burek shop
+  'w183984204': { floors: 2, low: 3.9, tall: 4.4, bay: 3.8, wall: '#d9d5ca', plinth: '#8f8a80', trim: '#c9c4b8', frame: '#8d8f90', front: [0], up: '=RRRRRRR', ground: '=wDwwwSS', bays: [[3.4, 3.4, 3.7, 3.6, 3.5, 4.1, 4.6], [3.4, 3.4, 3.7, 3.6, 3.5, 4.1, 4.6]], paint: [null, null, '#8d8f92', '#8d8f92', '#8d8f92', '#22262a', '#22262a'], side: '.', yard: 'RR', roof: 'gable', tiles: '#b04a3c', rise: 1.2, shops: '=xxxxxab' },
+  'dv-hallside': { floors: 2, low: 3.2, tall: 2.9, bay: 4, wall: '#d6cfc2', plinth: '#8f8a80', trim: '#8a3a34', frame: '#8d8f90', front: [], up: '.', ground: '.', side: '.', yard: '.', roof: 'gable', tiles: '#b04a3c', rise: 0.7 },
+  'dv-hallporch': { floors: 1, low: 3, bay: 4, wall: '#e6e3da', plinth: '#8f8a80', trim: '#cdc8bc', frame: '#8d8f90', front: [0], up: '.', ground: 'g', side: '.', yard: '.', roof: 'flat', tiles: '#8f8c84' },
   'w1046914121': { floors: 1, low: 2.8, wall: '#7a5a3e', trim: '#5a4030', front: [0, 90, 180, 270], up: '.', ground: '.', roof: 'hip', tiles: '#7a4a38', rise: 1.4 }, // a gazebo; build it open
   // The grammar school: long, three floors, a brown-grey roof with solar panels; roof from above, walls a guess
   'w183984202': { floors: 3, low: 3.6, tall: 3.4, bay: 3.8, wall: '#e0ddd6', plinth: '#8f8a80', trim: '#d98a63', frame: '#eceae4', front: [90, 270], up: 'RRR', ground: 'RRDRR', side: '.w.', roof: 'gable', tiles: '#93806f', rise: 1.8, chimneys: 1 },
@@ -362,8 +366,14 @@ export const CENTRE_NAMES: { text: string; x: number; y: number; w: number; z: n
   { text: 'КУЛТ КОНСАЛТИНГ', x: -207, y: 59.3, w: 2.6, z: 4.2, h: 0.6, bg: '#2c2e33', fg: '#f4f2ee' }, { text: 'ФИЛАДЕЛФИЈА', x: -203.6, y: 59.3, w: 5, z: 3.1, h: 0.7, bg: '#26304a', fg: '#f4f2ee' }, { text: 'ФИЛАДЕЛФИЈА', x: -196.6, y: 59.3, w: 3.6, z: 3.1, h: 0.7, bg: '#26304a', fg: '#f4f2ee' },
   { text: 'KONČAR', x: -189.6, y: 59.3, w: 3, z: 3.1, h: 0.75, bg: '#22315f', fg: '#f4f2ee' }, { text: 'SENCOR', x: -186.9, y: 59.3, w: 2.2, z: 3.1, h: 0.75, bg: '#c8272e', fg: '#ffffff' },
   { text: 'ЕУРОФАРМ', x: -176, y: 59.3, w: 5.2, z: 3.2, h: 0.8, bg: '#f4f6f8', fg: '#2a62b4' }, { text: 'Derma Vita', x: -176, y: 59.3, w: 3.4, z: 4.2, h: 0.6, bg: '#e8e8e6', fg: '#4a3a34', script: true },
-  { text: 'КНИЖАРНИЦА', x: -223, y: 81.5, w: 7, z: 3, h: 0.7, bg: '#f2f0ea', fg: '#26282c' },
-  { text: 'УНИ-КОНЗУМ', x: -238, y: 81.5, w: 5, z: 3.2, h: 0.8, bg: '#f2f0ea', fg: '#2f5fa8' },
+  // Across from it, from east to west; seen
+  { text: 'ТИБО', x: -203.2, y: 84.2, w: 1.9, z: 3.3, h: 0.95, bg: '#b5262e', fg: '#ffffff', script: true }, { text: 'SOUND CENTER', x: -209.9, y: 84.2, w: 2.4, z: 3.3, h: 0.7, bg: '#17181a', fg: '#f0a030' },
+  { text: 'БУРЕК', x: -214.3, y: 84.2, w: 4.4, z: 3.55, h: 0.95, bg: '#f0b428', fg: '#b8452e' }, { text: 'БУРЕКЏИЛНИЦА МЛАДОСТ', x: -214, y: 84.2, w: 3.2, z: 2.9, h: 0.55, bg: '#8a3426', fg: '#f2c038' },
+  { text: 'РОЈАЛ ИНЖИНЕРИНГ', x: -219.8, y: 84.2, w: 2.2, z: 5.25, h: 0.6, bg: '#b9cfd4', fg: '#2f5580' }, { text: 'АД АКТИВ ТИМ', x: -218.5, y: 84.2, w: 2, z: 2.7, h: 0.6, bg: '#2443a0', fg: '#ffffff' },
+  { text: 'КНИЖАРНИЦА РИКИ ЈУНИОР', x: -227.6, y: 84.2, w: 5.7, z: 2.7, h: 0.62, bg: '#f2f0ea', fg: '#c8272e' }, { text: 'СПАРТАК', x: -226.1, y: 84.2, w: 2, z: 3.38, h: 0.55, bg: '#eceae4', fg: '#26282c' },
+  { text: 'УНИ-КОНЗУМ ПЕЧАТНИЦА', x: -234.8, y: 84.2, w: 2.6, z: 4.95, h: 0.55, bg: '#f2f0ea', fg: '#2f5fa8' }, { text: 'УНИ-КОНЗУМ', x: -237.5, y: 84.2, w: 2.7, z: 4.95, h: 0.55, bg: '#f2f0ea', fg: '#2a3f9c' }, { text: 'КНИЖАРНИЦА', x: -240.3, y: 84.2, w: 2.6, z: 4.95, h: 0.55, bg: '#f2f0ea', fg: '#c8272e' },
+  { text: 'УНИ-КОНЗУМ', x: -238, y: 84.2, w: 2.6, z: 2.8, h: 0.6, bg: '#f2f0ea', fg: '#2a3f9c' }, { text: 'ФОТОКОПИР', x: -240.8, y: 84.2, w: 2.5, z: 2.8, h: 0.6, bg: '#f2f0ea', fg: '#c8272e' },
+  { text: 'УНИ-КОНЗУМ', x: -243, y: 89.2, w: 2.4, z: 4.95, h: 0.55, bg: '#f2f0ea', fg: '#2a3f9c' }, { text: 'ПЕЧАТНИЦА', x: -243, y: 85.9, w: 2.6, z: 2.8, h: 0.6, bg: '#f2f0ea', fg: '#c8272e' },
   { text: 'TREND', x: -156, y: -316.6, w: 5, z: 3.1, h: 0.8, bg: '#26282c', fg: '#f4f2ee' },
   // ул. Димитар Влахов and its roundabout: makita and the photo shop seen, the others as Google Maps has them there, their boards a guess
   { text: 'TOTAL', x: -316.9, y: -13.4, w: 1.8, z: 2.95, h: 0.6, bg: '#1c7f86', fg: '#f4f5f6' }, { text: 'makita', x: -315.6, y: -16.6, w: 2.6, z: 2.75, h: 0.6, bg: '#f4f2ee', fg: '#d0202a' }, { text: 'НИКОМ ЖЕЛЕЗАРА', x: -314.8, y: -19, w: 3.6, z: 3.45, h: 0.5, bg: '#7a5a40', fg: '#f4f2ee' },

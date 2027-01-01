@@ -41,6 +41,8 @@ export const TREES: [number, number, number][] = [
   [-145.5, 63.5, BIRCH], [-177.5, 63.5, BIRCH], [-155, 63.5, YOUNG], [-172.3, 63.5, YOUNG], [-182.8, 63.5, YOUNG], [-191.5, 63.5, YOUNG], [-199.8, 63.5, YOUNG], [-209, 63.5, YOUNG], [-216.5, 63.5, YOUNG], [-225, 63.5, YOUNG], [-232, 63.5, YOUNG],
   // And on its other side, ball trees in a row
   [-181, 81, BALL], [-176, 81, BALL], [-171, 81, BALL], [-166, 81, BALL], [-161, 81, BALL], [-156, 81, BALL], [-151, 81, BALL], [-146, 81, BALL], [-141, 81, BALL], [-136, 81, BALL], [-131, 81, BALL], [-126, 81, BALL], [-121, 81, BALL], [-116, 81, BALL], [-111, 81, BALL],
+  // Two tall spruces and darker conifers behind the sports hall, at the edge of the lot
+  [-166, 105, SPRUCE], [-175.5, 108.5, SPRUCE], [-171, 111, SPRUCE], [-141.5, 101, BLACK], [-140.5, 107, BLACK],
   // In front of the long block south of the roundabout, standing in the paving between the parked cars; three robinias at its east end
   [85.9, 106, LINDEN], [80.3, 106, YOUNG], [74, 106, LINDEN], [66.8, 107, LINDEN], [64.2, 105.4, LINDEN], [57.7, 106, LINDEN], [52.8, 105.4, YOUNG], [99.5, 113.5, LINDEN], [101.5, 119, LINDEN], [102.7, 116, LINDEN],
 ];

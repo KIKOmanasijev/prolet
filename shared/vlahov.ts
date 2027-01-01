@@ -50,7 +50,7 @@ export const WEST_PAVED: Pt[][] = [
 ];
 
 /** Zebra crossings: middle, which way the road goes there in degrees (0 north, 90 east), how long across. */
-export const WEST_CROSSINGS: [number, number, number, number][] = [[-335.4, 60.6, 188, 5.4], [-339.9, 52.6, 250, 3.6], [-346.2, 60, 51, 4], [-352, 68, 30, 4], [-322, 77.2, 107, 4], [-290.6, -67, 306, 4.6], [-247.2, 80.5, 2, 3.6]];
+export const WEST_CROSSINGS: [number, number, number, number][] = [[-335.4, 60.6, 188, 5.4], [-339.9, 52.6, 250, 3.6], [-346.2, 60, 51, 4], [-352, 68, 30, 4], [-322, 77.2, 107, 4], [-290.6, -67, 306, 4.6], [-249, 80.5, 2, 3.6]];
 
 export const WEST_HOUSES: [BuildingStyle, number, Pt[], string][] = [
   ['house', 2, [[-316.4, -358.3], [-315.6, -346.4], [-325.6, -345.7], [-326.4, -357.6]], 'west-321-352'],
@@ -227,5 +227,9 @@ export const SHED = { t: [146.4, 150], o: [5.2, 8.2] };
 export const WEST_SIGNS: [number, number, number, ('yield' | 'zebra' | 'round' | 'right')[]][] = [
   [-331.7, 62.6, 5, ['yield', 'round']], [-324, 65.4, 80, ['yield', 'zebra']], [-353.4, 71, 215, ['yield', 'round']], [-332.2, 88, 180, ['yield', 'round']], [-322.8, 79.8, 285, ['zebra']], [-341.5, 58, 20, ['right']], [-350, 65.6, 225, ['right']],
 ];
-export const WEST_SOLID: Pt[] = [...HEDGE.slice(1).flatMap((p, i) => every([HEDGE[i], p])), ...every(PICKET), ...every(STONES), ...every(CREAM), ...[SHED.o[0], SHED.o[1]].flatMap((o) => every([along(SHED.t[0], o), along(SHED.t[1], o)])), ...SHED.t.flatMap((t) => every([along(t, SHED.o[0]), along(t, SHED.o[1])])), ...WEST_POLES, ...WEST_SIGNS.map(([x, y]): Pt => [x, y]), [WEST_RING.x, WEST_RING.y],
+/** The low wall with two iron rails along the southern pavement of the boulevard: round the corner at Уни-Конзум, open where steps go down to the shops and beside the hall, then above the lot. Measured in street pictures. */
+export const QUAY_WALL: Pt[][] = [[[-244.2, 86.8], [-244.2, 84.4], [-241.5, 82.5], [-222.2, 82.5]], [[-219, 82.5], [-188.8, 82.5]], [[-186.6, 83.6], [-139, 85.8], [-92.4, 87.6]]];
+/** The steps from the pavement up to the gallery of Уни-Конзум: foot, head, how high. */
+export const GALLERY_STEPS: [Pt, Pt, number] = [[-243.6, 92.4], [-243.6, 87.4], 2.7];
+export const WEST_SOLID: Pt[] = [...QUAY_WALL.flatMap((p) => p.slice(1).flatMap((q, i) => every([p[i], q]))), ...every([GALLERY_STEPS[0], GALLERY_STEPS[1]]), [-223, 81.9], ...HEDGE.slice(1).flatMap((p, i) => every([HEDGE[i], p])), ...every(PICKET), ...every(STONES), ...every(CREAM), ...[SHED.o[0], SHED.o[1]].flatMap((o) => every([along(SHED.t[0], o), along(SHED.t[1], o)])), ...SHED.t.flatMap((t) => every([along(t, SHED.o[0]), along(t, SHED.o[1])])), ...WEST_POLES, ...WEST_SIGNS.map(([x, y]): Pt => [x, y]), [WEST_RING.x, WEST_RING.y],
   ...STALLS.flatMap(([x, y, l, a]) => { const c = Math.cos((a * Math.PI) / 180) * l / 2, s = Math.sin((a * Math.PI) / 180) * l / 2; return every([[x - c, y - s], [x + c, y + s]]); })];

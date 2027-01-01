@@ -113,7 +113,7 @@ export const WALKS: Pt[][] = [
 ];
 export const PROMENADES: Pt[][] = [[[-53, -105], [-59, -136], [-65, -162], [-71, -189]], [[24, -104], [25, -114], [-20, -190]]];
 export const PARKINGS: Pt[][] = [
-  [[-179, 82], [-172, 92], [-101, 95], [-73, 107], [-68, 95], [-83, 87], [-95, 84]],
+  [[-184, 84.2], [-174, 92], [-101, 95], [-73, 107], [-68.5, 97.5], [-80, 91.5], [-91, 88], [-139, 86.2]],
   [[46, 125], [47, 131], [103, 141], [97, 127], [86, 125]],
 ];
 /** In front of the long block south of the roundabout: asphalt as far as the kerb, worn slabs from there to the lindens, a strip of weeds along the wall with the ways in. */
