@@ -659,3 +659,11 @@ Street pictures of June 2026 from two spots at the mouth of the service street, 
 - **Listed on the map only, colours guessed:** Pasta di Amore, Irish Pub Guinness, Лесковачки рај, Бурекџилница Дени Лукс.
 - **Left out:** the lower row under the shops (a phone shop, a travel agency): here the arcade stands on the level of the car park. The steps up to the terrace at the corner, the no-entry sign, the dark red maples beyond the ones that are there. The flat map still shows the old roof.
 - **Places:** the two cameras disagree by about 4 m from north to south for the same sign; the middle was taken.
+
+## ул. Тошо Арсов and ул. Вита Поп Јорданова (1.176.18)
+Street pictures of June 2026 from eight spots on Тошо Арсов and the view from above; looked at only. Before, the whole block was made-up houses.
+
+- **Seen** (`arsov-…`, the number is the house number): the peach house with the ramp, the raw brick one across the lane, 17 with its iron gate, 19 behind a beige annexe, 25 in grey stone and brick behind an iron fence, 27 in two browns, the brick one behind the sheds, 31 with the garage, 33 over stone on its wall, the one with the covered terrace over the concrete wall, 39 on bare columns.
+- **From above only** (`vita-…`): outline and kind of roof. Walls, windows and colours are guessed.
+- **At 120 m height** the middle of the picture is at pixel (778, 411), one pixel is 0.1475 m; found with houses placed before.
+- **Different:** the lane from Вита Поп Јорданова runs a few metres further east in the game than in the picture, so `vita-12` is smaller and further east. The walls on the street are 1.2 to 1.7 m high, in reality up to 2.5 m. The ramp and the steps are missing.

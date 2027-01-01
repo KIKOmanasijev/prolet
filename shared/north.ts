@@ -81,6 +81,8 @@ export const northFences = (beside: Beside): [Fence, Pt[]][] => [
   ...BRIDGES.flatMap(([p, w]): [Fence, Pt[]][] => [['pipe', beside(p, w / 2 - 0.15)], ['pipe', beside(p, 0.15 - w / 2)]]),
   // The town hall, the school, the kindergarten, the market behind its bent iron fence with its openings
   ['iron', [[-86, -663], [-86.6, -692]]], ['iron', [[-130, -664.4], [-117, -664.2]]], ['iron', [[-104, -663.8], [-86, -663]]],
+  // Gardens along Тошо Арсов
+  ['iron', [[-30.7, -481.5], [-30.7, -468.5]]], ['iron', [[-29.6, -513.5], [-29.6, -504]]], ['iron', [[-31.2, -432.5], [-31.2, -416.5]]], ['mesh', [[-30.8, -446], [-31, -436]]], ['wall', [[-34, -411], [-34.4, -396]]], ['wall', [[-35, -391], [-35.2, -373]]],
   // Gardens along Браќа Ставреви
   ['mesh', [[-65.5, -446.5], [-65.8, -431]]], ['iron', [[-64.3, -479.5], [-64.5, -465]]], ['white', [[-58.6, -530.5], [-59.5, -516]]], ['iron', [[-60.2, -506.5], [-58.8, -498]]],
   ['mesh', [[-155.4, -878], [-157.2, -914]]], ['mesh', [[-124, -880], [-91, -880.8]]], ['mesh', [[-91.6, -882], [-92.4, -911]]],
@@ -133,6 +135,35 @@ export const NORTH_LOOKS: Record<string, Look> = {
   'cross-grey': HOME([19], '#a7a9b2', 2, 'wBw', '=wDw', 'x', { roof: 'gable', frame: '#2f3236' }),
   'stavrevi-shops': HOME([90], '#c9b6b3', 3, 'wwBw', '=SSE', '=xxx', { low: 3.5, pillars: '#8f8168', frame: '#f2f2f0', rail: 'solid', railing: '#c9b6b3', side: 'w.', roof: 'gable', tiles: '#b8623f', chimneys: 0, ac: 0 }),
   'stavrevi-raw': HOME([90, 180], '#a9a59a', 3, 'UUU', '=UUU', 'x', { low: 3.5, trim: '#9d998f', side: 'UU', yard: 'UU', roof: 'gable', tiles: '#b8623f', chimneys: 0, ac: 0 }),
+  /* ---- ул. Тошо Арсов from north to south, the east side; seen. Behind it ул. Вита Поп Јорданова, the roofs from above, the walls guessed ---- */
+  'arsov-raw': HOME([200, 290], '#a8624a', 3, 'BBB', '=UUU', 'x', { frame: '#6a4a3a', trim: '#b5afa2', railing: '#b5afa2', tiles: '#b5603f' }),
+  'arsov-13': HOME([278], '#e0a582', 3, 'BB', '=SS', '=oo', { low: 4, rail: 'bars', railing: '#3a3c40', frame: '#f2f0ec', trim: '#d2936f' }),
+  'arsov-17': HOME([270], '#ebe3cf', 2, 'BBB', '=www', 'x', { railing: '#a5a9ad', tiles: '#b25a3c' }), 'arsov-19': HOME([270], '#eceae4', 2, 'wBw', '=.g.', 'x', { base: '#cdb795', roof: 'flat', tiles: '#a5a29a' }),
+  'arsov-25': HOME([270], '#b06a4e', 2, 'wBBw', '=w.ww', 'x', { base: '#a39f94', clad: '#a39f94', railing: '#2f3033', tiles: '#b8643f' }),
+  'arsov-27': HOME([270], '#e6d6cb', 3, ['BwB', 'BBw'], '=w.w', 'x', { rail: 'solid', railing: '#8f7561', trim: '#f0ece6', tiles: '#b5573a' }),
+  'arsov-29': HOME([270], '#a9573f', 2, 'w.w', '=w.w', 'x', { base: '#9a8f80', trim: '#8a5a48', tiles: '#a8603f' }), 'arsov-31': HOME([270], '#ddd2bc', 3, 'wBB', '=gDw', 'x', { railing: '#7a4438', roof: 'flat', tiles: '#a5a29a' }),
+  'arsov-33': HOME([270], '#e3cfa9', 3, 'BBw', '=w.w', 'x', { base: '#c9bda3', clad: '#c9bda3', railing: '#2c2d30', frame: '#8a5a3c', roof: 'flat', tiles: '#b3a097' }), 'arsov-35': HOME([270], '#eceae5', 2, 'wBw', '=UUw', 'x', { railing: '#4a505c', roof: 'flat', tiles: '#a9a69e' }),
+  'arsov-37': HOME([270], '#d9c8a8', 1, '.', '=wD', 'x'), 'arsov-39': HOME([270], '#d8cbb4', 2, 'wBBw', '=UUUUU', 'x', { base: '#8d877c', railing: '#4a505c', tiles: '#a5503c' }),
+  'vita-1': HOME([180], '#e9dfca', 2, 'wBw', 'wDw'),
+  'vita-3': HOME([190], '#f0eee8', 3, 'BwB', 'gDw'),
+  'vita-5': HOME([180], '#dccbb0', 2, 'ww', 'wD'),
+  'vita-7': HOME([200], '#e6d3b8', 2, 'wBBw', 'wDgw'),
+  'vita-9': HOME([90], '#eadfcd', 2, 'wBw', 'wDw'),
+  'vita-11': HOME([90], '#dedbd2', 2, 'wB', 'gD', 'x', { roof: 'flat', tiles: '#a9a69e' }),
+  'vita-2': HOME([10], '#e4e0d6', 2, 'wBw', 'wDw', 'x', { roof: 'flat', tiles: '#a9a69e' }),
+  'vita-4': HOME([0], '#f0ede4', 2, 'ww', 'wD'),
+  'vita-6': HOME([0], '#e2d2b4', 2, 'wBw', 'wDw'),
+  'vita-8': HOME([60], '#ece6da', 2, 'wBww', 'wDww'),
+  'vita-10': HOME([170], '#e7d9c0', 2, 'wBwBw', 'wDwgw'),
+  'vita-12': HOME([180], '#eeeae0', 1, '.', 'wDw'),
+  'vita-14': HOME([0], '#dad6cc', 2, 'wBw', 'wDg', 'x', { roof: 'flat', tiles: '#a9a69e' }),
+  'vita-16': HOME([0], '#e9c9b4', 2, 'wBw', 'wDw'),
+  'vita-18': HOME([20], '#eadcc2', 2, 'wBw', 'wDw'),
+  'vita-20': HOME([0], '#e6d8bd', 1, '.', 'wDw'),
+  'vita-22': HOME([180], '#efe2cb', 2, 'wBw', 'wDw'),
+  'vita-24': HOME([180], '#d9d5cb', 2, 'wBw', 'gDw', 'x', { roof: 'flat', tiles: '#a9a69e' }),
+  'vita-26': HOME([110], '#ead8bc', 2, 'wBww', 'wDww'),
+  'vita-28': HOME([60], '#e5d9c6', 2, 'wBw', 'wDw'),
   /* ---- ул. Браќа Ставреви, from the Red Cross south to the small park: the east side, then the west ---- */
   'stav-gate': HOME([270], '#8a7466', 2, 'ww', '=gD', 'x', { roof: 'flat', tiles: '#a29d92' }),
   'stav-delia': HOME([240], '#e39a7c', 3, 'wwB', '=ESSD', '=qqqx', { low: 3.5, pillars: '#f2f0ee', rail: 'solid', railing: '#cbb4bf', frame: '#f4f2f0' }),
@@ -220,6 +251,7 @@ export const northTrees = (row: Row): Tree[] => [
   ...row('tree', 0, TITO, 14, 232, 9.5, 5.4), ...row('tree', 2, KEJ, 66, 230, 15, 4.9), ...row('tree', 2, KEJ, 40, 230, 12, -4.6), ...row('tree', 3, BORIS, 30, 80, 9, 4.8), ...row('tree', 3, BORIS, 206, 300, 13, 5), ...row('tree', 2, GOCE, 30, 66, 10, 4.9), ...row('tree', 2, GOCE, 210, 316, 14, -4.8),
   // The small park around the grey block on the quay: limes along its south wall, a ball tree, two junipers by the path, a chestnut; gardens behind it
   ...([[-107, -366.9, 0], [-99.8, -366.8, 0], [-90, -366, 6], [-84.9, -368.4, 0], [-79.2, -355.8, 3], [-87.7, -353.5, 0], [-106.2, -396, 0], [-103.4, -388, 0], [-96.3, -398.9, 2], [-93.4, -390.4, 0], [-84.9, -403.2, 0], [-82, -389, 0]] as const).map(([x, y, v]): Tree => ['tree', x, y, v]), ['pine', -93.6, -353.5, 3], ['pine', -75.2, -368.2, 3], ['pine', -78.6, -366, 1], ['pine', -82.6, -351.5, 1],
+  ['tree', -29.5, -430.5, 2], ['tree', -28.5, -449.3, 0], ['tree', -20.5, -485, 0], ['tree', -18, -392, 2], ['tree', -19, -402, 0], ['tree', -17, -381, 0], // the gardens along Тошо Арсов
   // Along Браќа Ставреви: limes in front of the garages, a walnut at the physiotherapist, the green triangle where Тошо Арсов begins
   ...([[-54, -477.5, 0], [-54.2, -483.5, 0], [-55, -441, 2], [-55.5, -453, 0], [-56.2, -423.6, 2], [-47, -543.6, 0], [-45.5, -534, 0], [-43, -532, 4], [-47, -486, 0]] as const).map(([x, y, v]): Tree => ['tree', x, y, v]),
   // The square and the park in front of the town hall
