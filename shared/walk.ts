@@ -89,7 +89,7 @@ export const BILLBOARD: Pt = [21.5, -116.5];
 /** The board at the lane beside the post office: its two ends. */
 export const LANE_BOARD: [Pt, Pt] = [[-53.6, -5.3], [-51.4, -8]];
 /** Red and white posts of rubber down the middle of Димитар Влахов at the square, so that nobody turns left. Cars just bend them, so they stop nobody here. */
-export const RUBBER: Pt[] = [...Array.from({ length: 11 }, (_, i): Pt => [-191.2 + i * 1.88, -294.7]), ...Array.from({ length: 10 }, (_, i): Pt => [-163.9 + i * 1.8, -294.3])];
+export const RUBBER: Pt[] = [...Array.from({ length: 11 }, (_, i): Pt => [-191.2 + i * 1.88, -294.7]), ...Array.from({ length: 10 }, (_, i): Pt => [-163.9 + i * 1.8, -294.3]), [-209.9, -295.9], [-211.5, -295.7], [-213.2, -295.5], [-214.9, -295.4], [-217.4, -295.4], ...Array.from({ length: 6 }, (_, i): Pt => [-233.2, -292.5 - i * 2.03])];
 /** Posts at the kerb, most of them leaning. */
 export const BOLLARDS: Pt[] = [[-223.6, -292], [-225.8, -291.6], [-227.4, -290], [-228, -287.6], ...Array.from({ length: 16 }, (_, i): Pt => [5 + i * 2.9, 82.6]), ...Array.from({ length: 24 }, (_, i): Pt => [-139 + i * 2.8, 66.2]), ...Array.from({ length: 13 }, (_, i): Pt => [26 - i * 1.53, -116.5 - i * 2.6]), ...Array.from({ length: 5 }, (_, i): Pt => [27.6 - i * 0.35, -101.5 - i * 2.4])];
 /**

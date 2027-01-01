@@ -4,8 +4,9 @@
 import { createCanvas, loadImage } from '@napi-rs/canvas';
 import { writeFileSync } from 'node:fs';
 import { MEND_LANES, MENDS, PAVES, YARDS, zebraBars } from '../shared/mends.js';
-import { CENTRE_PARKINGS, PAVED, RUBBER } from '../shared/centre.js';
-import { inside } from '../shared/looks.js';
+import clip from 'polygon-clipping';
+import { CENTRE, CENTRE_PARKINGS, PAVED, RUBBER } from '../shared/centre.js';
+import { inside, lookOf } from '../shared/looks.js';
 import { layGround, OX, OY, TOWN, type Pt } from '../shared/world.js';
 import { SURFACES } from '../src/south2d.js';
 
@@ -13,14 +14,17 @@ const { w: W, h: H, x: L, y: N } = TOWN, P = 32, S = 8, A = 'src/art', { tiles }
 const patch = new Map(SURFACES.map(([t], i) => [t as number, g.getImageData(i * 96, 0, 96, 96).data])), fold = (v: number) => { const k = v % 192; return k < 96 ? k : 191 - k; };
 const mini = createCanvas(W * 2, H * 2), m = mini.getContext('2d'); m.drawImage(await loadImage(`${A}/mini.webp`), 0, 0);
 const big = createCanvas(W * 5, H * 5), b = big.getContext('2d'); b.imageSmoothingQuality = 'high'; b.drawImage(await loadImage(`${A}/atlas.webp`), 0, 0); let made = 0; const ONLY = process.argv.includes('only'), BARS = ONLY || process.argv.includes('bars'), AT = process.argv.slice(2).filter((v) => v.includes(',')).map((v) => v.split(',').map(Number));
+// The houses west of Димитар Влахов came later than the pictures: their block is drawn again and they are painted on it, as in art/west.ts
+const VLAHOV_BLOCK: Pt[] = [[-292, -349.9], [-222.4, -349.9], [-218, -338], [-218.5, -325.4], [-222.4, -325], [-222.4, -292], [-226, -284], [-233, -284], [-233, -229], [-246.5, -229], [-262, -251], [-277, -275], [-281, -292]];
+const PAINTED = CENTRE.filter(([, , , id]) => id.startsWith('dv-')).sort((a, b) => Math.max(...a[2].map((q) => q[1])) - Math.max(...b[2].map((q) => q[1])));
 // The block of Cacao Libre is drawn again, and what is left of two houses that were pulled down there
-const BLOCK: Pt[] = [[-178, 8], [-168, -16], [-152, -36], [-128, -44], [-122, -30], [-112, 20], [-112, 38], [-160, 38], [-160, 10]], DOWN: Pt[] = [[-150.5, -27.5], [-166.5, -12]], again = (x: number, y: number, t: number) => DOWN.some(([a, b]) => Math.hypot(a - x, b - y) < 11.5) || (t !== 0 && inside(x, y, BLOCK)) || (x > -182 && x < -147 && y > -165 && y < -149) || (x > -111 && x < -79 && y > -246 && y < -167) || (x > -163 && x < -126 && y > -321 && y < -284) || (x > -193 && x < -118 && y >= -350 && y < (x < -138 ? -317 : -345)); // and the car park at the arcade, measured again
+const BLOCK: Pt[] = [[-178, 8], [-168, -16], [-152, -36], [-128, -44], [-122, -30], [-112, 20], [-112, 38], [-160, 38], [-160, 10]], DOWN: Pt[] = [[-150.5, -27.5], [-166.5, -12]], again = (x: number, y: number, t: number) => DOWN.some(([a, b]) => Math.hypot(a - x, b - y) < 11.5) || (t !== 0 && inside(x, y, BLOCK)) || (x > -182 && x < -147 && y > -165 && y < -149) || (x > -111 && x < -79 && y > -246 && y < -167) || (x > -163 && x < -126 && y > -321 && y < -284) || (x > -193 && x < -118 && y >= -350 && y < (x < -138 ? -317 : -345)) || inside(x, y, VLAHOV_BLOCK); // and the car park at the arcade, measured again
 // The playground south of the arcade was drawn too far north: that place is drawn again, its floor is dark red rubber
 const rubber = (x: number, y: number) => x >= RUBBER[0][0] && x < RUBBER[1][0] && y >= RUBBER[0][1] && y < RUBBER[1][1];
 // The pixels under a line, by piece
 const lines = [...MENDS, ...MEND_LANES.map(([w, p]) => [w, 4, p] as const)];
 for (let j = 0; j < H / 30; j++) for (let i = 0; i < W / 32; i++) {
-  const x0 = i * 32 + L - OX, y0 = j * 30 + N - OY, here = lines.flatMap(([w, t, p]) => p.slice(1).map((q, k) => ({ w, t, a: p[k], c: q }))).filter(({ w, a, c }) => Math.max(a[0], c[0]) + w > x0 && Math.min(a[0], c[0]) - w < x0 + 32 && Math.max(a[1], c[1]) + w > y0 && Math.min(a[1], c[1]) - w < y0 + 30); const yards = YARDS.filter((p) => Math.max(...p.map((q) => q[0])) > x0 && Math.min(...p.map((q) => q[0])) < x0 + 32 && Math.max(...p.map((q) => q[1])) > y0 && Math.min(...p.map((q) => q[1])) < y0 + 30); const block = (x0 < -110 && x0 + 32 > -180 && y0 < 40 && y0 + 30 > -45) || (x0 < -79 && x0 + 32 > -111 && y0 < -167 && y0 + 30 > -246) || (x0 < -126 && x0 + 32 > -163 && y0 < -284 && y0 + 30 > -321) || (x0 < -118 && x0 + 32 > -193 && y0 < -317 && y0 + 30 > -350); 
+  const x0 = i * 32 + L - OX, y0 = j * 30 + N - OY, here = lines.flatMap(([w, t, p]) => p.slice(1).map((q, k) => ({ w, t, a: p[k], c: q }))).filter(({ w, a, c }) => Math.max(a[0], c[0]) + w > x0 && Math.min(a[0], c[0]) - w < x0 + 32 && Math.max(a[1], c[1]) + w > y0 && Math.min(a[1], c[1]) - w < y0 + 30); const yards = YARDS.filter((p) => Math.max(...p.map((q) => q[0])) > x0 && Math.min(...p.map((q) => q[0])) < x0 + 32 && Math.max(...p.map((q) => q[1])) > y0 && Math.min(...p.map((q) => q[1])) < y0 + 30); const block = (x0 < -110 && x0 + 32 > -180 && y0 < 40 && y0 + 30 > -45) || (x0 < -79 && x0 + 32 > -111 && y0 < -167 && y0 + 30 > -246) || (x0 < -126 && x0 + 32 > -163 && y0 < -284 && y0 + 30 > -321) || (x0 < -118 && x0 + 32 > -193 && y0 < -317 && y0 + 30 > -350) || (x0 < -218 && x0 + 32 > -292 && y0 < -229 && y0 + 30 > -350); 
   // The bars of the crossings, as wide and as white as the ones that were drawn before
   const bars = zebraBars(true).filter(([x1, y1, x2, y2]) => Math.max(x1, x2) > x0 - 1 && Math.min(x1, x2) < x0 + 33 && Math.max(y1, y2) > y0 - 1 && Math.min(y1, y2) < y0 + 31);
   const paved = [...PAVED.slice(2), ...PAVES, ...CENTRE_PARKINGS.slice(4).map((p) => p.map(([x, y]): Pt => [x, y > -288 ? y + 1.6 : y]))].filter((p) => Math.max(...p.map((q) => q[0])) > x0 && Math.min(...p.map((q) => q[0])) < x0 + 32 && Math.max(...p.map((q) => q[1])) > y0 && Math.min(...p.map((q) => q[1])) < y0 + 30);
@@ -33,6 +37,8 @@ for (let j = 0; j < H / 30; j++) for (let i = 0; i < W / 32; i++) {
     const o = (y * 1024 + x) * 4, k = (fold(Math.floor((j * 30) * P) + y) * 96 + fold(i * 1024 + x)) * 4; if (rubber(X, Y)) { d[o] = 116; d[o + 1] = 64; d[o + 2] = 58; } else { d[o] = s[k]; d[o + 1] = s[k + 1]; d[o + 2] = s[k + 2]; } touched = true;
   }
   if (!touched && !bars.length) continue; c.putImageData(im, 0, 0); c.strokeStyle = '#f4f4f0'; c.lineWidth = 0.48 * P; for (const [x1, y1, x2, y2] of bars) { c.beginPath(); c.moveTo((x1 - x0) * P, (y1 - y0) * P); c.lineTo((x2 - x0) * P, (y2 - y0) * P); c.stroke(); }
+  const fill = (p: Pt[], color: string, up = 0, line = '') => { c.beginPath(); for (const [x, y] of p) c.lineTo((x - x0) * P, (y - y0) * P - up); c.closePath(); c.fillStyle = color; c.fill(); if (line) { c.strokeStyle = line; c.lineWidth = 3; c.stroke(); } };
+  if (mine) for (const [style, , p, id] of PAINTED) { const l = lookOf(id, style, p), h = (3.4 + Math.min(l.floors - 1, 5) * 1.3) * 0.84, base = clip.intersection([p], [p.map(([x, y]): Pt => [x, y + h])]).map((q) => q[0].slice(0, -1) as Pt[])[0] ?? p; fill(base.map(([x, y]) => [x + 0.8, y + 0.5]), 'rgba(20,18,40,.28)'); for (let u = 0; u <= h * P; u += 2) fill(base, l.wall, u); fill(base, l.tiles, h * P, '#3a3336'); }
   writeFileSync(file, await cv.encode('webp', 84)); m.drawImage(cv, i * 64, j * 60, 64, 60); b.drawImage(cv, i * 160, j * 150, 160, 150); made++;
 }
 writeFileSync(`${A}/mini.webp`, await mini.encode('webp', 90)); writeFileSync(`${A}/atlas.webp`, await big.encode('webp', 80)); console.log(made, 'pieces');

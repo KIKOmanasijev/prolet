@@ -37,7 +37,7 @@ export const CENTRE_LOOKS: Record<string, Look> = {
   // A long low shop hall under the trees (Телекабел). Above
   'w849623113': { floors: 1, low: 3.8, bay: 3.4, wall: '#e4e0d6', plinth: '#8f8a80', trim: '#c9c5ba', frame: '#e9e6de', front: [90, 180], up: '.', ground: 'SSES', side: 'S.', roof: 'flat', tiles: '#dedcd5', shops: 'cjkeex', ac: 0.4, faces: { 90: { ground: '=SESESSES', shops: '=ccjjkkee' } } },
   /* ---- north of ул. Маршал Тито ---- */
-  'w874438249': { ...OCHRE, shops: 'kmcoec' }, 'w874438250': { ...OCHRE, shops: 'mpbcek', faces: { 180: { ground: '=SESESES', shops: '=kkmmppm' }, 90: { ground: '=SS.', shops: '=mmx' } } }, 'w874438251': { ...OCHRE, front: [60, 120, 180], shops: 'cckock', faces: { 90: { ground: '=ESSESES', shops: '=chhhkcx' } } },
+  'w874438249': { ...OCHRE, shops: 'kmcoec', faces: { 180: { ground: '=ESSEESE', shops: '=mmqqyii' } } }, 'w874438250': { ...OCHRE, shops: 'mpbcek', faces: { 180: { ground: '=SESESES', shops: '=kkmmppm' }, 90: { ground: '=SS.', shops: '=mmx' } } }, 'w874438251': { ...OCHRE, front: [60, 120, 180], shops: 'cckock', faces: { 90: { ground: '=ESSESES', shops: '=chhhkcx' } } },
   // Стопанска банка: blue-grey panels with ribbons of windows, a white ground floor under a red band, a bare wall to the north, a tiled roof; seen across the river
   'w874438252': { floors: 5, low: 3.6, tall: 2.85, bay: 3.4, wall: '#aab1bd', base: '#eceeee', plinth: '#8f9298', trim: '#c3c8d0', frame: '#f0f1f1', front: [60, 90], up: 'RRRR', ground: 'SSSSES', side: '.', yard: 'w.ww', roof: 'hip', tiles: '#a65a40', rise: 2.6, chimneys: 2, shops: 'oooooo', ac: 0.15, faces: { 90: { ground: '=SSSSES', shops: '=oooooo', pillars: '#eceeee', fascia: '#d03040' } } },
   // The tobacconist "Триаголник": a flat grey roof over shutters and fridges; seen from the corner
@@ -46,7 +46,7 @@ export const CENTRE_LOOKS: Record<string, Look> = {
   // The bent house: cream, two floors of windows and a red tin mansard above. Seen
   'w874438255': { floors: 2, low: 3.6, tall: 3, bay: 3.1, wall: '#e0d3b4', plinth: '#9a948a', trim: '#efece4', frame: '#f4f3ef', front: [270, 300], up: 'WwW', ground: 'WwDW', side: 'w.w', yard: 'wWw', roof: 'flat', tiles: '#8d8474', top: { back: 0.4, wall: '#a83430', up: '.w.w', roof: 'hip', tiles: '#a83430' }, shops: 'oox', ac: 0.35 },
   // White, with one bay framed in bright green, balconies glazed in on top. Seen
-  'w874438256': { floors: 4, low: 3.4, tall: 2.95, bay: 3.2, wall: '#e9e9e6', plinth: '#77756f', trim: '#6da84a', frame: '#f4f4f2', front: [270, 180], up: ['wWWw', 'wWWw', 'CCCC'], ground: 'DWWW', side: 'w.B', yard: 'wBBw', rail: 'bars', railing: '#c9cac8', roof: 'flat', tiles: FLAT, chimneys: 2, shops: 'ok', ac: 0.5 },
+  'w874438256': { floors: 4, low: 3.4, tall: 2.95, bay: 3.2, wall: '#e9e9e6', plinth: '#7d828a', trim: '#6da84a', frame: '#f4f4f2', front: [270], up: ['wWWw', 'wWWw', 'CCCC'], ground: 'DWWW', side: '.', yard: 'wBBw', rail: 'bars', railing: '#c9cac8', roof: 'flat', tiles: FLAT, chimneys: 2, shops: 'ok', ac: 0.5 },
   'w863289759': HOUSE('#ddd6c8', 2, undefined, { front: [142], up: 'wwBB', ground: '=SESE', shops: '=iimm', bay: 2.9 }), // seen
   // Старата касарна, on the hill: roof from above, walls a guess
   'w863360437': { floors: 4, low: 3.6, tall: 3.3, bay: 3.2, wall: '#e3d8bf', plinth: '#8f887a', trim: '#f0ebdf', frame: '#f0ede6', front: [180], up: 'www', ground: 'wwDww', side: 'w.w', roof: 'hip', tiles: '#a5503a', rise: 3, chimneys: 4 },
@@ -86,6 +86,22 @@ export const CENTRE_LOOKS: Record<string, Look> = {
   'w1046255783': HOUSE('#c4c1b9', 2, '#a03a33', { front: [130], up: 'Lww', ground: 'wDw', trim: '#8a3a33', inner: '#b5b2aa' }),
   'w1046255784': HOUSE('#eae8e0', 4, '#a4684a', { low: 3.4, front: [130], up: ['BwwB', 'BBwB'], bays: [[3.6, 1.6, 1.7, 4.4]], ground: '=SEDS', trim: '#a4583f', frame: '#e9e6de', railing: '#6e2b26', shops: '=ppxt', ac: 0.4 }),
   'w1046255785': HOUSE('#eae8e0', 4, '#a4684a', { low: 3.4, front: [130], up: ['BwBw', 'BwBB'], bays: [[2.6, 2.8, 1.7, 3]], ground: '=wSES', trim: '#a4583f', frame: '#e9e6de', base: '#3a3d38', railing: '#6e2b26', shops: '=kkkk', ac: 0.4 }),
+  /* ---- the west side of Димитар Влахов, from north to south, and behind it; fronts seen, what lies behind them from above ---- */
+  'dv-hotel': HOUSE('#efeeea', 2, '#b0704a', { low: 3.4, front: [90, 0], bays: [[2.4, 3.2, 3.2, 2.7]], up: ['WWww'], ground: '=EWwW', shops: '=oooo', frame: '#5a3a2e', trim: '#efeeea', eaves: '#4a2c22', side: 'w.w', ac: 0 }),
+  'dv-hotel-back': HOUSE('#efeeea', 3, '#b0704a', { up: 'wWw', ground: 'www', frame: '#5a3a2e', trim: '#efeeea', eaves: '#4a2c22', chimneys: 2, ac: 0 }),
+  'dv-termosol': HOUSE('#eeeeec', 2, '#a8433c', { low: 3.2, bays: [[2.2, 1.6, 2.6, 1.6]], up: 'w.B.', ground: '=E.SE', shops: '=tqee', plinth: '#b98a70', awning: '#c9ccd0', railing: '#6a6d72', roof: 'gable', rise: 0.9 }),
+  'dv-annex': HOUSE('#e6e1d6', 1, '#8a5a44', { low: 2.6, bays: [[3.4, 1.6]], ground: '=SE', shops: '=xx', up: '.', side: '.', yard: '.', roof: 'flat', chimneys: 0, ac: 0 }),
+  'dv-cleaner': HOUSE('#cdb083', 2, '#a8684a', { low: 3.2, bays: [[2.7, 1.5, 2.3, 1.4, 2.6]], up: 'Bw.ww', ground: '=SESES', shops: '=ttqqq', rail: 'curly', awning: [null, null, '#2f4a3a', '#2f4a3a', '#2f4a3a'] }),
+  'dv-leo': HOUSE('#a3937c', 2, '#b4b2ad', { low: 3.5, bays: [[2, 1.9, 1.4, 1.3, 1.9, 2]], up: 'BBBBBB', ground: '=SSEESS', shops: '=ooouuu', rail: 'solid', railing: '#dcd8cf', roof: 'gable', rise: 1.4 }),
+  'dv-david': HOUSE('#c6c6d4', 2, '#b0704a', { low: 3.4, bays: [[3.1, 1.6, 1.7, 1.3]], up: 'B.w.', ground: '=SED.', shops: '=iiii', plinth: '#5b5c62', rail: 'solid', railing: '#a9acb0', roof: 'gable', rise: 1.6 }),
+  'dv-beige': HOUSE('#c79f78', 3, '#b0704a', { low: 3.4, bays: [[1.5, 2, 1.1, 1.3, 1.6]], up: ['w.BB.', '.BBB.'], ground: '=DSESE', shops: '=xxxtt', rail: 'solid', railing: '#a58f84', roof: 'gable', rise: 1.6 }),
+  'dv-brick': HOUSE('#cfb98c', 3, '#7a5a4c', { low: 3.4, bays: [[2.3, 1.1, 2.3, 2.2, 1.6, 1.1]], up: 'B.wB..', ground: '=SESSD.', shops: '=xxxxxx', trim: '#7a4a40', plinth: '#6a4a40', rail: 'solid', railing: '#cfc5b0', awning: '#8a4a4c', roof: 'gable', rise: 1.8 }),
+  'dv-meat': HOUSE('#b9b0a0', 2, '#a8684a', { low: 3.3, bays: [[1.3, 1.8, 1.7, 1.3, 1.5, 1.5, 1.2]], up: '.w.LLG.', ground: '=ESSSSSE', shops: '=xxxmmmm', awning: ['#d5d6d4', '#d5d6d4', '#d5d6d4', '#3f6fb8', '#3f6fb8', '#3f6fb8', '#3f6fb8'], roof: 'gable', rise: 1.6 }),
+  'dv-back-1': HOUSE('#dcd2c0', 2, '#a0604a', { front: [180] }), 'dv-back-2': HOUSE('#cfc6b6', 1, '#7a5648', { front: [270], up: '.', ground: 'wDw' }),
+  'dv-back-3': HOUSE('#8a6a50', 1, '#e2e2e0', { low: 2.9, front: [180], up: '.', ground: 'WEW', roof: 'gable', rise: 1.5, shops: 'k', chimneys: 0, ac: 0 }), // a restaurant under white canvas
+  'dv-back-4': HOUSE('#e0d4bc', 2, '#b9744a', { front: [270] }), 'dv-back-5': HOUSE('#d2cdc2', 2, '#9a958c', { front: [180], roof: 'gable' }), 'dv-back-6': HOUSE('#e2dccf', 2, '#7a5046', { front: [270] }),
+  'dv-back-7': HOUSE('#e6e0d4', 2, '#b8605a', { front: [270], roof: 'gable' }), 'dv-back-8': HOUSE('#d9cdb6', 2, '#b0704a', { front: [240] }), 'dv-back-9': HOUSE('#d6d0c4', 1, '#c4565a', { front: [240], up: '.', roof: 'gable' }),
+  'dv-back-10': HOUSE('#b5b2aa', 1, '#b9bcc0', { low: 2.5, front: [240], up: '.', ground: 'g', side: '.', yard: '.', roof: 'flat', chimneys: 0, ac: 0 }), 'dv-back-11': HOUSE('#cfcac0', 2, '#8f8c88', { front: [180], roof: 'gable' }),
   'vlahov-peach': HOUSE('#e3a98c', 2, '#a4583f', { front: [315, 270], up: 'wBw', ground: 'wDw', railing: '#efe6da' }),
   'vlahov-shed': HOUSE('#a3a19b', 1, '#8d8f8e', { low: 2.5, front: [315], ground: 'g', up: '.', side: '.', yard: '.', roof: 'flat', chimneys: 0, ac: 0 }),
   'w1046255786': HOUSE('#d9cdb4', 3, '#a4684a', { front: [130], ground: 'SDw', shops: 'c' }),
@@ -305,6 +321,19 @@ export const CENTRE_NAMES: { text: string; x: number; y: number; w: number; z: n
   { text: 'CROATIA ОСИГУРУВАЊЕ', x: -330.4, y: 60, w: 5, z: 2.9, h: 0.7, bg: '#f4f2ee', fg: '#1c3f7c' }, { text: 'ФИЛАДЕЛФИЈА', x: -273, y: 55.8, w: 5, z: 2.9, h: 0.7, bg: '#2a2c30', fg: '#f4f2ee' },
   { text: 'СТРИШАНИ', x: -326, y: 99, w: 4, z: 2.9, h: 0.7, bg: '#6a2a20', fg: '#f4e4c0' }, { text: 'АПТЕКА ИРИС 2', x: -330.7, y: 123, w: 4.2, z: 2.85, h: 0.6, bg: '#f4f8f4', fg: '#1f8a4a' },
   { text: 'BEAUTY & LUXE', x: -348.1, y: 100, w: 5, z: 2.9, h: 0.7, bg: '#1f3a2c', fg: '#e8d8a8' }, { text: 'ЕСТАТ', x: -349.9, y: 123, w: 3, z: 2.9, h: 0.6, bg: '#5a3a28', fg: '#f4e4c0' }, { text: 'ГАЈЗАР', x: -351, y: 131, w: 3, z: 2.9, h: 0.6, bg: '#2f7a45', fg: '#f4f2ee' },
+  // Димитар Влахов, west side; the shops at the crossing. Seen
+  { text: 'HOTEL CITY IN', x: -234.3, y: -331, w: 4.6, z: 3.15, h: 0.95, bg: '#1c2024', fg: '#f2f2ee' },
+  { text: 'ТЕРМОСОЛ', x: -236, y: -313.4, w: 2.8, z: 2.55, h: 0.55, bg: '#f4f2ee', fg: '#c8322c' },
+  { text: 'FLOWER', x: -237, y: -295.7, w: 1.2, z: 2.55, h: 0.4, bg: '#171717', fg: '#e23b2e' },
+  { text: 'ХЕМИСКО ЧИСТЕЊЕ', x: -237, y: -291.9, w: 2.5, z: 2.6, h: 0.6, bg: '#a9cbe6', fg: '#1d5fa8' },
+  { text: 'ЛЕО', x: -237, y: -278.1, w: 0.95, z: 2.55, h: 0.8, bg: '#e0407f', fg: '#ffffff' },
+  { text: 'СТРАНСКИ ЈАЗИЦИ', x: -237, y: -274.9, w: 3, z: 2.7, h: 0.5, bg: '#2a1c30', fg: '#e0bf7a' },
+  { text: 'ДАВИД КОМПЈУТЕРИ', x: -237, y: -266.8, w: 2.7, z: 2.65, h: 0.55, bg: '#e4e5e7', fg: '#c8322c' },
+  { text: 'СВЕЖО МЕСО', x: -237, y: -244.2, w: 2.8, z: 2.65, h: 0.55, bg: '#1d1a1c', fg: '#e0342c' },
+  { text: 'A1', x: -182.8, y: -302.4, w: 1, z: 2.75, h: 0.7, bg: '#f4f2ee', fg: '#da291c' },
+  { text: 'A1', x: -186.4, y: -302.4, w: 1, z: 2.75, h: 0.7, bg: '#f4f2ee', fg: '#da291c' },
+  { text: 'WESTERN UNION', x: -189.2, y: -302.4, w: 2.4, z: 2.75, h: 0.65, bg: '#161616', fg: '#f0b81e' },
+  { text: 'ФОТО СТУДИО ДРИМ АРТ', x: -208.9, y: -302.4, w: 2.8, z: 3, h: 0.7, bg: '#e4e8ee', fg: '#1f4f8f' },
 ];
 
 /** The cafés stand in one row under parasols, from the steps in the north to the trees in the south. */
@@ -348,4 +377,6 @@ export const CENTRE_TREES: [number, number, number][] = [
   ...WEST_TREES,
   // Dark plums and a ball tree at the wall of the offices in the bend at the quay; seen
   [-194.4, -360.0, 7], [-199.5, -356.1, 6], [-204.5, -352.2, 7],
+  // Ball trees and dark plums between the parked cars on Димитар Влахов, the cypresses at the hotel, the pine in the yard beside the butcher; seen and from above
+  [-223.4, -304, 6], [-223.4, -312, 7], [-220.6, -329.3, 7], [-218.9, -336.4, 6], [-233.6, -336.9, 11], [-233.6, -338.4, 11], [-244, -232.5, 13],
 ];

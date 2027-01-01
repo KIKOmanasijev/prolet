@@ -98,6 +98,28 @@ export const CENTRE: [BuildingStyle, number, Pt[], string][] = [
   // A low row of shops, half below the car park, carries a gallery; the shops of the arcade stand four metres back on it, level with the square
   ['shop', 0, [[-119.9, -223.5], [-116, -223.5], [-116, -174.6], [-119.9, -174.6]], 'gtc-podium'], ['shop', 0, [[-119.9, -241.2], [-112, -241.2], [-112, -223.5], [-119.9, -223.5]], 'gtc-north'], ['shop', 0, [[-145.5, -174.5], [-116, -174.5], [-116, -169], [-145.5, -169]], 'gtc-south'], ['shop', 0, [[-115.9, -192], [-112, -192], [-112, -169], [-115.9, -169]], 'gtc-front-s'], ['shop', 0, [[-115.9, -218.8], [-112, -218.8], [-112, -195], [-115.9, -195]], 'gtc-front-n'], ['shop', 0, [[-146, -257], [-134, -257], [-134, -248.5], [-146, -248.5]], 'gtc-wing'], ['shop', 0, [[-134, -257], [-112.5, -257], [-112.5, -248.5], [-134, -248.5]], 'gtc-sport'],
   ['shop', 1, [[-185.5, -278], [-177.5, -278], [-177.5, -253.3], [-185.5, -253.3]], 'towers-annex'],
+  // The west side of Димитар Влахов and the houses behind it: not in OpenStreetMap, measured from above and from the street
+  ['house', 1, [[-247, -301], [-237, -301], [-237, -290.5], [-247, -290.5]], 'dv-cleaner'],
+  ['shop', 0, [[-243, -306], [-237, -306], [-237, -301], [-243, -301]], 'dv-annex'],
+  ['house', 2, [[-247, -283.3], [-237, -283.3], [-237, -272.8], [-247, -272.8]], 'dv-leo'],
+  ['house', 1, [[-245, -272.8], [-237, -272.8], [-237, -265.1], [-245, -265.1]], 'dv-david'],
+  ['house', 2, [[-247.5, -265.1], [-237, -265.1], [-237, -257.6], [-247.5, -257.6]], 'dv-beige'],
+  ['house', 0, [[-247, -257.6], [-237, -257.6], [-237, -246.9], [-247, -246.9]], 'dv-brick'],
+  ['house', 1, [[-247, -246.9], [-237, -246.9], [-237, -236.7], [-247, -236.7]], 'dv-meat'],
+  ['house', 0, [[-245, -315.8], [-236, -315.8], [-236, -307.8], [-245, -307.8]], 'dv-termosol'],
+  ['house', 1, [[-242, -339], [-234.3, -339], [-234.3, -327.5], [-242, -327.5]], 'dv-hotel'],
+  ['house', 1, [[-256.8, -334.8], [-242, -334.8], [-242, -318], [-256.8, -318]], 'dv-hotel-back'],
+  ['house', 2, [[-277, -324], [-262, -322], [-264, -311.5], [-276.5, -313]], 'dv-back-1'],
+  ['shop', 0, [[-286.6, -323.5], [-279, -324.2], [-279, -314], [-286, -313.5]], 'dv-back-2'],
+  ['shop', 1, [[-262, -315.7], [-251, -315.7], [-251, -304], [-263, -305]], 'dv-back-3'],
+  ['house', 1, [[-285, -312], [-277.5, -311], [-276.5, -301], [-281, -300.5]], 'dv-back-4'],
+  ['house', 0, [[-268, -301], [-252, -301], [-252, -287], [-268, -286]], 'dv-back-5'],
+  ['house', 2, [[-274, -283], [-266, -284], [-265.5, -274.5], [-272.2, -274.5]], 'dv-back-6'],
+  ['house', 1, [[-264, -283], [-255, -283.5], [-255, -272.5], [-264, -272.5]], 'dv-back-7'],
+  ['house', 0, [[-262, -265.5], [-254, -266], [-252.2, -256], [-260.5, -255.5]], 'dv-back-8'],
+  ['house', 2, [[-259.5, -255.5], [-252, -256], [-250.6, -247.5], [-256, -248]], 'dv-back-9'],
+  ['shop', 1, [[-255, -247], [-250.5, -247], [-249.6, -242.5], [-252.5, -242.5]], 'dv-back-10'],
+  ['house', 1, [[-275.8, -335], [-265, -336], [-264.7, -325], [-275, -325]], 'dv-back-11'],
   ['shop', 0, [[-182, -366.4], [-184.2, -364.4], [-180.6, -358], [-177.8, -359.8]], 'triagolnik'], // the kiosk under the lindens where two streets meet
   // The closed row of shop houses on the quay across the river: missing in OpenStreetMap, outlines by eye from above, about three metres
   ['house', 0, [[-64, -352], [-49, -352], [-49, -332], [-64, -332]], 'quay-1'], ['house', 1, [[-65, -332], [-51, -332], [-51, -321], [-65, -321]], 'quay-2'],
@@ -209,6 +231,7 @@ export const CENTRE_PARKINGS: Pt[][] = [
   [[-108, -241], [-108, -218], [-104.4, -218], [-104.4, -169.5], [-88.4, -169.5], [-88.4, -203], [-90, -205], [-90, -218.4], [-98.2, -218.4], [-98.2, -224.5], [-93.8, -224.5], [-94.2, -226], [-95, -236], [-96, -241]], [[-184, -165], [-184, -154], [-206, -154], [-206, -165]],
   [[-184, -345], [-201, -334], [-205, -318], [-184, -318]], [[-255, -358], [-254, -352], [-270, -345], [-282, -345], [-283, -358]],
   // The north edge of the square: the street is four metres wider there, and three cars stand with their noses to the paving. From street pictures
+  [[-228.5, -324.5], [-223.2, -324.5], [-223.2, -304.5], [-228.5, -304.5]], [[-228, -326.5], [-220.4, -326.5], [-220.2, -331], [-218.4, -336.4], [-226, -336.4]],
   [[-209, -294], [-163, -294], [-163, -281.5], [-175, -281.5], [-175, -289], [-205, -289]],
 ];
 /** The playground south of the shopping centre; the one in the park is in grove.ts. */
@@ -247,8 +270,8 @@ export const PASSAGE_POSTS: Pt[] = [[-112.6, -248.2], [-112.6, -244.7], [-145.5,
 /** The big billboard at the car park on two blue posts, across the street's direction: both posts. */
 export const BOARD: [Pt, Pt] = [[-97, -220.3], [-92.2, -220.3]];
 /** Kiosks: middle, width, depth, walls and roof. The second sells cigarettes and drinks at the square, its window to the street in the north. */
-export const HUTS: [number, number, number, number, string, string][] = [[-94.9, -222.4, 3, 3, '#a8642c', '#b5544e'], [-184.5, -281.7, 7, 4, '#232c48', '#8a8796']];
-export const CONTAINERS: [number, number, string][] = [[-147, -300.5, '#1f5a34'], [-145.4, -300.5, '#44474c'], [-143.8, -300.5, '#2459b8'], [-142.2, -300.5, '#d8b02c'],
+export const HUTS: [number, number, number, number, string, string][] = [[-94.9, -222.4, 3, 3, '#a8642c', '#b5544e'], [-184, -285.7, 5.2, 4, '#232c48', '#8a8796']];
+export const CONTAINERS: [number, number, string][] = [[-147, -300.5, '#1f5a34'], [-145.4, -300.5, '#44474c'], [-143.8, -300.5, '#2459b8'], [-142.2, -300.5, '#d8b02c'], [-194.6, -288.4, '#1f5a34'], [-196.3, -288.5, '#d8b02c'],
   // Grey tin ones at the trees of Димитар Влахов; seen
   [-228, -233.6, '#8b9093'], [-228, -161.9, '#8b9093'], [-228, -160.4, '#8b9093']];
 /** At the north edge of the square. */
@@ -258,6 +281,8 @@ export const BEND_CARS: [number, number, number][] = [[-195.2, -363.7, 2.516], [
   /* on the grass beside the grey block, in front of the Red Cross */ [-112.6, -372, 1.45], [-114.8, -377.2, 1.3], [-29.6, -608.6, 3.02], [-33.3, -609.4, 3.1],
   // Маршал Тито before the bank and the flats: they stand across the street, noses to the river. From above; new ones only at the end
   [-154.7, -345.3, 1.7], [-152.6, -342.3, 1.72], [-149, -336.2, 1.68], [-145.6, -329.8, 1.71], [-143.1, -326.3, 1.7], [-139.1, -320, 1.69],
+  // Димитар Влахов before the land registry and the pension fund: at an angle, noses to the wall. From above and from the street
+  [-225.1, -306.8, 1.3], [-225.1, -309.6, 1.33], [-225.2, -314.6, 1.3], [-225.2, -317.4, 1.28], [-222.9, -327.5, 1.32], [-222.2, -331.2, 1.3], [-221, -334, 1.22],
 ];
 /** Cars with their noses to the deck on Димитар Влахов, between the trees and the pavilions. */
 export const VLAHOV_CARS: [number, number, number][] = [-262, -258.6, -255.2, -247.6, -244.2, -236.8].map((y, i) => [-227.1, y, 1.72 + (i % 3) * 0.06]);
