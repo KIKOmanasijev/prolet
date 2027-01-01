@@ -782,3 +782,11 @@ A whole block was a wood in the game: OpenStreetMap has no houses there, and wha
 - **West of the roundabout, seen:** TEKOM (lamps), PATOAST, the old house; the dark one with the red shop (w802551629) is not done, it lies beyond x -368.
 - **Taken out, not seen in any picture:** ЕЛИА, РАЗНОПРОМЕТ and CROATIA; Google has the last two somewhere around the roundabout.
 - **Guessed:** backs of the houses and sheds, what the offices are. **Left out:** the folding barriers on the square, adverts of the paint shop, scooters.
+
+## The slope above ул. 4-ти Јули, two yards (1.176.35)
+- **Measured from above:** all `hill-…` houses between the lane behind the quay, ул. Иван Иванов-Балашо and ул. АСНОМ (they were up to 13 m off, some one plot too far east), new `hill-sa`, `hill-sb`, `hill-sc`, the carport `hill-sd`. `asnom-1` moved 4 m west, next to Podium.
+- **Seen from the street:** `hill-c` (north side), `hill-g` white with long grey balconies, `hill-h` brown wooden arches, `hill-l` one floor, `hill-p` pink with red railings, `hill-q`, the carport. Everything else on these fronts is a guess.
+- The road from the lane behind the quay to 4-ти Јули does not exist: the lane ends at (5, -200), from there a footpath leads on between the houses. 4-ти Јули is 8 m wide above its bend, cars park on both sides.
+- **Yards:** round roofs behind the school Никола Карев and in the kindergarten Павлина Вељанова (`ROUND`), swings, slide, bars (`TOYS`), its paths; shape of the roofs from above, posts guessed.
+- Checked and truly green: around (16,-252), (135,193), (172,-263), (32,-305).
+- The fence of the school Никола Карев was moved around its round roof, its course there is a guess.

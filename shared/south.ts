@@ -10,7 +10,7 @@ import { DOWN2, KAREV_SOUTH_CABINS, KAREV_SOUTH_CROSSINGS, KAREV_SOUTH_HOUSES, K
 import { KAREV_CABINS, KAREV_CROSSINGS, KAREV_HOUSES, KAREV_LAWNS, KAREV_PINS, KAREV_PLACES, karevFences, karevLamps, karevTrees, layKarev, openKarev } from './karev.js';
 import { E1, EAST, MAK, makLocal, PEACH, APPROACH, TRACK, ORCHARD } from './paunov-east.js';
 import { MARKET_LOT } from './market.js';
-import { GONE, MEND_HOUSES, SHELTER, zebraBars } from './mends.js';
+import { GONE, MEND_HOUSES, ringPosts, ROUND, SHELTER, TOYS, toySpots, zebraBars } from './mends.js';
 import { RAIL_GREEN } from './mends-data.js';
 import { laySeams, openSeam, SEAM_CARS, SEAM_HOUSES, SEAM_LAMP_POSTS, SEAM_LAWNS, SEAM_PINS, SEAM_PLACES, SEAM_PLANTS, seamFences } from './seams.js';
 import { FIELD_CABINS, FIELD_CARS, FIELD_FENCES, FIELD_HOUSES, FIELD_LAWNS, FIELD_PINS, FIELD_PLACES, FIELD_ROAD, FIELD_TREES, fieldSolid, layFields } from './fields.js';
@@ -459,7 +459,7 @@ export function southSolid(): Pt[] {
   for (const [p, a, b] of BEDS) for (const o of [-0.4, 0.4]) run(beside(part(p, a, b), o));
   for (const [x, y, r] of RINGS) for (let j = -r; j <= r; j += 0.7) for (let i = -r; i <= r; i += 0.7) if (Math.hypot(i, j) < r - 0.3) out.push([x + i, y + j]);
   for (const [x, y] of SOUTH_LAMPS) out.push([x, y]);
-  out.push(...SHELTER.posts); for (const [id, c] of Object.entries(CANOPIES)) { out.push(...c.posts); for (const [x, y] of c.pumps) for (let i = -1; i <= 1; i += 0.5) if (id.startsWith('lukoil')) out.push([x - 0.25, y + i], [x + 0.25, y + i]); else out.push([x + i, y], [x + i, y - 0.6]); }
+  out.push(...SHELTER.posts, ...ROUND.flatMap(ringPosts), ...TOYS.flatMap(toySpots)); for (const [id, c] of Object.entries(CANOPIES)) { out.push(...c.posts); for (const [x, y] of c.pumps) for (let i = -1; i <= 1; i += 0.5) if (id.startsWith('lukoil')) out.push([x - 0.25, y + i], [x + 0.25, y + i]); else out.push([x + i, y], [x + i, y - 0.6]); }
   out.push(...BUS_YARD.posts); for (const [x, y, a, l] of BUS_YARD.buses) { const s = Math.sin(a * DEG), c = Math.cos(a * DEG); for (let u = -l / 2; u <= l / 2; u += 0.5) for (let v = -1; v <= 1; v += 0.5) out.push([x + s * u + c * v, y - c * u + s * v]); }
   for (const f of FLAGS) out.push([f.x, f.y]); out.push(...stallTops, ...NORTH_BENCHES.flatMap((q): Pt[] => [-0.7, 0, 0.7].map((s): Pt => [q.x + q.ux * s, q.y + q.uy * s])), ...BOLLARDS, ...gymTables(), ...POLES, ...CYPRESSES, ...BINS, ...BINS.map(([x, y]): Pt => [x + 0.7, y - 0.3]), ...ROAD_SIGNS.map(([x, y]): Pt => [x, y])); for (const [p] of CABINS) run([...p, p[0]]);
   for (const p of PYLONS) { if (p.id === 'gate') { for (const s of [-4.4, 4.4]) out.push([p.x + Math.cos(p.turn) * s, p.y - Math.sin(p.turn) * s]); continue; } for (let s = -p.half; s <= p.half; s += 0.45) out.push([p.x + Math.cos(p.turn) * s, p.y - Math.sin(p.turn) * s]); }

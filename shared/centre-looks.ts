@@ -189,27 +189,30 @@ export const CENTRE_LOOKS: Record<string, Look> = {
   'quay-14': HOUSE('#23242a', 1, FLAT, { roof: 'flat', low: 3.4, front: [240], plinth: undefined, sill: 0.12, up: '.', ground: '=D.ES.', bays: [[1.1, 0.3, 0.8, 1.5, 0.75]], trim: '#4a4f5a', frame: '#e8e8e6', terrace: '#3a3c40', behind: { wall: '#b9b3a7', roof: '#4a4640' }, shops: '=c' }), // Petar & Marko
   'quay-13': HOUSE('#cfcac0', 3, '#4a4541', { low: 3.4, front: [240], base: '#343949', clad: '#343949', plinth: undefined, sill: 0.1, up: '=BW.', ground: '=.SE.SS.E.', bays: [[0.45, 2.05, 0.95, 0.9, 1.35, 1.35, 0.35, 1.1, 0.6], [3.9, 2.8, 2.7], [3.9, 2.8, 2.7]], rail: 'curly', railing: '#c9c9c4', rise: 1.6, shops: '=xqqxuuxux', ac: 0 }), // Natura Therapy, Little Baby
   // The slopes, from the drone panorama: storeys, colours and roofs seen, windows and balconies typical for the street
-  'hill-a': HOUSE('#cdb27a', 2, '#8f8c86', { roof: 'gable', up: 'wBw' }),
-  'hill-b': HOUSE('#cdb27a', 2, '#8f8c86', { roof: 'gable', up: 'BwB' }),
-  'hill-c': HOUSE('#c9a765', 3, '#dfe2e4', { roof: 'gable', up: 'wBB' }),
-  'hill-d': HOUSE('#c9a765', 3, '#b8444a', { roof: 'gable', up: 'wBw' }),
-  'hill-f': HOUSE('#cdb98a', 3, '#8f8c86', { roof: 'gable', up: 'BwB' }),
-  'hill-g': HOUSE('#c9a765', 3, '#dfe2e4', { roof: 'gable', up: 'wBB' }),
-  'hill-h': HOUSE('#e4dfd2', 2, '#8f8c86', { roof: 'gable', up: 'wBw' }),
-  'hill-i': HOUSE('#c9a879', 3, '#b85a3e', { roof: 'gable', up: 'BwB' }),
+  'hill-a': HOUSE('#cdb27a', 2, '#8f8c86', { roof: 'gable', front: [0, 180], up: 'wBw' }),
+  'hill-b': HOUSE('#d3b682', 2, '#85827d', { roof: 'gable', front: [0, 180], up: 'BwB', rail: 'stone', railing: '#b3a894', base: '#a59c8c' }),
+  'hill-c': HOUSE('#dab87c', 2, '#d5d9da', { roof: 'gable', front: [0, 180], up: 'BwW', ground: 'wDw', trim: '#4a3a34', railing: '#eceae4' }), // seen from the lane
+  'hill-d': HOUSE('#dcb866', 2, '#b8444a', { roof: 'gable', front: [0, 180], up: 'wBw', trim: '#4a3a34' }),
+  'hill-f': HOUSE('#cdb98a', 3, '#8f8c86', { roof: 'gable', front: [180], up: 'BwB' }),
+  'hill-g': HOUSE('#eeece6', 3, '#c6cacc', { roof: 'gable', front: [180], up: 'BBB', ground: 'wgD', side: 'wB', trim: '#3f4246', railing: '#6f7478', ac: 0.5 }), // white, with long grey balconies; seen
+  'hill-h': HOUSE('#ded6c4', 3, '#85827d', { roof: 'gable', front: [180], up: ['BBw', 'LLL'], ground: 'gwD', trim: '#5a3426', rail: 'stone', railing: '#ecebe6', inner: '#5a3426' }), // brown wooden arches over its balcony; seen
+  'hill-i': HOUSE('#c9a879', 3, '#b06038', { roof: 'gable', front: [180], up: 'BwB', ground: 'wDg' }),
   'hill-j': HOUSE('#d9d3c4', 2, '#a83a40', { roof: 'gable', up: 'wBB' }),
-  'hill-l': HOUSE('#e4dfd2', 1, '#8f8c86', { roof: 'gable', up: 'wBw' }),
-  'hill-m': HOUSE('#a9694a', 3, '#b5583a', { roof: 'hip', up: 'BwB' }),
-  'hill-n': HOUSE('#d6cdb8', 2, '#8f8c86', { roof: 'gable', up: 'wBB' }),
-  'hill-o': HOUSE('#e9e6de', 2, '#b8747a', { roof: 'gable', up: 'wBw' }),
-  'hill-p': HOUSE('#d2bf8c', 3, '#8f8c86', { roof: 'gable', up: 'BwB' }),
-  'hill-q': HOUSE('#e2ddd0', 3, '#a8584a', { roof: 'gable', up: 'wBB' }),
-  'hill-r': HOUSE('#d8d2c2', 3, '#8f8c86', { roof: 'gable', up: 'wBw' }),
-  'hill-t': HOUSE('#cfc6b2', 3, '#8f8c86', { roof: 'gable', up: 'BwB' }),
+  'hill-l': HOUSE('#dcbf92', 1, '#8f8c86', { roof: 'gable', front: [90], ground: 'wWD', base: '#dcbf92', trim: '#5a3a2a', plinth: '#9a4a34', rise: 1.5 }), // one floor, ochre; seen
+  'hill-m': HOUSE('#a9694a', 2, '#b5683a', { roof: 'hip', front: [0, 90], up: 'BwB' }),
+  'hill-n': HOUSE('#e6e1d5', 2, '#8f8c86', { roof: 'gable', front: [90], up: 'wBw' }),
+  'hill-o': HOUSE('#e9e6de', 2, '#b8656a', { roof: 'gable', front: [180], up: 'wBw' }),
+  'hill-p': HOUSE('#ece2da', 2, '#8f8c86', { roof: 'gable', front: [90], up: 'BBw', ground: 'wDw', railing: '#c0483c', trim: '#5a3a34' }), // pink, red railings; seen
+  'hill-q': HOUSE('#e6cfa2', 3, '#a8683f', { roof: 'gable', front: [90], up: 'wGw', ground: 'wDg', trim: '#8f8a80' }), // seen
+  'hill-r': HOUSE('#d8d2c2', 3, '#8f8c86', { roof: 'gable', front: [180], up: 'wBw' }),
+  'hill-t': HOUSE('#cfc6b2', 3, '#8f8c86', { roof: 'gable', front: [180], up: 'BwB' }),
   'hill-u': HOUSE('#a9694a', 2, '#a8623f', { roof: 'gable', front: [270], up: 'wBB' }),
   'hill-v': HOUSE('#e4e0d6', 3, '#8f8c86', { roof: 'gable', front: [270], up: 'wBw' }),
   'hill-x': HOUSE('#e0dbce', 3, '#8d6a68', { roof: 'gable', front: [270], up: 'BwB' }),
   'hill-y': HOUSE('#dcd6c8', 3, '#9a8c7e', { roof: 'gable', front: [270], up: 'wBB' }),
+  'hill-sa': HOUSE('#d6ccb6', 2, '#968f82', { roof: 'gable', front: [180], up: 'wBw' }), 'hill-sb': HOUSE('#dccba2', 3, '#8f8c86', { roof: 'gable', front: [180], up: 'BwB' }),
+  'hill-sc': HOUSE('#e6dccb', 1, '#c04a4c', { roof: 'gable', front: [150], ground: 'wDW', rise: 1.4 }),
+  'hill-sd': HOUSE('#6a4630', 1, '#b5583a', { low: 2.5, roof: 'gable', front: [90, 270], up: '.', ground: 'U', side: '.', yard: '.', trim: '#5a3a28', rise: 1.1, chimneys: 0, ac: 0 }), // a timber carport; seen
   'hill-na': HOUSE('#eeeeec', 4, '#c23b40', { roof: 'gable', up: 'wBw' }),
   'hill-nb': HOUSE('#e6e3da', 4, '#a8583c', { roof: 'gable', up: 'BwB' }),
   'hill-nc': HOUSE('#d9d2c0', 2, '#a8a294', { roof: 'flat', up: 'wBB' }),

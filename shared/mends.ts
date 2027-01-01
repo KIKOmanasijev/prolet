@@ -59,6 +59,12 @@ export const PAVES: Pt[][] = [
 export const GONE = new Set(['e146', 'e568', 'e2722', 'e2723', 'e566', 'e2287', 'e3746', 'e1361', 'e1362', 'e1360', 'e1384', 'e2310', 'e208', 'e334']);
 /** The open steel roof at the door of Kipper, a red tin gable on grey posts. */
 export const SHELTER: { roof: Pt[]; posts: Pt[] } = { roof: [[595.1, 353.8], [607.2, 357.0], [603.7, 369.8], [591.6, 366.5]], posts: [[595.4, 354.5], [592.3, 366.1], [606.0, 357.3], [602.9, 368.9], [593.8, 360.3]] };
+/** Round roofs on eight posts: behind the school Никола Карев and in the yard of the kindergarten Павлина Вељанова. Middle and radius, from above. */
+export const ROUND: [number, number, number][] = [[57.5, 238, 6.3], [167.3, 113.4, 5.1]];
+export const ringPosts = ([x, y, r]: [number, number, number]): Pt[] => Array.from({ length: 8 }, (_, k) => { const a = ((k + 0.5) / 8) * Math.PI * 2; return [x + Math.cos(a) * r * 0.86, y + Math.sin(a) * r * 0.86]; });
+/** What the children of the kindergarten play on: what, where, which way it runs in degrees from east, colour. */
+export const TOYS: ['swing' | 'slide' | 'bars', number, number, number, string][] = [['swing', 180.6, 120.4, 35, '#d0453a'], ['slide', 178, 123, 35, '#4f86c0'], ['bars', 176.3, 126.3, 30, '#e08a30'], ['swing', 191.5, 131.5, 35, '#3f8a5a']];
+export const toySpots = ([, x, y, a]: (typeof TOYS)[number]): Pt[] => [-1.6, -0.8, 0, 0.8, 1.6].map((s) => [x + Math.cos((a * Math.PI) / 180) * s, y + Math.sin((a * Math.PI) / 180) * s]);
 export const MEND_HOUSES: [string, Pt[]][] = [...SHEDS, ...SWAPPED];
 
 /** The low houses round the yard on 9ти Мај: crumbling plaster, brown wood, old tiles. Seen from the street. */

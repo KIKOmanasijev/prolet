@@ -5,7 +5,7 @@ import { fieldmarks } from './fields.js';
 import { westmarks } from './west.js';
 import { northmarks } from './north.js';
 import { heightAt } from '../../shared/heights.js';
-import { SHELTER } from '../../shared/mends.js';
+import { ringPosts, ROUND, SHELTER, TOYS } from '../../shared/mends.js';
 import { BINS, BOLLARDS, BUS_YARD, CABINS, CANOPIES, CYPRESSES, FLAGS, POLES, PYLONS, ROAD_SIGNS, SOUTH_BUILDINGS } from '../../shared/south.js';
 import { spot } from '../../shared/paunov.js';
 import type { Pt } from '../../shared/world.js';
@@ -18,6 +18,7 @@ import { M, picture, wall, type Kit } from './south.js';
 const middle = (p: Pt[]): Pt => [p.reduce((s, q) => s + q[0], 0) / p.length, p.reduce((s, q) => s + q[1], 0) / p.length];
 const grown = (p: Pt[], k: number): Pt[] => { const [x, y] = middle(p); return p.map(([a, b]) => { const l = Math.hypot(a - x, b - y) || 1; return [a + ((a - x) / l) * k, b + ((b - y) / l) * k]; }); };
 
+const flat = (p: V3): [number, number] => [p[0], p[2]];
 /** Builds what stands on this piece of land. Returns the houses that need nothing else. */
 export function landmarks(k: Kit, mine: (p: Pt) => boolean): Set<string> {
   const done = new Set<string>(), house = (id: string) => { const h = SOUTH_BUILDINGS.find(([n]) => n === id)!; return mine(middle(h[1])) ? h[1].map(M) : null; };
@@ -29,6 +30,16 @@ export function landmarks(k: Kit, mine: (p: Pt) => boolean): Set<string> {
   /* ---- the steel roof at the door of Kipper ---- */
   if (mine(middle(SHELTER.roof))) { const p = SHELTER.roof.map(M), y = 3.7, rise = 1.9, mid = (a: Pt, b: Pt): V3 => [(a[0] + b[0]) / 2, y + rise, (a[1] + b[1]) / 2], at = (q: Pt): V3 => [q[0], y, q[1]], [a, b, c, d] = p.map(at), r0 = mid(p[0], p[3]), r1 = mid(p[1], p[2]);
     level(p, () => { k.hard.tint('#96463a'); for (const q of [[b, a, r0, r1], [d, c, r1, r0]] as const) { k.hard.quad(q[0], q[1], q[2], q[3]); k.hard.quad(q[1], q[0], q[3], q[2]); } k.shine.tint('#7d858c'); for (const q of SHELTER.posts) { const [x, z] = M(q); k.shine.box(x - 0.13, 0, z - 0.13, x + 0.13, y + 0.1, z + 0.13, 1, 'nsew'); } for (const [s, e] of [[a, b], [d, c], [a, d], [a, r0], [d, r0]] as const) k.shine.pipe(s, e, 0.06, 0.06, 5); k.shine.pipe([(a[0] + d[0]) / 2, y, (a[2] + d[2]) / 2], r0, 0.05, 0.05, 5); });
+  }
+  /* ---- round roofs on eight posts, and what the children play on ---- */
+  for (const q of ROUND) if (mine([q[0], q[1]])) { const [x, z] = M([q[0], q[1]]), r = q[2], c = Array.from({ length: 8 }, (_, i): V3 => { const a = ((i + 0.5) / 8) * Math.PI * 2; return [x + Math.cos(a) * r, 2.9, z + Math.sin(a) * r]; }), top: V3 = [x, 2.9 + r * 0.42, z];
+    levelled(k.all, heightAt(x, z), () => { c.forEach((a, i) => { const b = c[(i + 1) % 8]; k.hard.tint(i % 2 ? '#96563c' : '#8d4f37').tri(b, a, top); k.hard.tint('#5f4030').tri(a, b, top); k.hard.tint('#6a4a34').beam(a[0], a[2], b[0], b[2], 0.14, 2.74, 2.94); }); for (const p of ringPosts(q)) { const [a, b] = M(p); k.hard.tint('#7a583c').box(a - 0.09, 0, b - 0.09, a + 0.09, 3, b + 0.09); } });
+  }
+  for (const [kind, px, py, deg, c] of TOYS) if (mine([px, py])) { const [x, z] = M([px, py]), ux = Math.cos((deg * Math.PI) / 180), uz = Math.sin((deg * Math.PI) / 180), P = (s: number, y: number, o: number): V3 => [x + ux * s - uz * o, y, z + uz * s + ux * o], rod = (a: V3, b: V3, t = 0.04) => k.shine.pipe(a, b, t, t, 5);
+    levelled(k.all, heightAt(x, z), () => { k.shine.tint(c);
+      if (kind === 'swing') { for (const s of [-1.6, 1.6]) for (const o of [-0.8, 0.8]) rod(P(s, 0, o), P(s, 2.1, 0)); rod(P(-1.6, 2.1, 0), P(1.6, 2.1, 0)); for (const s of [-0.8, 0.8]) { k.shine.tint('#8d9296'); for (const d of [-0.2, 0.2]) rod(P(s + d, 2.1, 0), P(s + d, 0.5, 0), 0.012); k.hard.tint('#3a3d40').beam(...flat(P(s - 0.24, 0, 0)), ...flat(P(s + 0.24, 0, 0)), 0.2, 0.46, 0.51); } }
+      else if (kind === 'slide') { for (const s of [-1.5, -0.9]) for (const o of [-0.25, 0.25]) rod(P(s, 0, o), P(s === -1.5 ? -1.1 : s, 1.5, o)); for (const y of [0.3, 0.6, 0.9, 1.2]) rod(P(-1.5 + y * 0.27, y, -0.25), P(-1.5 + y * 0.27, y, 0.25), 0.02); k.hard.tint('#d9b53a').quad(P(-1.1, 1.5, 0.25), P(1.5, 0.3, 0.25), P(1.5, 0.3, -0.25), P(-1.1, 1.5, -0.25)); k.hard.quad(P(-1.1, 1.5, -0.25), P(1.5, 0.3, -0.25), P(1.5, 0.3, 0.25), P(-1.1, 1.5, 0.25)); for (const o of [-0.25, 0.25]) rod(P(-1.1, 1.6, o), P(1.5, 0.4, o), 0.03); }
+      else { for (const s of [-1.5, -0.5, 0.5, 1.5]) { rod(P(s, 0, 0), P(s, 1.5, 0)); } for (const y of [0.5, 1, 1.5]) rod(P(-1.5, y, 0), P(1.5, y, 0), 0.03); } });
   }
   /* ---- petrol stations: a roof on posts, pumps below it ---- */
   for (const [id, { roof, posts, pumps }] of Object.entries(CANOPIES)) if (mine(middle(roof))) {
