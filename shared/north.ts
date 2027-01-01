@@ -81,6 +81,8 @@ export const northFences = (beside: Beside): [Fence, Pt[]][] => [
   ...BRIDGES.flatMap(([p, w]): [Fence, Pt[]][] => [['pipe', beside(p, w / 2 - 0.15)], ['pipe', beside(p, 0.15 - w / 2)]]),
   // The town hall, the school, the kindergarten, the market behind its bent iron fence with its openings
   ['iron', [[-86, -663], [-86.6, -692]]], ['iron', [[-130, -664.4], [-117, -664.2]]], ['iron', [[-104, -663.8], [-86, -663]]],
+  // Gardens and walls along Љупчо Сантов
+  ['wall', [[64.8, -545], [65.2, -537]]], ['iron', [[81.5, -499.5], [87, -490.5]]], ['iron', [[88.5, -486.5], [93, -481]]], ['white', [[71, -516], [74.5, -507]]],
   // Gardens along Тошо Арсов
   ['iron', [[-30.7, -481.5], [-30.7, -468.5]]], ['iron', [[-29.6, -513.5], [-29.6, -504]]], ['iron', [[-31.2, -432.5], [-31.2, -416.5]]], ['mesh', [[-30.8, -446], [-31, -436]]], ['wall', [[-34, -411], [-34.4, -396]]], ['wall', [[-35, -391], [-35.2, -373]]],
   // Gardens along Браќа Ставреви
@@ -135,6 +137,28 @@ export const NORTH_LOOKS: Record<string, Look> = {
   'cross-grey': HOME([19], '#a7a9b2', 2, 'wBw', '=wDw', 'x', { roof: 'gable', frame: '#2f3236' }),
   'stavrevi-shops': HOME([90], '#c9b6b3', 3, 'wwBw', '=SSE', '=xxx', { low: 3.5, pillars: '#8f8168', frame: '#f2f2f0', rail: 'solid', railing: '#c9b6b3', side: 'w.', roof: 'gable', tiles: '#b8623f', chimneys: 0, ac: 0 }),
   'stavrevi-raw': HOME([90, 180], '#a9a59a', 3, 'UUU', '=UUU', 'x', { low: 3.5, trim: '#9d998f', side: 'UU', yard: 'UU', roof: 'gable', tiles: '#b8623f', chimneys: 0, ac: 0 }),
+  /* ---- ул. Љупчо Сантов: the west side and the east side, seen; the second row and the bend from above, walls guessed ---- */
+  'san-brown': HOME([68], '#9c6a5c', 3, 'BBBw', '=UUUD', 'x', { railing: '#a8503c', trim: '#c9a79b', roof: 'flat', tiles: '#a5a29a', eaves: '#8d9094' }), 'san-beige': HOME([68], '#d8c29c', 2, 'w.w', '=D.w', 'x', { tiles: '#9c5a42' }),
+  'san-shop': HOME([67], '#dcc9a4', 2, 'BwB', '=.ES', '=xxx', { rail: 'curly', railing: '#e6e2da', trim: '#8f5f58', roof: 'flat', tiles: '#a5a29a', top: { back: 2.2, wall: '#8a4a3c', up: 'w', roof: 'gable', tiles: '#6d3f36' } }),
+  'san-3': HOME([270], '#b0614a', 2, 'wBw', '=w.D', 'x', { trim: '#c9b5a5' }), 'san-white': HOME([270], '#efeeea', 2, 'w.', '=.Dw', 'x', { tiles: '#8d3f34', railing: '#4a2a2a' }),
+  'san-lane': HOME([245], '#dcc0a0', 2, 'Bww', '=w.ww', 'x', { rail: 'curly', railing: '#e9e5dc', frame: '#6a4532', tiles: '#9c6048' }), 'san-raw': HOME([235], '#eceae4', 2, 'wBw', '=wDw', 'x', { railing: '#3a3c40', trim: '#b0614a', tiles: '#a5583f' }),
+  'san-peach': HOME([228], '#e3b48f', 2, 'BwB', '=wDw', 'x', { railing: '#5a4038', roof: 'flat', tiles: '#a5a29a' }), 'san-28': HOME([232], '#b5a78f', 2, 'BwwB', '=wDA.', 'x', { frame: '#6a3f2c', railing: '#26282b', tiles: '#8f5a44', eaves: '#6a4434' }),
+  'san-blue': HOME([230], '#8fb8c6', 2, 'BwB', '=wDw', 'x', { rail: 'stone', railing: '#c9b08a', trim: '#5f93a8', frame: '#f2f0ea' }), 'san-99': HOME([222], '#ecebe7', 3, 'Bwww', '=.wDw', 'x', { rail: 'solid', railing: '#ecebe7', trim: '#7fa05a' }),
+  'san-pink': HOME([222], '#b0614a', 2, 'BB', '=SE', '=xx', { base: '#e2a08c', railing: '#3a2a26', tiles: '#a5583f' }),
+  'san-1': HOME([260], '#e6d8c4', 2, 'wBw', 'wDw', 'x', { tiles: '#b8584c' }),
+  'san-2': HOME([270], '#e3d2b4', 2, 'wBw', 'wDw'),
+  'san-4': HOME([180], '#e8dcc8', 2, 'wBw', 'wDw'),
+  'san-5': HOME([235], '#dfcdb0', 2, 'wBw', 'wDw'),
+  'san-6': HOME([240], '#ebe2d2', 2, 'wBw', 'wDw'),
+  'san-7': HOME([130], '#ece8de', 2, 'wBww', 'wDwg'),
+  'san-8': HOME([140], '#d9d4c8', 2, 'wBww', 'wDww'),
+  'san-w1': HOME([90], '#efeae0', 2, 'wBw', 'wDw'),
+  'san-w2': HOME([0], '#e6d3b4', 2, 'wBww', 'wDww'),
+  'san-w3': HOME([50], '#e9dcc4', 2, 'wBw', 'wDw'),
+  'san-w4': HOME([50], '#dfc9a8', 2, 'wBw', 'wDw'),
+  'san-w5': HOME([0], '#ead9bd', 2, 'wBw', 'wDw'),
+  'vita-30': HOME([0], '#dad6cc', 2, 'wBw', 'wDg', 'x', { roof: 'flat', tiles: '#a9a69e' }),
+  'vita-32': HOME([0], '#e6cdb2', 2, 'wBw', 'wDw'),
   /* ---- ул. Тошо Арсов from north to south, the east side; seen. Behind it ул. Вита Поп Јорданова, the roofs from above, the walls guessed ---- */
   'arsov-raw': HOME([200, 290], '#a8624a', 3, 'BBB', '=UUU', 'x', { frame: '#6a4a3a', trim: '#b5afa2', railing: '#b5afa2', tiles: '#b5603f' }),
   'arsov-13': HOME([278], '#e0a582', 3, 'BB', '=SS', '=oo', { low: 4, rail: 'bars', railing: '#3a3c40', frame: '#f2f0ec', trim: '#d2936f' }),
@@ -148,8 +172,8 @@ export const NORTH_LOOKS: Record<string, Look> = {
   'vita-3': HOME([190], '#f0eee8', 3, 'BwB', 'gDw'),
   'vita-5': HOME([180], '#dccbb0', 2, 'ww', 'wD'),
   'vita-7': HOME([200], '#e6d3b8', 2, 'wBBw', 'wDgw'),
-  'vita-9': HOME([90], '#eadfcd', 2, 'wBw', 'wDw'),
-  'vita-11': HOME([90], '#dedbd2', 2, 'wB', 'gD', 'x', { roof: 'flat', tiles: '#a9a69e' }),
+  'vita-9': HOME([75], '#f0efeb', 3, 'wBB', '=wwDw', 'x', { railing: '#a5a9ad', trim: '#f6f5f2', tiles: '#8d4a38' }),
+  'vita-11': HOME([75], '#dad7cf', 2, '..w', '=.D.', 'x', { plinth: '#a89a86', frame: '#5a3a28', roof: 'gable', tiles: '#8a6a55', rise: 1.6 }), // the old tavern
   'vita-2': HOME([10], '#e4e0d6', 2, 'wBw', 'wDw', 'x', { roof: 'flat', tiles: '#a9a69e' }),
   'vita-4': HOME([0], '#f0ede4', 2, 'ww', 'wD'),
   'vita-6': HOME([0], '#e2d2b4', 2, 'wBw', 'wDw'),
@@ -212,7 +236,7 @@ export const NORTH_SIGNS = [
   { on: 'w852054317', face: 294, at: 0.08, w: 5.4, z: 2.85, h: 0.65, text: 'MOZZART SPORT', bg: '#17181a', fg: '#f2c230' }, { on: 'w852054317', face: 294, at: 0.25, w: 5.4, z: 2.85, h: 0.65, text: 'ПИЛЈАРА БОНИТА', bg: '#2456a8', fg: '#ffffff' }, { on: 'w852054317', face: 294, at: 0.46, w: 7, z: 2.85, h: 0.7, text: 'АПТЕКА ЗЕГИН', bg: '#1f4f9a', fg: '#f2d23a' }, { on: 'w852054317', face: 294, at: 0.66, w: 4.4, z: 2.85, h: 0.6, text: 'СТОМАТОЛОГ', bg: '#f4f4f0', fg: '#2f7a8a' }, { on: 'w852054317', face: 294, at: 0.87, w: 7, z: 2.85, h: 0.75, text: 'MAXBET', bg: '#2f8f3a', fg: '#ffffff' },
   { on: 'w852054316', face: 292, at: 0.06, w: 4.6, z: 2.85, h: 0.65, text: 'М КЕП', bg: '#c8202a', fg: '#ffffff' }, { on: 'w852054316', face: 292, at: 0.18, w: 5.4, z: 2.85, h: 0.65, text: 'SPORT LIFE', bg: '#2456a8', fg: '#ffffff' }, { on: 'w852054316', face: 292, at: 0.88, w: 10, z: 2.85, h: 0.8, text: 'УНИ БАНКА', bg: '#1f4f9a', fg: '#ffffff' },
   { on: 'kej-kreativ', face: 241, at: 0.5, w: 5, z: 2.6, h: 0.6, text: 'КРЕАТИВ', bg: '#f4f2ea', fg: '#c8324a' }, { on: 'kej-hemija', face: 238, at: 0.5, w: 4.6, z: 2.6, h: 0.55, text: 'ХЕМИЈА', bg: '#e6f0f4', fg: '#2456a8' }, { on: 'kej-office', face: 237, at: 0.5, w: 5, z: 2.7, h: 0.55, text: 'СМЕТКОВОДСТВО', bg: '#5f8f4c', fg: '#ffffff' }, { on: 'kej-ttk', face: 237, at: 0.5, w: 7, z: 2.9, h: 0.8, text: 'ТТК БАНКА', bg: '#f4f4f2', fg: '#c8202a' }, { on: 'kej-bike', face: 239, at: 0.5, w: 7, z: 2.6, h: 0.7, text: 'BIKE CENTER', bg: '#17181a', fg: '#e0342a' }, { on: 'kej-bike', face: 239, at: 0.5, w: 6, z: 5.75, h: 0.5, text: 'GENIAL', bg: '#f4f2ea', fg: '#2456a8' }, { on: 'kej-servis', face: 239, at: 0.5, w: 4.4, z: 2.6, h: 0.6, text: 'СЕРВИС', bg: '#e9e6de', fg: '#2f3236' },
-  { on: 'w184154770', face: 182, at: 0.5, w: 9, z: 3.65, h: 0.7, text: 'ОПШТИНА КОЧАНИ', bg: '#f3f1ea', fg: '#3a2a20' }, { on: 'hotel-leder', face: 270, at: 0.78, w: 4.6, z: 3, h: 0.75, text: 'HOTEL LEDER', bg: '#1d1b1b', fg: '#d9b23a' }, { on: 'stav-parts', face: 270, at: 0.62, w: 5.4, z: 2.8, h: 0.6, text: 'АВТО ДЕЛОВИ ДЕЧОВСКИ', bg: '#26282b', fg: '#ffffff' },
+  { on: 'w184154770', face: 182, at: 0.5, w: 9, z: 3.65, h: 0.7, text: 'ОПШТИНА КОЧАНИ', bg: '#f3f1ea', fg: '#3a2a20' }, { on: 'vita-11', face: 75, at: 0.5, w: 2, z: 2.75, h: 0.5, text: 'ЧАРДАК', bg: '#5a3a24', fg: '#e8cf9a' }, { on: 'hotel-leder', face: 270, at: 0.78, w: 4.6, z: 3, h: 0.75, text: 'HOTEL LEDER', bg: '#1d1b1b', fg: '#d9b23a' }, { on: 'stav-parts', face: 270, at: 0.62, w: 5.4, z: 2.8, h: 0.6, text: 'АВТО ДЕЛОВИ ДЕЧОВСКИ', bg: '#26282b', fg: '#ffffff' },
   { on: 'stav-hair', face: 270, at: 0.2, w: 2.4, z: 2.7, h: 0.5, text: 'ФЕШН', bg: '#e9e9e6', fg: '#26282b' }, { on: 'stav-hair', face: 270, at: 0.65, w: 3.4, z: 2.7, h: 0.5, text: 'ФРИЗЕРСКИ САЛОН', bg: '#f2f0ec', fg: '#8a2f3a' },
   { on: 'stav-fizio', face: 270, at: 0.33, w: 3.6, z: 2.75, h: 0.55, text: 'ФИЗИОТЕМА', bg: '#f2f4f0', fg: '#2f8f4a' }, { on: 'stav-pink', face: 270, at: 0.5, w: 3.4, z: 2.7, h: 0.5, text: 'КЕРАМИКА ПЕРДИС', bg: '#f2efe8', fg: '#7a3a2a' }, { on: 'stav-pink', face: 270, at: 0.84, w: 3, z: 2.7, h: 0.5, text: 'ФРИЗЕРСКО СТУДИО', bg: '#3a3c40', fg: '#f2efe8' },
   { on: 'stav-delia', face: 240, at: 0.45, w: 4, z: 2.95, h: 0.5, text: 'ELEGI COSMETICS', bg: '#f4e9e6', fg: '#a8456a' },
@@ -251,6 +275,7 @@ export const northTrees = (row: Row): Tree[] => [
   ...row('tree', 0, TITO, 14, 232, 9.5, 5.4), ...row('tree', 2, KEJ, 66, 230, 15, 4.9), ...row('tree', 2, KEJ, 40, 230, 12, -4.6), ...row('tree', 3, BORIS, 30, 80, 9, 4.8), ...row('tree', 3, BORIS, 206, 300, 13, 5), ...row('tree', 2, GOCE, 30, 66, 10, 4.9), ...row('tree', 2, GOCE, 210, 316, 14, -4.8),
   // The small park around the grey block on the quay: limes along its south wall, a ball tree, two junipers by the path, a chestnut; gardens behind it
   ...([[-107, -366.9, 0], [-99.8, -366.8, 0], [-90, -366, 6], [-84.9, -368.4, 0], [-79.2, -355.8, 3], [-87.7, -353.5, 0], [-106.2, -396, 0], [-103.4, -388, 0], [-96.3, -398.9, 2], [-93.4, -390.4, 0], [-84.9, -403.2, 0], [-82, -389, 0]] as const).map(([x, y, v]): Tree => ['tree', x, y, v]), ['pine', -93.6, -353.5, 3], ['pine', -75.2, -368.2, 3], ['pine', -78.6, -366, 1], ['pine', -82.6, -351.5, 1],
+  ['tree', 65.5, -533.2, 2], ['tree', 72, -459, 2], ['tree', 78, -460, 0], ['tree', 82.5, -456, 2], ['tree', 73, -453, 0], ['tree', 78.5, -453, 2], ['pine', 83.6, -494, 1], ['pine', 86.2, -489.6, 1], ['pine', 67, -477.3, 0], ['tree', 69.5, -514.5, 3], // Љупчо Сантов: the overgrown plot, the gardens
   ['tree', -29.5, -430.5, 2], ['tree', -28.5, -449.3, 0], ['tree', -20.5, -485, 0], ['tree', -18, -392, 2], ['tree', -19, -402, 0], ['tree', -17, -381, 0], // the gardens along Тошо Арсов
   // Along Браќа Ставреви: limes in front of the garages, a walnut at the physiotherapist, the green triangle where Тошо Арсов begins
   ...([[-54, -477.5, 0], [-54.2, -483.5, 0], [-55, -441, 2], [-55.5, -453, 0], [-56.2, -423.6, 2], [-47, -543.6, 0], [-45.5, -534, 0], [-43, -532, 4], [-47, -486, 0]] as const).map(([x, y, v]): Tree => ['tree', x, y, v]),

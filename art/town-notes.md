@@ -667,3 +667,12 @@ Street pictures of June 2026 from eight spots on Тошо Арсов and the vie
 - **From above only** (`vita-…`): outline and kind of roof. Walls, windows and colours are guessed.
 - **At 120 m height** the middle of the picture is at pixel (778, 411), one pixel is 0.1475 m; found with houses placed before.
 - **Different:** the lane from Вита Поп Јорданова runs a few metres further east in the game than in the picture, so `vita-12` is smaller and further east. The walls on the street are 1.2 to 1.7 m high, in reality up to 2.5 m. The ramp and the steps are missing.
+
+## ул. Љупчо Сантов (1.176.19)
+Street pictures of June 2026 from five spots, both ways, and the view from above; looked at only. Before, all of it was made-up houses.
+
+- **Seen, west side:** the old tavern with the tiled porch (`vita-11`; only ЧАРДАК on its sign could be read), the white house with the outside steps (`vita-9`), the reddish brown one with the green terrace, the beige house below the railing, the shop house with two pointed attics, the overgrown plot with its big trees.
+- **Seen, east side:** the brick and the white house on the stone wall, the beige one at the stepped lane, the white one with a raw brick floor behind two conifers, the peach one behind vines, number 28 with loggias and arch, the blue one with stone balusters, the white 99, the pink shop.
+- **From above only:** `san-1, 2, 4 to 8, w1 to w5`, `vita-30, 32`: outline and roof; the rest is guessed.
+- **Measuring:** the middle of the picture needs up to 3 m more to the east here; the street camera agreed with the road of the game to about 2 m.
+- **Different:** the two pointed attics are one small floor with a roof; the east side is less steep and has grass where there is concrete. The name of the grocery at the corner (from the map) could not be read for sure and is left out.
