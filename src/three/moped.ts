@@ -1,5 +1,6 @@
 /** Mopeds in 3D: one model for all of them, drawn at once however many there are, and how somebody sits on one. The front looks towards -z. */
 import * as THREE from 'three';
+import { many, send } from './send.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { MOPED, paintOf } from '../../shared/moped.js';
 import { PARKED, SEAT_UP, type Astride, type SceneCar } from '../moped.js';
@@ -109,8 +110,8 @@ export class Mopeds3D {
       if (c.lights && night > 0.05) { this.glare.setMatrixAt(on, F); this.beams.setMatrixAt(on++, M.compose(P, Q.setFromEuler(E.set(0, -c.a - l.steer * 0.5, 0)), one)); }
       n++;
     }
-    for (const [o, k] of [[this.body, n], [this.front, n], [this.wheels, n * 2], [this.boxes, boxes], [this.beams, on], [this.glare, on]] as const) { o.count = k; o.visible = k > 0; if (k) o.instanceMatrix.needsUpdate = true; }
-    if (n) for (const c of this.coats) c.needsUpdate = true; (this.beams.material as THREE.MeshBasicMaterial).opacity = 0.5 * night;
+    for (const [o, k] of [[this.body, n], [this.front, n], [this.wheels, n * 2], [this.boxes, boxes], [this.beams, on], [this.glare, on]] as const) many(o, k);
+    if (n) for (const c of this.coats) send(c, n); (this.beams.material as THREE.MeshBasicMaterial).opacity = 0.5 * night;
   }
 }
 

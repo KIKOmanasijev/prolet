@@ -1,5 +1,6 @@
 /** People further back in a crowd: simple figures in the right colours, all drawn in one go. */
 import * as THREE from 'three';
+import { many } from './send.js';
 import { HAIR_COLOR, isPig, PANTS, PIG_SKIN, shirtOf, SKIN } from '../../shared/look.js';
 import type { Actor } from '../render.js';
 import { coloured } from './cars.js';
@@ -29,6 +30,6 @@ export class Crowd {
       M.compose(P.set(a.x, (a.ride ? -0.1 : a.seat ? -0.36 + lift(a) : a.asleep ? -0.62 : 0) + step, a.y), Q.setFromAxisAngle(up, a.angle ?? (a.heading * Math.PI) / 4), one);
       [a.outfit.apron ? '#1b1c20' : shirtOf(a.outfit.look), PANTS[pants], SKIN[skin], a.outfit.look[1] === 3 ? SKIN[skin] : HAIR_COLOR[hair]].forEach((c, k) => { this.parts[k].setMatrixAt(i, M); this.parts[k].setColorAt(i, C.set(c)); });
     }
-    for (const o of [...this.parts, this.pigs]) { const k = (o.count = o === this.pigs ? pigs : n); if (k) { o.instanceMatrix.needsUpdate = true; o.instanceColor!.needsUpdate = true; } }
+    for (const o of [...this.parts, this.pigs]) many(o, o === this.pigs ? pigs : n);
   }
 }

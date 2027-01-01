@@ -86,7 +86,7 @@ async function houses(lit: Lit[], quick: boolean, these: Set<Pt[]>, own: Name[],
     const all = sides(p);
     // Shops can be walked into from the street, so their floor is where the signs hang
     const floor = street ?? floorFor(p, all); walls.push(...all); for (const s of all) floors.set(s, floor); levelled(parts, floor, make);
-    for (const s of all) for (let k = 0, n = Math.max(1, Math.round(s.l / 5)); k < n; k++) { const a = s.p((s.l * k) / n, 0, 0.03), e = s.p((s.l * (k + 1)) / n, 0, 0.03), up = floor - heightAt(a[0], a[2]), to = floor - heightAt(e[0], e[2]); if (Math.max(up, to) < 0.06) continue; b.walls.tint('#a9a498').quad([a[0], -0.4, a[2]], [e[0], -0.4, e[2]], [e[0], Math.max(-0.4, to), e[2]], [a[0], Math.max(-0.4, up), a[2]], [0, 0, s.l / n / 3, 0.5]); }
+    for (const s of all) for (let k = 0, n = Math.max(1, Math.round(s.l / 5)); k < n; k++) { const a = s.p(k ? (s.l * k) / n : -0.05, 0, 0.03), e = s.p(k < n - 1 ? (s.l * (k + 1)) / n : s.l + 0.05, 0, 0.03), up = floor - heightAt(a[0], a[2]), to = floor - heightAt(e[0], e[2]); if (Math.max(up, to) < 0.06) continue; b.walls.tint('#a9a498').quad([a[0], -0.4, a[2]], [e[0], -0.4, e[2]], [e[0], Math.max(-0.4, to), e[2]], [a[0], Math.max(-0.4, up), a[2]], [0, 0, s.l / n / 3, 0.5]); }
   };
   let n = 0;
   for (const [style, , outline, id] of BUILDINGS) {
