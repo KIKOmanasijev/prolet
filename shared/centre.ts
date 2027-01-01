@@ -196,12 +196,15 @@ export const ZONE: Pt[][] = [
 export const ON_TERRACE: Record<string, number> = { w852198019: 4.35, w852198020: 4.35, w852198021: 4.35 };
 /** Pale concrete: the deck of the towers down to the street, and between the department store and the shopping centre. */
 export const PAVED: Pt[][] = [[[-227, -292], [-185, -292], [-185, -200], [-227, -200]], [[-147, -258], [-107, -258], [-107, -245], [-147, -245]],
-  [[-230, -197], [-211, -197], [-211, -165], [-230, -165]]]; // around the red pavilions
+  [[-230, -197], [-211, -197], [-211, -165], [-230, -165]], // around the red pavilions
+  [[-212, -294], [-161, -294], [-161, -284], [-212, -284]]]; // no lawn at the north edge of the square
 /** The only lawn there. */
 export const TOWER_LAWN: Pt[] = [[-226, -213], [-212, -213], [-212, -197], [-226, -197]];
 export const CENTRE_PARKINGS: Pt[][] = [
   [[-109, -240], [-106, -170], [-90, -170], [-93, -216], [-97, -231]], [[-184, -165], [-184, -154], [-206, -154], [-206, -165]],
   [[-184, -345], [-201, -334], [-205, -318], [-184, -318]], [[-255, -358], [-254, -352], [-270, -345], [-282, -345], [-283, -358]],
+  // The north edge of the square: the street is four metres wider there, and three cars stand with their noses to the paving. From street pictures
+  [[-209, -294], [-163, -294], [-163, -281.5], [-175, -281.5], [-175, -289], [-205, -289]],
 ];
 /** The playground south of the shopping centre; the one in the park is in grove.ts. */
 export const PLAYGROUNDS: Pt[][] = [[[-181, -162.5], [-152, -162.5], [-152, -154.5], [-181, -154.5]]];
@@ -219,7 +222,7 @@ export const CENTRE_BENCHES: Pt[] = [[-47, -219], [-51, -219], [-163, -179], [-1
 export const CENTRE_BINS: Pt[] = [[-76, -278], [-106, -278], [-157, -219], [-130, -312], [-163, -188], [-157, -228], [-163, -176], [-98, -261], [-157, -183], [-157, -172], [-152, -163], [-158, -198], [-85, -205]];
 export const CENTRE_LAMPS: Pt[] = [
   [-233.5, -130.6], [-251.3, -99.4], // on the concrete poles in front of InnoVerse and PRIME, see innoverse.ts; a lamp stands half a metre further than its place here
-  [-87, -200], [-93, -224], [-104, -252], [-117, -276], [-128, -290], [-145, -290], [-172, -291], [-196, -291], [-28, -205], [-44, -232], [-60, -260], [-46, -188], [-54, -215], [-64, -244], [-75, -272],
+  [-87, -200], [-93, -224], [-104, -252], [-117, -276], [-128, -290], [-145, -290], [-178, -285], [-196, -287], [-28, -205], [-44, -232], [-60, -260], [-46, -188], [-54, -215], [-64, -244], [-75, -272],
   [-99, -316], [-114, -340], [-140, -318], [-156, -345], [-214, -280], [-214, -240], [-214, -212], [-203, -180], [-229, -150], [-113, -230], [-113, -200], [-112, -178], [-170, -66], [-200, 62], [-230, 62], [-172, 63], [-200, 80], [-235, 79], [-20, -262], [-32, -300],
   ...WEST_LAMPS,
 ];
@@ -231,10 +234,13 @@ export const STAIRS: [Pt, Pt] = [[-116, -255.5], [-107.5, -250.5]];
 export const PASSAGE: [Pt, Pt][] = [[[-146, -251], [-116, -244.6]]];
 export const PASSAGE_POSTS: Pt[] = [[-116.5, -250.5], [-116.5, -244.5], [-145.5, -250.5]];
 /** Kiosks: middle, width, depth, colour of the walls and of the roof. */
-export const HUTS: [number, number, number, number, string, string][] = [[-97.5, -224.5, 3, 3, '#a8642c', '#8a9096'], [-190, -288, 6, 4, '#4a4046', '#5a3f4a']];
+/** Kiosks: middle, width, depth, walls and roof. The second sells cigarettes and drinks at the square, its window to the street in the north. */
+export const HUTS: [number, number, number, number, string, string][] = [[-97.5, -224.5, 3, 3, '#a8642c', '#8a9096'], [-184.5, -281.7, 7, 4, '#232c48', '#8a8796']];
 export const CONTAINERS: [number, number, string][] = [[-150, -300.6, '#2f7a45'], [-148.4, -300.6, '#44474c'], [-146.8, -300.6, '#2f5f9e'], [-145.2, -300.6, '#d8b02c'],
   // Grey tin ones at the trees of Димитар Влахов; seen
   [-228, -233.6, '#8b9093'], [-228, -161.9, '#8b9093'], [-228, -160.4, '#8b9093']];
+/** At the north edge of the square. */
+export const SQUARE_CARS: [number, number, number][] = [[-165.2, -284.6, Math.PI], [-169, -284.3, Math.PI - 0.03], [-172.8, -284.7, Math.PI + 0.04], [-199.6, -290.5, Math.PI / 2]];
 /** Cars with their noses to the deck on Димитар Влахов, between the trees and the pavilions. */
 export const VLAHOV_CARS: [number, number, number][] = [-262, -258.6, -255.2, -247.6, -244.2, -236.8].map((y, i) => [-227.1, y, 1.72 + (i % 3) * 0.06]);
 /** The small triangle of grass across from Стоковната, inside a low iron fence. */

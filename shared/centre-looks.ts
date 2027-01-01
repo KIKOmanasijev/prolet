@@ -33,7 +33,7 @@ export const CENTRE_LOOKS: Record<string, Look> = {
   // Треска, an apartment house on its own: beige, loggias with ochre parapets to the west. Seen
   'w37879855': { floors: 8, low: 3.2, tall: 2.85, bay: 3.2, wall: '#d9cdb8', base: '#cfc8ba', plinth: '#8f8a80', trim: '#e9e2d2', frame: '#efece5', front: [270, 90], up: ['LwBLwB'], ground: 'SSESSS', side: '.WWW.', yard: 'wBwB', rail: 'solid', railing: '#b98d5c', roof: 'flat', tiles: FLAT, chimneys: 4, top: { back: 2.5, wall: '#8a7f70', up: 'W.W', roof: 'flat', tiles: '#8d8474' }, shops: 'oecx', ac: 0.3 },
   // A long low shop hall under the trees (Телекабел). Above
-  'w849623113': { floors: 1, low: 3.8, bay: 3.4, wall: '#e4e0d6', plinth: '#8f8a80', trim: '#c9c5ba', frame: '#e9e6de', front: [90, 180], up: '.', ground: 'SSES', side: 'S.', roof: 'flat', tiles: '#c9c5bb', shops: 'eoxc', ac: 0.4 },
+  'w849623113': { floors: 1, low: 3.8, bay: 3.4, wall: '#e4e0d6', plinth: '#8f8a80', trim: '#c9c5ba', frame: '#e9e6de', front: [90, 180], up: '.', ground: 'SSES', side: 'S.', roof: 'flat', tiles: '#dedcd5', shops: 'cjkeex', ac: 0.4, faces: { 90: { ground: '=SESESSES', shops: '=ccjjkkee' } } },
   /* ---- north of ул. Маршал Тито ---- */
   'w874438249': { ...OCHRE, shops: 'kmcoec' }, 'w874438250': { ...OCHRE, shops: 'mpbcek' }, 'w874438251': { ...OCHRE, front: [120, 180], shops: 'cckock' },
   // Along Маршал Тито with a tiled roof (Стопанска банка), and the wing to the yard; from above and a little of it seen across the river
@@ -196,7 +196,7 @@ export const CENTRE_NAMES: { text: string; x: number; y: number; w: number; z: n
   { text: 'СУЗАН', x: -131, y: -285.1, w: 3, z: 3.4, h: 0.6, bg: '#3f8fd0', fg: '#f4f2ee', script: true },
   { text: 'МАРКЕТ', x: -122.2, y: -278, w: 5, z: 4, h: 0.9, bg: '#d5d7d8', fg: '#c62a26' },
   { text: 'Stark', x: -122.2, y: -263, w: 4, z: 1.2, h: 1.6, bg: '#f0c232', fg: '#2456a4', script: true },
-  { text: 'ЕДНО Е СКОПСКО', x: -161, y: -276, w: 8, z: 3.3, h: 0.6, bg: '#2f4a38', fg: '#f4f2ee' }, // on the awning of the café, seen in 2017
+  { text: 'TELEKOM', x: -161, y: -275, w: 5, z: 3, h: 0.9, bg: '#c4125f', fg: '#f4f2ee' }, // magenta tin over its windows, seen in 2026
   // The arcade at the car park; seen. on the front of the podium
   { text: 'smikki', x: -116, y: -239.5, w: 3, z: 3.1, h: 0.75, bg: '#1d1e20', fg: '#f4f2ee' },
   { text: 'ЗЛАТАРА ТИНА', x: -116, y: -236.2, w: 2.4, z: 2.95, h: 0.45, bg: '#eef0ee', fg: '#5a5d62' },
@@ -217,9 +217,22 @@ export const CENTRE_NAMES: { text: string; x: number; y: number; w: number; z: n
   { text: 'СКАРА КАЈ СТОЛЕ', x: -111.3, y: -150.6, w: 6.4, z: 2.95, h: 0.8, bg: '#c9beb0', fg: '#c62a26' },
   { text: 'ИДЕАЛ', x: -146, y: -254, w: 4.5, z: 3.1, h: 0.7, bg: '#a9b6c0', fg: '#f4f2ee' }, // seen in 2017, listed today
   // On the towers and their deck; seen
-  { text: 'ПИЦЕРИЈА ФИЛЕА', x: -177.5, y: -238, w: 4, z: 6.1, h: 1.5, bg: '#f2f0ea', fg: '#1f8a5a' },
-  { text: 'ЗЛАТНА КОПАЧКА', x: -198, y: -273.5, w: 4, z: 3.2, h: 0.7, bg: '#c62a26', fg: '#f4d24a' },
-  { text: 'ЕВРОМАРКЕТ', x: -193, y: -273.5, w: 4.4, z: 3.2, h: 0.8, bg: '#2f56a8', fg: '#f4f2ee' },
+  { text: 'ПИЦЕРИЈА ФИЛЕА', x: -177.5, y: -244, w: 4, z: 6.1, h: 1.5, bg: '#f2f0ea', fg: '#1f8a5a' },
+  { text: 'ЗЛАТНА КОПАЧКА', x: -195.2, y: -273.5, w: 3.2, z: 3.2, h: 0.7, bg: '#c62a26', fg: '#f4d24a' },
+  { text: 'ЕВРОМАРКЕТ', x: -199, y: -273.5, w: 3.6, z: 2.95, h: 0.75, bg: '#4a5a9a', fg: '#f4f2ee' },
+  { text: 'ТРОНИ', x: -204.8, y: -273.6, w: 5, z: 2.8, h: 0.7, bg: '#e6efee', fg: '#1f8f98' },
+  { text: 'Hisense', x: -183, y: -272, w: 3.6, z: 3, h: 0.9, bg: '#eef1f0', fg: '#1f8f98' },
+  { text: 'TOSHIBA', x: -179.2, y: -272, w: 2.6, z: 3, h: 0.7, bg: '#f0f0ee', fg: '#c62a26' },
+  { text: 'TOP SHOP', x: -177.5, y: -268, w: 2.2, z: 2.8, h: 0.5, bg: '#8f2a2a', fg: '#f4f2ee' },
+  { text: 'ТВОЈА АПТЕКА', x: -177.5, y: -262, w: 3, z: 2.8, h: 0.55, bg: '#e9efe9', fg: '#1f8a4a' },
+  // Listed on the map of 2027, the colours are guessed
+  { text: 'KAPRI', x: -177.5, y: -237.3, w: 2.8, z: 2.8, h: 0.6, bg: '#2a3a4a', fg: '#ecdcc0' },
+  { text: 'PIZZERIA PIAZZA', x: -177.5, y: -232.6, w: 3.4, z: 2.8, h: 0.6, bg: '#8a2f22', fg: '#f4e6c8' },
+  { text: 'AQUARIUM', x: -177.5, y: -220, w: 3.4, z: 2.8, h: 0.6, bg: '#1f4f6a', fg: '#e8f0f0' },
+  { text: 'ТЕЛЕКАБЕЛ', x: -170.5, y: -192.5, w: 3.2, z: 3.1, h: 0.7, bg: '#e9ebea', fg: '#2456a4' },
+  { text: 'PINK PANTHER', x: -170.4, y: -184.6, w: 3.2, z: 3.1, h: 0.7, bg: '#e58fb0', fg: '#3a2630' },
+  { text: 'ЗЛАТАР ФИЛЕ', x: -170.3, y: -178.7, w: 3, z: 3.1, h: 0.6, bg: '#2a2624', fg: '#e8cf8a' },
+  { text: 'BAGS MANIA', x: -170.2, y: -172.6, w: 3, z: 3.1, h: 0.6, bg: '#3a2a3c', fg: '#f1efe9' },
   // Across the street; seen
   { text: 'ДОМАШНА КУЈНА', x: -199, y: -302.4, w: 3, z: 2.9, h: 0.8, bg: '#c94a26', fg: '#f4f2ee', script: true },
   { text: 'Lila', x: -194.5, y: -302.4, w: 3, z: 1, h: 0.9, bg: '#2456a4', fg: '#f0d23a' },
@@ -276,7 +289,7 @@ export const TERRACES: { cafe: string; area: [number, number][]; shade: 'parasol
   { cafe: 'Пикадили', area: [[-177, -244.5], [-168.5, -244.5], [-168.5, -237.5], [-177, -237.5]], shade: 'parasol', cloth: '#ece6dc', chair: '#4a3f42', tables: 9 }, // seen
   { cafe: 'Меџик', area: [[-177, -237], [-166, -237], [-166, -229.5], [-177, -229.5]], shade: 'parasol', cloth: '#2f8a45', chair: '#b03028', tables: 8 }, // seen: green parasols, red and olive armchairs
   { cafe: 'Класик', area: [[-177, -229], [-167, -229], [-167, -221], [-177, -221]], shade: 'awning', cloth: '#b7352e', chair: '#5a4636', tables: 8 }, // red awning seen
-  { cafe: 'Delikates', area: [[-166, -291], [-161.5, -291], [-161.5, -272], [-166, -272]], shade: 'parasol', cloth: '#2f8a45', chair: '#a8783e', tables: 9 }, // seen
+  { cafe: 'Delikates', area: [[-165, -271], [-159.5, -271], [-151, -259], [-151, -255], [-158, -255], [-165, -258]], shade: 'parasol', cloth: '#4a5068', chair: '#3a3634', tables: 7 }, // by the wall of the department store, from above
 ];
 
 export const CENTRE_TREES: [number, number, number][] = [

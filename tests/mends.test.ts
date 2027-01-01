@@ -45,3 +45,8 @@ it('one can walk between the stalls of Градски Пазар, across its yar
 it('the red pavilions on Димитар Влахов stand on paving, the crossing at the toy shop on asphalt', () => {
   const at = (x: number, y: number) => world.tiles[Math.floor(y + OY) * W + Math.floor(x + OX)]; for (const [x, y] of [[-227, -192], [-226, -186], [-214, -180], [-227, -174]]) expect(at(x, y), `${x}, ${y}`).toBe(3); for (const y of [-295, -297, -299]) expect(at(-222, y)).toBe(4);
 });
+
+it('the bays at the square are asphalt, with paving and no lawn around them', () => {
+  const at = (x: number, y: number) => world.tiles[Math.floor(y + OY) * W + Math.floor(x + OX)]; for (const [x, y] of [[-165, -284], [-172, -285], [-190, -291]]) expect(at(x, y), `${x}, ${y}`).toBe(4);
+  for (let y = -294; y < -274; y++) for (let x = -208; x < -162; x++) expect(at(x + 0.5, y + 0.5), `${x}, ${y}`).not.toBe(0);
+});

@@ -2,7 +2,7 @@
  * Cars anyone can drive. The driver's browser moves the car and the server passes it on;
  * the others ride along. Metres in map tiles, `a` is the heading: 0 north, π/2 east.
  */
-import { VLAHOV_CARS } from './centre.js';
+import { SQUARE_CARS, VLAHOV_CARS } from './centre.js';
 import { touching, up } from './ponikva.js';
 import { KAREV_SOUTH_CARS } from './karev-south.js';
 import { INNO_CARS } from './innoverse.js';
@@ -96,7 +96,7 @@ const all = [
   // Append only: the old parked cars retain their persistent numbers.
   { x: OX+peachCar.x, y: OY+peachCar.y, a: Math.atan2(-peachCar.uy,-peachCar.ux), color: GT },
   ...stationParking.map(({x,y,a}) => ({x:OX+x, y:OY+y, a, color:0})),
-  ...VLAHOV_CARS.map(([x, y, a], i) => ({ x: OX + x, y: OY + y, a, color: i % 6 })),
+  ...[...VLAHOV_CARS, ...SQUARE_CARS].map(([x, y, a], i) => ({ x: OX + x, y: OY + y, a, color: i % 6 })),
 ];
 /** The three taxis: the cars that stand closest to Prolet, Стоковна and Lollipop. */
 export const TAXIS = ([[-8, 12], [-107, -238], [54, -30]] as const).map(([x, y]) => all.reduce((best, c, i) => (Math.hypot(c.x - OX - x, c.y - OY - y) < Math.hypot(all[best].x - OX - x, all[best].y - OY - y) ? i : best), 0));

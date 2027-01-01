@@ -68,7 +68,7 @@ export const LOOKS: Record<string, Look> = {
   // The arcade under the shopping centre and the storeys over the cafés: seen, not in OpenStreetMap
   'gtc-podium': { floors: 1, low: 4, bay: 3.3, wall: '#eceae4', plinth: '#8f8a80', trim: '#f4f2ee', frame: '#5b5e62', front: [90, 0, 180, 270], up: '.', ground: 'SSES', side: 'SES', yard: 'SES', roof: 'flat', tiles: '#b5afa2', terrace: '#f2f0ea', shops: '=kkkooctjcccccccxccojh', ac: 0.3 }, // from south to north, one letter a bay
   'gtc-wing': { floors: 1, low: 4, bay: 3.3, wall: '#eceae4', plinth: '#8f8a80', trim: '#f4f2ee', frame: '#5b5e62', front: [270, 0, 180, 90], up: '.', ground: 'SSES', side: 'SES', yard: 'SES', roof: 'flat', tiles: '#b5afa2', terrace: '#f2f0ea', shops: 'cexoc', ac: 0.3 },
-  'towers-annex': { floors: 2, low: 3.1, tall: 2.9, bay: 3.2, wall: '#f2f0ea', base: '#4a3a30', plinth: '#8f8a80', trim: '#8a3a34', frame: '#f2f0ea', front: [90], up: 'WWWW', ground: 'SSESSS', side: 'WW', yard: '.', roof: 'flat', tiles: '#7a3a34', shops: 'kkkkkk', ac: 0.2 },
+  'towers-annex': { floors: 2, low: 3.1, tall: 2.9, bay: 3.2, wall: '#f2f0ea', base: '#4a3a30', plinth: '#8f8a80', trim: '#8a3a34', frame: '#f2f0ea', front: [90, 0], up: 'WWWW', ground: 'SSESSS', side: 'WW', yard: '.', roof: 'flat', tiles: '#7a3a34', shops: 'kkkkkk', faces: { 90: { shops: '=kkkkkkkkkkkkkkkkkppex' }, 0: { ground: 'SE', shops: '=ee' } }, ac: 0.2 },
   /* ---- around Prolet ---- */
   'w849619316': HOUSE('#ddd6c8', 2, 'wBw', 'wDw', { front: [270, 0], tiles: RUST }),
   // The old villa with the arched loggia, its low annex with skylights, and a shed to the street

@@ -600,3 +600,11 @@ Street pictures of June 2026 from nine spots between y -290 and -164, looked at 
 - **Listed on the map only:** Скара Аминта, Doner of Eden: place within some metres, colours guessed. 3D Studio, Burger District and Gold Slot Club have no sign, their place is not clear enough.
 - **Different in reality:** the deck is 0.5 to 1 m higher than the street, with a low wall and some steps; here both are level.
 - `faces` in a Look: another ground floor on one of the fronts. `fascia`: the flat band over the shops.
+
+## The north edge of the square (1.176.11)
+Street pictures of June 2026 from two spots on ул. Димитар Влахов, a photo sphere of the square of May 2017 and the satellite view, looked at only.
+
+- **Seen:** the kerb four metres further south, three bays with cars at the square, no lawn; the kiosk; Telekom in the department store; on the towers ЗЛАТНА КОПАЧКА east of ЕВРОМАРКЕТ, ТРОНИ, Hisense, TOSHIBA, TOP SHOP, a pharmacy; the sign of Филеа (2017) about 6 m further north than it was here.
+- **Listed on the map only:** Kapri, Pizzeria Piazza, Aquarium, and the shops of the long hall (Telekabel, Pink Panther, Златар Филе, Bags Mania). Order and place from the map, colours guessed.
+- **From above:** the parasols of Delikates by the fountain, not at the street.
+- **Not here yet:** the stairs and railings down to the shops under the deck, the terrace with the black roof over them, the tall AMBASSADOR sign on the Треска building.

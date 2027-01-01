@@ -4,7 +4,7 @@
 import { createCanvas, loadImage } from '@napi-rs/canvas';
 import { writeFileSync } from 'node:fs';
 import { MEND_LANES, MENDS, YARDS, zebraBars } from '../shared/mends.js';
-import { PAVED } from '../shared/centre.js';
+import { CENTRE_PARKINGS, PAVED } from '../shared/centre.js';
 import { inside } from '../shared/looks.js';
 import { layGround, OX, OY, TOWN, type Pt } from '../shared/world.js';
 import { SURFACES } from '../src/south2d.js';
@@ -21,13 +21,13 @@ for (let j = 0; j < H / 30; j++) for (let i = 0; i < W / 32; i++) {
   const x0 = i * 32 + L - OX, y0 = j * 30 + N - OY, here = lines.flatMap(([w, t, p]) => p.slice(1).map((q, k) => ({ w, t, a: p[k], c: q }))).filter(({ w, a, c }) => Math.max(a[0], c[0]) + w > x0 && Math.min(a[0], c[0]) - w < x0 + 32 && Math.max(a[1], c[1]) + w > y0 && Math.min(a[1], c[1]) - w < y0 + 30); const yards = YARDS.filter((p) => Math.max(...p.map((q) => q[0])) > x0 && Math.min(...p.map((q) => q[0])) < x0 + 32 && Math.max(...p.map((q) => q[1])) > y0 && Math.min(...p.map((q) => q[1])) < y0 + 30); const block = x0 < -110 && x0 + 32 > -180 && y0 < 40 && y0 + 30 > -45; 
   // The bars of the crossings, as wide and as white as the ones that were drawn before
   const bars = zebraBars(true).filter(([x1, y1, x2, y2]) => Math.max(x1, x2) > x0 - 1 && Math.min(x1, x2) < x0 + 33 && Math.max(y1, y2) > y0 - 1 && Math.min(y1, y2) < y0 + 31);
-  const paved = PAVED.slice(2).filter((p) => Math.max(...p.map((q) => q[0])) > x0 && Math.min(...p.map((q) => q[0])) < x0 + 32 && Math.max(...p.map((q) => q[1])) > y0 && Math.min(...p.map((q) => q[1])) < y0 + 30);
+  const paved = [...PAVED.slice(2), ...CENTRE_PARKINGS.slice(4).map((p) => p.map(([x, y]): Pt => [x, y > -288 ? y + 1.6 : y]))].filter((p) => Math.max(...p.map((q) => q[0])) > x0 && Math.min(...p.map((q) => q[0])) < x0 + 32 && Math.max(...p.map((q) => q[1])) > y0 && Math.min(...p.map((q) => q[1])) < y0 + 30);
   if (!here.length && !yards.length && !paved.length && !block && !bars.length) continue;
   const mine = !BARS || AT.some(([x, y]) => x >= x0 && x < x0 + 32 && y >= y0 && y < y0 + 30); if (!mine && (ONLY || !bars.length)) continue;
   const file = `${A}/ground-${i}-${j}.webp`, cv = createCanvas(1024, 960), c = cv.getContext('2d'); c.drawImage(await loadImage(file), 0, 0); const im = c.getImageData(0, 0, 1024, 960), d = im.data; let touched = false;
   if (mine) for (let y = 0; y < 960; y++) for (let x = 0; x < 1024; x++) {
     const X = x0 + x / P, Y = y0 + y / P, t = tiles[Math.floor((j * 30 + y / P) * S) * W * S + Math.floor((i * 32 + x / P) * S)], s = patch.get(t);
-    if (!s || !again(X, Y, t) && !(t === 3 && paved.some((p) => inside(X, Y, p))) && !(t === 1 && yards.some((p) => inside(X, Y, p))) && !here.some((q) => { if (q.t !== t) return false; const u = q.c[0] - q.a[0], v = q.c[1] - q.a[1], k = Math.max(0, Math.min(1, ((X - q.a[0]) * u + (Y - q.a[1]) * v) / (u * u + v * v || 1))); return Math.hypot(q.a[0] + u * k - X, q.a[1] + v * k - Y) <= q.w / 2; })) continue;
+    if (!s || !again(X, Y, t) && !((t === 3 || t === 4) && paved.some((p) => inside(X, Y, p))) && !(t === 1 && yards.some((p) => inside(X, Y, p))) && !here.some((q) => { if (q.t !== t) return false; const u = q.c[0] - q.a[0], v = q.c[1] - q.a[1], k = Math.max(0, Math.min(1, ((X - q.a[0]) * u + (Y - q.a[1]) * v) / (u * u + v * v || 1))); return Math.hypot(q.a[0] + u * k - X, q.a[1] + v * k - Y) <= q.w / 2; })) continue;
     const o = (y * 1024 + x) * 4, k = (fold(Math.floor((j * 30) * P) + y) * 96 + fold(i * 1024 + x)) * 4; d[o] = s[k]; d[o + 1] = s[k + 1]; d[o + 2] = s[k + 2]; touched = true;
   }
   if (!touched && !bars.length) continue; c.putImageData(im, 0, 0); c.strokeStyle = '#f4f4f0'; c.lineWidth = 0.48 * P; for (const [x1, y1, x2, y2] of bars) { c.beginPath(); c.moveTo((x1 - x0) * P, (y1 - y0) * P); c.lineTo((x2 - x0) * P, (y2 - y0) * P); c.stroke(); }
