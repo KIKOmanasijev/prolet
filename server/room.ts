@@ -74,9 +74,9 @@ import { alive, FISH } from '../shared/fish.js';
 import { costOf, LOT_REACH, tradeIn } from '../shared/garage.js';
 import { RACES, clockOf } from '../shared/race.js';
 import { ALL, dayOf, todays, type Did } from '../shared/tasks.js';
-import { BITES, cleanNeeds, EAT, later, LAUNDRY, MEALS, plus, SIP, SIPS, STARVES, toiletAt, TOO_LATE, WC, type Needs } from '../shared/needs.js';
+import { BITES, cleanNeeds, EAT, later, LAUNDRY, MEALS, plus, QUENCHED, SIP, SIPS, STARVES, toiletAt, TOO_LATE, WC, type Needs } from '../shared/needs.js';
 import { TASTY } from '../shared/kitchen.js';
-import { cleanFood, FOOD_PRICES, FOODS, MEAL_HEALS, PLATE } from '../shared/food.js';
+import { cleanFood, FOOD_PRICES, FOODS, MEAL_HEALS, PLATE, THIRDS } from '../shared/food.js';
 import { inReach, isOwner, keepsBank } from '../shared/bank.js';
 import type { Counted } from '../shared/stats.js';
 import { cleanLook, isPress } from '../shared/look.js';
@@ -120,7 +120,7 @@ export type BusMsg = { from: string } & (
 );
 type Unsent = BusMsg extends infer M ? (M extends unknown ? Omit<M, 'from'> : never) : never;
 
-interface Local { /** where a guest comes from, hashed; from the app */ net?: string; app?: boolean; /** the clock of who drives */ clock?: Beat; /** when they last did something themselves */ didAt?: number; /** steps far away they have not heard of yet, and when they heard of such the last time */ owed?: Map<string, Step>; owedCars?: Map<number, CarStep>; owedAt?: number; /** when they last took hold of a fence */ climbed?: number; /** when they had their car brought */ calledAt?: number; /** when they last ran into somebody */ bumpedAt?: number; /** what they were told last of what their body asks for; since when it cannot wait; when hunger last hurt; when they were last in there */ needs?: string; urgent?: number; starvedAt?: number; wcAt?: number; /** whose account this is */ acc?: Account; /** when they ordered their meal */ fedAt?: number; /** what they were told last: the most health, and how close the police is */ full?: number; heat?: number; /** their last blow, how many in a row, when they last fainted, and whom they beat when */ struckAt?: number; row?: number; faintAt?: number; beat?: Record<string, number>; /** when something last hurt them, a car last hit them, and it last got better; and when they last ate */ hurtAt?: number; hitAt?: number; betterAt?: number; ateAt?: number; /** got out of a car they drove for work */ duty?: boolean; /** when they fell off a moped, and blew its horn */ fellAt?: number; hornAt?: number; /** how far they drove since they took the wheel */ drove?: number; /** when the last crash was, and the last one that cost something */ crashAt?: number; costAt?: number; /** when they last helped whom */ helped?: Record<number, number>; /** money and experience; pages from before that have none */ purse?: Kept; /** the last drink that was paid, to change one's mind */ paid?: { den: number; at: number; drink: number }; roundAt?: number; /** when they last jumped */ leapt?: number; /** the next drive may put the car anywhere: it was just taken */ fresh?: boolean; v: number; p: Player; conn: Conn | null; goneAt: number; tokens: number; chatTokens: number; at: number; soundTokens: number; soundAt: number; /** when they last ordered something */ drankAt?: number }
+interface Local { /** a drink not touched yet, and the plate with the thirds eaten so far; nothing counts before it is in the mouth */ cup?: number; dish?: { food: number; n: number; by: Needs }; /** where a guest comes from, hashed; from the app */ net?: string; app?: boolean; /** the clock of who drives */ clock?: Beat; /** when they last did something themselves */ didAt?: number; /** steps far away they have not heard of yet, and when they heard of such the last time */ owed?: Map<string, Step>; owedCars?: Map<number, CarStep>; owedAt?: number; /** when they last took hold of a fence */ climbed?: number; /** when they had their car brought */ calledAt?: number; /** when they last ran into somebody */ bumpedAt?: number; /** what they were told last of what their body asks for; since when it cannot wait; when hunger last hurt; when they were last in there */ needs?: string; urgent?: number; starvedAt?: number; wcAt?: number; /** whose account this is */ acc?: Account; /** when they ordered their meal */ fedAt?: number; /** what they were told last: the most health, and how close the police is */ full?: number; heat?: number; /** their last blow, how many in a row, when they last fainted, and whom they beat when */ struckAt?: number; row?: number; faintAt?: number; beat?: Record<string, number>; /** when something last hurt them, a car last hit them, and it last got better; and when they last ate */ hurtAt?: number; hitAt?: number; betterAt?: number; ateAt?: number; /** got out of a car they drove for work */ duty?: boolean; /** when they fell off a moped, and blew its horn */ fellAt?: number; hornAt?: number; /** how far they drove since they took the wheel */ drove?: number; /** when the last crash was, and the last one that cost something */ crashAt?: number; costAt?: number; /** when they last helped whom */ helped?: Record<number, number>; /** money and experience; pages from before that have none */ purse?: Kept; /** the last drink that was paid, to change one's mind */ paid?: { den: number; at: number; drink: number }; roundAt?: number; /** when they last jumped */ leapt?: number; /** the next drive may put the car anywhere: it was just taken */ fresh?: boolean; v: number; p: Player; conn: Conn | null; goneAt: number; tokens: number; chatTokens: number; at: number; soundTokens: number; soundAt: number; /** when they last ordered something */ drankAt?: number }
 
 const GRACE = 6_000; // a dropped connection may come back without anyone noticing
 const BEAT = 15_000;
@@ -303,7 +303,7 @@ export class Room {
     now: () => this.now(), dice: () => this.dice(), here: () => [...this.locals.values()].flatMap((l) => (l.conn ? [l.p] : [])), mine: (id) => { const l = this.locals.get(id); return l?.conn ? l.p : undefined; }, purse: (id) => this.locals.get(id)?.purse,
     changed: (id) => { const l = this.locals.get(id); if (l) this.changed(l); }, tell: (id, m) => { const c = this.locals.get(id)?.conn; if (c) this.tell(c, m); }, all: (m) => this.toAll(m),
     pay: (id, den, xp, what) => { const l = this.locals.get(id); if (l) this.pay(l, den, xp, what); }, owes: (k, den) => { k.coins = Math.max(0, k.coins - den); this.purses.touch(); },
-    drink: (id, drink) => { const l = this.locals.get(id); if (!l || l.p.table === null) return; l.p.drink = drink; this.drank(drink); if (SIPS[drink]) this.feels(l, SIPS[drink]); this.changed(l); this.toAll({ t: 'round', ids: [id] }); },
+    drink: (id, drink) => { const l = this.locals.get(id); if (!l || l.p.table === null) return; l.p.drink = drink; this.drank(drink); this.pour(l, drink); this.changed(l); this.toAll({ t: 'round', ids: [id] }); },
     busy: (id) => { const p = this.locals.get(id)?.p; return !p || this.held(id) || this.street.held(id) ? 'Сега не можеш да дојдеш во Пролет.' : this.street.racing(id) ? 'Прво заврши ја трката.' : p.car != null && Math.abs(this.cars[p.car]?.v ?? 0) > 1 ? 'Прво запри ја колата.' : up(p.x) ? 'Прво слези од Пониква.' : null; },
     put: (id, x, y, d) => { const l = this.locals.get(id), p = l?.p; if (!l || !p) return; this.jobs.stop(id); this.oros.off(id); this.gym.off(id); this.football.message(id, { do: 'off' }); this.together.alone(id); if (this.chairs.held(id) !== undefined) this.chairs.put(p, undefined); this.stand(p); if (p.car != null) this.alight(p); this.place(p, x, y, d); Object.assign(p, { moving: false, leash: false }); this.forget(id); this.changed(l); if (l.conn) this.tell(l.conn, { t: 'stage', put: [x, y, d] }); },
     seat: (id, table) => { const l = this.locals.get(id), p = l?.p; if (!l || !p) return false; const seat = this.wakeSeat(table, p); if (seat < 0) return false; if (this.chairs.held(id) !== undefined) this.chairs.put(p, undefined); this.oros.off(id); this.together.alone(id); this.stand(p); this.seat(p, table, seat); Object.assign(p, { drink: null, food: null, laptop: false }); this.forget(id); this.changed(l); return true; },
@@ -344,7 +344,7 @@ export class Room {
   });
   private kitchen: Kitchen = new Kitchen({
     now: () => this.now(), dice: () => this.dice(), here: () => [...this.locals.values()].flatMap((l) => (l.conn ? [l.p] : [])), mine: (id) => { const l = this.locals.get(id); return l?.conn ? l.p : undefined; }, busy: (id) => this.jobs.doing.has(id) || !!this.jobs.holds(id) || this.chairs.held(id) !== undefined || this.events.busy(id), careers: this.careers,
-    changed: (id) => { const l = this.locals.get(id); if (l) this.changed(l); }, tell: (id, m) => { const c = this.locals.get(id)?.conn; if (c) this.tell(c, m); }, tasty: (id, food) => { const l = this.locals.get(id); if (l) this.feels(l, [MEALS[food][EAT] * TASTY, 0, 0, 0]); },
+    changed: (id) => { const l = this.locals.get(id); if (l) this.changed(l); }, tell: (id, m) => { const c = this.locals.get(id)?.conn; if (c) this.tell(c, m); }, tasty: (id, food) => { const l = this.locals.get(id), more = MEALS[food][EAT] * TASTY; if (l?.dish) l.dish.by[EAT] += more; else if (l) this.feels(l, [more, 0, 0, 0]); },
     act: (id) => this.shifts.act(id, 'kitchen'), round: (id) => { this.shifts.twist(id, 'kitchen'); }, dish: (id) => this.shifts.dish(id), more: (id, dish, phone) => this.shifts.cooks(id, dish, phone),
   });
   /** What the higher ranks bring, and food by phone. */
@@ -363,7 +363,7 @@ export class Room {
   /** The evenings of the town, and photographers. */
   private events: Events = new Events({
     now: () => this.now(), dice: () => this.dice(), here: () => [...this.locals.values()].flatMap((l) => (l.conn ? [l.p] : [])), mine: (id) => { const l = this.locals.get(id); return l?.conn ? l.p : undefined; }, purse: (id) => this.locals.get(id)?.purse, careers: this.careers, touch: () => this.purses.touch(),
-    tell: (id, m) => { const c = this.locals.get(id)?.conn; if (c) this.tell(c, m); }, all: (m) => this.toAll(m), near: (p, m) => this.toNear(p, m), warm: (id) => { const l = this.locals.get(id); if (l) this.feels(l, [0, 20, 0, 10]); },
+    tell: (id, m) => { const c = this.locals.get(id)?.conn; if (c) this.tell(c, m); }, all: (m) => this.toAll(m), near: (p, m) => this.toNear(p, m), warm: (id) => { const l = this.locals.get(id); if (l) this.feels(l, [0, QUENCHED, 0, 10]); },
     busy: (id) => this.jobs.doing.has(id) || !!this.locals.get(id)?.p.cook || this.trades.on(id) || this.online.working(id) || this.chairs.held(id) !== undefined || this.held(id) || !!this.street.racing(id), held: (id) => this.held(id) || !!this.street.racing(id),
     changed: (id) => { const l = this.locals.get(id); if (l) { l.p.job = this.jobs.seen(id) ?? this.events.seen(id); this.changed(l); } },
     put: (id, x, y) => { const l = this.locals.get(id), p = l?.p; if (!l || !p) return; this.jobs.stop(id); this.oros.off(id); this.gym.off(id); this.football.message(id, { do: 'off' }); this.together.alone(id); if (this.chairs.held(id) !== undefined) this.chairs.put(p, undefined); this.stand(p); if (p.car != null) this.alight(p); this.place(p, x, y, 0); Object.assign(p, { moving: false, leash: false }); this.forget(id); this.changed(l); },
@@ -646,8 +646,8 @@ export class Room {
   /** Something to eat or to drink, or the toilet. */
   private feels(l: Local, by: Needs) { if (!l.purse) return; l.purse.needs = plus(cleanNeeds(l.purse.needs), by); this.purses.touch(); this.tellNeeds(l); }
   private tellNeeds(l: Local, anyway = false) {
-    const n = cleanNeeds(l.purse?.needs).map(Math.ceil) as Needs, key = n.join(); if (!l.conn || !l.purse || (key === l.needs && !anyway)) return;
-    l.needs = key; this.tell(l.conn, { t: 'needs', n });
+    const n = cleanNeeds(l.purse?.needs).map(Math.ceil) as Needs, sip = l.cup !== undefined, key = `${n.join()}${sip ? '+' : ''}`; if (!l.conn || !l.purse || (key === l.needs && !anyway)) return;
+    l.needs = key; this.tell(l.conn, { t: 'needs', n, ...(sip && { sip: true as const }) });
   }
   private asksAt = 0;
   /** Everybody here gets a little hungrier. Whoever is in town twice only does so once. */
@@ -864,9 +864,10 @@ export class Room {
         if (p.food != null) return no('Прво изеди го тоа што е во чинијата.');
         if (u.coins < FOOD_PRICES[food]) return no(`${FOODS[food]} чини ${FOOD_PRICES[food]} ден. Немаш толку.`);
         p.food = food; p.laptop = false; l.fedAt = this.now(); if (isOwner(p)) p.bank = false;
-        this.pay(l, -FOOD_PRICES[food], 0, FOODS[food]); this.hurt(l, -MEAL_HEALS); this.feels(l, MEALS[food]); this.did(l, 'meal'); this.kitchen.offer(id, p.name, food);
+        this.pay(l, -FOOD_PRICES[food], 0, FOODS[food]); l.dish = { food, n: 0, by: [...MEALS[food]] }; this.did(l, 'meal'); this.kitchen.offer(id, p.name, food);
         return this.changed(l);
       }
+      case 'swallow': return this.swallow(l, m.what);
       case 'wc': {
         if (!l.purse || p.table !== null || p.car != null || held || !toiletAt(p.x - OX, p.y - OY, 0.6) || t - (l.wcAt ?? -Infinity) < 3000) return;
         l.wcAt = t; return this.feels(l, [0, 0, 100, 0]);
@@ -1075,7 +1076,7 @@ export class Room {
         if (u.coins < price) return this.tell(conn, { t: 'note', text: `Турата чини ${price} ден, а имаш ${u.coins}.` });
         l.roundAt = t;
         this.pay(l, -price, 5 * (table.length - 1), 'Тура за масата');
-        for (const { q, drink } of cups) { const o = this.locals.get(q.id); if (!o) continue; q.drink = drink; this.drank(drink); if (SIPS[drink]) this.feels(o, SIPS[drink]); this.changed(o); if (o.conn && o !== l) this.tell(o.conn, { t: 'note', text: `${p.name} ја плаќа оваа тура. Наздравје!` }); }
+        for (const { q, drink } of cups) { const o = this.locals.get(q.id); if (!o) continue; q.drink = drink; this.drank(drink); this.pour(o, drink); this.changed(o); if (o.conn && o !== l) this.tell(o.conn, { t: 'note', text: `${p.name} ја плаќа оваа тура. Наздравје!` }); }
         return this.toAll({ t: 'round', ids: cups.map((x) => x.q.id) });
       }
       case 'phone':
@@ -1369,7 +1370,15 @@ export class Room {
     return freeName(name, taken, MAX_NAME);
   }
   /** Somebody asked for a drink; changing one's mind right away is not another one. */
-  private ordered(l: Local, drink: number) { const t = this.now(); if (drink < 0 || t - (l.drankAt ?? -Infinity) < 20_000) return; l.drankAt = t; this.drank(drink); this.hurt(l, -DRINK); if (SIPS[drink]) this.feels(l, SIPS[drink]); this.did(l, 'drink'); }
+  private ordered(l: Local, drink: number) { this.pour(l, drink); const t = this.now(); if (drink < 0 || t - (l.drankAt ?? -Infinity) < 20_000) return; l.drankAt = t; this.drank(drink); this.did(l, 'drink'); }
+  /** A full cup for them; it does nothing before they drink. */
+  private pour(l: Local, drink: number) { l.cup = drink >= 0 ? drink : undefined; this.tellNeeds(l); }
+  /** What somebody has in the mouth now. */
+  private swallow(l: Local, what: unknown) {
+    if (what === 'drink' && l.cup !== undefined) { const drink = l.cup; l.cup = undefined; if (l.p.drink !== drink) return this.tellNeeds(l); this.hurt(l, -DRINK); this.feels(l, SIPS[drink]); }
+    if (what === 'food' && l.dish && l.p.food === l.dish.food) this.bite(l, l.dish, 1);
+  }
+  private bite(l: Local, d: NonNullable<Local['dish']>, n: number) { if (!d.n) this.hurt(l, -MEAL_HEALS); this.feels(l, d.by.map((v) => (v * n) / (THIRDS - d.n)) as Needs); d.by = d.by.map((v) => v - (v * n) / (THIRDS - d.n)) as Needs; d.n += n; if (d.n >= THIRDS) l.dish = undefined; }
 
   /* ---------- other instances ---------- */
 
@@ -1479,7 +1488,7 @@ export class Room {
   /** Runs every second or so, and before anyone new is let in. */
   tick() {
     const t = this.now();
-    for (const l of this.locals.values()) if (l.p.food != null && t - (l.fedAt ??= t) > PLATE) { l.p.food = null; l.fedAt = undefined; this.changed(l); }
+    for (const l of this.locals.values()) if (l.p.food != null && t - (l.fedAt ??= t) > PLATE) { if (l.dish?.food === l.p.food) this.bite(l, l.dish, THIRDS - l.dish.n); l.dish = undefined; l.p.food = null; l.fedAt = undefined; this.changed(l); }
     if (t - this.placedAt > 20_000) { this.placedAt = t; this.rest(); }
     for (const p of [...this.sleepers.values()]) if (t - p.asleep! > SLEEPS) this.goHome(p.id);
     if (t - this.mendAt > 5000) { this.mendAt = t; const used = new Set(this.players().flatMap((p) => (p.car == null ? [] : [p.car]))); this.wrecks.mend((id) => used.has(id)); for (const id of this.carRadios.keys()) if (!used.has(id)) { this.carRadios.delete(id); this.toAll({ t: 'carRadio', c: [[id, null]] }); } }

@@ -84,7 +84,7 @@ h2, p { margin: 0; }
 #chat { position: absolute; left: max(12px, env(safe-area-inset-left)); bottom: calc(12px + env(safe-area-inset-bottom)); width: min(430px, calc(100vw - 24px)); }
 #log { display: flex; flex-direction: column; justify-content: flex-end; gap: 4px; max-height: 190px; overflow: hidden; font-size: 18px; line-height: 1.25; padding: 4px; }
 #log p { overflow-wrap: anywhere; transition: opacity .8s; } #log p.old { opacity: 0; } #chat.open #log { overflow-y: auto; pointer-events: auto; max-height: 260px; display: block; background: rgba(18, 16, 31, .55); } #chat.open #log p { opacity: 1; margin-bottom: 4px; }
-#log .table { color: #a8f0b4; } #log .info { color: var(--gold); }
+#log .table { color: #a8f0b4; } #log .info { color: var(--gold); font-size: 14px; }
 #chat-form { display: flex; gap: 6px; padding: 8px; align-items: center; } #chat-form input { flex: 1; font-size: 18px; padding: 8px 10px; }
 
 #table-panel { position: absolute; right: max(12px, env(safe-area-inset-right)); bottom: calc(12px + env(safe-area-inset-bottom)); width: 330px; padding: 14px 16px; display: grid; gap: 10px; }
@@ -136,7 +136,7 @@ dialog::backdrop { background: rgba(10, 8, 24, .45); }
   #chat { width: calc(100vw - 24px); bottom: calc(var(--low) + max(var(--under, 0px), var(--keys, 0px))); } #chat:not(.open) #log { width: calc(100% - 84px); }
   #chat.open #log { max-height: min(260px, 30dvh); }
   #menu-list kbd, :is(#stations-list, #voice-list, #ask-list) kbd { display: none; } #menu-list .btn, :is(#stations-list, #voice-list, #ask-list) .btn { font-size: 15px; gap: 6px; } .choices { padding: 10px; }
-  #log { max-height: 120px; font-size: 16px; } #preview { width: 112px; height: 128px; } .join-grid { gap: 10px; } .look { grid-template-columns: 38px 1fr 38px; }
+  #log { max-height: 120px; font-size: 16px; } #log .info { font-size: 13px; } #preview { width: 112px; height: 128px; } .join-grid { gap: 10px; } .look { grid-template-columns: 38px 1fr 38px; }
 }
 /* On its side: menus stay between the buttons and the map */
 @media (min-width: 600px) and (max-width: 720px), (min-width: 560px) and (pointer: coarse) {

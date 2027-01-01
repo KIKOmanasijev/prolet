@@ -1,6 +1,6 @@
 import { HAVE, HELLOS, NONE } from '../shared/greet.js';
 import { DRINKS, NOTHING } from '../shared/drinks.js';
-import { BITE, DISH, FOODS } from '../shared/food.js';
+import { BITE, DISH, FOODS, THIRDS } from '../shared/food.js';
 import { BAR, blocked, OX, OY, type World } from '../shared/world.js';
 import { Motion } from './motion.js';
 import type { AnimName } from './sprites.js';
@@ -87,7 +87,7 @@ export class Waiter {
   /** Somebody changed the station and one of the two minds. */
   argue(who: 'bartender' | 'waiter', name: string, pick: number, now: number) { (who === 'waiter' ? this.rant : this.bartender.rant).start(who, name, pick, now); }
   /** What is on this person's plate: `left` thirds of it. */
-  plate(id: string, now: number) { const p = this.plates.get(id); return p ? { food: p.food, left: Math.max(0, 3 - Math.floor((now - p.at) / BITE)) } : null; }
+  plate(id: string, now: number) { const p = this.plates.get(id); return p ? { food: p.food, left: Math.max(0, THIRDS - Math.floor((now - p.at) / BITE)), for: now - p.at } : null; }
   /** I told him what I want, or that I want nothing. */
   answer() { this.answered = true; }
   /** The next thing he still has to bring, as a number for his tray. */

@@ -86,6 +86,8 @@ export type ClientMsg =
   | { t: 'order'; drink: number }
   /** something to eat, at a table in Prolet, see food.ts */
   | { t: 'meal'; food: number }
+  /** the first sip of a drink, or the next third of a plate: only that does the body good, not the order */
+  | { t: 'swallow'; what: 'drink' | 'food' }
   /** on the toilet right here, see needs.ts */
   | { t: 'wc' }
   | { t: 'mic'; on: boolean }
@@ -265,7 +267,7 @@ export type ServerMsg =
   /** cars that somebody owns: number, colour, and whose; null when it is the town's again */
   | { t: 'paint'; c: [number, number, string | null][] }
   /** what my body asks for, see needs.ts */
-  | { t: 'needs'; n: Needs }
+  | { t: 'needs'; n: Needs; /** there is a drink one has not touched yet */ sip?: true }
   /** `id` strikes `to`, who is pushed this way; n: how much it hurt, 0: missed */
   | { t: 'carHit'; id: string; vx: number; vy: number }
   | { /** dents and petrol of these cars, see wreck.ts */ t: 'wear'; w: WearStep[] }

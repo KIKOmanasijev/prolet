@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { Room } from '../server/room.js';
-import { cleanNeeds, EAT, FRESH, later, MEALS, pace, plus, REST, SIP, SIPS, STARVES, toiletAt, TOILETS, WC, type Needs } from '../shared/needs.js';
+import { BITES, cleanNeeds, EAT, FRESH, later, MEALS, pace, plus, REST, SIP, SIPS, STARVES, toiletAt, TOILETS, WC, type Needs } from '../shared/needs.js';
 import { DRINKS } from '../shared/drinks.js';
 import { FOODS } from '../shared/food.js';
 import { MAP, type ServerMsg } from '../shared/protocol.js';
@@ -26,10 +26,17 @@ test('needs go down with time, slower on a chair, where one rests', () => {
   expect(cleanNeeds('nonsense')).toEqual(FRESH); expect(cleanNeeds([1, 2, 3])).toEqual(FRESH); expect(cleanNeeds([-5, 500, 3, 4])).toEqual([0, 100, 3, 4]);
   expect(MEALS.length).toBe(FOODS.length); expect(SIPS.length).toBe(DRINKS.length); expect(pace(null)).toBe(1); expect(pace([50, 50, 0, 50])).toBe(1); expect(pace([0, 50, 50, 0] as Needs)).toBeLessThan(0.8);
 });
+test('whatever one drinks, the thirst is gone', () => {
+  for (const by of [...SIPS, BITES[3], BITES[4]]) expect(plus([50, 0, 50, 50], by)[SIP]).toBe(100);
+  const { enter, wait } = town(), a = enter('Eva'); a.go(seat.x, seat.y); a.say({ t: 'sit', table, mic: false });
+  for (let drink = 0; drink < DRINKS.length; drink++) { wait(4); const dry = a.n()[SIP]; expect(dry).toBeLessThan(100); a.say({ t: 'order', drink }); expect(a.n()[SIP]).toBe(dry); expect(a.c.last('needs')!.sip).toBe(true); a.say({ t: 'swallow', what: 'drink' }); expect(a.n()[SIP], DRINKS[drink]).toBe(100); expect(a.c.last('needs')!.sip).toBeUndefined(); }
+  wait(5); const dry = a.n()[SIP]; a.say({ t: 'swallow', what: 'drink' }); expect(a.n()[SIP]).toBe(dry); // one drink, once
+  a.say({ t: 'order', drink: 1 }); a.say({ t: 'stand' }); a.say({ t: 'swallow', what: 'drink' }); expect(a.n()[SIP]).toBe(dry); // left standing on the table
+});
 test('every toilet can be walked to', () => { for (const [name, [x, y]] of TOILETS) { expect(blocked(world, x + OX, y + OY), name).toBe(false); expect(toiletAt(x, y)?.[0]).toBe(name); } expect(toiletAt(0, 0)).toBeUndefined(); });
 test('a meal fills, a drink quenches and has to come out again, and only a toilet helps with that', () => {
   const { enter, wait } = town(), a = enter('Ana'); expect(a.n()).toEqual(FRESH); wait(8); const low = a.n(); expect(low[EAT]).toBeLessThan(FRESH[EAT] - 15);
-  a.go(seat.x, seat.y); a.say({ t: 'sit', table, mic: false }); a.say({ t: 'meal', food: 1 }); expect(a.n()[EAT]).toBeGreaterThan(low[EAT] + 30); const before = a.n(); a.say({ t: 'order', drink: 7 }); expect(a.n()[SIP]).toBeGreaterThan(before[SIP] + 30); expect(a.n()[WC]).toBeLessThan(before[WC] - 20);
+  a.go(seat.x, seat.y); a.say({ t: 'sit', table, mic: false }); a.say({ t: 'meal', food: 1 }); expect(a.n()[EAT]).toBe(low[EAT]); a.say({ t: 'swallow', what: 'food' }); const third = a.n()[EAT] - low[EAT]; expect(third).toBeCloseTo(MEALS[1][EAT] / 3, -1); for (let i = 0; i < 5; i++) a.say({ t: 'swallow', what: 'food' }); expect(a.n()[EAT]).toBe(Math.min(100, low[EAT] + MEALS[1][EAT])); const before = a.n(); a.say({ t: 'order', drink: 7 }); expect(a.n()[SIP]).toBe(before[SIP]); a.say({ t: 'swallow', what: 'drink' }); expect(a.n()[SIP]).toBeGreaterThan(before[SIP] + 30); expect(a.n()[WC]).toBeLessThan(before[WC] - 20);
   a.say({ t: 'wc' }); a.say({ t: 'stand' }); a.say({ t: 'wc' }); expect(a.n()[WC]).toBeLessThan(80); const [, [x, y]] = TOILETS[0]; a.go(x + OX, y + OY); a.say({ t: 'wc' }); expect(a.n()[WC]).toBe(100);
 });
 test('too late costs the laundry once, and starving weakens but never knocks out', () => {
