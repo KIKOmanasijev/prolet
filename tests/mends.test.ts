@@ -87,3 +87,10 @@ it('the shop floor goes around the south end of the grey block, and the birches 
   const near = (x: number, y: number) => world.props.some((p) => p.kind === 'tree' && p.v === 1 && Math.hypot(p.x - OX - x, p.y - OY - y) < 2.5);
   for (const [x, y] of [[-87, -180.5], [-87.5, -174.5], [-85, -174], [-112, -166.5]]) expect(near(x, y), `${x}, ${y}`).toBe(true);
 });
+
+it('the arcade at the car park has a low row under its gallery, and the shops above are level with the square', async () => {
+  const { BUILDINGS } = await import('../shared/world.js'), { ON_TERRACE } = await import('../shared/centre.js'), { LOOKS } = await import('../shared/looks.js'), { SPOTS } = await import('../shared/firms.js');
+  const low = BUILDINGS.find((b) => b[3] === 'gtc-front')!, high = BUILDINGS.find((b) => b[3] === 'gtc-podium')!;
+  expect(Math.max(...low[2].map((p) => p[0])) - Math.max(...high[2].map((p) => p[0]))).toBeCloseTo(4, 1); expect(Math.abs(ON_TERRACE['gtc-front'] + LOOKS['gtc-front'].low! - ON_TERRACE['gtc-podium'])).toBeLessThan(0.2);
+  const s = SPOTS.flat().find((q) => q.where === 'Трговски центар' && Math.abs(q.y + 219.87) < 0.1)!; expect(s.x).toBe(-112);
+});

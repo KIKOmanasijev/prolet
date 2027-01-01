@@ -12,6 +12,8 @@ const ORANGE = '#bd6440', MAROON = '#5a2a28', TILE = '#a8492f', FLAT = '#a19d94'
 const TOWER: Look = { floors: 8, low: 3.4, tall: 2.85, bay: 3.1, wall: '#cfb68f', base: '#e4e2dc', plinth: '#8f8a80', trim: ORANGE, frame: '#efece5', front: [90, 270], up: ['BwBGwBwB', 'BwGBwGwB', 'GwBBwBwB'], ground: 'SSESSSES', side: '.sBwBs.', yard: 'BwBwBG', rail: 'solid', railing: '#c9b79a', pillars: ORANGE, roof: 'flat', tiles: '#8a4a3c', chimneys: 5, top: { back: 2.4, wall: ORANGE, up: 'wdw', roof: 'gable', tiles: '#7a3a30' }, shops: 'kcokcoxe', ac: 0.35 };
 /** The long block of the shopping centre: light grey-beige walls, dark red cladding on the two highest floors that step back. Seen. */
 const GTC: Look = { floors: 9, low: 4, tall: 2.85, bay: 3.2, wall: '#d3ccbd', base: '#eceae4', plinth: '#8f8a80', trim: MAROON, frame: '#efece5', front: [90, 270], up: ['BwGBwBwB', 'BwBBwGwB', 'GwBBwBwB', 'BwBGwBwG'], ground: 'SESSESSS', side: '.w.B.w.', yard: 'BwBwBG', rail: 'solid', railing: '#c9c0ae', roof: 'flat', tiles: '#a08f7c', chimneys: 6, top: { back: 1.8, wall: MAROON, up: 'WdWdW', roof: 'flat', tiles: '#6b3a34' }, shops: 'cecokpce', ac: 0.35 };
+/** Nobody sees the ground floor behind the arcade: a bare wall. */
+const BEHIND: Look['faces'] = { 90: { ground: '.', shops: 'x' } };
 /** Ochre apartments across from the mall: long white parapets with a slot, shops with a step below. Seen. */
 const OCHRE: Look = { floors: 5, low: 3.4, tall: 2.85, bay: 3.3, wall: '#c08a4a', base: '#8a8378', plinth: '#a8a49a', trim: '#e6e1d5', frame: '#f1efe9', front: [180, 120, 210], up: ['BwWBwW', 'BWwBwW'], ground: 'SESSES', side: '.w.', yard: 'wBwwBw', rail: 'solid', railing: '#e6e1d5', roof: 'flat', tiles: FLAT, chimneys: 6, shops: 'mpkbce', awning: '#e6dcc0', ac: 0.4 };
 /** The small pavilions with eight corners on the deck at Димитар Влахов: brown glass over a low brick wall, a dark tin rim. Seen. */
@@ -25,9 +27,9 @@ export const CENTRE_LOOKS: Record<string, Look> = {
   'w852198016': { ...TOWER, faces: { 0: { ground: '=..ESSSEs', shops: '=xxommeex' }, 270: { ground: '=SSSESE', shops: '=xxiioo', fascia: '#e9e7e1', pillars: '#d5d2ca' } } },
   'w852198017': { ...TOWER, shops: 'kkxocxek', faces: { 270: { ground: '=DSEDSS', shops: '=oxhoxx', fascia: ['#e9e7e1', '#e9e7e1', '#e9e7e1', '#e9e7e1', '#34373e', '#34373e'], paint: [null, null, null, null, '#2b2d33', '#2b2d33'], pillars: '#d5d2ca' } } },
   'w852198018': { ...TOWER, shops: 'xokceoxc', faces: { 270: { ground: '=SSESSE', shops: '=xxoiok', fascia: ['#34373e', '#e9e7e1', '#e9e7e1', '#e9e7e1', '#e9e7e1', '#e9e7e1'], paint: ['#2b2d33', null, null, null, null, null], pillars: '#d5d2ca' } } },
-  'w852198019': { ...GTC, shops: '=ccecxok' }, // from north to south
-  'w852198020': { ...GTC, shops: '=ockkkpo' },
-  'w852198021': { ...GTC, shops: '=cbckkkkkb' },
+  'w852198019': { ...GTC, shops: '=ccecxok', faces: BEHIND }, // from north to south
+  'w852198020': { ...GTC, shops: '=ockkkpo', faces: BEHIND },
+  'w852198021': { ...GTC, shops: '=cbckkkkkb', faces: BEHIND },
   // Стоковната: white-grey corrugated steel over a dark glass ground floor set back under it, few windows upstairs. Seen from north, east and south
   'w223163136': { floors: 2, low: 3.6, tall: 4.6, bay: 4, wall: '#d5d7d8', base: '#4a4745', plinth: '#8f8a80', trim: '#bfc2c4', frame: '#5b5e62', front: [0, 90], up: ['..W...s.'], ground: 'SESSESSE', side: 'S.SE', yard: 'SSES', roof: 'flat', tiles: '#dcdcd8', chimneys: 0, shops: 'cexcpccc', ac: 0.3 },
   // Треска, an apartment house on its own: beige, loggias with ochre parapets to the west. Seen
@@ -210,6 +212,8 @@ export const CENTRE_NAMES: { text: string; x: number; y: number; w: number; z: n
   { text: 'ANGELS', x: -116, y: -183.3, w: 2.6, z: 3.1, h: 0.6, bg: '#1d1e20', fg: '#e8e4da' },
   { text: 'BOUTIQUE CHICAGO', x: -116, y: -171.4, w: 4.2, z: 3.2, h: 0.85, bg: '#a82a30', fg: '#f4f2ee' },
   { text: 'PASTA DI AMORE', x: -116, y: -190.6, w: 2.8, z: 3.1, h: 0.55, bg: '#f2ece0', fg: '#a8342c' }, // listed only
+  // The lower row on the level of the car park: its names hang on the white parapet of the gallery. mint and Tasim seen, the motorcycle shop from the map and a machine in front of it
+  { text: 'mint', x: -112, y: -171.3, w: 2.2, z: 2.95, h: 0.6, bg: '#f4f6f4', fg: '#2f9e78' }, { text: 'TASIM TRAVEL', x: -112, y: -180.5, w: 4.3, z: 2.9, h: 0.75, bg: '#2f6db0', fg: '#f4f2ee' }, { text: 'D-MOTO', x: -112, y: -216.6, w: 2.8, z: 2.95, h: 0.6, bg: '#26272a', fg: '#e8622c' },
   // The corner of Маршал Тито; seen
   { text: 'HALK INSURANCE', x: -78.3, y: -157.9, w: 3.2, z: 2.95, h: 0.65, bg: '#1f4f9c', fg: '#f4f2ee' }, { text: 'M CASH', x: -78.8, y: -161.3, w: 3, z: 2.95, h: 0.7, bg: '#d8352c', fg: '#f4f2ee' },
   // On the side of the square: listed on the map of 2027, no street picture; the colours are guessed
@@ -310,7 +314,7 @@ export const CENTRE_TREES: [number, number, number][] = [
   // The dense double row south of the square; above
   [-161, -202, 0], [-156, -202, 0], [-161, -195, 0], [-156, -194, 0], [-161, -187, 0], [-156, -186, 0], [-161, -179.5, 0], [-156, -178, 0], [-159, -172, 0],
   // The car park: lindens and birches at the arcade, dark plums and ball trees towards the street; from the drone
-  [-112, -224, 0], [-114, -211, 1], [-115, -194, 1], [-114, -185.5, 0], [-112, -166.5, 1],
+  [-110.3, -224, 0], [-110.3, -211, 1], [-110.3, -197.5, 1], [-110.3, -185.5, 0], [-112, -166.5, 1],
   [-93.5, -228, 7], [-91, -215, 7], [-88, -208, 7], [-87, -198, 7], [-85.5, -190.5, 7], [-96, -236.5, 6], [-94.5, -232.5, 6], [-92, -219.5, 6], [-90, -211, 6], [-88, -202.5, 6], [-86.5, -195, 6], [-84, -177.5, 6],
   [-93, -207, 1], [-91, -193, 1], [-87, -180.5, 1], [-87.5, -174.5, 1], [-85, -174, 1],
   // At the mall: catalpas, ball trees and plums; from the drone

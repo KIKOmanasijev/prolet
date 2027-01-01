@@ -685,3 +685,12 @@ No street camera went into this lane. The view from above, and what shows from �
 - **Ground:** gravel lanes from Браќа Ставреви to the gap between Креатив and the pink house on the quay, with the bare plot; the little wood behind the white block; one made-up house by the grey block was really trees.
 - **Measuring:** the houses stand about 2 m further east than measured, as the lane of the game does; the house at the bend (`penov-yard`) is 2 m narrower to keep off the road.
 - **Left out:** the grey shed beside it, which would stand on the road of the game; the small roof with the well at the corner; parked cars behind the block.
+
+## The two levels of the arcade at the car park (1.176.21)
+Three street pictures of June 2026 from Маршал Тито with the real places of the camera; looked at only. Before, the shops of the arcade stood down on the car park.
+
+- **Measured:** lines from three cameras meet at x -112 for the blue TASIM TRAVEL and mint, and at x -116 for the signs of the shops: a low row in front, the shops four metres behind it. Their height fits too: the gallery is level with the square, 3 m above the cars (`gtc-front` in `shared/centre.ts`, `ON_TERRACE`).
+- **Seen in the lower row:** mint at the south corner, TASIM TRAVEL, a dark gap with steps up to the gallery at y -194, a white parapet over all of it, people in front of the shops above.
+- **Less sure:** the motorcycle shop is on the map and something like a machine stands at y -217; the money changer is on the map only, its place is guessed. All other windows of the lower row are guessed; cars hide them.
+- **Different:** nobody can walk on the gallery yet, and the dark gap leads nowhere. The ramp at the south end is missing. The flat map shows the old roof. The south wall of `gtc-south` is guessed.
+- The ground floors of the three grey blocks behind the arcade are bare walls now, nobody sees them: as many shop windows went as came.
