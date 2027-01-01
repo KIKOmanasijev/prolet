@@ -799,3 +799,9 @@ A whole block was a wood in the game: OpenStreetMap has no houses there, and wha
 ## ул. Браќа Ставреви north of Hotel Leder (1.176.39)
 - **Measured again from above and from ten spots on the street:** all `stav-…` houses on the east side from `stav-tiles` to `stav-new` (they were 1 to 6 m off; tall houses lean to the north west in the aerial picture, their feet count). New: `stav-walnut` behind the garden wall (only seen from above, its walls are a guess), the stone garage `stav-garage` on the west side.
 - Fences on the west side from the street pictures; left out: the ivy, the green sheet gate, the vines on the hairdresser's, kerb cars, the parking marks.
+
+## Behind Hotel City In: the water company and the street up from there (1.176.40)
+- **Seen in June 2026 from nine spots, measured from above:** the water company's house with its recessed entrance, the lime, the yard with the car park, the stone garage with the closed shops, number 60 and the bookkeepers, ПЕГАС, the accountants, across the street the pink house, the lighting shop, the corner house of the teachers' union. The made-up houses `n435…n439`, `n451` are gone.
+- The street itself runs about 2.5 m further west than it was drawn and is 6 m wide; the places of the cameras lie on its middle line.
+- **From above only:** `vodovod-back`, `vodovod-hall`, `milut-yard`, `n452…n454`; their walls are a guess.
+- **Left out:** the steps and the posts at the entrance, the parking sign, the parasol at ПЕГАС, names of persons on signs.
