@@ -764,3 +764,9 @@ A whole block was a wood in the game: OpenStreetMap has no houses there, and wha
 - **At the crossing:** A1 and Western Union between Lila and Healthy Bites, the photo studio at the corner (its south wall is bare), two more zebra crossings, posts before the toy shop and along the west kerb, ball trees and plums with cars at an angle before the land registry, the kiosk of the square 4 m further north.
 - **Left out:** the timber roof over the terrace of the hotel, the vine on the front of the flower shop, the steps of the photo studio and of Термосол, the gate of the yard beside the butcher, road arrows, the green bell for glass, road signs, what the shop in the beige house sells.
 - The pictures of the map view are painted by `art/mends.ts` (`VLAHOV_BLOCK`, `PAINTED`).
+
+## ул. Иван Иванов-Балашо and between ул. Милан Зечар and ул. Коле Неделков (1.176.31)
+- Both blocks were a wood: no houses in OpenStreetMap. Outlines from above, `ib-*`, `kn-*` in `shared/vlahov.ts`, the ones west of x -368 in `SEEN` of `shared/west.ts` (the 2D map draws only those there).
+- From above the ground lies about 3.5 m too far east here, roofs of two storeys about right. Checked with the width of the cream house seen from the street.
+- Seen from the street: `ib-north`, `ib-cream`, `ib-brown`, `ib-white`, `ib-wood`. Guessed: fronts of `ib-solar`, `ib-twin`, the row of ул. 4-ти Јули and all `kn-*`.
+- Left out: the carport and hedge of the last house, kerb cars, small sheds south of `kn-hip`, a red lean-to at `kn-yard`. The slope east of ул. Димитар Влахов around (-235, -45) really is green with a dirt track and some small houses, not drawn yet; (130, -270), (105, 245) are green in reality too.

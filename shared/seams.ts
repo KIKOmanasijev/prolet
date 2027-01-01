@@ -69,6 +69,7 @@ export function seamFences(): ['iron' | 'white' | 'pipe', Pt[]][] {
   const out: ['iron' | 'white' | 'pipe', Pt[]][] = [], row = (a: Pt, b: Pt, o: number, kind: 'iron' | 'white' | 'pipe', gate = 3.4) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]), u = (b[0] - a[0]) / l, v = (b[1] - a[1]) / l; for (let s = 0; s + 5 < l; s += 14) { const e = Math.min(l, s + 14 - gate); out.push([kind, [[a[0] + u * s - v * o, a[1] + v * s + u * o], [a[0] + u * e - v * o, a[1] + v * e + u * o]]]); } };
   if (!MEASURED.length) return out;
   row([155, -112], [160.6, -8], 4.3, 'iron'); row([155, -112], [160.6, -8], -4.3, 'iron'); row([150.6, -345], [148.6, -306], 4.6, 'white'); row([161, -129], [181, -130.4], 0, 'pipe', 0);
+  row([140.4, -197.4], [143.2, -182], 0, 'white'); row([143.2, -181], [144.9, -164], 0, 'white'); row([145, -161], [145.9, -149], 0, 'iron'); row([146, -144], [147.6, -131.4], 0, 'white'); // the front gardens of ул. Иван Иванов-Балашо
   return out;
 }
 export const SEAM_PLANTS = (): [PropKind, number, number, number][] => unpackPlants(PLANTS).map(([x, y, v]) => (v === 5 ? ['bush', x, y, 0] : v > 7 ? ['pine', x, y, v - 8] : ['tree', x, y, v]));
