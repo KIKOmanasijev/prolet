@@ -811,3 +811,9 @@ A whole block was a wood in the game: OpenStreetMap has no houses there, and wha
 - **Gone:** the made-up `n455…n459`: gardens and trees in reality. `n130…n134`, `n411`, `n431…n434` became the real houses.
 - **From above only:** `milut-e4`, `milut-e5`, `n420`, `n421`, `n430`; their walls are a guess.
 - **Left out:** the real height of the wall and of the steps (the ground is flat here), the vines, the outside stairs at ТВ Кочани, the writing on the low shop, kerb cars.
+
+## The wood behind school Никола Карев and the ruins south of the railway (1.176.43)
+- The random planting covers only the old part of the town, so the real wood between the school, the bus station and the railway was an empty lawn. `WOODS` in shared/mends.ts are its outlines from above; trees stand in them about 6.6 m apart, with a seed of their own.
+- `w1044334655` was a hall of 128 m. In reality footings of old sheds and one grey building at the east end. МОНОПОЛ moved to the long red hall.
+- New: the low hut beside the school, the wooden hut at the crossing (seen from the street), MODISTA and ФРА-МА ТЕКСТИЛ (names from the map, walls a guess, seen from above only).
+- **Left out:** the three waste containers on ул. Никола Карев, the board on a post at the lane to the ruins.

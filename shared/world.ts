@@ -26,7 +26,7 @@ import { LOWER } from './karev.js';
 import { UPPER } from './north-data.js';
 import { layEastMouths } from './east.js';
 import { layWestMouths } from './west.js';
-import { MEND_LANES, MENDS, PAVES, YARDS } from './mends.js';
+import { GLADE, WOODS, MEND_LANES, MENDS, PAVES, YARDS } from './mends.js';
 import { STONE, TAPS } from './mends-data.js';
 import { layNorth } from './north.js';
 import { CORNERS, hubBlocks, hubTables } from './greenhub.js';
@@ -593,6 +593,13 @@ export function buildWorld(): World {
     }
     return true;
   };
+  // The woods south of the centre, with their own dice, so that no other tree moves
+  const dice = rng(7100);
+  for (const wood of WOODS) for (let y = Math.min(...wood.map((p) => p[1])); y < Math.max(...wood.map((p) => p[1])); y += 6.6) for (let x = Math.min(...wood.map((p) => p[0])); x < Math.max(...wood.map((p) => p[0])); x += 6.6) {
+    const px = x + dice() * 4.4, py = y + dice() * 4.4, k = dice(), tx = Math.floor(px + OX), ty = Math.floor(py + OY);
+    if (!inside(px, py, wood) || inside(px, py, GLADE) || !open(tx, ty, 1) || crowded(tx + 0.5, ty + 0.95, 4.2)) continue;
+    take(tx + 0.5, ty + 0.95); props.push({ kind: k < 0.94 ? 'tree' : 'pine', x: tx + 0.5, y: ty + 0.95, v: k < 0.55 ? 0 : k < 0.8 ? 2 : k < 0.94 ? 4 : 1 }); post(tx, ty);
+  }
   const west = TX - 272; // wider since: the trees of the old part stay where they were
   for (let n = 0; n < 62_000; n++) {
     const x = TOWN.x + (n < 48_000 ? west + Math.floor(rand() * (272 + EDGE.x)) : Math.floor(rand() * west)), y = TOWN.y + Math.floor(rand() * (TY + EDGE.y)), kind = rand(), v = Math.floor(rand() * 4);
