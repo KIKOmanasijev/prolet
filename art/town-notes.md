@@ -845,3 +845,10 @@ Seen in street pictures of June 2026 from eight spots. The outlines of the map f
 - The pavement is 3 m wide on both sides; the crossing at Рекорд was 6 m too far west.
 - **Guessed:** the western half of `w902303382` (a pink house of its own in reality), all backs, what the workshop is called (from the map).
 - **Left out:** the plates of the doctors (names), the stop sign, the parasol, solar heaters, the arrows on the road, the frame for the vine in the corner garden.
+
+## ул. Гочо opposite the school, and the lane along the river (1.176.51)
+Seen in street pictures of June 2026 from seven spots and from above.
+- The lane to the south (`LAZAR`) leaves ул. Гочо about 5 m further east than it was drawn, keeps close to the river wall and is gravel as far as the houses behind the railway. In the pictures from above the houses here lie 1 to 2 m too far WEST, unlike in the centre.
+- **South side, west to east:** a house on a high base behind trees, a bungalow with fruit trees and red iron on a low wall, Топтроникс with its board on the corner. Then the open paved corner: maples, cars, an empty billboard.
+- **Guessed:** all backs; the gable of glass on Топтроникс is only a plain gable; the exact spot of its board, within a metre or two.
+- **Left out:** the number on the board, flower pots, the beds round the maples, the bridge of the railway over the river as it is seen from the corner.

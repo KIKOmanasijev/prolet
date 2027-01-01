@@ -8,7 +8,7 @@ import { LAZAR, OPEN_EAST } from './karev-south.js';
 import type { Look } from './looks.js';
 import type { PropKind, Pt } from './world.js';
 
-const GRASS = 0, CONCRETE = 3, ROAD = 4, WATER = 5, BANK = 6, PITCH = 14, COURT = 16;
+const GRASS = 0, GRAVEL = 1, CONCRETE = 3, ROAD = 4, WATER = 5, BANK = 6, PITCH = 14, COURT = 16;
 type Tree = [PropKind, number, number, number];
 
 /** The football pitch of the schools, green turf, level. Its goals, lines and cage: three/football.ts. */
@@ -46,11 +46,11 @@ export function layKarev(pen: Pen, beside: Beside) {
   // Yards of paving around the two schools, then pavements, then asphalt
   pen.poly([[-237, 113], [-211, 113], [-211, 168.5], [-237, 168.5]], CONCRETE); pen.line([...KIRIL, KIRIL[0]], 5.6, CONCRETE); pen.poly([[-192, 177], [-167.4, 177], [-167.4, 194], [-192, 194]], CONCRETE);
   for (const [w, p] of PATHS) pen.line(p, w, CONCRETE);
-  pen.line(WEST, 10.4, CONCRETE); pen.line(LAZAR, 8, CONCRETE); pen.line(beside(GOCO, 5), 3.6, CONCRETE); pen.line(beside(GOCO.slice(0, 9), -5.9), 5.6, CONCRETE); pen.line(beside(GOCO.slice(8), -4.6), 2.8, CONCRETE);
+  pen.line(WEST, 10.4, CONCRETE); pen.line(LAZAR.slice(8), 8, CONCRETE); pen.line(beside(GOCO, 5), 3.6, CONCRETE); pen.line(beside(GOCO.slice(0, 9), -5.9), 5.6, CONCRETE); pen.line(beside(GOCO.slice(8), -4.6), 2.8, CONCRETE);
   pen.poly([...LOWER.east.slice(0, 3), [-34, 138], [-12, 88]], CONCRETE); pen.poly([[-45.5, 126], [-14, 126], [-20, 156], [-48, 156]], CONCRETE);
   // The channel in the ground; what lies in it is made in three/ground.ts
   pen.poly([...LOWER.west, ...[...LOWER.east].reverse()], BANK); pen.line(LOWER.east.map(([x, y]): Pt => [x - STREAM, y]), 3.4, WATER); pen.line(FOOTBRIDGE, 2.8, CONCRETE);
-  pen.line(WEST, 6, ROAD); pen.line(LAZAR, 5, ROAD); pen.line(GOCO, 6.6, ROAD); pen.line(beside(DOWN, 1), 7.2, ROAD); pen.line(beside(UP, 1), 7.2, ROAD); // with a row of parked cars
+  pen.line(WEST, 6, ROAD); pen.line(LAZAR, 5, ROAD); pen.line(LAZAR.slice(1, 9), 5.2, GRAVEL); pen.line(GOCO, 6.6, ROAD); pen.line(beside(DOWN, 1), 7.2, ROAD); pen.line(beside(UP, 1), 7.2, ROAD); // with a row of parked cars
 }
 
 /* ---------- where one can go ---------- */
@@ -77,6 +77,7 @@ export const karevFences = (beside: Beside): [Fence, Pt[]][] => [
   ...([[93, 100.6], [102, 106.4], [133.2, 138.6], [141.4, 148.2], [150, 151.6], [168.4, 174]] as [number, number][]).map(([a, b]): [Fence, Pt[]] => ['iron', [[-254.9, a], [-254.9, b]]]), ['mesh', [[-254.9, 123.6], [-254.9, 128.6]]], ['iron', [[-297, 60.4], [-292.6, 60.4]]], ['iron', [[-291.4, 60.4], [-287.6, 60.4]]], ['iron', [[-286.4, 60.4], [-283, 60.4]]], ['low', [[-319.6, 63.3], [-316.4, 63.3]]], ['low', [[-315, 63.3], [-309.4, 63.3]]],
   // ул. Гочо at the crossroads: garden walls in the south, iron on low walls in the north, white iron round the corner garden
   ...([[-264.4, -255.6], [-248.2, -241], [-239.6, -230.6]] as const).map(([a, b]): [Fence, Pt[]] => ['low', [[a, 219.3], [b, 219.3]]]), ...([[-284.6, -283.2], [-281.8, -271.6], [-218.6, -216.4], [-214.9, -212.4], [-210.6, -204.6]] as const).map(([a, b]): [Fence, Pt[]] => ['iron', [[a, 219.3], [b, 219.3]]]),
+  ['mesh', [[-202.8, 218.8], [-198.4, 218.4]]], ['low', [[-190.7, 217.9], [-177.6, 217.1]]], ['iron', [[-170.5, 215.8], [-166.4, 215.3]]], ['iron', [[-163.4, 214.8], [-160.8, 214.3]]], ['iron', [[-157.3, 213.5], [-151, 212], [-152.3, 220], [-155.6, 229]]],
   ...([[-317, -298], [-296.6, -285.8], [-284.2, -281.6], [-277.8, -276.6], [-274.9, -271.6]] as const).map(([a, b]): [Fence, Pt[]] => ['iron', [[a, 207.4], [b, 207.4]]]), ['white', [[-257.4, 206.9], [-254.5, 206.9], [-254.5, 199.4]]],
   ...gated(beside(GOCO.slice(6, 14), 3.75), [[-171, 204.6, 3]]).map((p): [Fence, Pt[]] => ['pipe', p]),
 ];
@@ -86,7 +87,7 @@ export const KAREV_HOUSES: [string, Pt[]][] = [
   ['office-a', [[-27, 91.5], [-22.6, 92.7], [-26.2, 105.6], [-31.4, 104.2]]], ['office-b', [[-32, 106.4], [-26.8, 107.8], [-29.4, 117], [-35.6, 115.4]]],
   ['office-c', [[-36.8, 118.6], [-30.8, 120.2], [-33.6, 130.4], [-40.4, 128.6]]], ['office-d', [[-40.4, 128.8], [-33.7, 130.6], [-36.6, 141], [-44.4, 138.9]]],
   ['w1047256719', [[-172.5, 217], [-172.2, 233.6], [-161.6, 233.4], [-161.9, 216.8]]], ['w1047256720', [[-193.2, 220.7], [-192.7, 230.2], [-178.7, 229.5], [-179.2, 219.9]]], ['w1047256721', [[-205.3, 221.6], [-205.4, 232.8], [-195.8, 232.8], [-195.7, 221.7]]],
-  ['w1047256722', [[-216.5, 222.7], [-216.5, 234], [-208.6, 234], [-208.7, 222.6]]], ['goco-laser', [[-223.8, 222.7], [-223.7, 237.6], [-216.6, 237.6], [-216.6, 222.7]]], ['w1047256723', [[-236.8, 231.2], [-228.3, 231.2], [-228.3, 222], [-236.7, 221.9]]], ['w1047256724', [[-249.3, 233.3], [-239.8, 233.6], [-239.5, 222.1], [-249, 221.8]]], ['w1047256725', [[-267.4, 233.3], [-257.8, 233.3], [-257.8, 222.4], [-267.4, 222.4]]],
+  ['w1047256722', [[-216.5, 222.7], [-216.5, 234], [-208.6, 234], [-208.7, 222.6]]], ['goco-board', [[-151.8, 213.6], [-154.8, 217], [-155.06, 216.77], [-152.06, 213.37]]], ['goco-laser', [[-223.8, 222.7], [-223.7, 237.6], [-216.6, 237.6], [-216.6, 222.7]]], ['w1047256723', [[-236.8, 231.2], [-228.3, 231.2], [-228.3, 222], [-236.7, 221.9]]], ['w1047256724', [[-249.3, 233.3], [-239.8, 233.6], [-239.5, 222.1], [-249, 221.8]]], ['w1047256725', [[-267.4, 233.3], [-257.8, 233.3], [-257.8, 222.4], [-267.4, 222.4]]],
   ['w902303376', [[-258.3, 153.7], [-258.1, 167.6], [-265.8, 167.7], [-265.9, 163.7], [-270.2, 163.8], [-270.3, 153.9]]], ['w902303377', [[-268.4, 139.8], [-258.8, 139.6], [-258.7, 150.4], [-268.3, 150.6]]], ['w902303379', [[-269.4, 177.1], [-259.1, 176.9], [-258.9, 188.2], [-269.2, 188.4]]], ['lola-narrow', [[-269.2, 188.4], [-259.9, 188.3], [-259.8, 195], [-269.1, 195.1]]], ['lola-kiosk', [[-258.1, 162], [-253.9, 162], [-253.9, 167], [-258.1, 167]]], ['lola-sandwich', [[-258.1, 191.7], [-254, 191.7], [-254, 198.4], [-258.1, 198.4]]], ['w902303380', [[-269.4, 206.3], [-269.5, 196.9], [-258.2, 196.8], [-258.1, 206.1]]],
 ];
 const TIN = '#a8483c', OFFICE = (wall: string, ground: string): Look => ({ floors: 1, low: 2.9, bay: 2.7, wall, plinth: '#a9a498', trim: '#e6e0d2', frame: '#f2f1ec', front: [106], up: '.', ground, side: '.', yard: 's.', roof: 'gable', tiles: TIN, rise: 0.8, chimneys: 0, shops: 'o', ac: 0.5 });
@@ -109,6 +110,11 @@ export const KAREV_LOOKS: Record<string, Look> = {
   w1047256724: { floors: 2, low: 2.9, tall: 2.9, wall: '#aba08c', plinth: '#8f8778', trim: '#8a7f6e', frame: '#f2f0ea', front: [0], up: '=Bw', ground: '=wwD', bays: [[3.2, 3.2, 3], [6.4, 3]], rail: 'bars', railing: '#dcdad4', side: '.', yard: 'w.', roof: 'hip', tiles: '#a06048', rise: 1.5, chimneys: 1 },
   w1047256723: { floors: 2, low: 2.9, tall: 2.9, wall: '#d6d1c8', plinth: '#a9a398', trim: '#a8392f', frame: '#eceae4', front: [0], up: '=BB', ground: '=Dww', rail: 'bars', railing: '#e0d6d0', side: '.', yard: 'w.', roof: 'hip', tiles: '#96523f', rise: 1.5, chimneys: 1 },
   w1047256722: { floors: 1, low: 3, wall: '#c6ccce', plinth: '#9fa4a6', trim: '#8a8f92', frame: '#f0efea', front: [0], up: '.', ground: '=wDW', side: 'w.', yard: 'w.', roof: 'hip', tiles: '#a8684e', rise: 1.8, chimneys: 1 },
+  // Opposite the school: a house on a high base, a bungalow, Топтроникс with its gable of glass, and its board on the corner
+  w1047256721: { floors: 2, low: 2.4, tall: 2.9, wall: '#dcd6ca', plinth: '#9c958a', trim: '#8a6a58', frame: '#f0ede6', front: [0], up: '=.Bw', ground: '=.gw', rail: 'bars', railing: '#5a5f66', side: '.', yard: 'w.', roof: 'hip', tiles: '#96563f', rise: 1.7, chimneys: 1 },
+  w1047256720: { floors: 1, low: 2.9, wall: '#ddd0b6', plinth: '#a39a88', trim: '#8a6a58', frame: '#e9e6dc', front: [0], up: '.', ground: '=wwD.', bays: [[3, 2.6, 3.4, 4.4]], side: '.', yard: 'w.', roof: 'hip', tiles: '#855240', rise: 1.9, chimneys: 2, ac: 0 },
+  w1047256719: { floors: 2, low: 3, tall: 2.9, wall: '#dedad2', plinth: '#9c958a', trim: '#7a2f2c', frame: '#5f3526', front: [0], up: '=BB', ground: '=wwD', rail: 'bars', railing: '#2c2d31', side: 'w...', yard: 'w.', roof: 'gable', tiles: '#a5403a', rise: 2.9, chimneys: 1, ac: 0.3 },
+  'goco-board': { floors: 1, low: 4.6, wall: '#eceae6', plinth: '#8a8d90', trim: '#8a8d90', front: [311], up: '.', ground: '=.', side: '.', yard: '.', roof: 'flat', tiles: '#8a8d90', ac: 0 },
   'goco-laser': { floors: 2, low: 3.5, tall: 2.7, wall: '#e2e1de', plinth: '#9fa4a6', trim: '#8a8f92', frame: '#f4f4f2', front: [0], up: '=B', ground: '=.SE', bays: [[2, 2.6, 2.2]], shops: '=uuu', rail: 'solid', railing: '#35363a', side: '.', yard: 'w.', roof: 'gable', tiles: '#9aa0a3', rise: 1.5, chimneys: 0 },
   'lola-kiosk': { floors: 1, low: 2.8, wall: '#a5988a', plinth: '#8f8678', trim: '#8a6a58', frame: '#dcdad4', front: [90], up: '.', ground: '=SES', side: '.', yard: '.', roof: 'flat', tiles: '#a58f80', terrace: '#5a4a42', shops: '=xxx' },
   'lola-sandwich': { floors: 1, low: 3.1, wall: '#a89a88', plinth: '#8f8678', trim: '#8a8376', frame: '#eceae4', front: [90], up: '.', ground: '=SS', side: '.', yard: '.', roof: 'flat', tiles: '#8fa59a', terrace: '#8a7a6a', shops: '=kk', fascia: '#a89a88' },
@@ -121,6 +127,7 @@ export const KAREV_SIGNS = [
   { on: 'w902303381', face: 180, at: 0.5, w: 2.6, z: 2.65, h: 0.6, text: 'БУРЕКЏИЛНИЦА РЕКОРД', bg: '#1f1c1a', fg: '#e8c98a' }, { on: 'w902303380', face: 180, at: 0.84, w: 3.2, z: 3.35, h: 0.5, text: 'АВТО УПИ', bg: '#eceae4', fg: '#2a2c30' },
   { on: 'w902303380', face: 90, at: 0.1, w: 1.6, z: 2.3, h: 0.6, text: 'АВТО УПИ', bg: '#f4f4f2', fg: '#1f2023' }, { on: 'w902303382', face: 180, at: 0.95, w: 1.4, z: 1.9, h: 0.5, text: 'ПЗУ ПРО-МЕДИКА', bg: '#6a2040', fg: '#f4f2ee' },
   { on: 'w1047256727', face: 0, at: 0.36, w: 2.6, z: 2.3, h: 0.5, text: 'PET SHOP', bg: '#f4f2ee', fg: '#d8702a' }, { on: 'goco-laser', face: 0, at: 0.6, w: 3, z: 1.95, h: 0.5, text: 'ЛАСЕРСКО ГРАВИРАЊЕ', bg: '#26282c', fg: '#f0c84a' },
+  { on: 'goco-board', face: 311, at: 0.5, w: 4.2, z: 3, h: 0.8, text: 'ТОПТРОНИКС', bg: '#eceae6', fg: '#1c1c1e' }, { on: 'goco-board', face: 311, at: 0.5, w: 4.2, z: 2.2, h: 0.5, text: 'СЕРВИС ЗА ЕЛЕКТРОНИКА', bg: '#eceae6', fg: '#c0282c' },
   { on: 'w902303377', face: 90, at: 0.7, w: 1.2, z: 4.3, h: 0.4, text: 'OPUS SEKTILE', bg: '#e6d68a', fg: '#4a3a24' },
   ...(['office-a', 'office-b', 'office-c', 'office-d'] as const).flatMap((on, i) => [0.24, 0.74].map((at, k) => ({ on, face: 106, at, w: 2, z: 2.35, h: 0.42, text: (i + k) % 3 === 2 ? 'НОТАР' : 'АДВОКАТ', bg: (i + k) % 2 ? '#f4f3ee' : '#26364f', fg: (i + k) % 2 ? '#26364f' : '#ffffff' }))),
 ];
@@ -133,15 +140,16 @@ export const KAREV_CABINS: [Pt[], number, string, string][] = [
 type Row = (kind: PropKind, v: number, p: Pt[], s0: number, s1: number, step: number, o: number) => Tree[];
 /* 0 linden, 2 plane, 3 young, 4 chestnut; pine 11 spruce, 13 black pine: numbers as in south.ts */
 export const karevTrees = (row: Row): Tree[] => [
-  ...row('tree', 0, GOCO, 30, 104, 9.4, -4.5), ...row('tree', 2, GOCO, 108, 142, 10.5, -4.5), ['tree', -84, 123.5, 0], ['tree', -28.6, 118.7, 2],
+  ...row('tree', 0, GOCO, 30, 104, 9.4, -4.5), ...row('tree', 2, GOCO, 108, 132, 10.5, -4.5), ['tree', -84, 123.5, 0], ['tree', -28.6, 118.7, 2],
   ...row('tree', 0, [[-240, 116], [-240, 166]], 1, 50, 8.2, -2), ...row('pine', 1, [[-207, 150], [-207, 166]], 0, 16, 7, 0), ['tree', -209, 128, 0], ['tree', -201, 118, 3], ['tree', -186, 118, 0], ['tree', -178, 135, 3], ['tree', -190, 136, 0], ['pine', -172, 131, 1],
   ['pine', -133, 160, 1], ['pine', -130, 168, 1], ['tree', -132, 177, 3], ['tree', -124, 164, 0], ['tree', -118, 160, 3], ['tree', -112, 163, 0], ['tree', -121, 171, 0], ['pine', -136, 187, 1], ['tree', -96, 143, 0], ['tree', -91, 134, 0], ['tree', -98, 129, 3], ['tree', -88, 126, 0],
   ['tree', -147, 195.5, 3], ['pine', -160, 196, 1], ['tree', -178, 200, 3], ['pine', -186, 202.5, 1], ['tree', -200, 204, 0], ['tree', -214, 204, 0], ['tree', -228, 204, 0], ['tree', -237, 178, 0], ['tree', -237, 192, 3], ['tree', -155.5, 126, 0], ['tree', -156, 147, 3],
+  ['tree', -126.2, 193.2, 3], ['tree', -180.6, 220, 3], ['tree', -184.2, 219.9, 7], ['tree', -176, 224.6, 0], ['tree', -158.6, 218.2, 3], ['tree', -158.8, 228, 0], ['tree', -201.4, 220.9, 3], ['bush', -157.4, 215.6, 1], ['bush', -165, 216, 2], ['bush', -198.6, 220, 1], // the gardens opposite the school; seen
   // Ashes of the school along its fence, conifers and a bush at the gardens across; seen
   ['tree', -241.3, 201.5, 0], ['tree', -235, 204, 0], ['tree', -221, 204, 0], ['tree', -207, 204, 0], ['pine', -253.4, 220.8, 1], ['pine', -229.4, 220.6, 1], ['tree', -207, 220.8, 3], ['tree', -256.3, 202.4, 3], ['bush', -256.2, 205.2, 1], ['bush', -262.6, 220.6, 1], ['bush', -260.4, 220.7, 2], ['bush', -258, 220.6, 3],
 ];
 export const karevLamps = (along: (p: Pt[], s: number, o?: number) => { x: number; y: number; ux: number; uy: number }): [number, number, number, number][] => [
-  ...Array.from({ length: 8 }, (_, i): [number, number, number, number] => { const s = 36 + i * 27, near = s < 148, q = along(GOCO, s, near ? -7.9 : -5.4); return [q.x, q.y, Math.atan2(q.ux, -q.uy), 1]; }),
+  ...Array.from({ length: 8 }, (_, i): [number, number, number, number] => { const s = 36 + i * 27 + (i === 4 ? 7 : 0), near = s < 148, q = along(GOCO, s, near ? -7.9 : -5.4); return [q.x, q.y, Math.atan2(q.ux, -q.uy), 1]; }),
   [-105, 160.5, 0.8, 1], [-242.9, 104, Math.PI, 1], [-242.9, 132, Math.PI, 1], [-242.9, 166, Math.PI, 1], [-242.9, 198, Math.PI, 1],
 ];
 /** Where the white bars of the crossings go: a line, how far along it, from and to beside it. */

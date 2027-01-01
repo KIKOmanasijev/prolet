@@ -156,7 +156,13 @@ export function vlahov() {
     iron.tint('#6a6e70'); for (const x of [X0 + 0.2, X0 + 5.8]) iron.pipe([x, 0, Z0 + 0.2], [x, 2.75, Z0 + 0.2], 0.04, 0.04, 5);
   });
   stand([-211.3, 221], () => { const [X0, Z0] = M([-212.6, 219.7]), [X1, Z1] = M([-210, 222.5]), at = (k: number): [number, number] => [X0 + ((X1 - X0) * k) / 5, 2.45 + Math.sin((k / 5) * Math.PI) * 0.5]; for (let k = 0; k < 5; k++) { const [a, p] = at(k), [b, q] = at(k + 1); leaf.tint(k % 2 ? '#2f9a80' : '#2a8a72').quad([a, p, Z0], [b, q, Z0], [b, q, Z1], [a, p, Z1]); } iron.tint('#3a3d40'); for (const x of [X0, X1]) iron.pipe([x, 0, Z0], [x, 2.45, Z0], 0.03, 0.03, 5); });
-  for (const [x, y, c] of [[-255.6, 218.6, '#a9a69c'], [-285.4, 218.6, '#a9a69c'], [-242.2, 208.7, '#6a4632']] as const) stand([x, y], (X, Z) => hard.tint(c).pipe([X, -0.3, Z], [X, 8.6, Z], 0.17, 0.11, 8, true));
+  // Opposite the school: red iron round the garden, the empty billboard at the river
+  stand([-184, 217.5], () => {
+    const red = '#8a3a30', put = (a: Pt, b: Pt, y0: number) => pairs(walk([a, b], 1.4), (p, q) => { iron.tint(red).pipe([p[0], y0, p[1]], [p[0], 1.35, p[1]], 0.035, 0.035, 4); for (const h of [y0 + 0.15, 1.3]) iron.beam(p[0], p[1], q[0], q[1], 0.04, h - 0.02, h + 0.02); iron.pipe([p[0], y0 + 0.15, p[1]], [q[0], 1.3, q[1]], 0.012, 0.012, 3); iron.pipe([p[0], 1.3, p[1]], [q[0], y0 + 0.15, q[1]], 0.012, 0.012, 3); });
+    put([-190.7, 217.9], [-177.6, 217.1], 0.55); for (const [a, b] of [[[-194.2, 218], [-190.8, 217.9]], [[-177.4, 217.05], [-171, 215.9]]] as [Pt, Pt][]) { put(a, b, 0.6); const [p, q] = [M(a), M(b)]; hard.tint(red).beam(p[0], p[1], q[0], q[1], 0.05, 0.08, 0.7); }
+  });
+  stand([-136, 207], () => { const [a, b] = [M([-135, 204.8]), M([-137.2, 209.6])]; iron.tint('#2a3f86'); for (const p of [a, b]) iron.box(p[0] - 0.12, 0, p[1] - 0.12, p[0] + 0.12, 6.1, p[1] + 0.12); hard.tint('#a3a7aa').beam(a[0], a[1], b[0], b[1], 0.12, 2.7, 5.9); });
+  for (const [x, y, c] of [[-194.9, 217.8, '#a9a69c'], [-170.8, 215.3, '#6a4632'], [-153.5, 211.6, '#a9a69c'], [-255.6, 218.6, '#a9a69c'], [-285.4, 218.6, '#a9a69c'], [-242.2, 208.7, '#6a4632']] as const) stand([x, y], (X, Z) => hard.tint(c).pipe([X, -0.3, Z], [X, 8.6, Z], 0.17, 0.11, 8, true));
   // The side of the hardware shop: posters over a foot of yellow stones
   stand([-322.9, -14.25], () => { const w = new Side(M([-328.5, -16.3]), M([-317.3, -12.2])), r = dice(71); for (let i = 0; i < POSTERS; i++) { const s = 0.7 + i * 2.1, u = i / POSTERS; prints.quad(w.p(s, 0.95, 0.03), w.p(s + 2, 0.95, 0.03), w.p(s + 2, 3.05, 0.03), w.p(s, 3.05, 0.03), [u + 0.001, 0.004, u + 1 / POSTERS - 0.001, 0.996]); } for (let s = 0; s < w.l - 0.3; s += 0.38) for (let y = 0; y < 3; y++) { hard.tint(['#b99a62', '#cdb88a', '#a5814e', '#8f6f4a'][Math.floor(r() * 4)]); w.box(hard, s, y * 0.3 - 0.05, s + 0.33, y * 0.3 + 0.22, 0, 0.04 + r() * 0.03); } });
   // Месарница ИЛЕ in the long block
