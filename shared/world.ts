@@ -8,7 +8,7 @@ import { Footprints, type Shape } from './footprints.js';
 import { Bits, flag } from './grid.js';
 import { ALLEY, FOUNTAINS, inside, STEPS } from './looks.js';
 import { INNO_BUSHES, INNO_PAVED, INNO_ROW, INNO_SOLID, TRACK } from './innoverse.js';
-import { FROM_RING, MEDIAN, TO_RING, WEST_BENCH, WEST_ISLANDS, WEST_PAVED, WEST_RING, WEST_SOLID } from './vlahov.js';
+import { BED_END, BED_SOLID, PLANTED, FROM_RING, MEDIAN, TO_RING, WEST_BENCH, WEST_ISLANDS, WEST_PAVED, WEST_RING, WEST_SOLID } from './vlahov.js';
 import { MAALO_SOLID, NOSES } from './maalo.js';
 import { BED, BEYOND, GREEN, LANES, open as reached, POSTS, SIDES, spot } from './paunov.js';
 import { bumps, prisonTable, WING } from './station.js';
@@ -177,7 +177,7 @@ const LAMPS: Pt[] = [
   [-9, -7], [-13, 16], [-3, 34], [-17, 38], [-10, 62], [20, 62], [45, 62], [-33, 10], [-34, 32], [-40, -45],
   [-34, -18], [10, -63], [-18, -76], [25, -80], [4, -14], [-2, -9],
   [-63, -92], [-62, -128], [-68, -156], [-62, -124], [-30, -120], [-36, -148], [21, -122], [-2, -157], [62, -115], [90, -115], [89, -90], [94, -60],
-  [-94, -47], [-117, -30], [-106, 25], [-90, 63], [-118, 63], [-138, 63], [-101, 82], [-60, 110], [-27, 104], [-8, 100], [-9, 116], [50, 104], [88, 64], [108, 88], [-103, 118], [64, 101], [-50, -26], [-55, -8],
+  [-94, -47], [-117, -30], [-106, 25], [-90, 63], [-101, 82], [-60, 110], [-27, 104], [-8, 100], [-9, 116], [50, 104], [88, 64], [108, 88], [-103, 118], [64, 101], [-50, -26], [-55, -8],
 ];
 /** Market stalls around the fountain, facing south. v: what they sell. */
 const MARKET: [number, number, number][] = [[-9, -84, 0], [-4, -84, 1], [6, -84, 2], [11, -84, 3], [-12, -78, 2], [-12, -73, 3], [22, -85, 1], [22, -79, 0]];
@@ -345,7 +345,7 @@ function layPiece(S: number, W: number, H: number, OX: number, OY: number) {
     const d = Math.hypot(x - cx, y - cy);
     if (d < r + w && d > r) tiles[idx(tx, ty)] = T.Road; else if (d <= r) tiles[idx(tx, ty)] = t;
   });
-  for (const p of [...ISLANDS, ...WEST_ISLANDS, MEDIAN]) poly(p, T.Concrete);
+  for (const p of [...ISLANDS, ...WEST_ISLANDS, MEDIAN, PLANTED, BED_END]) poly(p, T.Concrete);
   near([[90, 88]], 9, (tx, ty, x, y) => { const i = idx(tx, ty); if (Math.hypot(x - 90, y - 88) < 9 && tiles[i] === T.Grass) tiles[i] = T.Concrete; }); // up to the raised bed it is all paved
   poly(FORECOURT.slabs, T.Concrete); line([[96, 101], [103, 107]], 8, T.Concrete, T.Grass); poly(FORECOURT.road, T.Road); for (const p of FORECOURT.weeds) poly(p, T.Grass);
   poly([[-51.6, 77], [-51.4, 75.6], [-46, 72.8], [-41, 72], [-41, 74.5], [-46, 74.7], [-50.6, 77]], T.Gravel); // stones between the lanes
@@ -530,7 +530,7 @@ export function buildWorld(): World {
   for (const [x, y] of TOWERS) for (const j of [-1, 0]) for (const i of [-1, 0]) at(x + i + 0.5, y + j + 0.5);
   for (const [x, y, w, d] of HUTS) for (let j = -d / 2; j < d / 2; j++) for (let i = -w / 2; i < w / 2; i++) at(x + i + 0.5, y + j + 0.5);
   for (const [x, y, , d] of CHESTS) for (let v = y - d + 0.3; v < y + d; v += 0.5) at(x, v);
-  for (const [x, y] of [...CONTAINERS, GATEPOST, ...MAALO_SOLID, ...INNO_SOLID, ...WEST_SOLID, STONE, ...TAPS]) at(x, y);
+  for (const [x, y] of [...CONTAINERS, GATEPOST, ...MAALO_SOLID, ...BED_SOLID, ...INNO_SOLID, ...WEST_SOLID, STONE, ...TAPS]) at(x, y);
   for (const [x, y] of RICE_LAMPS) post(Math.floor(x + OX), Math.floor(y + OY));
   // The small park: walls, fence, castle, slide, posts of the swings, tables
   // Keep the same reserved cells for cars. Pedestrians use the actual ledge caps.
