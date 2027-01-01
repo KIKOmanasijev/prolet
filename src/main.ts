@@ -49,7 +49,7 @@ import { news as whatsNew, reading } from './news.js';
 import { apart, bound, loudness, mates as together, mayLink, RANGE, townwide, WORTH } from '../shared/hearing.js';
 import { BANK, inReach, isOwner, OWNER } from '../shared/bank.js';
 import { DRINKS, NOTHING, TO_GO } from '../shared/drinks.js';
-import { FOOD_PRICES, FOODS } from '../shared/food.js';
+import { FOOD_PRICES, FOODS, THIRDS } from '../shared/food.js';
 import { dish } from './dish.js';
 import { broken, fit, fixCosts, fresh, fuelCosts, stationAt, unstep, type Wear } from '../shared/wreck.js';
 import { cleanStation, STATIONS, type Tuned } from '../shared/radio.js';
@@ -127,7 +127,7 @@ import { fromWeb } from './art-web.js';
 import { Falls, limit, lower } from './fall.js';
 import { against, BUMP, hop, HOP, push } from './move.js';
 import { beats as beatsOf, HAND_OVER, jumpHeight, lasts, planVault, vaultPoint, type Vault } from './vault.js';
-import { blinking, facing, GO, hash, LANDS, Motion, RUN, sipping, Track } from './motion.js';
+import { blinking, AT_MOUTH, facing, GO, hash, LANDS, Motion, RUN, sipFrame, sipping, Track } from './motion.js';
 import type { View3D } from './three/view.js';
 import type { Level, Wish } from './three/quality.js';
 import { nextSight, type Sight } from './sight.js';
@@ -427,7 +427,7 @@ function onMessage(m: ServerMsg) {
     case 'fish': fished(m); return;
     case 'tasks': today = { d: m.d, n: m.n }; return;
     case 'paint': for (const [id, color, who] of m.c) { const c = cars.get(id); if (c) c.color = color; if (who) ownedBy.set(id, who); else ownedBy.delete(id); } return;
-    case 'needs': { const tip = asks_of.set(m.n); if (tip) toast(tip); return; }
+    case 'needs': { fullCup = !!m.sip; const tip = asks_of.set(m.n); if (tip) toast(tip); return; }
     case 'health': { const less = health.set(m.hp, m.full); if (m.why && less > 0) { toast(m.why); if (me.car === null) jolt(Math.min(12, less * 0.4)); } return; }
     case 'bump': return bumped(m);
     case 'faint': return fainted(m.x, m.y);
@@ -2186,6 +2186,16 @@ const asks_of = new Asks((i, helps) => {
   if (!playing || jailed) return;
   const [name, [x, y]] = [...TOILETS].sort((a, b) => Math.hypot(a[1][0] + OX - me.x, a[1][1] + OY - me.y) - Math.hypot(b[1][0] + OX - me.x, b[1][1] + OY - me.y))[0]; guide(`тоалет: ${name}`, x + OX, y + OY);
 });
+/** A drink I have not touched yet; when I lift it, and the thirds of my plate eaten so far. */
+let fullCup = false, sipAt = 0, sipTold = false, bitten = 0;
+/** Frame of my first sip, or null; tells the server what goes into the mouth. */
+function mySip(now: number, has: boolean, plate: { left: number; for: number } | null): number | null {
+  if (!plate?.left || plate.for < 1500) bitten = 0; else { const n = THIRDS - plate.left + 1; if (n > bitten) { bitten = n; net.send({ t: 'swallow', what: 'food' }); } }
+  if (!has) { sipAt = 0; return null; }
+  if (!sipAt) { if (fullCup) { sipAt = now + 900; sipTold = false; } return null; }
+  const t = now - sipAt, f = sipFrame(t); if (t >= AT_MOUTH && !sipTold) { sipTold = true; net.send({ t: 'swallow', what: 'drink' }); }
+  if (t > 0 && f === null) sipAt = 0; return f;
+}
 let relief = 0;
 function relieve() {
   if (relief) return; if (asks_of.now && asks_of.now[WC] > 96) return toast('Не ти се оди сега.');
@@ -2422,7 +2432,11 @@ function frame(now: number) {
       if (p.job?.drink !== undefined && p.table === null && p.car == null) { const on = b.speed > 0.3; anim = on ? 'traywalk' : 'trayidle'; if (!on) frame = 0; }
       const plate = seated ? waiter.plate(p.id, now) : null;
       const lid = now - p.lidAt < 260 ? 'half' : p.laptop ? 'open' : null;
-      if (seated && (p.talking || now < p.yellUntil)) { anim = 'talk'; frame = Math.floor(now / 340) % 4; }
+      // The first sip of a new drink comes as soon as it is there, and only that quenches the thirst; to go, one stops for it
+      const cup = served ?? (p.table === null && p.car == null && anim === 'idle' && p.drink !== null && p.drink >= 0 ? p.drink : null);
+      if (p.id === myId) sip = mySip(now, cup !== null, plate); if (sip === null && served === null && cup !== null) sip = sipping(p.id, clock);
+      if (sip !== null) { anim = 'sip'; frame = sip; }
+      else if (seated && (p.talking || now < p.yellUntil)) { anim = 'talk'; frame = Math.floor(now / 340) % 4; }
       else if (served !== null && (sip = sipping(p.id, clock)) !== null) { anim = 'sip'; frame = sip; }
       else if (plate?.left && (clock + hash(p.id)) % 5200 < 3600) { anim = 'type'; frame = Math.floor(clock / 230) % 4; } // knife and fork
       else if (seated && lid === 'open') { anim = 'type'; const t = (clock + hash(p.id)) % 7000; frame = t < 5000 ? Math.floor(t / 125) % 4 : 0; } // stops to think now and then
@@ -2438,7 +2452,7 @@ function frame(now: number) {
         reaction, bruise: bruise(p.hitAt, now), id: p.id, name: p.name, level: p.id === myId ? work.shown : p.level ?? 1, founder: p.founder, chief: p.chief, wed: p.wed, turn: p.shine?.t, outfit: { look: lookFor(p.name, p.look), wear: up(b.x) && !inHut(b.x, b.y) ? (p.wear ?? 0) | JACKET : (p.wear ?? 0) | feastWear(p.wed ?? 0), ...(p.cook ? { apron: '#f1eee6' } : p.trade ? { apron: APRONS[p.trade] } : p.job?.k === 'waiter' && { apron: '#33323c' }), ...((p.cook || p.job || p.trade) && p.apron !== undefined && { apron: CLOTHES.colours[p.apron] }), ...(p.vest && { apron: '#f07818' }) }, x: b.x + (five?.dx ?? 0), y: b.y + (five?.dy ?? 0), anim, frame, heading: five?.angle === undefined ? b.heading : (Math.round(five.angle / (Math.PI / 4)) + 8) % 8, angle: five?.angle ?? b.angle, hand: chairs.held(p.id) !== undefined ? CHAIR : p.hand || (isPress(lookFor(p.name, p.look)) && !seated && p.table === null && !p.leash && togo === null && !p.job?.drink || p.job?.k === 'photo' && p.table === null ? CAMERA : p.hand), aims: now < (p.aimUntil ?? 0) || (p.id === myId && finder.open), raise: five?.raise ?? tumble(p.id, now), leap: leap?.leap, air: leap?.air, over: leap?.over, phase: b.cycle, speed: b.speed, down: b.down, blink: !!p.asleep || blinking(p.id, clock), verified: p.verified, asleep: !!p.asleep,
         seat: b.seated && p.table !== null ? { table: p.table, dir: seatOf(p).dir } : null,
         atTable: p.asleep ? p.table !== null && !world.tables[p.table].bench : p.table !== null || p.mic, mic: p.mic, bank: p.bank, muted: muted.has(p.id), talking: p.talking, bubble: p.bubble,
-        plate, laptop: seated ? lid : null, cup: sip === null ? served : null, holds: sip !== null ? { drink: served!, tray: false } : p.job?.drink !== undefined ? { drink: p.job.drink, tray: true } : togo !== null ? { drink: togo, tray: false } : null,
+        plate, laptop: seated ? lid : null, cup: sip === null ? served : null, holds: sip !== null ? { drink: cup!, tray: false } : p.job?.drink !== undefined ? { drink: p.job.drink, tray: true } : togo !== null ? { drink: togo, tray: false } : null,
       });
     }
     if (mine) { camX = mine.x; camY = mine.y; }

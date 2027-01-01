@@ -57,6 +57,10 @@ test('all five gears are used in every car, and the engine never turns faster th
   for (const [, top] of ONE) { expect(gearOf(top * 0.9, top)).toBe(5); expect(gearOf(-1, top)).toBe(0); for (let v = 0; v <= top; v += 0.1) { expect(revs(v, top)).toBeGreaterThanOrEqual(0); expect(revs(v, top)).toBeLessThanOrEqual(1); } }
 });
 
+test('at the limit of the town every car goes along quietly in fourth', () => {
+  for (const [m, top] of ONE) { expect(gearOf(CRUISE, top), m).toBe(4); expect(revs(CRUISE, top), m).toBeLessThan(0.56); expect(gearOf(CRUISE * 0.9, top), m).toBe(4); }
+});
+
 test('with the foot down and hands off, the aid takes every car past a lamp', () => {
   const field: World = { ...buildWorld(), solid: new Uint8Array(W * H), tiles: new Uint8Array(W * H) as World['tiles'], props: [{ kind: 'lamp', x: 50.5, y: 60.95, v: 0 }] }; field.solid[idx(50, 60)] = 1;
   for (const [m] of ONE) for (const v of [5, 10, 18]) for (const x of [49.7, 50.3, 50.8]) { const c = { ...car(m, v), x, y: 90 }; let hit = 0; for (let i = 0; i < 300 && c.y > 55; i++) { const a = c.a; drive(c, 1 / 60, 1, assist(field, [], c, 1 / 60, 0, false), false); hit = Math.max(hit, roll(field, [], c, 1 / 60, a)); } expect(hit, `${m} at ${x}`).toBe(0); expect(c.y).toBeLessThanOrEqual(55); }

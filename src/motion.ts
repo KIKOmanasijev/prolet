@@ -194,6 +194,8 @@ export class Motion {
 /** A steady number from an id, so everybody sees the same person sip at the same moment. */
 export const hash = (id: string) => { let h = 2166136261; for (let i = 0; i < id.length; i++) h = Math.imul(h ^ id.charCodeAt(i), 16777619); return h >>> 0; };
 const SIP = [0, 1, 2, 3, 3, 3, 3, 3, 2, 1, 0];
+/** The frame of a sip that began so many ms ago, and when the cup is at the mouth. */
+export const sipFrame = (ms: number): number | null => (ms < 0 ? null : SIP[Math.floor(ms / 140)] ?? null), AT_MOUTH = 560;
 /** Frame of the sip somebody is taking right now, or null. */
 export function sipping(id: string, clock: number): number | null {
   const h = hash(id), every = 11_000 + (h % 8000), t = (clock + h) % every;

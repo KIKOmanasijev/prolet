@@ -22,13 +22,13 @@ export const CLASSES: Record<ModelId, Class> = {
   golf: 'medium', passat: 'medium', a4: 'medium', cclass: 'medium', eclass: 'medium', astra: 'medium', octavia: 'medium', focus: 'medium', duster: 'medium', p407: 'medium',
   golf2: 'slow', p206: 'slow', clio: 'slow', punto: 'slow', yugo: 'slow', yaris: 'slow', c3: 'slow',
 };
-/** From these parts of its top speed on a car is in the next gear. */
-const GEARS = [0, 0.18, 0.36, 0.56, 0.8];
+/** From these speeds on a car is in the next gear, in m/s: at the limit of the town it goes along quietly in fourth. The fifth is for going faster, and comes later the faster the car is. */
+const GEARS = (top: number) => [0, 3.2, 6.6, 10.4, 11 + top * 0.3];
 /** 0 is reverse. */
-export const gearOf = (v: number, top: number) => (v < -0.1 ? 0 : GEARS.reduce((g, from, i) => (v >= from * top ? i + 1 : g), 1));
+export const gearOf = (v: number, top: number) => (v < -0.1 ? 0 : GEARS(top).reduce((g, from, i) => (v >= from ? i + 1 : g), 1));
 /** How fast the engine turns, 0 to 1: it climbs in every gear and falls when the next one goes in. */
 export function revs(v: number, top: number) {
   const g = gearOf(v, top); if (!g) return Math.min(1, -v / 5);
-  const from = GEARS[g - 1] * top, to = (GEARS[g] ?? 1.08) * top;
-  return (g === 1 ? 0 : 0.35) + ((v - from) / (to - from)) * (g === 1 ? 0.9 : 0.55);
+  const all = GEARS(top), from = all[g - 1], to = all[g] ?? top * 1.08;
+  return (g === 1 ? 0 : 0.25) + ((v - from) / (to - from)) * (g === 1 ? 0.8 : g === 5 ? 0.7 : 0.5);
 }

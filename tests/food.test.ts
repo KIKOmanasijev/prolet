@@ -16,7 +16,7 @@ test('a meal is ordered at a table in Prolet, costs money, does good, and is eat
   const t = town(); t.say({ t: 'meal', food: 1 }); expect(t.me().food ?? null).toBeNull(); expect(t.coins()).toBe(300);
   const kept = t.room.purses.open('Ana'.padEnd(24, 'x')); kept.hp = 40;
   t.say({ t: 'sit', table: 0, mic: false }); t.say({ t: 'laptop', on: true }); t.say({ t: 'meal', food: FOODS.length }); expect(t.me().food ?? null).toBeNull(); t.say({ t: 'meal', food: 1 });
-  expect(t.me()).toMatchObject({ food: 1, laptop: false }); expect(t.coins()).toBe(300 - FOOD_PRICES[1]); expect(t.c.last('health')!.hp).toBe(40 + MEAL_HEALS);
+  expect(t.me()).toMatchObject({ food: 1, laptop: false }); expect(t.coins()).toBe(300 - FOOD_PRICES[1]); expect(kept.hp).toBe(40); t.say({ t: 'swallow', what: 'food' }); expect(t.c.last('health')!.hp).toBe(40 + MEAL_HEALS);
   t.say({ t: 'meal', food: 0 }); expect(t.me().food).toBe(1); expect(t.coins()).toBe(300 - FOOD_PRICES[1]); expect(t.c.last('note')!.text).toContain('изеди'); t.say({ t: 'laptop', on: true }); expect(t.me().laptop).toBe(false);
   t.wait(PLATE + 5000); expect(t.me().food).toBeNull(); t.say({ t: 'meal', food: 2 }); expect(t.me().food).toBe(2); expect(t.coins()).toBe(300 - FOOD_PRICES[1] - FOOD_PRICES[2]);
   t.wait(PLATE + 5000); t.say({ t: 'meal', food: 0 }); expect(t.me().food).toBeNull(); expect(t.c.last('note')!.text).toContain('чини'); // no money left
