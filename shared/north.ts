@@ -94,8 +94,13 @@ const SHOP = (front: number[], wall: string, ground: string, shops: string, more
 const HOME = (front: number[], wall: string, floors: number, up: string | string[], ground: string, shops = 'x', more: Partial<Look> = {}): Look => ({ floors, low: 3.3, tall: 2.9, bay: 3, wall, plinth: '#8a8378', trim: '#e4dcca', frame: '#f0ede6', front, up, ground, side: 'w.w', yard: 'wBw', rail: 'bars', railing: '#4e4f52', roof: 'hip', tiles: '#a8492f', chimneys: 1, shops, ac: 0.25, ...more });
 export const NORTH_LOOKS: Record<string, Look> = {
   /* ---- Маршал Тито, west side, from the south ---- */
-  w863289752: HOME([180, 90], '#dccba6', 2, 'wWw', 'SES', 'b', { paint: ['#3a3d41', '#3a3d41', '#3a3d41'], frame: '#2a2c2f' }), w863289753: HOME([80, 90], '#d8d2c4', 2, 'wBw', 'SES', 'k', { base: '#1c1d1f', frame: '#1c1d1f' }),
-  w863289754: HOME([90], '#a5a7a8', 2, 'wWw', 'SES', 'o', { trim: '#c9cbcc' }), w863289755: HOME([85], '#a5a7a8', 2, 'wWw', 'SES', 'ox', { trim: '#c9cbcc' }),
+  // The bend at the quay, each shop in its own house: seen from five spots on the street in 2026
+  w863289750: HOME([136], '#cbbfa9', 3, ['OBB', 'wBB'], '=DSES', '=tttt', { frame: '#f2f0ea', trim: '#b9ad97', rail: 'solid', railing: '#cdbf9f' }),
+  w863289751: HOME([129], '#e0dacb', 2, 'wBB', '=DSS', '=xxx', { rail: 'solid', railing: '#dcd5c4' }),
+  w863289752: HOME([120], '#d3ccbe', 2, 'wWB', '=ESS', '=ooo', { base: '#55595f', frame: '#eceae3', rail: 'solid', railing: '#d3ccbe' }),
+  w863289753: HOME([99], '#b9a88f', 3, ['OOOO', 'wwBB'], '=SESS', '=bbbb', { base: '#3a3d41', fascia: '#3a3d41', frame: '#2a2c2f', rail: 'solid', railing: '#8d8274', roof: 'flat', tiles: '#8f8f8c' }),
+  w863289754: HOME([88], '#d2d3d2', 3, ['wBB', 'wBB'], '=ESE', '=kkx', { base: '#1c1d1f', frame: '#eceae3', rail: 'solid', railing: '#e8e6e0' }),
+  w863289755: HOME([75], '#b4b8ba', 2, 'WWB', '=SESE', '=ooyy', { trim: '#c9cbcc' }),
   diwienn: SHOP([69, 160], '#3b3c40', '=SE', '=xx', { low: 4.6, bay: 3, frame: '#141416', trim: '#141416', tiles: '#5a5b5e', base: '#17181a' }),
   halkbank: { floors: 2, low: 3.9, tall: 3.4, bay: 2.8, wall: '#e6dfc9', base: '#a9abad', plinth: '#8b8d8f', trim: '#2456a8', frame: '#e8e8e4', front: [70, 340], up: 'WWWWW', ground: '=SSESS', side: 'WWW', yard: 'w.w', roof: 'flat', tiles: '#a9a9a4', shops: '=ooooo', ac: 0.2 },
   w863286271: { floors: 2, low: 4, tall: 3.8, bay: 3.2, wall: '#f2f1ec', plinth: '#8d8a83', trim: '#dcdad3', frame: '#8c9094', front: [72, 343], up: 'WWWWWWWW', ground: '=WWWEEWWW', side: 'WW', yard: 'w.w', roof: 'flat', tiles: '#a19e96', shops: 'o', ac: 0.15 },
@@ -132,7 +137,10 @@ export const NORTH_LOOKS: Record<string, Look> = {
 
 /** Same as in south-looks.ts: which house, which wall, where on it, then what is written there. */
 export const NORTH_SIGNS = [
-  { on: 'w863289752', face: 180, at: 0.5, w: 4.4, z: 2.75, h: 0.6, text: 'КАМЕЛ', bg: '#2a2c2f', fg: '#f2e2c0' }, { on: 'w863289753', face: 90, at: 0.5, w: 4.6, z: 2.75, h: 0.6, text: 'КАЈ СОМАЏО', bg: '#1c1d1f', fg: '#f4f2ea' }, { on: 'w863289754', face: 90, at: 0.5, w: 5, z: 2.75, h: 0.5, text: 'СМЕТКОВОДСТВЕНО БИРО', bg: '#2456a8', fg: '#ffffff' },
+  { on: 'w863289752', face: 120, at: 0.6, w: 4, z: 2.5, h: 0.7, text: 'EUROLINK', bg: '#f2f2ee', fg: '#1d2a33' }, { on: 'w863289753', face: 99, at: 0.376, w: 3.1, z: 2.75, h: 1, text: 'КАМЕЛ', bg: '#d2b184', fg: '#8a2f26' },
+  { on: 'w863289754', face: 88, at: 0.36, w: 3.2, z: 2.65, h: 0.7, text: 'Кај Сомаџо', bg: '#1c1d1f', fg: '#c9a24a', script: true }, { on: 'w863289755', face: 75, at: 0.27, w: 2.7, z: 2.6, h: 0.75, text: 'СМЕТКОВОДСТВЕНО БИРО', bg: '#1f3f96', fg: '#ffffff' },
+  { on: 'w863289755', face: 75, at: 0.53, w: 1.9, z: 2.65, h: 0.6, text: 'MoneyGram', bg: '#f2f2ee', fg: '#d8262c' }, { on: 'w863289755', face: 75, at: 0.89, w: 1.3, z: 2.2, h: 0.5, text: 'HAPPY CORNER', bg: '#1d1d1d', fg: '#f2f2ee' },
+  { on: 'w863289750', face: 136, at: 0.62, w: 2.6, z: 2.55, h: 0.55, text: 'ФЛОРА', bg: '#e9efe4', fg: '#3f7a3a' },
   { on: 'diwienn', face: 69, at: 0.5, w: 5, z: 3.5, h: 0.9, text: 'DIWIENN SLOT', bg: '#141416', fg: '#e0b84a' }, { on: 'halkbank', face: 70, at: 0.5, w: 7, z: 6.4, h: 0.95, text: 'HALKBANK', bg: '#e6dfc9', fg: '#1f4f9a' }, { on: 'halkbank', face: 70, at: 0.5, w: 12, z: 3.3, h: 0.55, text: 'ХАЛКБАНК АД СКОПЈЕ', bg: '#1f4f9a', fg: '#ffffff' },
   { on: 'w863286271', face: 72, at: 0.5, w: 8, z: 3.55, h: 0.75, text: 'БИБЛИОТЕКА „ИСКРА“', bg: '#8c9094', fg: '#c8202a', o: 1.2 }, { on: 'w863287978', face: 73, at: 0.5, w: 4.4, z: 5.2, h: 1.6, text: 'МКЦ', bg: '#7f8488', fg: '#ffffff' },
   { on: 'tito-block-a', face: 110, at: 0.19, w: 6, z: 2.85, h: 0.6, text: 'ТЕКСТИЛ', bg: '#e6dcc4', fg: '#2456a8' }, { on: 'tito-block-a', face: 110, at: 0.87, w: 4.6, z: 2.85, h: 0.6, text: 'ЛИНО', bg: '#f4e06a', fg: '#c8324a' }, { on: 'tito-block-b', face: 113, at: 0.18, w: 7, z: 2.85, h: 0.65, text: 'АПТЕКА ЛЕК-ФАРМ', bg: '#2456a8', fg: '#ffffff' },

@@ -38,12 +38,12 @@ export const CENTRE_LOOKS: Record<string, Look> = {
   'w874438249': { ...OCHRE, shops: 'kmcoec' }, 'w874438250': { ...OCHRE, shops: 'mpbcek' }, 'w874438251': { ...OCHRE, front: [120, 180], shops: 'cckock' },
   // Along Маршал Тито with a tiled roof (Стопанска банка), and the wing to the yard; from above and a little of it seen across the river
   'w874438252': { ...OCHRE, front: [60, 90], shops: 'ooecpc', roof: 'hip', tiles: '#a65a40', rise: 2.6 },
-  'w874438961': { ...OCHRE, floors: 4, wall: '#d8cbb0', front: [300, 0], up: 'wWBwWw', ground: 'wSwDwS', roof: 'hip', tiles: '#a65a40', rise: 2.6, shops: 'ooxc' },
+  'w874438961': { ...OCHRE, floors: 3, wall: '#cdcdc7', plinth: '#56625e', frame: '#5f6d66', trim: '#8f9a94', front: [322], up: 'www', ground: 'www', side: 'www', yard: 'www', rise: 2.2, roof: 'hip', tiles: '#a65a40' }, // grey offices; seen
   // The bent house: cream, two floors of windows and a red tin mansard above. Seen
   'w874438255': { floors: 2, low: 3.6, tall: 3, bay: 3.1, wall: '#e0d3b4', plinth: '#9a948a', trim: '#efece4', frame: '#f4f3ef', front: [270, 300], up: 'WwW', ground: 'WwDW', side: 'w.w', yard: 'wWw', roof: 'flat', tiles: '#8d8474', top: { back: 0.4, wall: '#a83430', up: '.w.w', roof: 'hip', tiles: '#a83430' }, shops: 'oox', ac: 0.35 },
   // White, with one bay framed in bright green, balconies glazed in on top. Seen
   'w874438256': { floors: 4, low: 3.4, tall: 2.95, bay: 3.2, wall: '#e9e9e6', plinth: '#77756f', trim: '#6da84a', frame: '#f4f4f2', front: [270, 180], up: ['wWWw', 'wWWw', 'CCCC'], ground: 'DWWW', side: 'w.B', yard: 'wBBw', rail: 'bars', railing: '#c9cac8', roof: 'flat', tiles: FLAT, chimneys: 2, shops: 'ok', ac: 0.5 },
-  'w863289759': HOUSE('#dccfae', 2), // guess
+  'w863289759': HOUSE('#ddd6c8', 2, undefined, { front: [142], up: 'wwBB', ground: '=SESE', shops: '=iimm', bay: 2.9 }), // seen
   // Старата касарна, on the hill: roof from above, walls a guess
   'w863360437': { floors: 4, low: 3.6, tall: 3.3, bay: 3.2, wall: '#e3d8bf', plinth: '#8f887a', trim: '#f0ebdf', frame: '#f0ede6', front: [180], up: 'www', ground: 'wwDww', side: 'w.w', roof: 'hip', tiles: '#a5503a', rise: 3, chimneys: 4 },
   // The primary school Ристо Јуруков: dusty red hipped roofs from above; white concrete, brick between it, red edges, seen from the south
@@ -236,6 +236,8 @@ export const CENTRE_NAMES: { text: string; x: number; y: number; w: number; z: n
   { text: 'BAGS MANIA', x: -170.2, y: -172.6, w: 3, z: 3.1, h: 0.6, bg: '#3a2a3c', fg: '#f1efe9' },
   // The tall one on the Треска building; seen
   { text: 'AMBASSADOR', x: -192.2, y: -193.5, w: 2.1, z: 9.9, h: 12.4, bg: '#1b191a', fg: '#dba93c', down: true },
+  // In the bend at the quay; seen, Еликсир from the map
+  { text: 'ACCENT', x: -222.8, y: -350.6, w: 3.4, z: 2.35, h: 0.6, bg: '#8f8a86', fg: '#1a1b20' }, { text: 'ЕЛИКСИР', x: -218.7, y: -353.8, w: 2.6, z: 2.5, h: 0.5, bg: '#2f7a4a', fg: '#f2f2ea' },
   // Across the street; seen
   { text: 'ДОМАШНА КУЈНА', x: -199, y: -302.4, w: 3, z: 2.9, h: 0.8, bg: '#c94a26', fg: '#f4f2ee', script: true },
   { text: 'Lila', x: -194.5, y: -302.4, w: 3, z: 1, h: 0.9, bg: '#2456a4', fg: '#f0d23a' },
@@ -324,4 +326,6 @@ export const CENTRE_TREES: [number, number, number][] = [
   // The school yard; above
   [-237, 99.5, 0], [-177, 103, 0], [-172, 97, 0], [-211.5, 120.5, 0], [-196.5, 127, 0], [-184, 124, 0], [-140, 146, 0],
   ...WEST_TREES,
+  // Dark plums and a ball tree at the wall of the offices in the bend at the quay; seen
+  [-194.4, -360.0, 7], [-199.5, -356.1, 6], [-204.5, -352.2, 7],
 ];

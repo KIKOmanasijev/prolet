@@ -55,3 +55,9 @@ it('in front of the towers: the platform between the two blocks is open, and so 
   const at = (x: number, y: number) => blocked(buildWorld(), x + OX, y + OY);
   expect(at(-181, -229)).toBe(false); expect(at(-181, -240)).toBe(true); expect(at(-178, -218)).toBe(true); expect(at(-172, -271)).toBe(false); expect(at(-174.5, -271)).toBe(false);
 });
+
+it('the shops in the bend at the quay have pavement at the door, the offices across have asphalt bays', () => {
+  const { tiles } = buildWorld(), at = (x: number, y: number) => tiles[Math.floor(y + OY) * W + Math.floor(x + OX)];
+  for (const [x, y] of [[-210, -357.5], [-203, -365.5], [-197.5, -373], [-194, -383], [-193.5, -392]]) expect(at(x, y), `${x}, ${y}`).toBe(T.Concrete);
+  for (const [x, y] of [[-197, -362], [-201, -359], [-205, -356]]) expect(at(x, y), `${x}, ${y}`).toBe(T.Road);
+});

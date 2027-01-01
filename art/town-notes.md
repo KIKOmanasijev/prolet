@@ -617,3 +617,11 @@ Street picture of June 2026 from ул. Димитар Влахов (enlarged), t
 - **Guessed:** the south and west sides of the grey block, and that Aquarium is in it (the map lists it there).
 - **Different in reality:** the shops under the terrace are half a storey below the square, down some steps. Here they are level with it.
 - `faces` in a Look now also works on a side that is not a front, for the ground floor.
+
+## The bend where Димитар Влахов meets the quay (1.176.13)
+Street pictures of June 2026 from five spots, with the real place of the camera taken from the page address and the edges of the shops crossed with the outlines of the houses; looked at only.
+
+- **Seen:** from south to north ACCENT, a shop under a green awning, the house with the flower balconies, the white house number 6, EUROLINK, КАМЕЛ, Кај Сомаџо, accountants, MoneyGram, Happy Corner. Before, three of these signs hung one house too far south. Pavement up to the walls; grey offices across with nose-in parking, two dark plums and a ball tree.
+- **From the map only:** Флора and Еликсир by name.
+- **Posts:** eleven, a gap, then six, 1.9 m apart, on the middle line of the street at the square. They are `RUBBER` in shared/walk.ts and stop nobody; tests/standing.test.ts knows them.
+- **Guessed:** the goods behind the windows, the roof colours, the back walls.

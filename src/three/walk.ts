@@ -1,7 +1,7 @@
 /** What stands along the streets around the park and never moves: gates, the chain in front of the post office, sunshades, bollards. The places are in shared/walk.ts. */
 import * as THREE from 'three';
 import { OX, OY } from '../../shared/world.js';
-import { BILLBOARD, BOLLARDS, FENCES, PERGOLA, RIVER_SHADES, SHADES } from '../../shared/walk.js';
+import { BILLBOARD, BOLLARDS, FENCES, PERGOLA, RIVER_SHADES, RUBBER, SHADES } from '../../shared/walk.js';
 import { bend } from './land.js';
 import { many, Shape, type V3 } from './shape.js';
 
@@ -41,6 +41,7 @@ export function walk() {
   { const x = OX - 43.4, a = OY - 66.7, b = OY - 60; iron.tint('#5b5f66'); for (const z of [a, b]) for (const d of [-0.18, 0.18]) iron.pipe([x + d, 0, z], [x + d, 4.4, z], 0.05, 0.05, 6); for (const y of [4.1, 4.4]) iron.pipe([x, y, a], [x, y, b], 0.035, 0.035, 5); cloth.tint('#e9e7e0').quad([x - 0.08, 3.3, a + 1.2], [x - 0.08, 3.3, b - 1.2], [x - 0.08, 4.05, b - 1.2], [x - 0.08, 4.05, a + 1.2]); }
 
   /* ---- bollards; hardly one of them stands straight ---- */
+  const rubber = new Shape(); rubber.tint('#2a2b2d').lathe(0, 0, 0, [[0.11, 0], [0.11, 0.03], [0, 0.04]], 8); for (const [c, a, b] of [['#d8432a', 0.03, 0.42], ['#f0efea', 0.42, 0.5], ['#d8432a', 0.5, 0.57], ['#f0efea', 0.57, 0.65], ['#d8432a', 0.65, 0.75]] as const) rubber.tint(c).pipe([0, a, 0], [0, b, 0], 0.045, 0.045, 7, b === 0.75); g.add(many(rubber.mesh(hard), RUBBER.map(([x, y]) => ({ x: x + OX, z: y + OY, turn: 0 }))));
   const post = new Shape().tint('#6f757c'); post.pipe([0, 0, 0], [0.09, 0.85, 0.02], 0.055, 0.05, 7, true); g.add(many(post.mesh(hard), BOLLARDS.map(([x, y], i) => ({ x: x + OX, z: y + OY, turn: i * 2.4 }))));
 
   bend(iron); bend(stone); g.add(iron.mesh(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.5 })), stone.mesh(hard), cloth.mesh(soft));

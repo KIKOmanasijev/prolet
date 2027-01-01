@@ -82,6 +82,8 @@ export const SHADES: Pt[] = [...RIVER_SHADES, [-11, -15], [-9.9, -9]];
 export const PERGOLA: Pt[] = [[-69.5, -92], [-64.5, -92], [-65.5, -85.5], [-69.5, -85.5]];
 /** On a concrete post at the corner of the culture centre. */
 export const BILLBOARD: Pt = [21.5, -116.5];
+/** Red and white posts of rubber down the middle of Димитар Влахов at the square, so that nobody turns left. Cars just bend them, so they stop nobody here. */
+export const RUBBER: Pt[] = [...Array.from({ length: 11 }, (_, i): Pt => [-191.2 + i * 1.88, -294.7]), ...Array.from({ length: 6 }, (_, i): Pt => [-163.9 + i * 1.8, -294.7])];
 /** Posts at the kerb, most of them leaning. */
 export const BOLLARDS: Pt[] = [[-223.6, -292], [-225.8, -291.6], [-227.4, -290], [-228, -287.6], ...Array.from({ length: 16 }, (_, i): Pt => [5 + i * 2.9, 82.6]), ...Array.from({ length: 24 }, (_, i): Pt => [-139 + i * 2.8, 66.2]), ...Array.from({ length: 13 }, (_, i): Pt => [26 - i * 1.53, -116.5 - i * 2.6]), ...Array.from({ length: 5 }, (_, i): Pt => [27.6 - i * 0.35, -101.5 - i * 2.4])];
 /**
