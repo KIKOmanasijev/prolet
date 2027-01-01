@@ -2,6 +2,7 @@
 import { stumblePose } from './contact.js';
 import { bracePose } from '../car-hit.js';
 import * as THREE from 'three';
+import { shareBones } from './send.js';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { CAMERA, JACKET, SANTA, SHADES } from '../../shared/bag.js';
 import { CAMO, DRESS, HAIR_COLOR, isGirl, isPress, jacketOf, PANTS, PRESS_WORD, SHIRT, shirtOf, SKIN, SKIRT, TIGHTS } from '../../shared/look.js';
@@ -204,6 +205,7 @@ export class Person {
     if (outfit.camo) this.pockets(model);
     leanMoving(model, () => this.far, (m) => ((m as THREE.SkinnedMesh).isSkinnedMesh ? unpacked(m as THREE.SkinnedMesh).getMaxScaleOnAxis() : 1)); this.root.add(model);
     if (this.top.children.length) { this.top.traverse((o) => { o.castShadow = true; this.casts.push(o); }); this.root.add(this.top); }
+    shareBones(this.root);
   }
   /** Big pockets with a flap on the outside of both thighs, which move with them. */
   private pockets(model: THREE.Object3D) {

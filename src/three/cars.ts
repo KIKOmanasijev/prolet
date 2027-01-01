@@ -1,5 +1,6 @@
 /** The cars of the town. Anyone can drive them, so they are placed anew in every picture. */
 import * as THREE from 'three';
+import { many, send } from './send.js';
 import { shedAll, slim } from './slim.js';
 import { rng } from '../../shared/world.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -199,7 +200,7 @@ export class Cars3D {
       const v = dt > 0 ? ((c.x - r.x) * Math.sin(c.a) - (c.y - r.z) * Math.cos(c.a)) / dt : 0, turn = dt > 0 ? Math.atan2(Math.sin(c.a - r.a), Math.cos(c.a - r.a)) / dt : 0, calm = Math.abs(v) < 45, k = 1 - Math.exp(-dt * 6), lim = (x: number, m: number) => Math.max(-m, Math.min(m, x));
       const speed = calm ? r.v + (v - r.v) * k : 0, push = dt > 0 ? (speed - r.v) / dt : 0;
       if (calm) r.spin = (r.spin - (v * dt) / 0.33) % (Math.PI * 2); r.steer += ((c.steer !== undefined ? c.steer * LOCK : Math.abs(speed) > 0.5 ? lim(Math.atan((2.6 * turn) / speed), LOCK) : r.steer) - r.steer) * k;
-      r.pitch += (lim(push * 0.004, 0.03) - r.pitch) * k; r.roll += (lim(turn * speed * 0.005, 0.045) - r.roll) * k; Object.assign(r, { a: c.a, x: c.x, z: c.y, v: speed });
+      r.pitch += (lim(push * 0.004, 0.03) - r.pitch) * k; r.roll += (lim(turn * speed * 0.005, 0.045) - r.roll) * k; if (Math.abs(r.pitch) + Math.abs(r.roll) < 1e-5) r.pitch = r.roll = 0; Object.assign(r, { a: c.a, x: c.x, z: c.y, v: Math.abs(speed) < 1e-4 ? 0 : speed }); // or it leans ever less for minutes
       if (Math.hypot(c.x - x, c.y - z) > 32 && !seen(c.x, c.y, 3)) continue; // closer ones may throw a shadow into the picture
       const k8 = OWNED.indexOf(c.color), mine = this.own[k8];
       if (mine) {
@@ -227,12 +228,11 @@ export class Cars3D {
       if (c.color === TAXI || c.color === STICKERS) this.signs.setMatrixAt(taxis++, M);
       if (c.lights && night > 0.05) { M.compose(P, Q.setFromEuler(E.set(0, -c.a, 0)), one); this.beams.setMatrixAt(on, M); this.glare.setMatrixAt(on++, M); }
     }
-    this.kinds.forEach((l, k) => l.forEach((o) => { o.count = n[k]; o.instanceMatrix.needsUpdate = true; if (o.instanceColor) o.instanceColor.needsUpdate = true; }));
-    this.own.forEach((l, k) => l?.forEach((o) => { o.geometry.attributes.go.needsUpdate = o.geometry.attributes.dent.needsUpdate = true; o.count = own[k]; o.instanceMatrix.needsUpdate = true; }));
+    this.kinds.forEach((l, k) => l.forEach((o) => many(o, n[k])));
+    this.own.forEach((l, k) => l?.forEach((o) => { many(o, own[k]); if (own[k]) for (const a of ['go', 'dent']) send(o.geometry.attributes[a] as THREE.BufferAttribute, own[k]); }));
     if (next && this.wait % 8 === 0 && !this.busy) this.make(next);
-    for (const m of this.made.values()) for (const [k, o] of [m.near, m.middle].entries()) { o.count = m.n[k]; o.visible = o.count > 0; if (o.count) { o.instanceMatrix.needsUpdate = true; o.geometry.attributes.dent.needsUpdate = o.geometry.attributes.coat.needsUpdate = o.geometry.attributes.go.needsUpdate = true; } }
-    this.signs.count = taxis; this.signs.instanceMatrix.needsUpdate = true;
-    for (const o of [this.beams, this.glare]) { o.count = on; o.instanceMatrix.needsUpdate = true; }
+    for (const m of this.made.values()) for (const [k, o] of [m.near, m.middle].entries()) { many(o, m.n[k]); if (o.count) for (const a of ['dent', 'coat', 'go']) send(o.geometry.attributes[a] as THREE.BufferAttribute, o.count); }
+    many(this.signs, taxis); for (const o of [this.beams, this.glare]) many(o, on);
     (this.beams.material as THREE.MeshBasicMaterial).opacity = 0.6 * night;
   }
 }

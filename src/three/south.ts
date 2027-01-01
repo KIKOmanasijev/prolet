@@ -23,6 +23,7 @@ import { into } from '../../shared/gym.js';
 import { landmarks } from './landmarks-south.js';
 import { RAIL_BRIDGE, RAIL_CROSSINGS } from '../../shared/karev-south.js';
 import { WEST_CROSSINGS } from '../../shared/west.js';
+import type { Behind } from './behind.js';
 import { crate } from './crate.js';
 import { Distant, join } from './distant.js';
 import { cutGround, pitWall } from './pit.js';
@@ -30,7 +31,7 @@ import { riverMask } from './rivermask.js';
 import { Shape, type V3 } from './shape.js';
 import { shedAll, slim } from './slim.js';
 import { HOUSES, type Lit } from './town.js';
-import { still } from './tune.js';
+import { cells, still } from './tune.js';
 
 type UV = [number, number, number, number];
 /** Shapes for everything that is not a house, one per material. */
@@ -130,9 +131,12 @@ export class South {
       if (!s.empty) bend(s, 8); squares.push(blocks.empty ? s : join(s, blocks));
       this.cells.push({ x, y, x0: b === 'w' ? x : Math.max(x, TOWN.x), far, near: null, state: 'far', houses, trash: [] });
     }
-    all = new Distant(squares, plain); this.group.add(still(all.mesh));
+    all = this.dist = new Distant(squares, plain); this.group.add(still(all.mesh));
   }
 
+  /** What the houses hide is left out, here too. */
+  join(b: Behind) { this.behind = b; for (const c of this.cells) if (c.near) b.add(c.near); b.also(() => { this.dist?.hide(b.sky); }); }
+  private behind: Behind | null = null; private dist: Distant | null = null;
   /** A square is being made. */ get working() { return this.busy; }
   /** The squares made in full, for whoever needs their shapes. */
   get close() { return this.cells.flatMap((c) => c.near ?? []); }
@@ -145,9 +149,9 @@ export class South {
       const d = Math.hypot(Math.max(c.x0 - x, 0, x - c.x - SHEET), Math.max(c.y - z, 0, z - c.y - SHEET)); c.far.visible = c.state !== 'near' && d < FAR;
       if (c.state === 'near' && d > GONE) this.drop(c); else if (c.state === 'far' && d < close) { close = d; best = c; }
     }
-    if (best && !this.busy) { const c = best; this.busy = true; c.state = 'coming'; this.make(c).then((g) => { c.near = g; c.state = 'near'; c.far.visible = false; this.group.add(g); }, (e) => { console.error('south', e); }).finally(() => { this.busy = false; this.next = 0; }); }
+    if (best && !this.busy) { const c = best; this.busy = true; c.state = 'coming'; this.make(c).then((g) => { c.near = g; c.state = 'near'; c.far.visible = false; this.group.add(g); this.behind?.add(g); }, (e) => { console.error('south', e); }).finally(() => { this.busy = false; this.next = 0; }); }
   }
-  private drop(c: Cell) { if (this.gym?.shell.parent === c.near) this.gym = null; c.near?.removeFromParent(); c.near?.traverse((o) => (o as THREE.Mesh).geometry?.dispose()); for (const t of c.trash) t.dispose(); c.trash = []; c.near = null; c.state = 'far'; c.far.visible = true; }
+  private drop(c: Cell) { if (c.near) this.behind?.drop(c.near); if (this.gym?.shell.parent === c.near) this.gym = null; c.near?.removeFromParent(); c.near?.traverse((o) => (o as THREE.Mesh).geometry?.dispose()); for (const t of c.trash) t.dispose(); c.trash = []; c.near = null; c.state = 'far'; c.far.visible = true; }
 
   private sheet(x: number, y: number) {
     const S = this.quick ? 4 : 8;
@@ -238,7 +242,7 @@ export class South {
         }
       });
       levelled([kit.names, kit.shine], floor, () => { for (const s of signs) { const w = wall(p, s.face), half = Math.min(s.w / 2, w.l / 2 - 0.05), k = Math.max(half + 0.05, Math.min(w.l - half - 0.05, w.l * s.at)), o = (s.o ?? 0) + 0.2; w.rect(kit.names, k - half, s.z, k + half, s.z + s.h, o, picture(name(s))); w.box(kit.shine.tint('#5a5d61'), k - half - 0.04, s.z - 0.04, k + half + 0.04, s.z + s.h + 0.04, (s.o ?? 0) - (s.o ? 0.1 : 0), o - 0.01); } });
-      for (const s of all) for (let k = 0, q = Math.max(1, Math.round(s.l / 5)); k < q; k++) { const a = s.p((s.l * k) / q, 0, 0.03), e = s.p((s.l * (k + 1)) / q, 0, 0.03), up = floor - heightAt(a[0], a[2]), to = floor - heightAt(e[0], e[2]); if (Math.max(up, to) < 0.06) continue; b.walls.tint('#a9a498').quad([a[0], -0.4, a[2]], [e[0], -0.4, e[2]], [e[0], Math.max(-0.4, to), e[2]], [a[0], Math.max(-0.4, up), a[2]], [0, 0, s.l / q / 3, 0.5]); }
+      for (const s of all) for (let k = 0, q = Math.max(1, Math.round(s.l / 5)); k < q; k++) { const a = s.p(k ? (s.l * k) / q : -0.05, 0, 0.03), e = s.p(k < q - 1 ? (s.l * (k + 1)) / q : s.l + 0.05, 0, 0.03), up = floor - heightAt(a[0], a[2]), to = floor - heightAt(e[0], e[2]); if (Math.max(up, to) < 0.06) continue; b.walls.tint('#a9a498').quad([a[0], -0.4, a[2]], [e[0], -0.4, e[2]], [e[0], Math.max(-0.4, to), e[2]], [a[0], Math.max(-0.4, up), a[2]], [0, 0, s.l / q / 3, 0.5]); }
       if (++n % 4 === 0) await breath();
     }
     if (n) {
@@ -249,6 +253,6 @@ export class South {
     }
     for (const [k, s] of Object.entries({ hard: kit.hard, shine: kit.shine, mirror: kit.mirror, glow: kit.glow, names: kit.names, leaf: kit.leaf, clear: kit.clear })) if (!s.empty) { const o = s.mesh(m[k], k !== 'clear' && k !== 'names'); if (k === 'clear') o.renderOrder = 2; g.add(o); }
     if (more.has('premium')) { const gym = (await import('./gym.js')).makeGym(m); g.add(gym.shell, gym.room); this.gym = gym; }
-    slim(g); shedAll(g); await prepared(g); return still(g);
+    cells(g); slim(g); shedAll(g); await prepared(g); return still(g);
   }
 }

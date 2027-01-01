@@ -791,7 +791,7 @@ A whole block was a wood in the game: OpenStreetMap has no houses there, and wha
 - Checked and truly green: around (16,-252), (135,193), (172,-263), (32,-305).
 - The fence of the school Никола Карев was moved around its round roof, its course there is a guess.
 
-## The junction of Кеј на Револуцијата and ул. Браќа Ставреви (1.176.36)
+## The junction of Кеј на Револуцијата and ул. Браќа Ставреви (1.176.38)
 - **Measured in street pictures and from above:** `quay-1` … `quay-6` stood 5 to 12 m too far north; new: `quay-19` (flowers), `quay-20` (garage), `quay-21` (Мики Дент over Сфера), `quay-22` (workshop under the vine), `stav-cold` beside Hotel Leder. Order from the north: workshop, Гео Карта, photographer, VI Motors, Blagica Kitchen, garage, Галерија Џани, flowers, stairs, Мики Дент, Intimo and Сарита, fashion·iva, Silk Road Bank, bags.
 - The stairs beside the flower shop lead to the path over the meadow (seen from above), it ends at the lane behind the quay.
 - Left out: a party's banner, the vine itself, the drinks machine, slanting balconies (straight here), the iron grilles on the cream house.

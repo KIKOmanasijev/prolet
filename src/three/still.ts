@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 
 /** Pictures the kept shadows may last: doors, barriers and simpler shapes of far things still get into them. */
-export const LASTS = 10;
+export const LASTS = 30;
 /** Metres the player may go before the square of the shadows follows. */
 export const FOLLOW = 1.5;
 /** Where the middle of the shadows goes: it stays until the player is far enough from it. */

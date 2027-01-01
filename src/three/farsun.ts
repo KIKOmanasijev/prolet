@@ -3,6 +3,7 @@
  * everything that stands still, drawn anew only after a longer way. Import before the first material.
  */
 import * as THREE from 'three';
+import { light } from './behind.js';
 import { SIGHT } from './lean.js';
 
 /** What is on this layer throws wide shadows; what is only on this layer is not seen otherwise. */
@@ -43,7 +44,7 @@ export class FarSun {
   /** Before the first program is made. Without it no shader asks for the wide map: a map that was never drawn stops the whole picture. */
   constructor(renderer: THREE.WebGLRenderer) {
     if (!chunk.shadowmap_pars_fragment.startsWith('#define WIDE_SUN')) chunk.shadowmap_pars_fragment = '#define WIDE_SUN\n' + chunk.shadowmap_pars_fragment;
-    const s = this.light.shadow, c = s.camera; s.map = map; s.mapSize.setScalar(SIZE); c.left = c.bottom = -REACH; c.right = c.top = REACH; c.near = 1; c.far = 520; c.layers.set(WIDE); c.updateProjectionMatrix(); on.y = 1 / (c.far - c.near); this.light.castShadow = true;
+    const s = this.light.shadow, c = s.camera; s.map = map; s.mapSize.setScalar(SIZE); c.left = c.bottom = -REACH; c.right = c.top = REACH; c.near = 1; c.far = 520; c.layers.set(WIDE); c.updateProjectionMatrix(); light(this.light); on.y = 1 / (c.far - c.near); this.light.castShadow = true;
     // three.js can draw shadows only in the middle of a picture, so this goes in front of the near ones
     const all = renderer.shadowMap, near = all.render; all.render = (lights: THREE.Light[], scene: THREE.Scene, camera: THREE.Camera) => {
       const sun = this.sun; if (!sun || !lights.includes(sun)) { near.call(all, lights, scene, camera); return; }

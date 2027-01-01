@@ -52,6 +52,7 @@ import { Shade } from './shade.js';
 import { makeStation } from './station.js';
 import { drops, makeStreet } from './street.js';
 import { South } from './south.js';
+import { Behind, light, through, type Skyline } from './behind.js';
 import { HOUSES, makeTown, type Change, type Lit, type Reach } from './town.js';
 import { SHOWN } from '../../shared/cars.js';
 import { isMoped } from '../../shared/moped.js';
@@ -103,7 +104,7 @@ export class View3D {
   /** Runs when that happens. */ onLost = () => {};
   /** Phones: the card is back, but empty, and the page has kept nothing to fill it with. */ onGone = () => {};
   /** Runs when it is too slow even with everything turned down. */ onStruggle = () => {};
-  private station!: THREE.Object3D; private gates: (dt: number) => void = () => {}; private smoke!: THREE.Points; private smoker = new Smoker(); private siren = new SirenLight(); private shells = new Shells(); private shade = new Shade(); private touch!: Touch; private rain!: Rain; private grey = 0; private envGrey = 0; private trees: (x: number, z: number, fx: number, fz: number, wide: number) => void = () => {}; private indoors: THREE.Object3D[] = []; private meter: Meter; private cable = new THREE.Vector3();
+  private station!: THREE.Object3D; private gates: (dt: number) => void = () => {}; private smoke!: THREE.Points; private smoker = new Smoker(); private siren = new SirenLight(); private shells = new Shells(); private shade = new Shade(); private touch!: Touch; private rain!: Rain; private grey = 0; private envGrey = 0; private trees: (x: number, z: number, fx: number, fz: number, wide: number, sky?: Skyline) => void = () => {}; private indoors: THREE.Object3D[] = []; private meter: Meter; private cable = new THREE.Vector3();
 
   private lasting: THREE.Object3D[] = []; private farsun: FarSun | null = null; private still: Still | null = null; private eyes: Lens | null = null; private probe: Probe | null = null; private dark = 0;
   private q: Quality;
@@ -153,7 +154,7 @@ export class View3D {
         v.outdoor.push(new THREE.Vector3(OX+x+reach*Math.cos(a), arms>2?11.15:8.25, OY+z+reach*Math.sin(a)));
       }
     }
-    if (!v.phone) v.still = new Still(v.renderer, v.sun, [ground.group, town, bar.group, station.group, park, street.group, nature.group, v.south.group]);
+    v.unseen = new Behind(world.tiles); v.still = new Still(v.renderer, v.sun, [ground.group, town, bar.group, station.group, park, street.group, nature.group, v.south.group]);
     if (v.farsun) { for (const o of v.lasting) if (o !== nature.group) FarSun.cast(o); nature.wide(); Probe.show(ground.group); }
     v.valley = [ground.group, town, bar.group, station.group, park, street.group, nature.group, v.south.group, v.oil.mesh, v.litter.root];
     // Sky: the photo by day, stars by night
@@ -193,7 +194,7 @@ export class View3D {
     s.add(v.sun, v.sun.target, v.fill);
     wets(ground.group); wets(street.group); v.touch = new Touch(world, quick ? 160 : 420); v.rain = new Rain(quick ? 700 : 1800); v.rain.mesh.visible = true; s.add(v.touch.mesh, v.rain.mesh);
     for (let i = 0; i < v.q.lamps; i++) { const l = new THREE.PointLight('#ffcf9c', 0, 13, 1.7); v.lamps.push(l); s.add(l); }
-    v.sun.shadow.matrix = SUNMAP.value; s.onBeforeRender = (_r, _s, eye) => { lampsFor(eye, v.lamps); v.shines(eye); };
+    v.sun.shadow.matrix = SUNMAP.value; s.onBeforeRender = (_r, _s, eye) => { through(eye === v.camera && !v.aloft); lampsFor(eye, v.lamps); v.shines(eye); }; light(v.sun);
     if (v.probe) { for (const o of [v.sun, v.fill, ...v.lamps, dome]) o.layers.enable(MIRRORED); v.probe.still(town, street.group, bar.group, station.group, ground.group, park); }
     // Smoke over the ashtrays
     const n = 9 * world.tables.filter((t) => t.smoke).length, g = new THREE.BufferGeometry(), at = new Float32Array(n * 3), id = new Float32Array(n * 2); world.tables.filter((t) => t.smoke).forEach((t, i) => { for (let k = 0; k < 9; k++) { at.set([t.x + t.w / 2 + 0.16, 0.8, t.y + 0.56], (i * 9 + k) * 3); id.set([k / 9 + i * 0.13, t.id], (i * 9 + k) * 2); } });
@@ -219,6 +220,7 @@ export class View3D {
     } finally { for (const o of [...parts, ...seen]) o.visible = true; s.remove(stand); }
     // Houses are seen from furthest, what stands in the streets from much nearer
     v.far.add(town, 1); v.far.add(nature.group, 0.75); v.far.add(bar.group, 0.6); for (const o of [street.group, park, station.group]) v.far.add(o, 0.45);
+    for (const o of [town, street.group, bar.group, station.group, park, ground.group, nature.group]) v.unseen.add(o); v.south.join(v.unseen);
     if (rest) v.rest_ = rest;
     progress(1);
     if ('__bench' in window) window.__bench = v; // only there when scripts/bench.ts asks for it, to leave things out
@@ -234,14 +236,14 @@ export class View3D {
         if ('drop' in change) { this.leave(change.drop); await picture(); continue; }
         const g = change.add; this.placing = true; await picture(); slim(cells(g)); if (this.farsun) FarSun.cast(g); g.traverse((o) => o.updateMatrix()); g.updateMatrixWorld(true); this.probe?.still(g); await picture();
         for (const l of this.lit) l.material.emissiveIntensity = l.day + (l.night - l.day) * this.envNight;
-        await prepared(g); const all = [...g.children]; for (const o of all) o.visible = false; g.visible = !this.aloft; this.scene.add(g); this.valley.push(g); this.still?.add(g); this.lasting.push(g); this.far.add(g, 1);
+        await prepared(g); const all = [...g.children]; for (const o of all) o.visible = false; g.visible = !this.aloft; this.scene.add(g); this.valley.push(g); this.still?.add(g); this.lasting.push(g); this.far.add(g, 1); this.unseen.add(g);
         for (let i = 0; i < all.length; i += 2) { for (const o of all.slice(i, i + 2)) o.visible = true; await picture(); } change.shown(); lean(g); this.farsun?.again(); this.placing = false; from = performance.now();
       }
     } catch (e) { console.warn('houses', e); } finally { this.placing = false; }
   }
   /** Houses far behind: off the graphics card and out of every list. */
   private leave(g: THREE.Group) {
-    g.removeFromParent(); this.valley = this.valley.filter((o) => o !== g); this.lasting = this.lasting.filter((o) => o !== g); this.far.drop(g); const own = new Set<THREE.Material>();
+    g.removeFromParent(); this.valley = this.valley.filter((o) => o !== g); this.lasting = this.lasting.filter((o) => o !== g); this.far.drop(g); this.unseen.drop(g); const own = new Set<THREE.Material>();
     g.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh) return; m.geometry.dispose(); const q = m.material as THREE.MeshStandardMaterial; if (!HOUSES.includes(q)) own.add(q); });
     for (const q of own) { (q as THREE.MeshStandardMaterial).map?.dispose(); q.dispose(); } for (let i = this.lit.length; i--;) if (own.has(this.lit[i].material)) this.lit.splice(i, 1);
   }
@@ -333,7 +335,7 @@ export class View3D {
     if (far) { this.since = 0; this.arrives = time + 8000; } else if (this.south?.working || this.placing) this.arrives = Math.max(this.arrives, time + 1500);
     if (time > this.arrives) { this.since = 0; return false; } this.since ||= time; return time - this.since < 25_000;
   }
-  private placing = false;
+  private placing = false; private unseen!: Behind;
   get says() { return this.level; }
   private wide = [0, 0];
   private size(w: number, h: number) {
@@ -527,7 +529,8 @@ export class View3D {
     this.tables(s); this.leash(s);
     { const a = s.actors.find((q) => q.smoking); this.smoker.update(a && (this.people.get(a.id) as Person | undefined), a?.clock ?? 0, dt, eye); }
     // Far away: simpler trees, less fur, and no chairs behind windows you cannot make out
-    { const f = Math.hypot(ahead.x, ahead.z) || 1; (this.aloft ? this.mountain?.look ?? (() => {}) : this.trees)(eye.x, eye.z, ahead.x / f, ahead.z / f, Math.abs(ahead.y) > 0.55 ? 3 : Math.atan(Math.tan((this.camera.fov * Math.PI) / 360) * this.camera.aspect) + (Math.abs(ahead.y) > 0.3 ? 0.35 : 0.1)); } if (s.dog && this.dog) { const dx = s.dog.x - eye.x, dz = s.dog.y - eye.z, d = Math.hypot(dx, dz); this.dog.look(d); if (d > 90 || (d > 4 && dx * ahead.x + dz * ahead.z < -2)) this.dog.root.visible = false; }
+    if (!this.aloft) this.unseen.look(eye);
+    { const f = Math.hypot(ahead.x, ahead.z) || 1; (this.aloft ? this.mountain?.look ?? (() => {}) : this.trees)(eye.x, eye.z, ahead.x / f, ahead.z / f, Math.abs(ahead.y) > 0.55 ? 3 : Math.atan(Math.tan((this.camera.fov * Math.PI) / 360) * this.camera.aspect) + (Math.abs(ahead.y) > 0.3 ? 0.35 : 0.1), this.unseen.sky); } if (s.dog && this.dog) { const dx = s.dog.x - eye.x, dz = s.dog.y - eye.z, d = Math.hypot(dx, dz); this.dog.look(d); if (d > 90 || (d > 4 && dx * ahead.x + dz * ahead.z < -2)) this.dog.root.visible = false; }
     const away = Math.hypot(eye.x - (BAR.x0 + BAR.x1) / 2, eye.z - (BAR.y0 + BAR.y1) / 2) > 75; for (const o of this.indoors) o.visible = !away;
     { const [a, b] = stationAt(15, 5); this.station.visible = Math.hypot(eye.x - a - OX, eye.z - b - OY) < 170; } this.gates(dt);
     const u = (this.smoke.material as THREE.ShaderMaterial).uniforms; u.time.value = time / 1000; (u.busy.value as Float32Array).fill(0); for (const a of s.actors) if (a.seat && a.seat.table < 32) (u.busy.value as Float32Array)[a.seat.table] = 1;

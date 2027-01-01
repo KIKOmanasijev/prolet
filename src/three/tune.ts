@@ -89,7 +89,7 @@ export class Meter {
 }
 
 /** Cuts big things into squares of the town, so what is out of sight is not drawn. Everything in root stands still. */
-export function cells(root: THREE.Object3D, size = 90) {
+export function cells(root: THREE.Object3D, size = 64) {
   const todo: THREE.Mesh[] = []; root.updateMatrixWorld(true);
   root.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh && !(m as THREE.SkinnedMesh).isSkinnedMesh && m.frustumCulled && !Array.isArray(m.material) && !m.material.transparent) todo.push(m); });
   const key = (x: number, z: number) => `${Math.floor(x / size)},${Math.floor(z / size)}`, v = new THREE.Vector3();
@@ -102,12 +102,12 @@ export function cells(root: THREE.Object3D, size = 90) {
       for (const list of by.values()) { const o = new THREE.InstancedMesh(m.geometry, m.material, list.length); list.forEach((i, n) => { all.getMatrixAt(i, M); o.setMatrixAt(n, M); if (all.instanceColor) { all.getColorAt(i, C); o.setColorAt(n, C); } }); o.computeBoundingSphere(); like(o); }
       m.removeFromParent(); all.dispose(); continue;
     }
-    const g = m.geometry, ix = g.index, p = g.attributes.position; if (!ix || ix.count < 45000) continue;
+    const g = m.geometry, ix = g.index, p = g.attributes.position; if (!ix || ix.count < 24000) continue;
     const by = new Map<number, number[]>(), n = p.count, e = m.matrixWorld.elements, X = new Float32Array(n), Z = new Float32Array(n);
     for (let i = 0; i < n; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i); X[i] = e[0] * x + e[4] * y + e[8] * z + e[12]; Z[i] = e[2] * x + e[6] * y + e[10] * z + e[14]; }
     const at = ix.array; let k = NaN, l: number[] = [];
     for (let i = 0; i < ix.count; i += 3) { const a = at[i], b = at[i + 1], c = at[i + 2], q = Math.floor((X[a] + X[b] + X[c]) / 3 / size) * 8192 + Math.floor((Z[a] + Z[b] + Z[c]) / 3 / size); if (q !== k) { k = q; l = by.get(q) ?? []; if (!l.length) by.set(q, l); } l.push(a, b, c); }
-    { const rest: number[] = []; for (const [k, l] of by) if (l.length < 1800) { for (const i of l) rest.push(i); by.delete(k); } if (rest.length) by.set(NaN, rest); } // wide things, like the hills, are not worth cutting
+    { const rest: number[] = []; for (const [k, l] of by) if (l.length < 2400) { for (const i of l) rest.push(i); by.delete(k); } if (rest.length) by.set(NaN, rest); } // wide things, like the hills, are not worth cutting
     if (by.size < 2) continue; const own = new Int32Array(n);
     for (const list of by.values()) {
       // Each with its own corners, so that it can be simplified, stored and let go by itself

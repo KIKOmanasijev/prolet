@@ -1,5 +1,6 @@
 /** Trees, bushes and the grass around your feet. */
 import { stature } from '../../shared/footprints.js';
+import { heightAt } from '../../shared/heights.js';
 export { stature };
 import * as THREE from 'three';
 import { OX, OY, idx, inMap, rng, T, type Prop, type World } from '../../shared/world.js';
@@ -9,6 +10,7 @@ import { GREEN } from '../../shared/paunov.js';
 import { BALL, BIRCH, CHESTNUT, WILLOW } from '../../shared/trees.js';
 import { breath, drawn, surface } from './assets.js';
 import { Shape, type V3 } from './shape.js';
+import type { Skyline } from './behind.js';
 import { leaves } from './foliage.js';
 import { WIDE } from './farsun.js';
 
@@ -128,15 +130,18 @@ function bush(v: number, cards: number, big = 1): THREE.BufferGeometry {
 const FAR = [40, 105];
 /** All plants of one kind: one batch for every distance, filled with those in view. */
 class Kind {
-  private m: Float32Array; private c: Float32Array; private x: Float32Array; private z: Float32Array; private to: { o: THREE.InstancedMesh; from: number; to: number }[] = [];
+  private m: Float32Array; private c: Float32Array; private x: Float32Array; private z: Float32Array; private tip: Float32Array; private wide_: Float32Array; private to: { o: THREE.InstancedMesh; from: number; to: number }[] = [];
   constructor(group: THREE.Group, at: (Prop & { trellis?: number; crop?: boolean })[], leaf: THREE.BufferGeometry[], leafy: THREE.Material, depth: THREE.Material, wood?: THREE.BufferGeometry, bark?: THREE.Material) {
     const n = at.length, M = new THREE.Matrix4(), Q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), C = new THREE.Color();
-    this.m = new Float32Array(n * 16); this.c = new Float32Array(n * 3); this.x = new Float32Array(n); this.z = new Float32Array(n);
+    this.m = new Float32Array(n * 16); this.c = new Float32Array(n * 3); this.x = new Float32Array(n); this.z = new Float32Array(n); this.tip = new Float32Array(n); this.wide_ = new Float32Array(n); this.away = new Float32Array(n);
+    // How far the biggest of its shapes reaches, up and to the side
+    let high = 0, reach = 0; for (const g of wood ? [...leaf, wood] : leaf) { g.computeBoundingBox(); const b = g.boundingBox!; high = Math.max(high, b.max.y); reach = Math.max(reach, Math.hypot(Math.max(b.max.x, -b.min.x), Math.max(b.max.z, -b.min.z))); }
     at.forEach((p, i) => { const q = Math.abs(Math.sin(p.x * 12.9 + p.y * 78.2)) % 1, [s] = stature(p);
       // Columnar poplars on the eastern field boundary share the broadleaf batch.
       const poplar = p.kind === 'tree' && p.v === 2 && p.x > OX + 2409;
       const width = p.crop ? s*.65 : p.trellis ? s : poplar ? s*.54 : s;
       const height = p.crop ? s*.54 : p.trellis ? s*1.19 : poplar ? s*1.58 : s;
+      this.tip[i] = heightAt(p.x, p.y - 0.45) + (p.trellis ?? 0) + high * height * 1.12 + 1; this.wide_[i] = reach * width + 1;
       this.x[i] = p.x; this.z[i] = p.y - 0.45; M.compose(new THREE.Vector3(p.x, p.trellis ?? 0, p.y - 0.45), Q.setFromAxisAngle(up, q * 40), new THREE.Vector3(width, height * (0.92 + ((q * 7) % 1) * 0.2), width)).toArray(this.m, i * 16); C.setHSL(0.17 + ((q * 13) % 1) * 0.16, 0.34, 0.64 + ((q * 5) % 1) * 0.28).toArray(this.c, i * 3); });
     const add = (g: THREE.BufferGeometry, mat: THREE.Material, from: number, to: number, d?: THREE.Material) => { const o = new THREE.InstancedMesh(g, mat, n); if (d) o.setColorAt(0, C); o.instanceMatrix.setUsage(THREE.DynamicDrawUsage); o.instanceColor?.setUsage(THREE.DynamicDrawUsage); o.count = 0; o.frustumCulled = false; o.castShadow = from === 0; o.receiveShadow = true; if (d) o.customDepthMaterial = d; group.add(o); this.to.push({ o, from, to }); };
     if (!n) return;
@@ -169,12 +174,18 @@ class Kind {
     const n = this.x.length, last = this.to.filter((t) => t.to > 1e8); if (!n) return;
     for (const { o } of last) { const w = new THREE.InstancedMesh(o.geometry, o.material, n); (w.instanceMatrix.array as Float32Array).set(this.m); w.castShadow = true; w.frustumCulled = false; w.layers.set(WIDE); if (o.customDepthMaterial) { const d = w.customDepthMaterial = o.customDepthMaterial.clone(); d.alphaTest *= 0.6; } group.add(w); }
   }
+  /** Left out because houses stand before them. */ private left = new Set<number>(); private near: number[] = []; private away!: Float32Array;
+  private hid(i: number, sky: Skyline) { const x = this.x[i], z = this.z[i], w = this.wide_[i]; return sky.hides(x - w, z - w, x + w, z + w, this.tip[i]); }
+  /** One of them comes out from behind a house. */
+  comes(sky: Skyline) { for (const i of this.left) if (!this.hid(i, sky)) return true; return false; }
   /** Those in front of the eye (fx, fz: where it looks, cos: half of what it sees), and those close enough to throw a shadow into the picture. */
-  fill(x: number, z: number, fx: number, fz: number, cos: number) {
+  fill(x: number, z: number, fx: number, fz: number, cos: number, sky?: Skyline) {
+    this.left.clear(); this.near.length = 0;
+    for (let i = 0; i < this.x.length; i++) { const dx = this.x[i] - x, dz = this.z[i] - z, d = Math.hypot(dx, dz); if (d > FAR[0] && dx * fx + dz * fz < cos * d - 6) continue; if (sky && d > 55 && this.hid(i, sky)) this.left.add(i); else { this.near.push(i); this.away[i] = d; } }
     for (const { o, from, to } of this.to) {
       const m = o.instanceMatrix.array, c = o.instanceColor?.array; let n = 0;
-      for (let i = 0; i < this.x.length; i++) {
-        const dx = this.x[i] - x, dz = this.z[i] - z, d = Math.hypot(dx, dz); if (d < from || d >= to || (d > FAR[0] && dx * fx + dz * fz < cos * d - 6)) continue;
+      for (const i of this.near) {
+        const d = this.away[i]; if (d < from || d >= to) continue;
         for (let k = 0; k < 16; k++) m[n * 16 + k] = this.m[i * 16 + k]; if (c) for (let k = 0; k < 3; k++) c[n * 3 + k] = this.c[i * 3 + k]; n++;
       }
       o.count = n; o.visible = n > 0; if (n) first(o, n);
@@ -257,10 +268,10 @@ export async function makeNature(world: World, quick: boolean, bed: (x: number, 
   // The Christmas tree on the market
   plant([pine(2, 300 * (quick ? 0.5 : 1))], of('xmas'), B, dB);
   // Filled again after a few steps or a look to the side; the edge is wide enough for what happens in between
-  const moved = glance();
-  const look = (x: number, z: number, fx: number, fz: number, wide: number) => {
-    if (!moved(x, z, Math.atan2(fx, fz), wide)) return;
-    const cos = wide > 2.6 ? -2 : Math.cos(Math.min(Math.PI, wide + 0.2)); for (const k of all) k.fill(x, z, fx, fz, cos);
+  const moved = glance(); let turn = 0;
+  const look = (x: number, z: number, fx: number, fz: number, wide: number, sky?: Skyline) => {
+    const same = !moved(x, z, Math.atan2(fx, fz), wide); if (same && (!sky || sky.turn === turn)) return; turn = sky?.turn ?? 0;
+    const cos = wide > 2.6 ? -2 : Math.cos(Math.min(Math.PI, wide + 0.2)); for (const k of all) if (!same || k.comes(sky!)) k.fill(x, z, fx, fz, cos, sky);
   };
 
   /* ---- grass around the player ---- */
