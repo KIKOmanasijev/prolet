@@ -770,3 +770,8 @@ A whole block was a wood in the game: OpenStreetMap has no houses there, and wha
 - From above the ground lies about 3.5 m too far east here, roofs of two storeys about right. Checked with the width of the cream house seen from the street.
 - Seen from the street: `ib-north`, `ib-cream`, `ib-brown`, `ib-white`, `ib-wood`. Guessed: fronts of `ib-solar`, `ib-twin`, the row of ул. 4-ти Јули and all `kn-*`.
 - Left out: the carport and hedge of the last house, kerb cars, small sheds south of `kn-hip`, a red lean-to at `kn-yard`. The slope east of ул. Димитар Влахов around (-235, -45) really is green with a dirt track and some small houses, not drawn yet; (130, -270), (105, 245) are green in reality too.
+
+## East side of ул. Димитар Влахов, and the slope behind it (1.176.32)
+- From north to south, seen from the street: InnoVerse, the grey-blue block with Mozzart (w1046921808), the tan house with the farm shop and Вања (w1046921809, moved 2.5 m south, as from above), `dv-prime` with the butcher and Prime, the garden with the iron fence, `dv-82` with two garages, the lane, the bare brick house (four storeys), `vlahov-88` = the dentist, the empty plot, `dv-ruin`. Before this the shops hung one house too far north and the dentist stood where the ruin is.
+- From above only: `dv-82b`, `dv-back`, `dv-slope*`, `dv-long`, the tracks, the old asphalt. Their walls are a guess. Left out: posters of the dentist, potted trees, motorbikes, the red lean-to beside `dv-82`.
+- The kiosk place on the street moved to the empty plot beside the dentist, a house stands where it was.

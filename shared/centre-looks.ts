@@ -72,9 +72,23 @@ export const CENTRE_LOOKS: Record<string, Look> = {
   // New apartments, blue-grey with a steep grey tin roof with windows in it. Seen
   // InnoVerse: its door and three panes are drawn in src/three/innoverse.ts, as are the pilasters
   'w1046921807': { floors: 4, low: 3.5, tall: 2.95, bay: 3, wall: '#a3a7b6', base: '#b9bcc2', plinth: '#8b8d92', trim: '#dfe2e6', frame: '#f1f2f4', front: [300, 270], up: ['dBww', 'BBwd', 'BBww'], bays: [[1.2, 1.4, 1.4, 1.4, 1.7, 1.5, 1.3, 2.2]], ground: '=ESSSPSES', sill: 0.15, side: '.w.', yard: 'BwwB', rail: 'glass', railing: '#7d838c', roof: 'flat', tiles: '#a9adb3', top: { back: 1, wall: '#b9bec6', up: 'WdW', roof: 'gable', tiles: '#a9adb3' }, shops: '=ixxxxttx', ac: 0.3 },
-  // Tan, a wide balcony with a glazed-in one above it. Seen
-  'w1046921808': HOUSE('#c9a981', 3, '#96583f', { low: 3.4, front: [315, 270], up: ['BBB', 'wCC'], bays: [[3.3, 1.7, 1.9, 1.9, 1.6]], ground: '=SDSSE', rail: 'solid', railing: '#c9a981', shops: '=mxxcc', yard: 'wBw' }),
-  'w1046921809': HOUSE('#dcdad4', 3, '#b9bcbe', { low: 3.4, front: [315, 270], up: 'BWWB', bays: [[3, 1.5, 3, 3.5]], ground: '=SESS', rail: 'solid', railing: '#e6dfcf', roof: 'flat', top: { back: 1.6, wall: '#d6d4ce', up: 'WdW', roof: 'flat', tiles: '#b9bcbe' }, shops: '=kkkx' }),
+  // Grey-blue with Mozzart at its end, the tan house with the farm shop and Вања, the tall grey one with the butcher and Prime. Seen
+  'w1046921808': HOUSE('#a9b0c2', 4, '#9fa4ab', { low: 3.5, tall: 2.95, front: [315, 270], up: '=wdBW', bays: [[2.2, 1.8, 2.8, 2.8], [2, 2, 3, 2.8]], ground: '=ESSS', trim: '#dfe2e6', frame: '#f1f2f4', rail: 'glass', railing: '#3a4250', roof: 'flat', top: { back: 1.2, wall: '#9fa4ab', up: 'wWw', roof: 'flat', tiles: '#9fa4ab' }, shops: '=oxoo', yard: 'wBw' }),
+  'w1046921809': HOUSE('#d6b68c', 3, '#96583f', { low: 3.4, front: [315, 270], up: '=wBw', bays: [[3.4, 1.6, 2.8, 2.4], [2.6, 5, 2.6]], ground: '=SDSE', rail: 'solid', railing: '#d6b68c', frame: '#8a5a3c', shops: '=mxxo', yard: 'wBw', ac: 0.4 }),
+  'dv-prime': HOUSE('#c3c5cb', 4, '#b9bcbe', { low: 3.6, front: [315, 270], up: ['=LRRRR', '=LWWBB', '=LWWBB'], bays: [[2.2, 3, 3, 1.8, 4]], ground: '=ESSES', rail: 'solid', railing: '#e0dabf', frame: '#f4f4f2', base: '#aeb1ba', roof: 'flat', top: { back: 1.6, wall: '#d6d4ce', up: 'WdW', roof: 'flat', tiles: '#b9bcbe' }, shops: '=ommcc', side: '...', ac: 0.3 }),
+  // No. 82 behind its garden, ochre with red edges, its two garages; the back from above
+  'dv-82': HOUSE('#c58d50', 2, '#a8603f', { front: [315, 270], up: '=WwB', bays: [[2, 3.2, 3.6]], ground: '=.wW', trim: '#b5523c', railing: '#6a2a22', ac: 0 }),
+  'dv-82b': HOUSE('#d9c4a0', 2, '#b0704a', { front: [135], up: 'wBw', ground: 'wDw' }),
+  'dv-garage': HOUSE('#b9b0a0', 1, '#7c5a48', { low: 3.1, front: [315, 270], bays: [[3.4, 3.4]], ground: '=gg', up: '.', side: '.', yard: '.', frame: '#8a3f30', roof: 'flat', chimneys: 0, ac: 0 }),
+  'dv-back': HOUSE('#d8ccb4', 1, '#a8603f', { roof: 'gable', front: [180], ac: 0 }),
+  // The ruin: bare brick and timber, nothing in the openings
+  'dv-ruin': HOUSE('#9a6a52', 2, '#5f5850', { low: 2.7, tall: 2.3, front: [298], bays: [[2, 2.4, 2.2]], up: '=...', ground: '=.U.', plinth: '#8a7460', trim: '#6a5a4a', side: '.', yard: '.', roof: 'gable', rise: 1, chimneys: 0, ac: 0 }),
+  // The slope behind: place, size and roofs from above, the walls are a guess
+  'dv-slope1': HOUSE('#d8cbb0', 1, '#a8654a', { roof: 'gable', front: [180] }), 'dv-slope2': HOUSE('#b9ab92', 1, '#9a6250', { low: 2.5, roof: 'gable', rise: 0.8, front: [180], chimneys: 0, ac: 0 }),
+  'dv-slope3': HOUSE('#e2d8c2', 2, '#b0704a', { front: [270] }), 'dv-slope4': HOUSE('#e6dfd0', 1, '#a8505a', { roof: 'gable', front: [180] }),
+  'dv-slope5': HOUSE('#d9ccb2', 1, '#9c6450', { front: [0] }), 'dv-slope6': HOUSE('#b5b1a8', 1, '#8f9296', { low: 2.6, roof: 'flat', front: [0], chimneys: 0, ac: 0 }),
+  'dv-slope7': HOUSE('#cfc8ba', 1, '#8f8c88', { roof: 'gable', rise: 0.9, front: [180] }), 'dv-slope8': HOUSE('#dccfb4', 1, '#b0704a', { roof: 'gable', front: [180], ac: 0 }),
+  'dv-slope9': HOUSE('#b9ab92', 1, '#9a6250', { low: 2.4, roof: 'gable', rise: 0.6, front: [270], chimneys: 0, ac: 0 }), 'dv-long': HOUSE('#d3c6ac', 1, '#a8603f', { low: 2.6, roof: 'gable', rise: 0.9, front: [0], chimneys: 0, ac: 0 }),
   // The west side: a plain grey house, a two-storey shop house, then lilac, and the tall ones with galleries; seen
   'w1046255777': HOUSE('#a9a7b0', 2, '#8a5a44', { up: 'w.', ground: '.w' }),
   'w1046255776': HOUSE('#c6bfae', 2, '#9a5a42', { up: 'WB', ground: 'SDS', rail: 'solid', railing: '#a99f8c', awning: '#d9dad8', shops: 'cx' }),
@@ -123,8 +137,6 @@ export const CENTRE_LOOKS: Record<string, Look> = {
   'dv-back-4': HOUSE('#e0d4bc', 2, '#b9744a', { front: [270] }), 'dv-back-5': HOUSE('#d2cdc2', 2, '#9a958c', { front: [180], roof: 'gable' }), 'dv-back-6': HOUSE('#e2dccf', 2, '#7a5046', { front: [270] }),
   'dv-back-7': HOUSE('#e6e0d4', 2, '#b8605a', { front: [270], roof: 'gable' }), 'dv-back-8': HOUSE('#d9cdb6', 2, '#b0704a', { front: [240] }), 'dv-back-9': HOUSE('#d6d0c4', 1, '#c4565a', { front: [240], up: '.', roof: 'gable' }),
   'dv-back-10': HOUSE('#b5b2aa', 1, '#b9bcc0', { low: 2.5, front: [240], up: '.', ground: 'g', side: '.', yard: '.', roof: 'flat', chimneys: 0, ac: 0 }), 'dv-back-11': HOUSE('#cfcac0', 2, '#8f8c88', { front: [180], roof: 'gable' }),
-  'vlahov-peach': HOUSE('#e3a98c', 2, '#a4583f', { front: [315, 270], up: 'wBw', ground: 'wDw', railing: '#efe6da' }),
-  'vlahov-shed': HOUSE('#a3a19b', 1, '#8d8f8e', { low: 2.5, front: [315], ground: 'g', up: '.', side: '.', yard: '.', roof: 'flat', chimneys: 0, ac: 0 }),
   'w1046255786': HOUSE('#d9cdb4', 3, '#a4684a', { front: [130], ground: 'SDw', shops: 'c' }),
 
   /* ---- 6: the houses on the slope and the school; roofs from above, walls a guess unless it says "seen" ---- */
@@ -213,8 +225,8 @@ export const CENTRE_LOOKS: Record<string, Look> = {
   // The long block: pale walls with red ones behind solid white balconies; a butcher, a shop for orthopaedic aids, clothes. Seen
   ...Object.fromEntries(['w850506521', 'w850506520', 'w1046997903'].map((id, i) => [id, HOUSE('#dcd8d0', 5, '#8f5a48', { front: [90], low: 3.4, up: ['BwBw', 'wBwB'], ground: 'SSES', base: '#d8d2c6', trim: '#b4584a', rail: 'solid', railing: '#e6e3dc', shops: ['mxm', 'cxo', 'mex'][i], awning: i === 1 ? '#b03a30' : undefined, ac: 0.4 })])),
   // East side
-  'w1051576227': HOUSE('#a65a3e', 3, '#9f5a40', { front: [303], low: 3.4, up: 'Lwwww', ground: 'SSES', base: '#b5b1a8', trim: '#9a968e', frame: '#f4f2ec', shops: 'xox', chimneys: 0, ac: 0 }), // never plastered
-  'vlahov-88': HOUSE('#e6c46a', 4, '#9f4a38', { front: [298], low: 3.3, up: 'BwwB', ground: 'SESS', base: '#d8cdb0', rail: 'curly', shops: 'oxo' }),
+  'w1051576227': HOUSE('#a65a3e', 4, '#9f5a40', { front: [303], low: 3.4, up: 'Lwwww', ground: 'SSES', base: '#b5b1a8', trim: '#9a968e', frame: '#f4f2ec', shops: 'xox', chimneys: 0, ac: 0 }), // never plastered
+  'vlahov-88': HOUSE('#ecd28c', 4, '#8a3a30', { front: [298], low: 3.6, up: '=wwLB', bays: [[1.7, 1.7, 3, 2.2], [1.4, 1.4, 3, 2.8]], ground: '=DDES', shops: '=xxoo', base: '#cfc8b4', trim: '#d9a23c', railing: '#7a2f28', rail: 'curly', side: 'wWw', ac: 0.3 }), // the dentist
   'w1046995298': HOUSE('#b0694a', 1, '#a4583f', { front: [289], low: 3.4, up: '.', ground: 'SES', shops: 'mmp', awning: '#8d9092', roof: 'gable' }),
   'w1046998495': HOUSE('#d9b7a2', 2, '#9f5a40', { front: [270, 0], up: 'BwB', ground: 'SES', railing: '#6a4a34', shops: 'mm', awning: '#8fa3b5' }),
   // Around the roundabout
@@ -317,9 +329,12 @@ export const CENTRE_NAMES: { text: string; x: number; y: number; w: number; z: n
   { text: 'АД ОСИГУРИТЕЛНА ПОЛИСА', x: -220, y: -152.3, w: 4, z: 1.6, h: 0.9, bg: '#f2f2f0', fg: '#3a3b42' },
   { text: 'MOZZART CLUB', x: -221, y: -138, w: 7, z: 3, h: 0.7, bg: '#1d1c1f', fg: '#f0b81e' },
   // South of there on ул. Димитар Влахов, from north to south; seen
-  { text: 'MOZZART BET', x: -231.33, y: -114.8, w: 2.1, z: 2.86, h: 0.42, bg: '#e9b41c', fg: '#1d1c1f' },
-  { text: 'ЗЕМЈОДЕЛСКА АПТЕКА АГРОНОВА', x: -235.9, y: -112.9, w: 3.3, z: 2.75, h: 0.55, bg: '#f4f4ef', fg: '#2c8a3e' },
-  { text: 'PRIME', x: -243.6, y: -104.5, w: 4.4, z: 2.75, h: 0.55, bg: '#17181a', fg: '#e9e7e0' },
+  { text: 'MOZZART BET', x: -239.7, y: -108.9, w: 5, z: 2.8, h: 0.6, bg: '#e9b41c', fg: '#1d1c1f' },
+  { text: 'ЗЕМЈОДЕЛСКА АПТЕКА АГРОНОВА', x: -245.3, y: -102.7, w: 3.6, z: 2.8, h: 0.55, bg: '#f4f4ef', fg: '#2c8a3e' },
+  { text: 'МЕСАРНИЦА МАЛЕШ', x: -255, y: -92, w: 4, z: 2.85, h: 0.5, bg: '#f6f4f0', fg: '#b3262c' },
+  { text: 'PRIME', x: -258.9, y: -87.7, w: 2.8, z: 3.1, h: 0.75, bg: '#17181a', fg: '#e9e7e0' },
+  { text: 'НЕ ПАРКИРАЈ', x: -269.7, y: -69.4, w: 2.2, z: 1.7, h: 0.3, bg: '#8a3f30', fg: '#e8d9b0' },
+  { text: 'IRIS DENT', x: -293.7, y: -34.2, w: 3, z: 3.2, h: 0.9, bg: '#17181a', fg: '#e0c060' },
   { text: 'БУРЕКЏИЛНИЦА МИТЕВИ ПЕК', x: -242.8, y: -143.6, w: 3.3, z: 2.7, h: 0.5, bg: '#f3e7c4', fg: '#a3271f' },
   { text: 'МЕСАРНИЦА ЕКО АЛВИЗА', x: -240.8, y: -146.7, w: 3.4, z: 2.7, h: 0.5, bg: '#b3261f', fg: '#f6f3ea' },
   { text: 'Би-Дент', x: -240.2, y: -147.6, w: 1.1, z: 4.1, h: 0.4, bg: '#f4f6f8', fg: '#2a78b8' },

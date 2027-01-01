@@ -76,16 +76,16 @@ export function innoverse(lit: Lit[], floor: (p: Pt) => number) {
   // Mozzart Club: yellow hexagons between its windows
   on([-220.5, -142.1], [-222.5, -125.7], (w) => { for (const [s, y] of [[1, 3.95], [1.5, 4.8], [15.3, 3.95], [14.8, 4.8]]) for (const [r, f, o] of [[0.46, '#e9b41c', 0.05], [0.3, '#1d1c1f', 0.06]] as const) { hard.tint(f); const q = (k: number) => w.p(s + Math.cos(k * 1.0472) * r, y + Math.sin(k * 1.0472) * r, o); for (let k = 0; k < 6; k++) hard.tri(w.p(s, y, o), q(k), q(k + 1)); } });
 
-  /* ---- the next two blocks: the agricultural shop, Вања, PRIME ---- */
-  on([-234.7, -114.2], [-241.8, -106.5], (w) => {
+  /* ---- the tan house with the agricultural shop and Вања, then the butcher and PRIME ---- */
+  on([-243.5, -104.6], [-250.9, -96.4], (w) => {
     pic(w, 'tools', 0.4, 0.45, 2.9, 1.6, 0.05); hard.tint('#f0f0ec'); w.box(hard, 0.05, 2.62, 3.3, 2.72, 0, 0.5);
-    for (const [a, b] of [[5.2, 6.7], [7.2, 8.6]]) pic(w, 'vanja', a, 0.55, b, 2.35, 0.02);
+    pic(w, 'vanja', 5.9, 0.5, 7.9, 2.4, 0.02);
     // Sacks, buckets, wheels and handles in front of the shop
     const r = dice(9); for (let k = 0; k < 7; k++) { const s = 0.4 + k * 0.4, o = 0.45 + (k % 2) * 0.3; hard.tint(['#e6e2d4', '#d8c8a0', '#cfe0c4'][k % 3]); w.box(hard, s, 0, s + 0.36, 0.24 + (k % 3) * 0.22, o, o + 0.5); }
     for (const s of [0.2, 3.1]) { const c = w.p(s, 0.24, 0.5); iron.tint('#26272a').lathe(c[0], 0.05, c[2], [[0.12, 0], [0.24, 0.02], [0.24, 0.1], [0.12, 0.12]], 14); } iron.tint('#b98a52'); for (let k = 0; k < 9; k++) iron.pipe(w.p(1 + k * 0.17, 0, 1), w.p(0.9 + k * 0.17 + r() * 0.12, 1.45, 0.62), 0.016, 0.016, 4);
   });
-  on([-241.8, -106.5], [-249.2, -98.3], (w) => { hard.tint('#9a2c2a'); w.box(hard, 3, 2.62, 4.5, 2.68, 0, 0.8, 'ftbs'); pic(w, 'vanja', 8.2, 0.7, 9.3, 2.2, 0.04); // lace-like panels: a pattern on the parapets
-    hard.tint('#bfae92'); for (const f of [3.4, 6.25]) for (let s = 0.5; s < w.l - 0.4; s += 0.42) if (s > w.l / 4 + 0.15 && s < (w.l * 3) / 4 - 0.3) w.box(hard, s, f + 0.18, s + 0.2, f + 0.72, 1.14, 1.17, 'f'); });
+  on([-251.1, -96.2], [-260.5, -85.8], (w) => { hard.tint('#eceae4'); w.box(hard, 0.1, 2.9, 2.3, 2.96, 0, 0.9, 'ftbs'); for (const [a, b] of [[2.5, 4.9], [5.5, 7.9]]) pic(w, 'meat', a, 0.45, b, 1.3, 0.04); // lace-like panels: a pattern on the parapets
+    hard.tint('#8f8a76'); for (const f of [6.45, 9.3]) for (let s = 8.5; s < 13.6; s += 0.42) w.box(hard, s, f + 0.18, s + 0.2, f + 0.72, 1.14, 1.17, 'f'); });
 
   /* ---- the other side ---- */
   on([-243.8, -142.1], [-239.7, -148.4], (w) => { pic(w, 'meat', 4.1, 0.5, 5.4, 1.15, 0.04); pic(w, 'meat', 0.3, 0.5, 1.6, 1.15, 0.04); });
