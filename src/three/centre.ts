@@ -2,7 +2,7 @@
 import { Chairs } from '../../shared/chairs.js';
 import { keepCopies, looseChairs } from './chairs.js';
 import * as THREE from 'three';
-import { CONTAINERS, HUTS, LAWN, PASSAGE, PASSAGE_POSTS, RICE_LAMPS, RUBBER, STAIRS, SWINGS, TOWERS } from '../../shared/centre.js';
+import { BOARD, CONTAINERS, HUTS, LAWN, PASSAGE, PASSAGE_POSTS, RICE_LAMPS, RUBBER, STAIRS, SWINGS, TOWERS } from '../../shared/centre.js';
 import { TERRACES } from '../../shared/centre-looks.js';
 import { OX, OY, type World } from '../../shared/world.js';
 import { heightAt } from '../../shared/heights.js';
@@ -79,6 +79,12 @@ export function centre(world: World, lit: Lit[]) {
     const [x0, x1, y0, y1, lo, hi] = g.lane, K = 6, d = (x0 - x1) / K; for (let k = 0; k < K; k++) roof.tint(GREY[k % 2]).box(X(x0 - (k + 1) * d), lo - 0.4, y0 + OY, X(x0 - k * d), lo + ((k + 1) * (hi - lo)) / K, y1 + OY, 1, 'uens'); fence([X(x0), lo, y1 + OY - 0.1], [X(x1), hi, y1 + OY - 0.1]);
     // Four globes on poles beside the stairs through the gap
     for (const [x, z] of [[g.front - 0.35, g.well[1] + 0.35], [g.front - 0.35, g.well[0] - 0.35], [g.top - 0.1, g.well[1] + 0.3], [g.top - 0.1, g.well[0] - 0.3]]) { roof.tint('#5a5d62').pipe([X(x), g.high, z + OY], [X(x), g.high + 2.2, z + OY], 0.035, 0.035, 5); roof.tint('#fbf6e6').lathe(X(x), g.high + 2.15, z + OY, [[0.08, 0], [0.19, 0.1], [0.21, 0.21], [0.15, 0.34], [0, 0.4]], 8); } }
+  /* ---- the car park: a billboard on blue posts, P and TAXI at the way in, two green bays with a charger, the cage for paper and plastic ---- */
+  { const [[x0, y0], [x1]] = BOARD, Z = y0 + OY; for (const x of [x0, x1]) solid.tint('#24418a').pipe([x + OX, 0, Z], [x + OX, 7.4, Z], 0.14, 0.14, 8); solid.tint('#cdd7da').box(x0 + 0.1 + OX, 3.2, Z - 0.07, x1 - 0.1 + OX, 7.2, Z + 0.07, 1); solid.tint('#24418a'); for (const h of [3.12, 7.2]) solid.box(x0 + OX, h, Z - 0.09, x1 + OX, h + 0.1, Z + 0.09, 1);
+    const X = -94.3 + OX, Y = -234.3 + OY; solid.tint('#9a9da0').pipe([X, 0, Y], [X, 3, Y], 0.035, 0.035, 6); for (const [lo, hi] of [[1.5, 2.3], [2.32, 2.95]]) solid.tint('#1f58b0').box(X - 0.3, lo, Y - 0.06, X + 0.3, hi, Y - 0.03, 1);
+    solid.tint('#f4f2ee').box(X - 0.2, 1.75, Y - 0.07, X + 0.2, 2.22, Y - 0.06, 1, 'n'); for (const [u0, v0, u1, v1] of [[-0.14, 2.4, -0.06, 2.87], [-0.06, 2.79, 0.12, 2.87], [-0.06, 2.6, 0.12, 2.68], [0.05, 2.68, 0.13, 2.79]]) solid.box(X - u1, v0, Y - 0.07, X - u0, v1, Y - 0.06, 1, 'n'); solid.tint('#15171a').box(X - 0.14, 1.82, Y - 0.08, X + 0.14, 1.92, Y - 0.07, 1, 'n'); solid.box(X - 0.08, 1.92, Y - 0.08, X + 0.08, 2, Y - 0.07, 1, 'n'); solid.box(X - 0.16, 2.07, Y - 0.08, X + 0.16, 2.15, Y - 0.07, 1, 'n');
+    for (const y of [-180.1, -177.7]) solid.tint('#5f9c6e').box(-92.9 + OX, 0.015, y + OY, -88.7 + OX, 0.03, y + 2.2 + OY, 1, 'u'); solid.tint('#2b2e31').box(-88.35 + OX, 0, -178 + OY, -88 + OX, 1.7, -177.5 + OY, 1);
+    const a = -87.2 + OX, b = -197.3 + OY; solid.tint('#3a3d40'); for (const u of [-0.9, 0.9]) for (const v of [-0.4, 0.4]) solid.box(a + v - 0.03, 0, b + u - 0.03, a + v + 0.03, 1.9, b + u + 0.03, 1); ['#2f7a45', '#e2bf2e', '#2f5f9e'].forEach((c, i) => solid.tint(c).box(a + 0.41, 0.5 + (i % 2) * 0.1, b - 0.88 + i * 0.6, a + 0.44, 1.8, b - 0.32 + i * 0.6, 1)); solid.tint('#8b9093').box(a - 0.38, 0.1, b - 0.86, a + 0.38, 0.5, b + 0.86, 1); }
   /* ---- the mouth of the lane for people only, with its blue sign; the chimney of the grill ---- */
   { const post = (x: number, y: number, h: number) => solid.tint('#9a9da0').pipe([x + OX, 0, y + OY], [x + OX, h, y + OY], 0.035, 0.035, 6);
     post(-106.6, -165.1, 2.9); solid.tint('#f4f2ee').box(-106.56 + OX, 2.1, -165.5 + OY, -106.54 + OX, 2.9, -164.7 + OY, 1); solid.tint('#1f58b0').box(-106.54 + OX, 2.16, -165.44 + OY, -106.53 + OX, 2.84, -164.76 + OY, 1, 'e'); solid.tint('#f4f2ee'); for (const [o, t] of [[-0.1, 2.56], [0.13, 2.42]]) for (const [w, lo, hi] of [[0.05, 2.24, t], [0.08, t - 0.2, t - 0.04], [0.035, t + 0.02, t + 0.1]]) solid.box(-106.53 + OX, lo, -165.1 + o - w + OY, -106.52 + OX, hi, -165.1 + o + w + OY, 1, 'e');

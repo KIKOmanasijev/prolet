@@ -710,3 +710,11 @@ Two street pictures of June 2026 from the mouth of the car park, the satellite p
 - **Measured from above:** the playground is 25.6 by 7 m, south of the lane; it lay six metres too far north, on the lane. Five round clipped trees behind it.
 - **Guessed:** the signs PIZZA AROMA and SPORT LIFE (the names are on the map, their look is not seen), the fronts of both houses.
 - **Left out:** a red script sign at the south wall of the arcade that could not be read, Deliva, the round black thing in the yard behind the playground.
+
+## The car park at the arcade (1.176.24)
+The satellite picture at 55 m and three street pictures on Маршал Тито (June 2026).
+
+- **Measured from above:** the row at the arcade steps three metres to the east at y -217; south of that a green strip with trees lies between the pavement and the cars. The cars stand where they stood in the picture, 31 as before (`LOT` in `shared/walk.ts`; the numbers of all other cars are unchanged).
+- **Seen:** yellow bays along the street with cars in them, the way in with a crossing and the sign P / TAXI, a billboard on two blue posts with the wooden kiosk behind it, red plums and ball trees in turn, a cage for paper and plastic, two green bays with a charger, the sign "Штедилница Можности" on the roof of the arcade.
+- **Street:** Маршал Тито is a metre narrower there and follows the line of OpenStreetMap.
+- **Not done yet, seen for the first time:** the cameras stand lower than thought (1.9 m, from the height of cars). So the gallery is only about 2 m above the car park, not 3, the shops of the low row are half below the ground, and north of D-MOTO there is no low row: from Verona to smikki the shops stand one metre above the cars on a plain wall.

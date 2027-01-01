@@ -17,7 +17,7 @@ import { BAYS, BILLBOARD, FENCES, FRONT, GATEPOST, ISLANDS, LANE_BOARD, PERGOLA,
 import { LENGTH, spot as stair, WALL } from './steps.js';
 import { CEDAR, surveyed, TREES } from './trees.js';
 import { BARS, BOARDS, CLEAR, GROVE, GROVE_BENCHES, GROVE_BINS, GROVE_LAMPS, GROVE_TREES, HOUSE, LEDGES, LODGE, PICKETS, PLAY, SEESAW, SLIDE, SQUARES, STROLL } from './grove.js';
-import { CENTRE_BENCHES, CENTRE_BINS, CENTRE_LAMPS, CENTRE_PARKINGS, CENTRE_PATHS, CENTRE_QUAYS, CENTRE_STREETS, CENTRE_WALKS, CONTAINERS, HUTS, LAWN, NORTH, PASSAGE_POSTS, PAVED, PLAYGROUNDS, RICE, RICE_LAMPS, STAIRS, TOWERS, TOWER_LAWN, ZONE } from './centre.js';
+import { BOARD, CENTRE_BENCHES, CENTRE_BINS, CENTRE_LAMPS, CENTRE_PARKINGS, CENTRE_PATHS, CENTRE_QUAYS, CENTRE_STREETS, CENTRE_WALKS, CONTAINERS, HUTS, LAWN, NORTH, PASSAGE_POSTS, PAVED, PLAYGROUNDS, RICE, RICE_LAMPS, STAIRS, TOWERS, TOWER_LAWN, ZONE } from './centre.js';
 import { CENTRE_TREES, TERRACES } from './centre-looks.js';
 import { wireSquares } from './football.js';
 import { EDGE, H, OX, OY, TOWN, TX, TY, W } from './size.js';
@@ -525,7 +525,7 @@ export function buildWorld(): World {
   each((tx, ty) => { const x = tx + 0.5 - OX, y = ty + 0.5 - OY; if ((x > STAIRS[0][0] && x < STAIRS[1][0] && y > STAIRS[0][1] - 0.4 && y < STAIRS[1][1] + 0.4)) solid[idx(tx, ty)] = 1; });
   // The gallery on the low row of the arcade: open up there, closed along its parapet
   for (let y = GALLERY.north + 0.5; y < GALLERY.edge + 1; y++) for (let x = GALLERY.way[0] + 0.5; x < GALLERY.way[2]; x++) { const i = idx(Math.floor(x + OX), Math.floor(y + OY)); if (x > GALLERY.west && x < GALLERY.front && y < GALLERY.south) { tiles[i] = T.Plaza; solid[i] = 0; } if (galleryEdge(x, y)) solid[i] = 1; }
-  for (const [x, y] of PASSAGE_POSTS) at(x, y);
+  for (const [x, y] of [...PASSAGE_POSTS, ...BOARD]) at(x, y);
   for (const [x, y] of TOWERS) for (const j of [-1, 0]) for (const i of [-1, 0]) at(x + i + 0.5, y + j + 0.5);
   for (const [x, y, w, d] of HUTS) for (let j = -d / 2; j < d / 2; j++) for (let i = -w / 2; i < w / 2; i++) at(x + i + 0.5, y + j + 0.5);
   for (const [x, y] of [...CONTAINERS, GATEPOST, ...MAALO_SOLID, ...INNO_SOLID, ...WEST_SOLID, STONE, ...TAPS]) at(x, y);

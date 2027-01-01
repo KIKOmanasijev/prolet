@@ -27,6 +27,7 @@ export const YARDS: Pt[][] = [
 ];
 /** Paved from wall to wall, only over grass: the block between ул. Скопска and ул. Пере Тошев, the strip in front of the fitness centre south of it, shop fronts on ул. Тодосија Паунов. */
 export const PAVES: Pt[][] = [
+  [[-97, -219], [-92, -219], [-92, -224], [-97, -224]], // under the kiosk and the billboard at the car park of the centre
   [[-686, 80], [-671.7, 74.2], [-648.3, 62.5], [-623.3, 55], [-591.7, 45], [-575, 85], [-567.5, 111.7], [-564.2, 134.2], [-565, 146.7], [-569.7, 155], [-677.5, 158.7]],
   [[-662, 176.5], [-660, 176.5], [-654.5, 237], [-659.5, 237]],
   [[503.5, 315.5], [545, 317], [545, 321], [503.5, 321]],

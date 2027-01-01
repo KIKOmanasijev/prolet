@@ -156,7 +156,8 @@ export const CENTRE: [BuildingStyle, number, Pt[], string][] = [
 
 /** Width and middle line. */
 export const CENTRE_STREETS: [number, Pt[]][] = [
-  [9, [[-79.5, -190], [-89, -230], [-92, -240], [-98, -255], [-105, -270], [-112, -282], [-121, -295], [-131, -310], [-141, -327], [-164, -364]]], // Маршал Тито
+  [8, [[-78.9, -190], [-88.2, -229], [-91.6, -240], [-97.8, -255]]], [7, [[-91, -239.3], [-101, -239.3]]], // Маршал Тито along the car park, the way in
+  [9, [[-97.8, -255], [-105, -270], [-112, -282], [-121, -295], [-131, -310], [-141, -327], [-164, -364]]], // Маршал Тито
   [7, [[-12, -186], [-70, -284], [-76, -297]]], [6, [[-76, -297], [-85, -310], [-91, -319], [-114, -357], [-122, -371]]],    // Кеј на Револуцијата
   [9, [[-76, -297], [-85, -296], [-112, -294], [-121, -295]]],                                                    // the bridge
   [6, [[-121, -295], [-134, -296], [-167, -296], [-208, -296], [-230, -297]]],                                    // Димитар Влахов
@@ -203,7 +204,7 @@ export const PAVED: Pt[][] = [[[-227, -292], [-185, -292], [-185, -200], [-227, 
 /** The only lawn there. */
 export const TOWER_LAWN: Pt[] = [[-226, -213], [-212, -213], [-212, -197], [-226, -197]];
 export const CENTRE_PARKINGS: Pt[][] = [
-  [[-109, -240], [-106, -170], [-90, -170], [-93, -216], [-97, -231]], [[-184, -165], [-184, -154], [-206, -154], [-206, -165]],
+  [[-108, -241], [-108, -218], [-104.4, -218], [-104.4, -169.5], [-88.4, -169.5], [-88.4, -203], [-90, -205], [-90, -218.4], [-98.2, -218.4], [-98.2, -224.5], [-93.8, -224.5], [-94.2, -226], [-95, -236], [-96, -241]], [[-184, -165], [-184, -154], [-206, -154], [-206, -165]],
   [[-184, -345], [-201, -334], [-205, -318], [-184, -318]], [[-255, -358], [-254, -352], [-270, -345], [-282, -345], [-283, -358]],
   // The north edge of the square: the street is four metres wider there, and three cars stand with their noses to the paving. From street pictures
   [[-209, -294], [-163, -294], [-163, -281.5], [-175, -281.5], [-175, -289], [-205, -289]],
@@ -235,9 +236,10 @@ export const STAIRS: [Pt, Pt] = [[-116, -255.5], [-107.5, -250.5]];
 /** The covered way from the car park to the square, between the arcade and the wing: its flat roof, and the posts at its mouth. */
 export const PASSAGE: [Pt, Pt][] = [[[-146, -251], [-116, -244.6]]];
 export const PASSAGE_POSTS: Pt[] = [[-116.5, -250.5], [-116.5, -244.5], [-145.5, -250.5]];
-/** Kiosks: middle, width, depth, colour of the walls and of the roof. */
+/** The big billboard at the car park on two blue posts, across the street's direction: both posts. */
+export const BOARD: [Pt, Pt] = [[-97, -220.3], [-92.2, -220.3]];
 /** Kiosks: middle, width, depth, walls and roof. The second sells cigarettes and drinks at the square, its window to the street in the north. */
-export const HUTS: [number, number, number, number, string, string][] = [[-97.5, -224.5, 3, 3, '#a8642c', '#8a9096'], [-184.5, -281.7, 7, 4, '#232c48', '#8a8796']];
+export const HUTS: [number, number, number, number, string, string][] = [[-94.9, -222.4, 3, 3, '#a8642c', '#b5544e'], [-184.5, -281.7, 7, 4, '#232c48', '#8a8796']];
 export const CONTAINERS: [number, number, string][] = [[-150, -300.6, '#2f7a45'], [-148.4, -300.6, '#44474c'], [-146.8, -300.6, '#2f5f9e'], [-145.2, -300.6, '#d8b02c'],
   // Grey tin ones at the trees of Димитар Влахов; seen
   [-228, -233.6, '#8b9093'], [-228, -161.9, '#8b9093'], [-228, -160.4, '#8b9093']];

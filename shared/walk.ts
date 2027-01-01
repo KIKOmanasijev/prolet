@@ -37,12 +37,16 @@ const inBays = BAYS.flatMap(([a, b, c], k) => {
   for (let s = 1.5, i = 0; s < l - 1; s += 2.65, i++) if (i % 5 !== 3) out.push([a[0] + ux * s - uy * w, a[1] + uy * s + ux * w, Math.atan2(uy, ux) + ((i + k) % 4 === 1 ? 0 : Math.PI), PAINT[(i * 3 + k * 5) % PAINT.length]]);
   return out;
 });
-/** The car park of the shopping centre, a row on either side of the lane with room around the young trees, and the lot behind the towers. Which bays are taken is made up. */
-const inCentre = [
-  ...Array.from({ length: 24 }, (_, i): Still => { const y = -236 + i * 2.7; return [-109 + ((y + 240) / 70) * 3 + 2.7, y, i % 3 ? Math.PI / 2 : -Math.PI / 2, PAINT[(i * 3 + 2) % PAINT.length]]; }),
-  ...Array.from({ length: 15 }, (_, i): Still => { const y = -211 + i * 2.7; return [-93 + ((y + 216) / 46) * 3 - 3.4, y, i % 4 ? -Math.PI / 2 : Math.PI / 2, PAINT[(i * 5) % PAINT.length]]; }),
-  ...Array.from({ length: 8 }, (_, i): Still => [-204.4 + i * 2.7, -162.3, i % 3 ? 0 : Math.PI, PAINT[(i * 4 + 1) % PAINT.length]]),
-].filter(([x, y], i) => i % 5 !== 3 && !CENTRE_TREES.some(([a, b]) => Math.abs(a - x) < 2.6 && Math.abs(b - y) < 1.5));
+/** The car park of the shopping centre, measured from above: where a car stood then, from north to south. First the row at the arcade, then the one towards the street. */
+const LOT: [number, number[]][] = [[-105.6, [-239.5, -237.2, -234.7, -232.4, -229.9, -227.3, -224.5]], [-101.9, [-214.2, -209.4, -207, -204.6, -202.1, -199.6, -196.9, -189.7, -184.5, -181.8, -176.7]],
+  [-96.5, [-230.6, -228, -225.5]], [-92.5, [-216.5, -211.8, -209.3]], [-90.7, [-196.8, -189.3, -187, -184.8]]];
+/** And the lot behind the towers; which bays are taken is made up. */
+const inCentre: Still[] = [
+  ...LOT.flatMap(([x, ys], k) => ys.map((y, i): Still => [x, y, (k < 2) === (i % 3 > 0) ? Math.PI / 2 : -Math.PI / 2, PAINT[(i * 3 + k * 2) % PAINT.length]])),
+  // In the bays with yellow lines along the street
+  ...([[-87.1, -214], [-84.2, -201.2], [-82.9, -195.4]] as const).map(([x, y], i): Still => [x, y, -0.23, PAINT[(i * 5 + 1) % PAINT.length]]),
+  ...Array.from({ length: 8 }, (_, i): Still => [-204.4 + i * 2.7, -162.3, i % 3 ? 0 : Math.PI, PAINT[(i * 4 + 1) % PAINT.length]]).filter(([x, y], i) => i % 5 !== 4 && !CENTRE_TREES.some(([a, b]) => Math.abs(a - x) < 2.6 && Math.abs(b - y) < 1.5)),
+];
 export const STILL: Still[] = [
   ...inBays, ...inCentre,
   ...[0, 2, 4].map((i): Still => [...bay(i), SLANT.a, [3, 1, 2][i / 2]]),
