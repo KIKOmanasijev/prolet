@@ -702,3 +702,11 @@ The same three street pictures, and the ways of OpenStreetMap.
 - **From OpenStreetMap:** five metres of steps at y -168.6 from the car park up to x -113, and the way that goes on from their head along the south wall to the square. So that way is level with the square now (`WAYS` in `shared/heights.ts`); the terrain from space had laid it on a slope.
 - **How it works:** the low row stops nobody by its outline (`gtc-front-s`, `gtc-front-n`); `gallery` and `galleryEdge` in `shared/steps.ts` say how high one stands and where the parapet is. `rails` in a Look: the railing of a terrace only on some sides.
 - **Guessed:** the number of steps, the width of both stairs, how the north end of the gallery closes.
+
+## The lane and the playground south of the arcade (1.176.23)
+Two street pictures of June 2026 from the mouth of the car park, the satellite picture at 55 m, and OpenStreetMap. The satellite picture lies about 1.5 m south of our coordinates here.
+
+- **Seen:** a lane for people (blue sign) five metres wide from the car park up to the square, six low steps at its top with a railing on the left; beside it the steep stairs and a wall that carries the level way to the gallery. Gallery and stairs have metal railings with two pipes, no parapet. Four globes on poles at the gap. A white board "ЗНАМ" in the low row at y -204. The grill "Кај Столе" stands right at the car park, west of the glazed shop, with a tall chimney; the pizza place has a gable of brown planks.
+- **Measured from above:** the playground is 25.6 by 7 m, south of the lane; it lay six metres too far north, on the lane. Five round clipped trees behind it.
+- **Guessed:** the signs PIZZA AROMA and SPORT LIFE (the names are on the map, their look is not seen), the fronts of both houses.
+- **Left out:** a red script sign at the south wall of the arcade that could not be read, Deliva, the round black thing in the yard behind the playground.

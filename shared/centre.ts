@@ -209,9 +209,9 @@ export const CENTRE_PARKINGS: Pt[][] = [
   [[-209, -294], [-163, -294], [-163, -281.5], [-175, -281.5], [-175, -289], [-205, -289]],
 ];
 /** The playground south of the shopping centre; the one in the park is in grove.ts. */
-export const PLAYGROUNDS: Pt[][] = [[[-181, -162.5], [-152, -162.5], [-152, -154.5], [-181, -154.5]]];
-/** The new playground: dark red rubber (two corners), towers with a slide, a row of swings (from, to). From the drone panorama. */
-export const RUBBER: [Pt, Pt] = [[-181, -162.5], [-152, -154.5]], TOWERS: Pt[] = [[-179.5, -159], [-156.5, -158]], SWINGS: [Pt, Pt] = [[-174, -156.5], [-162, -156.5]];
+export const PLAYGROUNDS: Pt[][] = [[[-174, -157], [-148.4, -157], [-148.4, -150], [-174, -150]]];
+/** The new playground: dark red rubber (two corners), towers with a slide, a row of swings (from, to). Measured from above: south of the lane, not on it. */
+export const RUBBER: [Pt, Pt] = [[-174, -157], [-148.4, -150]], TOWERS: Pt[] = [[-172.5, -155.2], [-151.5, -154]], SWINGS: [Pt, Pt] = [[-167, -152.6], [-157.2, -152.6]];
 /** Both edges of the river north of the park, from south to north. */
 export const NORTH: { west: Pt[]; east: Pt[] } = {
   west: [[-70, -191], [-76, -217], [-83, -241], [-90, -260], [-101, -282], [-108, -294], [-121, -317], [-141, -350], [-153, -371]],
@@ -220,8 +220,8 @@ export const NORTH: { west: Pt[]; east: Pt[] } = {
 /** The fountain with the ears of rice, "Фонтана на Оризот". */
 export const RICE: Pt[] = [[-165, -253], [-162, -253], [-160, -250], [-160, -240], [-162, -238], [-165, -238], [-167, -241], [-167, -250]];
 /** Benches, bins (OpenStreetMap) and lamps. */
-export const CENTRE_BENCHES: Pt[] = [[-47, -219], [-51, -219], [-163, -179], [-156, -226], [-163, -171], [-157, -179], [-158, -233], [-157, -175], [-163, -174], [-97, -257], [-163, -163], [-161, -230], [-124, -304], [-156, -163], [-158, -200], [-73, -271], [-163, -190], [-157, -171], [-158, -205], [-157, -196], [-157, -217], [-157, -252], [-102, -270], [-81, -192], [-87, -213]];
-export const CENTRE_BINS: Pt[] = [[-76, -278], [-106, -278], [-157, -219], [-130, -312], [-163, -188], [-157, -228], [-163, -176], [-98, -261], [-157, -183], [-157, -172], [-152, -163], [-158, -198], [-85, -205]];
+export const CENTRE_BENCHES: Pt[] = [[-47, -219], [-51, -219], [-163, -179], [-156, -226], [-163, -171], [-157, -179], [-158, -233], [-157, -175], [-163, -174], [-97, -257], [-163, -160.2], [-161, -230], [-124, -304], [-153.5, -160.2], [-158, -200], [-73, -271], [-163, -190], [-157, -171], [-158, -205], [-157, -196], [-157, -217], [-157, -252], [-102, -270], [-81, -192], [-87, -213]];
+export const CENTRE_BINS: Pt[] = [[-76, -278], [-106, -278], [-157, -219], [-130, -312], [-163, -188], [-157, -228], [-163, -176], [-98, -261], [-157, -183], [-157, -172], [-150.5, -160.2], [-158, -198], [-85, -205]];
 export const CENTRE_LAMPS: Pt[] = [
   [-233.5, -130.6], [-251.3, -99.4], // on the concrete poles in front of InnoVerse and PRIME, see innoverse.ts; a lamp stands half a metre further than its place here
   [-87, -200], [-93, -224], [-104, -252], [-117, -276], [-128, -290], [-145, -290], [-178, -285], [-196, -287], [-28, -205], [-44, -232], [-60, -260], [-46, -188], [-54, -215], [-64, -244], [-75, -272],

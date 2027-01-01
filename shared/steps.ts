@@ -32,12 +32,13 @@ export const noCars = (x: number, y: number) => { if (gallery(x, y) !== null) re
  * The gallery of the arcade at the car park in the centre, on the roof of its low row of shops: one climbs up through a gap
  * in that row, comes level from the square along the south wall, or takes the steps there. x and y from Prolet, heights
  * above its floor. Seen from three spots on Маршал Тито (June 2026): the gap, a white slope at the south end; the steps and
- * the way in the south are in OpenStreetMap. The number of steps is fitted.
+ * the way in the south are in OpenStreetMap, and in a street picture from the mouth of the car park. The number of steps is fitted.
  */
-export const GALLERY = { west: -116, front: -112, east: -110, north: -241, south: -169, low: 1.42, high: 4.37, /** the gap */ well: [-195, -192], /** where its stairs arrive */ top: -114.2, /** the way in the south: from the lawn to the head of its steps and to their foot, and its other edge */ way: [-118.5, -113, -108.2], edge: -167 } as const;
+export const GALLERY = { west: -116, front: -112, east: -110, north: -241, south: -169, low: 1.42, high: 4.37, /** the gap */ well: [-195, -192], /** where its stairs arrive */ top: -114.2, /** the way in the south: from the square to the head of its steps and to their foot, and its other edge */ way: [-140, -113, -108.2], edge: -167, /** the low steps at the top of the lane beside it: from, to, its two edges, and both heights */ lane: [-142.6, -151, -164.6, -159.4, 3.6, 4.5] } as const;
 /** Metres above the floor of Prolet up there and on its two stairs, or null. */
 export function gallery(x: number, y: number) {
-  const g = GALLERY, [a, b, c] = g.way; if (y < g.north || y > g.edge || x < a || x > c) return null;
+  const g = GALLERY, [a, b, c] = g.way, [x0, x1, y0, y1, lo, hi] = g.lane; if (x < x0 && x > x1 && y > y0 && y < y1) return lo + ((x0 - x) / (x0 - x1)) * (hi - lo);
+  if (y < g.north || y > g.edge || x < a || x > c) return null;
   if (y > g.south) return x < b ? g.high : g.low + ((c - x) / (c - b)) * (g.high - g.low);
   if (x < g.west || x > g.east) return null;
   if (y > g.well[0] && y < g.well[1]) return x < g.top ? g.high : g.low + ((g.east - x) / (g.east - g.top)) * (g.high - g.low);

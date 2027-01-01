@@ -225,7 +225,9 @@ export const CENTRE_NAMES: { text: string; x: number; y: number; w: number; z: n
   { text: 'IRISH PUB GUINNESS', x: -145.5, y: -187.4, w: 4, z: 3.2, h: 0.65, bg: '#1b1a19', fg: '#e0c070' },
   { text: 'ЛЕСКОВАЧКИ РАЈ', x: -145.5, y: -181.8, w: 3.4, z: 3.2, h: 0.6, bg: '#7a2a22', fg: '#f4e6c8' }, { text: 'БУРЕКЏИЛНИЦА ДЕНИ ЛУКС', x: -145.5, y: -177.2, w: 4, z: 3.2, h: 0.6, bg: '#e9dcc0', fg: '#7a3a1e' },
   // The grill south of the car park; seen
-  { text: 'СКАРА КАЈ СТОЛЕ', x: -111.3, y: -150.6, w: 6.4, z: 2.95, h: 0.8, bg: '#c9beb0', fg: '#c62a26' },
+  { text: 'СКАРА КАЈ СТОЛЕ', x: -103, y: -159, w: 5.4, z: 3.1, h: 0.8, bg: '#b98a74', fg: '#c62a26' },
+  { text: 'PIZZA AROMA', x: -132, y: -158.6, w: 3.6, z: 2.75, h: 0.6, bg: '#2a2422', fg: '#e8c48a' }, { text: 'SPORT LIFE', x: -188, y: -152.1, w: 3.2, z: 3, h: 0.6, bg: '#1b1a19', fg: '#f4f2ee' }, // names from the map, the look is a guess
+  { text: 'ЗНАМ', x: -112, y: -204, w: 3, z: 3.1, h: 0.75, bg: '#f4f2ee', fg: '#2a4a9c' }, // white board in the low row of the arcade; seen
   { text: 'ИДЕАЛ', x: -146, y: -254, w: 4.5, z: 3.1, h: 0.7, bg: '#a9b6c0', fg: '#f4f2ee' }, // seen in 2017, listed today
   // On the towers and their deck; seen
   { text: 'ПИЦЕРИЈА ФИЛЕА', x: -177.5, y: -244, w: 4, z: 6.1, h: 1.5, bg: '#f2f0ea', fg: '#1f8a5a' },
@@ -314,7 +316,7 @@ export const CENTRE_TREES: [number, number, number][] = [
   // The dense double row south of the square; above
   [-161, -202, 0], [-156, -202, 0], [-161, -195, 0], [-156, -194, 0], [-161, -187, 0], [-156, -186, 0], [-161, -179.5, 0], [-156, -178, 0], [-159, -172, 0],
   // The car park: lindens and birches at the arcade, dark plums and ball trees towards the street; from the drone
-  [-110.3, -224, 0], [-110.3, -211, 1], [-110.3, -197.5, 1], [-110.3, -185.5, 0], [-110.3, -165.8, 1],
+  [-110.3, -224, 0], [-110.3, -211, 1], [-110.3, -197.5, 1], [-110.3, -185.5, 0], [-110.3, -165.8, 1], [-173, -148.3, 6], [-167, -148.3, 6], [-161.3, -148.4, 6], [-156, -148.3, 6], [-152, -148.2, 6], [-145.6, -165.9, 1],
   [-93.5, -228, 7], [-91, -215, 7], [-88, -208, 7], [-87, -198, 7], [-85.5, -190.5, 7], [-96, -236.5, 6], [-94.5, -232.5, 6], [-92, -219.5, 6], [-90, -211, 6], [-88, -202.5, 6], [-86.5, -195, 6], [-84, -177.5, 6],
   [-93, -207, 1], [-91, -193, 1], [-87, -180.5, 1], [-87.5, -174.5, 1], [-85, -174, 1],
   // At the mall: catalpas, ball trees and plums; from the drone

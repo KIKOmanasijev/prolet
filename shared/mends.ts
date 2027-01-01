@@ -17,6 +17,7 @@ export const MENDS: [number, number, Pt[]][] = [
 export const MEND_LANES: [number, Pt[]][] = LANES.map(([w, p]) => [w, p]);
 /** Bare gravel, seen from above: the cleared building site beside Cacao Libre on ул. 22ри Октомври, and the strip between the street and the railway. Only over grass. */
 export const YARDS: Pt[][] = [
+  [[-164.3, -146.6], [-151.2, -146.6], [-151.2, -138], [-155, -134.5], [-164.3, -137]], // behind the playground of the centre
   // The gravel lanes between the quay and ул. Браќа Ставреви with the bare plot, the yard behind the chemist
   [[-58, -463.8], [-99.5, -464.6], [-122.5, -465.2], [-128.5, -457], [-138, -453], [-151.5, -451], [-158.8, -446.6], [-157.6, -444.4], [-149.5, -448.7], [-137, -450], [-126.5, -454.2], [-121, -462], [-99, -462], [-58, -460.2]],
   [[-126, -457], [-123, -457], [-122.5, -478], [-118.5, -496], [-121, -497], [-125, -478]], [[-142, -469.5], [-127.5, -470], [-127.5, -457.5], [-137, -453.5], [-147, -452], [-150, -461]],

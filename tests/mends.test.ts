@@ -93,7 +93,7 @@ it('the shops of the arcade are level with the square, on a gallery one can clim
   for (const id of ['gtc-front-s', 'gtc-front-n']) expect(Math.abs(ON_TERRACE[id] + LOOKS[id].low! - ON_TERRACE['gtc-podium'])).toBeLessThan(0.2);
   const free = (x: number, y: number) => !stuck(world, x + OX, y + OY), at = (x: number, y: number) => heightAt(x + OX, y + OY) + rise(x + OX, y + OY);
   // From the car park through the gap up to the gallery, along it to both ends, over to the square, and down the steps in the south
-  const walk: [number, number][] = [[-109, -193.5], [-115, -193.5], [-114.5, -239], [-114.5, -168], [-150, -168], [-114.5, -168], [-107, -168]]; let last = at(...walk[0]);
+  const walk: [number, number][] = [[-109, -193.5], [-115, -193.5], [-114.5, -239], [-114.5, -168], [-150, -168], [-114.5, -168], [-107, -168], [-104.5, -162], [-160, -162]]; let last = at(...walk[0]);
   for (let k = 1; k < walk.length; k++) for (let t = 0; t <= 1; t += 0.001) { const x = walk[k - 1][0] + (walk[k][0] - walk[k - 1][0]) * t, y = walk[k - 1][1] + (walk[k][1] - walk[k - 1][1]) * t, h = at(x, y); expect(free(x, y), `${x.toFixed(1)}, ${y.toFixed(1)}`).toBe(true); expect(Math.abs(h - last), `step at ${x.toFixed(1)}, ${y.toFixed(1)}`).toBeLessThan(0.3); last = h; }
   for (const y of [-239, -215, -193.5, -180, -170]) expect(at(-115, y)).toBeCloseTo(GALLERY.high, 1);
   // Nobody walks over the parapet

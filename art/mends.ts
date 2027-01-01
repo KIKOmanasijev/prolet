@@ -4,7 +4,7 @@
 import { createCanvas, loadImage } from '@napi-rs/canvas';
 import { writeFileSync } from 'node:fs';
 import { MEND_LANES, MENDS, PAVES, YARDS, zebraBars } from '../shared/mends.js';
-import { CENTRE_PARKINGS, PAVED } from '../shared/centre.js';
+import { CENTRE_PARKINGS, PAVED, RUBBER } from '../shared/centre.js';
 import { inside } from '../shared/looks.js';
 import { layGround, OX, OY, TOWN, type Pt } from '../shared/world.js';
 import { SURFACES } from '../src/south2d.js';
@@ -14,7 +14,9 @@ const patch = new Map(SURFACES.map(([t], i) => [t as number, g.getImageData(i * 
 const mini = createCanvas(W * 2, H * 2), m = mini.getContext('2d'); m.drawImage(await loadImage(`${A}/mini.webp`), 0, 0);
 const big = createCanvas(W * 5, H * 5), b = big.getContext('2d'); b.imageSmoothingQuality = 'high'; b.drawImage(await loadImage(`${A}/atlas.webp`), 0, 0); let made = 0; const ONLY = process.argv.includes('only'), BARS = ONLY || process.argv.includes('bars'), AT = process.argv.slice(2).filter((v) => v.includes(',')).map((v) => v.split(',').map(Number));
 // The block of Cacao Libre is drawn again, and what is left of two houses that were pulled down there
-const BLOCK: Pt[] = [[-178, 8], [-168, -16], [-152, -36], [-128, -44], [-122, -30], [-112, 20], [-112, 38], [-160, 38], [-160, 10]], DOWN: Pt[] = [[-150.5, -27.5], [-166.5, -12]], again = (x: number, y: number, t: number) => DOWN.some(([a, b]) => Math.hypot(a - x, b - y) < 11.5) || (t !== 0 && inside(x, y, BLOCK));
+const BLOCK: Pt[] = [[-178, 8], [-168, -16], [-152, -36], [-128, -44], [-122, -30], [-112, 20], [-112, 38], [-160, 38], [-160, 10]], DOWN: Pt[] = [[-150.5, -27.5], [-166.5, -12]], again = (x: number, y: number, t: number) => DOWN.some(([a, b]) => Math.hypot(a - x, b - y) < 11.5) || (t !== 0 && inside(x, y, BLOCK)) || (x > -182 && x < -147 && y > -165 && y < -149);
+// The playground south of the arcade was drawn too far north: that place is drawn again, its floor is dark red rubber
+const rubber = (x: number, y: number) => x >= RUBBER[0][0] && x < RUBBER[1][0] && y >= RUBBER[0][1] && y < RUBBER[1][1];
 // The pixels under a line, by piece
 const lines = [...MENDS, ...MEND_LANES.map(([w, p]) => [w, 4, p] as const)];
 for (let j = 0; j < H / 30; j++) for (let i = 0; i < W / 32; i++) {
@@ -28,7 +30,7 @@ for (let j = 0; j < H / 30; j++) for (let i = 0; i < W / 32; i++) {
   if (mine) for (let y = 0; y < 960; y++) for (let x = 0; x < 1024; x++) {
     const X = x0 + x / P, Y = y0 + y / P, t = tiles[Math.floor((j * 30 + y / P) * S) * W * S + Math.floor((i * 32 + x / P) * S)], s = patch.get(t);
     if (!s || !again(X, Y, t) && !((t === 3 || t === 4) && paved.some((p) => inside(X, Y, p))) && !(t === 1 && yards.some((p) => inside(X, Y, p))) && !here.some((q) => { if (q.t !== t) return false; const u = q.c[0] - q.a[0], v = q.c[1] - q.a[1], k = Math.max(0, Math.min(1, ((X - q.a[0]) * u + (Y - q.a[1]) * v) / (u * u + v * v || 1))); return Math.hypot(q.a[0] + u * k - X, q.a[1] + v * k - Y) <= q.w / 2; })) continue;
-    const o = (y * 1024 + x) * 4, k = (fold(Math.floor((j * 30) * P) + y) * 96 + fold(i * 1024 + x)) * 4; d[o] = s[k]; d[o + 1] = s[k + 1]; d[o + 2] = s[k + 2]; touched = true;
+    const o = (y * 1024 + x) * 4, k = (fold(Math.floor((j * 30) * P) + y) * 96 + fold(i * 1024 + x)) * 4; if (rubber(X, Y)) { d[o] = 116; d[o + 1] = 64; d[o + 2] = 58; } else { d[o] = s[k]; d[o + 1] = s[k + 1]; d[o + 2] = s[k + 2]; } touched = true;
   }
   if (!touched && !bars.length) continue; c.putImageData(im, 0, 0); c.strokeStyle = '#f4f4f0'; c.lineWidth = 0.48 * P; for (const [x1, y1, x2, y2] of bars) { c.beginPath(); c.moveTo((x1 - x0) * P, (y1 - y0) * P); c.lineTo((x2 - x0) * P, (y2 - y0) * P); c.stroke(); }
   writeFileSync(file, await cv.encode('webp', 84)); m.drawImage(cv, i * 64, j * 60, 64, 60); b.drawImage(cv, i * 160, j * 150, 160, 150); made++;
