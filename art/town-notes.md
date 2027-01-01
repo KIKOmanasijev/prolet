@@ -805,3 +805,9 @@ A whole block was a wood in the game: OpenStreetMap has no houses there, and wha
 - The street itself runs about 2.5 m further west than it was drawn and is 6 m wide; the places of the cameras lie on its middle line.
 - **From above only:** `vodovod-back`, `vodovod-hall`, `milut-yard`, `n452…n454`; their walls are a guess.
 - **Left out:** the steps and the posts at the entrance, the parking sign, the parasol at ПЕГАС, names of persons on signs.
+
+## ул. Иван Милутиновиќ from the accountants to the fork (1.176.42)
+- **Seen in June 2026 from four spots, both sides, measured from above:** number 46 behind its garage, number 44, the blue house behind the high wall, the old house with the dark glass, ТВ Кочани, the gabled corner house, the grey corner building, the empty low shop. The street follows the places of the cameras.
+- **Gone:** the made-up `n455…n459`: gardens and trees in reality. `n130…n134`, `n411`, `n431…n434` became the real houses.
+- **From above only:** `milut-e4`, `milut-e5`, `n420`, `n421`, `n430`; their walls are a guess.
+- **Left out:** the real height of the wall and of the steps (the ground is flat here), the vines, the outside stairs at ТВ Кочани, the writing on the low shop, kerb cars.

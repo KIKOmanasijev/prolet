@@ -91,6 +91,8 @@ export const northFences = (beside: Beside): [Fence, Pt[]][] => [
   ['mesh', [[-65.4, -445.8], [-65.8, -431]]], ['iron', [[-64.7, -449.2], [-64.2, -463.2]]], ['iron', [[-67.7, -412], [-67.6, -414.2]]], ['iron', [[-67.5, -415.5], [-66.8, -429.5]]], ['mesh', [[-68.5, -399], [-68.1, -409.5]]],
   ['wall', [[-54.1, -464.6], [-54.5, -446.6]]], ['low', [[-56, -425.5], [-56.1, -421.7]]], ['low', [[-56.1, -420.2], [-56.3, -413.7]]],
   ['iron', [[-64.3, -479.5], [-64.5, -465]]], ['white', [[-58.6, -530.5], [-59.5, -516]]], ['iron', [[-60.2, -506.5], [-58.8, -498]]],
+  // Gardens up ул. Иван Милутиновиќ: the mesh of number 46, the high wall before the blue house, iron before the corner house
+  ['mesh', [[-282.4, -429], [-286.6, -439.6]]], ['wall', [[-287.9, -442.5], [-289.5, -453.6]]], ['iron', [[-273.6, -431.6], [-276.2, -439.6]]], ['iron', [[-277.6, -445], [-281, -454.6]]], ['iron', [[-290.6, -464.4], [-291.6, -476]]],
   ['mesh', [[-155.4, -878], [-157.2, -914]]], ['mesh', [[-124, -880], [-91, -880.8]]], ['mesh', [[-91.6, -882], [-92.4, -911]]],
   ['mesh', [[-219, -916], [-217.6, -892], [-205, -889.4], [-205, -869]]], ['iron', [[-158.4, -716.5], [-159.2, -738.4]]], ['iron', [[-159.6, -744], [-161.2, -782]]], ['iron', [[-161.4, -788], [-161.8, -800]]],
 ];
@@ -111,6 +113,17 @@ export const NORTH_LOOKS: Record<string, Look> = {
   'milut-58': HOME([58], '#d9d6d0', 2, '=BBw', '=SE.w.', '=ooooo', { bays: [[2.4, 1.3, 0.8, 2.4, 1.8], [2.6, 2.6, 3.5]], rail: 'stone', railing: '#f4f2ee', frame: '#f4f4f2', roof: 'hip', tiles: '#a8603f' }),
   'milut-pegas': HOME([68], '#e8cf96', 3, '=BBwB', '=.EwSE', '=xoooo', { bays: [[4.8, 1.2, 1.5, 2.4, 1.3], [2.6, 2.6, 2.8, 3.2]], rail: 'solid', railing: '#e8cf96', frame: '#f2f0ea', trim: '#d8bd84', roof: 'hip', tiles: '#5f4f58' }),
   'milut-analitika': HOME([65], '#dedbd4', 2, '=BBB.', '=.SE.ES.', '=ooooooo', { bays: [[0.6, 2.9, 1.1, 0.6, 1.3, 3, 2.1], [3.3, 3.3, 3.3, 1.7]], low: 3.5, frame: '#f2f2f0', railing: '#3b3c40', roof: 'gable', tiles: '#a8432f' }),
+  // Further up, as far as the fork
+  'milut-46': HOME([69], '#eeebe2', 2, '=BBBB', '=.Dwww', 'x', { bays: [[1.2, 1.4, 2.9, 2.9, 2.7], [2.8, 2.8, 2.8, 2.7]], railing: '#4a4f54', roof: 'hip', tiles: '#c0523a' }), 'milut-44': HOME([97], '#d0bb98', 3, 'BBB', 'wgw', 'x', { rail: 'solid', railing: '#ddd0b4', roof: 'gable', tiles: '#a8503a' }),
+  'milut-blue': HOME([84], '#c0c7d6', 2, '=.ww.L', '=.D.w', 'x', { bays: [[1.2, 1.4, 1.6, 4.1], [0.6, 1.3, 1.3, 1, 4.1]], roof: 'flat', tiles: '#9a9da4', frame: '#8a6a4a' }), 'milut-old': HOME([87], '#ddd2bd', 2, '=BBBB', '=g.wWDW.', 'x', { bays: [[2.8, 0.6, 1.8, 2.8, 1.2, 2.6, 1.2], [3.2, 3.2, 3.3, 3.3]], railing: '#eceae4', frame: '#4a3a36', roof: 'hip', tiles: '#b0533c' }),
+  'tv-kocani': HOME([91], '#e6e8ea', 4, '=.BBwww.', '=.SE.SSD', '=ooooooo', { bays: [[0.5, 2.3, 1.5, 0.5, 2.2, 2.4, 1.6], [0.4, 2.4, 2.4, 1.6, 1.6, 1.6, 1]], low: 3.5, railing: '#26282b', frame: '#dfe3e6', eaves: '#6a2f2a', roof: 'hip', tiles: '#a5503c' }),
+  'milut-n1': HOME([95], '#e0cfae', 2, '=LLw', '=AAw', 'x', { bays: [[2.6, 2.6, 2.4], [2.6, 2.6, 2.4]], rail: 'stone', railing: '#f0ede4', frame: '#7a4a32', roof: 'hip', tiles: '#a8603f' }),
+  'milut-e1': HOME([248], '#ead9b4', 3, '=wBB', '=DWW', 'x', { bays: [[2.5, 2.9, 2.9], [2.5, 2.9, 2.9]], railing: '#b9bcc0', trim: '#f2efe6', roof: 'gable', tiles: '#8a3a34' }), 'milut-e2': HOME([250], '#e6dac0', 2, '=w.Bw', '=w.ww', 'x', { bays: [[2.4, 2.2, 2.6, 2.2], [2.4, 2.2, 2.6, 2.2]], roof: 'flat', tiles: '#a9a69e' }),
+  'milut-corner': HOME([251], '#e8d5b0', 2, '=BWB', '=.Wg', 'x', { bays: [[2.8, 5, 3.2], [2.8, 5, 3.2]], railing: '#2b2c2f', frame: '#7a5a3e', eaves: '#2f2c2b', roof: 'hip', tiles: '#4a4442' }),
+  'milut-e4': HOME([345], '#e6d2a8', 3, 'Bw', 'Dw', 'x', { roof: 'hip', tiles: '#a8603f' }), 'milut-e5': HOME([170], '#e2dac8', 2, 'wBw', 'wDw', 'x', { tiles: '#b0683f' }),
+  'milut-grey': HOME([261, 167], '#d2d0d6', 3, 'wwww', 'DSwS', 'ooo', { low: 3.5, base: '#b9b8be', plinth: '#8f8f95', trim: '#8f9096', frame: '#eceef0', roof: 'hip', tiles: '#8d9096', chimneys: 0 }),
+  'milut-shed': HOME([268], '#dcd6ca', 1, '.', '=.WW..', 'x', { bays: [[0.6, 3, 2.4, 1.8, 1.6]], low: 3.5, frame: '#f0eee8', eaves: '#6f6a62', roof: 'flat', tiles: '#77726a', chimneys: 0 }),
+  ...Object.fromEntries(([['milut-gar1', 71, '#8f887a', '#8a3f34'], ['milut-gar2', 86, '#9a9284', '#7f858f'], ['milut-gar3', 252, '#9a9284', '#c8584a']] as const).map(([id, h, wall, door]) => [id, { floors: 1, low: 2.7, wall, plinth: '#7d766b', trim: '#8a8478', frame: door, front: [h], up: '.', ground: '=.g.', bays: [[0.2, 2.3, 0.2]], side: '.', roof: 'flat', tiles: '#8f8a80' } as Look])),
   'milut-yard': HOME([90], '#e6dcc8', 2, 'wBw', 'wDw', 'x', { tiles: '#ad6a46' }),
   // Across the street: the pink house, the lighting shop, the corner house with the brown balconies
   w863289749: HOME([239], '#eebfae', 2, '=wB.', '=wW.', 'x', { bays: [[2.9, 3.6, 2.7], [2.9, 3.6, 2.7]], rail: 'solid', railing: '#eebfae', trim: '#efe6da', frame: '#e8e6e0', plinth: '#d9a898', roof: 'hip', tiles: '#b0683f' }),
@@ -267,6 +280,7 @@ export const NORTH_SIGNS = [
   { on: 'w184154770', face: 182, at: 0.5, w: 9, z: 3.65, h: 0.7, text: 'ОПШТИНА КОЧАНИ', bg: '#f3f1ea', fg: '#3a2a20' }, { on: 'vita-11', face: 75, at: 0.5, w: 2, z: 2.75, h: 0.5, text: 'ЧАРДАК', bg: '#5a3a24', fg: '#e8cf9a' }, { on: 'hotel-leder', face: 270, at: 0.78, w: 4.6, z: 3, h: 0.75, text: 'HOTEL LEDER', bg: '#1d1b1b', fg: '#d9b23a' }, { on: 'stav-parts', face: 270, at: 0.62, w: 5.4, z: 2.8, h: 0.6, text: 'АВТО ДЕЛОВИ ДЕЧОВСКИ', bg: '#26282b', fg: '#ffffff' },
   { on: 'stav-hair', face: 270, at: 0.52, w: 2.9, z: 2.7, h: 0.45, text: 'ЕКСАЈТ · ФРИЗЕРСКИ САЛОН', bg: '#f2f0ec', fg: '#8a2f3a' },
   { on: 'vodovod', face: 90, at: 0.24, w: 3.2, z: 3.45, h: 0.7, text: 'ЈП ВОДОВОД', bg: '#2f5fa8', fg: '#f4f4f2' }, { on: 'w863289748', face: 242, at: 0.34, w: 2, z: 2.8, h: 0.45, text: 'LED MARKET', bg: '#26282b', fg: '#e88a76' }, { on: 'w863289747', face: 243, at: 0.72, w: 2.3, z: 2.9, h: 0.7, text: 'СОНК', bg: '#e9e7ec', fg: '#4a4a86' },
+  { on: 'tv-kocani', face: 91, at: 0.27, w: 2.7, z: 2.9, h: 0.6, text: 'ТВ КОЧАНИ', bg: '#f2f2f0', fg: '#c8302a' },
   { on: 'milut-58', face: 58, at: 0.18, w: 2.6, z: 2.6, h: 0.45, text: 'СМЕТКОВОДСТВЕНО БИРО', bg: '#8fa39c', fg: '#26282b' }, { on: 'milut-pegas', face: 68, at: 0.83, w: 2.6, z: 2.7, h: 0.6, text: 'ПЕГАС', bg: '#3a3a36', fg: '#e8603a' }, { on: 'milut-analitika', face: 65, at: 0.18, w: 2.7, z: 2.75, h: 0.45, text: 'АНАЛИТИКА', bg: '#8d9896', fg: '#f4f4f2' },
   { on: 'stav-fizio', face: 270, at: 0.33, w: 3.6, z: 2.75, h: 0.55, text: 'ФИЗИОТЕМА', bg: '#f2f4f0', fg: '#2f8f4a' }, { on: 'stav-pink', face: 270, at: 0.5, w: 3.4, z: 2.7, h: 0.5, text: 'КЕРАМИКА ПЕРДИС', bg: '#f2efe8', fg: '#7a3a2a' }, { on: 'stav-pink', face: 270, at: 0.84, w: 3, z: 2.7, h: 0.5, text: 'ФРИЗЕРСКО СТУДИО', bg: '#3a3c40', fg: '#f2efe8' },
   { on: 'stav-delia', face: 240, at: 0.45, w: 4, z: 2.95, h: 0.5, text: 'ELEGI COSMETICS', bg: '#f4e9e6', fg: '#a8456a' },
@@ -311,6 +325,8 @@ export const northTrees = (row: Row): Tree[] => [
   ['tree', -29.5, -430.5, 2], ['tree', -28.5, -449.3, 0], ['tree', -20.5, -485, 0], ['tree', -18, -392, 2], ['tree', -19, -402, 0], ['tree', -17, -381, 0], // the gardens along Тошо Арсов
   // Along Браќа Ставреви: limes in front of the garages, a walnut at the physiotherapist, the green triangle where Тошо Арсов begins
   ...([[-52.7, -472.6, 0], [-52, -480.6, 0], [-53, -445.2, 2], [-54.6, -437, 2], [-56.2, -423.6, 2], [-47, -543.6, 0], [-45.5, -534, 0], [-43, -532, 4], [-47, -486, 0]] as const).map(([x, y, v]): Tree => ['tree', x, y, v]),
+  // The grove above the shed, the trees between the two streets, the fruit trees in the gardens
+  ...([[-280.8, -491.5, 0], [-277, -494.5, 2], [-281.6, -498, 0], [-277.5, -501.5, 0], [-280.6, -504.6, 2], [-276, -507.4, 0], [-314.6, -442, 0], [-312, -447.5, 2], [-313, -436, 0], [-316.5, -482, 0], [-317, -488, 2], [-315.8, -494, 0], [-269.5, -424.9, 3], [-287.2, -461.9, 3]] as const).map(([x, y, v]): Tree => ['tree', x, y, v]),
   // The old lime before the water company, the spruces at its gate, the fig, the big thuja across the street
   ['tree', -249.8, -359.6, 0], ['pine', -250, -349.3, 1], ['pine', -253.6, -346.2, 1], ['tree', -258.5, -384.6, 3], ['pine', -249.6, -392.2, 0], ['tree', -276, -340.5, 2],
   ['pine', -55.8, -430.4, 0], ['pine', -55.7, -427.2, 0],
