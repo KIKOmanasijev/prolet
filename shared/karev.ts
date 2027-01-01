@@ -74,7 +74,7 @@ function gated(p: Pt[], gates: [number, number, number][]): Pt[][] {
 export const karevFences = (beside: Beside): [Fence, Pt[]][] => [
   ...gated([...beside(GOCO.slice(3), 7.1).slice(0, -1), [-243.7, 206.2], [-243.7, 98]], [[-79.2, 118, 3], [-104.8, 155.4, 2.6], [-171, 202, 2.2], [-243.7, 141, 3]]).map((p): [Fence, Pt[]] => ['iron', p]),
   // Front gardens of ул. Иво Лола Рибар
-  ...([[93, 100.6], [102, 106.4], [133.2, 138.6], [141.4, 148.2], [150, 151.6], [168.4, 174]] as [number, number][]).map(([a, b]): [Fence, Pt[]] => ['iron', [[-254.9, a], [-254.9, b]]]), ['mesh', [[-254.9, 123.6], [-254.9, 128.6]]],
+  ...([[93, 100.6], [102, 106.4], [133.2, 138.6], [141.4, 148.2], [150, 151.6], [168.4, 174]] as [number, number][]).map(([a, b]): [Fence, Pt[]] => ['iron', [[-254.9, a], [-254.9, b]]]), ['mesh', [[-254.9, 123.6], [-254.9, 128.6]]], ['iron', [[-297, 60.4], [-292.6, 60.4]]], ['iron', [[-291.4, 60.4], [-287.6, 60.4]]], ['iron', [[-286.4, 60.4], [-283, 60.4]]], ['low', [[-319.6, 63.3], [-316.4, 63.3]]], ['low', [[-315, 63.3], [-309.4, 63.3]]],
   ...gated(beside(GOCO.slice(6, 14), 3.75), [[-171, 204.6, 3]]).map((p): [Fence, Pt[]] => ['pipe', p]),
 ];
 /** Not on the map: the offices behind the river, the long shed between the pitch and the school. */

@@ -830,3 +830,10 @@ Seen in street pictures of June 2026 and measured against the outlines: the fron
 
 ## The west side of ул. Иво Лола Рибар (1.176.48)
 Seen in street pictures of June 2026: the brick corner house, the white house behind its vine, no. 19 with the glazed front, the render house with arches, the green one with the kiosk, the white one with the covered terrace, the sandwich shop. Outlines that the map does not have were measured from above and from the street: the white house, the garage, the woodshed, all fronts on the pavement. Guessed: the backs of all of them, the name on the house with the arches (from the map, its board could not be read).
+
+## The boulevard between ул. Иво Лола Рибар and the roundabout (1.176.49)
+Seen in street pictures of June 2026. The outlines of the map are right here; missing in it were the travel agency (a gap of 7 m), the unfinished building of brick and concrete (the picture from above is older), the low house and the ruin of clay in the south. `w902544034` is gone in reality: a bare lot with a track.
+- The places of the street cameras, worked out from the edges of four known houses: east-west right within a metre or two, about 3 m too far south on the south lane, about 1 m on the north lane.
+- The bays for cars lie at 45 degrees and deeper in reality. Here the lane is narrower, so the cars stand flatter and half on the kerb: otherwise nobody gets past.
+- **Guessed:** all backs, the number of floors above the fourth of the bare frame, the name on the banner of the car wash (hard to read).
+- **Left out:** the ramp and steps before the insurance, the balustrades that curve, the sunroof in the garden of the corner house, notices on gates, the scooter.

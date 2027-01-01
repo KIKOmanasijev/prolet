@@ -131,7 +131,9 @@ export const WEST_HOUSES: [BuildingStyle, number, Pt[], string][] = [
   ['house', 2, [[-330.6, 64.5], [-320, 64.8], [-320, 62.7], [-314.5, 62.8], [-314.3, 54.8], [-330.1, 54.5]], 'w1046998494'],
   ['house', 0, [[-377.4, 63.8], [-363.7, 59.4], [-360.4, 69.7], [-374.1, 74.2]], 'w802551628'],
   ['house', 1, [[-376.2, 76.1], [-357.9, 70.9], [-355.9, 78], [-374.2, 83.2]], 'w802551627'],
-  ['house', 2, [[-287, 80.9], [-289.7, 80.9], [-289.9, 86], [-296.7, 85.9], [-296.5, 75.6], [-286.9, 75.8]], 'w902544034'],
+  // The boulevard west of ул. Иво Лола Рибар: the travel agency, the building that was never finished; across from them a low house and a ruin of clay. Measured in street pictures
+  ['house', 0, [[-297.3, 44.5], [-297.3, 57.3], [-290.2, 57.3], [-290.2, 44.5]], 'dv-sokolov'], ['apartment', 0, [[-267.6, 47], [-267.6, 58.8], [-253.6, 58.8], [-253.6, 47]], 'dv-unfinished'],
+  ['house', 0, [[-276.3, 83], [-276.3, 89.5], [-270.8, 89.5], [-270.8, 83]], 'dv-bullow'], ['house', 0, [[-313.9, 79.4], [-313.9, 86.5], [-310.6, 86.5], [-310.6, 79.4]], 'dv-ruin'],
   ['house', 0, [[-365.6, 82.1], [-358.6, 79.1], [-355.2, 86.9], [-362.2, 89.9]], 'w802551626'],
   ['house', 1, [[-304.5, 80.8], [-298.6, 80.4], [-297.7, 92.3], [-303.6, 92.7]], 'w902544033'],
   ['house', 2, [[-325.9, 94.1], [-315.5, 94.2], [-315.6, 103.7], [-326, 103.6]], 'w902544042'],
@@ -197,14 +199,14 @@ export const WEST_HOUSES: [BuildingStyle, number, Pt[], string][] = [
 export const WEST_CARS: [number, number, number][] = [
   ...([[79, 3.75], [85, 3.7], [105, 3.8], [111, 3.75], [130, 3.75], [136, 3.7], [142, 3.75], [186, 3.8], [205, 3.7]] as const).map(([t, o]): [number, number, number] => [...along(t, o), headingAt(t)]),
   ...([[172, 6.6], [177.5, 6.7], [183, 6.6], [206, 6.8]] as const).map(([t, o]): [number, number, number] => [...along(t, -o), headingAt(t) + 0.9]),
-  [-310, 29.6, 1.57], [-296, 22.4, -1.57], [-300.5, 61.4, -1.57], [-294, 61.3, -1.57], [-287, 61.2, -1.57], [-342, 99, 3.14], [-342, 105, 3.14], [-303, -78.6, -0.93],
+  [-310, 29.6, 1.57], [-296, 22.4, -1.57], [-298.6, 63.3, -1.8], [-291.1, 63.3, -1.8], [-284.8, 63.3, -1.8], [-342, 99, 3.14], [-342, 105, 3.14], [-303, -78.6, -0.93],
 ].map(([x, y, a]) => [x, y, (a + 2 * Math.PI) % (2 * Math.PI)]);
 
 /** x, y, kind as in the other lists of trees; ten and more are conifers. */
 export const WEST_TREES: [number, number, number][] = [
   [-275, -74, 1], [-281.5, -60.5, 2], [-284.6, -56.6, 2], [-293, -45.4, 1], [-262.2, -82.6, 0], [-258.2, -80.2, 7], [-247.5, -53, 0], [-203, -71.7, 0], [-290, -24.6, 2], [-287, -21, 3], [-281, -17.5, 1], ...[153.4, 156, 159.5].map((t, i): [number, number, number] => [...along(t, 7.5 + (i % 2) * 2), i % 4]), [-304, 4, 2], [-299, -8, 1], [-292, 2, 0],
   [-326.3, -2, 2], [-330.3, 2, 2], [-330, 8.5, 2], [-332.5, 17, 2], [-333, 24, 2], [-335, 28.6, 0], [-336.5, 41, 2], [...along(182.5, 6.8), 0], // catalpas in front of the long block, a big lime at each greengrocer
-  [-305, 63, 0], [-311, 63.3, 0], [-283, 61.5, 1], [-312, 84, 2], [-307, 97, 0], [-281, 92, 1], [-275, 96, 2], [-299, 119, 0],
+  [-293.6, 62.6, 3], [-288.4, 62.6, 3], [-267.2, 62.3, 3], [-306.6, 81.5, 2], [-307, 97, 0], [-280.6, 90, 7], [-285.4, 90.5, 7], [-289.3, 85.2, 7], [-299, 119, 0],
   [-360, 74.5, 11], [-352, 88, 11], [-343.5, 119, 0], [-330, 111, 1], [-345, 118, 2],
 ];
 export const WEST_LAMPS: Pt[] = [[-290.6, -54.6], [-330, 50.5], [-318.5, 65.4], [-296, 63], [-272, 63.8], [-342.8, 92], [-332.3, 104], [-343, 128], [-305, 76.4]].map(([x, y]) => [x - 0.5, y - 0.5]);
@@ -227,11 +229,15 @@ export const SHED = { t: [146.4, 150], o: [5.2, 8.2] };
 export const WEST_SIGNS: [number, number, number, ('yield' | 'zebra' | 'round' | 'right')[]][] = [
   [-331.7, 62.6, 5, ['yield', 'round']], [-324, 65.4, 80, ['yield', 'zebra']], [-353.4, 71, 215, ['yield', 'round']], [-332.2, 88, 180, ['yield', 'round']], [-322.8, 79.8, 285, ['zebra']], [-341.5, 58, 20, ['right']], [-350, 65.6, 225, ['right']],
 ];
+/** The roof of the car wash on the boulevard, on six posts. */
+export const WASH = { x0: -281, x1: -268.3, y0: 56.4, y1: 60 };
+/** Concrete pole with a box at the vines beside it. */
+const WASH_POSTS: Pt[] = [WASH.x0, (WASH.x0 + WASH.x1) / 2, WASH.x1].flatMap((x): Pt[] => [[x, WASH.y1 - 0.2]]);
 /** The low wall with two iron rails along the southern pavement of the boulevard: round the corner at Уни-Конзум, open where steps go down to the shops and beside the hall, then above the lot. Measured in street pictures. */
 export const QUAY_WALL: Pt[][] = [[[-244.2, 86.8], [-244.2, 84.4], [-241.5, 82.5], [-222.2, 82.5]], [[-219, 82.5], [-188.8, 82.5]], [[-186.6, 83.6], [-139, 85.8], [-92.4, 87.6]]];
 /** The steps from the pavement up to the gallery of Уни-Конзум: foot, head, how high. */
 export const GALLERY_STEPS: [Pt, Pt, number] = [[-243.6, 92.4], [-243.6, 87.4], 2.7];
 /** The covered terrace before the white house on ул. Иво Лола Рибар: posts, red boards, a flat roof. Its corners. */
 export const LOLA_TERRACE = { x0: -257.9, x1: -254.1, y0: 175.6, y1: 188.4, gate: 178.4 };
-export const WEST_SOLID: Pt[] = [...every([[LOLA_TERRACE.x1, LOLA_TERRACE.y0], [LOLA_TERRACE.x1, LOLA_TERRACE.gate - 0.9]]), ...every([[LOLA_TERRACE.x1, LOLA_TERRACE.gate + 0.9], [LOLA_TERRACE.x1, LOLA_TERRACE.y1]]), ...QUAY_WALL.flatMap((p) => p.slice(1).flatMap((q, i) => every([p[i], q]))), ...every([GALLERY_STEPS[0], GALLERY_STEPS[1]]), [-223, 81.9], ...HEDGE.slice(1).flatMap((p, i) => every([HEDGE[i], p])), ...every(PICKET), ...every(STONES), ...every(CREAM), ...[SHED.o[0], SHED.o[1]].flatMap((o) => every([along(SHED.t[0], o), along(SHED.t[1], o)])), ...SHED.t.flatMap((t) => every([along(t, SHED.o[0]), along(t, SHED.o[1])])), ...WEST_POLES, ...WEST_SIGNS.map(([x, y]): Pt => [x, y]), [WEST_RING.x, WEST_RING.y],
+export const WEST_SOLID: Pt[] = [...WASH_POSTS, [-282.3, 60.6], ...every([[LOLA_TERRACE.x1, LOLA_TERRACE.y0], [LOLA_TERRACE.x1, LOLA_TERRACE.gate - 0.9]]), ...every([[LOLA_TERRACE.x1, LOLA_TERRACE.gate + 0.9], [LOLA_TERRACE.x1, LOLA_TERRACE.y1]]), ...QUAY_WALL.flatMap((p) => p.slice(1).flatMap((q, i) => every([p[i], q]))), ...every([GALLERY_STEPS[0], GALLERY_STEPS[1]]), [-223, 81.9], ...HEDGE.slice(1).flatMap((p, i) => every([HEDGE[i], p])), ...every(PICKET), ...every(STONES), ...every(CREAM), ...[SHED.o[0], SHED.o[1]].flatMap((o) => every([along(SHED.t[0], o), along(SHED.t[1], o)])), ...SHED.t.flatMap((t) => every([along(t, SHED.o[0]), along(t, SHED.o[1])])), ...WEST_POLES, ...WEST_SIGNS.map(([x, y]): Pt => [x, y]), [WEST_RING.x, WEST_RING.y],
   ...STALLS.flatMap(([x, y, l, a]) => { const c = Math.cos((a * Math.PI) / 180) * l / 2, s = Math.sin((a * Math.PI) / 180) * l / 2; return every([[x - c, y - s], [x + c, y + s]]); })];
