@@ -6,7 +6,7 @@ import { BEYOND } from '../../shared/paunov.js';
 import { REAR, STATION_ID } from '../../shared/station.js';
 import { SIGNS } from '../../shared/town.js';
 import { gspCorner } from './gsp.js';
-import { GSP_HOUSES, GSP_NAMES, GSP_ROW, onGsp } from '../../shared/gsp.js';
+import { GSP_HOUSES, GSP_ROW } from '../../shared/gsp.js';
 import { breath, drawn, surface } from './assets.js';
 import { Builder, Side, sides } from './facade.js';
 import { corners } from './corners.js';
@@ -55,7 +55,7 @@ export type Change = { add: THREE.Group; shown(): void } | { drop: THREE.Group }
 export async function makeTown(lit: Lit[], quick: boolean, at?: { x: number; y: number }) {
   const group = new THREE.Group(), all: Pt[][] = [...BUILDINGS.map((h) => h[2]), ...BEYOND.map((h) => h[1])];
   // A name goes up together with the house it hangs on
-  const names = new Map<Pt[], Name[]>(); for (const s of [...NAMES.filter((n) => !onGsp(n)), ...GSP_NAMES]) { let best = all[0], d = Infinity; for (const p of all) { if (Math.abs(p[0][0] - s.x) > 120 || Math.abs(p[0][1] - s.y) > 120) continue; const q = beside(p, s.x, s.y); if (q < d) { d = q; best = p; } } const l = names.get(best); if (l) l.push(s); else names.set(best, [s]); }
+  const names = new Map<Pt[], Name[]>(); for (const s of NAMES) { let best = all[0], d = Infinity; for (const p of all) { if (Math.abs(p[0][0] - s.x) > 120 || Math.abs(p[0][1] - s.y) > 120) continue; const q = beside(p, s.x, s.y); if (q < d) { d = q; best = p; } } const l = names.get(best); if (l) l.push(s); else names.set(best, [s]); }
   const stage = (these: Pt[][], first: boolean, slow: () => Promise<void>) => houses(lit, quick, new Set(these), these.flatMap((p) => names.get(p) ?? []), first, slow);
   if (!at) { group.add(...await stage(all, true, breath)); return { group, rest: null }; }
   group.add(...await stage([], true, breath)); const list = squares(all), plain = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, side: THREE.DoubleSide });

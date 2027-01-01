@@ -24,9 +24,9 @@ const R1 = 13.2, R2 = 10, R3 = 9.4;
 /** Around the centre: up along the park and the river, where the street is one-way, and down on the other bank; and out to the west and back. */
 export const WAYS: Pt[][] = [
   [...right(TITO.slice(0, 5), 1.8), ...right(TITO.slice(5), -1.2), ...DOWN, ...round(ROUND, R2, 20, 250), ...EAST, ...round(RING, R1, 245, 215), ...right(KEJ, 1.05), [-80, -293.5], [-100, -293], [-114, -291.5]],
-  [...round(ROUND, R2, 235, 105), ...EAST, ...round(RING, R1, 245, 310), ...WEST, ...round(ROUND, R2, 70, 110), [-85, 70], [-103, 70], ...TO_RING, ...round(WEST_RING, R3, 50, 300), ...FROM_RING, [-104, 76], [-94, 77], [-85, 80]],
+  [...round(ROUND, R2, 235, 105), ...EAST, ...round(RING, R1, 245, 310), ...WEST, ...round(ROUND, R2, 70, 110), [-85, 70.4], [-103, 70.9], [-236, 70.9], ...TO_RING, ...round(WEST_RING, R3, 50, 300), ...FROM_RING, [-236, 75.9], [-118, 75.9], [-104, 76.2], [-94, 77.2], [-85, 80]],
   // Over the bridge at Стоковната and down ул. Димитар Влахов, which is one-way, around its roundabout and back along the boulevard
-  [...VLAHOV.slice(0, -1), ...round(WEST_RING, R3, 350, 240), ...FROM_RING, [-104, 76], [-94, 77], [-85, 80], ...round(ROUND, R2, 235, 105), ...EAST, ...round(RING, R1, 245, 215), ...right(KEJ, 1.05), [-80, -293.5], [-100, -293], [-121, -294.6], [-134, -296.7], [-167, -297.2], [-208, -297.2], [-226, -297.4], [-230, -290], [-232, -226], [-233, -172]],
+  [...VLAHOV.slice(0, -1), ...round(WEST_RING, R3, 350, 240), ...FROM_RING, [-236, 75.9], [-118, 75.9], [-104, 76.2], [-94, 77.2], [-85, 80], ...round(ROUND, R2, 235, 105), ...EAST, ...round(RING, R1, 245, 215), ...right(KEJ, 1.05), [-80, -293.5], [-100, -293], [-121, -294.6], [-134, -296.7], [-167, -297.2], [-208, -297.2], [-226, -297.4], [-230, -290], [-232, -226], [-233, -172]],
 ];
 /** How many drive on each. */
 export const HOW_MANY = [9, 5, 6];

@@ -31,6 +31,9 @@ export const WEST_STREETS: [number, Pt[]][] = [
 /** Kerbed islands: between the two directions in the west, beside the slip road, and the long bed between the carriageways. */
 export const WEST_ISLANDS: Pt[][] = [[[-354.6, 57.8], [-346.6, 64.8], [-349.6, 67.9]], [[-338.3, 55.5], [-339, 61.5], [-347, 56.3]]];
 export const MEDIAN: Pt[] = [[-321, 71.5], [-307, 69.1], [-290, 68.7], [-271, 69.7], [-258, 71], [-258, 71.4], [-271, 70.6], [-288, 69.5], [-296.3, 69.5], [-307.8, 70.7], [-318, 73.4], [-321, 74.3]];
+/** And the one further on, past Нептун: a planted bed inside a low wall of pale blocks, broken by the crossings; paving at its east end. */
+export const PLANTED: Pt[] = [[-236.5, 72.95], [-106.8, 73.15], [-106.8, 74.3], [-236.5, 74.1]];
+export const BED_END: Pt[] = [[-102, 73.3], [-92, 73.7], [-90, 76.4], [-95, 74.9], [-102, 74.3]];
 /** The hedge on it, from west to east. */
 export const HEDGE: Pt[] = [[-317, 72.1], [-307, 69.9], [-296, 69.1], [-289, 69.1], [-271, 70.1], [-264, 70.8]];
 
@@ -47,7 +50,7 @@ export const WEST_PAVED: Pt[][] = [
 ];
 
 /** Zebra crossings: middle, which way the road goes there in degrees (0 north, 90 east), how long across. */
-export const WEST_CROSSINGS: [number, number, number, number][] = [[-335.4, 60.6, 188, 5.4], [-339.9, 52.6, 250, 3.6], [-346.2, 60, 51, 4], [-352, 68, 30, 4], [-262, 68.1, 264, 4], [-262, 73.6, 95, 4], [-322, 77.2, 107, 4], [-290.6, -67, 306, 4.6], [-247.2, 80.5, 2, 3.6]];
+export const WEST_CROSSINGS: [number, number, number, number][] = [[-335.4, 60.6, 188, 5.4], [-339.9, 52.6, 250, 3.6], [-346.2, 60, 51, 4], [-352, 68, 30, 4], [-322, 77.2, 107, 4], [-290.6, -67, 306, 4.6], [-247.2, 80.5, 2, 3.6]];
 
 export const WEST_HOUSES: [BuildingStyle, number, Pt[], string][] = [
   ['house', 2, [[-316.4, -358.3], [-315.6, -346.4], [-325.6, -345.7], [-326.4, -357.6]], 'west-321-352'],
@@ -164,6 +167,7 @@ export const WEST_HOUSES: [BuildingStyle, number, Pt[], string][] = [
   ['house', 2, [[-234.9, -23.4], [-225.1, -26.4], [-222.6, -18.5], [-231.0, -16.0]], 'dv-slope5'],
   ['house', 0, [[-223.0, -28.5], [-217.0, -30.3], [-213.7, -25.5], [-218.0, -21.7]], 'dv-slope6'],
   ['house', 1, [[-210.0, -26.5], [-201.8, -30.3], [-198.6, -25.2], [-204.6, -20.0]], 'dv-slope7'],
+  ['house', 1, [[-148.5, -77.7], [-144.5, -77.7], [-139.4, -69.5], [-142.6, -67.9], [-148.5, -71.8]], 'dv-slope10'], ['house', 0, [[-194.8, -26.3], [-188.2, -26.6], [-187.4, -25], [-192.7, -20.8]], 'dv-slope11'],
   ['house', 2, [[-200.4, -21.6], [-195.5, -23.4], [-193.9, -18.3], [-198.6, -16.3]], 'dv-slope8'],
   ['house', 0, [[-215.5, -22.2], [-212.5, -23.1], [-210.2, -17.8], [-213.0, -16.8]], 'dv-slope9'],
   ['house', 1, [[-260.8, -3.4], [-249.7, -6.2], [-248.8, -3.0], [-259.9, -0.2]], 'dv-long'],
@@ -213,6 +217,8 @@ export const STALLS: [number, number, number, number, string, string][] = [[...a
 /** Garden fences: the picket fence in the west, the stone wall and the low cream one in the east. */
 export const PICKET: [Pt, Pt] = [along(124, -5), along(137, -5)], STONES: [Pt, Pt] = [along(150.2, 5.2), along(161.6, 5.2)], CREAM: [Pt, Pt] = [along(141.6, 5.6), along(146.2, 5.6)];
 const every = ([a, b]: [Pt, Pt], step = 0.5) => { const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / step); return Array.from({ length: n + 1 }, (_, k): Pt => [a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n]); };
+/** Nobody drives through the planted bed; on foot one gets over it. */
+export const BED_LINE: [Pt, Pt] = [[-236, 73.5], [-107.2, 73.6]], BED_SOLID = every(BED_LINE).filter(([x]) => ![-221, -194, -167, -140, -113].includes(Math.floor(x))); // the lamps stand in it, and block for themselves
 /** A long red bench in front of the butcher's, its back to the houses. */
 export const WEST_BENCH: [number, number, number] = [...along(168, -5.4), Math.PI / 2 - 0.325];
 /** The brick shed that falls apart at the northern end of the stone wall: from, to along the street, and how far from its middle. */

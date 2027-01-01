@@ -23,7 +23,5 @@ export const GSP_NAMES: Name[] = [
   over(12.35, { text: 'GSP PRO AUDIO', w: 1.55, z: 2.72, h: 0.62, bg: '#1b86cf', fg: '#ffffff' }),
   over(13.75, { text: 'ГСП', w: 1.05, z: 2.72, h: 0.62, bg: '#f4f5f6', fg: '#1d3f8f' }),
 ];
-/** Whether a name of the old list hangs on this front. */
-export const onGsp = (n: { x: number; y: number }) => { const t = ((n.x - NW[0]) * (SW[0] - NW[0]) + (n.y - NW[1]) * (SW[1] - NW[1])) / LONG, d = Math.abs((n.x - NW[0]) * (SW[1] - NW[1]) - (n.y - NW[1]) * (SW[0] - NW[0])) / LONG; return t > 0 && t < LONG && d < 1.2; };
 /** Across the street, at the low stone wall of the park (see FENCES in walk.ts): two benches that somebody bolted on it, looking at the shops, and the round container of zinc. Metres along the wall from its northern end. */
-export const WALL: [Pt, Pt] = [[37.9, -36.8], [42.8, -14.6]], WALL_BENCHES = [15.6, 19.4], ZINC: Pt = [44.5, -15.5];
+export const WALL: [Pt, Pt] = [[37.9, -36.8], [42.8, -14.6]], WALL_BENCHES = [15.6, 19.4], ZINC: Pt = [45.7, -13.35];

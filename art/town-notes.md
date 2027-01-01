@@ -817,3 +817,10 @@ A whole block was a wood in the game: OpenStreetMap has no houses there, and wha
 - `w1044334655` was a hall of 128 m. In reality footings of old sheds and one grey building at the east end. МОНОПОЛ moved to the long red hall.
 - New: the low hut beside the school, the wooden hut at the crossing (seen from the street), MODISTA and ФРА-МА ТЕКСТИЛ (names from the map, walls a guess, seen from above only).
 - **Left out:** the three waste containers on ул. Никола Карев, the board on a post at the lane to the ruins.
+
+## бул. Стево Теодосиевски between the crossings at Филаделфија and Јаја (1.176.45)
+- **Seen from the street and from above:** each direction has one lane to drive and one to park. Between them a bed inside a low pale wall: thujas, red barberries, gravel, lamps every 27 m. It was one road of 11 m before. The crossings are at x -240.7 and -104, not at -262.
+- **Trees:** young ones and two birches on the north side, ball robinias every 4 to 5 m on the south side.
+- **The long white block, west to east:** КУЛТ КОНСАЛТИНГ, ФИЛАДЕЛФИЈА (two signs), bicycles, KONČAR and SENCOR, a café under a white awning, ЕУРОФАРМ with Derma Vita above, a corner shop. **The red and ochre one:** posters over all windows of Нептун, МИЧИ above. **Then** the café, toys, gifts, mat star and a second shoe shop.
+- **The lane 22ри Октомври behind it has no street pictures.** Two houses were missing there: `dv-slope10`, `dv-slope11`, from above only.
+- **Left out:** the building site west of the block, the beer parasol at the corner shop, leaning posts at the kerb, the railing on the south wall, arrows and hatching on the road.

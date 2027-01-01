@@ -92,7 +92,8 @@ export const CENTRE_LOOKS: Record<string, Look> = {
   'dv-slope1': HOUSE('#d8cbb0', 1, '#a8654a', { roof: 'gable', front: [180] }), 'dv-slope2': HOUSE('#b9ab92', 1, '#9a6250', { low: 2.5, roof: 'gable', rise: 0.8, front: [180], chimneys: 0, ac: 0 }),
   'dv-slope3': HOUSE('#e2d8c2', 2, '#b0704a', { front: [270] }), 'dv-slope4': HOUSE('#e6dfd0', 1, '#a8505a', { roof: 'gable', front: [180] }),
   'dv-slope5': HOUSE('#d9ccb2', 1, '#9c6450', { front: [0] }), 'dv-slope6': HOUSE('#b5b1a8', 1, '#8f9296', { low: 2.6, roof: 'flat', front: [0], chimneys: 0, ac: 0 }),
-  'dv-slope7': HOUSE('#cfc8ba', 1, '#8f8c88', { roof: 'gable', rise: 0.9, front: [180] }), 'dv-slope8': HOUSE('#dccfb4', 1, '#b0704a', { roof: 'gable', front: [180], ac: 0 }),
+  'dv-slope7': HOUSE('#cfc8ba', 1, '#8f8c88', { roof: 'gable', rise: 0.9, front: [180] }), 'dv-slope10': HOUSE('#e2d8c2', 1, '#b0684a', { front: [90], ac: 0 }), 'dv-slope11': HOUSE('#dccdb6', 1, '#b87058', { roof: 'gable', front: [180], ac: 0 }),
+  'dv-slope8': HOUSE('#dccfb4', 1, '#b0704a', { roof: 'gable', front: [180], ac: 0 }),
   'dv-slope9': HOUSE('#b9ab92', 1, '#9a6250', { low: 2.4, roof: 'gable', rise: 0.6, front: [270], chimneys: 0, ac: 0 }), 'dv-long': HOUSE('#d3c6ac', 1, '#a8603f', { low: 2.6, roof: 'gable', rise: 0.9, front: [0], chimneys: 0, ac: 0 }),
   // The west side: a plain grey house, a two-storey shop house, then lilac, and the tall ones with galleries; seen
   'w1046255777': HOUSE('#a9a7b0', 2, '#8a5a44', { up: 'w.', ground: '.w' }),
@@ -158,7 +159,7 @@ export const CENTRE_LOOKS: Record<string, Look> = {
   ] as [string, string, number, string?][]).map(([id, wall, floors, tiles]) => [id, HOUSE(wall, floors, tiles)])),
   'w1046995293': HOUSE('#dcd9d2', 2, '#cfcabd', { roof: 'flat', front: [180] }), // a flat pale concrete roof
   // New apartments on the boulevard: white with grey-beige frames, orange-red loggias, shops under white awnings. Seen
-  'w849616410': { floors: 8, low: 3.8, tall: 2.9, bay: 3.2, wall: '#e8e8e6', base: '#d9d8d4', plinth: '#8f8a80', trim: '#a0958a', frame: '#f4f4f2', front: [180], up: ['wRLwtB', 'wRLwBw'], ground: 'SSESSS', side: 'BwB', yard: 'wBwB', rail: 'bars', railing: '#4a4c50', roof: 'flat', tiles: '#b9bab8', chimneys: 5, shops: 'eecexk', awning: '#f1f0ec', ac: 0.3 },
+  'w849616410': { floors: 8, low: 3.8, tall: 2.9, bay: 3.2, wall: '#e8e8e6', base: '#d9d8d4', plinth: '#8f8a80', trim: '#a0958a', frame: '#f4f4f2', front: [180], up: ['wRLwtB', 'wRLwBw'], ground: 'SSESSSESESEE', side: 'BwB', yard: 'wBwB', rail: 'bars', railing: '#4a4c50', roof: 'flat', tiles: '#b9bab8', chimneys: 5, shops: '=eeeeueekkppm', awning: ['#f1f0ec', '#f1f0ec', '#2f6b4a', '#f1f0ec', '#f1f0ec', null, null, '#f1f0ec', '#f1f0ec', null, null, '#3f7fc4'], ac: 0.3 },
   // Bare brick, three floors, flower boxes. Seen
   'w902544037': HOUSE('#a8563e', 3, '#8f5a48', { front: [0], up: 'wBw', ground: 'wDw', rail: 'bars', roof: 'flat', trim: '#b9b2a6' }),
   // The corner with the bookshop and Уни-Конзум: whitewashed, a band of windows upstairs, red tin awning; behind it the hall under a wide red roof. Seen from the north
@@ -358,8 +359,9 @@ export const CENTRE_NAMES: { text: string; x: number; y: number; w: number; z: n
   { text: 'АПТЕКА', x: -266.4, y: -104.6, w: 2.8, z: 2.76, h: 0.56, bg: '#f2f5f2', fg: '#1f8a4a' },
   { text: 'HAPPY BELLY', x: -269.5, y: -100.2, w: 4.4, z: 2.76, h: 0.58, bg: '#2f5a3a', fg: '#f0e6cc' },
   // The boulevard; seen
-  { text: 'ФИЛАДЕЛФИЈА', x: -205, y: 59.3, w: 5, z: 3.1, h: 0.7, bg: '#26304a', fg: '#f4f2ee' },
-  { text: 'KONČAR', x: -186, y: 59.3, w: 3, z: 3.1, h: 0.6, bg: '#22407a', fg: '#f4f2ee' },
+  { text: 'КУЛТ КОНСАЛТИНГ', x: -207, y: 59.3, w: 2.6, z: 4.2, h: 0.6, bg: '#2c2e33', fg: '#f4f2ee' }, { text: 'ФИЛАДЕЛФИЈА', x: -203.6, y: 59.3, w: 5, z: 3.1, h: 0.7, bg: '#26304a', fg: '#f4f2ee' }, { text: 'ФИЛАДЕЛФИЈА', x: -196.6, y: 59.3, w: 3.6, z: 3.1, h: 0.7, bg: '#26304a', fg: '#f4f2ee' },
+  { text: 'KONČAR', x: -189.6, y: 59.3, w: 3, z: 3.1, h: 0.75, bg: '#22315f', fg: '#f4f2ee' }, { text: 'SENCOR', x: -186.9, y: 59.3, w: 2.2, z: 3.1, h: 0.75, bg: '#c8272e', fg: '#ffffff' },
+  { text: 'ЕУРОФАРМ', x: -176, y: 59.3, w: 5.2, z: 3.2, h: 0.8, bg: '#f4f6f8', fg: '#2a62b4' }, { text: 'Derma Vita', x: -176, y: 59.3, w: 3.4, z: 4.2, h: 0.6, bg: '#e8e8e6', fg: '#4a3a34', script: true },
   { text: 'КНИЖАРНИЦА', x: -223, y: 81.5, w: 7, z: 3, h: 0.7, bg: '#f2f0ea', fg: '#26282c' },
   { text: 'УНИ-КОНЗУМ', x: -238, y: 81.5, w: 5, z: 3.2, h: 0.8, bg: '#f2f0ea', fg: '#2f5fa8' },
   { text: 'TREND', x: -156, y: -316.6, w: 5, z: 3.1, h: 0.8, bg: '#26282c', fg: '#f4f2ee' },

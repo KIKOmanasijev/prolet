@@ -140,6 +140,7 @@ export const KAREV_SOUTH_CABINS: [Pt[], number, string, string][] = [
 type Row = (kind: PropKind, v: number, p: Pt[], s0: number, s1: number, step: number, o: number) => Tree[];
 /* tree 0 linden, 2 plane, 3 young; pine 1 spruce, 3 cypress-like, as in south.ts */
 export const karevSouthTrees = (row: Row): Tree[] => [
+  ...Array.from({ length: 58 }, (_, i): Tree => ['bush', -235 + i * 2.2, 73.5, [0, 2, 1, 2, 3][i % 5]]), // in the bed of the boulevard
   // The bed between the carriageways in the north: junipers and a few purple plums
   ...row('bush', 1, [[-15.4, 104], [-24.6, 134]], 0, 32, 4.4, 0), ['tree', -16.8, 110, 3], ['tree', -20.4, 121, 3],
   // The court

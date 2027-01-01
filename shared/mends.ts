@@ -39,6 +39,7 @@ export const WOODS: Pt[][] = [
 /** The open bit in the middle of the big one. */
 export const GLADE: Pt[] = [[116.4, 250.7], [127.9, 250.7], [127.9, 272], [116.4, 272]];
 export const PAVES: Pt[][] = [
+  [[-209.5, 60.4], [-159.5, 60.4], [-159.5, 65.5], [-209.5, 65.5]], // before the long block on the boulevard
   // Before the water company and its yard, before the garage and the shops up that street
   [[-253.4, -371.3], [-252.4, -371.3], [-245, -357.5], [-254, -357.5]], [[-283.6, -356.8], [-254, -356.8], [-254, -344.5], [-278, -344.5], [-278.6, -348.5], [-283.6, -348.5]],
   [[-268.8, -401], [-267.4, -401], [-271.4, -409], [-272.8, -409]], [[-275.2, -413.5], [-274, -413.5], [-277.6, -421.5], [-279, -421.5]],

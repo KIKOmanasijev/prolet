@@ -74,6 +74,7 @@ export const RAIL_GREEN: [PropKind, number, number, number][] = [
 ];
 /** Zebra crossings that nobody drew, measured: from kerb to kerb along the way people walk. */
 export const ZEBRAS: [number, number, number, number][] = [
+  [-103.9, 66.2, -103.9, 73], [-104.8, 74.6, -104.8, 80], [-240.7, 66.2, -240.7, 73], [-240.7, 74, -240.7, 80], // the boulevard at Јаја and at the corner of Филаделфија
   [-96.8, -236, -98.4, -242.6], // the way into the car park of the shopping centre, from a street picture
   [-222, -295, -222, -300], // at the toy shop on Димитар Влахов, from street pictures
   [-233, -302, -226.5, -302], [-233.6, -285.6, -227.6, -285.6], // across its two other arms, seen

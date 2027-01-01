@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { heightAt } from '../../shared/heights.js';
 import { along, INNO_POLES } from '../../shared/innoverse.js';
-import { CREAM, HEDGE, MEDIAN, PICKET, SHED, STALLS, STONES, WEST_CROSSINGS, WEST_POLES, WEST_SIGNS } from '../../shared/vlahov.js';
+import { CREAM, HEDGE, MEDIAN, PICKET, PLANTED, SHED, STALLS, STONES, WEST_CROSSINGS, WEST_POLES, WEST_SIGNS } from '../../shared/vlahov.js';
 import { OX, OY, type Pt } from '../../shared/world.js';
 import { drawn } from './assets.js';
 import { Side } from './facade.js';
@@ -61,7 +61,7 @@ export function vlahov() {
   const tuft = (r: () => number, x: number, y: number, z: number, colors: string[], s = 0.1) => { const a = r() * 6.28, b = r() * 6.28; leaf.tint(colors[Math.floor(r() * colors.length)]).tri([x - Math.cos(a) * s, y - s * 0.5, z - Math.sin(a) * s], [x + Math.cos(a) * s, y, z + Math.sin(a) * s], [x + Math.cos(b) * s * 0.7, y + s * 1.2, z + Math.sin(b) * s * 0.7]); };
 
   /* ---- the bed between the carriageways: an edge of stone blocks, gravel, a yellow-green hedge ---- */
-  pairs(walk([...MEDIAN, MEDIAN[0]], 1.2), (a, b, i) => hard.tint(['#b4aea0', '#a29c8e', '#bdb7aa'][i % 3]).beam(a[0], a[1], b[0], b[1], 0.26, -0.1, 0.3));
+  for (const bed of [MEDIAN, PLANTED]) pairs(walk([...bed, bed[0]], 1.2), (a, b, i) => hard.tint(['#b4aea0', '#a29c8e', '#bdb7aa'][i % 3]).beam(a[0], a[1], b[0], b[1], 0.26, -0.1, 0.3));
   { const r = dice(23), low = ['#8a9c3e', '#9cab48', '#75893a', '#667c34']; for (const [x, z] of walk(HEDGE, 0.5).map(M)) { hard.tint('#4d5a2b').box(x - 0.24, 0, z - 0.2, x + 0.24, 0.62, z + 0.2); for (let k = 0; k < 90; k++) tuft(r, x + (r() - 0.5) * 0.62, 0.1 + r() * 0.6, z + (r() - 0.5) * 0.56, low, 0.055); } }
 
   /* ---- fences: brown pickets in the west; the plastered stone wall and the low cream one in the east ---- */
