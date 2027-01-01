@@ -200,11 +200,11 @@ export const CENTRE_NAMES: { text: string; x: number; y: number; w: number; z: n
   { text: 'Stark', x: -122.2, y: -263, w: 4, z: 1.2, h: 1.6, bg: '#f0c232', fg: '#2456a4', script: true },
   { text: 'TELEKOM', x: -161, y: -275, w: 5, z: 3, h: 0.9, bg: '#c4125f', fg: '#f4f2ee' }, // magenta tin over its windows, seen in 2026
   // The arcade at the car park; seen. on the front of the podium
-  { text: 'smikki', x: -116, y: -239.5, w: 3, z: 3.1, h: 0.75, bg: '#1d1e20', fg: '#f4f2ee' },
-  { text: 'ЗЛАТАРА ТИНА', x: -116, y: -236.2, w: 2.4, z: 2.95, h: 0.45, bg: '#eef0ee', fg: '#5a5d62' },
-  { text: 'МАКЕДОНИЈА ОСИГУРУВАЊЕ', x: -116, y: -232.7, w: 3.2, z: 3.1, h: 0.8, bg: '#f7f8f8', fg: '#1f4f9c' },
-  { text: 'Lumière', x: -116, y: -226, w: 2.6, z: 3.1, h: 0.75, bg: '#1d1e20', fg: '#f4f2ee', script: true },
-  { text: 'VERONA', x: -116, y: -222.2, w: 2, z: 3.05, h: 0.6, bg: '#e6e8e6', fg: '#3c3f44' },
+  { text: 'smikki', x: -112, y: -239.1, w: 3, z: 3.1, h: 0.75, bg: '#1d1e20', fg: '#f4f2ee' },
+  { text: 'ЗЛАТАРА ТИНА', x: -112, y: -236.2, w: 2.4, z: 2.95, h: 0.45, bg: '#eef0ee', fg: '#5a5d62' },
+  { text: 'МАКЕДОНИЈА ОСИГУРУВАЊЕ', x: -112, y: -232.6, w: 3.2, z: 3.1, h: 0.8, bg: '#f7f8f8', fg: '#1f4f9c' },
+  { text: 'Lumière', x: -112, y: -227, w: 2.6, z: 3.1, h: 0.75, bg: '#1d1e20', fg: '#f4f2ee', script: true },
+  { text: 'VERONA', x: -112, y: -224.7, w: 2, z: 3.05, h: 0.6, bg: '#e6e8e6', fg: '#3c3f44' },
   { text: 'bd intima', x: -116, y: -216.8, w: 3.6, z: 3.1, h: 0.7, bg: '#1d1e20', fg: '#f4f2ee' },
   { text: 'ЗЛАТАР БОНЕ', x: -116, y: -198.4, w: 2.2, z: 3.15, h: 0.65, bg: '#a52a2a', fg: '#f4e6c8' },
   { text: 'КОМИСИОН ШИШКО', x: -116, y: -194.6, w: 3.6, z: 3.2, h: 1.1, bg: '#c8402c', fg: '#f4d24a' },
@@ -227,8 +227,9 @@ export const CENTRE_NAMES: { text: string; x: number; y: number; w: number; z: n
   // The grill south of the car park; seen
   { text: 'СКАРА КАЈ СТОЛЕ', x: -103, y: -159, w: 5.4, z: 3.1, h: 0.8, bg: '#b98a74', fg: '#c62a26' },
   { text: 'PIZZA AROMA', x: -132, y: -158.6, w: 3.6, z: 2.75, h: 0.6, bg: '#2a2422', fg: '#e8c48a' }, { text: 'SPORT LIFE', x: -188, y: -152.1, w: 3.2, z: 3, h: 0.6, bg: '#1b1a19', fg: '#f4f2ee' }, // names from the map, the look is a guess
-  { text: 'ШТЕДИЛНИЦА МОЖНОСТИ', x: -116, y: -224.5, w: 5, z: 5.5, h: 1, bg: '#e6ebee', fg: '#2f55a0' }, // stands on the edge of the roof; seen
-  { text: 'ЗНАМ', x: -112, y: -204, w: 3, z: 3.1, h: 0.75, bg: '#f4f2ee', fg: '#2a4a9c' }, // white board in the low row of the arcade; seen
+  { text: 'ШТЕДИЛНИЦА МОЖНОСТИ', x: -116, y: -220.9, w: 5, z: 5.5, h: 1, bg: '#e6ebee', fg: '#2f55a0' }, // stands on the edge of the roof; seen
+  { text: 'МОБИ СОФТ', x: -112, y: -202, w: 1.9, z: 2.95, h: 0.5, bg: '#cfe0e8', fg: '#2a3a4a' }, { text: 'OPTIQUE', x: -116, y: -213.1, w: 2.2, z: 3.1, h: 0.6, bg: '#eceae4', fg: '#c2302a', script: true }, // seen
+  { text: 'ЗНАМ', x: -112, y: -205.5, w: 3.2, z: 3.1, h: 0.75, bg: '#f4f2ee', fg: '#2a4a9c' }, // white board in the low row of the arcade; seen
   { text: 'ИДЕАЛ', x: -146, y: -254, w: 4.5, z: 3.1, h: 0.7, bg: '#a9b6c0', fg: '#f4f2ee' }, // seen in 2017, listed today
   // On the towers and their deck; seen
   { text: 'ПИЦЕРИЈА ФИЛЕА', x: -177.5, y: -244, w: 4, z: 6.1, h: 1.5, bg: '#f2f0ea', fg: '#1f8a5a' },
@@ -317,7 +318,7 @@ export const CENTRE_TREES: [number, number, number][] = [
   // The dense double row south of the square; above
   [-161, -202, 0], [-156, -202, 0], [-161, -195, 0], [-156, -194, 0], [-161, -187, 0], [-156, -186, 0], [-161, -179.5, 0], [-156, -178, 0], [-159, -172, 0],
   // The car park: lindens and birches at the arcade, dark plums and ball trees towards the street; from the drone
-  [-106.6, -216.6, 0], [-107, -204, 1], [-107, -188.5, 1], [-107, -182, 0], [-102.2, -245.4, 0], [-110.3, -165.8, 1], [-173, -148.3, 6], [-167, -148.3, 6], [-161.3, -148.4, 6], [-156, -148.3, 6], [-152, -148.2, 6], [-145.6, -165.9, 1],
+  [-108.3, -214.6, 2], [-107, -204, 1], [-107, -188.5, 1], [-107, -182, 0], [-102.2, -245.4, 0], [-110.3, -165.8, 1], [-173, -148.3, 6], [-167, -148.3, 6], [-161.3, -148.4, 6], [-156, -148.3, 6], [-152, -148.2, 6], [-145.6, -165.9, 1],
   [-92.6, -225.4, 7], [-91.9, -222.6, 7], [-88.7, -211.2, 7], [-88, -208.3, 7], [-86.7, -202.6, 7], [-84.6, -193.8, 7], [-83.2, -187.7, 7], [-93.9, -232, 6], [-93.2, -228.6, 6], [-89.7, -215.6, 6], [-87.3, -205.3, 6], [-85.8, -198.8, 6], [-84, -177.5, 6],
   [-87.5, -200.6, 1], [-86.9, -190.5, 1], [-87, -180.5, 1], [-87.5, -174.5, 1], [-85, -174, 1],
   // At the mall: catalpas, ball trees and plums; from the drone

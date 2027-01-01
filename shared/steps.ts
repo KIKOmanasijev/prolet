@@ -33,20 +33,24 @@ export const noCars = (x: number, y: number) => { if (gallery(x, y) !== null) re
  * in that row, comes level from the square along the south wall, or takes the steps there. x and y from Prolet, heights
  * above its floor. Seen from three spots on Маршал Тито (June 2026): the gap, a white slope at the south end; the steps and
  * the way in the south are in OpenStreetMap, and in a street picture from the mouth of the car park. The number of steps is fitted.
+ * In its north five steps lead down to the shops from Verona to smikki, which stand on a plain wall a metre above the cars.
  */
-export const GALLERY = { west: -116, front: -112, east: -110, north: -241, south: -169, low: 1.42, high: 4.37, /** the gap */ well: [-195, -192], /** where its stairs arrive */ top: -114.2, /** the way in the south: from the square to the head of its steps and to their foot, and its other edge */ way: [-140, -113, -108.2], edge: -167, /** the low steps at the top of the lane beside it: from, to, its two edges, and both heights */ lane: [-142.6, -151, -164.6, -159.4, 3.6, 4.5] } as const;
+export const GALLERY = { west: -116, front: -112, east: -110, /** the shops north of it stand forward, a metre lower: where they begin, and where the walk before them ends */ shops: -223.5, north: -242, south: -169, low: 2.45, high: 4.37, /** that walk: its height and its edge */ walk: 3.4, kerb: -109.6, /** the five steps down to it */ down: [-218.8, -221], /** the gap */ well: [-195, -192], /** where its stairs arrive */ top: -114.2, /** the way in the south: from the square to the head of its steps and to their foot, and its other edge */ way: [-140, -113, -108.2], edge: -167, /** the low steps at the top of the lane beside it: from, to, its two edges, and both heights */ lane: [-142.6, -151, -164.6, -159.4, 3.6, 4.5] } as const;
 /** Metres above the floor of Prolet up there and on its two stairs, or null. */
 export function gallery(x: number, y: number) {
   const g = GALLERY, [a, b, c] = g.way, [x0, x1, y0, y1, lo, hi] = g.lane; if (x < x0 && x > x1 && y > y0 && y < y1) return lo + ((x0 - x) / (x0 - x1)) * (hi - lo);
   if (y < g.north || y > g.edge || x < a || x > c) return null;
+  if (y < g.shops) return x > g.front && x < g.kerb ? g.walk : null;
+  if (y < g.down[1]) return x > g.west && x < g.kerb ? g.walk : null;
   if (y > g.south) return x < b ? g.high : g.low + ((c - x) / (c - b)) * (g.high - g.low);
   if (x < g.west || x > g.east) return null;
   if (y > g.well[0] && y < g.well[1]) return x < g.top ? g.high : g.low + ((g.east - x) / (g.east - g.top)) * (g.high - g.low);
-  return x < g.front ? g.high : null;
+  return x < g.front ? Math.min(g.high, g.walk + ((y - g.down[1]) / (g.down[0] - g.down[1])) * (g.high - g.walk)) : null;
 }
 /** Squares of the map nobody steps into: the parapet, and beside the stairs. */
 export function galleryEdge(x: number, y: number) {
   const g = GALLERY, well = y > g.well[0] && y < g.well[1];
-  if (y > g.north && y < g.south) return (x > g.front - 1 && x < g.front && !well) || (x > g.west && x < g.front && y < g.north + 1) || (x > g.front - 2 && x < g.east && !well && y > g.well[0] - 1 && y < g.well[1] + 1) || (x > g.front && x < g.way[2] - 0.5 && y > g.south - 1);
+  if (y > g.north && y < g.down[1]) return x > g.kerb - 0.4 && x < g.kerb + 0.6 && y > g.north + 1;
+  if (y > g.north && y < g.south) return (x > g.front - 1 && x < g.front && !well) || (x > g.front && x < g.kerb + 0.6 && y < g.down[1] + 1) || (x > g.front - 2 && x < g.east && !well && y > g.well[0] - 1 && y < g.well[1] + 1) || (x > g.front && x < g.way[2] - 0.5 && y > g.south - 1);
   return y > g.edge && y < g.edge + 1 && x > g.way[0] + 1 && x < g.way[2] - 0.5;
 }

@@ -95,8 +95,8 @@ export const CENTRE: [BuildingStyle, number, Pt[], string][] = [
   ['public', 0, [[-233.6, 116.6], [-233.1, 165.2], [-216.2, 165.1], [-216.7, 116.5]], 'w183984202'], // СОУ „Љупчо Сантов“
   ['house', 0, [[-259.2, 126.5], [-259.1, 137.3], [-271.5, 137.5], [-271.7, 128.7], [-273.7, 128.7], [-273.7, 126.7]], 'w902303368'],
   // Not in OpenStreetMap, seen from the street and from above: the ground floor that runs around the grey blocks, the two storeys in front of the towers
-  // A low row of shops on the level of the car park carries a gallery; the shops of the arcade stand four metres back on it, level with the square
-  ['shop', 0, [[-119.9, -241.2], [-116, -241.2], [-116, -174.6], [-119.9, -174.6]], 'gtc-podium'], ['shop', 0, [[-145.5, -174.5], [-116, -174.5], [-116, -169], [-145.5, -169]], 'gtc-south'], ['shop', 0, [[-115.9, -192], [-112, -192], [-112, -169], [-115.9, -169]], 'gtc-front-s'], ['shop', 0, [[-115.9, -241], [-112, -241], [-112, -195], [-115.9, -195]], 'gtc-front-n'], ['shop', 0, [[-146, -257], [-116, -257], [-116, -251], [-146, -251]], 'gtc-wing'],
+  // A low row of shops, half below the car park, carries a gallery; the shops of the arcade stand four metres back on it, level with the square
+  ['shop', 0, [[-119.9, -223.5], [-116, -223.5], [-116, -174.6], [-119.9, -174.6]], 'gtc-podium'], ['shop', 0, [[-119.9, -241.2], [-112, -241.2], [-112, -223.5], [-119.9, -223.5]], 'gtc-north'], ['shop', 0, [[-145.5, -174.5], [-116, -174.5], [-116, -169], [-145.5, -169]], 'gtc-south'], ['shop', 0, [[-115.9, -192], [-112, -192], [-112, -169], [-115.9, -169]], 'gtc-front-s'], ['shop', 0, [[-115.9, -218.8], [-112, -218.8], [-112, -195], [-115.9, -195]], 'gtc-front-n'], ['shop', 0, [[-146, -257], [-116, -257], [-116, -251], [-146, -251]], 'gtc-wing'],
   ['shop', 1, [[-185.5, -278], [-177.5, -278], [-177.5, -253.3], [-185.5, -253.3]], 'towers-annex'],
   // The closed row of shop houses on the quay across the river: missing in OpenStreetMap, outlines by eye from above, about three metres
   ['house', 0, [[-64, -352], [-49, -352], [-49, -332], [-64, -332]], 'quay-1'], ['house', 1, [[-65, -332], [-51, -332], [-51, -321], [-65, -321]], 'quay-2'],
@@ -196,7 +196,7 @@ export const ZONE: Pt[][] = [
   [[-161, -300], [-161, -285], [-106, -285], [-114, -291], [-134, -292]],
 ];
 /** The three towers on the shopping centre stand on its terrace, however low the car park beside them is: metres above Prolet. */
-export const ON_TERRACE: Record<string, number> = { w852198019: 4.35, w852198020: 4.35, w852198021: 4.35, 'gtc-podium': 4.35, 'gtc-south': 4.35, 'gtc-front-s': 1.42, 'gtc-front-n': 1.42 };
+export const ON_TERRACE: Record<string, number> = { w852198019: 4.35, w852198020: 4.35, w852198021: 4.35, 'gtc-podium': 4.35, 'gtc-south': 4.35, 'gtc-north': 3.4, 'gtc-front-s': 1.5, 'gtc-front-n': 1.5 };
 /** Pale concrete: the deck of the towers down to the street, and between the department store and the shopping centre. */
 export const PAVED: Pt[][] = [[[-227, -292], [-185, -292], [-185, -200], [-227, -200]], [[-147, -258], [-107, -258], [-107, -245], [-147, -245]],
   [[-230, -197], [-211, -197], [-211, -165], [-230, -165]], // around the red pavilions

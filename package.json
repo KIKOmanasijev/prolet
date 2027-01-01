@@ -1,7 +1,7 @@
 {
   "name": "prolet",
   "private": true,
-  "version": "1.176.24",
+  "version": "1.176.25",
   "type": "module",
   "engines": {
     "node": "24.x"

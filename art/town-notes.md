@@ -718,3 +718,12 @@ The satellite picture at 55 m and three street pictures on Маршал Тито
 - **Seen:** yellow bays along the street with cars in them, the way in with a crossing and the sign P / TAXI, a billboard on two blue posts with the wooden kiosk behind it, red plums and ball trees in turn, a cage for paper and plastic, two green bays with a charger, the sign "Штедилница Можности" on the roof of the arcade.
 - **Street:** Маршал Тито is a metre narrower there and follows the line of OpenStreetMap.
 - **Not done yet, seen for the first time:** the cameras stand lower than thought (1.9 m, from the height of cars). So the gallery is only about 2 m above the car park, not 3, the shops of the low row are half below the ground, and north of D-MOTO there is no low row: from Verona to smikki the shops stand one metre above the cars on a plain wall.
+
+## The heights of the arcade (1.176.25)
+Seven close street pictures from the three spots on Маршал Тито (June 2026), measured with the height of the camera over the cars (1.85 m).
+
+- **Measured:** the gallery lies 1.8 to 2 m above the car park (2.4 m before D-MOTO), not 3. The square is level with it, so street and car park came up by a metre and run back into the old height before the bridge and towards the park.
+- **Measured:** north of y -221 there is no gallery. From Verona to smikki the shops stand forward at x -112, 0.95 m above the cars, on a plain wall; their roof is at 4.7 m, a metre below that of the other shops. The covered way and the pavement with the painted stairs go on level from there.
+- **Seen:** the low row sits half below the car park: only the upper part of its windows shows under the white band. Signs МОБИ СОФТ and OPTIQUE (the latter half hidden by a tree).
+- **Guessed:** the number of steps between walk and gallery (five), the width of the walk (2.4 m), how one gets down to the doors of the low row (left out).
+- Camera positions of street pictures are true; only the satellite picture is shifted by (+1.2, -1.5).

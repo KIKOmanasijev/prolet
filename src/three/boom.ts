@@ -40,7 +40,7 @@ export class Boom {
     // Those one can go into; all other houses are looked up along the way
     for (const p of [...BUILDINGS.filter((b) => b[3] === STATION_ID || b[3] === HOUSE_ID).map((b) => b[2]), ...SOUTH_BUILDINGS.filter((b) => b[0] === 'premium').map((b) => b[1])]) { const q = p.map(([x, y]): Pt => [x + OX, y + OY]); q.forEach(([x, z], i) => { const [a, b] = q[(i + 1) % q.length]; line(x, z, a, b, 0, 30, true, q); }); }
     // The low row of the arcade: one looks over it from the gallery on its roof
-    for (const [, , p, id] of BUILDINGS) if (id?.startsWith('gtc-front')) p.forEach(([x, y], i) => { const [a, b] = p[(i + 1) % p.length]; line(x + OX, y + OY, a + OX, b + OY, 0, 2.9, true); });
+    for (const [, , p, id] of BUILDINGS) if (id?.startsWith('gtc-front')) p.forEach(([x, y], i) => { const [a, b] = p[(i + 1) % p.length]; line(x + OX, y + OY, a + OX, b + OY, 0, 1.9, true); });
     // One sees through bars and wire, not through a wall. An open gate is not there
     const stands = (r: Rail) => [0.25, 0.5, 0.75].some((t) => fenced(world, Math.floor(r.ax + (r.bx - r.ax) * t), Math.floor(r.ay + (r.by - r.ay) * t)));
     for (const r of [...rails.filter(stands), ...tall]) line(r.ax, r.ay, r.bx, r.by, r.half, r.top, r.half > 0.12);

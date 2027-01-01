@@ -93,10 +93,13 @@ it('the shops of the arcade are level with the square, on a gallery one can clim
   for (const id of ['gtc-front-s', 'gtc-front-n']) expect(Math.abs(ON_TERRACE[id] + LOOKS[id].low! - ON_TERRACE['gtc-podium'])).toBeLessThan(0.2);
   const free = (x: number, y: number) => !stuck(world, x + OX, y + OY), at = (x: number, y: number) => heightAt(x + OX, y + OY) + rise(x + OX, y + OY);
   // From the car park through the gap up to the gallery, along it to both ends, over to the square, and down the steps in the south
-  const walk: [number, number][] = [[-109, -193.5], [-115, -193.5], [-114.5, -239], [-114.5, -168], [-150, -168], [-114.5, -168], [-107, -168], [-104.5, -162], [-160, -162]]; let last = at(...walk[0]);
+  const walk: [number, number][] = [[-109, -193.5], [-115, -193.5], [-114.5, -222.4], [-111.2, -222.4], [-111.2, -247], [-111.2, -222.4], [-114.5, -222.4], [-114.5, -168], [-150, -168], [-114.5, -168], [-107, -168], [-104.5, -162], [-160, -162]]; let last = at(...walk[0]);
   for (let k = 1; k < walk.length; k++) for (let t = 0; t <= 1; t += 0.001) { const x = walk[k - 1][0] + (walk[k][0] - walk[k - 1][0]) * t, y = walk[k - 1][1] + (walk[k][1] - walk[k - 1][1]) * t, h = at(x, y); expect(free(x, y), `${x.toFixed(1)}, ${y.toFixed(1)}`).toBe(true); expect(Math.abs(h - last), `step at ${x.toFixed(1)}, ${y.toFixed(1)}`).toBeLessThan(0.3); last = h; }
-  for (const y of [-239, -215, -193.5, -180, -170]) expect(at(-115, y)).toBeCloseTo(GALLERY.high, 1);
+  for (const y of [-217, -205, -193.5, -180, -170]) expect(at(-115, y)).toBeCloseTo(GALLERY.high, 1);
+  // The gallery lies two metres above the cars, the walk before the shops in the north one
+  for (const y of [-230, -205, -180]) { const h = GALLERY.high - heightAt(-102 + OX, y + OY); expect(h).toBeGreaterThan(1.7); expect(h).toBeLessThan(2.2); } expect(at(-111, -232)).toBeCloseTo(GALLERY.walk, 1);
   // Nobody walks over the parapet
-  for (let y = -240; y < -169; y += 0.5) if (y < -195.2 || y > -191.8) expect(free(-112.5, y), `parapet ${y}`).toBe(false);
-  const shop = SPOTS.flat().find((q) => q.where === 'Трговски центар' && Math.abs(q.y + 219.64) < 0.1)!; expect(shop.x).toBe(-112);
+  for (let y = -220.5; y < -169; y += 0.5) if (y < -195.2 || y > -191.8) expect(free(-112.5, y), `parapet ${y}`).toBe(false);
+  for (let y = -240.5; y < -221; y += 0.5) expect(free(-109.5, y), `edge ${y}`).toBe(false);
+  const shop = SPOTS.flat().find((q) => q.where === 'Трговски центар' && Math.abs(q.y + 216.4) < 0.1)!; expect(shop.x).toBe(-112);
 });
