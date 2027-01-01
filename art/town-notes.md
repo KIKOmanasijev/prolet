@@ -727,3 +727,11 @@ Seven close street pictures from the three spots on Маршал Тито (June 
 - **Seen:** the low row sits half below the car park: only the upper part of its windows shows under the white band. Signs МОБИ СОФТ and OPTIQUE (the latter half hidden by a tree).
 - **Guessed:** the number of steps between walk and gallery (five), the width of the walk (2.4 m), how one gets down to the doors of the low row (left out).
 - Camera positions of street pictures are true; only the satellite picture is shifted by (+1.2, -1.5).
+
+## The mall at the bridge (1.176.26)
+Seven street pictures on Маршал Тито and at the bridge (June 2026), the satellite picture at 55 m, OpenStreetMap for the levels of the footways.
+
+- **Seen:** the east side of Стоковната from south to north: a side door up a few steps with a railing (RED HOT), Stark and Мацо Маркет, ЗЛАТАР БОНЕ, a shutter, a window with gowns; a flat canopy over them. СПОРТИСИМО under the terrace between the covered way and the mall.
+- **Measured:** the painted stairs start at x -105.8 and are 2.6 m wide. Kinds and places of the trees between the car park and the bridge; stumps of concrete along the kerb; the post with two blue signs.
+- **From OpenStreetMap:** the covered way is level with the car park side (layer -1) and has its steps only at the far end, at the square. In the game that is a slope.
+- **Left out:** a long word in big red letters over the gowns and one dark sign with yellow letters (behind trees, could not be read), the clock at the corner, the food stall under the painted stairs, the two low steps before the shops. МАРКЕТ on the north side is a guess from its first two letters.

@@ -2,7 +2,7 @@
 import { Chairs } from '../../shared/chairs.js';
 import { keepCopies, looseChairs } from './chairs.js';
 import * as THREE from 'three';
-import { BOARD, CONTAINERS, HUTS, LAWN, PASSAGE, PASSAGE_POSTS, RICE_LAMPS, RUBBER, STAIRS, SWINGS, TOWERS } from '../../shared/centre.js';
+import { BOARD, CORNER_SIGN, SIDE_STEPS, STUMPS, CONTAINERS, HUTS, LAWN, PASSAGE, PASSAGE_POSTS, RICE_LAMPS, RUBBER, STAIRS, SWINGS, TOWERS } from '../../shared/centre.js';
 import { TERRACES } from '../../shared/centre-looks.js';
 import { OX, OY, type World } from '../../shared/world.js';
 import { heightAt } from '../../shared/heights.js';
@@ -51,14 +51,21 @@ export function centre(world: World, lit: Lit[]) {
   }
 
   /* ---- the painted stairs up to the terrace of the shopping centre ---- */
-  { const [[x0, y0], [x1, y1]] = STAIRS, a = x1 + OX, b = x0 + OX, z0 = y0 + OY, z1 = y1 + OY, K = 20, w = (a - b) / K; for (let k = 0; k < K; k++) solid.tint(k % 2 ? '#8a6a55' : '#94735c').box(a - (k + 1) * w, 0, z0, a - k * w, ((k + 1) / K) * 4, z1, 1, 'uens');
-    const PAINT = ['#f2f0ea', '#e88a2c', '#f0c232', '#2f7fc0', '#f2f0ea', '#e8562c']; for (const z of [z0 - 0.12, z1 + 0.12]) for (let k = 0; k < K; k++) solid.tint(PAINT[(k * 7 + (z > z0 ? 2 : 0)) % PAINT.length]).box(a - (k + 1) * w, 0, z - 0.12, a - k * w, ((k + 1) / K) * 4 + 0.95, z + 0.12, 1); }
+  { const [[x0, y0], [x1, y1]] = STAIRS, a = x1 + OX, b = x0 + OX, z0 = y0 + OY, z1 = y1 + OY, K = 20, w = (a - b) / K; for (let k = 0; k < K; k++) solid.tint(k % 2 ? '#8a6a55' : '#94735c').box(a - (k + 1) * w, 0, z0, a - k * w, ((k + 1) / K) * 4.4, z1, 1, 'uens');
+    const PAINT = ['#f2f0ea', '#e88a2c', '#f0c232', '#2f7fc0', '#f2f0ea', '#e8562c']; for (const z of [z0 - 0.12, z1 + 0.12]) for (let k = 0; k < K; k++) solid.tint(z < z0 ? '#eceae4' : PAINT[(k * 7 + 2) % PAINT.length]).box(a - (k + 1) * w, 0, z - 0.12, a - k * w, ((k + 1) / K) * 4.4 + 0.95, z + 0.12, 1); }
 
+  /* ---- before the mall: the canopy over its shops, the steps to the side door, stumps along the kerb, two blue signs at the corner ---- */
+  { const [[x0, y0], [x1, y1]] = SIDE_STEPS;
+    const Y = y0 + 1.9, N = 7, w = (y1 - Y) / N, H = 1.26; solid.tint('#b5afa2').box(x0 + OX, 0, y0 + OY, x1 + OX, H, Y + OY, 1, 'unse'); for (let k = 0; k < N; k++) solid.tint(k % 2 ? '#b5afa2' : '#aaa498').box(x0 + OX, 0, y1 - (k + 1) * w + OY, x1 + OX, ((k + 1) * H) / (N + 1), y1 - k * w + OY, 1, 'use');
+    solid.tint('#c3c6c8'); for (const h of [0.45, 0.7, 0.95]) { solid.pipe([x1 - 0.06 + OX, h, y1 + OY], [x1 - 0.06 + OX, H + h, Y + OY], 0.03, 0.03, 5); solid.pipe([x1 - 0.06 + OX, H + h, Y + OY], [x1 - 0.06 + OX, H + h, y0 + 0.1 + OY], 0.03, 0.03, 5); solid.pipe([x1 - 0.06 + OX, H + h, y0 + 0.1 + OY], [x0 + OX, H + h, y0 + 0.1 + OY], 0.03, 0.03, 5); } for (const [y, b] of [[y1, 0], [Y, H], [y0 + 0.1, H]]) solid.box(x1 - 0.09 + OX, b, y - 0.03 + OY, x1 - 0.03 + OX, b + 0.97, y + 0.03 + OY, 1);
+    for (const [x, y] of STUMPS) { solid.tint('#a39d8f').lathe(x + OX, 0, y + OY, [[0.2, 0], [0.17, 0.42], [0.21, 0.44], [0.2, 0.55], [0, 0.57]], 7); }
+    const [x, y] = [CORNER_SIGN[0] + OX, CORNER_SIGN[1] + OY]; solid.tint('#9a9da0').pipe([x, 0, y], [x, 3, y], 0.035, 0.035, 6); solid.tint('#1f58b0').box(x - 0.3, 1.72, y - 0.06, x + 0.3, 2.32, y - 0.03, 1); solid.box(x - 0.3, 2.36, y - 0.06, x + 0.3, 2.96, y - 0.03, 1); solid.tint('#f4f2ee').box(x - 0.04, 2.42, y - 0.07, x + 0.04, 2.78, y - 0.06, 1, 'n'); const F = y - 0.066; solid.tri([x + 0.13, 2.72, F], [x - 0.13, 2.72, F], [x, 2.9, F]); solid.tri([x + 0.24, 1.8, F], [x - 0.24, 1.8, F], [x, 2.24, F]); solid.tint('#15171a').box(x - 0.03, 1.86, y - 0.075, x + 0.03, 2.08, y - 0.07, 1, 'n'); }
   /* ---- the covered way to the car park: a flat roof between the walls, posts at its mouths ---- */
   // Level like the roofs beside it, so it is not bent over the ground with the rest
   const roof = new Shape(), top0 = 6.85;
   // Heights above the sea here, not above the ground
   levelled([roof], 0, () => {
+  { const L = 2.75 + 3.62; for (const [a, b, c, d] of [[-122.2, -286.6, -120.3, -262.3], [-134.2, -286.9, -122.2, -285]]) { roof.tint('#6a4a38').box(a + OX, L, b + OY, c + OX, L + 0.1, d + OY, 4, 'd'); roof.tint('#d5d7d8').box(a + OX, L, b + OY, c + OX, L + 0.3, d + OY, 4, 'unse'); } }
   for (const [[x0, y0], [x1, y1]] of PASSAGE) roof.tint('#d9d6cd').box(x0 + OX, top0, y0 + OY, x1 + OX, top0 + 0.4, y1 + OY, 1, 'udew');
   for (const [x, y] of PASSAGE_POSTS) roof.tint('#3c3f44').box(x + OX - 0.2, heightAt(x + OX, y + OY) - 0.1, y + OY - 0.2, x + OX + 0.2, top0, y + OY + 0.2, 1, 'nsew');
 

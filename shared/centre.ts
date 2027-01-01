@@ -96,7 +96,7 @@ export const CENTRE: [BuildingStyle, number, Pt[], string][] = [
   ['house', 0, [[-259.2, 126.5], [-259.1, 137.3], [-271.5, 137.5], [-271.7, 128.7], [-273.7, 128.7], [-273.7, 126.7]], 'w902303368'],
   // Not in OpenStreetMap, seen from the street and from above: the ground floor that runs around the grey blocks, the two storeys in front of the towers
   // A low row of shops, half below the car park, carries a gallery; the shops of the arcade stand four metres back on it, level with the square
-  ['shop', 0, [[-119.9, -223.5], [-116, -223.5], [-116, -174.6], [-119.9, -174.6]], 'gtc-podium'], ['shop', 0, [[-119.9, -241.2], [-112, -241.2], [-112, -223.5], [-119.9, -223.5]], 'gtc-north'], ['shop', 0, [[-145.5, -174.5], [-116, -174.5], [-116, -169], [-145.5, -169]], 'gtc-south'], ['shop', 0, [[-115.9, -192], [-112, -192], [-112, -169], [-115.9, -169]], 'gtc-front-s'], ['shop', 0, [[-115.9, -218.8], [-112, -218.8], [-112, -195], [-115.9, -195]], 'gtc-front-n'], ['shop', 0, [[-146, -257], [-116, -257], [-116, -251], [-146, -251]], 'gtc-wing'],
+  ['shop', 0, [[-119.9, -223.5], [-116, -223.5], [-116, -174.6], [-119.9, -174.6]], 'gtc-podium'], ['shop', 0, [[-119.9, -241.2], [-112, -241.2], [-112, -223.5], [-119.9, -223.5]], 'gtc-north'], ['shop', 0, [[-145.5, -174.5], [-116, -174.5], [-116, -169], [-145.5, -169]], 'gtc-south'], ['shop', 0, [[-115.9, -192], [-112, -192], [-112, -169], [-115.9, -169]], 'gtc-front-s'], ['shop', 0, [[-115.9, -218.8], [-112, -218.8], [-112, -195], [-115.9, -195]], 'gtc-front-n'], ['shop', 0, [[-146, -257], [-134, -257], [-134, -248.5], [-146, -248.5]], 'gtc-wing'], ['shop', 0, [[-134, -257], [-112.5, -257], [-112.5, -248.5], [-134, -248.5]], 'gtc-sport'],
   ['shop', 1, [[-185.5, -278], [-177.5, -278], [-177.5, -253.3], [-185.5, -253.3]], 'towers-annex'],
   // The closed row of shop houses on the quay across the river: missing in OpenStreetMap, outlines by eye from above, about three metres
   ['house', 0, [[-64, -352], [-49, -352], [-49, -332], [-64, -332]], 'quay-1'], ['house', 1, [[-65, -332], [-51, -332], [-51, -321], [-65, -321]], 'quay-2'],
@@ -196,7 +196,7 @@ export const ZONE: Pt[][] = [
   [[-161, -300], [-161, -285], [-106, -285], [-114, -291], [-134, -292]],
 ];
 /** The three towers on the shopping centre stand on its terrace, however low the car park beside them is: metres above Prolet. */
-export const ON_TERRACE: Record<string, number> = { w852198019: 4.35, w852198020: 4.35, w852198021: 4.35, 'gtc-podium': 4.35, 'gtc-south': 4.35, 'gtc-north': 3.4, 'gtc-front-s': 1.5, 'gtc-front-n': 1.5 };
+export const ON_TERRACE: Record<string, number> = { w852198019: 4.35, w852198020: 4.35, w852198021: 4.35, 'gtc-podium': 4.35, 'gtc-south': 4.35, 'gtc-north': 3.4, 'gtc-sport': 3.4, 'gtc-wing': 4.35, w223163136: 2.75, 'gtc-front-s': 1.5, 'gtc-front-n': 1.5 };
 /** Pale concrete: the deck of the towers down to the street, and between the department store and the shopping centre. */
 export const PAVED: Pt[][] = [[[-227, -292], [-185, -292], [-185, -200], [-227, -200]], [[-147, -258], [-107, -258], [-107, -245], [-147, -245]],
   [[-230, -197], [-211, -197], [-211, -165], [-230, -165]], // around the red pavilions
@@ -232,10 +232,16 @@ export const CENTRE_LAMPS: Pt[] = [
 /** Lamps like grains of rice. */
 export const RICE_LAMPS: Pt[] = [[-169.5, -249.5], [-158, -253], [-158, -232], [-157, -222], [-164, -212], [-150, -212], [-164, -196], [-150, -196], [-163, -180], [-150, -180]];
 /** The broad stairs from the pavement up to the terrace: two corners. */
-export const STAIRS: [Pt, Pt] = [[-116, -255.5], [-107.5, -250.5]];
+export const STAIRS: [Pt, Pt] = [[-112.5, -254], [-105.8, -251.4]];
+/** Beside it, before the east wall of the mall: a few steps up to a door. From, to. */
+export const SIDE_STEPS: [Pt, Pt] = [[-122, -262], [-120.3, -257.2]];
+/** Low stumps of concrete that keep cars off the pavement before the mall, a bit more than three metres apart. */
+export const STUMPS: Pt[] = [[[-104, -256], [-106.9, -262]], [[-106.9, -262], [-110.9, -270]], [[-110.9, -270], [-116.4, -280]]].flatMap(([[x, y], [a, b]]) => { const n = Math.round(Math.hypot(a - x, b - y) / 3.2); return Array.from({ length: n }, (_, i): Pt => [x + ((a - x) * i) / n, y + ((b - y) * i) / n]); });
+/** The post with two blue signs at the corner: straight on only, and a crossing. */
+export const CORNER_SIGN: Pt = [-118.1, -281.8];
 /** The covered way from the car park to the square, between the arcade and the wing: its flat roof, and the posts at its mouth. */
-export const PASSAGE: [Pt, Pt][] = [[[-146, -251], [-116, -244.6]]];
-export const PASSAGE_POSTS: Pt[] = [[-116.5, -250.5], [-116.5, -244.5], [-145.5, -250.5]];
+export const PASSAGE: [Pt, Pt][] = [[[-146, -248.5], [-120, -245]], [[-120, -248.5], [-112, -241.2]]];
+export const PASSAGE_POSTS: Pt[] = [[-112.6, -248.2], [-112.6, -244.7], [-145.5, -248.2]];
 /** The big billboard at the car park on two blue posts, across the street's direction: both posts. */
 export const BOARD: [Pt, Pt] = [[-97, -220.3], [-92.2, -220.3]];
 /** Kiosks: middle, width, depth, walls and roof. The second sells cigarettes and drinks at the square, its window to the street in the north. */

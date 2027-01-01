@@ -31,7 +31,7 @@ export const CENTRE_LOOKS: Record<string, Look> = {
   'w852198020': { ...GTC, shops: '=ockkkpo', faces: BEHIND },
   'w852198021': { ...GTC, shops: '=cbckkkkkb', faces: BEHIND },
   // Стоковната: white-grey corrugated steel over a dark glass ground floor set back under it, few windows upstairs. Seen from north, east and south
-  'w223163136': { floors: 2, low: 3.6, tall: 4.6, bay: 4, wall: '#d5d7d8', base: '#4a4745', plinth: '#8f8a80', trim: '#bfc2c4', frame: '#5b5e62', front: [0, 90], up: ['..W...s.'], ground: 'SESSESSE', side: 'S.SE', yard: 'SSES', roof: 'flat', tiles: '#dcdcd8', chimneys: 0, shops: 'cexcpccc', ac: 0.3 },
+  'w223163136': { floors: 2, low: 3.6, tall: 4.6, bay: 4, wall: '#d5d7d8', base: '#4a4745', plinth: '#8f8a80', trim: '#bfc2c4', frame: '#5b5e62', front: [0, 90], up: ['..W...s.'], ground: 'SESSESSE', side: 'S.SE', yard: 'SSES', roof: 'flat', tiles: '#dcdcd8', chimneys: 0, shops: 'cexcpccc', ac: 0.3, faces: { 90: { ground: '=.SESSVS', shops: '=xmmmjxc' } } }, // to the street from south to north: the side door, the food shop, the jeweller, a shutter, gowns
   // Треска, an apartment house on its own: beige, loggias with ochre parapets to the west. Seen
   'w37879855': { floors: 8, low: 3.2, tall: 2.85, bay: 3.2, wall: '#d9cdb8', base: '#cfc8ba', plinth: '#8f8a80', trim: '#e9e2d2', frame: '#efece5', front: [270, 90], up: ['LwBLwB'], ground: 'SSESSS', side: '.WWW.', yard: '=B..wBw', rail: 'solid', railing: '#b98d5c', roof: 'flat', tiles: FLAT, chimneys: 4, top: { back: 2.5, wall: '#8a7f70', up: 'W.W', roof: 'flat', tiles: '#8d8474' }, shops: 'oecx', ac: 0.3 },
   // A long low shop hall under the trees (Телекабел). Above
@@ -196,8 +196,10 @@ export const CENTRE_NAMES: { text: string; x: number; y: number; w: number; z: n
   { text: 'КОНТОПЛУС', x: -141.5, y: -291.7, w: 3.8, z: 3.5, h: 0.8, bg: '#1f2023', fg: '#f4f2ee' },
   { text: 'view', x: -128, y: -285.1, w: 5, z: 6.8, h: 1.1, bg: '#c9cacb', fg: '#2b2c2f' },
   { text: 'СУЗАН', x: -131, y: -285.1, w: 3, z: 3.4, h: 0.6, bg: '#3f8fd0', fg: '#f4f2ee', script: true },
-  { text: 'МАРКЕТ', x: -122.2, y: -278, w: 5, z: 4, h: 0.9, bg: '#d5d7d8', fg: '#c62a26' },
-  { text: 'Stark', x: -122.2, y: -263, w: 4, z: 1.2, h: 1.6, bg: '#f0c232', fg: '#2456a4', script: true },
+  { text: 'МАРКЕТ', x: -125.6, y: -285.1, w: 3.4, z: 4.1, h: 0.8, bg: '#d5d7d8', fg: '#c62a26' }, // half behind a tree
+  { text: 'ЗЛАТАР БОНЕ', x: -122.2, y: -275.2, w: 3.4, z: 2.95, h: 0.55, bg: '#5a1a1e', fg: '#d9b56a' }, { text: 'МАЦО МАРКЕТ', x: -122.2, y: -267.1, w: 2.3, z: 2.95, h: 0.5, bg: '#c9ccc8', fg: '#27305a' }, { text: 'RED HOT', x: -122.2, y: -259.5, w: 3.2, z: 3.9, h: 0.7, bg: '#23282a', fg: '#e9e2c4' },
+  { text: 'СПОРТИСИМО', x: -116.3, y: -257, w: 3.2, z: 3.05, h: 0.55, bg: '#2b2c2f', fg: '#d8352c' }, { text: 'СПОРТИСИМО', x: -112.5, y: -249.9, w: 2.7, z: 3.05, h: 0.6, bg: '#f0efea', fg: '#c62a26' },
+  { text: 'Stark', x: -122.2, y: -263.4, w: 3.4, z: 1.2, h: 1.7, bg: '#dce8f2', fg: '#2456a4', script: true }, { text: 'Stark', x: -122.2, y: -270.9, w: 3.4, z: 1.2, h: 1.7, bg: '#dce8f2', fg: '#c62a3a', script: true },
   { text: 'TELEKOM', x: -161, y: -275, w: 5, z: 3, h: 0.9, bg: '#c4125f', fg: '#f4f2ee' }, // magenta tin over its windows, seen in 2026
   // The arcade at the car park; seen. on the front of the podium
   { text: 'smikki', x: -112, y: -239.1, w: 3, z: 3.1, h: 0.75, bg: '#1d1e20', fg: '#f4f2ee' },
@@ -230,7 +232,7 @@ export const CENTRE_NAMES: { text: string; x: number; y: number; w: number; z: n
   { text: 'ШТЕДИЛНИЦА МОЖНОСТИ', x: -116, y: -220.9, w: 5, z: 5.5, h: 1, bg: '#e6ebee', fg: '#2f55a0' }, // stands on the edge of the roof; seen
   { text: 'МОБИ СОФТ', x: -112, y: -202, w: 1.9, z: 2.95, h: 0.5, bg: '#cfe0e8', fg: '#2a3a4a' }, { text: 'OPTIQUE', x: -116, y: -213.1, w: 2.2, z: 3.1, h: 0.6, bg: '#eceae4', fg: '#c2302a', script: true }, // seen
   { text: 'ЗНАМ', x: -112, y: -205.5, w: 3.2, z: 3.1, h: 0.75, bg: '#f4f2ee', fg: '#2a4a9c' }, // white board in the low row of the arcade; seen
-  { text: 'ИДЕАЛ', x: -146, y: -254, w: 4.5, z: 3.1, h: 0.7, bg: '#a9b6c0', fg: '#f4f2ee' }, // seen in 2017, listed today
+  { text: 'ИДЕАЛ', x: -146, y: -253, w: 4.5, z: 2.3, h: 0.65, bg: '#a9b6c0', fg: '#f4f2ee' }, // seen in 2017, listed today
   // On the towers and their deck; seen
   { text: 'ПИЦЕРИЈА ФИЛЕА', x: -177.5, y: -244, w: 4, z: 6.1, h: 1.5, bg: '#f2f0ea', fg: '#1f8a5a' },
   { text: 'ЗЛАТНА КОПАЧКА', x: -195.2, y: -273.5, w: 3.2, z: 3.2, h: 0.7, bg: '#c62a26', fg: '#f4d24a' },
@@ -318,11 +320,11 @@ export const CENTRE_TREES: [number, number, number][] = [
   // The dense double row south of the square; above
   [-161, -202, 0], [-156, -202, 0], [-161, -195, 0], [-156, -194, 0], [-161, -187, 0], [-156, -186, 0], [-161, -179.5, 0], [-156, -178, 0], [-159, -172, 0],
   // The car park: lindens and birches at the arcade, dark plums and ball trees towards the street; from the drone
-  [-108.3, -214.6, 2], [-107, -204, 1], [-107, -188.5, 1], [-107, -182, 0], [-102.2, -245.4, 0], [-110.3, -165.8, 1], [-173, -148.3, 6], [-167, -148.3, 6], [-161.3, -148.4, 6], [-156, -148.3, 6], [-152, -148.2, 6], [-145.6, -165.9, 1],
+  [-108.3, -214.6, 2], [-107, -204, 1], [-107, -188.5, 1], [-107, -182, 0], [-110.3, -165.8, 1], [-173, -148.3, 6], [-167, -148.3, 6], [-161.3, -148.4, 6], [-156, -148.3, 6], [-152, -148.2, 6], [-145.6, -165.9, 1],
   [-92.6, -225.4, 7], [-91.9, -222.6, 7], [-88.7, -211.2, 7], [-88, -208.3, 7], [-86.7, -202.6, 7], [-84.6, -193.8, 7], [-83.2, -187.7, 7], [-93.9, -232, 6], [-93.2, -228.6, 6], [-89.7, -215.6, 6], [-87.3, -205.3, 6], [-85.8, -198.8, 6], [-84, -177.5, 6],
   [-87.5, -200.6, 1], [-86.9, -190.5, 1], [-87, -180.5, 1], [-87.5, -174.5, 1], [-85, -174, 1],
-  // At the mall: catalpas, ball trees and plums; from the drone
-  [-124, -295, 0], [-118.6, -284, 0], [-115, -278.4, 7], [-112.6, -273.6, 6], [-109.6, -267.6, 7], [-107.4, -263.4, 3], [-104.8, -259, 6], [-103, -255.6, 6], [-105, -252.6, 3], [-101.8, -251.4, 7], [-129, -290.5, 6], [-133.5, -290.5, 7],
+  // At the mall, from south to north: catalpas, ball trees and plums; seen from five spots
+  [-104, -244, 2], [-101.3, -248, 7], [-103.6, -254.7, 6], [-106.6, -258.5, 2], [-108.2, -263.3, 7], [-110.3, -266.5, 6], [-112, -269.7, 6], [-114.4, -274.5, 2], [-116.6, -278.3, 6], [-121, -285.9, 2], [-123.6, -288, 6], [-127, -289.3, 3], [-130.5, -289.5, 7],
   // The young row between the street and the promenade, every five metres from the bridge to the park; from the drone
   [-106.3, -285.9, 3], [-104.2, -280, 3], [-101.8, -274, 3], [-98, -269.4, 3], [-96.4, -264.6, 3], [-94.6, -259.8, 3], [-92.8, -255, 3], [-91, -250.8, 3], [-89, -247.8, 3], [-87, -240, 3],
   [-84, -231.8, 3], [-82.8, -224.8, 3], [-80.6, -216.8, 3], [-78.6, -212.4, 3], [-78.4, -205.6, 3], [-77.2, -200.8, 3], [-75, -196.8, 3], [-75.4, -190.8, 3], [-73.8, -186.8, 3], [-73, -179.5, 3], [-72, -174, 3], [-71.5, -169, 3],
