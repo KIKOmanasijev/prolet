@@ -642,3 +642,12 @@ Street pictures of June 2026 from nine spots and the view from above; looked at 
 - **Guessed:** the kinds of some trees, back walls, what is behind the windows.
 - **Different in reality:** the Red Cross has steps and a ramp with a steel rail along its west wall; the school inspectorate has its own door at the south end. The street is steep there, so the game shows a tall base instead.
 - The car workshops on the east side have garage doors now instead of shop windows.
+
+## ул. Браќа Ставреви between the Red Cross and the small park (1.176.16)
+Street pictures of June 2026 from twelve spots and the view from above; looked at only. Before, all of it was made-up houses.
+
+- **Seen:** on the east side from north to south the cosmetics shop with its arches and dragon, a white house, the cream block, a new white block over dark brick, the pink house with flower balconies, a tall grey house with garages behind a lime, the house behind vines, the physiotherapist, the cream house with balconies, the orange shop under a vine, clothes and hairdresser, car parts, a grey house, Hotel Leder in dark marble. On the west side the house with the long white balcony, a white one, number 7 behind its garden, the peach house behind an iron fence, a yellow and a low white one.
+- **From above:** outlines to one or two metres. At 120 m height one point of the picture is 0.1475 m; the pictures lie about 1.5 m too far north, the places of the street camera up to 5 m too far south.
+- **From the map only:** Керамика Пердис and the second hairdresser by name, and Elegi Cosmetics.
+- **Guessed:** back walls, roofs of the smaller houses, what is behind the windows.
+- **Left out:** the painted dragon, the vines over the balconies, the cars along the kerb (the road is narrow, traffic would get stuck), the steps to the doors.
