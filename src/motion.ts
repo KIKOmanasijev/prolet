@@ -23,26 +23,26 @@ type P = { x: number; y: number };
 
 /** Shortest way for feet between two spots; null when there is none nearby. */
 const gridOf = (p: P) => (inHub(p.x, p.y) || inHome(p.x, p.y) || inHut(p.x, p.y) ? 4 : 2);
-export function findPath(world: World, from: P, to: P, reach = 14, avoid: (x: number, y: number) => boolean = () => false): P[] | null {
+export function findPath(world: World, from: P, to: P, reach = 14, avoid: (x: number, y: number) => boolean = () => false, known = new Map<string, Uint8Array>()): P[] | null {
   // Narrow gaps between the desks of Green Hub need a finer grid
   const S = gridOf(from), x0 = Math.floor(from.x) - reach, y0 = Math.floor(from.y) - reach, n = reach * 2 * S + 1;
   const at = (i: number) => ({ x: x0 + (i % n) / S, y: y0 + Math.floor(i / n) / S }), cell = (p: P) => Math.round((p.y - y0) * S) * n + Math.round((p.x - x0) * S);
   if (Math.max(Math.abs(to.x - from.x), Math.abs(to.y - from.y)) >= reach - 1) return null;
-  const start = cell(from), goal = cell(to), prev = new Int32Array(n * n).fill(-1), queue = [start];
-  prev[start] = start;
-  for (let q = 0; q < queue.length && prev[goal] < 0; q++) {
+  const start = cell(from), goal = cell(to), prev = new Int32Array(n * n).fill(-1), queue = new Int32Array(n * n); let end = 1;
+  // What is known about each spot: 1 no wall, 2 a wall, 4 nothing in the way, 8 something in the way. Several searches from one place share it.
+  const name = `${x0},${y0},${n}`, seen = known.get(name) ?? new Uint8Array(n * n); known.set(name, seen);
+  const wall = (k: number, x: number, y: number) => { if (!(seen[k] & 3)) seen[k] |= blocked(world, x, y) ? 2 : 1; return (seen[k] & 2) > 0; };
+  const shut = (k: number, x: number, y: number) => { if (!(seen[k] & 12)) seen[k] |= wall(k, x, y) || housed(x, y) || avoid(x, y) ? 8 : 4; return (seen[k] & 8) > 0; };
+  queue[0] = start; prev[start] = start;
+  for (let q = 0; q < end && prev[goal] < 0; q++) {
     const c = queue[q], cx = c % n, cy = Math.floor(c / n);
-    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) {
-      const nx = cx + dx, ny = cy + dy, k = ny * n + nx;
+    for (let d = 0; d < 8; d++) {
+      const dx = DX[d], dy = DY[d], nx = cx + dx, ny = cy + dy, k = ny * n + nx;
       if (nx < 0 || ny < 0 || nx >= n || ny >= n || prev[k] !== -1) continue;
-      const p = at(k);
-      if (k !== goal && (blocked(world, p.x, p.y) || housed(p.x, p.y) || avoid(p.x, p.y))) {
-        prev[k] = -2; // No need to check the same obstacle again from every neighbour.
-        continue;
-      }
-      if (dx && dy && (blocked(world, p.x, at(c).y) || blocked(world, at(c).x, p.y))) continue; // no cutting corners
-      prev[k] = c;
-      queue.push(k);
+      const x = x0 + nx / S, y = y0 + ny / S;
+      if (k !== goal && shut(k, x, y)) { prev[k] = -2; continue; } // No need to check the same obstacle again from every neighbour.
+      if (dx && dy && (wall(cy * n + nx, x, y0 + cy / S) || wall(ny * n + cx, x0 + cx / S, y))) continue; // no cutting corners
+      prev[k] = c; queue[end++] = k;
     }
   }
   if (prev[goal] < 0) return null;
@@ -50,6 +50,7 @@ export function findPath(world: World, from: P, to: P, reach = 14, avoid: (x: nu
   for (let c = goal; c !== start; c = prev[c]) if (c !== goal) path.unshift(at(c));
   return path;
 }
+const DX = [1, -1, 0, 0, 1, 1, -1, -1], DY = [0, 0, 1, -1, 1, -1, 1, -1];
 
 /** Other people's positions arrive in steps; this plays them back slightly late, so they walk smoothly. */
 export class Track {

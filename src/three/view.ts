@@ -134,11 +134,14 @@ export class View3D {
   static async create(world: World, canvas: HTMLCanvasElement, o: { touch: boolean; night: number; anyway: boolean; wish?: Wish; /** where it ended up last time */ found?: Level; /** where the player is: what is far from there comes later */ at?: { x: number; y: number } }, progress: (p: number) => void = () => {}) {
     const v = new View3D(world, canvas, o.touch, o.anyway, o.wish, o.found), s = v.scene, quick = v.q.quick, steps = 8; let done = 0;
     const count = async <R>(p: Promise<R>) => { const r = await p; progress((++done / steps) * 0.6); await breath(); return r; };
-    setPrepare((x) => { sorted(x);
+    setPrepare(async (x) => { sorted(x);
       const r = v.renderer, previous = r.getRenderTarget();
       // compileAsync selects the variants synchronously, then waits on the driver.
       if (v.eyes?.hdr) r.setRenderTarget(v.eyes.town);
-      try { return r.compileAsync(x, v.camera, s); } finally { if (v.eyes?.hdr) r.setRenderTarget(previous); } });
+      let made: Promise<unknown>; try { made = r.compileAsync(x, v.camera, s); } finally { if (v.eyes?.hdr) r.setRenderTarget(previous); } await made; if (v.count < 4) return; // nobody plays yet: the faster the better
+      // Its pictures go over one by one, each in a moment of its own
+      const maps = new Set<THREE.Texture>(); x.traverse((o) => { for (const m of [(o as THREE.Mesh).material ?? []].flat()) for (const t of Object.values(m)) if ((t as THREE.Texture | null)?.isTexture && (t as THREE.Texture).version > 0 && !(r.properties.get(t) as { __webglTexture?: unknown }).__webglTexture) maps.add(t as THREE.Texture); });
+      for (const t of maps) { await Promise.race([new Promise(requestAnimationFrame), new Promise((ok) => setTimeout(ok, 120))]); r.initTexture(t); } });
     const laid = laying(quick), sky = picture('sky.webp').catch(() => { const c = document.createElement('canvas'); c.width = c.height = 4; const g = c.getContext('2d')!; g.fillStyle = '#9db8d2'; g.fillRect(0, 0, 4, 4); return new THREE.CanvasTexture(c) as THREE.Texture; });
     await count(loadStamps());
     const { group: town, rest } = await count(makeTown(v.lit, quick, o.at)), bar = await count(makeBar(world, v.lit)), ground = await count(makeGround(quick, laid)), street = await count(makeStreet(world, v.lit, quick)), station = makeStation(v.lit), park = await count(makePark(world, v.lit)), nature = await count(makeNature(world, quick, ground.bed, ground.grass)), picture_ = await count(sky);

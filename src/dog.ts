@@ -60,7 +60,7 @@ export class Dog {
 
   constructor(private world: World, clock = Date.now(), private onBark: () => void = () => {}, private onWhine: () => void = () => {}) {
     const at = this.haunt(Math.floor(clock / ROUND), 0);
-    this.x = at.x; this.y = at.y;
+    this.x = at.x; this.y = at.y; this.seats = world.tables.flatMap((t) => t.seats);
   }
 
   /** Somebody standing at `from` shouts at him. */
@@ -80,14 +80,15 @@ export class Dog {
   private sulk(round: number) {
     this.guest = null; this.there = 0;
     if (this.plan.endsWith(':visit')) this.plan += ':done';
-    const far = HAUNTS.filter((h) => Math.hypot(h.x - this.from.x, h.y - this.from.y) > 5.5), n = Math.floor(dice(round, 11) * far.length);
-    for (let i = 0; i < far.length && !this.path.length; i++) this.go(far[(n + i) % far.length], SLINK);
+    const far = HAUNTS.filter((h) => Math.hypot(h.x - this.from.x, h.y - this.from.y) > 5.5), n = Math.floor(dice(round, 11) * far.length), known = new Map<string, Uint8Array>();
+    for (let i = 0; i < far.length && !this.path.length; i++) this.go(far[(n + i) % far.length], SLINK, known);
     this.slinking = this.path.length > 0;
     this.ashamed = this.slinking;
   }
 
   private haunt(round: number, slot: number) { return HAUNTS[Math.floor(dice(round, slot) * HAUNTS.length)]; }
-  private onChair = (x: number, y: number) => this.world.tables.some((t) => t.seats.some((s) => Math.hypot(s.x - x, s.y - 0.2 - y) < 0.42));
+  private seats: P[] = [];
+  private onChair = (x: number, y: number) => { for (const s of this.seats) if (Math.abs(s.x - x) < 0.42 && Math.abs(s.y - 0.2 - y) < 0.42 && Math.hypot(s.x - x, s.y - 0.2 - y) < 0.42) return true; return false; };
 
   /** Free floor beside the table, close to this guest, and not hidden behind them. */
   private beside(table: number, g: P): P | null {
@@ -98,12 +99,12 @@ export class Dog {
       if (far >= 0.9 && !blocked(this.world, x, y) && !this.onChair(x, y)) spots.push({ x, y, d });
     }
     // The best one first: looking for a way to each of them took long enough to stop the picture
-    for (const { x, y } of spots.sort((a, b) => a.d - b.d).slice(0, 12)) if (findPath(this.world, this, { x, y }, 26, this.onChair)) return { x, y };
+    const known = new Map<string, Uint8Array>(); for (const { x, y } of spots.sort((a, b) => a.d - b.d).slice(0, 12)) if (findPath(this.world, this, { x, y }, 26, this.onChair, known)) return { x, y };
     return null;
   }
 
-  private go(to: P | null, pace: number) {
-    this.path = (to && findPath(this.world, this, to, 26, this.onChair)) || [];
+  private go(to: P | null, pace: number, known?: Map<string, Uint8Array>) {
+    this.path = (to && findPath(this.world, this, to, 26, this.onChair, known)) || [];
     this.pace = pace;
   }
 
