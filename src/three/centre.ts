@@ -6,7 +6,7 @@ import { CONTAINERS, HUTS, LAWN, PASSAGE, PASSAGE_POSTS, RICE_LAMPS, RUBBER, STA
 import { TERRACES } from '../../shared/centre-looks.js';
 import { OX, OY, type World } from '../../shared/world.js';
 import { heightAt } from '../../shared/heights.js';
-import { bend } from './land.js';
+import { bend, levelled } from './land.js';
 import { many, Shape, type V3 } from './shape.js';
 import type { Lit } from './town.js';
 
@@ -56,8 +56,16 @@ export function centre(world: World, lit: Lit[]) {
   /* ---- the covered way to the car park: a flat roof between the walls, posts at its mouths ---- */
   // Level like the roofs beside it, so it is not bent over the ground with the rest
   const roof = new Shape(), top0 = Math.max(...PASSAGE.flat().map(([x, y]) => heightAt(x + OX, y + OY))) + 3.7;
+  // Heights above the sea here, not above the ground
+  levelled([roof], 0, () => {
   for (const [[x0, y0], [x1, y1]] of PASSAGE) roof.tint('#d9d6cd').box(x0 + OX, top0, y0 + OY, x1 + OX, top0 + 0.4, y1 + OY, 1, 'udew');
   for (const [x, y] of PASSAGE_POSTS) roof.tint('#3c3f44').box(x + OX - 0.2, heightAt(x + OX, y + OY) - 0.1, y + OY - 0.2, x + OX + 0.2, top0, y + OY + 0.2, 1, 'nsew');
+
+  /* ---- the terrace in front of the towers: a black flat roof on thin posts, small cypresses along the edge ---- */
+  { const [x0, y0, x1, y1] = [-185.3, -277.8, -177.7, -253.5], G = Math.max(heightAt(x1 + OX, y0 + OY), heightAt(x1 + OX, (y0 + y1) / 2 + OY)), f = G + 3.6, t = f + 2.55; roof.tint('#33373c').box(x0 + OX, t, y0 + OY, x1 + OX, t + 0.22, y1 + OY, 1);
+    for (let y = y0 + 0.1; y <= y1; y += (y1 - y0 - 0.2) / 8) roof.box(x1 + OX - 0.14, f, y + OY - 0.06, x1 + OX - 0.02, t, y + OY + 0.06, 1, 'nsew'); for (const x of [x0 + 0.1, (x0 + x1) / 2]) roof.box(x + OX - 0.06, f, y0 + OY + 0.02, x + OX + 0.06, t, y0 + OY + 0.14, 1, 'nsew');
+    roof.tint('#3f6b38'); for (let y = y0 + 1.4; y < y1; y += 1.9) roof.lathe(x1 + OX - 0.5, f + 0.1, y + OY, [[0.2, 0], [0.24, 0.3], [0, 1.15]], 6); }
+  });
 
   /* ---- kiosks with a pitched roof, waste containers, the low fence of the small lawn ---- */
   for (const [x, y, w, d, wall, roof] of HUTS) { const X = x + OX, Z = y + OY; solid.tint(wall).box(X - w / 2, 0, Z - d / 2, X + w / 2, 2.5, Z + d / 2, 1.5); solid.tint('#23262a').box(X - w / 2 + 0.3, 1, Z + d / 2, X + w / 2 - 0.3, 2.05, Z + d / 2 + 0.03); if (w > 5) { const N = Z - d / 2; solid.box(X - w / 2 + 2, 0.9, N - 0.03, X + w / 2 - 0.9, 2.2, N); solid.tint('#e8c22e').box(X - 1.4, 0, N - 0.75, X + 0.4, 0.85, N - 0.1); solid.tint('#7a3a2c').box(X + 0.5, 0, N - 0.75, X + 2.4, 0.85, N - 0.1); solid.tint('#2f6fc0').box(X - w / 2 + 0.1, 0, N - 0.7, X - w / 2 + 0.9, 2, N - 0.05); solid.tint('#1a2136').box(X - 2, 2.9, N + 0.5, X + 2, 3.6, N + 0.75); } const L = (sx: number, sz: number): V3 => [X + sx * (w / 2 + 0.35), 2.48, Z + sz * (d / 2 + 0.45)], t: V3 = [X, 3.4, Z]; cloth.tint(roof).tri(L(-1, 1), L(1, 1), t); cloth.tri(L(1, 1), L(1, -1), t); cloth.tri(L(1, -1), L(-1, -1), t); cloth.tri(L(-1, -1), L(-1, 1), t); }

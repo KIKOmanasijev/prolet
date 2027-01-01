@@ -280,11 +280,11 @@ export class Builder {
     const facing = (s: Side) => front.some((h) => Math.abs(((s.heading - h + 540) % 360) - 180) < 48);
     all.forEach((s) => {
       if (s.l < 0.25) return;
-      const f = facing(s), own = f && !base ? look.faces?.[((Math.round(s.heading / 90) * 90) % 360 + 360) % 360] : undefined, street = own ? { ...look, ...own } : look;
+      const f = facing(s), own = !base ? look.faces?.[((Math.round(s.heading / 90) * 90) % 360 + 360) % 360] : undefined, street = own ? { ...look, ...own } : look;
       for (let k = 0; k < look.floors; k++) {
         const y0 = base + (k ? low + (k - 1) * tall : 0), y1 = k ? y0 + tall : base + low, up = Array.isArray(look.up) ? look.up[(k - 1 + look.up.length) % look.up.length] : look.up;
-        this.floor(s, k ? look : street, f ? (k ? up : street.ground) : k ? (s.heading > -60 && s.heading < 60 ? look.yard : look.side) ?? 'w.w' : (look.side ?? 'w.w').replace(/[BLGd]/g, 'w'), y0, y1, !k, k === look.floors - 1, f ? look.bays?.[k] : undefined, f && !k ? street.paint : undefined);
-        if (f && !k && street.fascia) { const c = [street.fascia].flat(), w = s.l / c.length; c.forEach((q, i) => s.box(this.trim.tint(q), i * w, y1 - 0.7, (i + 1) * w, y1 - 0.02, 0, 0.1, 'fb')); }
+        this.floor(s, k ? look : street, f || (own?.ground && !k) ? (k ? up : street.ground) : k ? (s.heading > -60 && s.heading < 60 ? look.yard : look.side) ?? 'w.w' : (look.side ?? 'w.w').replace(/[BLGd]/g, 'w'), y0, y1, !k, k === look.floors - 1, f ? look.bays?.[k] : undefined, f && !k ? street.paint : undefined);
+        if ((f || own) && !k && street.fascia) { const c = [street.fascia].flat(), w = s.l / c.length; c.forEach((q, i) => s.box(this.trim.tint(q), i * w, y1 - 0.7, (i + 1) * w, y1 - 0.02, 0, 0.1, 'fb')); }
         if (k === 1) side_band(this, s, y0, trim, 0.22, 0.07); else if (k && look.floors > 3) side_band(this, s, y0, trim, 0.1, 0.04);
       }
       if (!base && look.plinth && !(f && look.sill !== undefined)) s.box(this.trim.tint(look.plinth), 0, 0, s.l, 0.36, 0, 0.035, 'ft');

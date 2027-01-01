@@ -50,3 +50,8 @@ it('the bays at the square are asphalt, with paving and no lawn around them', ()
   const at = (x: number, y: number) => world.tiles[Math.floor(y + OY) * W + Math.floor(x + OX)]; for (const [x, y] of [[-165, -284], [-172, -285], [-190, -291]]) expect(at(x, y), `${x}, ${y}`).toBe(4);
   for (let y = -294; y < -274; y++) for (let x = -208; x < -162; x++) expect(at(x + 0.5, y + 0.5), `${x}, ${y}`).not.toBe(0);
 });
+
+it('in front of the towers: the platform between the two blocks is open, and so is the way through the railings', () => {
+  const at = (x: number, y: number) => blocked(buildWorld(), x + OX, y + OY);
+  expect(at(-181, -229)).toBe(false); expect(at(-181, -240)).toBe(true); expect(at(-178, -218)).toBe(true); expect(at(-172, -271)).toBe(false); expect(at(-174.5, -271)).toBe(false);
+});

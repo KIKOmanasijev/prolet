@@ -97,7 +97,7 @@ export const CENTRE: [BuildingStyle, number, Pt[], string][] = [
   // Not in OpenStreetMap, seen from the street and from above: the ground floor that runs around the grey blocks, the two storeys in front of the towers
   // The shops along the car park stand on its level, those on the terrace one floor higher
   ['shop', 0, [[-119.9, -241.2], [-116, -241.2], [-116, -172.5], [-119.9, -172.5]], 'gtc-podium'], ['shop', 0, [[-146, -257], [-116, -257], [-116, -251], [-146, -251]], 'gtc-wing'],
-  ['shop', 1, [[-185.5, -272], [-177.5, -272], [-177.5, -205], [-185.5, -205]], 'towers-annex'],
+  ['shop', 1, [[-185.5, -278], [-177.5, -278], [-177.5, -253.3], [-185.5, -253.3]], 'towers-annex'],
   // The closed row of shop houses on the quay across the river: missing in OpenStreetMap, outlines by eye from above, about three metres
   ['house', 0, [[-64, -352], [-49, -352], [-49, -332], [-64, -332]], 'quay-1'], ['house', 1, [[-65, -332], [-51, -332], [-51, -321], [-65, -321]], 'quay-2'],
   ['house', 2, [[-65, -321], [-50, -321], [-50, -307], [-65, -307]], 'quay-3'], ['house', 0, [[-67, -306], [-50, -306], [-50, -300], [-65, -299]], 'quay-4'],
@@ -150,6 +150,8 @@ export const CENTRE: [BuildingStyle, number, Pt[], string][] = [
   ['house', 1, [[-253.5, -89.9], [-247.5, -84.6], [-253.5, -77.9], [-259.5, -83.2]], 'vlahov-peach'],
   ['house', 2, [[-264, -81.2], [-261.4, -78.9], [-264.7, -75.1], [-267.3, -77.4]], 'vlahov-shed'],
   ...WEST_HOUSES,
+  // In front of the towers, south of the terrace: the glass storey of the pizzeria, and the grey block behind the open platform. From above and a photo sphere
+  ['shop', 1, [[-185.5, -253.3], [-177.5, -253.3], [-177.5, -231], [-185.5, -231]], 'towers-mid'], ['shop', 2, [[-185.5, -226.5], [-170.6, -226.5], [-170.6, -209.7], [-185.5, -209.7]], 'towers-south'],
 ];
 
 /** Width and middle line. */

@@ -14,6 +14,7 @@ export function walk() {
       stone.tint('#cfc9bb'); for (const s of [s0, s1]) beam(stone, s - 0.16, s + 0.16, 0.32, 0, h + 0.25);
       iron.tint('#3b3e44'); for (const y of [0.15, h * 0.55, h]) beam(iron, s0 + 0.2, s1 - 0.2, 0.05, y - 0.025, y + 0.025); for (let s = s0 + 0.25; s < s1 - 0.2; s += 0.16) beam(iron, s, s + 0.03, 0.03, 0.12, h + 0.08);
     };
+    if (kind === 'steel') { iron.tint('#b9bec2'); for (const y of [0.3, 0.55, 0.8, 1.05]) beam(iron, 0, l, y > 1 ? 0.05 : 0.025, y - (y > 1 ? 0.025 : 0.012), y + (y > 1 ? 0.025 : 0.012)); for (let s = 0; s <= l + 0.01; s += l / Math.round(l / 1.6)) { const [x, z] = P(Math.min(s, l)); iron.pipe([x, 0, z], [x, 1.05, z], 0.025, 0.025, 6); } }
     if (kind === 'gate') wings(0.16, l - 0.16, 1.75);
     if (kind === 'wall') { const m = l / 2; stone.tint('#d3ccbc'); beam(stone, 0, m - 1.5, 0.22, 0, 1.7); beam(stone, m + 1.5, l, 0.22, 0, 1.7); wings(m - 1.5, m + 1.5, 1.7); }
     if (kind === 'slabs') for (let s = 0.4; s < l; s += 1.7) {

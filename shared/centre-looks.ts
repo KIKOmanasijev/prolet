@@ -22,7 +22,7 @@ const HOUSE = (wall: string, floors: number, tiles = TILE, more: Partial<Look> =
 export const CENTRE_LOOKS: Record<string, Look> = {
   /* ---- 1: the square with the rice fountain and the shopping centre ---- */
   // Their west side to Димитар Влахов, from north to south: white tin over the shops, dark where the slot club is. Seen; the south end of the third is a guess
-  'w852198016': { ...TOWER, faces: { 270: { ground: '=SSSESE', shops: '=xxiioo', fascia: '#e9e7e1', pillars: '#d5d2ca' } } },
+  'w852198016': { ...TOWER, faces: { 0: { ground: '=..ESSSEs', shops: '=xxommeex' }, 270: { ground: '=SSSESE', shops: '=xxiioo', fascia: '#e9e7e1', pillars: '#d5d2ca' } } },
   'w852198017': { ...TOWER, shops: 'kkxocxek', faces: { 270: { ground: '=DSEDSS', shops: '=oxhoxx', fascia: ['#e9e7e1', '#e9e7e1', '#e9e7e1', '#e9e7e1', '#34373e', '#34373e'], paint: [null, null, null, null, '#2b2d33', '#2b2d33'], pillars: '#d5d2ca' } } },
   'w852198018': { ...TOWER, shops: 'xokceoxc', faces: { 270: { ground: '=SSESSE', shops: '=xxoiok', fascia: ['#34373e', '#e9e7e1', '#e9e7e1', '#e9e7e1', '#e9e7e1', '#e9e7e1'], paint: ['#2b2d33', null, null, null, null, null], pillars: '#d5d2ca' } } },
   'w852198019': { ...GTC, shops: '=ccecxok' }, // from north to south
@@ -31,7 +31,7 @@ export const CENTRE_LOOKS: Record<string, Look> = {
   // Стоковната: white-grey corrugated steel over a dark glass ground floor set back under it, few windows upstairs. Seen from north, east and south
   'w223163136': { floors: 2, low: 3.6, tall: 4.6, bay: 4, wall: '#d5d7d8', base: '#4a4745', plinth: '#8f8a80', trim: '#bfc2c4', frame: '#5b5e62', front: [0, 90], up: ['..W...s.'], ground: 'SESSESSE', side: 'S.SE', yard: 'SSES', roof: 'flat', tiles: '#dcdcd8', chimneys: 0, shops: 'cexcpccc', ac: 0.3 },
   // Треска, an apartment house on its own: beige, loggias with ochre parapets to the west. Seen
-  'w37879855': { floors: 8, low: 3.2, tall: 2.85, bay: 3.2, wall: '#d9cdb8', base: '#cfc8ba', plinth: '#8f8a80', trim: '#e9e2d2', frame: '#efece5', front: [270, 90], up: ['LwBLwB'], ground: 'SSESSS', side: '.WWW.', yard: 'wBwB', rail: 'solid', railing: '#b98d5c', roof: 'flat', tiles: FLAT, chimneys: 4, top: { back: 2.5, wall: '#8a7f70', up: 'W.W', roof: 'flat', tiles: '#8d8474' }, shops: 'oecx', ac: 0.3 },
+  'w37879855': { floors: 8, low: 3.2, tall: 2.85, bay: 3.2, wall: '#d9cdb8', base: '#cfc8ba', plinth: '#8f8a80', trim: '#e9e2d2', frame: '#efece5', front: [270, 90], up: ['LwBLwB'], ground: 'SSESSS', side: '.WWW.', yard: '=B..wBw', rail: 'solid', railing: '#b98d5c', roof: 'flat', tiles: FLAT, chimneys: 4, top: { back: 2.5, wall: '#8a7f70', up: 'W.W', roof: 'flat', tiles: '#8d8474' }, shops: 'oecx', ac: 0.3 },
   // A long low shop hall under the trees (Телекабел). Above
   'w849623113': { floors: 1, low: 3.8, bay: 3.4, wall: '#e4e0d6', plinth: '#8f8a80', trim: '#c9c5ba', frame: '#e9e6de', front: [90, 180], up: '.', ground: 'SSES', side: 'S.', roof: 'flat', tiles: '#dedcd5', shops: 'cjkeex', ac: 0.4, faces: { 90: { ground: '=SESESSES', shops: '=ccjjkkee' } } },
   /* ---- north of ул. Маршал Тито ---- */
@@ -187,7 +187,7 @@ export const CENTRE_LOOKS: Record<string, Look> = {
   'w802551624': HOUSE('#e4d8be', 2, '#a5583e', { front: [90], ground: 'SES', shops: 'k' }), 'w802551623': HOUSE('#d9d4c6', 2, '#9f5a40', { front: [90], ground: 'SES', shops: 't' }),
 };
 
-export const CENTRE_NAMES: { text: string; x: number; y: number; w: number; z: number; h?: number; bg: string; fg: string; script?: boolean }[] = [
+export const CENTRE_NAMES: { text: string; x: number; y: number; w: number; z: number; h?: number; bg: string; fg: string; script?: boolean; /** from the top down */ down?: boolean }[] = [
   // The mall, north side from west to east; seen
   { text: 'ВЕГОЕП', x: -153, y: -291.7, w: 2, z: 2.4, h: 0.6, bg: '#f4f2ee', fg: '#c62a26' },
   { text: 'ЗЛАТАР ФИЛЕ', x: -147, y: -291.7, w: 4, z: 3.5, h: 0.9, bg: '#2a2624', fg: '#f1efe9' },
@@ -221,18 +221,21 @@ export const CENTRE_NAMES: { text: string; x: number; y: number; w: number; z: n
   { text: 'ЗЛАТНА КОПАЧКА', x: -195.2, y: -273.5, w: 3.2, z: 3.2, h: 0.7, bg: '#c62a26', fg: '#f4d24a' },
   { text: 'ЕВРОМАРКЕТ', x: -199, y: -273.5, w: 3.6, z: 2.95, h: 0.75, bg: '#4a5a9a', fg: '#f4f2ee' },
   { text: 'ТРОНИ', x: -204.8, y: -273.6, w: 5, z: 2.8, h: 0.7, bg: '#e6efee', fg: '#1f8f98' },
-  { text: 'Hisense', x: -183, y: -272, w: 3.6, z: 3, h: 0.9, bg: '#eef1f0', fg: '#1f8f98' },
-  { text: 'TOSHIBA', x: -179.2, y: -272, w: 2.6, z: 3, h: 0.7, bg: '#f0f0ee', fg: '#c62a26' },
-  { text: 'TOP SHOP', x: -177.5, y: -268, w: 2.2, z: 2.8, h: 0.5, bg: '#8f2a2a', fg: '#f4f2ee' },
-  { text: 'ТВОЈА АПТЕКА', x: -177.5, y: -262, w: 3, z: 2.8, h: 0.55, bg: '#e9efe9', fg: '#1f8a4a' },
+  { text: 'Hisense', x: -183.2, y: -278, w: 3.6, z: 2.75, h: 0.8, bg: '#eef1f0', fg: '#1f8f98' },
+  { text: 'VIVAX', x: -183.2, y: -278, w: 3.6, z: 3.62, h: 0.75, bg: '#c22a2e', fg: '#f4f2ee' },
+  { text: 'TOSHIBA', x: -179.4, y: -278, w: 2.8, z: 2.8, h: 0.7, bg: '#f0f0ee', fg: '#c62a26' },
+  { text: 'TOP SHOP', x: -177.5, y: -273.4, w: 2.2, z: 2.8, h: 0.5, bg: '#8f2a2a', fg: '#f4f2ee' },
+  { text: 'ТВОЈА АПТЕКА', x: -177.5, y: -268.8, w: 3, z: 2.8, h: 0.55, bg: '#e9efe9', fg: '#1f8a4a' },
   // Listed on the map of 2027, the colours are guessed
   { text: 'KAPRI', x: -177.5, y: -237.3, w: 2.8, z: 2.8, h: 0.6, bg: '#2a3a4a', fg: '#ecdcc0' },
   { text: 'PIZZERIA PIAZZA', x: -177.5, y: -232.6, w: 3.4, z: 2.8, h: 0.6, bg: '#8a2f22', fg: '#f4e6c8' },
-  { text: 'AQUARIUM', x: -177.5, y: -220, w: 3.4, z: 2.8, h: 0.6, bg: '#1f4f6a', fg: '#e8f0f0' },
+  { text: 'AQUARIUM', x: -170.6, y: -219, w: 3.4, z: 2.8, h: 0.6, bg: '#1f4f6a', fg: '#e8f0f0' },
   { text: 'ТЕЛЕКАБЕЛ', x: -170.5, y: -192.5, w: 3.2, z: 3.1, h: 0.7, bg: '#e9ebea', fg: '#2456a4' },
   { text: 'PINK PANTHER', x: -170.4, y: -184.6, w: 3.2, z: 3.1, h: 0.7, bg: '#e58fb0', fg: '#3a2630' },
   { text: 'ЗЛАТАР ФИЛЕ', x: -170.3, y: -178.7, w: 3, z: 3.1, h: 0.6, bg: '#2a2624', fg: '#e8cf8a' },
   { text: 'BAGS MANIA', x: -170.2, y: -172.6, w: 3, z: 3.1, h: 0.6, bg: '#3a2a3c', fg: '#f1efe9' },
+  // The tall one on the Треска building; seen
+  { text: 'AMBASSADOR', x: -192.2, y: -193.5, w: 2.1, z: 9.9, h: 12.4, bg: '#1b191a', fg: '#dba93c', down: true },
   // Across the street; seen
   { text: 'ДОМАШНА КУЈНА', x: -199, y: -302.4, w: 3, z: 2.9, h: 0.8, bg: '#c94a26', fg: '#f4f2ee', script: true },
   { text: 'Lila', x: -194.5, y: -302.4, w: 3, z: 1, h: 0.9, bg: '#2456a4', fg: '#f0d23a' },
@@ -287,8 +290,8 @@ export const TERRACES: { cafe: string; area: [number, number][]; shade: 'parasol
   { cafe: 'Либеро', area: [[-177, -263], [-168, -263], [-168, -254], [-177, -254]], shade: 'parasol', cloth: '#ece6dc', chair: '#6f6a66', tables: 9 }, // seen: grey wicker, cream parasols
   { cafe: 'Уни Пуб', area: [[-177, -253.5], [-168.5, -253.5], [-168.5, -245], [-177, -245]], shade: 'parasol', cloth: '#ece6dc', chair: '#2a2628', tables: 10 }, // seen
   { cafe: 'Пикадили', area: [[-177, -244.5], [-168.5, -244.5], [-168.5, -237.5], [-177, -237.5]], shade: 'parasol', cloth: '#ece6dc', chair: '#4a3f42', tables: 9 }, // seen
-  { cafe: 'Меџик', area: [[-177, -237], [-166, -237], [-166, -229.5], [-177, -229.5]], shade: 'parasol', cloth: '#2f8a45', chair: '#b03028', tables: 8 }, // seen: green parasols, red and olive armchairs
-  { cafe: 'Класик', area: [[-177, -229], [-167, -229], [-167, -221], [-177, -221]], shade: 'awning', cloth: '#b7352e', chair: '#5a4636', tables: 8 }, // red awning seen
+  { cafe: 'Меџик', area: [[-177, -237], [-166, -237], [-166, -229.5], [-177, -229.5]], shade: 'parasol', cloth: '#e6dcc4', chair: '#b03028', tables: 8 }, // red and olive armchairs seen in 2017, cream parasols in 2026
+  { cafe: 'Елемент', area: [[-170, -226], [-165, -226], [-165, -210], [-170, -210]], shade: 'parasol', cloth: '#9a9c9a', chair: '#3c3a3a', tables: 4 }, // beside the grey block, from above
   { cafe: 'Delikates', area: [[-165, -271], [-159.5, -271], [-151, -259], [-151, -255], [-158, -255], [-165, -258]], shade: 'parasol', cloth: '#4a5068', chair: '#3a3634', tables: 7 }, // by the wall of the department store, from above
 ];
 

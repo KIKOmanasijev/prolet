@@ -5,7 +5,7 @@ import { OX, OY } from './world.js';
 /** Where there is room for a circle: the name, and the middle in metres from Prolet. */
 export const OROS: { name: string; at: [number, number]; /** no wider than this */ wide?: number }[] = [
   { name: 'плоштадот', at: [5.5, -69.5] },
-  { name: 'Фонтаната на оризот', at: [-169.5, -272.5] },
+  { name: 'Фонтаната на оризот', at: [-166, -275], wide: 4.65 },
   // Only while a wedding dances there, around the band: see CIRCLE in wedding.ts
   { name: 'свадбата пред Пролет', at: [23.6, -14.2], wide: 3.9 },
 ];

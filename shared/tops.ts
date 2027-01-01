@@ -20,7 +20,7 @@ export function readOver(m: unknown): Over | undefined {
   const [top, enter, hold, leave, exit, distance] = m as number[]; return top > 0.2 && top <= REACH + 0.1 && enter <= exit && hold <= leave && leave <= distance && exit <= distance ? { top, enter, hold, leave, exit, distance } : undefined;
 }
 const SOUTH: Record<FenceKind, number> = { parapet: 0.98, mesh: 1.68, pipe: 0.97, rail: 0.97, iron: 1.75, white: 1.28, wall: 1.05, glass: 1.5, wood: 1.75, mural: 2.4, tools: 3.25, frames: 1.1, posters: 2.2, low: 0.4 };
-const TOWN: Record<(typeof FENCES)[number][0], number> = { gate: 2, wall: 1.7, slabs: 0.5, bars: 1.05, pickets: 1.02, stones: 0.6, iron: 1.7 };
+const TOWN: Record<(typeof FENCES)[number][0], number> = { gate: 2, wall: 1.7, slabs: 0.5, bars: 1.05, pickets: 1.02, stones: 0.6, iron: 1.7, steel: 1.05 };
 
 /** tall: too high to get over. */
 export const rails: Rail[] = [], tall: Rail[] = [], near = new Map<number, Rail[]>();

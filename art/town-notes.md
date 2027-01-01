@@ -608,3 +608,12 @@ Street pictures of June 2026 from two spots on ул. Димитар Влахов
 - **Listed on the map only:** Kapri, Pizzeria Piazza, Aquarium, and the shops of the long hall (Telekabel, Pink Panther, Златар Филе, Bags Mania). Order and place from the map, colours guessed.
 - **From above:** the parasols of Delikates by the fountain, not at the street.
 - **Not here yet:** the stairs and railings down to the shops under the deck, the terrace with the black roof over them, the tall AMBASSADOR sign on the Треска building.
+
+## In front of the towers at the square (1.176.12)
+Street picture of June 2026 from ул. Димитар Влахов (enlarged), the photo sphere of 2017, the satellite view at its closest; looked at only. Before, one block with two storeys ran along all three towers.
+
+- **Seen:** shops under a terrace with a black roof and small cypresses in the north, its railings of steel; the red roof and glass storey of the pizzeria; the grey block with dark tin and glass upstairs in the south; cream parasols; the black sign AMBASSADOR on the Треска building; VIVAX over Hisense.
+- **From above:** where each part begins and ends, about a metre; the open platform between the last two.
+- **Guessed:** the south and west sides of the grey block, and that Aquarium is in it (the map lists it there).
+- **Different in reality:** the shops under the terrace are half a storey below the square, down some steps. Here they are level with it.
+- `faces` in a Look now also works on a side that is not a front, for the ground floor.
