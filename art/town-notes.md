@@ -795,3 +795,7 @@ A whole block was a wood in the game: OpenStreetMap has no houses there, and wha
 - **Measured in street pictures and from above:** `quay-1` … `quay-6` stood 5 to 12 m too far north; new: `quay-19` (flowers), `quay-20` (garage), `quay-21` (Мики Дент over Сфера), `quay-22` (workshop under the vine), `stav-cold` beside Hotel Leder. Order from the north: workshop, Гео Карта, photographer, VI Motors, Blagica Kitchen, garage, Галерија Џани, flowers, stairs, Мики Дент, Intimo and Сарита, fashion·iva, Silk Road Bank, bags.
 - The stairs beside the flower shop lead to the path over the meadow (seen from above), it ends at the lane behind the quay.
 - Left out: a party's banner, the vine itself, the drinks machine, slanting balconies (straight here), the iron grilles on the cream house.
+
+## ул. Браќа Ставреви north of Hotel Leder (1.176.39)
+- **Measured again from above and from ten spots on the street:** all `stav-…` houses on the east side from `stav-tiles` to `stav-new` (they were 1 to 6 m off; tall houses lean to the north west in the aerial picture, their feet count). New: `stav-walnut` behind the garden wall (only seen from above, its walls are a guess), the stone garage `stav-garage` on the west side.
+- Fences on the west side from the street pictures; left out: the ivy, the green sheet gate, the vines on the hairdresser's, kerb cars, the parking marks.

@@ -88,7 +88,9 @@ export const northFences = (beside: Beside): [Fence, Pt[]][] => [
   // Gardens along Тошо Арсов
   ['iron', [[-30.7, -481.5], [-30.7, -468.5]]], ['iron', [[-29.6, -513.5], [-29.6, -504]]], ['iron', [[-31.2, -432.5], [-31.2, -416.5]]], ['mesh', [[-30.8, -446], [-31, -436]]], ['wall', [[-34, -411], [-34.4, -396]]], ['wall', [[-35, -391], [-35.2, -373]]],
   // Gardens along Браќа Ставреви
-  ['mesh', [[-65.5, -446.5], [-65.8, -431]]], ['iron', [[-64.3, -479.5], [-64.5, -465]]], ['white', [[-58.6, -530.5], [-59.5, -516]]], ['iron', [[-60.2, -506.5], [-58.8, -498]]],
+  ['mesh', [[-65.4, -445.8], [-65.8, -431]]], ['iron', [[-64.7, -449.2], [-64.2, -463.2]]], ['iron', [[-67.7, -412], [-67.6, -414.2]]], ['iron', [[-67.5, -415.5], [-66.8, -429.5]]], ['mesh', [[-68.5, -399], [-68.1, -409.5]]],
+  ['wall', [[-54.1, -464.6], [-54.5, -446.6]]], ['low', [[-56, -425.5], [-56.1, -421.7]]], ['low', [[-56.1, -420.2], [-56.3, -413.7]]],
+  ['iron', [[-64.3, -479.5], [-64.5, -465]]], ['white', [[-58.6, -530.5], [-59.5, -516]]], ['iron', [[-60.2, -506.5], [-58.8, -498]]],
   ['mesh', [[-155.4, -878], [-157.2, -914]]], ['mesh', [[-124, -880], [-91, -880.8]]], ['mesh', [[-91.6, -882], [-92.4, -911]]],
   ['mesh', [[-219, -916], [-217.6, -892], [-205, -889.4], [-205, -869]]], ['iron', [[-158.4, -716.5], [-159.2, -738.4]]], ['iron', [[-159.6, -744], [-161.2, -782]]], ['iron', [[-161.4, -788], [-161.8, -800]]],
 ];
@@ -204,17 +206,18 @@ export const NORTH_LOOKS: Record<string, Look> = {
   'stav-delia': HOME([240], '#e39a7c', 3, 'wwB', '=ESSD', '=qqqx', { low: 3.5, pillars: '#f2f0ee', rail: 'solid', railing: '#cbb4bf', frame: '#f4f2f0' }),
   'stav-white': HOME([245], '#eeebe6', 3, 'BBB', '=.WD', 'x', { railing: '#a0583a' }),
   'stav-cream': HOME([270, 90], '#e2d6c2', 3, 'wwwww', '=g.wDw', 'x', { frame: '#5a3a2c', roof: 'flat', tiles: '#a5a29a', eaves: '#7a4a34', chimneys: 1, ac: 0.5 }),
-  'stav-new': HOME([270, 90], '#f1f1ef', 4, 'BWWB', '=wWES', '=xxoo', { low: 3.3, bay: 3.4, clad: '#4a464b', plinth: '#3b383c', frame: '#1b1d20', trim: '#f1f1ef', railing: '#1b1d20', roof: 'flat', tiles: '#2f3338', chimneys: 0 }),
+  'stav-new': HOME([270, 90], '#f1f1ef', 4, '=BWWB', '=.w.W.E.S.', '=xxxxxxxoo', { low: 3.3, bays: [[0.7, 1.5, 1.1, 2.4, 1.3, 1.1, 0.4, 3.8, 1.4], [3.3, 3.5, 3.5, 3.4], [3.3, 3.5, 3.5, 3.4], [3.3, 3.5, 3.5, 3.4]], clad: '#4a464b', plinth: '#3b383c', frame: '#1b1d20', trim: '#f1f1ef', railing: '#1b1d20', roof: 'flat', tiles: '#2f3338', chimneys: 0 }),
   'stav-pink': HOME([270], '#dc9a92', 3, 'BBw', '=DSS', '=xth', { rail: 'curly', railing: '#5a3a36', trim: '#e7b3aa' }),
-  'stav-grey': HOME([270], '#959597', 3, 'w.w', '=g.gD', 'x', { frame: '#e9e7e1', roof: 'flat', tiles: '#e3e4e3', trim: '#85858a' }),
-  'stav-vines': HOME([270], '#b3a796', 2, 'BBB', '=wDw', 'x', { roof: 'flat', tiles: '#a9a69e', railing: '#8a8d8f' }),
-  'stav-fizio': HOME([270], '#ebe7dd', 3, 'BBw', '=SEg', '=oox', { rail: 'curly', railing: '#26282b', trim: '#b0603f' }),
+  'stav-grey': HOME([270], '#b9b2a6', 4, 'w.w', '=g.gD', 'x', { frame: '#7a3f34', roof: 'flat', tiles: '#e3e4e3', trim: '#a59e92' }),
+  'stav-vines': HOME([270], '#b3a796', 2, '=BBB', '=wDw', 'x', { roof: 'flat', tiles: '#a9a69e', railing: '#b9a24a' }),
+  'stav-fizio': HOME([270], '#ebe2c4', 3, 'BBw', '=EV', '=ox', { rail: 'solid', railing: '#4f5d3a', trim: '#b0603f', frame: '#3a3c40' }),
+  'stav-walnut': HOME([270], '#d9ccb0', 2, 'wBw', 'wDw', 'x', { tiles: '#a5603f' }), 'stav-garage': { floors: 1, low: 2.8, wall: '#8d867a', plinth: '#7d766b', trim: '#8a5a48', frame: '#8a2f28', front: [90], up: '.', ground: '=.g.', bays: [[0.3, 2.3, 0.3]], side: '.', roof: 'flat', tiles: '#a5563f' },
   'stav-balcony': HOME([270], '#eee7d9', 3, ['wBB', 'BBB'], '=wDww', 'x', { rail: 'solid', railing: '#eee7d9', trim: '#96605a' }),
-  'stav-yard': HOME([270], '#d8ccb6', 2, 'wB', '=wD', 'x'),
+  'stav-yard': HOME([270], '#dccfae', 2, '=wB', '=wDww', 'x', { bays: [[3.2, 2.1, 3.6, 3.6], [5.3, 7.2]], low: 2.7, rail: 'solid', railing: '#e4dfd2', tiles: '#a5563f' }),
   'stav-orange': HOME([270], '#dfc6a6', 2, 'BBB', '=WDWD', 'x', { base: '#dd9562', plinth: '#b9744a', roof: 'flat', tiles: '#a39f95' }),
-  'stav-hair': HOME([270], '#c6c7c9', 2, 'wBw', '=SESE', '=ccqq', { plinth: '#2f5588' }),
-  'stav-parts': HOME([270], '#d3bb9f', 3, 'BBB', '=ESS', '=ooo', { base: '#dccab0', low: 3.5, railing: '#dadcde', roof: 'gable', tiles: '#a5503a' }),
-  'stav-tiles': HOME([270], '#abacb0', 2, 'wB', '=DWW', 'x', { base: '#8f9094', tiles: '#7d4a3c' }),
+  'stav-hair': HOME([270], '#d6d6d4', 3, '=BBw', '=.SSE.SSE.D.', '=ooooooqqqqqq', { bays: [[1, 1.25, 1.3, 0.95, 0.5, 1.4, 1.4, 1, 0.4, 2.7, 0.4], [4.7, 4.7, 2.9], [4.7, 4.7, 2.9]], base: '#d8cdb4', plinth: '#2f5588', sill: 0.5, trim: '#b98a6a', railing: '#d9d9d6', roof: 'gable', tiles: '#8a3f42' }),
+  'stav-parts': HOME([270], '#d8c4a4', 3, '=BB', '=.ESSS.', '=oooooo', { bays: [[0.65, 1.6, 1.55, 1.7, 1.75, 0.85], [3.6, 4.5], [3.6, 4.5]], base: '#dccab0', low: 3.7, sill: 0.3, trim: '#8d7a6c', railing: '#b5b8ba', roof: 'hip', tiles: '#7d6a60' }),
+  'stav-tiles': HOME([270], '#abacb0', 2, '=wB', '=.D.S.', '=xxxoo', { bays: [[0.7, 1.2, 0.9, 3.2, 0.5], [2.7, 3.8]], base: '#8f9094', low: 3.5, sill: 0.4, frame: '#3a3c40', roof: 'flat', tiles: '#a5a29a' }),
   'stav-cold': HOME([270], '#ddd0ae', 3, ['=BBB', '=BBB'], '=.SE.ES.w.', '=ooooooooo', { low: 3.6, bays: [[0.4, 1.95, 0.8, 0.5, 0.85, 2.05, 0.4, 1, 1.05]], sill: 0.45, frame: '#8d8f90', trim: '#b98a4a', railing: '#d9d7d0', tiles: '#a65a40' }),
   'hotel-leder': HOME([270, 90], '#5b5c62', 3, ['BBBBB', 'BBwBB'], '=SESES', '=kkkkk', { low: 3.7, base: '#1d1b1b', plinth: '#1d1b1b', frame: '#26262a', trim: '#b6b8bc', railing: '#d9dbdd', tiles: '#b06a50' }),
   'stav-terrace': HOME([90], '#b8a281', 2, 'BBBB', '=wwwww', 'x', { railing: '#f1f0ec', frame: '#f2f0ea', yard: 'w.w' }), 'stav-wine': HOME([90], '#f2f1ed', 2, 'BBw', '=wDwg', 'x', { plinth: '#6a2b29', railing: '#55585c' }),
@@ -249,7 +252,7 @@ export const NORTH_SIGNS = [
   { on: 'w852054316', face: 292, at: 0.06, w: 4.6, z: 2.85, h: 0.65, text: 'М КЕП', bg: '#c8202a', fg: '#ffffff' }, { on: 'w852054316', face: 292, at: 0.18, w: 5.4, z: 2.85, h: 0.65, text: 'SPORT LIFE', bg: '#2456a8', fg: '#ffffff' }, { on: 'w852054316', face: 292, at: 0.88, w: 10, z: 2.85, h: 0.8, text: 'УНИ БАНКА', bg: '#1f4f9a', fg: '#ffffff' },
   { on: 'kej-kreativ', face: 241, at: 0.5, w: 5, z: 2.6, h: 0.6, text: 'КРЕАТИВ', bg: '#f4f2ea', fg: '#c8324a' }, { on: 'kej-hemija', face: 238, at: 0.5, w: 4.6, z: 2.6, h: 0.55, text: 'ХЕМИЈА', bg: '#e6f0f4', fg: '#2456a8' }, { on: 'kej-office', face: 237, at: 0.5, w: 5, z: 2.7, h: 0.55, text: 'СМЕТКОВОДСТВО', bg: '#5f8f4c', fg: '#ffffff' }, { on: 'kej-ttk', face: 237, at: 0.5, w: 7, z: 2.9, h: 0.8, text: 'ТТК БАНКА', bg: '#f4f4f2', fg: '#c8202a' }, { on: 'kej-bike', face: 239, at: 0.5, w: 7, z: 2.6, h: 0.7, text: 'BIKE CENTER', bg: '#17181a', fg: '#e0342a' }, { on: 'kej-bike', face: 239, at: 0.5, w: 6, z: 5.75, h: 0.5, text: 'GENIAL', bg: '#f4f2ea', fg: '#2456a8' }, { on: 'kej-servis', face: 239, at: 0.5, w: 4.4, z: 2.6, h: 0.6, text: 'СЕРВИС', bg: '#e9e6de', fg: '#2f3236' },
   { on: 'w184154770', face: 182, at: 0.5, w: 9, z: 3.65, h: 0.7, text: 'ОПШТИНА КОЧАНИ', bg: '#f3f1ea', fg: '#3a2a20' }, { on: 'vita-11', face: 75, at: 0.5, w: 2, z: 2.75, h: 0.5, text: 'ЧАРДАК', bg: '#5a3a24', fg: '#e8cf9a' }, { on: 'hotel-leder', face: 270, at: 0.78, w: 4.6, z: 3, h: 0.75, text: 'HOTEL LEDER', bg: '#1d1b1b', fg: '#d9b23a' }, { on: 'stav-parts', face: 270, at: 0.62, w: 5.4, z: 2.8, h: 0.6, text: 'АВТО ДЕЛОВИ ДЕЧОВСКИ', bg: '#26282b', fg: '#ffffff' },
-  { on: 'stav-hair', face: 270, at: 0.2, w: 2.4, z: 2.7, h: 0.5, text: 'ФЕШН', bg: '#e9e9e6', fg: '#26282b' }, { on: 'stav-hair', face: 270, at: 0.65, w: 3.4, z: 2.7, h: 0.5, text: 'ФРИЗЕРСКИ САЛОН', bg: '#f2f0ec', fg: '#8a2f3a' },
+  { on: 'stav-hair', face: 270, at: 0.52, w: 2.9, z: 2.7, h: 0.45, text: 'ЕКСАЈТ · ФРИЗЕРСКИ САЛОН', bg: '#f2f0ec', fg: '#8a2f3a' },
   { on: 'stav-fizio', face: 270, at: 0.33, w: 3.6, z: 2.75, h: 0.55, text: 'ФИЗИОТЕМА', bg: '#f2f4f0', fg: '#2f8f4a' }, { on: 'stav-pink', face: 270, at: 0.5, w: 3.4, z: 2.7, h: 0.5, text: 'КЕРАМИКА ПЕРДИС', bg: '#f2efe8', fg: '#7a3a2a' }, { on: 'stav-pink', face: 270, at: 0.84, w: 3, z: 2.7, h: 0.5, text: 'ФРИЗЕРСКО СТУДИО', bg: '#3a3c40', fg: '#f2efe8' },
   { on: 'stav-delia', face: 240, at: 0.45, w: 4, z: 2.95, h: 0.5, text: 'ELEGI COSMETICS', bg: '#f4e9e6', fg: '#a8456a' },
   { on: 'square-market', face: 270, at: 0.5, w: 7, z: 3.2, h: 0.7, text: 'СУПЕРМАРКЕТ', bg: '#c8202a', fg: '#ffffff' }, { on: 'square-cross', face: 265, at: 0.3, w: 6, z: 2.6, h: 0.6, text: '✚ ЦРВЕН КРСТ', bg: '#ffffff', fg: '#d8232a' }, { on: 'w524064314', face: 269, at: 0.5, w: 7, z: 2.6, h: 0.6, text: 'СЕНДВИЧАРА АБРАКАДАБРА', bg: '#e8842a', fg: '#ffffff' },
@@ -292,7 +295,8 @@ export const northTrees = (row: Row): Tree[] => [
   ['tree', 65.5, -533.2, 2], ['tree', 72, -459, 2], ['tree', 78, -460, 0], ['tree', 82.5, -456, 2], ['tree', 73, -453, 0], ['tree', 78.5, -453, 2], ['pine', 83.6, -494, 1], ['pine', 86.2, -489.6, 1], ['pine', 67, -477.3, 0], ['tree', 69.5, -514.5, 3], // Љупчо Сантов: the overgrown plot, the gardens
   ['tree', -29.5, -430.5, 2], ['tree', -28.5, -449.3, 0], ['tree', -20.5, -485, 0], ['tree', -18, -392, 2], ['tree', -19, -402, 0], ['tree', -17, -381, 0], // the gardens along Тошо Арсов
   // Along Браќа Ставреви: limes in front of the garages, a walnut at the physiotherapist, the green triangle where Тошо Арсов begins
-  ...([[-54, -477.5, 0], [-54.2, -483.5, 0], [-55, -441, 2], [-55.5, -453, 0], [-56.2, -423.6, 2], [-47, -543.6, 0], [-45.5, -534, 0], [-43, -532, 4], [-47, -486, 0]] as const).map(([x, y, v]): Tree => ['tree', x, y, v]),
+  ...([[-52.7, -472.6, 0], [-52, -480.6, 0], [-53, -445.2, 2], [-54.6, -437, 2], [-56.2, -423.6, 2], [-47, -543.6, 0], [-45.5, -534, 0], [-43, -532, 4], [-47, -486, 0]] as const).map(([x, y, v]): Tree => ['tree', x, y, v]),
+  ['pine', -55.8, -430.4, 0], ['pine', -55.7, -427.2, 0],
   // The square and the park in front of the town hall
   ['pine', -118, -658, 1], ['pine', -108, -651, 1], ['pine', -103, -658, 3], ['pine', -84, -650, 1], ['pine', -77, -656, 1], ['pine', -86, -657, 3], ['tree', -113, -654, 0], ['tree', -75, -649, 0], ['pine', -84, -676, 0], ['pine', -84, -686, 1], ['tree', -141, -683, 0],
   // The market and its playground, the school, the kindergarten

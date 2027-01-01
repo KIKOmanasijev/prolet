@@ -75,7 +75,7 @@ it('the grey block on the quay has no shops, and its park can be crossed on the 
 });
 
 it('the houses on Браќа Ставреви, Тошо Арсов, Вита Поп Јорданова, Љупчо Сантов and Анче Пенов stand off the asphalt and apart from each other', () => {
-  const mine = SOUTH_BUILDINGS.filter(([id]) => /^stav-|^hotel-leder|^arsov-|^vita-|^san-|^penov-|^lot-|^kej-orange/.test(id)), bad: string[] = []; expect(mine.length).toBe(99);
+  const mine = SOUTH_BUILDINGS.filter(([id]) => /^stav-|^hotel-leder|^arsov-|^vita-|^san-|^penov-|^lot-|^kej-orange/.test(id)), bad: string[] = []; expect(mine.length).toBe(101);
   for (const [id, p] of mine) { const xs = p.map((q) => q[0]), ys = p.map((q) => q[1]); for (let y = Math.min(...ys) + 0.3; y < Math.max(...ys); y++) for (let x = Math.min(...xs) + 0.3; x < Math.max(...xs); x++) if (inside(x, y, p)) {
     if (world.tiles[Math.floor(y + OY) * W + Math.floor(x + OX)] === T.Road) bad.push(`${id} on the road`); for (const [o, q] of SOUTH_BUILDINGS) if (o !== id && inside(x, y, q)) bad.push(`${id} in ${o}`); } }
   expect([...new Set(bad)]).toEqual([]);
