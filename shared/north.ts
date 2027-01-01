@@ -49,6 +49,8 @@ export function layNorth(pen: Pen, beside: Beside) {
   pen.poly([[-157, -512], [-143, -505], [-103, -590], [-60, -599], [-60, -618], [-116, -619]], CONCRETE); pen.poly([[-119, -620], [-50, -618], [-66, -646], [-112, -647], [-120, -640]], CONCRETE);
   pen.poly([[-126.8, -662.7], [-112.3, -645.7], [-67.3, -644.6], [-78.8, -661.6]], GRASS); pen.line([[-90, -645], [-97, -663]], 3, PLAZA); pen.line([[-112, -648], [-80, -659]], 2.2, PLAZA);
   pen.poly([[-136, -663], [-80, -661.6], [-90, -695], [-104, -710], [-149, -709], [-149, -694]], CONCRETE); pen.poly([[-207, -757], [-207, -744], [-187, -719], [-168, -704.5], [-157, -704], [-159.6, -821.5], [-177.8, -824.5], [-196, -790]], CONCRETE);
+  // At the market: the grove with the old house, the grass above the wall of the river
+  pen.poly([[-184, -797.5], [-165.5, -797.5], [-163.8, -779], [-160.8, -765], [-160.8, -750.5], [-168, -753], [-170, -757.8], [-184.5, -757], [-192, -766.2], [-189.5, -779]], GRASS); pen.poly([[-208, -762], [-196, -760], [-196, -749], [-196, -737], [-194, -728], [-188, -721.5], [-180, -712.5], [-168, -704.5], [-187, -719], [-207, -744]], GRASS);
   pen.poly([[-280, -826], [-277, -764], [-238, -766], [-216, -818], [-240, -826]], CONCRETE); pen.poly([[-158, -916], [-156.6, -874.4], [-89, -879], [-91, -914]], CONCRETE); pen.poly([[-242, -918], [-243, -887], [-263, -886], [-263.5, -866.5], [-203, -867], [-203, -888], [-216, -891], [-218, -918]], GRASS);
   pen.poly([[-190, -1003], [-212, -1003], [-212, -1044], [-190, -1044]], CONCRETE); pen.poly([[-299, -696], [-282, -696], [-282, -681], [-299, -681]], CONCRETE); pen.poly([[-48, -902], [-33, -902], [-33, -887], [-48, -887]], CONCRETE);
   pen.poly([[-179, -842], [-177.5, -826], [-165.6, -826], [-165.6, -842]], SAND); // the playground at the market
@@ -110,6 +112,10 @@ export const NORTH_LOOKS: Record<string, Look> = {
   'kej-black': HOME(E, '#dccfb2', 2, 'wBw', '=wDw', 'x', { frame: '#1f2022' }), 'kej-beige': HOME([258, 270], '#e0cfae', 2, 'wBw', 'wDw'), 'kej-pink': HOME(E, '#dfb0a0', 2, 'wBw', '=SEw', '=ttx'), 'kej-kreativ': HOME(E, '#e2d6c0', 2, 'wWw', '=SES', '=ttt', { base: '#c8b28a' }),
   'kej-hemija': HOME(E, '#d8c6ac', 2, 'wBw', '=SE', '=qq', { awning: '#e9e6de' }), 'kej-office': SHOP(E, '#7fae6a', '=SES', '=ooo', { trim: '#5f8f4c' }), 'kej-ttk': FLATS(E, '#e4dccb', 3, 'wWWw', '=SESS', '=oooo', { base: '#c9cbd0' }), 'kej-bike': HOME(E, '#cfc7b6', 3, 'WWW', '=SES', '=eee', { base: '#1d1e20', frame: '#c8202a', roof: 'flat', tiles: '#9a978e' }),
   'kej-servis': HOME(E, '#d9ceb8', 2, 'wBw', '=SE', '=ee'), w849617182: FLATS([172, 352, 262], '#a9abac', 3, 'wBwwBw', 'wSEw', 'k', { trim: '#d8d8d4', low: 3.4 }),
+  /* ---- Градски Пазар: the houses between the stalls and the river ---- */
+  'pazar-grove': HOME([270, 180], '#e4ddcf', 1, '.', 'wDw', 'x', { low: 3, tiles: '#a8593c', yard: '.', ac: 0 }), 'pazar-west': HOME([90], '#dcd8cf', 1, '.', 'wD.', 'x', { low: 2.6, side: '.', yard: '.', roof: 'gable', tiles: '#b06a4a', rise: 1.2, chimneys: 0, ac: 0 }),
+  'pazar-mid': HOME([90, 180], '#d6c9b2', 2, 'wBw', 'wDw', 'x', { base: '#a87a5c', tiles: '#a5583c', ac: 0 }), 'pazar-white': SHOP([180, 90], '#e9e7e0', 'gg', 'x', { low: 2.7, tiles: '#e4e4e0', yard: '.', ac: 0 }),
+  'pazar-south': SHOP([90, 180], '#c2ad8c', 'wDw', 'x', { low: 3.4, tiles: '#8d8a80', yard: '.', ac: 0 }), 'pazar-cafe': SHOP([0, 90], '#e9e6de', 'SES', 'k', { low: 2.9, trim: '#f4f2ee', awning: '#d8d4c8', yard: '.' }),
   /* ---- Градски плоштад ---- */
   w184154770: { floors: 2, low: 4.2, tall: 3.8, bay: 3.4, wall: '#f3f1ea', plinth: '#a09a8e', trim: '#dedacf', frame: '#f4f2ec', front: [182], up: 'WWWWWWWWWWWWW', ground: '=WWWWWDEDWWWWW', side: 'WW', yard: 'WWWW', roof: 'hip', tiles: '#a8492f', rise: 3.2, chimneys: 2, ac: 0.2 },
   'square-market': SHOP([270, 0, 180], '#b9bbbb', 'SES', 'm', { low: 4, trim: '#c8202a', tiles: '#33506a', yard: 'SS' }), 'square-white': HOME([206, 296, 230], '#f4f3ee', 3, ['BwB', 'wBw'], 'wDw', 'x', { rail: 'stone', railing: '#f4f3ee', pillars: '#ffffff' }), 'square-cross': HOME([275, 0], '#e2d2ae', 3, 'wBw', '=SES', '=ooo'),
@@ -144,13 +150,16 @@ export const NORTH_SIGNS = [
 
 /* ---------- roofs, tables and other things at the market; made in three/north.ts ---------- */
 
-/** Rows of concrete tables under grey roofs: middle, half length to the north and south, half width. */
-export const STALLS: [number, number, number, number][] = [[-168.5, -722, 9, 2.6], [-176.5, -729, 8, 2.6], [-168.8, -748, 12, 2.6], [-177, -760, 10, 2.6], [-169, -776, 11, 2.6], [-178.5, -783, 8, 2.6]];
-export const stallTops = STALLS.flatMap(([x, y, a]): Pt[] => [-1.5, 1.5].flatMap((o): Pt[] => { const out: Pt[] = []; for (let s = -a + 0.4; s <= a - 0.4; s += 0.4) out.push([x + o, y + s]); return out; }));
+/** Rows of concrete tables under grey roofs, along the iron fence: middle, half length to the north and south, half width. */
+export const STALLS: [number, number, number, number][] = [[-162.6, -736.5, 8.5, 2.6], [-162.2, -719.5, 6.5, 2.6], [-169.5, -739.5, 7, 2.6], [-168.2, -711, 4.5, 2.6]];
+/** What is left of an old wall of stone and brick in the grove: two corners. */
+export const OLD_WALL: [Pt, Pt] = [[-167.5, -795.7], [-165.8, -789.7]];
+export const stallTops = STALLS.flatMap(([x, y, a]): Pt[] => [-1.5, 1.5].flatMap((o): Pt[] => { const out: Pt[] = []; for (let s = -a + 0.4; s <= a - 0.4; s += 0.4) out.push([x + o, y + s]); return out; })).concat(Array.from({ length: 12 }, (_, i): Pt => [OLD_WALL[0][0] + 0.5 + (i % 2) * 0.8, OLD_WALL[0][1] + 0.5 + Math.floor(i / 2)]));
 /** The small kiosks with their arches on the bridge at the market, the Velo kiosk on the square. */
 export const NORTH_CABINS: [Pt[], number, string, string][] = [
   [[[-171.8, -809.4], [-168.6, -809.4], [-168.6, -806.6], [-171.8, -806.6]], 2.6, '#e8c9a4', '#8a4a34'], [[[-168, -809.4], [-164.8, -809.4], [-164.8, -806.6], [-168, -806.6]], 2.6, '#c9dcc4', '#8a4a34'],
   [[[-60.4, -618.9], [-56.6, -618.9], [-56.6, -616.1], [-60.4, -616.1]], 2.6, '#f4f4f0', '#2456a8'], [[[-237.6, -784], [-234.2, -784], [-234.2, -780.6], [-237.6, -780.6]], 2.6, '#c8322a', '#8a8d8f'],
+  [[[-168.2, -771], [-164, -771], [-164, -768], [-168.2, -768]], 2.6, '#8f8a80', '#b9b7b0'], [[[-206, -737], [-200, -737], [-200, -734.4], [-206, -734.4]], 2.5, '#7a2f2e', '#8f8d88'],
 ];
 /** The flags in front of the town hall. */
 export const NORTH_FLAGS = [{ x: -98, y: -645.4, c: '#1f3f9a' }, { x: -95, y: -645.4, c: '#d8232a' }, { x: -92, y: -645.4, c: '#e0c23a' }];
@@ -169,7 +178,8 @@ export const northTrees = (row: Row): Tree[] => [
   // The square and the park in front of the town hall
   ['pine', -118, -658, 1], ['pine', -108, -651, 1], ['pine', -103, -658, 3], ['pine', -84, -650, 1], ['pine', -77, -656, 1], ['pine', -86, -657, 3], ['tree', -113, -654, 0], ['tree', -75, -649, 0], ['pine', -84, -676, 0], ['pine', -84, -686, 1], ['tree', -141, -683, 0],
   // The market and its playground, the school, the kindergarten
-  ['tree', -163.6, -735, 2], ['tree', -164, -762, 2], ['tree', -184, -744, 0], ['tree', -190, -756, 0], ['tree', -183, -772, 2], ['tree', -172.6, -794, 2], ['tree', -164.4, -795, 0], ['tree', -180, -845, 0], ['tree', -170, -845.6, 0],
+  ['tree', -174.5, -792, 0], ['tree', -169.4, -786.5, 2], ['tree', -173.6, -782.5, 0], ['tree', -167.6, -776.5, 2], ['tree', -188.6, -764.8, 0], ['tree', -183.2, -762.6, 2], ['tree', -177.2, -763.6, 0], ['tree', -171.3, -764.2, 0], ['tree', -163.4, -764.5, 2], ['tree', -163, -755.8, 0], ['tree', -166.4, -759.4, 2],
+  ['tree', -201.6, -727.5, 0], ['tree', -187.4, -713.5, 0], ['tree', -177.7, -711, 2], ['tree', -174.2, -706.5, 0], ['tree', -201.4, -762.4, 2], ['tree', -188.6, -751.5, 3], ['tree', -180, -845, 0], ['tree', -170, -845.6, 0],
   ['tree', -151, -880, 0], ['tree', -151, -890, 0], ['tree', -152, -901, 0], ['pine', -126.7, -886, 1], ['tree', -209, -874, 0], ['tree', -214, -884, 2], ['tree', -248, -893, 0], ['tree', -248, -908, 2], ['pine', -212, -877, 1],
 ].filter(([, x, y]) => clear(x as number, y as number, 0.5)) as Tree[];
 export const northLamps = (along: Along): [number, number, number, number][] => ([[TITO, 26, 262, 5.2], [KEJ, 56, 262, -4.7], [GOCE, 20, 250, 4.8], [BORIS, 16, 400, -4.8], [SANTOV, 20, 70, 4.9], [RADE, 24, 400, 3.4], [STAVREVI, 16, 250, 3.4]] as [Pt[], number, number, number][]).flatMap(([p, a, b, o]) => {

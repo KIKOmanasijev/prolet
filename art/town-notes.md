@@ -583,3 +583,12 @@ Street pictures of June 2026 from three spots on ул. Маршал Тито; ea
 - **Listed only**, on the side of the square, colours guessed: Sara Fashion, Japan Boutique, Public, Story Cafe, Азман. The cafés at the south end of the arcade have no name in the game yet.
 - **Not in the game**: the car park lies lower than the arcade towards the south, with a second row of shops under it (a motorcycle shop, a travel agency, an exchange, a phone shop). Here everything is level.
 - Measuring on the satellite view: the side panel covers the map, so its middle is the middle of the whole window. Check the scale with the fountain first.
+
+## Градски Пазар (1.176.9)
+Satellite view and street pictures of June 2026 from ул. Борис Трајковски (five spots) and ул. Гоце Делчев, looked at only. Before, one paved lot with six double rows of tables filled the whole place.
+
+- **Seen:** the stalls only along the iron fence, their orange and dark green sides, tin roofs; the open yard behind; the grove of tall trees with the old one-storey house (`pazar-grove`) and a shed; the old wall of field stone with courses of brick (`OLD_WALL`); the white café by the bridge (`pazar-cafe`); the peeling house with two floors (`pazar-mid`), the low white sheds above the river (`pazar-west`, `pazar-white`), the plastered building behind the stalls (`pazar-south`), the dark red tin cabin.
+- **Estimated:** outlines to about a metre, heights, where single trees stand, the length of the old wall. What the wall belonged to is in no picture.
+- **Made up:** what lies on the tables; they were empty in the pictures. The backs of the houses.
+- The fence is brown and has no base in reality; the game has one kind of iron fence.
+- **The green market by the bus station** (`shared/market.ts`): the pictures show an overgrown garden with a house on that plot, no market. The real place is still unknown, so it stays where players know it.

@@ -1,6 +1,6 @@
 /** What stands between the houses north of the centre and is not a house: the two medieval towers, the minaret, the roofs and tables of the market, benches, the plates of the bridges, the pencils at the school. See shared/north.ts. */
 import { heightAt } from '../../shared/heights.js';
-import { BRIDGES, STALLS } from '../../shared/north.js';
+import { BRIDGES, OLD_WALL, STALLS } from '../../shared/north.js';
 import { NORTH_BENCHES, SOUTH_BUILDINGS } from '../../shared/south.js';
 import type { Pt } from '../../shared/world.js';
 import { levelled } from './land.js';
@@ -39,11 +39,16 @@ export function northmarks(k: Kit, mine: (p: Pt) => boolean, done: Set<string>) 
   /* ---- the market: concrete tables with orange sides, grey corrugated roofs on posts ---- */
   for (const [x0, y0, a, b] of STALLS) if (mine([x0, y0])) level([x0, y0], () => {
     const [x, z] = M([x0, y0]);
-    for (const o of [-1.5, 1.5]) { k.hard.tint('#c9c6bd').box(x + o - 0.5, 0.82, z - a + 0.3, x + o + 0.5, 0.92, z + a - 0.3); k.hard.tint('#d9803a'); for (let s = -a + 0.4; s < a; s += 2.2) k.hard.box(x + o - 0.44, 0, z + s - 0.08, x + o + 0.44, 0.82, z + s + 0.08); }
+    for (const o of [-1.5, 1.5]) { k.hard.tint('#c9c6bd').box(x + o - 0.5, 0.82, z - a + 0.3, x + o + 0.5, 0.92, z + a - 0.3); for (let s = -a + 0.4, i = 0; s < a; s += 2.2, i++) k.hard.tint(i % 3 === 2 ? '#34463a' : '#c9592e').box(x + o - 0.44, 0, z + s - 0.08, x + o + 0.44, 0.82, z + s + 0.08); }
     k.shine.tint('#7f858a'); for (let s = -a + 0.3; s <= a; s += (2 * a - 0.6) / 4) k.shine.pipe([x, 0, z + s], [x, 3.1, z + s], 0.07, 0.07, 6);
     for (const [u, v] of [[-b, 0], [0, b]]) for (let s = -a, i = 0; s < a; s += 0.5, i++) { const e = Math.min(a, s + 0.5); k.shine.tint(i % 2 ? '#8d9397' : '#a3a9ac').quad([x + u, u ? 2.75 : 3.25, z + s], [x + v, v ? 2.75 : 3.25, z + s], [x + v, v ? 2.75 : 3.25, z + e], [x + u, u ? 2.75 : 3.25, z + e]); }
     // What is sold there
     const FRUIT = ['#c8322a', '#e8902a', '#5f9a3a', '#e8d04a', '#7a2f5a', '#f0e6d0']; for (const o of [-1.5, 1.5]) for (let s = -a + 1, i = Math.round(a); s < a - 1; s += 1.05, i++) { if (i % 4 === 3) continue; k.hard.tint('#8a6a45').box(x + o - 0.4, 0.92, z + s, x + o + 0.4, 1.04, z + s + 0.8); k.hard.tint(FRUIT[(i * 5 + (o > 0 ? 2 : 0)) % FRUIT.length]).box(x + o - 0.34, 1.02, z + s + 0.06, x + o + 0.34, 1.14, z + s + 0.74); }
+  });
+  /* ---- the old wall in the grove: field stone with courses of red brick, broken at the top ---- */
+  if (mine(OLD_WALL[0])) level([(OLD_WALL[0][0] + OLD_WALL[1][0]) / 2, (OLD_WALL[0][1] + OLD_WALL[1][1]) / 2], () => {
+    const [x0, z0] = M(OLD_WALL[0]), [x1, z1] = M(OLD_WALL[1]), n = 11, w = (z1 - z0) / n, C = 0.32, TOP = [2.6, 3.1, 3.5, 3.9, 4, 3.8, 4, 3.7, 3.3, 3.2, 2.3];
+    for (let s = 0; s < n; s++) for (let r = -1; r * C < TOP[s]; r++) { const brick = r % 5 === 3, e = ((s * 3 + r * 5 + 10) % 4) * 0.025; k.hard.tint(brick ? '#a5543a' : STONES[(r * 7 + s * 13 + 20) % STONES.length]).box(x0 + e, r * C, z0 + s * w, x1 - e, Math.min(TOP[s], (r + 1) * C), z0 + (s + 1) * w, 1, s && s < n - 1 ? 'uew' : 'unsew'); }
   });
   /* ---- long red-brown benches above the river ---- */
   for (const q of NORTH_BENCHES) if (mine([q.x, q.y])) level([q.x, q.y], () => {

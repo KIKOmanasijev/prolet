@@ -35,3 +35,9 @@ it('what is paved from wall to wall has no grass left in it', () => {
 it('the covered way leads from the car park to the square', () => {
   for (let x = -148; x < -112; x += 0.5) expect(world.solid[Math.floor(-248 + OY) * W + Math.floor(x + OX)], `x ${x}`).toBeFalsy();
 });
+
+it('one can walk between the stalls of Градски Пазар, across its yard and to the bridge', () => {
+  const free = (x: number, y: number) => !world.solid[Math.floor(y + OY) * W + Math.floor(x + OX)], from = [-166, -737], seen = new Set([from.join()]), todo = [from]; expect(free(from[0], from[1])).toBe(true);
+  for (let q; (q = todo.pop());) for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const x = q[0] + i, y = q[1] + j, k = `${x},${y}`; if (seen.has(k) || x < -215 || x > -158 || y < -815 || y > -700 || !free(x, y)) continue; seen.add(k); todo.push([x, y]); }
+  for (const [x, y] of [[-180, -735], [-188, -784], [-200, -770], [-170, -800]]) expect(seen.has(`${x},${y}`), `${x}, ${y}`).toBe(true);
+});
