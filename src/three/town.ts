@@ -5,6 +5,8 @@ import { heightOf, lookOf, NAMES, type Name } from '../../shared/looks.js';
 import { BEYOND } from '../../shared/paunov.js';
 import { REAR, STATION_ID } from '../../shared/station.js';
 import { SIGNS } from '../../shared/town.js';
+import { gspCorner } from './gsp.js';
+import { GSP_HOUSES, GSP_NAMES, GSP_ROW, onGsp } from '../../shared/gsp.js';
 import { breath, drawn, surface } from './assets.js';
 import { Builder, Side, sides } from './facade.js';
 import { corners } from './corners.js';
@@ -53,12 +55,12 @@ export type Change = { add: THREE.Group; shown(): void } | { drop: THREE.Group }
 export async function makeTown(lit: Lit[], quick: boolean, at?: { x: number; y: number }) {
   const group = new THREE.Group(), all: Pt[][] = [...BUILDINGS.map((h) => h[2]), ...BEYOND.map((h) => h[1])];
   // A name goes up together with the house it hangs on
-  const names = new Map<Pt[], Name[]>(); for (const s of NAMES) { let best = all[0], d = Infinity; for (const p of all) { if (Math.abs(p[0][0] - s.x) > 120 || Math.abs(p[0][1] - s.y) > 120) continue; const q = beside(p, s.x, s.y); if (q < d) { d = q; best = p; } } const l = names.get(best); if (l) l.push(s); else names.set(best, [s]); }
+  const names = new Map<Pt[], Name[]>(); for (const s of [...NAMES.filter((n) => !onGsp(n)), ...GSP_NAMES]) { let best = all[0], d = Infinity; for (const p of all) { if (Math.abs(p[0][0] - s.x) > 120 || Math.abs(p[0][1] - s.y) > 120) continue; const q = beside(p, s.x, s.y); if (q < d) { d = q; best = p; } } const l = names.get(best); if (l) l.push(s); else names.set(best, [s]); }
   const stage = (these: Pt[][], first: boolean, slow: () => Promise<void>) => houses(lit, quick, new Set(these), these.flatMap((p) => names.get(p) ?? []), first, slow);
   if (!at) { group.add(...await stage(all, true, breath)); return { group, rest: null }; }
   group.add(...await stage([], true, breath)); const list = squares(all), plain = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, side: THREE.DoubleSide });
   const known = new Map<Pt[], [BuildingStyle, string | undefined]>([...BUILDINGS.map(([style, , p, id]): [Pt[], [BuildingStyle, string | undefined]] => [p, [style, id]]), ...BEYOND.map(([id, p]): [Pt[], [BuildingStyle, string | undefined]] => [p, ['house', id]])]);
-  for (const q of list) { const s = new Shape(); for (const p of q.all) { const [style, id] = known.get(p)!, l = lookOf(id, style, p), dim = (c: string, k: number) => new THREE.Color(c).multiplyScalar(k).getStyle(); crate(s, id === STATION_ID ? REAR : p, heightOf(l) + (l.roof === 'flat' ? 0.1 : 1.2), dim(l.wall, 0.72), dim(l.tiles ?? '#8a4a38', 0.7)); } q.far = s.mesh(plain, false, false); group.add(q.far); }
+  for (const q of list) { const s = new Shape(); for (const p of q.all) { const [style, id] = known.get(p)!; for (const [o, l] of id === GSP_ROW ? GSP_HOUSES : [[p, lookOf(id, style, p)] as const]) { const dim = (c: string, k: number) => new THREE.Color(c).multiplyScalar(k).getStyle(); crate(s, id === STATION_ID ? REAR : o, heightOf(l) + (l.roof === 'flat' ? 0.1 : 1.2), dim(l.wall, 0.72), dim(l.tiles ?? '#8a4a38', 0.7)); } } q.far = s.mesh(plain, false, false); group.add(q.far); }
   let n = 0; const some = async () => { if (n++ % 12 === 11) await breath(); };
   const build = async (q: Square, slow: () => Promise<void>) => { const g = new THREE.Group(); g.add(...await stage(q.all, false, slow)); q.near = g; return g; };
   for (const q of list) if (off(q, at) < NEAR) { group.add(await build(q, some)); q.far!.visible = false; }
@@ -94,7 +96,7 @@ async function houses(lit: Lit[], quick: boolean, these: Set<Pt[]>, own: Name[],
     if (id === STATION_ID) { // the wing along the street is in station.ts
       const rear = REAR.map(([x, y]): Pt => [x + OX, y + OY]); put(rear, () => b.house(rear, { ...lookOf(id, style, outline), ac: 0 })); continue;
     }
-    const p = outline.map(([x, y]): Pt => [x + OX, y + OY]); put(p, () => { if (id === CULTURE) culture(b, p); else if (id === GREENHUB) greenhub(b); else b.house(p, lookOf(id, style, outline)); }, ON_TERRACE[id ?? ""]);
+    const p = outline.map(([x, y]): Pt => [x + OX, y + OY]); put(p, () => { if (id === CULTURE) culture(b, p); else if (id === GREENHUB) greenhub(b); else if (id === GSP_ROW) for (const [o, l] of GSP_HOUSES) b.house(o.map(([x, y]): Pt => [x + OX, y + OY]), l); else b.house(p, lookOf(id, style, outline)); }, ON_TERRACE[id ?? ""]);
   }
   for (const [id, outline] of BEYOND) { if (!these.has(outline)) continue; // level with the pavement in front of them, with or without a sign
     const p = outline.map(([x, y]): Pt => [x + OX, y + OY]), look = lookOf(id, 'house', outline), off = (s: Side) => Math.abs(((s.heading - (look.front?.[0] ?? 225) + 540) % 360) - 180), w = sides(p).filter((s) => off(s) < 50).sort((a, b) => b.l - a.l)[0], h = (s: number) => { const q = w.p(s, 0, 0.4); return heightAt(q[0], q[2]); };
@@ -133,7 +135,7 @@ async function houses(lit: Lit[], quick: boolean, these: Set<Pt[]>, own: Name[],
   lit.push({ material: board, day: 0.04, night: 0.75 });
   group.push(...done.meshes.filter((m) => m.geometry.index?.count)); if (!names.empty) group.push(names.mesh(board, false)); if (!back.empty) group.push(back.mesh(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, metalness: 0.3, side: THREE.DoubleSide })));
   if (!first) return group;
-  group.push(paunov(), maalo()); await breath(); group.push(walk(), corners(), front(), steps());
+  group.push(paunov(), maalo()); await breath(); group.push(walk(), corners(), front(), steps(), gspCorner());
   const level = ([x, z]: Pt) => { const w = walls.find((q) => { const p = q.p(0, 0); return Math.hypot(p[0] - x, p[2] - z) < 0.1; }); if (w) return floors.get(w)!; const far = BUILDINGS.find((h) => h[2].some(([a, c]) => Math.hypot(a + OX - x, c + OY - z) < 0.1)); return far ? ON_TERRACE[far[3] ?? ""] ?? floorFor(far[2].map(([a, c]): Pt => [a + OX, c + OY])) : heightAt(x, z); };
   group.push(innoverse(lit, level), vlahov(), greenSign(lit, level), makeHub());
   return group;

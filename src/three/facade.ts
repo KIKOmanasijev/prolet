@@ -6,11 +6,13 @@ import { drawn, type Surface } from './assets.js';
 import { NOISE } from './ground.js';
 import { Shape, type V3 } from './shape.js';
 import { Shops } from './shops.js';
+import { gspFloor, gspShops } from './gsp.js';
+import type { Front } from '../../shared/gsp.js';
 
 /* ---------- the atlas: what one sees in the openings, with the frames ---------- */
 const SIZE = 2048, HIGH = 1024; // the shops are in shops.ts
-type Pane = 'curtain' | 'dark' | 'half' | 'shut' | 'wide' | 'wideshut' | 'widedark' | 'tall' | 'balcony' | 'balcony2' | 'small' | 'office' | 'office2' | 'door' | 'glassdoor' | 'garage' | 'ac' | 'pierced' | 'loggia' | 'big';
-const PANES: Pane[] = ['curtain', 'dark', 'half', 'shut', 'wide', 'wideshut', 'widedark', 'tall', 'balcony', 'balcony2', 'small', 'office', 'office2', 'door', 'glassdoor', 'garage', 'ac', 'pierced', 'loggia', 'big']; // 256 each
+export type Pane = 'brick' | 'curtain' | 'dark' | 'half' | 'shut' | 'wide' | 'wideshut' | 'widedark' | 'tall' | 'balcony' | 'balcony2' | 'small' | 'office' | 'office2' | 'door' | 'glassdoor' | 'garage' | 'ac' | 'pierced' | 'loggia' | 'big';
+const PANES: Pane[] = ['curtain', 'dark', 'half', 'shut', 'wide', 'wideshut', 'widedark', 'tall', 'balcony', 'balcony2', 'small', 'office', 'office2', 'door', 'glassdoor', 'garage', 'ac', 'pierced', 'loggia', 'big', 'brick']; // 256 each
 type UV = [number, number, number, number];
 const at = (x: number, y: number, z: number): UV => { const e = 1.5 / SIZE; return [x / SIZE + e, 1 - (y + z) / HIGH + e, (x + z) / SIZE - e, 1 - y / HIGH - e]; };
 export const pane = (p: Pane): UV => { const i = PANES.indexOf(p); return at((i % 8) * 256, Math.floor(i / 8) * 256, 256); };
@@ -67,7 +69,8 @@ function atlas(px: number) {
       if (p === 'pierced') { r(0, 0, z, z, glow ? '#000' : '#eceae4'); if (!glow) for (let y = 0; y < 8; y++) for (let x = 0; x < 6; x++) { const X = x * 43 + (y % 2 ? 21 : 0); r(X + 5, y * 32 + 6, 32, 20, '#3f4148'); r(X + 5, y * 32 + 6, 32, 5, '#22242a'); } }
       if (p === 'loggia') { r(0, 0, z, z, glow ? '#3a2814' : '#8d857a'); r(120, 40, 110, 216, F); glass(130, 50, 90, 196); cloth(130, 50, 40, 196); r(24, 60, 70, 110, F); glass(32, 68, 54, 94); }
       if (p === 'big') { frame(0, 0, z, z, [0.25, 0.5, 0.75], 6); r(0, 82, z, 6, F); r(0, 168, z, 6, F); }
-      if (!['shut', 'ac', 'pierced', 'garage'].includes(p)) shade();
+      if (p === 'brick') { r(0, 0, z, z, glow ? '#000' : '#b3a28f'); if (!glow) for (let y = 0; y < 16; y++) for (let x = -1; x < 5; x++) { const q = (x * 7 + y * 13 + ((x + 5) % 5) * y * 3 + 90) % 11, X = x * 51.2 + (y % 2 ? 25.6 : 0); r(X + 2, y * 16 + 2, 47.5, 12.5, `rgb(${158 + q * 5},${98 + q * 4},${70 + q * 3})`); r(X + 2, y * 16 + 12, 47.5, 2.5, 'rgba(60,30,18,.28)'); } }
+      if (!['shut', 'ac', 'pierced', 'garage', 'brick'].includes(p)) shade();
     }));
     // The unused bottom row holds eight apartment back walls. Keep broad
     // silhouettes so they still read through glass at street distances.
@@ -147,6 +150,11 @@ export const sides = (outline: Pt[]) => { const p = tidy(outline); return p.map(
 interface Hole { s0: number; y0: number; s1: number; y1: number }
 
 export interface Materials { tiles: Surface; slate: Surface; plaster: Surface }
+/** A piece of bare brick wall: the picture is 1.28 m wide and high, and goes on from piece to piece. */
+export function brick(b: Builder, side: Side, s0: number, y0: number, s1: number, y1: number) {
+  const M = 1.28, [u0, v0, u1, v1] = pane('brick'); if (s1 - s0 < 0.01 || y1 - y0 < 0.01) return;
+  for (let i = Math.floor(s0 / M); i * M < s1 - 0.001; i++) for (let j = Math.floor(y0 / M); j * M < y1 - 0.001; j++) { const a = Math.max(s0, i * M), e = Math.min(s1, (i + 1) * M), l = Math.max(y0, j * M), h = Math.min(y1, (j + 1) * M), U = (s: number) => u0 + (s / M - i) * (u1 - u0), V = (y: number) => v0 + (y / M - j) * (v1 - v0); b.put(side, a, l, e, h, 0, [U(a), V(l), U(e), V(h)]); }
+}
 /** Collects everything and makes a handful of meshes of it. */
 export class Builder {
   readonly walls = new Shape(); readonly trim = new Shape(); readonly roof = new Shape(); readonly flat = new Shape(); readonly metal = new Shape(); readonly glass = new Shape(); readonly shops = new Shops(); private on: number[] = [];
@@ -250,7 +258,7 @@ export class Builder {
       if (c === 'S' || c === 'E' || c === 'A') {
         const top = Math.min(y0 + 2.85, y1 - 0.75), s0 = a + (look.pillars ? 0.28 : 0.14), s1 = b - (look.pillars ? 0.28 : 0.14), kinds = look.shops ?? 'cx', kind = kinds[0] === '=' ? kinds[1 + (k % (kinds.length - 1))] : kinds[Math.floor((k / Math.max(1, n)) * kinds.length + side.l) % kinds.length], y = y0 + (c === 'E' ? 0.05 : look.sill ?? 0.38), h = open(s0, y, s1, top), d = 0.22;
         this.walls.sheet(side.p(s0, y, 0), side.p(s0, y, -d), side.p(s0, top, -d), side.p(s0, top, 0), 3); this.walls.sheet(side.p(s1, y, -d), side.p(s1, y, 0), side.p(s1, top, 0), side.p(s1, top, -d), 3); this.walls.sheet(side.p(s0, top, -d), side.p(s1, top, -d), side.p(s1, top, 0), side.p(s0, top, 0), 3); this.trim.tint(trim).sheet(side.p(s0, y, 0), side.p(s1, y, 0), side.p(s1, y, -d), side.p(s0, y, -d), 3);
-        this.shops.add(side, h, kind, pick(['#d9dadb', '#8b8f95', '#3a3d42', '#3a3d42']), c === 'E', this.rand);
+        const glaze = pick(['#d9dadb', '#8b8f95', '#3a3d42', '#3a3d42']); this.shops.add(side, h, kind, (look as Front).glaze ?? glaze, c === 'E', this.rand);
         side.box(this.trim.tint('#b9b5ab'), s0 - 0.04, y - 0.05, s1 + 0.04, y, -0.1, 0.07, 'ftbs');
         if (c === 'A') { const r = (s1 - s0) / 2, f = Math.min(1, 1.1 / r), z = top - r * f, N = 10; this.walls.tint(wall); for (let q = 0; q < N; q++) { const P = (i: number): [number, number] => { const v = (i / N) * Math.PI; return [m - Math.cos(v) * r, z + Math.sin(v) * r * f]; }, [u0, v0] = P(q), [u1, v1] = P(q + 1); this.walls.sheet(side.p(u0, v0, 0.01), side.p(u1, v1, 0.01), side.p(u1, top + 0.02, 0.01), side.p(u0, top + 0.02, 0.01), 3); this.trim.tint(trim).sheet(side.p(u0, v0, 0.06), side.p(u1, v1, 0.06), side.p(u1 * 1.0, v1 + 0.16, 0.06), side.p(u0, v0 + 0.16, 0.06), 3); } }
         const own = Array.isArray(look.awning) ? look.awning : null, cloth = own ? own[k] : typeof look.awning === 'string' && c !== 'A' && kind !== 'x' && this.rand() < 0.65 ? (this.rand() < 0.7 ? look.awning : '#d9d2c0') : null;
@@ -283,6 +291,7 @@ export class Builder {
       const f = facing(s), own = !base ? look.faces?.[((Math.round(s.heading / 90) * 90) % 360 + 360) % 360] : undefined, street = own ? { ...look, ...own } : look;
       for (let k = 0; k < look.floors; k++) {
         const y0 = base + (k ? low + (k - 1) * tall : 0), y1 = k ? y0 + tall : base + low, up = Array.isArray(look.up) ? look.up[(k - 1 + look.up.length) % look.up.length] : look.up;
+        if (f && k && gspFloor(this, s, look, k, y0, y1)) { if (k === 1) gspShops(this, s, look); continue; }
         this.floor(s, k ? look : street, f || (own?.ground && !k) ? (k ? up : street.ground) : k ? (s.heading > -60 && s.heading < 60 ? look.yard : look.side) ?? 'w.w' : (look.side ?? 'w.w').replace(/[BLGd]/g, 'w'), y0, y1, !k, k === look.floors - 1, f ? look.bays?.[k] : undefined, f && !k ? street.paint : undefined);
         if ((f || own) && !k && street.fascia) { const c = [street.fascia].flat(), w = s.l / c.length; c.forEach((q, i) => s.box(this.trim.tint(q), i * w, y1 - 0.7, (i + 1) * w, y1 - 0.02, 0, 0.1, 'fb')); }
         if (k === 1) side_band(this, s, y0, trim, 0.22, 0.07); else if (k && look.floors > 3) side_band(this, s, y0, trim, 0.1, 0.04);

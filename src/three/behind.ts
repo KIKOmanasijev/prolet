@@ -5,6 +5,7 @@
  */
 import * as THREE from 'three';
 import { heightAt } from '../../shared/heights.js';
+import { GSP_HOUSES, GSP_ROW } from '../../shared/gsp.js';
 import { heightOf, lookOf } from '../../shared/looks.js';
 import { southLook, tallOf } from '../../shared/south-looks.js';
 import { within } from '../../shared/solid.js';
@@ -27,7 +28,8 @@ export class Roofs {
   private blocks(k: number) {
     if (!this.by) {
       const by = this.by = new Map<number, Block[]>(), put = (b: Block) => { for (let i = b.x0 >> 6; i <= b.x1 >> 6; i++) for (let j = b.y0 >> 6; j <= b.y1 >> 6; j++) { const n = i + 65536 * j, l = by.get(n); if (l) l.push(b); else by.set(n, [b]); } };
-      for (const [style, , p, id] of BUILDINGS) if (!OWN.has(id ?? '') && !id?.startsWith('gtc-front')) put(block(p, heightOf(lookOf(id, style, p))));
+      for (const [q, l] of GSP_HOUSES) put(block(q, heightOf(l)));
+      for (const [style, , p, id] of BUILDINGS) if (id !== GSP_ROW && !OWN.has(id ?? '') && !id?.startsWith('gtc-front')) put(block(p, heightOf(lookOf(id, style, p))));
       for (const [id, p] of BEYOND) if (!OWN.has(id)) put(block(p, heightOf(lookOf(id, 'house', p))));
       for (const [id, p] of SOUTH_BUILDINGS) if (!OWN.has(id)) put(block(p, tallOf(id, southLook(id, p))));
     }

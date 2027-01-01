@@ -13,6 +13,7 @@ import { MAALO_SOLID, NOSES } from './maalo.js';
 import { BED, BEYOND, GREEN, LANES, open as reached, POSTS, SIDES, spot } from './paunov.js';
 import { bumps, prisonTable, WING } from './station.js';
 import { STANDS } from './busstop.js';
+import { ZINC } from './gsp.js';
 import { BAYS, BILLBOARD, FENCES, FRONT, GATEPOST, ISLANDS, LANE_BOARD, PERGOLA, beside, BISTROS, LONG_TABLES, NEIGHBOUR, POLE, RING, RIVER_HOUSE, RIVERSIDE, ROUND, SHADES } from './walk.js';
 import { LENGTH, spot as stair, WALL } from './steps.js';
 import { CEDAR, surveyed, TREES } from './trees.js';
@@ -530,7 +531,7 @@ export function buildWorld(): World {
   for (const [x, y] of TOWERS) for (const j of [-1, 0]) for (const i of [-1, 0]) at(x + i + 0.5, y + j + 0.5);
   for (const [x, y, w, d] of HUTS) for (let j = -d / 2; j < d / 2; j++) for (let i = -w / 2; i < w / 2; i++) at(x + i + 0.5, y + j + 0.5);
   for (const [x, y, , d] of CHESTS) for (let v = y - d + 0.3; v < y + d; v += 0.5) at(x, v);
-  for (const [x, y] of [...CONTAINERS, GATEPOST, ...MAALO_SOLID, ...INNO_SOLID, ...WEST_SOLID, STONE, ...TAPS]) at(x, y);
+  for (const [x, y] of [...CONTAINERS, ZINC, GATEPOST, ...MAALO_SOLID, ...INNO_SOLID, ...WEST_SOLID, STONE, ...TAPS]) at(x, y);
   for (const [x, y] of RICE_LAMPS) post(Math.floor(x + OX), Math.floor(y + OY));
   // The small park: walls, fence, castle, slide, posts of the swings, tables
   // Keep the same reserved cells for cars. Pedestrians use the actual ledge caps.
