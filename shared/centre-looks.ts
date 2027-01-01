@@ -31,13 +31,13 @@ export const CENTRE_LOOKS: Record<string, Look> = {
   'w852198020': { ...GTC, shops: '=ockkkpo', faces: BEHIND },
   'w852198021': { ...GTC, shops: '=cbckkkkkb', faces: BEHIND },
   // Стоковната: white-grey corrugated steel over a dark glass ground floor set back under it, few windows upstairs. Seen from north, east and south
-  'w223163136': { floors: 2, low: 3.6, tall: 4.6, bay: 4, wall: '#d5d7d8', base: '#4a4745', plinth: '#8f8a80', trim: '#bfc2c4', frame: '#5b5e62', front: [0, 90], up: ['..W...s.'], ground: 'SESSESSE', side: 'S.SE', yard: 'SSES', roof: 'flat', tiles: '#dcdcd8', chimneys: 0, shops: 'cexcpccc', ac: 0.3, faces: { 90: { ground: '=.SESSVS', shops: '=xmmmjxc' } } }, // to the street from south to north: the side door, the food shop, the jeweller, a shutter, gowns
+  'w223163136': { floors: 2, low: 3.6, tall: 4.6, bay: 4, wall: '#d5d7d8', base: '#4a4745', plinth: '#8f8a80', trim: '#bfc2c4', frame: '#5b5e62', front: [0, 90], up: ['..W...s.'], ground: 'SESSESSE', side: 'S.SE', yard: 'SSES', roof: 'flat', tiles: '#dcdcd8', chimneys: 0, shops: 'cexcpccc', ac: 0.3, faces: { 0: { ground: '=SSESES', shops: '=qjouuu' }, 90: { ground: '=.SESSVS', shops: '=xmmmjxc' } } }, // to the street from south to north: the side door, the food shop, the jeweller, a shutter, gowns
   // Треска, an apartment house on its own: beige, loggias with ochre parapets to the west. Seen
   'w37879855': { floors: 8, low: 3.2, tall: 2.85, bay: 3.2, wall: '#d9cdb8', base: '#cfc8ba', plinth: '#8f8a80', trim: '#e9e2d2', frame: '#efece5', front: [270, 90], up: ['LwBLwB'], ground: 'SSESSS', side: '.WWW.', yard: '=B..wBw', rail: 'solid', railing: '#b98d5c', roof: 'flat', tiles: FLAT, chimneys: 4, top: { back: 2.5, wall: '#8a7f70', up: 'W.W', roof: 'flat', tiles: '#8d8474' }, shops: 'oecx', ac: 0.3 },
   // A long low shop hall under the trees (Телекабел). Above
   'w849623113': { floors: 1, low: 3.8, bay: 3.4, wall: '#e4e0d6', plinth: '#8f8a80', trim: '#c9c5ba', frame: '#e9e6de', front: [90, 180], up: '.', ground: 'SSES', side: 'S.', roof: 'flat', tiles: '#dedcd5', shops: 'cjkeex', ac: 0.4, faces: { 90: { ground: '=SESESSES', shops: '=ccjjkkee' } } },
   /* ---- north of ул. Маршал Тито ---- */
-  'w874438249': { ...OCHRE, shops: 'kmcoec' }, 'w874438250': { ...OCHRE, shops: 'mpbcek' }, 'w874438251': { ...OCHRE, front: [120, 180], shops: 'cckock' },
+  'w874438249': { ...OCHRE, shops: 'kmcoec' }, 'w874438250': { ...OCHRE, shops: 'mpbcek', faces: { 180: { ground: '=SESESES', shops: '=kkmmppm' }, 90: { ground: '=SS.', shops: '=mmx' } } }, 'w874438251': { ...OCHRE, front: [120, 180], shops: 'cckock' },
   // Along Маршал Тито with a tiled roof (Стопанска банка), and the wing to the yard; from above and a little of it seen across the river
   'w874438252': { ...OCHRE, front: [60, 90], shops: 'ooecpc', roof: 'hip', tiles: '#a65a40', rise: 2.6 },
   'w874438961': { ...OCHRE, floors: 3, wall: '#cdcdc7', plinth: '#56625e', frame: '#5f6d66', trim: '#8f9a94', front: [322], up: 'www', ground: 'www', side: 'www', yard: 'www', rise: 2.2, roof: 'hip', tiles: '#a65a40' }, // grey offices; seen
@@ -191,9 +191,9 @@ export const CENTRE_LOOKS: Record<string, Look> = {
 
 export const CENTRE_NAMES: { text: string; x: number; y: number; w: number; z: number; h?: number; bg: string; fg: string; script?: boolean; /** from the top down */ down?: boolean }[] = [
   // The mall, north side from west to east; seen
-  { text: 'ВЕГОЕП', x: -153, y: -291.7, w: 2, z: 2.4, h: 0.6, bg: '#f4f2ee', fg: '#c62a26' },
-  { text: 'ЗЛАТАР ФИЛЕ', x: -147, y: -291.7, w: 4, z: 3.5, h: 0.9, bg: '#2a2624', fg: '#f1efe9' },
-  { text: 'КОНТОПЛУС', x: -141.5, y: -291.7, w: 3.8, z: 3.5, h: 0.8, bg: '#1f2023', fg: '#f4f2ee' },
+  { text: 'ВЕГОЕЛ', x: -153.7, y: -288.2, w: 1.9, z: 2.1, h: 0.7, bg: '#f4f2ee', fg: '#c62a26' }, { text: 'ФОТО ФУЏИ', x: -149.4, y: -288.2, w: 1.7, z: 2.3, h: 0.5, bg: '#3a3d40', fg: '#f4f2ee' }, { text: 'Luxury', x: -140.1, y: -288.2, w: 2.2, z: 2.75, h: 0.6, bg: '#1f2023', fg: '#f4f2ee', script: true },
+  { text: 'ЗЛАТАР ФИЛЕ', x: -145.1, y: -288.2, w: 3.2, z: 3.45, h: 0.9, bg: '#2a2624', fg: '#f1efe9' },
+  { text: 'КОНТОПЛУС', x: -140.1, y: -288.2, w: 3.4, z: 3.55, h: 0.9, bg: '#1f2023', fg: '#f4f2ee' }, { text: 'Kontoplus.mk', x: -136.2, y: -286.7, w: 3.8, z: 3.55, h: 0.8, bg: '#1f2023', fg: '#f4f2ee' },
   { text: 'view', x: -128, y: -285.1, w: 5, z: 6.8, h: 1.1, bg: '#c9cacb', fg: '#2b2c2f' },
   { text: 'СУЗАН', x: -131, y: -285.1, w: 3, z: 3.4, h: 0.6, bg: '#3f8fd0', fg: '#f4f2ee', script: true },
   { text: 'МАРКЕТ', x: -125.6, y: -285.1, w: 3.4, z: 4.1, h: 0.8, bg: '#d5d7d8', fg: '#c62a26' }, // half behind a tree
@@ -258,8 +258,8 @@ export const CENTRE_NAMES: { text: string; x: number; y: number; w: number; z: n
   // Across the street; seen
   { text: 'ДОМАШНА КУЈНА', x: -199, y: -302.4, w: 3, z: 2.9, h: 0.8, bg: '#c94a26', fg: '#f4f2ee', script: true },
   { text: 'Lila', x: -194.5, y: -302.4, w: 3, z: 1, h: 0.9, bg: '#2456a4', fg: '#f0d23a' },
-  { text: 'МАРКЕТ РИЧ', x: -176.5, y: -302.4, w: 3, z: 3.1, h: 0.7, bg: '#1f2023', fg: '#f4f2ee' },
-  { text: 'ZEGIN АПТЕКА', x: -170, y: -302.4, w: 6.4, z: 3, h: 1.1, bg: '#1d2f6e', fg: '#f0d23a' },
+  { text: 'МАРКЕТ РИЧ', x: -172.9, y: -302.4, w: 2.8, z: 3.1, h: 0.6, bg: '#1f2023', fg: '#f4f2ee' }, { text: 'Healthy Bites', x: -179.2, y: -302.4, w: 2.6, z: 2.4, h: 0.6, bg: '#22302e', fg: '#35b09a', script: true }, { text: 'PREMIUM', x: -162.6, y: -302.4, w: 3.4, z: 3, h: 0.7, bg: '#33201c', fg: '#e9e2f4' }, { text: 'PREMIUM', x: -160.4, y: -305, w: 3, z: 3, h: 0.6, bg: '#33201c', fg: '#b08a4a' },
+  { text: 'ZEGIN АПТЕКА', x: -168.3, y: -302.4, w: 5.2, z: 2.45, h: 0.8, bg: '#1d2f6e', fg: '#f0d23a' },
   { text: 'СТОПАНСКА БАНКА', x: -170, y: -348.2, w: 6, z: 3.2, h: 0.7, bg: '#f2f0ea', fg: '#2456a4' }, // listed
   // Димитар Влахов; seen
   { text: 'ЛЕО', x: -218.3, y: -289.6, w: 2.6, z: 3, h: 0.9, bg: '#8d8a86', fg: '#c2265e' },
@@ -331,11 +331,11 @@ export const CENTRE_TREES: [number, number, number][] = [
   // Along Димитар Влахов, old broad lindens between the parked cars; seen
   [-227, -281, 0], [-227.5, -266, 0], [-226.5, -252, 0], [-229, -241, 0], [-229.5, -216, 0], [-229.5, -200.5, 0], [-230, -188, 0], [-230, -176, 0], [-229, -166, 0], [-191, -167, 0], [-184, -167, 0], [-250, -232, 10],
   // Маршал Тито north of the crossing: plums and ball trees at the parked cars, lindens on the wall over the river; seen
-  [-164, -350, 7], [-158, -341, 0], [-155, -336, 7], [-148, -323, 7], [-143, -315, 7], [-143, -309, 0], [-143, -341, 0], [-137, -333, 0], [-132, -325, 0], [-126, -318, 0], [-121, -309, 0],
+  [-164, -350, 7], [-158, -341, 0], [-155, -336, 7], [-148, -323, 7], [-145, -317.5, 0], [-146.5, -312, 6], [-143, -341, 0], [-137, -333, 0], [-132, -325, 0], [-126, -318, 0], [-121, -309, 0],
   // ул. Димитар Влахов south of Mozzart: the big dark one after the last block, a fruit tree in the garden, old ones at the stone wall
   [-254.2, -93.6, 2], [-261.8, -86.4, 7], [-241.6, -152.6, 0], [-256, -115.6, 7], [-251.8, -118.4, 3],
   // The little park with the containers: two weeping birches and a round bush
-  [-151.5, -305.5, 1], [-147.5, -306, 1],
+  [-154.3, -305, 1], [-144.5, -306, 1],
   // The east bank north of the bridge: one huge ash, lindens and birches in the lawn
   [-95.5, -314.5, 2], [-104, -334, 0], [-111, -346, 0], [-86, -318, 1], [-81, -319, 1], [-76, -327, 0], [-75, -339, 0], [-82, -350, 0], [-90, -345, 1], [-72, -356, 0],
   // The quay north of the small park (that one is in grove.ts); from the drone

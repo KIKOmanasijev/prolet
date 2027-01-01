@@ -29,7 +29,7 @@ const MEANT: [number, number, number, number, string][] = [
   [-69, 166, -48, 187, 'the pumps and the tank of Макпетрол on ул. Никола Карев'],
   [-10, 499, 6, 500, 'the barrier where ул. Никола Карев ends'],
   [-99.5, -226.5, -95.5, -222.5, 'the booth in the car park of the shopping centre'],
-  [-191.6, -295.1, -172, -294.3, 'rubber posts down the middle of the street at the square'], [-164.3, -295.1, -154.5, -294.3, 'the same, after the gap'],
+  [-191.6, -295.1, -172, -294.3, 'rubber posts down the middle of the street at the square'], [-164.3, -294.7, -147.3, -293.9, 'the same, after the gap, as far as the crossing'],
 ];
 
 test('nothing stands on the road: poles, signs, lamps, bins, fences', async () => {

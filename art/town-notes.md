@@ -735,3 +735,12 @@ Seven street pictures on Маршал Тито and at the bridge (June 2026), th
 - **Measured:** the painted stairs start at x -105.8 and are 2.6 m wide. Kinds and places of the trees between the car park and the bridge; stumps of concrete along the kerb; the post with two blue signs.
 - **From OpenStreetMap:** the covered way is level with the car park side (layer -1) and has its steps only at the far end, at the square. In the game that is a slope.
 - **Left out:** a long word in big red letters over the gowns and one dark sign with yellow letters (behind trees, could not be read), the clock at the corner, the food stall under the painted stairs, the two low steps before the shops. МАРКЕТ on the north side is a guess from its first two letters.
+
+## Димитар Влахов along the mall, and the level of the bridge (1.176.27)
+Twelve street pictures (June 2026), the satellite picture at 55 m.
+
+- **Heights, measured** from how far below the horizon people and cars stand: the bridge is about 0.7 m above Маршал Тито at the painted stairs; the crossing, Димитар Влахов as far as the square, the bridge and the quay at the houses opposite are within half a metre. Before, the crossing lay 2.6 m below the square. Now car park 2.45, stairs 2.6, bridge 3.2 to 3.5, crossing 3.5, mall 4.05, square 4.0 to 4.35. North of the bridge (to y -371) only the near end was measured, the rest is a slope to the old heights.
+- **Measured:** the street is 9 m wide from kerb to kerb; the glass of the mall's north side is 3 m further south than its roof looks from above. Posts in the middle every 1.8 m as far as the crossing.
+- **Seen, mall from the bridge to the square:** Kontoplus.mk, КОНТОПЛУС, Luxury, ЗЛАТАР ФИЛЕ, ФОТО ФУЏИ, ВЕГОЕЛ (household things, toys, bicycles). Flats opposite from the corner: PREMIUM, ZEGIN, МАРКЕТ РИЧ, Healthy Bites.
+- **The green at the corner:** two hanging birches, a round catalpa, a low fence, two benches, four containers. High things lean 4 m to the east in the satellite picture, so the birches are placed from the street.
+- **Left out:** the notice board, the white wall around the tip of the green, the bicycles before ВЕГОЕЛ, the passage to the yard behind PREMIUM, the traffic lights, the arrows on the road, the fifth sign (name of a person).

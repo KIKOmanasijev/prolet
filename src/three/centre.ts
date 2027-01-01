@@ -2,7 +2,7 @@
 import { Chairs } from '../../shared/chairs.js';
 import { keepCopies, looseChairs } from './chairs.js';
 import * as THREE from 'three';
-import { BOARD, CORNER_SIGN, SIDE_STEPS, STUMPS, CONTAINERS, HUTS, LAWN, PASSAGE, PASSAGE_POSTS, RICE_LAMPS, RUBBER, STAIRS, SWINGS, TOWERS } from '../../shared/centre.js';
+import { BOARD, CORNER_SIGN, SIDE_STEPS, STUMPS, CHESTS, CONTAINERS, HUTS, LAWN, PASSAGE, PASSAGE_POSTS, RICE_LAMPS, RUBBER, STAIRS, SWINGS, TOWERS } from '../../shared/centre.js';
 import { TERRACES } from '../../shared/centre-looks.js';
 import { OX, OY, type World } from '../../shared/world.js';
 import { heightAt } from '../../shared/heights.js';
@@ -56,7 +56,7 @@ export function centre(world: World, lit: Lit[]) {
 
   /* ---- before the mall: the canopy over its shops, the steps to the side door, stumps along the kerb, two blue signs at the corner ---- */
   { const [[x0, y0], [x1, y1]] = SIDE_STEPS;
-    const Y = y0 + 1.9, N = 7, w = (y1 - Y) / N, H = 1.26; solid.tint('#b5afa2').box(x0 + OX, 0, y0 + OY, x1 + OX, H, Y + OY, 1, 'unse'); for (let k = 0; k < N; k++) solid.tint(k % 2 ? '#b5afa2' : '#aaa498').box(x0 + OX, 0, y1 - (k + 1) * w + OY, x1 + OX, ((k + 1) * H) / (N + 1), y1 - k * w + OY, 1, 'use');
+    const Y = y0 + 1.9, N = 4, w = (y1 - Y) / N, H = 0.62; solid.tint('#b5afa2').box(x0 + OX, 0, y0 + OY, x1 + OX, H, Y + OY, 1, 'unse'); for (let k = 0; k < N; k++) solid.tint(k % 2 ? '#b5afa2' : '#aaa498').box(x0 + OX, 0, y1 - (k + 1) * w + OY, x1 + OX, ((k + 1) * H) / (N + 1), y1 - k * w + OY, 1, 'use');
     solid.tint('#c3c6c8'); for (const h of [0.45, 0.7, 0.95]) { solid.pipe([x1 - 0.06 + OX, h, y1 + OY], [x1 - 0.06 + OX, H + h, Y + OY], 0.03, 0.03, 5); solid.pipe([x1 - 0.06 + OX, H + h, Y + OY], [x1 - 0.06 + OX, H + h, y0 + 0.1 + OY], 0.03, 0.03, 5); solid.pipe([x1 - 0.06 + OX, H + h, y0 + 0.1 + OY], [x0 + OX, H + h, y0 + 0.1 + OY], 0.03, 0.03, 5); } for (const [y, b] of [[y1, 0], [Y, H], [y0 + 0.1, H]]) solid.box(x1 - 0.09 + OX, b, y - 0.03 + OY, x1 - 0.03 + OX, b + 0.97, y + 0.03 + OY, 1);
     for (const [x, y] of STUMPS) { solid.tint('#a39d8f').lathe(x + OX, 0, y + OY, [[0.2, 0], [0.17, 0.42], [0.21, 0.44], [0.2, 0.55], [0, 0.57]], 7); }
     const [x, y] = [CORNER_SIGN[0] + OX, CORNER_SIGN[1] + OY]; solid.tint('#9a9da0').pipe([x, 0, y], [x, 3, y], 0.035, 0.035, 6); solid.tint('#1f58b0').box(x - 0.3, 1.72, y - 0.06, x + 0.3, 2.32, y - 0.03, 1); solid.box(x - 0.3, 2.36, y - 0.06, x + 0.3, 2.96, y - 0.03, 1); solid.tint('#f4f2ee').box(x - 0.04, 2.42, y - 0.07, x + 0.04, 2.78, y - 0.06, 1, 'n'); const F = y - 0.066; solid.tri([x + 0.13, 2.72, F], [x - 0.13, 2.72, F], [x, 2.9, F]); solid.tri([x + 0.24, 1.8, F], [x - 0.24, 1.8, F], [x, 2.24, F]); solid.tint('#15171a').box(x - 0.03, 1.86, y - 0.075, x + 0.03, 2.08, y - 0.07, 1, 'n'); }
@@ -65,7 +65,7 @@ export function centre(world: World, lit: Lit[]) {
   const roof = new Shape(), top0 = 6.85;
   // Heights above the sea here, not above the ground
   levelled([roof], 0, () => {
-  { const L = 2.75 + 3.62; for (const [a, b, c, d] of [[-122.2, -286.6, -120.3, -262.3], [-134.2, -286.9, -122.2, -285]]) { roof.tint('#6a4a38').box(a + OX, L, b + OY, c + OX, L + 0.1, d + OY, 4, 'd'); roof.tint('#d5d7d8').box(a + OX, L, b + OY, c + OX, L + 0.3, d + OY, 4, 'unse'); } }
+  { const L = 4.05 + 3.62; for (const [a, b, c, d] of [[-122.2, -286.6, -120.3, -262.3], [-134.2, -286.9, -122.2, -285]]) { roof.tint('#6a4a38').box(a + OX, L, b + OY, c + OX, L + 0.1, d + OY, 4, 'd'); roof.tint('#d5d7d8').box(a + OX, L, b + OY, c + OX, L + 0.3, d + OY, 4, 'unse'); } }
   for (const [[x0, y0], [x1, y1]] of PASSAGE) roof.tint('#d9d6cd').box(x0 + OX, top0, y0 + OY, x1 + OX, top0 + 0.4, y1 + OY, 1, 'udew');
   for (const [x, y] of PASSAGE_POSTS) roof.tint('#3c3f44').box(x + OX - 0.2, heightAt(x + OX, y + OY) - 0.1, y + OY - 0.2, x + OX + 0.2, top0, y + OY + 0.2, 1, 'nsew');
 
@@ -108,6 +108,7 @@ export function centre(world: World, lit: Lit[]) {
 
   /* ---- kiosks with a pitched roof, waste containers, the low fence of the small lawn ---- */
   for (const [x, y, w, d, wall, roof] of HUTS) { const X = x + OX, Z = y + OY; solid.tint(wall).box(X - w / 2, 0, Z - d / 2, X + w / 2, 2.5, Z + d / 2, 1.5); solid.tint('#23262a').box(X - w / 2 + 0.3, 1, Z + d / 2, X + w / 2 - 0.3, 2.05, Z + d / 2 + 0.03); if (w > 5) { const N = Z - d / 2; solid.box(X - w / 2 + 2, 0.9, N - 0.03, X + w / 2 - 0.9, 2.2, N); solid.tint('#e8c22e').box(X - 1.4, 0, N - 0.75, X + 0.4, 0.85, N - 0.1); solid.tint('#7a3a2c').box(X + 0.5, 0, N - 0.75, X + 2.4, 0.85, N - 0.1); solid.tint('#2f6fc0').box(X - w / 2 + 0.1, 0, N - 0.7, X - w / 2 + 0.9, 2, N - 0.05); solid.tint('#1a2136').box(X - 2, 2.9, N + 0.5, X + 2, 3.6, N + 0.75); } const L = (sx: number, sz: number): V3 => [X + sx * (w / 2 + 0.35), 2.48, Z + sz * (d / 2 + 0.45)], t: V3 = [X, 3.4, Z]; cloth.tint(roof).tri(L(-1, 1), L(1, 1), t); cloth.tri(L(1, 1), L(1, -1), t); cloth.tri(L(1, -1), L(-1, -1), t); cloth.tri(L(-1, -1), L(-1, 1), t); }
+  CHESTS.forEach(([x, y, w, d, h, c]) => { const X = x + OX, Z = y + OY; solid.tint(c).box(X - w, 0.05, Z - d, X + w, h, Z + d); solid.tint(h > 1 ? '#d8d02c' : '#f0efea').box(X - w - 0.01, h * 0.45, Z - d - 0.01, X + w + 0.01, h * 0.7, Z + d + 0.01); });
   CONTAINERS.forEach(([x, y, c]) => { const X = x + OX, Z = y + OY; solid.tint(c).box(X - 0.62, 0.15, Z - 0.5, X + 0.62, 1.15, Z + 0.5); solid.tint('#2a2c30').box(X - 0.66, 1.15, Z - 0.54, X + 0.66, 1.25, Z + 0.54); for (const s of [-0.5, 0.5]) solid.box(X + s - 0.06, 0, Z - 0.4, X + s + 0.06, 0.16, Z + 0.4); });
   LAWN.forEach(([x, y], i) => { const [u, v] = LAWN[(i + 1) % LAWN.length], l = Math.hypot(u - x, v - y); steel.tint('#1f2124'); for (const h of [0.25, 0.6]) steel.beam(x + OX, y + OY, u + OX, v + OY, 0.03, h - 0.02, h + 0.02); for (let s = 0; s < l; s += 0.5) { const X = x + ((u - x) * s) / l + OX, Z = y + ((v - y) * s) / l + OY; steel.box(X - 0.015, 0, Z - 0.015, X + 0.015, 0.66, Z + 0.015); } });
 
