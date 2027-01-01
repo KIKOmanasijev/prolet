@@ -96,7 +96,7 @@ export const CENTRE: [BuildingStyle, number, Pt[], string][] = [
   ['house', 0, [[-259.2, 126.5], [-259.1, 137.3], [-271.5, 137.5], [-271.7, 128.7], [-273.7, 128.7], [-273.7, 126.7]], 'w902303368'],
   // Not in OpenStreetMap, seen from the street and from above: the ground floor that runs around the grey blocks, the two storeys in front of the towers
   // The shops along the car park stand on its level, those on the terrace one floor higher
-  ['shop', 0, [[-119.9, -241.2], [-116, -241.2], [-116, -172.5], [-119.9, -172.5]], 'gtc-podium'], ['shop', 0, [[-146, -257], [-116, -257], [-116, -251], [-146, -251]], 'gtc-wing'],
+  ['shop', 0, [[-119.9, -241.2], [-116, -241.2], [-116, -174.6], [-119.9, -174.6]], 'gtc-podium'], ['shop', 0, [[-145.5, -174.5], [-116, -174.5], [-116, -169], [-145.5, -169]], 'gtc-south'], ['shop', 0, [[-146, -257], [-116, -257], [-116, -251], [-146, -251]], 'gtc-wing'],
   ['shop', 1, [[-185.5, -278], [-177.5, -278], [-177.5, -253.3], [-185.5, -253.3]], 'towers-annex'],
   // The closed row of shop houses on the quay across the river: missing in OpenStreetMap, outlines by eye from above, about three metres
   ['house', 0, [[-64, -352], [-49, -352], [-49, -332], [-64, -332]], 'quay-1'], ['house', 1, [[-65, -332], [-51, -332], [-51, -321], [-65, -321]], 'quay-2'],

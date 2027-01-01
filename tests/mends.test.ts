@@ -80,3 +80,10 @@ it('the houses on Браќа Ставреви stand off the asphalt and apart fr
     if (world.tiles[Math.floor(y + OY) * W + Math.floor(x + OX)] === T.Road) bad.push(`${id} on the road`); for (const [o, q] of SOUTH_BUILDINGS) if (o !== id && inside(x, y, q)) bad.push(`${id} in ${o}`); } }
   expect([...new Set(bad)]).toEqual([]);
 });
+
+it('the shop floor goes around the south end of the grey block, and the birches stand on the lawn at the corner', () => {
+  const t = (x: number, y: number) => world.tiles[Math.floor(y + OY) * W + Math.floor(x + OX)];
+  for (const x of [-144, -130, -117]) { expect(t(x, -172)).toBe(T.Building); expect(t(x, -168.5)).not.toBe(T.Building); }
+  const near = (x: number, y: number) => world.props.some((p) => p.kind === 'tree' && p.v === 1 && Math.hypot(p.x - OX - x, p.y - OY - y) < 2.5);
+  for (const [x, y] of [[-87, -180.5], [-87.5, -174.5], [-85, -174], [-112, -166.5]]) expect(near(x, y), `${x}, ${y}`).toBe(true);
+});

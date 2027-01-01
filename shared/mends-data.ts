@@ -74,5 +74,5 @@ export const ZEBRAS: [number, number, number, number][] = [
   [-79.5, -167.6, -80.6, -171.2], [-553.5, -163.5, -555.8, -166.2], [-351, 195.3, -339.9, 199.6], [-244.3, 208, -250.1, 208],
   [-359.6, 223.4, -352.2, 228.5], [-332.6, 210.3, -332.8, 214.9], [-342.3, 233, -336.6, 230.6], [-276.6, 209.6, -276.6, 215], [-401.9, 284.4, -397.6, 287.9], [-57, -58.6, -57.9, -63.2],
 ];
-/** Stone taps to drink from, and the dark memorial stone at the tip of the park by the bridge. */
-export const TAPS: [number, number][] = [[-74, -312], [-154, -237]], STONE: [number, number, number] = [-73.8, -315.6, 1.05];
+/** Stone taps to drink from, the last of green iron, and the dark memorial stone at the tip of the park by the bridge. */
+export const TAPS: [number, number, string?][] = [[-74, -312], [-154, -237], [-87.5, -184.5, '#3f6a4a']], STONE: [number, number, number] = [-73.8, -315.6, 1.05];

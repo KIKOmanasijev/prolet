@@ -651,3 +651,11 @@ Street pictures of June 2026 from twelve spots and the view from above; looked a
 - **From the map only:** Керамика Пердис and the second hairdresser by name, and Elegi Cosmetics.
 - **Guessed:** back walls, roofs of the smaller houses, what is behind the windows.
 - **Left out:** the painted dragon, the vines over the balconies, the cars along the kerb (the road is narrow, traffic would get stuck), the steps to the doors.
+
+## The south end of the arcade and the corner of Маршал Тито (1.176.17)
+Street pictures of June 2026 from two spots at the mouth of the service street, and the view from above; looked at only.
+
+- **Seen:** the shop floor goes around the south end of the grey block (`gtc-south`, its edge at y -169) and carries the terrace; Boutique Chicago on the corner, Angels, ЛИТЕРА; the corner house `w852053041` with an insurance and a money shop under brown balconies; three birches and a young tree on the corner lawn, a birch at the steps, the green iron tap.
+- **Listed on the map only, colours guessed:** Pasta di Amore, Irish Pub Guinness, Лесковачки рај, Бурекџилница Дени Лукс.
+- **Left out:** the lower row under the shops (a phone shop, a travel agency): here the arcade stands on the level of the car park. The steps up to the terrace at the corner, the no-entry sign, the dark red maples beyond the ones that are there. The flat map still shows the old roof.
+- **Places:** the two cameras disagree by about 4 m from north to south for the same sign; the middle was taken.
