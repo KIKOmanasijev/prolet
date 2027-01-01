@@ -60,7 +60,7 @@ export function eastLook(id: string, p: Pt[]): Look {
   return { floors, low: 3, tall: 2.9, bay: 3, wall, plinth: '#8a8378', trim: raw ? '#cfc8ba' : any(['#e4dcca', '#f0ece2', '#c9b48c'], 8), frame: any(['#f0ede6', '#f0ede6', '#6a4a34'], 9), front: [f, (f + 180) % 360].slice(0, v(10) < 0.4 ? 2 : 1), up: any(raw ? ['BwB', 'BdB', 'UwB', 'BBw'] : ['BwB', 'wBw', 'BdB', 'wBB', 'LwB'], 11), ground: any(['gDw', 'wDg', 'ggD', 'wDw', 'Dgg'], 12), side: any(['w.', '.w', 's.'], 13), yard: 'wBw', rail: any(raw ? ['solid', 'bars'] : ['bars', 'solid', 'curly', 'stone'], 14), railing: v(15) < 0.5 ? '#e6e1d6' : '#4a4c4f', roof: v(16) < 0.6 ? 'hip' : 'gable', tiles: any(TILES, 6), rise: 2.1, chimneys: 1 + Math.floor(v(17) * 2), shops: 'x', ac: 0.22 };
 }
 const SHOPS: [number, number, string, string, string, string][] = [ // where, name, background, letters, what is behind the glass
-  [555, -226, 'АВТО СЕРВИС', '#26282b', '#f0c43a', 'e'], [581, -254, 'ФРИЗЕРСКО СТУДИО', '#f4f2ee', '#8a3a6a', 'h'], [726, -287, 'АВТО ДЕТАЈЛИНГ', '#17181a', '#ffffff', 'e'], [579, -55, 'АВТО СЕРВИС', '#c8322a', '#ffffff', 'e'], [816, -500, 'СТИЛ', '#f4f2ee', '#26282b', 'h'], [391, -875, 'БЕРБЕР', '#26282b', '#ffffff', 'h'],
+  [555, -226, 'АВТО СЕРВИС', '#26282b', '#f0c43a', 'e'], [583, -240, 'ФРИЗЕРСКО СТУДИО', '#f4f2ee', '#8a3a6a', 'h'], [726, -287, 'АВТО ДЕТАЈЛИНГ', '#17181a', '#ffffff', 'e'], [579, -55, 'АВТО СЕРВИС', '#c8322a', '#ffffff', 'e'], [816, -500, 'СТИЛ', '#f4f2ee', '#26282b', 'h'], [391, -875, 'БЕРБЕР', '#26282b', '#ffffff', 'h'],
   [1546, -688, 'БЕРБЕР', '#1f3f6a', '#ffffff', 'h'], [1489, -434, 'НЕНА ДИЗАЈН', '#f4f2ee', '#b03a6a', 't'], [1415, -393, 'TAXI ROYAL', '#f0c43a', '#17181a', 'o'], [1339, -236, 'VALMAL', '#2456a8', '#ffffff', 'o'], [1566, 28, 'АВТО ДЕЛОВИ', '#d8232a', '#ffffff', 'e'],
 ];
 /** The tall iron cross on the meadow beside the chapel. */
@@ -69,7 +69,7 @@ const mid = (p: Pt[]): Pt => [p.reduce((s, q) => s + q[0], 0) / p.length, p.redu
 /** The shop is in the house that stands closest to its place. */
 const OPEN = SHOPS.map((s) => { let best = FILL[0], d = 1e9; for (const h of FILL) { const [x, y] = mid(h[1]), q = Math.hypot(x - s[0], y - s[1]); if (q < d) { d = q; best = h; } } return { s, h: best }; });
 export const EAST_LOOKS: Record<string, Look> = {
-  ...Object.fromEntries(OPEN.map(({ s, h }) => [h[0], { ...eastLook(h[0], h[1]), ground: 'SES', shops: s[5] }])),
+  ...Object.fromEntries(OPEN.map(({ s, h }) => [h[0], { ...eastLook(h[0], h[1]), ground: s[2].startsWith('АВТО') ? 'gEg' : 'SES', shops: s[5] }])),
   // The filter station: bare concrete with broken windows, grown over
   w863356650: { floors: 3, low: 3.8, tall: 3.4, bay: 3.6, wall: '#a9a498', plinth: '#7d796f', trim: '#8f8a7e', frame: '#6a6a66', front: [0, 90, 180, 270], up: 'w.sw', ground: 'g.ww', side: 'w.', yard: 'w.', roof: 'flat', tiles: '#85827a', chimneys: 0, shops: 'x', ac: 0 },
   ...Object.fromEntries(['w863356648', 'w863356649', 'w863356655'].map((id): [string, Look] => [id, { floors: 1, low: 4.6, wall: '#aaa599', plinth: '#827e74', trim: '#97938a', frame: '#6a6a66', front: [0], up: '.', ground: '.', side: '.', yard: '.', roof: 'flat', tiles: '#7f8478', chimneys: 0, ac: 0 }])),

@@ -30,12 +30,15 @@ export const PAVES: Pt[][] = [
   [[-79, 57], [-63, 55.5], [-58, 51.5], [-56, 46], [-53, 46], [-53.5, 60], [-57, 67], [-79, 67]], [[-83, -2.5], [-57, -4.5], [-50, -5.5], [-50, -3], [-62, -1], [-83, 1]],
   [[411, 291], [415.4, 291.7], [427, 294.8], [426.6, 299], [411, 298]], [[580, 326], [588, 320], [604, 332.5], [596, 345], [589, 343.5], [580, 334]],
   [[594.3, 352.6], [608.4, 356.4], [604.6, 370.4], [590.6, 366.6]],
+  // The corner at the Red Cross, the pavement across the street, the shop fronts on two side streets
+  [[-43, -613], [-42, -589], [-30, -589], [-28, -605], [-12, -601], [-12, -606], [-40, -617]], [[-53.6, -605], [-49, -605], [-49, -585], [-53.6, -585]],
+  [[566.5, -262], [571.8, -262], [575, -254.4], [569.5, -254]], [[566, -56.9], [572.7, -49.4], [570.3, -47.3], [563.6, -54.8]], [[381.11, -884.49], [389.66, -877.57], [387.1, -874.5], [378.6, -881.4]],
   // The shops in the bend where Димитар Влахов meets the quay, and the strip along the offices across
   [[-226, -348.2], [-216.6, -355.5], [-207.6, -362.2], [-201.5, -369.7], [-197.1, -377.2], [-195.2, -388.7], [-195.5, -396.8], [-197.9, -405.5], [-192, -407], [-190.5, -397], [-190, -388], [-191.5, -375], [-196.5, -366.5], [-203, -358.5], [-212, -349], [-222, -345]],
   [[-205.9, -349.8], [-187.7, -363.8], [-191, -368.5], [-210.5, -354]],
 ];
 /** Made-up houses where measured ones stand. */
-export const GONE = new Set(['e146', 'e568', 'e2722', 'e2723', 'e566', 'e2287', 'e3746', 'e1361', 'e1362', 'e1360', 'e1384', 'e2310', 'e208']);
+export const GONE = new Set(['e146', 'e568', 'e2722', 'e2723', 'e566', 'e2287', 'e3746', 'e1361', 'e1362', 'e1360', 'e1384', 'e2310', 'e208', 'e334']);
 /** The open steel roof at the door of Kipper, a red tin gable on grey posts. */
 export const SHELTER: { roof: Pt[]; posts: Pt[] } = { roof: [[595.1, 353.8], [607.2, 357.0], [603.7, 369.8], [591.6, 366.5]], posts: [[595.4, 354.5], [592.3, 366.1], [606.0, 357.3], [602.9, 368.9], [593.8, 360.3]] };
 export const MEND_HOUSES: [string, Pt[]][] = [...SHEDS, ...SWAPPED];
@@ -46,6 +49,7 @@ const SEEN: Record<string, Look> = {
   'maj-n': OLD('#c9b793', [30], { ground: 'w.w', chimneys: 3 }), 'maj-w': OLD('#bfa884', [300], { ground: '.w', chimneys: 0 }), 'maj-e': OLD('#c4b08c', [120], { ground: 'w.', chimneys: 0 }),
   'maj-s': OLD('#e4dfd2', [270, 180], { ground: 'w', frame: '#6b5138', chimneys: 2 }), 'maj-t': OLD('#d6cbb4', [210], { chimneys: 2 }),
   // Grey walls with a red front under the steel roof where people park; long and green with white above, wired windows; old brick and plaster
+  orbis: OLD('#e3c79c', [246], { low: 3.1, bay: 3, trim: '#3f5c94', frame: '#f2f2f0', plinth: '#cdb088', ground: '=SES', shops: '=kkk', side: '.', yard: '.', roof: 'flat', tiles: '#a9a59a', chimneys: 0, terrace: '#23262b' }), 'orbis-house': OLD('#e0c49a', [246], { floors: 2, low: 3.1, tall: 2.9, up: 'wBw', ground: '...', rail: 'curly', railing: '#23262b', frame: '#8a5a3a' }),
   kipper: OLD('#a6a59f', [285, 15], { low: 3.5, bay: 3.2, plinth: '#8f8d86', trim: '#7e3a30', frame: '#3a3c40', ground: '=.............', shops: '=xxxx', faces: { 270: { ground: '=.ES.', shops: '=xmmx', base: '#b8282c' } }, side: '.', yard: '.', roof: 'gable', tiles: '#96463a', rise: 2, chimneys: 1 }),
   'hall-green': OLD('#dfdfd9', [195, 15], { floors: 2, low: 3, tall: 2.8, base: '#8fae74', plinth: '#7f9a68', trim: '#c9c9c2', frame: '#8a4a3a', up: 'WwWw', ground: 'w.w.', side: '.', yard: 'w.w.', roof: 'gable', tiles: '#9a968c', rise: 1.4, chimneys: 0 }),
   'store-low': OLD('#d8d4ca', [195], { low: 3, ground: 'w.w.Dw', yard: '.w.', roof: 'gable', tiles: '#b5654a', rise: 1.8, chimneys: 2 }), 'store-house': OLD('#dcd6c8', [180], { low: 3, ground: 'wwDw', tiles: '#b0603f', chimneys: 2 }),

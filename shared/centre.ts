@@ -244,7 +244,8 @@ export const CONTAINERS: [number, number, string][] = [[-150, -300.6, '#2f7a45']
 /** At the north edge of the square. */
 export const SQUARE_CARS: [number, number, number][] = [[-165.2, -284.6, Math.PI], [-169, -284.3, Math.PI - 0.03], [-172.8, -284.7, Math.PI + 0.04], [-199.6, -290.5, Math.PI / 2]];
 /** In front of the offices in the bend at the quay. */
-export const BEND_CARS: [number, number, number][] = [[-195.2, -363.7, 2.516], [-197.7, -361.7, 2.466], [-200.2, -359.8, 2.486], [-202.8, -357.8, 2.536], [-205.3, -355.9, 2.4560000000000004]];
+export const BEND_CARS: [number, number, number][] = [[-195.2, -363.7, 2.516], [-197.7, -361.7, 2.466], [-200.2, -359.8, 2.486], [-202.8, -357.8, 2.536], [-205.3, -355.9, 2.4560000000000004],
+  /* on the grass beside the grey block, in front of the Red Cross */ [-112.6, -372, 1.45], [-114.8, -377.2, 1.3], [-29.6, -608.6, 3.02], [-33.3, -609.4, 3.1]];
 /** Cars with their noses to the deck on Димитар Влахов, between the trees and the pavilions. */
 export const VLAHOV_CARS: [number, number, number][] = [-262, -258.6, -255.2, -247.6, -244.2, -236.8].map((y, i) => [-227.1, y, 1.72 + (i % 3) * 0.06]);
 /** The small triangle of grass across from Стоковната, inside a low iron fence. */

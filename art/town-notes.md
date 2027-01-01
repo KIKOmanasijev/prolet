@@ -633,3 +633,12 @@ Street pictures of June 2026 from nine spots and the view from above; looked at 
 - **From above:** the outlines of Kipper, the hall, the low store and the house behind it, and the trees around them, to about a metre or two. None of these four was in the game before.
 - **Guessed:** the fronts of the store and the house behind the hall, all back walls, the kinds of the trees.
 - **Different in reality:** Декордом has a glazed gable in its roof and an iron stair; Kipper's name also stands on a mast above the roof. Both are left out.
+
+## The corner at the Red Cross, the grey block on the quay, ОРБИС (1.176.15)
+Street pictures of June 2026 from nine spots and the view from above; looked at only.
+
+- **Seen:** the cream corner house of the Red Cross with dark frames, the orange and the pinkish house next to it, a new grey one; across Браќа Ставреви shops between stone pillars, closed, and a shell of bare columns under the same roof. The grey block by the square has flats only, no shop: windows with shutters, a dark base, loggias to the park. The park: a path from the quay to Браќа Ставреви, limes, two junipers, a chestnut, benches, slim lamps. ОРБИС: one room with a terrace on its roof.
+- **From above:** the outlines, to about a metre; four made-up houses at this corner gave way to the measured ones.
+- **Guessed:** the kinds of some trees, back walls, what is behind the windows.
+- **Different in reality:** the Red Cross has steps and a ramp with a steel rail along its west wall; the school inspectorate has its own door at the south end. The street is steep there, so the game shows a tall base instead.
+- The car workshops on the east side have garage doors now instead of shop windows.

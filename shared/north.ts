@@ -116,14 +116,22 @@ export const NORTH_LOOKS: Record<string, Look> = {
   w852054316: FLATS([292], '#f1efe8', 6, ['BwwBwBwwB', 'wBwBwwBwB'], '=SESSESSESSESSSESS', '=cchheexxxookkoooo', { trim: '#d9d6cc', chimneys: 6 }), w852054318: FLATS([2, 182], '#dccfb4', 4, 'wBBw', 'SES', 'ocxk'),
   'kej-black': HOME(E, '#dccfb2', 2, 'wBw', '=wDw', 'x', { frame: '#1f2022' }), 'kej-beige': HOME([258, 270], '#e0cfae', 2, 'wBw', 'wDw'), 'kej-pink': HOME(E, '#dfb0a0', 2, 'wBw', '=SEw', '=ttx'), 'kej-kreativ': HOME(E, '#e2d6c0', 2, 'wWw', '=SES', '=ttt', { base: '#c8b28a' }),
   'kej-hemija': HOME(E, '#d8c6ac', 2, 'wBw', '=SE', '=qq', { awning: '#e9e6de' }), 'kej-office': SHOP(E, '#7fae6a', '=SES', '=ooo', { trim: '#5f8f4c' }), 'kej-ttk': FLATS(E, '#e4dccb', 3, 'wWWw', '=SESS', '=oooo', { base: '#c9cbd0' }), 'kej-bike': HOME(E, '#cfc7b6', 3, 'WWW', '=SES', '=eee', { base: '#1d1e20', frame: '#c8202a', roof: 'flat', tiles: '#9a978e' }),
-  'kej-servis': HOME(E, '#d9ceb8', 2, 'wBw', '=SE', '=ee'), w849617182: FLATS([172, 352, 262], '#a9abac', 3, 'wBwwBw', 'wSEw', 'k', { trim: '#d8d8d4', low: 3.4 }),
+  'kej-servis': HOME(E, '#d9ceb8', 2, 'wBw', '=SE', '=ee'), w849617182: FLATS([172, 352], '#a3a6af', 3, 'wBwwBw', 'wBwDBw', 'x', { trim: '#d8d8d4', low: 3.1, plinth: '#5f6268', side: 'w..w', roof: 'hip', tiles: '#a8553a', rise: 2.6, chimneys: 5 }),
   /* ---- Градски Пазар: the houses between the stalls and the river ---- */
   'pazar-grove': HOME([270, 180], '#e4ddcf', 1, '.', 'wDw', 'x', { low: 3, tiles: '#a8593c', yard: '.', ac: 0 }), 'pazar-west': HOME([90], '#dcd8cf', 1, '.', 'wD.', 'x', { low: 2.6, side: '.', yard: '.', roof: 'gable', tiles: '#b06a4a', rise: 1.2, chimneys: 0, ac: 0 }),
   'pazar-mid': HOME([90, 180], '#d6c9b2', 2, 'wBw', 'wDw', 'x', { base: '#a87a5c', tiles: '#a5583c', ac: 0 }), 'pazar-white': SHOP([180, 90], '#e9e7e0', 'gg', 'x', { low: 2.7, tiles: '#e4e4e0', yard: '.', ac: 0 }),
   'pazar-south': SHOP([90, 180], '#c2ad8c', 'wDw', 'x', { low: 3.4, tiles: '#8d8a80', yard: '.', ac: 0 }), 'pazar-cafe': SHOP([0, 90], '#e9e6de', 'SES', 'k', { low: 2.9, trim: '#f4f2ee', awning: '#d8d4c8', yard: '.' }),
   /* ---- Градски плоштад ---- */
   w184154770: { floors: 2, low: 4.2, tall: 3.8, bay: 3.4, wall: '#f3f1ea', plinth: '#a09a8e', trim: '#dedacf', frame: '#f4f2ec', front: [182], up: 'WWWWWWWWWWWWW', ground: '=WWWWWDEDWWWWW', side: 'WW', yard: 'WWWW', roof: 'hip', tiles: '#a8492f', rise: 3.2, chimneys: 2, ac: 0.2 },
-  'square-market': SHOP([270, 0, 180], '#b9bbbb', 'SES', 'm', { low: 4, trim: '#c8202a', tiles: '#33506a', yard: 'SS' }), 'square-white': HOME([206, 296, 230], '#f4f3ee', 3, ['BwB', 'wBw'], 'wDw', 'x', { rail: 'stone', railing: '#f4f3ee', pillars: '#ffffff' }), 'square-cross': HOME([275, 0], '#e2d2ae', 3, 'wBw', '=SES', '=ooo'),
+  'square-market': SHOP([270, 0, 180], '#b9bbbb', 'SES', 'm', { low: 4, trim: '#c8202a', tiles: '#33506a', yard: 'SS' }), 'square-white': HOME([206, 296, 230], '#f4f3ee', 3, ['BwB', 'wBw'], 'wDw', 'x', { rail: 'stone', railing: '#f4f3ee', pillars: '#ffffff' }), 
+  // The corner of the Red Cross: cream stucco with dark frames, two houses with balconies next to it, a new grey one; across Браќа Ставреви shops between stone pillars and a shell of bare columns
+  'square-cross': HOME([265, 8], '#ddd4bf', 3, ['wwwww', 'w.w.w'], '=ESSSD', '=xooox', { low: 3.4, roof: 'flat', tiles: '#a9a59a', trim: '#cfc6b0', frame: '#33363b', plinth: '#3c4048', faces: { 8: { ground: '=.w.S', shops: '=xxxo' } } }),
+  'cross-orange': HOME([6], '#d9a878', 3, 'B', '=g', 'x', { low: 3.4, roof: 'flat', tiles: '#a06a4a', trim: '#c08a62', side: '.', railing: '#3a3c40' }),
+  'cross-pink': HOME([16], '#c0a59a', 3, ['wBw', 'wBB'], '=w.w', 'x', { low: 3, rail: 'solid', railing: '#a98a7e', roof: 'flat', tiles: '#9a8f88', plinth: '#b0958a', side: '.' }),
+  'cross-grey': HOME([19], '#a7a9b2', 2, 'wBw', '=wDw', 'x', { roof: 'gable', frame: '#2f3236' }),
+  'stavrevi-shops': HOME([90], '#c9b6b3', 3, 'wwBw', '=SSE', '=xxx', { low: 3.5, pillars: '#8f8168', frame: '#f2f2f0', rail: 'solid', railing: '#c9b6b3', side: 'w.', roof: 'gable', tiles: '#b8623f', chimneys: 0, ac: 0 }),
+  'stavrevi-raw': HOME([90, 180], '#a9a59a', 3, 'UUU', '=UUU', 'x', { low: 3.5, trim: '#9d998f', side: 'UU', yard: 'UU', roof: 'gable', tiles: '#b8623f', chimneys: 0, ac: 0 }),
+  n64: HOME([275], '#cdbd9f', 3, 'BBB', '=gww', 'x', { roof: 'gable', railing: '#55585c' }),
   w524064314: HOME([269, 180], '#e8c9b4', 2, 'wBw', 'SES', 'kk'),
   /* ---- Гоце Делчев ---- */
   evn: FLATS([41, 131, 311], '#c9cccf', 7, ['OOWO', 'WOOW'], 'SSES', 'oooo', { bay: 3.6, trim: '#e6e8ea', frame: '#5a6066', side: 'WW', yard: 'WWWW', top: { back: 1.2, wall: '#b03a34', up: 'WW', roof: 'flat', tiles: '#8a8c8e' } }),
@@ -150,7 +158,7 @@ export const NORTH_SIGNS = [
   { on: 'w852054317', face: 294, at: 0.08, w: 5.4, z: 2.85, h: 0.65, text: 'MOZZART SPORT', bg: '#17181a', fg: '#f2c230' }, { on: 'w852054317', face: 294, at: 0.25, w: 5.4, z: 2.85, h: 0.65, text: 'ПИЛЈАРА БОНИТА', bg: '#2456a8', fg: '#ffffff' }, { on: 'w852054317', face: 294, at: 0.46, w: 7, z: 2.85, h: 0.7, text: 'АПТЕКА ЗЕГИН', bg: '#1f4f9a', fg: '#f2d23a' }, { on: 'w852054317', face: 294, at: 0.66, w: 4.4, z: 2.85, h: 0.6, text: 'СТОМАТОЛОГ', bg: '#f4f4f0', fg: '#2f7a8a' }, { on: 'w852054317', face: 294, at: 0.87, w: 7, z: 2.85, h: 0.75, text: 'MAXBET', bg: '#2f8f3a', fg: '#ffffff' },
   { on: 'w852054316', face: 292, at: 0.06, w: 4.6, z: 2.85, h: 0.65, text: 'М КЕП', bg: '#c8202a', fg: '#ffffff' }, { on: 'w852054316', face: 292, at: 0.18, w: 5.4, z: 2.85, h: 0.65, text: 'SPORT LIFE', bg: '#2456a8', fg: '#ffffff' }, { on: 'w852054316', face: 292, at: 0.88, w: 10, z: 2.85, h: 0.8, text: 'УНИ БАНКА', bg: '#1f4f9a', fg: '#ffffff' },
   { on: 'kej-kreativ', face: 241, at: 0.5, w: 5, z: 2.6, h: 0.6, text: 'КРЕАТИВ', bg: '#f4f2ea', fg: '#c8324a' }, { on: 'kej-hemija', face: 238, at: 0.5, w: 4.6, z: 2.6, h: 0.55, text: 'ХЕМИЈА', bg: '#e6f0f4', fg: '#2456a8' }, { on: 'kej-office', face: 237, at: 0.5, w: 5, z: 2.7, h: 0.55, text: 'СМЕТКОВОДСТВО', bg: '#5f8f4c', fg: '#ffffff' }, { on: 'kej-ttk', face: 237, at: 0.5, w: 7, z: 2.9, h: 0.8, text: 'ТТК БАНКА', bg: '#f4f4f2', fg: '#c8202a' }, { on: 'kej-bike', face: 239, at: 0.5, w: 7, z: 2.6, h: 0.7, text: 'BIKE CENTER', bg: '#17181a', fg: '#e0342a' }, { on: 'kej-bike', face: 239, at: 0.5, w: 6, z: 5.75, h: 0.5, text: 'GENIAL', bg: '#f4f2ea', fg: '#2456a8' }, { on: 'kej-servis', face: 239, at: 0.5, w: 4.4, z: 2.6, h: 0.6, text: 'СЕРВИС', bg: '#e9e6de', fg: '#2f3236' },
-  { on: 'w184154770', face: 182, at: 0.5, w: 9, z: 3.65, h: 0.7, text: 'ОПШТИНА КОЧАНИ', bg: '#f3f1ea', fg: '#3a2a20' }, { on: 'square-market', face: 270, at: 0.5, w: 7, z: 3.2, h: 0.7, text: 'СУПЕРМАРКЕТ', bg: '#c8202a', fg: '#ffffff' }, { on: 'square-cross', face: 275, at: 0.5, w: 6, z: 2.6, h: 0.6, text: '✚ ЦРВЕН КРСТ', bg: '#ffffff', fg: '#d8232a' }, { on: 'w524064314', face: 269, at: 0.5, w: 7, z: 2.6, h: 0.6, text: 'СЕНДВИЧАРА АБРАКАДАБРА', bg: '#e8842a', fg: '#ffffff' },
+  { on: 'w184154770', face: 182, at: 0.5, w: 9, z: 3.65, h: 0.7, text: 'ОПШТИНА КОЧАНИ', bg: '#f3f1ea', fg: '#3a2a20' }, { on: 'square-market', face: 270, at: 0.5, w: 7, z: 3.2, h: 0.7, text: 'СУПЕРМАРКЕТ', bg: '#c8202a', fg: '#ffffff' }, { on: 'square-cross', face: 265, at: 0.3, w: 6, z: 2.6, h: 0.6, text: '✚ ЦРВЕН КРСТ', bg: '#ffffff', fg: '#d8232a' }, { on: 'w524064314', face: 269, at: 0.5, w: 7, z: 2.6, h: 0.6, text: 'СЕНДВИЧАРА АБРАКАДАБРА', bg: '#e8842a', fg: '#ffffff' },
   { on: 'evn', face: 41, at: 0.5, w: 6, z: 18.4, h: 1.4, text: 'ЕВН', bg: '#c9cccf', fg: '#c8202a' }, { on: 'w915998992', face: 77, at: 0.5, w: 7, z: 2.6, h: 0.6, text: 'БУРЕКЏИЛНИЦА МЛАДОСТ', bg: '#c8202a', fg: '#ffffff' }, { on: 'w915998991', face: 72, at: 0.5, w: 4.6, z: 2.6, h: 0.55, text: 'КАФЕ', bg: '#2f3236', fg: '#f4f2ea' },
   { on: 'w493920600', face: 90, at: 0.3, w: 5, z: 3.15, h: 0.75, text: 'SPAR', bg: '#1f7a3a', fg: '#ffffff' }, { on: 'w493920600', face: 90, at: 0.75, w: 5, z: 3.15, h: 0.75, text: 'КИТ-ГО', bg: '#f4f6f8', fg: '#1f4f9a' }, { on: 'w493920600', face: 90, at: 0.5, w: 8, z: 6.6, h: 0.7, text: 'BILLIARD CLUB 8', bg: '#17181a', fg: '#f2c230' },
   { on: 'w37936587', face: 87, at: 0.5, w: 9, z: 7.2, h: 0.9, text: 'ГРАДСКИ ПАЗАР', bg: '#e6e4dc', fg: '#8a4a34' }, { on: 'w37936587', face: 1, at: 0.5, w: 8, z: 3.3, h: 0.8, text: 'ЖИТО МАРКЕТИ', bg: '#2f8a34', fg: '#ffffff' }, { on: 'w183800641', face: 269, at: 0.5, w: 11, z: 3.6, h: 0.75, text: 'ОУ „РАДЕ КРАТОВЧЕ“', bg: '#e2d5b6', fg: '#3a3a3c' }, { on: 'w184159002', face: 89, at: 0.5, w: 8, z: 3.2, h: 0.6, text: 'ДЕТСКА ГРАДИНКА', bg: '#f0e2b0', fg: '#c8502a' },
@@ -172,7 +180,7 @@ export const NORTH_CABINS: [Pt[], number, string, string][] = [
 /** The flags in front of the town hall. */
 export const NORTH_FLAGS = [{ x: -98, y: -645.4, c: '#1f3f9a' }, { x: -95, y: -645.4, c: '#d8232a' }, { x: -92, y: -645.4, c: '#e0c23a' }];
 /** Benches on the walk above the river: x, y, along the street. */
-export const northBenches = (along: Along) => Array.from({ length: 12 }, (_, i) => along(TITO, 22 + i * 19, 5)).concat(Array.from({ length: 6 }, (_, i) => along(KEJ, 60 + i * 34, -4.6)));
+export const northBenches = (along: Along) => Array.from({ length: 12 }, (_, i) => along(TITO, 22 + i * 19, 5)).concat(Array.from({ length: 6 }, (_, i) => along(KEJ, 60 + i * 34, -4.6)), [[-99.9, -360.4, 1, -0.06], [-78.4, -361.8, 1, -0.06], [-78.2, -351, 1, 0.2]].map(([x, y, ux, uy]) => ({ x, y, ux, uy })));
 
 /* ---------- trees, lamps, cars ---------- */
 
@@ -183,6 +191,8 @@ export const northTrees = (row: Row): Tree[] => [
   ...YARD_TREES.map(([x, y, v]): Tree => ['tree', x, y, v]),
   // Tall limes above the river, planes in the pavement of the quay
   ...row('tree', 0, TITO, 14, 232, 9.5, 5.4), ...row('tree', 2, KEJ, 66, 230, 15, 4.9), ...row('tree', 2, KEJ, 40, 230, 12, -4.6), ...row('tree', 3, BORIS, 30, 80, 9, 4.8), ...row('tree', 3, BORIS, 206, 300, 13, 5), ...row('tree', 2, GOCE, 30, 66, 10, 4.9), ...row('tree', 2, GOCE, 210, 316, 14, -4.8),
+  // The small park around the grey block on the quay: limes along its south wall, a ball tree, two junipers by the path, a chestnut; gardens behind it
+  ...([[-107, -366.9, 0], [-99.8, -366.8, 0], [-90, -366, 6], [-84.9, -368.4, 0], [-79.2, -355.8, 3], [-87.7, -353.5, 0], [-106.2, -396, 0], [-103.4, -388, 0], [-96.3, -398.9, 2], [-93.4, -390.4, 0], [-84.9, -403.2, 0], [-82, -389, 0]] as const).map(([x, y, v]): Tree => ['tree', x, y, v]), ['pine', -93.6, -353.5, 3], ['pine', -75.2, -368.2, 3], ['pine', -78.6, -366, 1], ['pine', -82.6, -351.5, 1],
   // The square and the park in front of the town hall
   ['pine', -118, -658, 1], ['pine', -108, -651, 1], ['pine', -103, -658, 3], ['pine', -84, -650, 1], ['pine', -77, -656, 1], ['pine', -86, -657, 3], ['tree', -113, -654, 0], ['tree', -75, -649, 0], ['pine', -84, -676, 0], ['pine', -84, -686, 1], ['tree', -141, -683, 0],
   // The market and its playground, the school, the kindergarten
@@ -192,7 +202,7 @@ export const northTrees = (row: Row): Tree[] => [
 ].filter(([, x, y]) => clear(x as number, y as number, 0.5)) as Tree[];
 export const northLamps = (along: Along): [number, number, number, number][] => ([[TITO, 26, 262, 5.2], [KEJ, 56, 262, -4.7], [GOCE, 20, 250, 4.8], [BORIS, 16, 400, -4.8], [SANTOV, 20, 70, 4.9], [RADE, 24, 400, 3.4], [STAVREVI, 16, 250, 3.4]] as [Pt[], number, number, number][]).flatMap(([p, a, b, o]) => {
   const out: [number, number, number, number][] = []; for (let s = a; s < b; s += 30) { const q = along(p, s, o), k = Math.sign(o); out.push([q.x, q.y, Math.atan2(-q.ux * k, q.uy * k), 1]); } return out;
-}).filter(([x, y]) => clear(x, y, 0.4));
+}).concat([[-97, -361, 3.1, 1], [-76.9, -363.4, 3.1, 1], [-82.5, -355, 0, 1]]).filter(([x, y]) => clear(x, y, 0.4));
 const nose = (ux: number, uy: number) => Math.atan2(ux, -uy);
 /** Parked cars: x, y, heading. On Маршал Тито in a row in front of the shops, on the square in three rows. */
 export const northCars = (along: Along): [number, number, number][] => [

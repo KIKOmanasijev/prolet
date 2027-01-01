@@ -3,6 +3,7 @@ import { blocked, buildWorld, OX, OY, T, W } from '../shared/world.js';
 import { DIRT, FLIGHTS, LANES, OVER_RAILS, RAILSIDE, SHEDS, SWAPPED, WALKS, ZEBRAS } from '../shared/mends-data.js';
 import { GONE, MEND_LOOKS, PAVES, SHELTER, zebraBars } from '../shared/mends.js';
 import { SOUTH_BUILDINGS, southStripes } from '../shared/south.js';
+import { SOUTH_LOOKS } from '../shared/south-looks.js';
 import { stripes } from '../shared/stripes.js';
 import { inside } from '../shared/looks.js';
 
@@ -66,4 +67,9 @@ it('one can walk under the steel roof to the door of Kipper, and its posts stand
   for (const [x, y] of SHELTER.posts) expect(blocked(world, x + OX, y + OY)).toBe(true);
   const [x, y] = [0, 1].map((i) => SHELTER.roof.reduce((n, p) => n + p[i], 0) / SHELTER.roof.length);
   expect(blocked(world, x + OX, y + OY)).toBe(false); expect(world.tiles[Math.floor(y + OY) * W + Math.floor(x + OX)]).toBe(T.Concrete);
+});
+
+it('the grey block on the quay has no shops, and its park can be crossed on the path', () => {
+  expect(SOUTH_LOOKS.w849617182.ground).not.toMatch(/[SE]/);
+  for (let k = 0; k <= 1; k += 0.02) expect(blocked(world, -101 + 34 * k + OX, -358 - 2 * k + OY), `${k}`).toBe(false);
 });

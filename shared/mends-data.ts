@@ -46,6 +46,8 @@ export const SWAPPED: [string, Pt[]][] = [
   ['w852076799', [[429.3, 243.8], [434.4, 234.3], [438.1, 236.2], [433, 245.8]]], ['w852095561', [[191.6, 13.9], [195.4, 14], [195.8, 21.7], [191.6, 22]]],
   // South of the roundabout with Декордом, seen from the street and from above: the Kipper shop, a green hall, a low store behind it, a house
   ['kipper', [[607.0, 357.6], [647.3, 368.4], [643.9, 381.0], [603.6, 370.2]]], ['hall-green', [[614.3, 333.4], [649, 342], [646.8, 350.6], [612, 342]]], ['store-low', [[648.8, 347.6], [679.4, 353.6], [678.4, 361], [647.8, 355.4]]], ['store-house', [[660.2, 327.4], [690.3, 328.2], [690.3, 336.6], [660, 335.8]]],
+  // ОРБИС, a room with a terrace on its roof in front of the house
+  ['orbis', [[571.4, -262], [574.8, -254.4], [579.2, -256.4], [576, -263.4]]], ['orbis-house', [[576.6, -262.6], [579.3, -256.5], [585.6, -259.3], [582.9, -265.4]]],
 ];
 /** The earth road between ул. Тодосија Паунов and the railway, and the path over the rails; the asphalt at its western end was there before. */
 export const RAILSIDE: Line = [5, [[326.8, 307.8], [357.1, 311.8], [394.9, 327.7], [429.8, 334.6], [488.9, 343.3], [537.2, 346.4]]], OVER_RAILS: Line = [1.8, [[278.9, 292], [267.9, 319.3], [266.8, 324.2], [265.9, 328.1], [260.6, 351.4]]];
