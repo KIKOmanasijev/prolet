@@ -81,6 +81,8 @@ export const northFences = (beside: Beside): [Fence, Pt[]][] => [
   ...BRIDGES.flatMap(([p, w]): [Fence, Pt[]][] => [['pipe', beside(p, w / 2 - 0.15)], ['pipe', beside(p, 0.15 - w / 2)]]),
   // The town hall, the school, the kindergarten, the market behind its bent iron fence with its openings
   ['iron', [[-86, -663], [-86.6, -692]]], ['iron', [[-130, -664.4], [-117, -664.2]]], ['iron', [[-104, -663.8], [-86, -663]]],
+  // The stone wall on ул. Анче Пенов
+  ['wall', [[-69.6, -571.7], [-84.5, -565.7]]],
   // Gardens and walls along Љупчо Сантов
   ['wall', [[64.8, -545], [65.2, -537]]], ['iron', [[81.5, -499.5], [87, -490.5]]], ['iron', [[88.5, -486.5], [93, -481]]], ['white', [[71, -516], [74.5, -507]]],
   // Gardens along Тошо Арсов
@@ -137,6 +139,15 @@ export const NORTH_LOOKS: Record<string, Look> = {
   'cross-grey': HOME([19], '#a7a9b2', 2, 'wBw', '=wDw', 'x', { roof: 'gable', frame: '#2f3236' }),
   'stavrevi-shops': HOME([90], '#c9b6b3', 3, 'wwBw', '=SSE', '=xxx', { low: 3.5, pillars: '#8f8168', frame: '#f2f2f0', rail: 'solid', railing: '#c9b6b3', side: 'w.', roof: 'gable', tiles: '#b8623f', chimneys: 0, ac: 0 }),
   'stavrevi-raw': HOME([90, 180], '#a9a59a', 3, 'UUU', '=UUU', 'x', { low: 3.5, trim: '#9d998f', side: 'UU', yard: 'UU', roof: 'gable', tiles: '#b8623f', chimneys: 0, ac: 0 }),
+  /* ---- ул. Анче Пенов and the gardens between it and the quay: the first three seen from Браќа Ставреви, the rest from above, walls guessed ---- */
+  'penov-vine': HOME([221, 141], '#d9cdb0', 1, '.', '=ww', 'x', { tiles: '#b5584a', yard: '.', ac: 0 }), 'penov-brick': HOME([168], '#a8624a', 2, 'w.w.', '=.wD.', 'x', { trim: '#a8624a', plinth: '#9a8d78', side: '.w', tiles: '#b0504a', ac: 0 }),
+  'penov-pink': HOME([143], '#dcc3b4', 2, 'wBBw', '=wwDw', 'x', { trim: '#f0ece4', railing: '#f0ece4', tiles: '#b25f42' }), 'penov-yard': HOME([151], '#e3d5bb', 2, 'wBw', '=wDg', 'x', { roof: 'gable' }),
+  'penov-back': HOME([342], '#d8cbb0', 1, '.', 'wD', 'x', { roof: 'gable', yard: '.', ac: 0 }), 'penov-corner': HOME([332, 244], '#e8dcc6', 2, 'wBw', 'wDw', 'x', { tiles: '#b56a48' }), 'penov-2': HOME([246], '#ddd0b6', 2, 'wBw', 'wDw', 'x', { tiles: '#b0603f' }),
+  'penov-hut': HOME([244], '#cdbfa4', 1, '.', 'g', 'x', { low: 2.5, side: '.', yard: '.', ac: 0 }), 'penov-3': HOME([61], '#e6dfd0', 2, 'wBw', 'wDw', 'x', { roof: 'gable' }), 'penov-4': HOME([68], '#dfc8a6', 2, 'wBw', 'wDw', 'x', { tiles: '#a85c3e' }),
+  'penov-5': HOME([68], '#ebe6da', 2, 'wBBw', 'wDww', 'x', { tiles: '#b4633f' }), 'penov-6': HOME([71], '#d9ccb4', 2, 'wBw', 'wDw', 'x', { tiles: '#a9583c' }),
+  'lot-cube': HOME([180], '#dccbb2', 2, 'wB', 'Dw', 'x', { tiles: '#83433c' }), 'lot-white': HOME([180], '#efece4', 2, 'wBBw', 'wDww', 'x', { tiles: '#a9603f' }), 'lot-south': HOME([180], '#eee9dd', 2, 'wBBw', 'wwDw', 'x', { tiles: '#b0603f' }),
+  'lot-lean': HOME([180, 0], '#e2d3b8', 2, 'wBw', 'wDw', 'x', { tiles: '#b2653f' }), 'lot-grey': HOME([180], '#cfcbc1', 1, '.', 'wDww', 'x', { roof: 'flat', tiles: '#a29f98', ac: 0 }), 'lot-office': HOME([95], '#dcceb4', 2, 'wBw', 'wDw', 'x', { roof: 'gable', tiles: '#a5583c' }),
+  'lot-shed': HOME([135], '#c9bba2', 1, '.', 'g.g', 'x', { low: 2.6, roof: 'gable', rise: 1, side: '.', yard: '.', tiles: '#8f4238', ac: 0 }), 'kej-orange': HOME([292], '#e3cba8', 2, 'wBw', 'wDw', 'x', { roof: 'gable', tiles: '#b8683f' }),
   /* ---- ул. Љупчо Сантов: the west side and the east side, seen; the second row and the bend from above, walls guessed ---- */
   'san-brown': HOME([68], '#9c6a5c', 3, 'BBBw', '=UUUD', 'x', { railing: '#a8503c', trim: '#c9a79b', roof: 'flat', tiles: '#a5a29a', eaves: '#8d9094' }), 'san-beige': HOME([68], '#d8c29c', 2, 'w.w', '=D.w', 'x', { tiles: '#9c5a42' }),
   'san-shop': HOME([67], '#dcc9a4', 2, 'BwB', '=.ES', '=xxx', { rail: 'curly', railing: '#e6e2da', trim: '#8f5f58', roof: 'flat', tiles: '#a5a29a', top: { back: 2.2, wall: '#8a4a3c', up: 'w', roof: 'gable', tiles: '#6d3f36' } }),
@@ -275,6 +286,8 @@ export const northTrees = (row: Row): Tree[] => [
   ...row('tree', 0, TITO, 14, 232, 9.5, 5.4), ...row('tree', 2, KEJ, 66, 230, 15, 4.9), ...row('tree', 2, KEJ, 40, 230, 12, -4.6), ...row('tree', 3, BORIS, 30, 80, 9, 4.8), ...row('tree', 3, BORIS, 206, 300, 13, 5), ...row('tree', 2, GOCE, 30, 66, 10, 4.9), ...row('tree', 2, GOCE, 210, 316, 14, -4.8),
   // The small park around the grey block on the quay: limes along its south wall, a ball tree, two junipers by the path, a chestnut; gardens behind it
   ...([[-107, -366.9, 0], [-99.8, -366.8, 0], [-90, -366, 6], [-84.9, -368.4, 0], [-79.2, -355.8, 3], [-87.7, -353.5, 0], [-106.2, -396, 0], [-103.4, -388, 0], [-96.3, -398.9, 2], [-93.4, -390.4, 0], [-84.9, -403.2, 0], [-82, -389, 0]] as const).map(([x, y, v]): Tree => ['tree', x, y, v]), ['pine', -93.6, -353.5, 3], ['pine', -75.2, -368.2, 3], ['pine', -78.6, -366, 1], ['pine', -82.6, -351.5, 1],
+  // The little wood behind the white block on the quay, the gardens south of it, the walnuts behind ул. Анче Пенов
+  ...([[-130, -518, 0], [-124, -514, 2], [-118, -510, 0], [-112, -516, 2], [-127, -508, 0], [-121, -503, 0], [-113, -523, 0], [-109, -506, 2], [-134, -505, 2], [-107, -407, 0], [-99, -408, 2], [-92, -404.5, 0], [-117, -387, 2], [-95, -420.5, 2], [-94, -588, 0], [-92, -583.5, 2], [-97.5, -583, 0], [-66.5, -585.5, 0], [-98.5, -482.5, 2], [-150, -485.5, 0]] as const).map(([x, y, v]): Tree => ['tree', x, y, v]),
   ['tree', 65.5, -533.2, 2], ['tree', 72, -459, 2], ['tree', 78, -460, 0], ['tree', 82.5, -456, 2], ['tree', 73, -453, 0], ['tree', 78.5, -453, 2], ['pine', 83.6, -494, 1], ['pine', 86.2, -489.6, 1], ['pine', 67, -477.3, 0], ['tree', 69.5, -514.5, 3], // Љупчо Сантов: the overgrown plot, the gardens
   ['tree', -29.5, -430.5, 2], ['tree', -28.5, -449.3, 0], ['tree', -20.5, -485, 0], ['tree', -18, -392, 2], ['tree', -19, -402, 0], ['tree', -17, -381, 0], // the gardens along Тошо Арсов
   // Along Браќа Ставреви: limes in front of the garages, a walnut at the physiotherapist, the green triangle where Тошо Арсов begins

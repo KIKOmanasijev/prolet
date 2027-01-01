@@ -676,3 +676,12 @@ Street pictures of June 2026 from five spots, both ways, and the view from above
 - **From above only:** `san-1, 2, 4 to 8, w1 to w5`, `vita-30, 32`: outline and roof; the rest is guessed.
 - **Measuring:** the middle of the picture needs up to 3 m more to the east here; the street camera agreed with the road of the game to about 2 m.
 - **Different:** the two pointed attics are one small floor with a roof; the east side is less steep and has grass where there is concrete. The name of the grocery at the corner (from the map) could not be read for sure and is left out.
+
+## ул. Анче Пенов and the gardens behind the quay (1.176.20)
+No street camera went into this lane. The view from above, and what shows from Браќа Ставреви (June 2026); looked at only.
+
+- **Seen from the corner:** the low house with vines behind the stone wall (`penov-vine`), the bare brick one next to it (`penov-brick`), the pink one further down (`penov-pink`).
+- **From above only:** all other `penov-*`, all `lot-*`, `kej-orange`: outline and roof; walls, windows and doors are guessed.
+- **Ground:** gravel lanes from Браќа Ставреви to the gap between Креатив and the pink house on the quay, with the bare plot; the little wood behind the white block; one made-up house by the grey block was really trees.
+- **Measuring:** the houses stand about 2 m further east than measured, as the lane of the game does; the house at the bend (`penov-yard`) is 2 m narrower to keep off the road.
+- **Left out:** the grey shed beside it, which would stand on the road of the game; the small roof with the well at the corner; parked cars behind the block.
