@@ -852,3 +852,12 @@ Seen in street pictures of June 2026 from seven spots and from above.
 - **South side, west to east:** a house on a high base behind trees, a bungalow with fruit trees and red iron on a low wall, Топтроникс with its board on the corner. Then the open paved corner: maples, cars, an empty billboard.
 - **Guessed:** all backs; the gable of glass on Топтроникс is only a plain gable; the exact spot of its board, within a metre or two.
 - **Left out:** the number on the board, flower pots, the beds round the maples, the bridge of the railway over the river as it is seen from the corner.
+
+## ул. Димитар Влахов south of its roundabout (1.176.52)
+Seen in street pictures of June 2026 from eight spots and from above. The cameras stand 3 to 3.5 m further north than Google says, and 1 to 4 m further west.
+- **East side, north to south:** Стришани (bare brick, a balcony of flowers, the black chimney of the grill) with a household shop behind a cage under the same roof; an oleander, a lot with a car; Сендвичара Аир, whose southern part has been pulled down (bare brick gable); a green lot; the cobbler and key cutter under an open timber roof; a white house with red gutters; the courier ELS.
+- **West side:** a yellow house with a low shop of frosted glass before it, Агро Мартин under stone balconies, the tavern behind its terrace with a red roof, Гајзар under a green awning, the old grey house at the lane, the blue bus stop, a hedge and a balustrade.
+- **Was wrong:** Аптека Ирис 2 is not at this front (Google has its pin behind Стришани; no sign seen, so it is left out), nor is Beauty & Luxe (frosted glass without a name). The green house was two houses, the brown one in the east too. Гајзар stood one house too far south.
+- **Guessed:** all backs, the goods in the windows, the board ЕСТАТ (the tavern's name on Google Maps).
+- **Left out:** phone numbers, the taxi sign, yellow bays, low walls at the ramp of Агро Мартин, the gate with tiles between the white house and the courier, bollards at the lane. The lane itself is cobbles and dirt, here still asphalt.
+- **Next to the south (y > 164):** a yard under a tin roof, the makita shop.

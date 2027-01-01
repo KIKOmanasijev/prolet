@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { heightAt } from '../../shared/heights.js';
 import { along, INNO_POLES } from '../../shared/innoverse.js';
-import { CREAM, GALLERY_STEPS, HEDGE, LOLA_TERRACE, MEDIAN, PICKET, PLANTED, QUAY_WALL, SHED, STALLS, STONES, WASH, WEST_CROSSINGS, WEST_POLES, WEST_SIGNS } from '../../shared/vlahov.js';
+import { CREAM, GALLERY_STEPS, HEDGE, AGRO_ROOF, BUS_WEST, GRILL_ROOF, LOLA_TERRACE, MEDIAN, PICKET, PLANTED, QUAY_WALL, SHED, SOUTH_POLES, STALLS, STONES, TAVERN, WASH, WEST_CROSSINGS, WEST_POLES, WEST_SIGNS } from '../../shared/vlahov.js';
 import { OX, OY, type Pt } from '../../shared/world.js';
 import { drawn } from './assets.js';
 import { Side } from './facade.js';
@@ -163,6 +163,43 @@ export function vlahov() {
   });
   stand([-136, 207], () => { const [a, b] = [M([-135, 204.8]), M([-137.2, 209.6])]; iron.tint('#2a3f86'); for (const p of [a, b]) iron.box(p[0] - 0.12, 0, p[1] - 0.12, p[0] + 0.12, 6.1, p[1] + 0.12); hard.tint('#a3a7aa').beam(a[0], a[1], b[0], b[1], 0.12, 2.7, 5.9); });
   for (const [x, y, c] of [[-194.9, 217.8, '#a9a69c'], [-170.8, 215.3, '#6a4632'], [-153.5, 211.6, '#a9a69c'], [-255.6, 218.6, '#a9a69c'], [-285.4, 218.6, '#a9a69c'], [-242.2, 208.7, '#6a4632']] as const) stand([x, y], (X, Z) => hard.tint(c).pipe([X, -0.3, Z], [X, 8.6, Z], 0.17, 0.11, 8, true));
+  /* ---- ул. Димитар Влахов south of its roundabout ---- */
+  for (const [x, y, c] of SOUTH_POLES) stand([x, y], (X, Z) => hard.tint(c).pipe([X, -0.3, Z], [X, 8.8, Z], 0.16, 0.1, 8, true));
+  /** A cage of iron from a to b along the street. */
+  const cage = (x: number, y0: number, y1: number, high: number, c: string) => { const [X, Z0] = M([x, y0]), Z1 = Z0 + y1 - y0, n = Math.max(1, Math.round((y1 - y0) / 0.55)), m = Math.round(high / 0.55); iron.tint(c); for (let k = 0; k <= n; k++) { const z = Z0 + ((Z1 - Z0) * k) / n, t = k % 2 ? 0.01 : 0.03; iron.box(X - t, 0, z - t, X + t, high, z + t); } for (let k = 1; k <= m; k++) { const h = (high * k) / m, t = k % 4 ? 0.01 : 0.03; iron.box(X - t, h - t, Z0, X + t, h + t, Z1); } };
+  stand([-328, 100], () => {
+    const g = GRILL_ROOF, [X0, Z0] = M([g.x0, g.y0]), [X1, Z1] = M([g.x1, g.y1]), r = dice(101), at = (y: number) => Z0 + y - g.y0; leaf.tint('#6a5a50').quad([X0, 3.5, Z0], [X1, 3.8, Z0], [X1, 3.8, Z1], [X0, 3.5, Z1]); iron.tint('#3f454b').beam(X0, Z0, X0, Z1, 0.1, 3.3, 3.5);
+    for (const y of [92.2, 95.6, 107.2]) iron.box(X0 + 0.1, 0, at(y) - 0.07, X0 + 0.24, 3.3, at(y) + 0.07); iron.box(X1 - 0.5, 3.7, at(94.5), X1 - 0.1, 10, at(94.9)); // the smoke of the grill goes up here
+    cage(-329.4, g.cage[0], g.cage[1], 3.3, '#c9c8c2'); for (const y of g.cage) { iron.tint('#c9c8c2'); for (const h of [1.1, 2.2, 3.3]) iron.beam(X0 + 0.4, at(y), X1, at(y), 0.03, h - 0.02, h + 0.02); }
+    for (const [y, c, h] of [[98.9, '#d8b83a', 0.8], [99.7, '#c8402c', 0.45], [100.4, '#4a6a8a', 0.4], [102.4, '#d83a34', 0.95]] as const) hard.tint(c).box(X0 + 0.02, 0, at(y) - 0.25, X0 + 0.34, h, at(y) + 0.25);
+    for (const y of [93.8, 96.4]) { hard.tint('#9a7448').box(X0 + 1, 0.72, at(y) - 0.4, X0 + 2.4, 0.77, at(y) + 0.4); iron.tint('#2c2e31').pipe([X0 + 1.7, 0, at(y)], [X0 + 1.7, 0.72, at(y)], 0.04, 0.04, 5); for (const x of [0.55, 2.65]) hard.tint('#a9adb0').box(X0 + x, 0.42, at(y) - 0.22, X0 + x + 0.35, 0.47, at(y) + 0.22); }
+    const top: Pt[] = [[94.6, 7.4], [96.3, 8], [97.5, 7.6], [99.9, 8.1], [101.6, 7.4]]; leaf.tint('#8f979b'); pairs(top, (a, b) => leaf.quad([X1 - 1.3, a[1] - 0.15, at(a[0])], [X1 - 1.3, b[1] - 0.15, at(b[0])], [X1, b[1], at(b[0])], [X1, a[1], at(a[0])]));
+    for (let k = 0; k < 46; k++) tuft(r, X1 - 1.15, 5.15 + r() * 0.3, at(94.7 + r() * 6.2), ['#4f8532', '#c8384a', '#e0708a', '#5f9a3c', '#d86a3a'], 0.12);
+    for (let k = 0; k < 70; k++) tuft(r, X0 + 0.5 + (r() - 0.5) * 1.3, 0.3 + r() * 1.7, at(109.4) + (r() - 0.5) * 1.9, ['#4f7d36', '#5f8f42', '#f0ece4', '#44702e'], 0.17); // an oleander
+  });
+  stand([-346, 103], () => {
+    const g = AGRO_ROOF, [X0, Z0] = M([g.x0, g.y0]), [X1, Z1] = M([g.x1, g.y1]), at = (y: number) => Z0 + y - g.y0; leaf.tint('#7a4a42').quad([X0, 3.75, Z0], [X1, 3.4, Z0], [X1, 3.4, Z1], [X0, 3.75, Z1]); iron.tint('#54585b').beam(X1, Z0, X1, Z1, 0.07, 3.28, 3.4);
+    for (const y of [g.y0 + 0.1, g.y1 - 0.1]) iron.pipe([X1 - 0.1, 0, at(y)], [X1 - 0.1, 3.3, at(y)], 0.05, 0.05, 6);
+    for (const [a, b] of g.cages) { cage(-344.5, a, b, 2.7, '#6a6f73'); for (const [x, h, c] of [[0.7, 0.5, '#b08a58'], [1.5, 0.95, '#e4e6e4'], [2.3, 1.2, '#dfe6dc']] as const) hard.tint(c).box(X1 - x - 0.6, 0, at(a) + 0.15, X1 - x + 0.1, h, at(b) - 0.1); }
+    // The gable with its balcony in the roof
+    const [F] = M([-348.3, 103]), a = at(104.2), b = at(108.9), m = (a + b) / 2; hard.tint('#4a3f3c').box(F - 2.6, 7.4, a + 0.3, F - 0.9, 8.6, b - 0.3); hard.tri([F - 0.9, 8.6, b - 0.3], [F - 0.9, 8.6, a + 0.3], [F - 0.9, 9.7, m]); leaf.tint('#4f3d36').quad([F - 0.1, 8.45, a], [F - 0.1, 9.8, m], [F - 4, 9.8, m], [F - 4, 8.45, a]); leaf.quad([F - 0.1, 8.45, b], [F - 0.1, 9.8, m], [F - 4, 9.8, m], [F - 4, 8.45, b]);
+    hard.tint('#e4e0d8').box(F - 0.2, 7.55, a + 0.4, F + 0.05, 8.35, b - 0.4);
+  });
+  stand([-346.4, 116], () => {
+    const t = TAVERN, [X0, Z0] = M([t.x0, t.y0]), [X1, Z1] = M([t.x1, t.y1]), m = (Z0 + Z1) / 2, at = (y: number) => Z0 + y - t.y0; leaf.tint('#7d2f30'); for (const z of [Z0, Z1]) leaf.quad([X0, 2.6, z], [X1 + 0.3, 2.6, z], [X1 + 0.3, 3.7, m], [X0, 3.7, m]); hard.tint('#6a2426'); for (const z of [Z0, Z1]) hard.quad([X1 + 0.32, 2.42, z], [X1 + 0.32, 2.66, z], [X1 + 0.32, 3.76, m], [X1 + 0.32, 3.5, m]), hard.quad([X1 + 0.32, 3.5, m], [X1 + 0.32, 3.76, m], [X1 + 0.32, 2.66, z], [X1 + 0.32, 2.42, z]);
+    for (const [a, b] of [[t.y0, t.gate[0]], [t.gate[1], t.y1]]) { iron.tint('#33353a').box(X1 - 0.05, 0, at(a) - 0.05, X1 + 0.05, 2.5, at(a) + 0.05); iron.box(X1 - 0.05, 0, at(b) - 0.05, X1 + 0.05, 2.5, at(b) + 0.05); hard.tint('#3a3230').box(X1 - 0.1, 0.95, at(a), X1 - 0.05, 1.65, at(b)); hard.tint('#8f8b84').box(X1 - 0.1, 0, at(a), X1 + 0.06, 0.2, at(b)); for (let z = at(a) + 0.15; z < at(b); z += 0.22) iron.tint('#a9abad').box(X1 - 0.012, 0.2, z - 0.012, X1 + 0.012, 1.05, z + 0.012); iron.beam(X1, at(a), X1, at(b), 0.04, 1.02, 1.07); }
+    for (const y of [115.4, 117.8]) { hard.tint('#7a5438').box(X0 + 1.3, 0.7, at(y) - 0.4, X0 + 2.5, 0.76, at(y) + 0.4); iron.tint('#2c2e31').pipe([X0 + 1.9, 0, at(y)], [X0 + 1.9, 0.7, at(y)], 0.05, 0.05, 5); }
+  });
+  stand([-347, 123], () => { const [X0, Z0] = M([-349.8, 120.7]), [X1, Z1] = M([-344.8, 126]), n = 6, at = (k: number): [number, number] => [Z0 + ((Z1 - Z0) * k) / n, 2.6 + Math.sin((k / n) * Math.PI) * 0.6]; for (let k = 0; k < n; k++) { const [a, p] = at(k), [b, q] = at(k + 1); leaf.tint(k % 2 ? '#2f8f62' : '#287f56').quad([X0, p, a], [X1, p, a], [X1, q, b], [X0, q, b]); } iron.tint('#2f4a3c'); for (const z of [Z0, Z1]) iron.pipe([X1, 0, z], [X1, 2.6, z], 0.04, 0.04, 5); });
+  stand([-345, 134], () => {
+    const b = BUS_WEST, [X0, Z0] = M([b.x0, b.y0]), [X1, Z1] = M([b.x1, b.y1]); hard.tint('#1f3a86').box(X0 - 0.05, 0.1, Z0, X0, 2.4, Z1); for (const z of [Z0, Z1]) hard.box(X0, 0.1, z - 0.03, X0 + 0.7, 2.4, z + 0.03); hard.tint('#26438f').box(X0 - 0.1, 2.4, Z0 - 0.15, X1 + 0.2, 2.55, Z1 + 0.15); iron.tint('#26438f'); for (const z of [Z0 + 0.06, Z1 - 0.06]) iron.pipe([X1, 0, z], [X1, 2.4, z], 0.04, 0.04, 5);
+    hard.tint('#dfe3e8').box(X0 + 0.01, 1.2, Z0 + 0.3, X0 + 0.03, 2.1, Z0 + 1.9); hard.tint('#7a5a3c').box(X0 + 0.2, 0.42, Z0 + 0.3, X0 + 0.6, 0.48, Z1 - 0.3); const [vx, vz] = M([-345, 129.6]); hard.tint('#26304a').box(vx - 0.4, 0, vz - 0.45, vx + 0.4, 1.9, vz + 0.45); hard.tint('#8fa6bd').box(vx + 0.4, 0.8, vz - 0.35, vx + 0.42, 1.7, vz + 0.1);
+    const [sx, sz] = M([-343.6, 137]); iron.tint('#9aa0a3').pipe([sx, 0, sz], [sx, 2.7, sz], 0.035, 0.035, 6); hard.tint('#1f57b4').box(sx - 0.03, 2, sz - 0.3, sx + 0.03, 2.7, sz + 0.3); hard.tint('#f4f5f6').box(sx + 0.03, 2.2, sz - 0.17, sx + 0.04, 2.5, sz + 0.17);
+  });
+  stand([-349.2, 153], () => {
+    const r = dice(103), [X, Z0] = M([-349.2, 143.9]); hard.tint('#4a7434').box(X - 0.45, 0, Z0, X + 0.45, 1.2, Z0 + 5.5); for (let k = 0; k < 90; k++) tuft(r, X + (r() - 0.5) * 1.05, 0.15 + r() * 1.2, Z0 + r() * 5.5, ['#4f8532', '#5f9a3c', '#44702e'], 0.16);
+    const A = Z0 + 7.1, B = Z0 + 19.1; hard.tint('#e0ddd4').box(X - 0.1, 0, A, X + 0.1, 0.3, B); hard.box(X - 0.1, 0.95, A, X + 0.1, 1.08, B); for (let z = A + 0.15; z < B; z += 0.34) hard.pipe([X, 0.3, z], [X, 0.95, z], 0.07, 0.07, 5);
+  });
   // The side of the hardware shop: posters over a foot of yellow stones
   stand([-322.9, -14.25], () => { const w = new Side(M([-328.5, -16.3]), M([-317.3, -12.2])), r = dice(71); for (let i = 0; i < POSTERS; i++) { const s = 0.7 + i * 2.1, u = i / POSTERS; prints.quad(w.p(s, 0.95, 0.03), w.p(s + 2, 0.95, 0.03), w.p(s + 2, 3.05, 0.03), w.p(s, 3.05, 0.03), [u + 0.001, 0.004, u + 1 / POSTERS - 0.001, 0.996]); } for (let s = 0; s < w.l - 0.3; s += 0.38) for (let y = 0; y < 3; y++) { hard.tint(['#b99a62', '#cdb88a', '#a5814e', '#8f6f4a'][Math.floor(r() * 4)]); w.box(hard, s, y * 0.3 - 0.05, s + 0.33, y * 0.3 + 0.22, 0, 0.04 + r() * 0.03); } });
   // Месарница ИЛЕ in the long block

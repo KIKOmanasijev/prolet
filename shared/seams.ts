@@ -51,6 +51,9 @@ const turnTo = (p: Pt[], first: number) => [...p.slice(first), ...p.slice(0, fir
 export const SEAM_HOUSES: [string, Pt[]][] = MEASURED.length ? [...MEASURED, ['radio', [RADIO[0], RADIO[1], RADIO[2], RADIO[3]].reverse() as Pt[]], ['asnom-6', turnTo(HIGH, 3).slice()], ['cacao', CORNER], ['w901367149', HALL]] : [];
 export const SEAM_LOOKS: Record<string, Look> = {
   ...Object.fromEntries(MEASURED.map(([id, p], i) => [id, westLook(`r${5200 + i}`, p)])),
+  // The house with the hedge, and the courier; seen
+  w802551616: { floors: 2, low: 3.3, tall: 3.1, wall: '#e6e4de', plinth: '#b5b0a5', trim: '#4a3228', frame: '#f2f0ea', front: [90], up: '=wBB', ground: '=wDw', rail: 'solid', railing: '#dddad2', side: 'w.w', yard: 'w.w', roof: 'gable', tiles: '#7d4f40', rise: 2.9, chimneys: 1, ac: 0.1 },
+  w902303374: { floors: 2, low: 3.9, tall: 3.2, wall: '#e9e6dc', plinth: '#b5ae9f', trim: '#d3cec2', frame: '#f4f4f2', front: [270], up: '=Lw.', ground: '=SSE', shops: '=ooo', bays: [[3.6, 3.8, 3], [3.8, 3.6, 3]], inner: '#b9ae9c', rail: 'solid', railing: '#e9e6dc', side: 'w.w', yard: 'w.w', roof: 'flat', tiles: '#a9a59c', eaves: '#6f7377', ac: 0.2 },
   // Concrete frames painted white, brick between them, red edges
   radio: { floors: 2, low: 3.9, tall: 3.6, bay: 4, wall: '#edebe5', base: '#a5473c', plinth: '#dedbd2', trim: '#a8453f', frame: '#f2f0ea', front: [90, 180], up: 'RwR', ground: '..RDR..', side: 'w.', yard: 'R.R', roof: 'flat', tiles: '#8d8a82', chimneys: 0, shops: 'x', ac: 0.15 },
   'asnom-6': BLOCK('#eeece6', 6, ['wWBWw', 'WwBwW'], [270, 90, 0, 180], { base: '#eeece6', trim: '#a9744c', frame: '#f4f3ef', rail: 'bars', railing: '#dcdedf', side: 'WwW', yard: 'wBw' }),
@@ -60,6 +63,7 @@ export const SEAM_LOOKS: Record<string, Look> = {
 export const SEAM_SIGNS = MEASURED.length ? [
   { on: 'radio', face: 180, at: 0.28, w: 7.5, z: 2.35, h: 0.95, text: 'РАДИО', bg: '#a5473c', fg: '#f0eee8' }, { on: 'radio', face: 180, at: 0.28, w: 7.5, z: 1.35, h: 0.95, text: 'КОЧАНИ', bg: '#a5473c', fg: '#f0eee8' },
   { on: 'cacao', face: 90, at: 0.5, w: 5.5, z: 2.75, h: 0.6, text: 'CACAO LIBRE', bg: '#3a2a22', fg: '#e8cfa0' },
+  { on: 'w902303374', face: 270, at: 0.6, w: 3.4, z: 3.05, h: 0.6, text: 'ELS НАЈБРЗА ПОШТА', bg: '#8cc23c', fg: '#1f3f8a' },
 ] : [];
 
 /* ---------- fences, trees, lamps, names ---------- */

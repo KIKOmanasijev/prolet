@@ -137,17 +137,19 @@ export const WEST_HOUSES: [BuildingStyle, number, Pt[], string][] = [
   ['house', 0, [[-365.6, 82.1], [-358.6, 79.1], [-355.2, 86.9], [-362.2, 89.9]], 'w802551626'],
   ['house', 1, [[-304.5, 80.8], [-298.6, 80.4], [-297.7, 92.3], [-303.6, 92.7]], 'w902544033'],
   ['house', 2, [[-325.9, 94.1], [-315.5, 94.2], [-315.6, 103.7], [-326, 103.6]], 'w902544042'],
-  ['house', 0, [[-359.7, 92], [-347.6, 92.7], [-348.7, 112.4], [-360.9, 111.7]], 'w802551625'],
+  ['house', 0, [[-359.7, 92], [-347.6, 92.7], [-348.1, 101], [-360.3, 100.4]], 'w802551625'], ['house', 0, [[-360.3, 100.4], [-348.1, 101], [-348.7, 112.4], [-360.9, 111.7]], 'dv-agro'],
+  // Before the yellow house a low shop of glass; further south the old tavern behind its terrace. Measured from above and in street pictures
+  ['house', 0, [[-347.5, 92.6], [-345.1, 92.6], [-345.1, 97.6], [-347.75, 97.6]], 'dv-frosted'], ['house', 1, [[-358.8, 113], [-348.2, 113], [-348.2, 119.8], [-358.8, 119.8]], 'dv-tavern'],
   ['house', 1, [[-290.5, 103.2], [-288.9, 103.2], [-289, 111.6], [-299.2, 111.5], [-299.1, 103.1], [-295.1, 103.1], [-295, 94.6], [-290.3, 94.6]], 'w902544038'],
   ['house', 2, [[-316.3, 105.2], [-305.4, 104.7], [-305.1, 110.5], [-316, 111]], 'w902544040'],
   ['house', 0, [[-286.8, 104.3], [-276.9, 104.5], [-277.1, 112.9], [-287, 112.7]], 'w902544039'],
   ['house', 1, [[-283.6, 125.5], [-283.9, 115.3], [-273.3, 115.1], [-273.1, 125.3]], 'w902303369'],
-  ['house', 2, [[-318.4, 122.3], [-318.1, 128.5], [-330.4, 129.2], [-331, 117.2], [-323.2, 116.8], [-323, 122.5]], 'w902544041'],
+  ['house', 2, [[-323, 126.2], [-330.5, 126.4], [-331, 117.2], [-323.2, 116.8]], 'w902544041'], // its southern part is gone
   ['house', 0, [[-362.6, 120.7], [-349.9, 120.5], [-349.8, 125.8], [-362.5, 126.1]], 'w802551624'],
   ['house', 1, [[-309.8, 127.6], [-296.2, 127], [-296, 132.2], [-309.6, 132.8]], 'w902303370'],
   ['house', 2, [[-363.2, 135.9], [-363.3, 127.5], [-351.1, 127.3], [-350.9, 135.7]], 'w802551623'],
   ['house', 0, [[-294.2, 135], [-279.5, 133.3], [-278.1, 144.6], [-292.9, 146.3]], 'w902303371'],
-  ['house', 1, [[-331, 149.3], [-331, 142.8], [-332.8, 142.8], [-332.8, 134.6], [-317.2, 134.5], [-317.1, 142.8], [-315.9, 142.7], [-315.9, 149.2]], 'w902303372'],
+  ['house', 1, [[-331, 149.3], [-331, 142.8], [-315.9, 142.8], [-315.9, 149.2]], 'w902303372'], ['house', 1, [[-332.8, 142.7], [-332.8, 134.6], [-317.2, 134.5], [-317.1, 142.7]], 'dv-keys'],
   // No. 88 with its round corner: seen from the street and from above, not in OpenStreetMap
   ['house', 1, [[-292, -38.6], [-294.8, -30.5], [-274, -23.3], [-271.2, -31.4]], 'vlahov-88'],
   // The east side of ул. Димитар Влахов between the tan house and the ruin, and the slope behind it: not in OpenStreetMap, outlines from above
@@ -207,9 +209,9 @@ export const WEST_TREES: [number, number, number][] = [
   [-275, -74, 1], [-281.5, -60.5, 2], [-284.6, -56.6, 2], [-293, -45.4, 1], [-262.2, -82.6, 0], [-258.2, -80.2, 7], [-247.5, -53, 0], [-203, -71.7, 0], [-290, -24.6, 2], [-287, -21, 3], [-281, -17.5, 1], ...[153.4, 156, 159.5].map((t, i): [number, number, number] => [...along(t, 7.5 + (i % 2) * 2), i % 4]), [-304, 4, 2], [-299, -8, 1], [-292, 2, 0],
   [-326.3, -2, 2], [-330.3, 2, 2], [-330, 8.5, 2], [-332.5, 17, 2], [-333, 24, 2], [-335, 28.6, 0], [-336.5, 41, 2], [...along(182.5, 6.8), 0], // catalpas in front of the long block, a big lime at each greengrocer
   [-293.6, 62.6, 3], [-288.4, 62.6, 3], [-267.2, 62.3, 3], [-306.6, 81.5, 2], [-307, 97, 0], [-280.6, 90, 7], [-285.4, 90.5, 7], [-289.3, 85.2, 7], [-299, 119, 0],
-  [-360, 74.5, 11], [-352, 88, 11], [-343.5, 119, 0], [-330, 111, 1], [-345, 118, 2],
+  [-360, 74.5, 11], [-352, 88, 11], [-347.3, 130.6, 0], [-325.4, 111.6, 0], [-322, 113.6, 1], [-319.4, 111.8, 2], [-345.3, 146, 0], [-345.3, 154, 0], [-350.4, 139, 2],
 ];
-export const WEST_LAMPS: Pt[] = [[-290.6, -54.6], [-330, 50.5], [-318.5, 65.4], [-296, 63], [-272, 63.8], [-342.8, 92], [-332.3, 104], [-343, 128], [-305, 76.4]].map(([x, y]) => [x - 0.5, y - 0.5]);
+export const WEST_LAMPS: Pt[] = [[-290.6, -54.6], [-330, 50.5], [-318.5, 65.4], [-296, 63], [-272, 63.8], [-342.8, 92], [-331.6, 108.6], [-331.9, 129.4], [-305, 76.4]].map(([x, y]) => [x - 0.5, y - 0.5]);
 /** Concrete poles down the eastern kerb, in the order of their wires. */
 export const WEST_POLES: Pt[] = [along(98.5, 4.4), along(123.5, 4.6), along(149, 4.4), along(171, 4.4), along(200.5, 4.4), [-329.3, 58.5]];
 /** Where Дедо Мраз stands in the winter, across the street from the photo shop, and which way he looks: at the street. */
@@ -239,5 +241,9 @@ export const QUAY_WALL: Pt[][] = [[[-244.2, 86.8], [-244.2, 84.4], [-241.5, 82.5
 export const GALLERY_STEPS: [Pt, Pt, number] = [[-243.6, 92.4], [-243.6, 87.4], 2.7];
 /** The covered terrace before the white house on ул. Иво Лола Рибар: posts, red boards, a flat roof. Its corners. */
 export const LOLA_TERRACE = { x0: -257.9, x1: -254.1, y0: 175.6, y1: 188.4, gate: 178.4 };
-export const WEST_SOLID: Pt[] = [...WASH_POSTS, ...every([[-135, 204.8], [-137.2, 209.6]]), ...every([[-194.2, 218], [-191, 217.9]]), ...every([[-177.2, 217], [-171, 215.9]]), [-194.9, 217.8], [-170.8, 215.3], [-153.5, 211.6], [-282.3, 60.6], [-255.6, 218.6], [-285.4, 218.6], [-242.2, 208.7], [-228, 219.8], [-222.4, 219.8], ...every([[LOLA_TERRACE.x1, LOLA_TERRACE.y0], [LOLA_TERRACE.x1, LOLA_TERRACE.gate - 0.9]]), ...every([[LOLA_TERRACE.x1, LOLA_TERRACE.gate + 0.9], [LOLA_TERRACE.x1, LOLA_TERRACE.y1]]), ...QUAY_WALL.flatMap((p) => p.slice(1).flatMap((q, i) => every([p[i], q]))), ...every([GALLERY_STEPS[0], GALLERY_STEPS[1]]), [-223, 81.9], ...HEDGE.slice(1).flatMap((p, i) => every([HEDGE[i], p])), ...every(PICKET), ...every(STONES), ...every(CREAM), ...[SHED.o[0], SHED.o[1]].flatMap((o) => every([along(SHED.t[0], o), along(SHED.t[1], o)])), ...SHED.t.flatMap((t) => every([along(t, SHED.o[0]), along(t, SHED.o[1])])), ...WEST_POLES, ...WEST_SIGNS.map(([x, y]): Pt => [x, y]), [WEST_RING.x, WEST_RING.y],
+/** ул. Димитар Влахов south of its roundabout: poles, the cages before the two shops, the terrace of the tavern with its gate, the bus stop, a hedge and a balustrade. */
+export const GRILL_ROOF = { x0: -329.8, x1: -326, y0: 92, y1: 107.4, cage: [98.7, 104.2] }, AGRO_ROOF = { x0: -348.3, x1: -344.2, y0: 97.8, y1: 108.2, cages: [[100.6, 101.9], [104.6, 105.8]] }, TAVERN = { x0: -348.2, x1: -344.6, y0: 112.6, y1: 119.5, gate: [113.4, 114.8] }, BUS_WEST = { x0: -345.7, x1: -344.3, y0: 131.8, y1: 136 };
+export const SOUTH_POLES: [number, number, string][] = [[-330.5, 107.4, '#6a4632'], [-332.5, 114.2, '#6a4632'], [-343.8, 120, '#a9a69c'], [-345.5, 91.6, '#a9a69c'], [-332, 155.6, '#6a4632']];
+const SOUTH_END: Pt[] = [...SOUTH_POLES.map(([x, y]): Pt => [x, y]), ...every([[-329.4, GRILL_ROOF.cage[0]], [-329.4, GRILL_ROOF.cage[1]]]), [-329.6, 92.2], ...AGRO_ROOF.cages.flatMap(([a, b]) => [...every([[-344.5, a], [-344.5, b]]), ...every([[-346.5, a], [-346.5, b]])]), ...every([[TAVERN.x1, TAVERN.y0], [TAVERN.x1, TAVERN.gate[0]]]), ...every([[TAVERN.x1, TAVERN.gate[1]], [TAVERN.x1, TAVERN.y1]]), ...every([[BUS_WEST.x0, BUS_WEST.y0], [BUS_WEST.x0, BUS_WEST.y1]]), [-345, 129.6], ...every([[-349.2, 143.9], [-349.2, 149.4]]), ...every([[-349.2, 151], [-349.2, 163]])];
+export const WEST_SOLID: Pt[] = [...WASH_POSTS, ...SOUTH_END, ...every([[-135, 204.8], [-137.2, 209.6]]), ...every([[-194.2, 218], [-191, 217.9]]), ...every([[-177.2, 217], [-171, 215.9]]), [-194.9, 217.8], [-170.8, 215.3], [-153.5, 211.6], [-282.3, 60.6], [-255.6, 218.6], [-285.4, 218.6], [-242.2, 208.7], [-228, 219.8], [-222.4, 219.8], ...every([[LOLA_TERRACE.x1, LOLA_TERRACE.y0], [LOLA_TERRACE.x1, LOLA_TERRACE.gate - 0.9]]), ...every([[LOLA_TERRACE.x1, LOLA_TERRACE.gate + 0.9], [LOLA_TERRACE.x1, LOLA_TERRACE.y1]]), ...QUAY_WALL.flatMap((p) => p.slice(1).flatMap((q, i) => every([p[i], q]))), ...every([GALLERY_STEPS[0], GALLERY_STEPS[1]]), [-223, 81.9], ...HEDGE.slice(1).flatMap((p, i) => every([HEDGE[i], p])), ...every(PICKET), ...every(STONES), ...every(CREAM), ...[SHED.o[0], SHED.o[1]].flatMap((o) => every([along(SHED.t[0], o), along(SHED.t[1], o)])), ...SHED.t.flatMap((t) => every([along(t, SHED.o[0]), along(t, SHED.o[1])])), ...WEST_POLES, ...WEST_SIGNS.map(([x, y]): Pt => [x, y]), [WEST_RING.x, WEST_RING.y],
   ...STALLS.flatMap(([x, y, l, a]) => { const c = Math.cos((a * Math.PI) / 180) * l / 2, s = Math.sin((a * Math.PI) / 180) * l / 2; return every([[x - c, y - s], [x + c, y + s]]); })];
