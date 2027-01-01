@@ -694,3 +694,11 @@ Three street pictures of June 2026 from Маршал Тито with the real plac
 - **Less sure:** the motorcycle shop is on the map and something like a machine stands at y -217; the money changer is on the map only, its place is guessed. All other windows of the lower row are guessed; cars hide them.
 - **Different:** nobody can walk on the gallery yet, and the dark gap leads nowhere. The ramp at the south end is missing. The flat map shows the old roof. The south wall of `gtc-south` is guessed.
 - The ground floors of the three grey blocks behind the arcade are bare walls now, nobody sees them: as many shop windows went as came.
+
+## Up on the gallery of the arcade (1.176.22)
+The same three street pictures, and the ways of OpenStreetMap.
+
+- **Seen:** a dark gap with steps in the low row at y -194, a white slope at its south end, people up there in front of the shops.
+- **From OpenStreetMap:** five metres of steps at y -168.6 from the car park up to x -113, and the way that goes on from their head along the south wall to the square. So that way is level with the square now (`WAYS` in `shared/heights.ts`); the terrain from space had laid it on a slope.
+- **How it works:** the low row stops nobody by its outline (`gtc-front-s`, `gtc-front-n`); `gallery` and `galleryEdge` in `shared/steps.ts` say how high one stands and where the parapet is. `rails` in a Look: the railing of a terrace only on some sides.
+- **Guessed:** the number of steps, the width of both stairs, how the north end of the gallery closes.

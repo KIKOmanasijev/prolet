@@ -6,6 +6,7 @@ import { CONTAINERS, HUTS, LAWN, PASSAGE, PASSAGE_POSTS, RICE_LAMPS, RUBBER, STA
 import { TERRACES } from '../../shared/centre-looks.js';
 import { OX, OY, type World } from '../../shared/world.js';
 import { heightAt } from '../../shared/heights.js';
+import { GALLERY } from '../../shared/steps.js';
 import { bend, levelled } from './land.js';
 import { many, Shape, type V3 } from './shape.js';
 import type { Lit } from './town.js';
@@ -60,6 +61,19 @@ export function centre(world: World, lit: Lit[]) {
   levelled([roof], 0, () => {
   for (const [[x0, y0], [x1, y1]] of PASSAGE) roof.tint('#d9d6cd').box(x0 + OX, top0, y0 + OY, x1 + OX, top0 + 0.4, y1 + OY, 1, 'udew');
   for (const [x, y] of PASSAGE_POSTS) roof.tint('#3c3f44').box(x + OX - 0.2, heightAt(x + OX, y + OY) - 0.1, y + OY - 0.2, x + OX + 0.2, top0, y + OY + 0.2, 1, 'nsew');
+
+  /* ---- the gallery of the arcade: the stairs through the gap in the low row, the ones at its south end, their white parapets ---- */
+  { const g = GALLERY, N = 17, [a, b] = [g.well[0] + OY, g.well[1] + OY], w = (g.east - g.top) / N, r = (g.high - g.low) / N, X = (x: number) => x + OX, GREY = ['#b5afa2', '#aaa498'];
+    for (let k = 0; k < N; k++) roof.tint(GREY[k % 2]).box(X(g.east - (k + 1) * w), g.low - 0.3, a + 0.06, X(g.east - k * w), g.low + (k + 1) * r, b - 0.06, 1, 'uens');
+    for (const [n, e] of [[g.north, g.well[0]], [g.well[1], g.south]]) roof.tint('#a9a59b').box(X(g.west), g.high, n + OY, X(g.front - 0.08), g.high + 0.025, e + OY, 1, 'u');
+    roof.tint('#b5afa2').box(X(g.west - 0.05), g.high - 0.2, a - 0.1, X(g.top), g.high, b + 0.1, 1, 'ud');
+    roof.tint('#f2f0ea'); for (const z of [a, b]) { roof.box(X(g.top + 0.1), g.high - 0.02, z - 0.06, X(g.front - 0.05), g.high + 0.92, z + 0.06, 1); }
+    const slope = (p: V3, q: V3, t: V3, deep: number) => { const up = (v: V3, h: number, o: number): V3 => [v[0] + t[0] * o, v[1] + h, v[2] + t[2] * o]; for (const o of [-0.05, 0.05]) { roof.quad(up(p, -deep, o), up(q, -deep, o), up(q, 0.92, o), up(p, 0.92, o)); roof.quad(up(q, -deep, o), up(p, -deep, o), up(p, 0.92, o), up(q, 0.92, o)); } roof.quad(up(p, 0.92, -0.05), up(p, 0.92, 0.05), up(q, 0.92, 0.05), up(q, 0.92, -0.05)); roof.quad(up(q, 0.92, -0.05), up(q, 0.92, 0.05), up(p, 0.92, 0.05), up(p, 0.92, -0.05)); };
+    for (const z of [a + 0.05, b - 0.05]) slope([X(g.east), g.low, z], [X(g.front), g.low + ((g.east - g.front) / (g.east - g.top)) * (g.high - g.low), z], [0, 0, 1], 0.2);
+    const [p, q, e] = g.way, z0 = g.south + OY, z1 = g.edge + OY, M = 18, u = (e - q) / M, h = (g.high - g.low) / M;
+    for (let k = 0; k < M; k++) roof.tint(GREY[k % 2]).box(X(e - (k + 1) * u), g.low - 0.3, z0, X(e - k * u), g.low + (k + 1) * h, z1, 1, 'uens'); roof.tint('#a9a59b').box(X(p), g.low - 0.3, z0, X(q), g.high + 0.02, z1, 1, 'uswn');
+    roof.tint('#f2f0ea').box(X(p + 1), g.high - 0.02, z1 - 0.1, X(q), g.high + 0.92, z1, 1); roof.box(X(q), g.high - 0.02, z0 - 0.1, X(g.front), g.high + 0.92, z0, 1);
+    slope([X(e), g.low, z1 - 0.05], [X(q), g.high, z1 - 0.05], [0, 0, 1], 0.2); slope([X(e), g.low, z0 + 0.05], [X(g.front), g.low + ((e - g.front) / (e - q)) * (g.high - g.low), z0 + 0.05], [0, 0, 1], 0.2); }
 
   /* ---- the terrace in front of the towers: a black flat roof on thin posts, small cypresses along the edge ---- */
   { const [x0, y0, x1, y1] = [-185.3, -277.8, -177.7, -253.5], G = Math.max(heightAt(x1 + OX, y0 + OY), heightAt(x1 + OX, (y0 + y1) / 2 + OY)), f = G + 3.6, t = f + 2.55; roof.tint('#33373c').box(x0 + OX, t, y0 + OY, x1 + OX, t + 0.22, y1 + OY, 1);

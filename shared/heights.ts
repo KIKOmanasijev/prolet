@@ -10,7 +10,7 @@ import { hillAt, up } from './ponikva.js';
 import { hubFloor } from './greenhub.js';
 import { gymFloor } from './gym.js';
 import { homeFloor } from './homes.js';
-import { tread } from './steps.js';
+import { gallery, tread } from './steps.js';
 import { OX, OY } from './world.js';
 
 /**
@@ -36,6 +36,8 @@ export const WAYS: [[number, number, number][], number, number, 'less'?][] = [
   [[[-41, -199, 0.5], [-72, -254, 0.6]], 28, 26],
   // The car park between Маршал Тито and the shopping centre is level, from the shops to the street; the satellites leaned it against the tower
   [[[-110, -156, 2.5], [-100, -156, 2.5]], 7, 20], [[[-101, -180, 1.45], [-102, -205, 1.45], [-104, -231, 1.4]], 14.5, 12],
+  // The way from the square along the south wall of the arcade is level with its gallery
+  [[[-118.3, -167.8, 4.35], [-134, -167.5, 4.42], [-148, -167, 4.5]], 2, 5],
   [[[-65, -126, 1.35], [-74, -155, 1.45], [-79.5, -190, 1.45], [-89, -230, 1.4], [-98, -255, 1.05], [-112, -282, 1.2], [-121, -295, 1.5], [-141, -327, 2.6], [-164, -364, 4]], 8, 24], // Маршал Тито
   [[[-76, -297, 1], [-70, -308, 1.6], [-69, -320, 3.1], [-68, -332, 4.6], [-66, -362, 7.4]], 12, 26], [[[-76, -297, 1], [-121, -295, 1.5]], 8, 14], // Браќа Ставреви, the bridge
   [[[-122, -371, 3.4], [-114, -357, 3], [-91, -319, 1.6], [-76, -297, 1]], 7, 10],
@@ -93,7 +95,7 @@ export function heightAt(x: number, y: number) {
   return dug(x, y, (ground[k] * (1 - a) + ground[k + 1] * a) * (1 - b) + (ground[k + SIDE] * (1 - a) + ground[k + SIDE + 1] * a) * b);
 }
 /** How far above that ground one stands: in the police station, or on the stairs beside the exchange office. */
-export function rise(x: number, y: number) { if (up(x)) return 0; const t = tread(x - OX, y - OY) ?? gymFloor(x, y) ?? hubFloor(x, y) ?? homeFloor(x, y); return t === null ? indoors(x, y) : t - heightAt(x, y); }
+export function rise(x: number, y: number) { if (up(x)) return 0; const q = gallery(x - OX, y - OY); if (q !== null) return Math.max(0, q - heightAt(x, y)); const t = tread(x - OX, y - OY) ?? gymFloor(x, y) ?? hubFloor(x, y) ?? homeFloor(x, y); return t === null ? indoors(x, y) : t - heightAt(x, y); }
 /** How steep it is that way: 0.1 climbs one metre in ten. dx, dy: any length. */
 export function slope(x: number, y: number, dx: number, dy: number) {
   const l = Math.hypot(dx, dy); if (!l) return 0;

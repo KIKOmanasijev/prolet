@@ -85,12 +85,18 @@ it('the shop floor goes around the south end of the grey block, and the birches 
   const t = (x: number, y: number) => world.tiles[Math.floor(y + OY) * W + Math.floor(x + OX)];
   for (const x of [-144, -130, -117]) { expect(t(x, -172)).toBe(T.Building); expect(t(x, -168.5)).not.toBe(T.Building); }
   const near = (x: number, y: number) => world.props.some((p) => p.kind === 'tree' && p.v === 1 && Math.hypot(p.x - OX - x, p.y - OY - y) < 2.5);
-  for (const [x, y] of [[-87, -180.5], [-87.5, -174.5], [-85, -174], [-112, -166.5]]) expect(near(x, y), `${x}, ${y}`).toBe(true);
+  for (const [x, y] of [[-87, -180.5], [-87.5, -174.5], [-85, -174], [-110.3, -165.8]]) expect(near(x, y), `${x}, ${y}`).toBe(true);
 });
 
-it('the arcade at the car park has a low row under its gallery, and the shops above are level with the square', async () => {
-  const { BUILDINGS } = await import('../shared/world.js'), { ON_TERRACE } = await import('../shared/centre.js'), { LOOKS } = await import('../shared/looks.js'), { SPOTS } = await import('../shared/firms.js');
-  const low = BUILDINGS.find((b) => b[3] === 'gtc-front')!, high = BUILDINGS.find((b) => b[3] === 'gtc-podium')!;
-  expect(Math.max(...low[2].map((p) => p[0])) - Math.max(...high[2].map((p) => p[0]))).toBeCloseTo(4, 1); expect(Math.abs(ON_TERRACE['gtc-front'] + LOOKS['gtc-front'].low! - ON_TERRACE['gtc-podium'])).toBeLessThan(0.2);
-  const s = SPOTS.flat().find((q) => q.where === 'Трговски центар' && Math.abs(q.y + 219.87) < 0.1)!; expect(s.x).toBe(-112);
+it('the shops of the arcade are level with the square, on a gallery one can climb to from the car park', async () => {
+  const { ON_TERRACE } = await import('../shared/centre.js'), { LOOKS } = await import('../shared/looks.js'), { SPOTS } = await import('../shared/firms.js'), { stuck } = await import('../shared/solid.js'), { heightAt, rise } = await import('../shared/heights.js'), { GALLERY } = await import('../shared/steps.js');
+  for (const id of ['gtc-front-s', 'gtc-front-n']) expect(Math.abs(ON_TERRACE[id] + LOOKS[id].low! - ON_TERRACE['gtc-podium'])).toBeLessThan(0.2);
+  const free = (x: number, y: number) => !stuck(world, x + OX, y + OY), at = (x: number, y: number) => heightAt(x + OX, y + OY) + rise(x + OX, y + OY);
+  // From the car park through the gap up to the gallery, along it to both ends, over to the square, and down the steps in the south
+  const walk: [number, number][] = [[-109, -193.5], [-115, -193.5], [-114.5, -239], [-114.5, -168], [-150, -168], [-114.5, -168], [-107, -168]]; let last = at(...walk[0]);
+  for (let k = 1; k < walk.length; k++) for (let t = 0; t <= 1; t += 0.001) { const x = walk[k - 1][0] + (walk[k][0] - walk[k - 1][0]) * t, y = walk[k - 1][1] + (walk[k][1] - walk[k - 1][1]) * t, h = at(x, y); expect(free(x, y), `${x.toFixed(1)}, ${y.toFixed(1)}`).toBe(true); expect(Math.abs(h - last), `step at ${x.toFixed(1)}, ${y.toFixed(1)}`).toBeLessThan(0.3); last = h; }
+  for (const y of [-239, -215, -193.5, -180, -170]) expect(at(-115, y)).toBeCloseTo(GALLERY.high, 1);
+  // Nobody walks over the parapet
+  for (let y = -240; y < -169; y += 0.5) if (y < -195.2 || y > -191.8) expect(free(-112.5, y), `parapet ${y}`).toBe(false);
+  const shop = SPOTS.flat().find((q) => q.where === 'Трговски центар' && Math.abs(q.y + 219.64) < 0.1)!; expect(shop.x).toBe(-112);
 });

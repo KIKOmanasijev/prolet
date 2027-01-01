@@ -35,6 +35,7 @@ import { marketBlocks, marketPosts, marketStallAt } from './market.js';
 import { firmBlocks, firmPosts } from './firms.js';
 import { homeTables, homeTiles, HOME, SLOTS } from './homes.js';
 import { beside as besideOf, LAWNS, laySouth, openSouth, SOUTH_BUILDINGS, SOUTH_PLACES, SOUTH_TREES, southSolid } from './south.js';
+import { GALLERY, galleryEdge } from './steps.js';
 import { FORECOURT, OUTER, PARKINGS, PITCHES, PROMENADES, SIGNS, STREETS, WALKS } from './town.js';
 
 export { H, OX, OY, TOWN, TX, TY, W };
@@ -522,6 +523,8 @@ export function buildWorld(): World {
   // The fountain of the centre is a pool, not jets: nobody walks through it
   filled(RICE, (tx, ty) => { solid[idx(tx, ty)] = 1; });
   each((tx, ty) => { const x = tx + 0.5 - OX, y = ty + 0.5 - OY; if ((x > STAIRS[0][0] && x < STAIRS[1][0] && y > STAIRS[0][1] - 0.4 && y < STAIRS[1][1] + 0.4)) solid[idx(tx, ty)] = 1; });
+  // The gallery on the low row of the arcade: open up there, closed along its parapet
+  for (let y = GALLERY.north + 0.5; y < GALLERY.edge + 1; y++) for (let x = GALLERY.way[0]; x < GALLERY.way[2]; x++) { const i = idx(Math.floor(x + OX), Math.floor(y + OY)); if (x > GALLERY.west && x < GALLERY.front && y < GALLERY.south) { tiles[i] = T.Plaza; solid[i] = 0; } if (galleryEdge(x, y)) solid[i] = 1; }
   for (const [x, y] of PASSAGE_POSTS) at(x, y);
   for (const [x, y] of TOWERS) for (const j of [-1, 0]) for (const i of [-1, 0]) at(x + i + 0.5, y + j + 0.5);
   for (const [x, y, w, d] of HUTS) for (let j = -d / 2; j < d / 2; j++) for (let i = -w / 2; i < w / 2; i++) at(x + i + 0.5, y + j + 0.5);

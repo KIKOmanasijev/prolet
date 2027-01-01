@@ -49,8 +49,8 @@ function kindOf(world: World, tx: number, ty: number) {
 export const fenced = (world: World, tx: number, ty: number) => kindOf(world, tx, ty) === 2;
 const hash = (x: number, y: number) => Math.floor(x / 4) + 65536 * Math.floor(y / 4);
 
-/** The true outlines of the houses. Their squares leave out a strip along every slanted wall. One can go into the police station, the gym and Green Hub, so those have walls of their own. */
-export const OUTLINES: Pt[][] = [...BUILDINGS.filter((b) => b[3] !== STATION_ID && b[3] !== HOUSE_ID).map((b) => b[2]), ...[...BEYOND, ...SOUTH_BUILDINGS.filter((b) => b[0] !== 'premium')].map((b) => b[1])].map((p) => p.map(([x, y]): Pt => [x + OX, y + OY]));
+/** The true outlines of the houses. Their squares leave out a strip along every slanted wall. One can go into the police station, the gym and Green Hub, so those have walls of their own; the low row of the arcade carries a gallery, see galleryEdge in steps.ts. */
+export const OUTLINES: Pt[][] = [...BUILDINGS.filter((b) => b[3] !== STATION_ID && b[3] !== HOUSE_ID && !b[3]?.startsWith('gtc-front')).map((b) => b[2]), ...[...BEYOND, ...SOUTH_BUILDINGS.filter((b) => b[0] !== 'premium')].map((b) => b[1])].map((p) => p.map(([x, y]): Pt => [x + OX, y + OY]));
 export function within(x: number, y: number, p: Pt[]) {
   let r = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) { const [a, b] = p[i], [c, d] = p[j]; if (b > y !== d > y && x < ((c - a) * (y - b)) / (d - b) + a) r = !r; } return r;
 }
