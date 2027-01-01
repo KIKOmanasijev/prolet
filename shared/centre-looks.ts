@@ -37,9 +37,11 @@ export const CENTRE_LOOKS: Record<string, Look> = {
   // A long low shop hall under the trees (Телекабел). Above
   'w849623113': { floors: 1, low: 3.8, bay: 3.4, wall: '#e4e0d6', plinth: '#8f8a80', trim: '#c9c5ba', frame: '#e9e6de', front: [90, 180], up: '.', ground: 'SSES', side: 'S.', roof: 'flat', tiles: '#dedcd5', shops: 'cjkeex', ac: 0.4, faces: { 90: { ground: '=SESESSES', shops: '=ccjjkkee' } } },
   /* ---- north of ул. Маршал Тито ---- */
-  'w874438249': { ...OCHRE, shops: 'kmcoec' }, 'w874438250': { ...OCHRE, shops: 'mpbcek', faces: { 180: { ground: '=SESESES', shops: '=kkmmppm' }, 90: { ground: '=SS.', shops: '=mmx' } } }, 'w874438251': { ...OCHRE, front: [120, 180], shops: 'cckock' },
-  // Along Маршал Тито with a tiled roof (Стопанска банка), and the wing to the yard; from above and a little of it seen across the river
-  'w874438252': { ...OCHRE, front: [60, 90], shops: 'ooecpc', roof: 'hip', tiles: '#a65a40', rise: 2.6 },
+  'w874438249': { ...OCHRE, shops: 'kmcoec' }, 'w874438250': { ...OCHRE, shops: 'mpbcek', faces: { 180: { ground: '=SESESES', shops: '=kkmmppm' }, 90: { ground: '=SS.', shops: '=mmx' } } }, 'w874438251': { ...OCHRE, front: [60, 120, 180], shops: 'cckock', faces: { 90: { ground: '=ESSESES', shops: '=chhhkcx' } } },
+  // Стопанска банка: blue-grey panels with ribbons of windows, a white ground floor under a red band, a bare wall to the north, a tiled roof; seen across the river
+  'w874438252': { floors: 5, low: 3.6, tall: 2.85, bay: 3.4, wall: '#aab1bd', base: '#eceeee', plinth: '#8f9298', trim: '#c3c8d0', frame: '#f0f1f1', front: [60, 90], up: 'RRRR', ground: 'SSSSES', side: '.', yard: 'w.ww', roof: 'hip', tiles: '#a65a40', rise: 2.6, chimneys: 2, shops: 'oooooo', ac: 0.15, faces: { 90: { ground: '=SSSSES', shops: '=oooooo', pillars: '#eceeee', fascia: '#d03040' } } },
+  // The tobacconist "Триаголник": a flat grey roof over shutters and fridges; seen from the corner
+  'triagolnik': { floors: 1, low: 2.7, bay: 2.2, wall: '#cfcbc2', plinth: '#8f8a80', trim: '#7d8288', frame: '#3f4347', front: [315, 240], up: '.', ground: 'SES', side: 'S.', yard: '.', roof: 'flat', tiles: '#8f9399', eaves: '#5d6268', chimneys: 0, shops: 'mmm', ac: 0 },
   'w874438961': { ...OCHRE, floors: 3, wall: '#cdcdc7', plinth: '#56625e', frame: '#5f6d66', trim: '#8f9a94', front: [322], up: 'www', ground: 'www', side: 'www', yard: 'www', rise: 2.2, roof: 'hip', tiles: '#a65a40' }, // grey offices; seen
   // The bent house: cream, two floors of windows and a red tin mansard above. Seen
   'w874438255': { floors: 2, low: 3.6, tall: 3, bay: 3.1, wall: '#e0d3b4', plinth: '#9a948a', trim: '#efece4', frame: '#f4f3ef', front: [270, 300], up: 'WwW', ground: 'WwDW', side: 'w.w', yard: 'wWw', roof: 'flat', tiles: '#8d8474', top: { back: 0.4, wall: '#a83430', up: '.w.w', roof: 'hip', tiles: '#a83430' }, shops: 'oox', ac: 0.35 },
@@ -260,7 +262,8 @@ export const CENTRE_NAMES: { text: string; x: number; y: number; w: number; z: n
   { text: 'Lila', x: -194.5, y: -302.4, w: 3, z: 1, h: 0.9, bg: '#2456a4', fg: '#f0d23a' },
   { text: 'МАРКЕТ РИЧ', x: -172.9, y: -302.4, w: 2.8, z: 3.1, h: 0.6, bg: '#1f2023', fg: '#f4f2ee' }, { text: 'Healthy Bites', x: -179.2, y: -302.4, w: 2.6, z: 2.4, h: 0.6, bg: '#22302e', fg: '#35b09a', script: true }, { text: 'PREMIUM', x: -162.6, y: -302.4, w: 3.4, z: 3, h: 0.7, bg: '#33201c', fg: '#e9e2f4' }, { text: 'PREMIUM', x: -160.4, y: -305, w: 3, z: 3, h: 0.6, bg: '#33201c', fg: '#b08a4a' },
   { text: 'ZEGIN АПТЕКА', x: -168.3, y: -302.4, w: 5.2, z: 2.45, h: 0.8, bg: '#1d2f6e', fg: '#f0d23a' },
-  { text: 'СТОПАНСКА БАНКА', x: -170, y: -348.2, w: 6, z: 3.2, h: 0.7, bg: '#f2f0ea', fg: '#2456a4' }, // listed
+  { text: 'СТОПАНСКА БАНКА', x: -172.4, y: -352, w: 4.6, z: 3.2, h: 0.6, bg: '#d03040', fg: '#f7f5f2' }, { text: 'СТОПАНСКА БАНКА', x: -168.4, y: -345.8, w: 4.6, z: 3.2, h: 0.6, bg: '#d03040', fg: '#f7f5f2' },
+  { text: 'ТРИАГОЛНИК', x: -183.1, y: -365.4, w: 2.4, z: 2.1, h: 0.45, bg: '#2a2c30', fg: '#f4f2ee' }, // the name is from the map
   // Димитар Влахов; seen
   { text: 'ЛЕО', x: -218.3, y: -289.6, w: 2.6, z: 3, h: 0.9, bg: '#8d8a86', fg: '#c2265e' },
   { text: 'NATALIJA', x: -226.4, y: -273.5, w: 2.4, z: 1.2, h: 0.9, bg: '#2f2d33', fg: '#d9b45a' },
@@ -331,7 +334,7 @@ export const CENTRE_TREES: [number, number, number][] = [
   // Along Димитар Влахов, old broad lindens between the parked cars; seen
   [-227, -281, 0], [-227.5, -266, 0], [-226.5, -252, 0], [-229, -241, 0], [-229.5, -216, 0], [-229.5, -200.5, 0], [-230, -188, 0], [-230, -176, 0], [-229, -166, 0], [-191, -167, 0], [-184, -167, 0], [-250, -232, 10],
   // Маршал Тито north of the crossing: plums and ball trees at the parked cars, lindens on the wall over the river; seen
-  [-164, -350, 7], [-158, -341, 0], [-155, -336, 7], [-148, -323, 7], [-145, -317.5, 0], [-146.5, -312, 6], [-143, -341, 0], [-137, -333, 0], [-132, -325, 0], [-126, -318, 0], [-121, -309, 0],
+  [-162, -347.5, 6], [-159.2, -343.5, 7], [-156.5, -339, 6], [-154, -334.5, 7], [-151.3, -330.5, 6], [-148.6, -326.5, 7], [-146.2, -322, 6], [-144, -317.8, 7], [-186, -366, 0], [-188.3, -366.8, 0], [-146.5, -312, 6], [-143, -341, 0], [-137, -333, 0], [-132, -325, 0], [-126, -318, 0], [-121, -309, 0],
   // ул. Димитар Влахов south of Mozzart: the big dark one after the last block, a fruit tree in the garden, old ones at the stone wall
   [-254.2, -93.6, 2], [-261.8, -86.4, 7], [-241.6, -152.6, 0], [-256, -115.6, 7], [-251.8, -118.4, 3],
   // The little park with the containers: two weeping birches and a round bush

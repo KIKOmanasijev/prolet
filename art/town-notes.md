@@ -744,3 +744,13 @@ Twelve street pictures (June 2026), the satellite picture at 55 m.
 - **Seen, mall from the bridge to the square:** Kontoplus.mk, КОНТОПЛУС, Luxury, ЗЛАТАР ФИЛЕ, ФОТО ФУЏИ, ВЕГОЕЛ (household things, toys, bicycles). Flats opposite from the corner: PREMIUM, ZEGIN, МАРКЕТ РИЧ, Healthy Bites.
 - **The green at the corner:** two hanging birches, a round catalpa, a low fence, two benches, four containers. High things lean 4 m to the east in the satellite picture, so the birches are placed from the street.
 - **Left out:** the notice board, the white wall around the tip of the green, the bicycles before ВЕГОЕЛ, the passage to the yard behind PREMIUM, the traffic lights, the arrows on the road, the fifth sign (name of a person).
+
+## Маршал Тито north of the bridge (1.176.28)
+No street pictures on the street itself: zoomed in from the quay across the river, from the bridge and from the corner of Eurolink (June 2026), and the satellite picture at 55 m.
+
+- **Seen:** Стопанска банка is a house of blue-grey panels with ribbons of windows, white piers and a red band over the ground floor, its entrance second from the north; a bare wall to the north. Before: ochre flats. TREND turns the corner.
+- **Measured from above:** eight trees before both houses, round green ones and dark red ones in turn, 4.5 m apart; cars stand across the street, noses to the river. Six of about ten are in the game (new ones only at the end of BEND_CARS).
+- **Seen from the corner:** the kiosk between the bank and the offices, under two lindens. Its name Триаголник is from the map, its depth a guess.
+- **Level:** street and quay are within 20 cm of each other there, as in the game.
+- **Left out:** the teal sign of the shop beside TREND (behind trees), what the last two shops before the bank sell, the ramp to the bank, cypresses and a grey container north of it, the bus stop sign, low junipers on the island.
+- **Map:** the black bar at y -350 beside the river was an old flaw of the picture. After changes north of y -350 run `npx tsx art/south.ts` too, without arguments.

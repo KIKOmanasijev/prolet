@@ -98,6 +98,7 @@ export const CENTRE: [BuildingStyle, number, Pt[], string][] = [
   // A low row of shops, half below the car park, carries a gallery; the shops of the arcade stand four metres back on it, level with the square
   ['shop', 0, [[-119.9, -223.5], [-116, -223.5], [-116, -174.6], [-119.9, -174.6]], 'gtc-podium'], ['shop', 0, [[-119.9, -241.2], [-112, -241.2], [-112, -223.5], [-119.9, -223.5]], 'gtc-north'], ['shop', 0, [[-145.5, -174.5], [-116, -174.5], [-116, -169], [-145.5, -169]], 'gtc-south'], ['shop', 0, [[-115.9, -192], [-112, -192], [-112, -169], [-115.9, -169]], 'gtc-front-s'], ['shop', 0, [[-115.9, -218.8], [-112, -218.8], [-112, -195], [-115.9, -195]], 'gtc-front-n'], ['shop', 0, [[-146, -257], [-134, -257], [-134, -248.5], [-146, -248.5]], 'gtc-wing'], ['shop', 0, [[-134, -257], [-112.5, -257], [-112.5, -248.5], [-134, -248.5]], 'gtc-sport'],
   ['shop', 1, [[-185.5, -278], [-177.5, -278], [-177.5, -253.3], [-185.5, -253.3]], 'towers-annex'],
+  ['shop', 0, [[-182, -366.4], [-184.2, -364.4], [-180.6, -358], [-177.8, -359.8]], 'triagolnik'], // the kiosk under the lindens where two streets meet
   // The closed row of shop houses on the quay across the river: missing in OpenStreetMap, outlines by eye from above, about three metres
   ['house', 0, [[-64, -352], [-49, -352], [-49, -332], [-64, -332]], 'quay-1'], ['house', 1, [[-65, -332], [-51, -332], [-51, -321], [-65, -321]], 'quay-2'],
   ['house', 2, [[-65, -321], [-50, -321], [-50, -307], [-65, -307]], 'quay-3'], ['house', 0, [[-67, -306], [-50, -306], [-50, -300], [-65, -299]], 'quay-4'],
@@ -254,7 +255,10 @@ export const CONTAINERS: [number, number, string][] = [[-147, -300.5, '#1f5a34']
 export const SQUARE_CARS: [number, number, number][] = [[-165.2, -284.6, Math.PI], [-169, -284.3, Math.PI - 0.03], [-172.8, -284.7, Math.PI + 0.04], [-199.6, -290.5, Math.PI / 2]];
 /** In front of the offices in the bend at the quay. */
 export const BEND_CARS: [number, number, number][] = [[-195.2, -363.7, 2.516], [-197.7, -361.7, 2.466], [-200.2, -359.8, 2.486], [-202.8, -357.8, 2.536], [-205.3, -355.9, 2.4560000000000004],
-  /* on the grass beside the grey block, in front of the Red Cross */ [-112.6, -372, 1.45], [-114.8, -377.2, 1.3], [-29.6, -608.6, 3.02], [-33.3, -609.4, 3.1]];
+  /* on the grass beside the grey block, in front of the Red Cross */ [-112.6, -372, 1.45], [-114.8, -377.2, 1.3], [-29.6, -608.6, 3.02], [-33.3, -609.4, 3.1],
+  // Маршал Тито before the bank and the flats: they stand across the street, noses to the river. From above; new ones only at the end
+  [-154.7, -345.3, 1.7], [-152.6, -342.3, 1.72], [-149, -336.2, 1.68], [-145.6, -329.8, 1.71], [-143.1, -326.3, 1.7], [-139.1, -320, 1.69],
+];
 /** Cars with their noses to the deck on Димитар Влахов, between the trees and the pavilions. */
 export const VLAHOV_CARS: [number, number, number][] = [-262, -258.6, -255.2, -247.6, -244.2, -236.8].map((y, i) => [-227.1, y, 1.72 + (i % 3) * 0.06]);
 /** The small triangle of grass across from Стоковната, inside a low iron fence. */
