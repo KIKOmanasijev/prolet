@@ -744,3 +744,23 @@ Twelve street pictures (June 2026), the satellite picture at 55 m.
 - **Seen, mall from the bridge to the square:** Kontoplus.mk, КОНТОПЛУС, Luxury, ЗЛАТАР ФИЛЕ, ФОТО ФУЏИ, ВЕГОЕЛ (household things, toys, bicycles). Flats opposite from the corner: PREMIUM, ZEGIN, МАРКЕТ РИЧ, Healthy Bites.
 - **The green at the corner:** two hanging birches, a round catalpa, a low fence, two benches, four containers. High things lean 4 m to the east in the satellite picture, so the birches are placed from the street.
 - **Left out:** the notice board, the white wall around the tip of the green, the bicycles before ВЕГОЕЛ, the passage to the yard behind PREMIUM, the traffic lights, the arrows on the road, the fifth sign (name of a person).
+
+## Маршал Тито north of the bridge (1.176.28)
+No street pictures on the street itself: zoomed in from the quay across the river, from the bridge and from the corner of Eurolink (June 2026), and the satellite picture at 55 m.
+
+- **Seen:** Стопанска банка is a house of blue-grey panels with ribbons of windows, white piers and a red band over the ground floor, its entrance second from the north; a bare wall to the north. Before: ochre flats. TREND turns the corner.
+- **Measured from above:** eight trees before both houses, round green ones and dark red ones in turn, 4.5 m apart; cars stand across the street, noses to the river. Six of about ten are in the game (new ones only at the end of BEND_CARS).
+- **Seen from the corner:** the kiosk between the bank and the offices, under two lindens. Its name Триаголник is from the map, its depth a guess.
+- **Level:** street and quay are within 20 cm of each other there, as in the game.
+- **Left out:** the teal sign of the shop beside TREND (behind trees), what the last two shops before the bank sell, the ramp to the bank, cypresses and a grey container north of it, the bus stop sign, low junipers on the island.
+- **Map:** the black bar at y -350 beside the river was an old flaw of the picture. After changes north of y -350 run `npx tsx art/south.ts` too, without arguments.
+
+## The west side of Димитар Влахов, from the hotel to the butcher (1.176.29)
+A whole block was a wood in the game: OpenStreetMap has no houses there, and what has no house is planted. 21 houses `dv-*` in `shared/centre.ts`. Looked at in street pictures of June 2026 every ten metres from y -331 to -236 and in the satellite picture at 55 m.
+
+- **Seen:** the fronts of the eight houses on the street from north to south, their order, storeys, colours, balconies, doors and shops: Hotel City In, Термосол, the low shop, the dry cleaner and the flower shop under the vine, the second ЛЕО with the language school, Давид Компјутери, the beige house, the one of yellow brick, the butcher. Signs with a surname say only what the place is.
+- **Measured:** the edges between the fronts from two cameras (half a metre), depths from above. The front line is x -237: the street pictures say so, the satellite picture shows the roofs two metres further east.
+- **From above only:** the eleven houses behind (`dv-back-*`): place, size and colour of the roof; walls, storeys and windows are guesses. The white canvas roofs are a restaurant (Огниште on the map), its entrance is a guess.
+- **At the crossing:** A1 and Western Union between Lila and Healthy Bites, the photo studio at the corner (its south wall is bare), two more zebra crossings, posts before the toy shop and along the west kerb, ball trees and plums with cars at an angle before the land registry, the kiosk of the square 4 m further north.
+- **Left out:** the timber roof over the terrace of the hotel, the vine on the front of the flower shop, the steps of the photo studio and of Термосол, the gate of the yard beside the butcher, road arrows, the green bell for glass, road signs, what the shop in the beige house sells.
+- The pictures of the map view are painted by `art/mends.ts` (`VLAHOV_BLOCK`, `PAINTED`).

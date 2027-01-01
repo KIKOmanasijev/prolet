@@ -27,6 +27,10 @@ export const YARDS: Pt[][] = [
 ];
 /** Paved from wall to wall, only over grass: the block between ул. Скопска and ул. Пере Тошев, the strip in front of the fitness centre south of it, shop fronts on ул. Тодосија Паунов. */
 export const PAVES: Pt[][] = [
+  // Димитар Влахов: before the houses on its west side, the terrace and the car park of the hotel, the yard beside the butcher; seen
+  [[-237.2, -306.5], [-233.5, -306.5], [-233.5, -228.5], [-237.2, -228.5]], [[-242, -327.5], [-232.5, -327.5], [-232.5, -306], [-236, -306], [-236, -316], [-242, -316]],
+  [[-246, -349.5], [-235, -349.5], [-228.5, -341], [-229, -327], [-234.3, -327], [-234.3, -339], [-246, -339]], [[-247.2, -237.2], [-236, -237.2], [-236, -229.5], [-245.2, -229.5]],
+  [[-189, -364], [-186, -369.5], [-167, -369.5], [-157, -356], [-147, -339], [-140, -327], [-147, -318], [-151.4, -319.7], [-164.4, -339.5], [-175.5, -356.8], [-180.9, -353.4], [-187.7, -363.8]], // before the bank and around the kiosk under the lindens, seen
   [[-110, -258], [-101, -258], [-95, -241], [-97, -238], [-110, -240]], // the pavement before the painted stairs, seen
   [[-97, -219], [-92, -219], [-92, -224], [-97, -224]], // under the kiosk and the billboard at the car park of the centre
   [[-686, 80], [-671.7, 74.2], [-648.3, 62.5], [-623.3, 55], [-591.7, 45], [-575, 85], [-567.5, 111.7], [-564.2, 134.2], [-565, 146.7], [-569.7, 155], [-677.5, 158.7]],
