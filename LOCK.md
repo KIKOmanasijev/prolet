@@ -5,4 +5,3 @@ Written by `scripts/claim.mjs` on `main`; do not edit by hand. This file is publ
 | Id | Who | Works on | Areas | Version | Since | Last sign of life |
 | --- | --- | --- | --- | --- | --- | --- |
 | c8dba5 | Daniel Trajcov | town appears sooner: fewer and cheaper graphics programs | src/three/ready.ts, src/three/pool.ts, src/three/view.ts, src/three/shade.ts, src/three/smoke.ts, src/three/exhaust.ts, src/three/farsun.ts | 1.110.0 | 2026-12-30T20:29:10Z | 2026-12-30T21:06:34Z |
-| 1a40ef | Ivan Sandev | GSP and Lollipop street front like in real life | src/three/gsp.ts, shared/gsp.ts, src/three/facade.ts, src/three/shops.ts, src/three/town.ts, src/three/behind.ts | 1.176.46 | 2027-01-01T19:26:29Z | 2027-01-01T19:30:02Z |
