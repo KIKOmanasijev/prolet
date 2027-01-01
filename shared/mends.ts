@@ -27,6 +27,7 @@ export const YARDS: Pt[][] = [
 ];
 /** Paved from wall to wall, only over grass: the block between ул. Скопска and ул. Пере Тошев, the strip in front of the fitness centre south of it, shop fronts on ул. Тодосија Паунов. */
 export const PAVES: Pt[][] = [
+  [[-73, -301.5], [-69, -305], [-67, -304.5], [-66.6, -291], [-69.5, -291.5]], // before Мики Дент and Сарита
   // The east side of Димитар Влахов: before Prime, the garden and the garages, the steps of the dentist, the old asphalt behind
   [[-245.6,-107.1],[-243,-105.4],[-260.5,-85.6],[-262.6,-87.4]], [[-262.6,-87.4],[-261.7,-86.6],[-272.5,-74.5],[-268.4,-70.9],[-272.8,-65.2],[-280.1,-65.2],[-281.4,-66.2]], [[-292, -38.6], [-294.8, -30.5], [-299, -32], [-296.3, -40]], [[-303, -29], [-296, -29], [-296, -23], [-303, -23]], [[-313, -2.5], [-311, -2.5], [-311.6, 8.5], [-315.6, 8.5]], [[-254, -47.5], [-244.5, -45.5], [-236.5, -41], [-240.5, -32.5], [-247.5, -35.5], [-253, -42]],
   // Димитар Влахов: before the houses on its west side, the terrace and the car park of the hotel, the yard beside the butcher; seen

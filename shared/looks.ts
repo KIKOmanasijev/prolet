@@ -313,7 +313,12 @@ export const NAMES: Name[] = [
   { text: 'БУРЕ', x: -131.5, y: -136, w: 4.2, z: 2.4, bg: '#4c2f1c', fg: '#ffc14d' }, // listed
   ...CENTRE_NAMES,
   // On the quay across the river; seen
-  { text: 'САРИТА 2', x: -64.7, y: -298, w: 3, z: 3.2, h: 0.7, bg: '#1f2023', fg: '#f4f2ee' }, { text: 'fashion·iva', x: -62.9, y: -292, w: 3.6, z: 3.2, h: 0.7, bg: '#9a9c9f', fg: '#f4f2ee' },
+  { text: 'САРИТА 2', x: -63.8, y: -286.6, w: 2.4, z: 3.1, h: 0.5, bg: '#1f2023', fg: '#f4f2ee' }, { text: 'INTIMO', x: -64.7, y: -293, w: 2.4, z: 3.1, h: 0.45, bg: '#efe8e6', fg: '#c8324a' },
+  { text: 'fashion·iva', x: -61.2, y: -280.2, w: 2.5, z: 2.8, h: 0.6, bg: '#17181b', fg: '#f4f2ee' }, { text: 'SILK ROAD BANK', x: -57.1, y: -273.8, w: 5.4, z: 3.35, h: 0.5, bg: '#a3a5a8', fg: '#1f2548' },
+  { text: 'МИКИ ДЕНТ', x: -65, y: -299.2, w: 1.9, z: 3.95, h: 0.5, bg: '#dfeaf4', fg: '#1f5fa8' }, { text: 'СФЕРА', x: -65, y: -298.3, w: 2.6, z: 3, h: 0.4, bg: '#17181b', fg: '#e8dcc0' },
+  { text: 'ЦВЕЌАРНИЦА', x: -65.8, y: -305.7, w: 2.5, z: 2.75, h: 0.45, bg: '#f3e6e6', fg: '#c8324a' }, { text: 'ГАЛЕРИЈА ЏАНИ', x: -65.9, y: -315.1, w: 2.4, z: 2.95, h: 0.35, bg: '#c9d6dc', fg: '#b02a2a' },
+  { text: 'BLAGICA KITCHEN', x: -65.2, y: -322.2, w: 2.8, z: 2.95, h: 0.5, bg: '#17181b', fg: '#e8607a' }, { text: 'VI MOTORS', x: -64.7, y: -330.9, w: 4.2, z: 3, h: 0.6, bg: '#f1f1ef', fg: '#c8242c' },
+  { text: 'ФОТО', x: -63.9, y: -337.2, w: 1.6, z: 2.95, h: 0.35, bg: '#1a1a1c', fg: '#f0452e' }, { text: 'ГЕО КАРТА ИНЖЕНЕРИНГ', x: -63.2, y: -342.9, w: 3, z: 2.95, h: 0.5, bg: '#eef2f6', fg: '#1f5fa8' },
 ];
 
 /** Zebra crossings, from OpenStreetMap: the middle of each. More of them, with their ends: ZEBRAS in mends-data.ts. */

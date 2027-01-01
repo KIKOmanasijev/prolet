@@ -215,6 +215,7 @@ export const NORTH_LOOKS: Record<string, Look> = {
   'stav-hair': HOME([270], '#c6c7c9', 2, 'wBw', '=SESE', '=ccqq', { plinth: '#2f5588' }),
   'stav-parts': HOME([270], '#d3bb9f', 3, 'BBB', '=ESS', '=ooo', { base: '#dccab0', low: 3.5, railing: '#dadcde', roof: 'gable', tiles: '#a5503a' }),
   'stav-tiles': HOME([270], '#abacb0', 2, 'wB', '=DWW', 'x', { base: '#8f9094', tiles: '#7d4a3c' }),
+  'stav-cold': HOME([270], '#ddd0ae', 3, ['=BBB', '=BBB'], '=.SE.ES.w.', '=ooooooooo', { low: 3.6, bays: [[0.4, 1.95, 0.8, 0.5, 0.85, 2.05, 0.4, 1, 1.05]], sill: 0.45, frame: '#8d8f90', trim: '#b98a4a', railing: '#d9d7d0', tiles: '#a65a40' }),
   'hotel-leder': HOME([270, 90], '#5b5c62', 3, ['BBBBB', 'BBwBB'], '=SESES', '=kkkkk', { low: 3.7, base: '#1d1b1b', plinth: '#1d1b1b', frame: '#26262a', trim: '#b6b8bc', railing: '#d9dbdd', tiles: '#b06a50' }),
   'stav-terrace': HOME([90], '#b8a281', 2, 'BBBB', '=wwwww', 'x', { railing: '#f1f0ec', frame: '#f2f0ea', yard: 'w.w' }), 'stav-wine': HOME([90], '#f2f1ed', 2, 'BBw', '=wDwg', 'x', { plinth: '#6a2b29', railing: '#55585c' }),
   'stav-seven': HOME([66], '#efece4', 2, 'ww', 'w.w', 'x', { plinth: '#94755a' }), 'stav-lane': HOME([64], '#e3d8c3', 2, 'wBw', 'wDw'),
