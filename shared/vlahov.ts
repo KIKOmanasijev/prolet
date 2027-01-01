@@ -151,7 +151,12 @@ export const WEST_HOUSES: [BuildingStyle, number, Pt[], string][] = [
   ['house', 2, [[-256.0, -73.5], [-261.3, -65.6], [-254.2, -60.8], [-248.9, -68.7]], 'dv-82b'],
   ['house', 2, [[-268.6, -70.9], [-272.5, -65.1], [-267.5, -61.7], [-263.6, -67.5]], 'dv-garage'],
   ['house', 1, [[-269.5, -34.9], [-262.4, -32.0], [-264.6, -26.4], [-270.6, -28.9]], 'dv-back'],
-  ['house', 0, [[-302.6, -20.8], [-305.0, -14.2], [-297.5, -11.5], [-295.1, -18.1]], 'dv-ruin'],
+  ['house', 0, [[-302.5, -15.5], [-305.6, -6.0], [-298.3, -4.3], [-294.7, -14.0]], 'dv-wild'],
+  ['house', 2, [[-309.8, -4.6], [-310.6, 1.5], [-294.5, 3.6], [-293.2, -0.8]], 'dv-shed1'],
+  ['house', 2, [[-310.6, 1.9], [-311.2, 8.3], [-296.2, 9.2], [-294.5, 4.0]], 'dv-shed2'],
+  ['house', 2, [[-323.0, 43.1], [-323.4, 48.2], [-313.8, 48.6], [-313.6, 43.9]], 'dv-paint'],
+  ['house', 2, [[-324.4, 49.4], [-324.8, 53.8], [-318.9, 54.0], [-318.6, 49.8]], 'dv-fruit'],
+  ['house', 1, [[-339.0, -9.6], [-339.0, -6.6], [-332.8, -6.6], [-332.8, -9.6]], 'dv-red'],
   ['house', 1, [[-222.3, -75.3], [-211.2, -75.3], [-211.2, -67.8], [-222.3, -67.8]], 'dv-slope1'],
   ['house', 2, [[-235.4, -86.0], [-227.6, -83.8], [-229.0, -79.2], [-236.4, -81.5]], 'dv-slope2'],
   ['house', 0, [[-185.1, -101.0], [-175.0, -101.0], [-175.0, -90.0], [-185.1, -90.0]], 'dv-slope3'],
@@ -193,8 +198,8 @@ export const WEST_CARS: [number, number, number][] = [
 
 /** x, y, kind as in the other lists of trees; ten and more are conifers. */
 export const WEST_TREES: [number, number, number][] = [
-  [-275, -74, 1], [-281.5, -60.5, 2], [-284.6, -56.6, 2], [-293, -45.4, 1], [-262.2, -82.6, 0], [-258.2, -80.2, 7], [-247.5, -53, 0], [-203, -71.7, 0], [-290, -24.6, 2], [-287, -21, 3], [-281, -17.5, 1], ...[153.4, 156, 159.5].map((t, i): [number, number, number] => [...along(t, 7.5 + (i % 2) * 2), i % 4]), [-309, -4, 0], [-304, 4, 2], [-299, -8, 1], [-292, 2, 0],
-  [-329, -1, 0], [-330, 8, 1], [-332.5, 17, 2], [-334.5, 25, 0], [-336, 34, 1], [-337, 41, 2], // the big ones in front of the long block
+  [-275, -74, 1], [-281.5, -60.5, 2], [-284.6, -56.6, 2], [-293, -45.4, 1], [-262.2, -82.6, 0], [-258.2, -80.2, 7], [-247.5, -53, 0], [-203, -71.7, 0], [-290, -24.6, 2], [-287, -21, 3], [-281, -17.5, 1], ...[153.4, 156, 159.5].map((t, i): [number, number, number] => [...along(t, 7.5 + (i % 2) * 2), i % 4]), [-304, 4, 2], [-299, -8, 1], [-292, 2, 0],
+  [-326.3, -2, 2], [-330.3, 2, 2], [-330, 8.5, 2], [-332.5, 17, 2], [-333, 24, 2], [-335, 28.6, 0], [-336.5, 41, 2], [...along(182.5, 6.8), 0], // catalpas in front of the long block, a big lime at each greengrocer
   [-305, 63, 0], [-311, 63.3, 0], [-283, 61.5, 1], [-312, 84, 2], [-307, 97, 0], [-281, 92, 1], [-275, 96, 2], [-299, 119, 0],
   [-360, 74.5, 11], [-352, 88, 11], [-343.5, 119, 0], [-330, 111, 1], [-345, 118, 2],
 ];
@@ -204,9 +209,9 @@ export const WEST_POLES: Pt[] = [along(98.5, 4.4), along(123.5, 4.6), along(149,
 /** Where Дедо Мраз stands in the winter, across the street from the photo shop, and which way he looks: at the street. */
 export const CLAUS_AT = { at: along(145, 4.5), looks: headingAt(145) + Math.PI / 2 };
 /** Greengrocers: their tables under an awning. Middle, length, which way they look in degrees (270 west), stripes. */
-export const STALLS: [number, number, number, number, string, string][] = [[...along(178, 8), 7, 289, '#2f7a45', '#f0efe8'], [...along(210, 7.4), 6, 285, '#8fa3b5', '#dfe5ea'], [-326.6, 48, 5, 278, '#2f7a45', '#f0efe8'], [-343, 47.8, 5, 180, '#2f7a45', '#3a8a50']];
+export const STALLS: [number, number, number, number, string, string][] = [[...along(178.7, 7), 6.6, 289, '#2f6a45', '#3a7a52'], [...along(204.7, 7), 8.6, 285, '#7f97a6', '#8ba2b0'], [-326, 51.6, 4.6, 275, '#eceae4', '#e0ded8'], [...along(171.4, 6.3), 6.4, 289, '#39604a', '#456e56'], [...along(185.6, 7.6), 6, 289, '#8b8087', '#978c92'], [-343, 47.8, 5, 180, '#2f7a45', '#3a8a50']];
 /** Garden fences: the picket fence in the west, the stone wall and the low cream one in the east. */
-export const PICKET: [Pt, Pt] = [along(124, -5), along(137, -5)], STONES: [Pt, Pt] = [along(150.2, 5.2), along(166, 5.2)], CREAM: [Pt, Pt] = [along(124.5, 5.8), along(133.5, 5.8)];
+export const PICKET: [Pt, Pt] = [along(124, -5), along(137, -5)], STONES: [Pt, Pt] = [along(150.2, 5.2), along(161.6, 5.2)], CREAM: [Pt, Pt] = [along(141.6, 5.6), along(146.2, 5.6)];
 const every = ([a, b]: [Pt, Pt], step = 0.5) => { const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / step); return Array.from({ length: n + 1 }, (_, k): Pt => [a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n]); };
 /** A long red bench in front of the butcher's, its back to the houses. */
 export const WEST_BENCH: [number, number, number] = [...along(168, -5.4), Math.PI / 2 - 0.325];

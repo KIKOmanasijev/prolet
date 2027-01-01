@@ -775,3 +775,10 @@ A whole block was a wood in the game: OpenStreetMap has no houses there, and wha
 - From north to south, seen from the street: InnoVerse, the grey-blue block with Mozzart (w1046921808), the tan house with the farm shop and Вања (w1046921809, moved 2.5 m south, as from above), `dv-prime` with the butcher and Prime, the garden with the iron fence, `dv-82` with two garages, the lane, the bare brick house (four storeys), `vlahov-88` = the dentist, the empty plot, `dv-ruin`. Before this the shops hung one house too far north and the dentist stood where the ruin is.
 - From above only: `dv-82b`, `dv-back`, `dv-slope*`, `dv-long`, the tracks, the old asphalt. Their walls are a guess. Left out: posters of the dentist, potted trees, motorbikes, the red lean-to beside `dv-82`.
 - The kiosk place on the street moved to the empty plot beside the dentist, a house stands where it was.
+
+## ул. Димитар Влахов from the ruin to the roundabout (1.176.33)
+- **East side, north to south, seen:** the dentist (three storeys and a round corner tower with a tin cap), the overgrown plot, the brick ruin at the kerb, the stone wall, two sheds with tin roofs, the greengrocer under the big lime, ул. 22ри Октомври, the pink house with the next greengrocer, the paint shop ДиТ, the third greengrocer in a lean-to, the bakery PINGU at the corner. `dv-wild` is the tiled house in the garden behind the ruin; what 1.176.32 called the ruin stood 8 m too far north.
+- **Long block, south to north, seen:** РИМЕС, a passage, SaRa 2000, clothes, Славеј, an office, a passage, ИЛЕ; then the part that stands further out: a shop, ДИВА, a passage, two offices, the little red butcher's. ИЛЕ was on the wrong part before.
+- **West of the roundabout, seen:** TEKOM (lamps), PATOAST, the old house; the dark one with the red shop (w802551629) is not done, it lies beyond x -368.
+- **Taken out, not seen in any picture:** ЕЛИА, РАЗНОПРОМЕТ and CROATIA; Google has the last two somewhere around the roundabout.
+- **Guessed:** backs of the houses and sheds, what the offices are. **Left out:** the folding barriers on the square, adverts of the paint shop, scooters.
