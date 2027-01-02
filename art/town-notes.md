@@ -917,3 +917,9 @@ Seen in street pictures of June 2026 from sixteen spots and from above. Before, 
 - **Seen from the street:** the walls on ул. Пролетерски Бригади from x 500 to 612: the house with two garages and a covered terrace, the small shop, the terrace on a garage, the striped house with its part of bare bricks, the green house behind vines.
 - **Guessed:** all walls that do not face this street, and everything in the rows behind. Only their place, size and the colour of the roof are known.
 - **Left out:** the carport before the striped house, the glass veranda of `brig-n6` in detail, solar heaters, the covered car. The lane north at x 592 lies up to 8 m too far west at its mouth.
+
+## Around ул. Крсте Мисирков (1.176.61)
+- East of ул. Крсте Мисирков and on both sides of the upper ул. Рајко Жинзифов all houses `e…` had been invented. They are replaced by `mis-…` houses with outlines measured from above (x 556 to 697, y 35 to 190); the known outlines between x 503 and 634 got the walls seen from the street.
+- **Seen from the street:** the walls on ул. Иван Иванов - Балашо from x 503 to 690, on ул. Крсте Мисирков from y 60 to 170, and the hall of bare bricks at the small green.
+- **Guessed:** backs, `mis-c`, `-d`, `-e`, `-i`, `-j`, `-u`, `-w5`, `-w6`, `-f2`, `-g2`, the hall `w849621984`, all sheds.
+- **Left out:** attics of bare bricks, outside stairs, solar heaters, carports, the parasol, the swings on the green. North of ул. Балашо between x 550 and 593 the known outlines stand at the pavement, so there is no room for the front gardens that are really there.
