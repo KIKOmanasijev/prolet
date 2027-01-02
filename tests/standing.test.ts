@@ -17,6 +17,7 @@ const MEANT: [number, number, number, number, string][] = [
   [96, 99, 100, 103, 'the no stopping stand, seen on the road'],
   [-47, 46, -43, 61, 'the red and white posts along the hatched lines, seen'],
   [32, -14, 60, 32, 'the yards beside La Cucina'],
+  [-337, 288, -319, 311, 'the wire and the baskets of the asphalt court by the railway, seen'],
   [-237, 72, -106, 75, 'the lamps in the planted bed of the boulevard, seen'],
   [98, 90, 190, 190, 'the bed between the carriageways of Тодосија Паунов'],
   [145, 205, 195, 240, 'the bus station'],

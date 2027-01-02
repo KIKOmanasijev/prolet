@@ -871,3 +871,14 @@ Seen in street pictures of June 2026 from nine spots and from above.
 - **The island** is paved, its kerb black and yellow, with a lamp of five arms. Its traffic island in the north is only a tile and a sign here.
 - **Guessed:** all backs, the spelling Вел-Јан (the logo is drawn), the things in the yard.
 - **Left out:** the drink advertisement on the market (only painted cans), the white paint on the road, lettering on the courier's side wall, the cloths and nets.
+
+## The two streets south of the small roundabout, as far as the railway (1.176.55)
+Seen in street pictures of June 2026 from ten spots and from above. Tall buildings lean to the west in the aerial picture, about half a metre for each metre of height: outlines from OpenStreetMap are right, roofs measured there are not.
+- **Made-up houses removed:** e252, e253, e254, e255, e256, e2540, e2541, e2542, e3710, e3712. There are gardens, the railway bank, a court and a building site.
+- **New by the railway:** six floors, grey, blue frames round the balconies, an orange corner, the back still bare brick (`nova-w`, `-o`, `-n`, `-s`, one building in four parts), on a gravel lot; the small shed beside the crossing.
+- **The flats by the court** (w1047270028/29) have their balconies, closed and open, and shops below. The court: asphalt, wire, two baskets, a painted ring; willows, a birch and red plums round it.
+- **The eastern street:** the yellow house with the red band, posts with a chain between the street and the old lane, garden fences.
+- **The western street:** „Лебеди“ with its glass kiosk, the brick house with the green balcony, the white bungalow, across from them two grey houses with loggias and a white one of three floors; the pavement there is six metres wide.
+- **From above only:** three houses behind the rails (`dv-tattoo`, `dv-rail-b`, `dv-rail-c`), their walls are guesses. SPIRKO TATTOO hung on the brick house by mistake; the map has it on `dv-tattoo`.
+- **Guessed:** which side of the flats STUDIO KETI and ПЗУ ГОРДАНА are on, all backs.
+- **Left out:** scaffolding, the forklift and most of the building material, rubber plates of the crossing, traffic signs, the vine over the yellow house's garden, the pink board on the flats (not legible).

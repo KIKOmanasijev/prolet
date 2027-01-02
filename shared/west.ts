@@ -115,7 +115,7 @@ export function westLook(id: string, p: Pt[]): Look {
 }
 const SHOPS: [number, number, string, string, string, string][] = [ // where, name, background, letters, what is behind the glass
   [-1017, 613, 'ДИМ 20', '#f4f2ee', '#c8322a', 'm'], [-1088, 927, 'ОРТОДОНТ', '#ffffff', '#2f8fae', 'o'], [-765, 872, 'РЕСТОРАН', '#5a3a26', '#f4e6c8', 'k'], [-1038, -439, 'AVTO DEL', '#26282b', '#f0c43a', 'e'], [-1052, -260, 'АВТОЕЛЕКТРИКА', '#f0c43a', '#17181a', 'e'], [-976, -146, 'МАРКЕТ', '#2f8a34', '#ffffff', 'm'], [-1103, -548, 'ТРАНСПОРТ', '#2456a8', '#ffffff', 'o'],
-  [-990, 347, 'MST TRADE', '#f4f2ee', '#2456a8', 'e'], [-772, -715, 'ФРИЗЕР ЗЕНИТ', '#26282b', '#ffffff', 'h'], [-388, 293, 'TATTOO', '#17181a', '#ffffff', 'h'], [-471, 276, 'АМБУЛАНТА', '#ffffff', '#c8202a', 'p'],
+  [-990, 347, 'MST TRADE', '#f4f2ee', '#2456a8', 'e'], [-772, -715, 'ФРИЗЕР ЗЕНИТ', '#26282b', '#ffffff', 'h'], [-471, 276, 'АМБУЛАНТА', '#ffffff', '#c8202a', 'p'],
 ];
 const OPEN = (REAL.length ? SHOPS : []).map((s) => { let best = REAL[0], d = 1e9; for (const h of REAL) { const [x, y] = mid(h[1]), q = Math.hypot(x - s[0], y - s[1]); if (q < d && size(h[1]) > 60) { d = q; best = h; } } return { s, h: best }; });
 export const BLOCK = (wall: string, floors: number, up: string | string[], front: number[], more: Partial<Look> = {}): Look => ({ floors, low: 3, tall: 2.85, bay: 3.3, wall, plinth: '#8b867c', trim: '#d8d2c4', frame: '#f0ede6', front, up, ground: 'wDw', side: 'w.w', yard: 'BwB', rail: 'solid', railing: '#e4ded0', roof: 'flat', tiles: '#6a6660', chimneys: 2, shops: 'x', ac: 0.3, ...more });

@@ -17,6 +17,7 @@ export const MENDS: [number, number, Pt[]][] = [
 export const MEND_LANES: [number, Pt[]][] = LANES.map(([w, p]) => [w, p]);
 /** Bare gravel, seen from above: the cleared building site beside Cacao Libre on ул. 22ри Октомври, and the strip between the street and the railway. Only over grass. */
 export const YARDS: Pt[][] = [
+  [[-316, 272], [-304, 266], [-268, 257], [-262, 268], [-262, 282], [-300, 297], [-309, 297]], [[-372, 304], [-360, 298], [-357, 300], [-350, 316], [-358, 324], [-364, 325], [-376, 318]], // round the new building by the railway, the yard of the flats
   [[-164.3, -146.6], [-151.2, -146.6], [-151.2, -138], [-155, -134.5], [-164.3, -137]], // behind the playground of the centre
   // The gravel lanes between the quay and ул. Браќа Ставреви with the bare plot, the yard behind the chemist
   [[-58, -463.8], [-99.5, -464.6], [-122.5, -465.2], [-128.5, -457], [-138, -453], [-151.5, -451], [-158.8, -446.6], [-157.6, -444.4], [-149.5, -448.7], [-137, -450], [-126.5, -454.2], [-121, -462], [-99, -462], [-58, -460.2]],
@@ -44,6 +45,7 @@ export const PAVES: Pt[][] = [
   [[-258.8, 124], [-253.5, 124], [-253.5, 152], [-258, 152]], [[-259.3, 76], [-253, 80], [-253, 93], [-259.4, 86.2]], [[-298.5, 75], [-271, 75], [-271, 78.6], [-298.5, 78.6]], [[-318, 215.2], [-203, 215.2], [-203, 219], [-318, 219]], [[-299, 219], [-289, 219], [-289, 223], [-299, 223]], [[-228, 219], [-217, 219], [-217, 222], [-228, 222]], [[-203, 209], [-185.6, 208], [-169.6, 205], [-157, 201], [-147, 198], [-146, 208], [-149.5, 211.5], [-163, 214.4], [-177, 216.6], [-191, 217.5], [-203, 218.4]],
   [[-334, 91], [-326, 91], [-326, 110], [-334, 110]], [[-349, 97], [-341, 97], [-341, 128], [-349, 128]], [[-346, 128], [-341, 128], [-341, 164], [-346, 164]], // ул. Димитар Влахов south of its roundabout
   [[-340, 164], [-326, 164], [-326, 192], [-340, 192]], [[-331, 216], [-304, 216], [-304, 220], [-317, 220], [-331, 218]], [[-350, 208], [-342, 208], [-341, 217], [-350, 217]], [[-350, 160], [-346, 160], [-347, 176], [-351, 192], [-354, 192], [-352, 176]], [[-359, 193], [-352, 193], [-355, 206], [-364, 211], [-363, 206]], [[-337, 221], [-330, 221], [-330, 238], [-337, 238]], // the small roundabout at ул. Гочо
+  [[-326, 288], [-313, 288], [-307, 305], [-319, 307]], [[-333, 236], [-327, 236], [-318, 262], [-326, 262]], [[-370, 226], [-361, 226], [-373, 246], [-383, 262], [-391, 262], [-387, 256], [-380.5, 246], [-374, 234]], // south of it: before the court, the old lane behind the posts, the wide pavement in the west
   [[-143, 212], [-143, 196], [-133, 190], [-124, 184], [-121, 194], [-132, 205], [-139, 213]], // ул. Гочо opposite the school, and its corner at the river [[-318, 206], [-254.6, 206], [-254.6, 210], [-318, 210]], [[-281.6, 200], [-278, 200], [-278, 206.5], [-271.6, 206.5], [-271.6, 208], [-281.6, 208]], // front yards of ул. Иво Лола Рибар, the corner
   // Before the water company and its yard, before the garage and the shops up that street
   [[-253.4, -371.3], [-252.4, -371.3], [-245, -357.5], [-254, -357.5]], [[-283.6, -356.8], [-254, -356.8], [-254, -344.5], [-278, -344.5], [-278.6, -348.5], [-283.6, -348.5]],
@@ -78,7 +80,7 @@ export const PAVES: Pt[][] = [
   [[-205.9, -349.8], [-187.7, -363.8], [-191, -368.5], [-210.5, -354]],
 ];
 /** Made-up houses where measured ones stand. */
-export const GONE = new Set(['e146', 'e568', 'e2722', 'e2723', 'e566', 'e2287', 'e3746', 'e1361', 'e1362', 'e1360', 'e1384', 'e2310', 'e208', 'e334', 'e257', 'e3138', 'e3859']);
+export const GONE = new Set(['e146', 'e568', 'e2722', 'e2723', 'e566', 'e2287', 'e3746', 'e1361', 'e1362', 'e1360', 'e1384', 'e2310', 'e208', 'e334', 'e257', 'e3138', 'e3859', 'e252', 'e253', 'e254', 'e255', 'e256', 'e2540', 'e2541', 'e2542', 'e3710', 'e3712']);
 /** The open steel roof at the door of Kipper, a red tin gable on grey posts. */
 export const SHELTER: { roof: Pt[]; posts: Pt[] } = { roof: [[595.1, 353.8], [607.2, 357.0], [603.7, 369.8], [591.6, 366.5]], posts: [[595.4, 354.5], [592.3, 366.1], [606.0, 357.3], [602.9, 368.9], [593.8, 360.3]] };
 /** Round roofs on eight posts: behind the school Никола Карев and in the yard of the kindergarten Павлина Вељанова. Middle and radius, from above. */
@@ -107,6 +109,8 @@ const SEEN: Record<string, Look> = {
 export const MEND_LOOKS: Record<string, Look> = {
   ...Object.fromEntries(SHEDS.map(([id, p], i) => [id, westLook(`r${5400 + i}`, p)])),
   ...Object.fromEntries(SWAPPED.map(([id, p], i) => [id, SEEN[id] ?? (i > 14 ? OLD('#b9b2a4', [120], { low: 2.4, ground: 'g', side: '.', yard: '.', roof: 'flat', tiles: '#8f8a80', chimneys: 0 }) : eastLook(`e${9010 + i}`, p))])),
+  // The northern half of the flats by the court; the other half is in karev.ts
+  w1047270029: { floors: 5, low: 3.4, tall: 2.8, wall: '#cdc2ac', plinth: '#a39b8c', trim: '#b5a98f', frame: '#eceae4', front: [65, 245], up: ['=wBGww', '=wBGww', '=wBKww'], ground: '=SESDS', shops: '=oxqox', bays: [[3, 3.6, 3, 3, 3], [3, 3.6, 3, 3, 3], [3, 3.6, 3, 3, 3], [3, 3.6, 3, 3, 3], [3, 3.6, 3, 3, 3]], rail: 'bars', railing: '#b9b4a8', side: '.', yard: 'w.w', roof: 'hip', tiles: '#7d5242', rise: 1.6, chimneys: 3, ac: 0.35 },
 };
 
 /** The middle of each measured crossing: walkers head for them, and the kerb is low there. */

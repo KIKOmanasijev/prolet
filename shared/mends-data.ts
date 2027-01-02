@@ -4,6 +4,7 @@ import type { PropKind, Pt } from './world.js';
 type Line = [number, Pt[]];
 /** Asphalt. */
 export const LANES: Line[] = [
+  [5, [[-316, 312.2], [-330, 317.4]]], // to the doors of the flats by the court
   [5, [[-338, 156.5], [-338.1, 160.6]]], // closes the wedge where two halves of ул. Димитар Влахов meet
   [3, [[-288.6, -503.5], [-293.6, -511], [-296.6, -518], [-298.4, -525]]], // behind the house at the fork
   // Where a street broke off: two mouths of the roundabout on ул. Иво Лола Рибар with the island between the lanes, a link in the north-east, one behind the centre, the road on the quay

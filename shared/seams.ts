@@ -37,6 +37,7 @@ export function laySeams(pen: Pen) {
   for (const [w, p] of STREETS) pen.line(p, w + 1.8, CONCRETE);
   pen.poly([[159.6, -186], [190, -186], [190, -134], [160.6, -134]], CONCRETE); pen.poly([[112, -297], [144, -296], [143, -291], [112, -292]], CONCRETE); pen.poly([[138, -356], [146, -356], [145, -298], [138, -298]], CONCRETE);
   pen.poly(YARD, CONCRETE); pen.line([...LOT, LOT[0]], 1.4, CONCRETE); pen.poly(LOT, ROAD); pen.poly([[-128.5, -27], [-122, 6], [-128.6, 10], [-140, -7], [-138, -27]], ROAD); pen.poly([[177, -317], [224, -304], [217, -280], [170, -293]], COURT);
+  pen.poly([[-336.4, 291], [-325.8, 288.8], [-319.1, 306.7], [-330.3, 312.3]], ROAD); // the court by the railway
   pen.poly(SQUARE, PLAZA); pen.disc(115.5, 43.5, 1.6, GRASS); pen.line(PATH, 1.6, GRAVEL);
   for (const [w, p] of STREETS) pen.line(p, w, ROAD);
   for (const [w, p] of MOUTHS) pen.line(p, w, ROAD);
@@ -56,6 +57,9 @@ export const SEAM_LOOKS: Record<string, Look> = {
   w802551614: { floors: 2, low: 2.9, tall: 2.5, wall: '#ecebe7', plinth: '#8f8a80', trim: '#4a4038', frame: '#3a3c40', front: [97], up: '=.L.', ground: '=wDw', rail: 'solid', railing: '#2f3034', side: 'w.', yard: 'w.', roof: 'gable', tiles: '#5a4a44', rise: 1.9, chimneys: 1, ac: 0 },
   w802551613: { floors: 3, low: 3.5, tall: 3, wall: '#b3a898', plinth: '#a39b8c', trim: '#7a4a3c', frame: '#4a3a32', front: [97], up: '=LL', ground: '=..', inner: '#a89c8a', rail: 'bars', railing: '#8f9498', side: 'w.', yard: 'w.', roof: 'gable', tiles: '#8d5040', rise: 1.8, chimneys: 1, ac: 0 },
   w802551612: { floors: 1, low: 3.1, wall: '#d9d2c2', plinth: '#a9a092', trim: '#b9ae9a', frame: '#e9e6dc', front: [113], up: '.', ground: '=w.w', side: 'w.', yard: 'w.', roof: 'hip', tiles: '#a05a44', rise: 1.8, chimneys: 1, ac: 0 },
+  // „Лебеди“ behind its glass kiosk, and the old house beside it
+  w1047256738: { floors: 1, low: 3.3, wall: '#f0efea', plinth: '#c9c5ba', trim: '#e4e2da', frame: '#7a6a58', front: [304], up: '.', ground: '=.wDw', bays: [[5, 2.8, 2.6, 2.3]], side: 'w.w', yard: 'w.', roof: 'hip', tiles: '#9a5a44', rise: 1.9, chimneys: 2, ac: 0 },
+  w1047256739: { floors: 1, low: 3.3, wall: '#dcd8cc', plinth: '#b5afa0', trim: '#c9c4b6', frame: '#5f8a84', front: [302], up: '.', ground: '=wDw', side: 'w.', yard: 'w.', roof: 'hip', tiles: '#8d5040', rise: 1.8, chimneys: 1, ac: 0 },
   // The house with the hedge, and the courier; seen
   w802551616: { floors: 2, low: 3.3, tall: 3.1, wall: '#e6e4de', plinth: '#b5b0a5', trim: '#4a3228', frame: '#f2f0ea', front: [90], up: '=wBB', ground: '=wDw', rail: 'solid', railing: '#dddad2', side: 'w.w', yard: 'w.w', roof: 'gable', tiles: '#7d4f40', rise: 2.9, chimneys: 1, ac: 0.1 },
   w902303374: { floors: 2, low: 3.9, tall: 3.2, wall: '#e9e6dc', plinth: '#b5ae9f', trim: '#d3cec2', frame: '#f4f4f2', front: [270], up: '=Lw.', ground: '=SSE', shops: '=ooo', bays: [[3.6, 3.8, 3], [3.8, 3.6, 3]], inner: '#b9ae9c', rail: 'solid', railing: '#e9e6dc', side: 'w.w', yard: 'w.w', roof: 'flat', tiles: '#a9a59c', eaves: '#6f7377', ac: 0.2 },
