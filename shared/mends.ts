@@ -83,7 +83,7 @@ export const PAVES: Pt[][] = [
   [[-205.9, -349.8], [-187.7, -363.8], [-191, -368.5], [-210.5, -354]],
 ];
 /** Made-up houses where measured ones stand. */
-export const GONE = new Set(['e146', 'e568', 'e2722', 'e2723', 'e566', 'e2287', 'e3746', 'e1361', 'e1362', 'e1360', 'e1384', 'e2310', 'e208', 'e334', 'e257', 'e3138', 'e3859', 'e252', 'e253', 'e254', 'e255', 'e256', 'e2540', 'e2541', 'e2542', 'e3710', 'e3712', 'r1819']);
+export const GONE = new Set(['e146', 'e568', 'e2722', 'e2723', 'e566', 'e2287', 'e3746', 'e1361', 'e1362', 'e1360', 'e1384', 'e2310', 'e208', 'e334', 'e257', 'e3138', 'e3859', 'e252', 'e253', 'e254', 'e255', 'e256', 'e2540', 'e2541', 'e2542', 'e3710', 'e3712', 'r1819', 'e237', 'e238', 'e1372', 'e1373', 'e1374', 'e1375', 'e2208', 'e2209', 'e2210', 'e2225', 'e2226', 'e2227', 'e2228', 'e2229', 'e2230', 'e3151', 'e3583', 'e3584']);
 /** The open steel roof at the door of Kipper, a red tin gable on grey posts. */
 export const SHELTER: { roof: Pt[]; posts: Pt[] } = { roof: [[595.1, 353.8], [607.2, 357.0], [603.7, 369.8], [591.6, 366.5]], posts: [[595.4, 354.5], [592.3, 366.1], [606.0, 357.3], [602.9, 368.9], [593.8, 360.3]] };
 /** Round roofs on eight posts: behind the school Никола Карев and in the yard of the kindergarten Павлина Вељанова. Middle and radius, from above. */

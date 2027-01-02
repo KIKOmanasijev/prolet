@@ -911,3 +911,9 @@ Seen in street pictures of June 2026 from sixteen spots and from above. Before, 
 - **ул. Плачковица** from x 340 to ул. Тодосија Паунов: the lane where cars stand goes on in the south as far as the bend; `w851116328` has a terrace on a wall of stone that reaches the pavement.
 - **Guessed:** the backs, and `w850503204`, which is hidden by its garden. Houses in the second row (`w852076795`, `w1047272713`, `715`, `721`) still have made-up looks.
 - **Left out:** the glass annexe of the brick house, outside stairs with roofs, solar heaters, the white party tent, bins, the motorbike under its cover.
+
+## ул. Пролетерски Бригади further east (1.176.60)
+- Between x 495 and 645, y 175 and 305, the houses `e…` had been invented and the south side of the street was empty. They are replaced by `brig-…` houses with outlines measured from above (`brig-n…` north side, `brig-s…` south side, `brig-m…`/`r…`/`t…` the rows behind), moved by up to 4 m where the lane in the game lies a little off the real one.
+- **Seen from the street:** the walls on ул. Пролетерски Бригади from x 500 to 612: the house with two garages and a covered terrace, the small shop, the terrace on a garage, the striped house with its part of bare bricks, the green house behind vines.
+- **Guessed:** all walls that do not face this street, and everything in the rows behind. Only their place, size and the colour of the roof are known.
+- **Left out:** the carport before the striped house, the glass veranda of `brig-n6` in detail, solar heaters, the covered car. The lane north at x 592 lies up to 8 m too far west at its mouth.

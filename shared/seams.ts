@@ -47,6 +47,8 @@ export function laySeams(pen: Pen) {
   // ул. Пролетерски Бригади, and the end of ул. Плачковица
   pen.line([[412.9, 209.4], [442.7, 226.6]], 2.6, CONCRETE); pen.line([[451.3, 231.4], [458.4, 235.2], [472.7, 240.6], [485.8, 244.6], [485.9, 244.5]], 2.6, CONCRETE); pen.line([[406.1, 215.1], [442.4, 236], [450.6, 240.4]], 2.4, CONCRETE); pen.line([[458.3, 244], [469.8, 248.3], [481.2, 251.9]], 2.4, CONCRETE); pen.line([[496.8, 246], [505.2, 247.1], [510.3, 247.3]], 2.4, CONCRETE);
   pen.line([[332.1, 212.8], [372.6, 238.7]], 2.6, CONCRETE); pen.line([[334.1, 211.6], [372, 235.9]], 2, ROAD);
+  pen.line([[513, 247.3], [524.2, 246.5], [532, 245.3], [546.4, 240.9]], 2.4, CONCRETE); pen.line([[557, 236.8], [590, 219.6]], 2, CONCRETE); pen.line([[516, 255.2], [524.8, 254.9], [533.2, 253.6], [553, 247.5]], 2.2, CONCRETE); pen.line([[556, 245.1], [605, 219.4]], 2, CONCRETE);
+  pen.poly([[524.9, 243], [532, 243], [532, 247], [524.9, 247.6]], CONCRETE); pen.line([[514, 290.4], [487, 288.6]], 3.6, ROAD); pen.line([[608, 212], [610.4, 217.4], [614.8, 226], [621.4, 233.8], [625, 239.4]], 4, ROAD); // the drive, and two lanes
   pen.poly(SQUARE, PLAZA); pen.disc(115.5, 43.5, 1.6, GRASS); pen.line(PATH, 1.6, GRAVEL);
   for (const [w, p] of STREETS) pen.line(p, w, ROAD);
   for (const [w, p] of MOUTHS) pen.line(p, w, ROAD);
