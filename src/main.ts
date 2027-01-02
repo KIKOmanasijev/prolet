@@ -309,6 +309,8 @@ const voice = new Voice(() => myId, (to, data) => net.send({ t: 'sig', to, data 
 /** Where the car I drive stands: a town that just started again has all cars back in their places. */
 function carSpot(): [number, number, number] | null { const c = me.car !== null && me.carSeat === 0 ? cars.get(me.car) : undefined; return c ? [c.x, c.y, c.a] : null; }
 
+/** The window over which the notice was put. */
+let noticed: Element | null = null;
 const updater = new Updater(
   () => {
     if (!playing) return !typing();
@@ -318,10 +320,13 @@ const updater = new Updater(
   () => ({ name: me.name, look: me.look, carAt: carSpot(), map: MAP, x: me.x, y: me.y, dir: me.dir, table: me.table, seat: me.seat, drink: me.drink, food: me.food, laptop: me.laptop, bank: me.bank, wear: me.wear, hand: me.hand, whisper: me.whisper, wantMic, car: me.car, carSeat: me.carSeat, own: ownRide() }),
   (left) => {
     if (!playing) return;
-    const n = $('#update'); n.hidden = false;
+    const n = $('#update'), over = [...document.querySelectorAll('dialog[open]')].pop() ?? null; n.hidden = left === null && !!over; if (n.hidden) return; // nothing to see while it only waits for the window to close
+    // An open window lies above everything else on the page, so this has to come up after it
+    if (n.showPopover && (over !== noticed || !n.matches(':popover-open'))) { noticed = over; if (n.matches(':popover-open')) n.hidePopover(); n.showPopover(); }
     n.querySelector('b')!.textContent = left === null ? 'Има нова верзија' : `Има нова верзија: освежување за ${left}`;
     n.querySelector('span')!.textContent = left === null ? 'Екранот сам ќе се освежи за момент. Остануваш каде што си.' : 'Екранот ќе се затемни за момент, па повторно си на истото место.';
   },
+  () => typing() || busyPanel() || friends.wheel.open || mobile.open,
 );
 
 if (APP) void asApp(() => playing);
