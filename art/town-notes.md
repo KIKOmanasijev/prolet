@@ -861,3 +861,13 @@ Seen in street pictures of June 2026 from eight spots and from above. The camera
 - **Guessed:** all backs, the goods in the windows, the board ЕСТАТ (the tavern's name on Google Maps).
 - **Left out:** phone numbers, the taxi sign, yellow bays, low walls at the ramp of Агро Мартин, the gate with tiles between the white house and the courier, bollards at the lane. The lane itself is cobbles and dirt, here still asphalt.
 - **Next to the south (y > 164):** a yard under a tin roof, the makita shop.
+
+## The small roundabout at ул. Гочо and ул. Димитар Влахов (1.176.53)
+Seen in street pictures of June 2026 from nine spots and from above.
+- **Made-up houses removed:** e257 (gardens and parked cars), e3138 and e3859 (trees). `w902303382` was two houses: the white one behind the hedge is `goco-hedge`. Half of `w902303373` is a yard under a tin roof on posts, drawn in src/three/vlahov.ts.
+- **East side:** the yard, a green fence with an iron arch, the yellow shed and the shop of ХуБос in a house of three floors, a walnut, a lawn, the hedge.
+- **West side:** a white bungalow behind a low wall, a lot behind green cloth, a white gable, Рич Маркет before a house half bare brick, half grey, the travel agency Вел-Јан with a front of glass, conifers.
+- **South side of ул. Гочо:** a hardware shop with its goods on the pavement (its boards carry names and numbers, so only its motto is used), a garden behind a fence.
+- **The island** is paved, its kerb black and yellow, with a lamp of five arms. Its traffic island in the north is only a tile and a sign here.
+- **Guessed:** all backs, the spelling Вел-Јан (the logo is drawn), the things in the yard.
+- **Left out:** the drink advertisement on the market (only painted cans), the white paint on the road, lettering on the courier's side wall, the cloths and nets.

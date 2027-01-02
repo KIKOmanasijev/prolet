@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { heightAt } from '../../shared/heights.js';
 import { along, INNO_POLES } from '../../shared/innoverse.js';
-import { CREAM, GALLERY_STEPS, HEDGE, AGRO_ROOF, BUS_WEST, GRILL_ROOF, LOLA_TERRACE, MEDIAN, PICKET, PLANTED, QUAY_WALL, SHED, SOUTH_POLES, STALLS, STONES, TAVERN, WASH, WEST_CROSSINGS, WEST_POLES, WEST_SIGNS } from '../../shared/vlahov.js';
+import { CLOTH, CREAM, GREEN_FENCE, HEDGES, LITTLE_RING, SKIP, TIN_YARD, GALLERY_STEPS, HEDGE, AGRO_ROOF, BUS_WEST, GRILL_ROOF, LOLA_TERRACE, MEDIAN, PICKET, PLANTED, QUAY_WALL, SHED, SOUTH_POLES, STALLS, STONES, TAVERN, WASH, WEST_CROSSINGS, WEST_POLES, WEST_SIGNS } from '../../shared/vlahov.js';
 import { OX, OY, type Pt } from '../../shared/world.js';
 import { drawn } from './assets.js';
 import { Side } from './facade.js';
@@ -200,6 +200,35 @@ export function vlahov() {
     const r = dice(103), [X, Z0] = M([-349.2, 143.9]); hard.tint('#4a7434').box(X - 0.45, 0, Z0, X + 0.45, 1.2, Z0 + 5.5); for (let k = 0; k < 90; k++) tuft(r, X + (r() - 0.5) * 1.05, 0.15 + r() * 1.2, Z0 + r() * 5.5, ['#4f8532', '#5f9a3c', '#44702e'], 0.16);
     const A = Z0 + 7.1, B = Z0 + 19.1; hard.tint('#e0ddd4').box(X - 0.1, 0, A, X + 0.1, 0.3, B); hard.box(X - 0.1, 0.95, A, X + 0.1, 1.08, B); for (let z = A + 0.15; z < B; z += 0.34) hard.pipe([X, 0.3, z], [X, 0.95, z], 0.07, 0.07, 5);
   });
+  /* ---- the small roundabout at ул. Гочо ---- */
+  for (let k = 0; k < 22; k++) { // the kerb lies on a slope: every stone on its own height
+    const [X, Y, r] = LITTLE_RING, a = ((k + 0.5) / 22) * Math.PI * 2; stand([X + Math.cos(a) * r, Y + Math.sin(a) * r], () => {
+      const [x, z] = M([X, Y]), at = (i: number, q: number, y: number): V3 => [x + Math.cos((i / 22) * Math.PI * 2) * q, y, z + Math.sin((i / 22) * Math.PI * 2) * q]; hard.tint(k % 2 ? '#3a3b3d' : '#d9b64a');
+      hard.quad(at(k + 1, r, -0.15), at(k, r, -0.15), at(k, r - 0.1, 0.22), at(k + 1, r - 0.1, 0.22)); hard.quad(at(k + 1, r - 0.1, 0.22), at(k, r - 0.1, 0.22), at(k, r - 0.45, 0.22), at(k + 1, r - 0.45, 0.22)); hard.quad(at(k + 1, r - 0.45, 0.22), at(k, r - 0.45, 0.22), at(k, r - 0.5, -0.15), at(k + 1, r - 0.5, -0.15));
+    });
+  }
+  stand([LITTLE_RING[0], LITTLE_RING[1]], () => {
+    const [x, z] = M([LITTLE_RING[0], LITTLE_RING[1]]);
+    iron.tint('#a9aeb2').pipe([x, 0, z], [x, 10.4, z], 0.11, 0.07, 8); for (let k = 0; k < 5; k++) { const a = (k / 5) * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), b = ((k + 1) / 5) * Math.PI * 2; iron.tint('#a9aeb2').pipe([x, 9, z], [x + c * 1.7, 10.1, z + s * 1.7], 0.035, 0.035, 5); iron.pipe([x + c * 1.2, 9.8, z + s * 1.2], [x + Math.cos(b) * 1.2, 9.8, z + Math.sin(b) * 1.2], 0.025, 0.025, 4); hard.tint('#d8c48a').box(x + c * 1.9 - 0.2, 10.05, z + s * 1.9 - 0.2, x + c * 1.9 + 0.2, 10.17, z + s * 1.9 + 0.2); }
+    hard.tint('#f2f0ea').box(x - 0.8, 1, z - 0.16, x + 0.8, 1.35, z - 0.13); hard.tint('#c8322c'); for (let k = 0; k < 3; k++) hard.box(x - 0.7 + k * 0.5, 1.06, z - 0.18, x - 0.42 + k * 0.5, 1.29, z - 0.16);
+  });
+  stand([-326, 171], () => {
+    const t = TIN_YARD, [X0, Z0] = M([t.x0, t.y0]), [X1, Z1] = M([t.x1, t.y1]), m = (Z0 + Z1) / 2; leaf.tint('#8f9193'); for (const z of [Z0 - 0.3, Z1 + 0.3]) leaf.quad([X0 - 0.3, 3.1, z], [X1, 3.1, z], [X1, 4, m], [X0 - 0.3, 4, m]); iron.tint('#5a4636'); for (const z of [Z0 + 0.2, Z1 - 0.2]) for (const x of [X0 + 0.2, (X0 + X1) / 2]) iron.box(x - 0.06, 0, z - 0.06, x + 0.06, 3.1, z + 0.06); iron.beam(X0, Z0, X0, Z1, 0.07, 2.95, 3.1);
+    for (const [x, z, w, h, c] of [[2, 1.2, 1.4, 1.2, '#6a5644'], [5, 1, 2, 1.7, '#7a6a58'], [3.4, 4.4, 1.6, 0.9, '#8a5a3c'], [7.4, 3, 2, 1.4, '#5f6a70'], [0.9, 3.9, 0.7, 1.1, '#2f6a4a']] as const) hard.tint(c).box(X0 + x, 0, Z0 + z - 0.45, X0 + x + w, h, Z0 + z + 0.45);
+    const [a, b] = GREEN_FENCE.map(M); hard.tint('#3f8a46').beam(a[0], a[1], b[0], b[1], 0.06, 0.1, 1); iron.tint('#2f6a3a'); for (let z = a[1]; z <= b[1]; z += 0.3) iron.box(a[0] - 0.012, 1, z - 0.012, a[0] + 0.012, 1.75, z + 0.012); iron.beam(a[0], a[1], b[0], b[1], 0.04, 1.6, 1.65);
+    const mid = a[1] + 2.9; iron.tint('#7a5a44'); for (let k = 0; k < 8; k++) { const p = (k / 8) * Math.PI, q = ((k + 1) / 8) * Math.PI; iron.pipe([a[0] - 0.05, Math.sin(p) * 2.6, mid - Math.cos(p) * 2.4], [a[0] - 0.05, Math.sin(q) * 2.6, mid - Math.cos(q) * 2.4], 0.07, 0.07, 5); }
+  });
+  stand([-329, 188], () => {
+    const [x, z] = M([-330, 181]), r = dice(107); for (let k = 0; k < 9; k++) { const h = 0.3 + r() * 0.5; hard.tint(['#b08a58', '#d8702a', '#3a8a8f', '#e6e4de', '#26282c'][k % 5]).box(x - 0.9 + r() * 0.3, 0, z + 2.2 + k * 0.42, x - 0.3, h, z + 2.5 + k * 0.42); }
+    for (const [s, c] of [[5.1, '#b98a4a'], [5.7, '#c9ccd0'], [6.2, '#c9ccd0']] as const) { iron.tint(c); for (const o of [0, 0.38]) iron.pipe([x - 0.75, 0, z + s + o], [x - 0.08, 2.9, z + s + o], 0.025, 0.025, 4); for (let k = 1; k < 8; k++) iron.pipe([x - 0.75 + k * 0.083, k * 0.36, z + s], [x - 0.75 + k * 0.083, k * 0.36, z + s + 0.38], 0.018, 0.018, 4); }
+    const [X, Z0] = M([-326, 187.7]), Z1 = Z0 + 6.7; leaf.tint('#b0543e').quad([X - 1.9, 3.85, Z1], [X - 1.9, 3.85, Z0], [X, 4.35, Z0], [X, 4.35, Z1]); hard.tint('#a9a294').box(X - 1.95, 3.72, Z0, X - 1.85, 3.88, Z1); for (const [s, c] of [[0.6, '#d8702a'], [1.5, '#c8402c'], [5.6, '#2f6fb8'], [6.1, '#d8b83a']] as const) hard.tint(c).box(X - 1.2, 0, Z0 + s - 0.25, X - 0.5, 0.75, Z0 + s + 0.25);
+  });
+  for (const h of HEDGES) stand([(h[0][0] + h[1][0]) / 2, h[0][1]], () => { const r = dice(109), [a, b] = h.map(M), l = b[0] - a[0]; hard.tint('#a39b8c').box(a[0], 0, a[1] - 0.25, b[0], 0.45, a[1] + 0.35); hard.tint('#3f6a30').box(a[0], 0.45, a[1] - 0.35, b[0], 2, a[1] + 0.3); for (let k = 0; k < l * 16; k++) tuft(r, a[0] + r() * l, 0.55 + r() * 1.6, a[1] - 0.05 + (r() - 0.5) * 0.8, ['#4a7a34', '#578a3c', '#3c6428'], 0.17); });
+  stand([-354.6, 180], () => { const [a, b] = CLOTH.map(M), n = 6; for (let k = 0; k < n; k++) { const s = (q: number) => a[1] + ((b[1] - a[1]) * q) / n, h = (q: number) => 1.75 - (q % 2) * 0.16; leaf.tint(k % 2 ? '#1f4a34' : '#234f38').quad([a[0], 0.05, s(k)], [a[0], 0.05, s(k + 1)], [a[0], h(k + 1), s(k + 1)], [a[0], h(k), s(k)]); } iron.tint('#6a6e70'); for (let k = 0; k <= n; k += 2) iron.pipe([a[0], 0, a[1] + ((b[1] - a[1]) * k) / n], [a[0], 1.8, a[1] + ((b[1] - a[1]) * k) / n], 0.03, 0.03, 5); });
+  stand(SKIP, (x, z) => { hard.tint('#8f9498').box(x - 0.55, 0.3, z - 0.75, x + 0.55, 1.15, z + 0.75); hard.tint('#7d8286').box(x - 0.45, 1.15, z - 0.75, x + 0.45, 1.35, z + 0.75); iron.tint('#3a3b3d'); for (const a of [-0.4, 0.4]) for (const b of [-0.6, 0.6]) iron.box(x + a - 0.06, 0, z + b - 0.06, x + a + 0.06, 0.3, z + b + 0.06); });
+  stand([-329.5, 205], () => { const r = dice(113), [x, z] = M([-330.2, 205]); for (let k = 0; k < 26; k++) { const a = r() * 2.2, y = r() * (0.75 - Math.abs(a - 1.1) * 0.4), d = (r() - 0.5) * 0.9; hard.tint(['#c29a62', '#a87c48', '#8a6238', '#b58a54'][k % 4]).box(x + a - 0.4, y, z + d - 0.12, x + a + 0.1, y + 0.2, z + d + 0.12); } });
+  // The cans painted on the wall of the market
+  stand([-358.8, 198], () => { const w = new Side(M([-359.3, 202.1]), M([-358.3, 194])), put = (c: string, s0: number, y0: number, s1: number, y1: number, o: number) => hard.tint(c).quad(w.p(s0, y0, o), w.p(s1, y0, o), w.p(s1, y1, o), w.p(s0, y1, o)); for (const [s, y] of [[0.5, 0.35], [2.2, 0.8], [4, 0.4]] as const) { put('#2a56b0', s, y, s + 0.85, y + 1.7, 0.04); put('#e8eaee', s, y + 0.72, s + 0.85, y + 1.05, 0.05); put('#c8322c', s, y + 1.05, s + 0.85, y + 1.28, 0.05); put('#b9bec4', s + 0.06, y + 1.7, s + 0.79, y + 1.8, 0.04); } hard.tint('#d9d8d2'); w.box(hard, 0.1, 2.2, 1.1, 2.9, 0.05, 0.4); });
   // The side of the hardware shop: posters over a foot of yellow stones
   stand([-322.9, -14.25], () => { const w = new Side(M([-328.5, -16.3]), M([-317.3, -12.2])), r = dice(71); for (let i = 0; i < POSTERS; i++) { const s = 0.7 + i * 2.1, u = i / POSTERS; prints.quad(w.p(s, 0.95, 0.03), w.p(s + 2, 0.95, 0.03), w.p(s + 2, 3.05, 0.03), w.p(s, 3.05, 0.03), [u + 0.001, 0.004, u + 1 / POSTERS - 0.001, 0.996]); } for (let s = 0; s < w.l - 0.3; s += 0.38) for (let y = 0; y < 3; y++) { hard.tint(['#b99a62', '#cdb88a', '#a5814e', '#8f6f4a'][Math.floor(r() * 4)]); w.box(hard, s, y * 0.3 - 0.05, s + 0.33, y * 0.3 + 0.22, 0, 0.04 + r() * 0.03); } });
   // Месарница ИЛЕ in the long block
