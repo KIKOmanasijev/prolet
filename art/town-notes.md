@@ -891,3 +891,12 @@ Seen in street pictures of June 2026 from seven spots and from above.
 - **Up the street:** the closed café with its terrace, the stall with a shutter in the alley, the corner house, the low pet shop under a pink tin roof, the bare plot, the house with the salmon ground floor, the tin garage across the street.
 - **Guessed:** the backs, ПЕТ ШОП ЛУСИ on the low shop (the map has its pin some metres north), the green sign of the stall has no words here.
 - **Left out:** TECHKO NET, Брза пратка and the practice of Д-р Јаневи are on the map, nothing of them is to be seen; stop sign, bicycle, the steps up the alley, the folding chairs.
+
+## ул. Плачковица, ул. 9-ти Мај and the kindergarten (1.176.57)
+Seen in street pictures of June 2026 from sixteen spots and from above. Before, all these houses had made-up looks.
+- **The kindergarten** (`w851120825`) has one floor, white, under a light tin roof; it stood there with three. Before it a crossing and a red stand for bicycles; its yard lies behind a wall that grows towards the lower end of the street, with two garage doors in it and a fence of many colours on top (`KIDS_WALL` in vlahov.ts).
+- **ул. 9-ти Мај** ran up to 5 m too far west between ул. Плачковица and ул. Тодосија Паунов; its line in `SIDE_STREETS` now follows the pictures from above and the places of the street camera.
+- **ул. Плачковица:** pavements of 2 to 2.5 m and a lane for parked cars in the south, laid in `laySeams`; four street lamps moved to the new kerb. Houses in `KAREV_LOOKS`; `w850503196` is two houses, the pink one is `plac-3`. Small ones added: the dark garage, a tin garage, a yellow hut, a shed of boards, a white shed by the garages.
+- **Guessed:** all backs, the far houses behind the cherry trees (`w850503203`, `w851116325`), `w850503178`, the ends of the fences where bushes hide them.
+- **Left out:** vines on their frames, the green net over the car, solar heaters, the outside stairs with balusters beside no. 11, oleanders, the painted parking bays. The stone wall across from the kindergarten is only drawn below the green market, which has its mouth there in the game.
+- Not to be seen on ул. Тодосија Паунов, only on the map: TianDe, NM Exclusive, Kiki Petshop (marked as closed for now), Кај Столе 2, Panini.

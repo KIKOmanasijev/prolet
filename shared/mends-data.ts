@@ -55,6 +55,7 @@ export const SWAPPED: [string, Pt[]][] = [
   // South of the roundabout with Декордом, seen from the street and from above: the Kipper shop, a green hall, a low store behind it, a house
   ['kipper', [[607.0, 357.6], [647.3, 368.4], [643.9, 381.0], [603.6, 370.2]]], ['hall-green', [[614.3, 333.4], [649, 342], [646.8, 350.6], [612, 342]]], ['store-low', [[648.8, 347.6], [679.4, 353.6], [678.4, 361], [647.8, 355.4]]], ['store-house', [[660.2, 327.4], [690.3, 328.2], [690.3, 336.6], [660, 335.8]]],
   // ОРБИС, a room with a terrace on its roof in front of the house
+  ['w850503196', [[266.1, 135.4], [278.2, 143.4], [273.4, 150.8], [261.2, 142.7]]], // the cream half; the pink one is 'plac-3' in karev.ts
   ['orbis', [[571.4, -262], [574.8, -254.4], [579.2, -256.4], [576, -263.4]]], ['orbis-house', [[576.6, -262.6], [579.3, -256.5], [585.6, -259.3], [582.9, -265.4]]],
 ];
 /** The earth road between ул. Тодосија Паунов and the railway, and the path over the rails; the asphalt at its western end was there before. */
@@ -75,7 +76,8 @@ export const RAIL_GREEN: [PropKind, number, number, number][] = [
   ['tree', 242.7, 306.1, 2], ['tree', 259.3, 307.6, 4], ['bush', 246.8, 340.4, 0], ['tree', 243.2, 330.4, 0],
 ];
 /** Zebra crossings that nobody drew, measured: from kerb to kerb along the way people walk. */
-export const ZEBRAS: [number, number, number, number][] = [[-406.8, 291.8, -419.4, 305.2],
+export const ZEBRAS: [number, number, number, number][] = [[-406.8, 291.8, -419.4, 305.2], [218.9, 111.2, 224.9, 113.4], [227.1, 125.5, 223.4, 130.7], // ул. 9ти Мај before the kindergarten and the mouth of ул. Плачковица
+ 
   [-103.9, 66.2, -103.9, 73], [-104.8, 74.6, -104.8, 80], [-240.7, 66.2, -240.7, 73], [-240.7, 74, -240.7, 80], // the boulevard at Јаја and at the corner of Филаделфија
   [-96.8, -236, -98.4, -242.6], // the way into the car park of the shopping centre, from a street picture
   [-222, -295, -222, -300], // at the toy shop on Димитар Влахов, from street pictures

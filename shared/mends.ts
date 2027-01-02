@@ -48,6 +48,7 @@ export const PAVES: Pt[][] = [
   [[-340, 164], [-326, 164], [-326, 192], [-340, 192]], [[-331, 216], [-304, 216], [-304, 220], [-317, 220], [-331, 218]], [[-350, 208], [-342, 208], [-341, 217], [-350, 217]], [[-350, 160], [-346, 160], [-347, 176], [-351, 192], [-354, 192], [-352, 176]], [[-359, 193], [-352, 193], [-355, 206], [-364, 211], [-363, 206]], [[-337, 221], [-330, 221], [-330, 238], [-337, 238]], // the small roundabout at ул. Гочо
   [[-326, 288], [-313, 288], [-307, 305], [-319, 307]], [[-333, 236], [-327, 236], [-318, 262], [-326, 262]], [[-370, 226], [-361, 226], [-373, 246], [-383, 262], [-391, 262], [-387, 256], [-380.5, 246], [-374, 234]], // south of it: before the court, the old lane behind the posts, the wide pavement in the west
   [[-426, 282], [-417, 282], [-415, 300], [-422, 310], [-428, 310], [-428, 301], [-426, 293]], [[-423, 272], [-417, 272], [-417, 283], [-423, 283]], [[-428, 306], [-422, 306], [-431, 319], [-450, 337], [-454, 333], [-441, 322], [-433, 313]], [[-412, 262], [-409, 262], [-409, 281], [-404, 285], [-402, 288], [-407, 293], [-412, 290]], // the small square with the discount shop
+  [[222, 103], [222, 108], [216, 119], [212, 122], [205, 123], [214, 112], [220, 103]], // before the kindergarten
   [[-143, 212], [-143, 196], [-133, 190], [-124, 184], [-121, 194], [-132, 205], [-139, 213]], // ул. Гочо opposite the school, and its corner at the river [[-318, 206], [-254.6, 206], [-254.6, 210], [-318, 210]], [[-281.6, 200], [-278, 200], [-278, 206.5], [-271.6, 206.5], [-271.6, 208], [-281.6, 208]], // front yards of ул. Иво Лола Рибар, the corner
   // Before the water company and its yard, before the garage and the shops up that street
   [[-253.4, -371.3], [-252.4, -371.3], [-245, -357.5], [-254, -357.5]], [[-283.6, -356.8], [-254, -356.8], [-254, -344.5], [-278, -344.5], [-278.6, -348.5], [-283.6, -348.5]],
@@ -106,11 +107,14 @@ const SEEN: Record<string, Look> = {
   // White and a little stained, dark brown windows below a wide wooden eave
   w850503172: { ...eastLook('e9002', SWAPPED[8][1]), floors: 2, wall: '#e6e2da', frame: '#4a372c', trim: '#f2f0ea', plinth: '#7d7a74', roof: 'hip', tiles: '#b0603f', ground: 'wDw' },
   // Beige, a long balcony with a brick-red parapet
+  w850503196: { floors: 2, low: 2.7, tall: 2.8, wall: '#ead9b4', plinth: '#a39c8c', trim: '#d9cdb0', frame: '#6a4436', front: [215], up: '=WwBB', ground: '=.Dgg', side: 'w.', yard: 'wDw', rail: 'solid', railing: '#8a5040', roof: 'hip', tiles: '#b5583a', rise: 1.6, chimneys: 3 },
   w852078201: { ...eastLook('e9006', SWAPPED[11][1]), floors: 2, wall: '#d6cdb8', frame: '#8a6a4c', trim: '#a5503f', up: 'BwB', rail: 'solid', railing: '#a5503f', roof: 'hip', tiles: '#a8583c' },
 };
 export const MEND_LOOKS: Record<string, Look> = {
   ...Object.fromEntries(SHEDS.map(([id, p], i) => [id, westLook(`r${5400 + i}`, p)])),
   ...Object.fromEntries(SWAPPED.map(([id, p], i) => [id, SEEN[id] ?? (i > 14 ? OLD('#b9b2a4', [120], { low: 2.4, ground: 'g', side: '.', yard: '.', roof: 'flat', tiles: '#8f8a80', chimneys: 0 }) : eastLook(`e${9010 + i}`, p))])),
+  // Flats on ул. 9ти Мај: corners of stone, a balcony on each side of the stairs
+  w850503180: { floors: 3, low: 2.4, tall: 2.95, wall: '#d6c7ab', base: '#a0968a', plinth: '#7f766b', trim: '#c4b598', frame: '#ece9e2', front: [295], up: '=BtB', ground: '=wDw', side: 'wWw', yard: 'wWw', rail: 'solid', railing: '#dcd3c0', roof: 'hip', tiles: '#a2553c', chimneys: 2, ac: 0.4 },
   // The northern half of the flats by the court; the other half is in karev.ts
   w1047270029: { floors: 5, low: 3.4, tall: 2.8, wall: '#cdc2ac', plinth: '#a39b8c', trim: '#b5a98f', frame: '#eceae4', front: [65, 245], up: ['=wBGww', '=wBGww', '=wBKww'], ground: '=SESDS', shops: '=oxqox', bays: [[3, 3.6, 3, 3, 3], [3, 3.6, 3, 3, 3], [3, 3.6, 3, 3, 3], [3, 3.6, 3, 3, 3], [3, 3.6, 3, 3, 3]], rail: 'bars', railing: '#b9b4a8', side: '.', yard: 'w.w', roof: 'hip', tiles: '#7d5242', rise: 1.6, chimneys: 3, ac: 0.35 },
 };
