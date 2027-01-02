@@ -905,3 +905,9 @@ Seen in street pictures of June 2026 from sixteen spots and from above. Before, 
 - **ул. Гошо Викентиев** between ул. Плачковица and ул. 8-ми Септември: both sides from street pictures of June 2026. The street is 6 m wide and lies a metre further south-east, with pavements of about 2 m. Beside the houses: a tin roof over a car, a row of vines on a frame, a terrace wall covered with plastic green.
 - **ул. 8-ми Септември has no street pictures.** Known: the long ochre house at the corner of ул. 9-ти Мај (two floors, its white ground floor), the white house of three floors (`w850500741`), the colours of the roofs (grey tin on `w850500739`/`740`, grey and flat on `747`/`748`). Everything else on their walls is a guess; `742`, `750`, `751` and the south side were left as they were.
 - **Left out:** the blue and red lorry at the upper corner, the shed of bricks at the lower one, signs at the crossing, solar heaters.
+
+## ул. Пролетерски Бригади and the end of ул. Плачковица (1.176.59)
+- **ул. Пролетерски Бригади** from ул. Гошо Викентиев to x 520, both sides from street pictures of June 2026; now 6 m wide with pavements. New small buildings: `brig-garage`, `brig-shed` (open, tin roof), `brig-brick` at the lower corner, `brig-green`, `brig-tin` on ул. Плачковица. `w852076799` is a narrow house of bare bricks, not a garage.
+- **ул. Плачковица** from x 340 to ул. Тодосија Паунов: the lane where cars stand goes on in the south as far as the bend; `w851116328` has a terrace on a wall of stone that reaches the pavement.
+- **Guessed:** the backs, and `w850503204`, which is hidden by its garden. Houses in the second row (`w852076795`, `w1047272713`, `715`, `721`) still have made-up looks.
+- **Left out:** the glass annexe of the brick house, outside stairs with roofs, solar heaters, the white party tent, bins, the motorbike under its cover.

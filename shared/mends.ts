@@ -97,6 +97,7 @@ export const MEND_HOUSES: [string, Pt[]][] = [...SHEDS, ...SWAPPED];
 /** The low houses round the yard on 9ти Мај: crumbling plaster, brown wood, old tiles. Seen from the street. */
 const OLD = (wall: string, front: number[], more: Partial<Look> = {}): Look => ({ floors: 1, low: 2.8, bay: 3.4, wall, plinth: '#8d8272', trim: '#a08f74', frame: '#5e4632', front, up: '.', ground: 'w.Dw', side: '.w', yard: '.w', roof: 'hip', tiles: '#a2553c', chimneys: 1, ac: 0, ...more });
 const SEEN: Record<string, Look> = {
+  'w852076799': OLD('#a9603f', [30], { floors: 2, low: 2.8, tall: 2.9, up: '=w', ground: '=w', side: '.', yard: 'w', frame: '#e9e7e0', roof: 'gable', tiles: '#8a5542', rise: 1.9, chimneys: 0 }), // bare bricks between two houses on ул. Пролетерски Бригади
   'maj-n': OLD('#c9b793', [30], { ground: 'w.w', chimneys: 3 }), 'maj-w': OLD('#bfa884', [300], { ground: '.w', chimneys: 0 }), 'maj-e': OLD('#c4b08c', [120], { ground: 'w.', chimneys: 0 }),
   'maj-s': OLD('#e4dfd2', [270, 180], { ground: 'w', frame: '#6b5138', chimneys: 2 }), 'maj-t': OLD('#d6cbb4', [210], { chimneys: 2 }),
   // Grey walls with a red front under the steel roof where people park; long and green with white above, wired windows; old brick and plaster

@@ -44,6 +44,9 @@ export function laySeams(pen: Pen) {
   pen.poly([[291.5, 169.4], [295.2, 164.1], [299, 166.7], [295.2, 172]], CONCRETE); // the drive beside the dark garage
   pen.line([[219.6, 107], [215, 120.6], [209.2, 137.1], [205.2, 151.4]], 2, CONCRETE); pen.line([[222.8, 122], [217.4, 138.6], [213.4, 154.2], [208.8, 167.2]], 1.8, CONCRETE); // ул. 9ти Мај
   pen.line([[388, 219.8], [437.5, 151.9]], 2.2, CONCRETE); pen.line([[410.5, 204], [447, 153.9]], 2.4, CONCRETE); pen.line([[395.2, 225], [405.2, 211.3]], 2.4, CONCRETE); // ул. Гошо Викентиев, on both sides of the mouth of ул. Пролетерски Бригади
+  // ул. Пролетерски Бригади, and the end of ул. Плачковица
+  pen.line([[412.9, 209.4], [442.7, 226.6]], 2.6, CONCRETE); pen.line([[451.3, 231.4], [458.4, 235.2], [472.7, 240.6], [485.8, 244.6], [485.9, 244.5]], 2.6, CONCRETE); pen.line([[406.1, 215.1], [442.4, 236], [450.6, 240.4]], 2.4, CONCRETE); pen.line([[458.3, 244], [469.8, 248.3], [481.2, 251.9]], 2.4, CONCRETE); pen.line([[496.8, 246], [505.2, 247.1], [510.3, 247.3]], 2.4, CONCRETE);
+  pen.line([[332.1, 212.8], [372.6, 238.7]], 2.6, CONCRETE); pen.line([[334.1, 211.6], [372, 235.9]], 2, ROAD);
   pen.poly(SQUARE, PLAZA); pen.disc(115.5, 43.5, 1.6, GRASS); pen.line(PATH, 1.6, GRAVEL);
   for (const [w, p] of STREETS) pen.line(p, w, ROAD);
   for (const [w, p] of MOUTHS) pen.line(p, w, ROAD);
