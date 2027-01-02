@@ -923,3 +923,9 @@ Seen in street pictures of June 2026 from sixteen spots and from above. Before, 
 - **Seen from the street:** the walls on ул. Иван Иванов - Балашо from x 503 to 690, on ул. Крсте Мисирков from y 60 to 170, and the hall of bare bricks at the small green.
 - **Guessed:** backs, `mis-c`, `-d`, `-e`, `-i`, `-j`, `-u`, `-w5`, `-w6`, `-f2`, `-g2`, the hall `w849621984`, all sheds.
 - **Left out:** attics of bare bricks, outside stairs, solar heaters, carports, the parasol, the swings on the green. North of ул. Балашо between x 550 and 593 the known outlines stand at the pavement, so there is no room for the front gardens that are really there.
+
+## ул. Рајко Жинзифов, western ул. Балашо, upper ул. Гошо Викентиев (1.176.62)
+- Invented houses `e…` between x 398 and 550, y 6 and 105 are replaced by `zhi-…` houses with outlines measured from above; the known outlines along ул. Балашо (x 440 to 516) and ул. Гошо Викентиев got the walls seen from the street.
+- **Seen from the street:** ул. Гошо Викентиев from y 150 to 35, ул. Балашо from x 450 to 503, ул. Рајко Жинзифов from x 430 to 505. The hall `w849621984` is white with two rows of windows, not a grey shed.
+- **Guessed:** backs, `zhi-3`, `zhi-8` to `-10`, `zhi-g3`, all `zhi-k…`, `w852078200`, `w1044335414`, `w1044335415`, the sheds.
+- **Left out:** outside stairs, the gate with a tiled roof and the arches in the stone fence, carports, trampoline, scooter, stop sign, attics of bare bricks. In the game ул. Рајко Жинзифов lies about 1.7 m too far south-west.

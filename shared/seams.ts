@@ -50,6 +50,8 @@ export function laySeams(pen: Pen) {
   pen.line([[513, 247.3], [524.2, 246.5], [532, 245.3], [546.4, 240.9]], 2.4, CONCRETE); pen.line([[557, 236.8], [590, 219.6]], 2, CONCRETE); pen.line([[516, 255.2], [524.8, 254.9], [533.2, 253.6], [553, 247.5]], 2.2, CONCRETE); pen.line([[556, 245.1], [605, 219.4]], 2, CONCRETE);
   pen.poly([[524.9, 243], [532, 243], [532, 247], [524.9, 247.6]], CONCRETE); pen.line([[514, 290.4], [487, 288.6]], 3.6, ROAD); pen.line([[608, 212], [610.4, 217.4], [614.8, 226], [621.4, 233.8], [625, 239.4]], 4, ROAD); // the drive, and two lanes
   pen.line([[545.1, 180.6], [604.6, 143.6]], 2, CONCRETE); pen.line([[562, 162.2], [599.3, 139]], 1.4, CONCRETE); pen.line([[621.8, 132.7], [696.2, 83.8]], 2, CONCRETE); pen.line([[617.9, 126.8], [692.3, 78]], 2, CONCRETE); // ул. Балашо, both pavements
+  pen.poly([[494.6, 84.4], [505.2, 74.8], [512.4, 74.8], [512.4, 87.4], [506.4, 87.4], [506.4, 95.6], [514.4, 95.6], [513.2, 103.4], [493.4, 93.6], [489.6, 91.6]], GRAVEL); // car park before the hall
+  pen.line([[449.5, 154.9], [494, 177.7]], 2, CONCRETE); pen.line([[452.7, 148.7], [497.2, 171.5]], 2, CONCRETE); pen.line([[479.5, 89.1], [430.2, 56.7]], 2, CONCRETE); pen.line([[475.6, 95], [426.3, 62.6]], 2, CONCRETE); // both pavements
   pen.poly(SQUARE, PLAZA); pen.disc(115.5, 43.5, 1.6, GRASS); pen.line(PATH, 1.6, GRAVEL);
   for (const [w, p] of STREETS) pen.line(p, w, ROAD);
   for (const [w, p] of MOUTHS) pen.line(p, w, ROAD);
