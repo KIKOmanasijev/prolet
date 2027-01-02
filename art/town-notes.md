@@ -882,3 +882,12 @@ Seen in street pictures of June 2026 from ten spots and from above. Tall buildin
 - **From above only:** three houses behind the rails (`dv-tattoo`, `dv-rail-b`, `dv-rail-c`), their walls are guesses. SPIRKO TATTOO hung on the brick house by mistake; the map has it on `dv-tattoo`.
 - **Guessed:** which side of the flats STUDIO KETI and ПЗУ ГОРДАНА are on, all backs.
 - **Left out:** scaffolding, the forklift and most of the building material, rubber plates of the crossing, traffic signs, the vine over the yellow house's garden, the pink board on the flats (not legible).
+
+## The small square on ул. Димитар Влахов with Боки Дисконт (1.176.56)
+Seen in street pictures of June 2026 from seven spots and from above.
+- **Missing house:** the one of bare brick with four floors over АВТО ДИНАМИКА (`dv-battery`, a narrow part set back beside it `dv-battery-b`), its width measured in the street picture.
+- **Not a house:** `r1819` is a tin roof on posts over a yard full of wire, barrels and bins (GONE in mends.ts, `METAL_YARD` in vlahov.ts).
+- **The square** is asphalt up to the shops, the long crossing goes over its mouth. Limes before the discount shop and at the corner of the yard, the blue board to Пониква (its words are only strokes), a green fence before the vet.
+- **Up the street:** the closed café with its terrace, the stall with a shutter in the alley, the corner house, the low pet shop under a pink tin roof, the bare plot, the house with the salmon ground floor, the tin garage across the street.
+- **Guessed:** the backs, ПЕТ ШОП ЛУСИ on the low shop (the map has its pin some metres north), the green sign of the stall has no words here.
+- **Left out:** TECHKO NET, Брза пратка and the practice of Д-р Јаневи are on the map, nothing of them is to be seen; stop sign, bicycle, the steps up the alley, the folding chairs.

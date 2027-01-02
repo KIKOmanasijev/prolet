@@ -38,6 +38,7 @@ export function laySeams(pen: Pen) {
   pen.poly([[159.6, -186], [190, -186], [190, -134], [160.6, -134]], CONCRETE); pen.poly([[112, -297], [144, -296], [143, -291], [112, -292]], CONCRETE); pen.poly([[138, -356], [146, -356], [145, -298], [138, -298]], CONCRETE);
   pen.poly(YARD, CONCRETE); pen.line([...LOT, LOT[0]], 1.4, CONCRETE); pen.poly(LOT, ROAD); pen.poly([[-128.5, -27], [-122, 6], [-128.6, 10], [-140, -7], [-138, -27]], ROAD); pen.poly([[177, -317], [224, -304], [217, -280], [170, -293]], COURT);
   pen.poly([[-336.4, 291], [-325.8, 288.8], [-319.1, 306.7], [-330.3, 312.3]], ROAD); // the court by the railway
+  pen.poly([[-417, 284], [-411, 288], [-404, 290], [-417, 307], [-424, 310], [-420.5, 302], [-419, 290]], ROAD); // the small square on ул. Димитар Влахов
   pen.poly(SQUARE, PLAZA); pen.disc(115.5, 43.5, 1.6, GRASS); pen.line(PATH, 1.6, GRAVEL);
   for (const [w, p] of STREETS) pen.line(p, w, ROAD);
   for (const [w, p] of MOUTHS) pen.line(p, w, ROAD);
