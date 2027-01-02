@@ -900,3 +900,8 @@ Seen in street pictures of June 2026 from sixteen spots and from above. Before, 
 - **Guessed:** all backs, the far houses behind the cherry trees (`w850503203`, `w851116325`), `w850503178`, the ends of the fences where bushes hide them.
 - **Left out:** vines on their frames, the green net over the car, solar heaters, the outside stairs with balusters beside no. 11, oleanders, the painted parking bays. The stone wall across from the kindergarten is only drawn below the green market, which has its mouth there in the game.
 - Not to be seen on ул. Тодосија Паунов, only on the map: TianDe, NM Exclusive, Kiki Petshop (marked as closed for now), Кај Столе 2, Panini.
+
+## ул. Гошо Викентиев and ул. 8-ми Септември (1.176.58)
+- **ул. Гошо Викентиев** between ул. Плачковица and ул. 8-ми Септември: both sides from street pictures of June 2026. The street is 6 m wide and lies a metre further south-east, with pavements of about 2 m. Beside the houses: a tin roof over a car, a row of vines on a frame, a terrace wall covered with plastic green.
+- **ул. 8-ми Септември has no street pictures.** Known: the long ochre house at the corner of ул. 9-ти Мај (two floors, its white ground floor), the white house of three floors (`w850500741`), the colours of the roofs (grey tin on `w850500739`/`740`, grey and flat on `747`/`748`). Everything else on their walls is a guess; `742`, `750`, `751` and the south side were left as they were.
+- **Left out:** the blue and red lorry at the upper corner, the shed of bricks at the lower one, signs at the crossing, solar heaters.
